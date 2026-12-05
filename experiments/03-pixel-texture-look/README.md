@@ -14,7 +14,7 @@ The user asked for this as a separate build, "built in a completely different wa
 | Facades | Vertex colours, trim geometry, a board shader | A painted atlas per facade: one 3 m bay × one storey per slot, with windows (frame, cross bar, glint, sill, curtains), doors, plinth and boards/brick/plaster. Lit windows come from an emissive atlas |
 | Vegetation | Merged 3D blob trees and instanced 3D grass | **Hand-painted sprites**: spruce, birch, leafy tree, bush, grass and flower. They are cylindrical billboards, and in the shadow pass they turn to face the sun, so they still cast tree-shaped shadows |
 | Sky | Smooth gradient and fbm clouds | Seven dithered bands, three-tone clouds, a hard pixel sun with a dithered rim, single-pixel stars |
-| Light | HDR bloom, god rays, lens ghosts | No bloom. Lamp halos, light cones and pools are pixel sprites. Hard shadows (BasicShadowMap) |
+| Light | HDR bloom, god rays, lens ghosts | No bloom. Lamp halos, light cones and pools are pixel sprites. Hard shadows (BasicShadowMap). **Sun rays and glare** in the low-res post pass: the depth buffer gives a sky mask, which is radially marched towards the sun so houses and trees cut the shafts. Glare rings and a veil scale with how much of the sun is visible. All of it is quantised to dithered bands like the sky. Strength is per preset (golden hour strongest, none at blue hour or night) |
 | Resolution | Full resolution | ~240 rows (P: 180/240/300/360), nearest upscale |
 | Post | Grading, dither, grain, light FX | The same per-preset grading, then a coarse dithered ladder that keeps light gradients pixel-clean |
 
@@ -30,6 +30,7 @@ Kept from 02: the OSM data and rules (data.json is a copy), times of day, gradin
 | T | Cycle time of day |
 | P | Internal resolution: 180, 240, 300 or 360 rows |
 | C | Grading on/off |
+| L | Sun rays and glare on/off |
 | Scroll | Focal length: 14, 20, 24, 28, 35, 40, 50 or 85 mm |
 | H | Hide HUD |
 
