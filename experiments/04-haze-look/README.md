@@ -13,6 +13,7 @@ Question: can the *drawing style* of IMG_0368 (art/moodboard/REFERENCES.md) carr
 | Stepped round halos around light | Sun and lamps get round halos drawn over everything when the source is visible; the palette turns the falloff into rings. Distant lamps become soft dots |
 | Dusty light cones | Analytic volumetric cones under lamps; sun shafts by marching the shadow map along the view ray |
 | Horizontal strokes on sky and ground | Runs of each row shift a pixel left or right, like pushed paint. Clouds are streaked horizontally |
+| Pixel texture on every surface | **Iteration 2** (user: "too little detail, hard to see it's the same style"). Surface detail is computed in the lighting pass from world position, per material class: board cladding with plinth, brick courses, plaster stains, roof rows, grass in tufts with flowers, asphalt patches and hairline cracks, gravel speckle, foliage in lit and dark clumps. Each pattern fades out once it is smaller than ~1.5 pixels, so it does not crawl. New geometry: window frames, cross bars and sills, doors, brick chimneys, spruces in five tiers, leafy trees and bushes made of clumps |
 | Bright silhouette edges | The top edge of every silhouette against something far away catches the sky colour |
 | Reflections smeared vertically | Lamp reflections on asphalt and water as broken vertical streaks (strength per preset) |
 
@@ -21,10 +22,10 @@ Question: can the *drawing style* of IMG_0368 (art/moodboard/REFERENCES.md) carr
 | | 02 film | 03 pixel texture | 04 haze |
 |---|---|---|---|
 | Where the look comes from | Forward lighting + heavy HDR post | Painted pixel textures and sprites | **Unlit scene; one screen-space lighting pass** |
-| Scene materials | Lit, shader detail | Lit, painted atlases | Flat base colour only, plus a material code in alpha (window, road, water, other) |
+| Scene materials | Lit, shader detail | Lit, painted atlases | Flat base colour only, plus a material class in alpha (11 classes); texture-like detail is generated in the lighting pass |
 | Lighting | three.js lights, HDR | three.js lights, hard shadow map | All in the post pass: normals and positions rebuilt from depth, sky/ground ambient, sun with its own shadow map, up to 24 nearest lamps |
 | Colour | Grade + grain | Grade + coarse dither ladder | Hard palette snap per preset |
-| Resolution | Full | 180–360 rows | 200, 270 (default) or 360 rows |
+| Resolution | Full | 180–360 rows | 270, 360 (default) or 480 rows |
 
 ## Controls
 
@@ -34,7 +35,7 @@ Question: can the *drawing style* of IMG_0368 (art/moodboard/REFERENCES.md) carr
 | Shift | Run |
 | Mouse | Look (click to lock the pointer) |
 | T | Time of day: golden hour, midday, overcast, blue hour, night |
-| P | Internal resolution: 200, 270 or 360 rows |
+| P | Internal resolution: 270, 360 or 480 rows |
 | K | Palette snap on/off (see what the palette does) |
 | B | Light ordered dither before the snap |
 | L | Light effects (lamps, halos, cones, shafts, reflections, strokes, rim) on/off |
@@ -52,7 +53,7 @@ Run locally: `python3 -m http.server` in this folder, then open http://localhost
 
 ## Known limits
 
-- No textures at all: facades are flat colour with window quads. Detail comes only from light, haze and strokes.
+- No texture images: all surface detail is procedural in the lighting pass, so patterns are generic (every wooden house has the same boards).
 - Normals come from depth, so thin things (wires, weeds) and edges can shade oddly.
 - Lamp light is limited to the 24 nearest lamps; farther lamps have no halo, and the set changes as you walk (lights can pop).
 - Weeds skip the building test, so a few can poke through walls.
