@@ -4,6 +4,8 @@ Status: Hypothesis
 
 Most of this document is generic until backed by moodboard references. The north star is the specific part.
 
+First reference batch and a candidate synthesis (user keyword: Edward Hopper): art/moodboard/REFERENCES.md and art/moodboard/SYNTHESIS_01.md. Not yet folded in here.
+
 This is the current visual target, not a final art bible.
 
 ## Core visual idea
