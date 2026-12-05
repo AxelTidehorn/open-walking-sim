@@ -1,6 +1,6 @@
 # Pre-Production Workflow
 
-STATUS: PROPOSED
+Status: Candidate
 
 This project is intentionally documentation-first.
 
@@ -8,7 +8,7 @@ This project is intentionally documentation-first.
 
 Before implementation:
 - inspect this repository
-- inspect relevant VJR code and design decisions
+- inspect relevant VJR (Vrigstad Joyride) code and design decisions. VJR is a separate project; its code is not in this repository, so write down lessons here when they are found
 - identify reusable lessons
 - identify assumptions
 - identify unknowns
@@ -51,23 +51,7 @@ Use art/moodboard/ for:
 
 Each reference should ideally have a short note explaining what is useful and what should not be copied.
 
-## Phase 3 — Architecture decision
-
-After research, produce:
-- engine decision
-- world model decision
-- generation strategy
-- creator model
-- streaming approach
-- rendering approach
-- asset strategy
-- photography strategy
-
-Record accepted and rejected alternatives.
-
-Only then should production implementation begin.
-
-## Phase 4 — Technical experiments
+## Phase 3 — Technical experiments
 
 Build small throwaway experiments for:
 - procedural building generation
@@ -83,6 +67,22 @@ Build small throwaway experiments for:
 Experiments are allowed to be ugly. Their purpose is to answer questions.
 
 Do not prematurely convert experiments into production architecture.
+
+## Phase 4 — Architecture decision
+
+After research and experiments, produce:
+- engine decision
+- world model decision
+- generation strategy
+- creator model
+- streaming approach
+- rendering approach
+- asset strategy
+- photography strategy
+
+Record accepted and rejected alternatives.
+
+Only then should production implementation begin.
 
 ## Phase 5 — Vertical slice
 
@@ -105,14 +105,17 @@ The second location is important because it tests whether the framework is genui
 
 ## Rule
 
-When a major architectural decision is made, update the relevant document.
+When a major architectural decision is made, record it in docs/DECISIONS.md and update the relevant document.
 
-Use:
-- Hypothesis
-- Candidate
-- Experiment
-- Accepted
-- Rejected
-- Deferred
+## Status vocabulary
+
+This is the single definition; other documents refer here.
+
+- Hypothesis: a proposal written to be challenged.
+- Candidate: the current preferred option, not yet accepted.
+- Experiment: needs a throwaway test before it can be decided.
+- Accepted: decided by the user and recorded in docs/DECISIONS.md.
+- Rejected: considered and turned down, with the reason recorded.
+- Deferred: deliberately left open until it becomes a real problem.
 
 Do not silently turn an experiment into an architectural rule.

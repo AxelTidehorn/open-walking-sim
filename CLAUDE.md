@@ -7,6 +7,9 @@ Do not write production game code until the pre-production gate says the work is
 
 The engine, world model and art direction are hypotheses until explicitly accepted in docs/DECISIONS.md.
 
+## Product
+Walking and photography are the game. Creator tooling is a map-authoring tool for map authors and openness, not gameplay. See docs/DECISIONS.md.
+
 ## Read first
 1. README.md
 2. docs/WORKFLOW.md
@@ -32,7 +35,7 @@ The user is the final creative decision-maker. Never turn a hypothesis into a de
 Use the smallest relevant role. These roles are thinking aids, not autonomous authorities.
 
 ## Status vocabulary
-Hypothesis, Candidate, Experiment, Accepted, Rejected, Deferred.
+Hypothesis, Candidate, Experiment, Accepted, Rejected, Deferred. Defined in docs/WORKFLOW.md.
 
 ## Current phase
 Pre-production / architecture exploration. The immediate work is to challenge the architecture and discover the visual language through references. Implementation comes later.

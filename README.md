@@ -1,6 +1,6 @@
 # Open Walking Sim
 
-A procedural world-building and photography sandbox built around real places.
+A walking and photography game set in procedurally generated real places.
 
 > **Project status: pre-production / architecture exploration.**
 >
@@ -8,10 +8,9 @@ A procedural world-building and photography sandbox built around real places.
 
 ## The idea
 
-Open Walking Sim combines two equally important experiences:
+**The game is walking and photography.** Walk through a believable place built from real geographic data, experience time, weather, seasons and environmental response, and use a physically-inspired photographic camera.
 
-- **Create:** start from a real-world place generated from geographic data, then art-direct it with objects, vegetation, decals, graffiti, street furniture, structures, and other details.
-- **Explore:** walk through the resulting world, experience time, weather, seasons and environmental simulation, and use a physically-inspired photographic camera.
+**Creator tooling is not gameplay.** It is a map-authoring tool for people who enjoy building places, and part of the project's openness: anyone should be able to refine a generated place with objects, vegetation, decals, graffiti, street furniture and structures, and share it.
 
 The goal is not photorealism. It is **believability through structure, detail, atmosphere, scale, lighting, material variation and environmental response**.
 
@@ -27,7 +26,7 @@ Moheda, Sweden is intended as the first showcase location, but Moheda is a test 
 6. Detail should be generated intelligently and concentrated where the player can perceive it.
 7. Simulation should produce coherent consequences across the world.
 8. Photography is a first-class feature, not a screenshot button.
-9. Creating a world should be as enjoyable as exploring it.
+9. Walking and photography are the game. Creator tooling serves map authors and openness, not gameplay.
 10. Prefer deep, simple modules over a large framework of shallow managers.
 11. Do not solve future problems before they are real.
 12. No engine or platform decision is final until it has been evaluated against actual requirements.
@@ -45,6 +44,7 @@ See docs/ for the working design and prompts/ for instructions intended for Clau
 The architecture document is a **hypothesis designed to be challenged**.
 
 Do not interpret a proposal as an accepted implementation decision unless it is explicitly marked as accepted.
+
 ## AI-assisted development workflow
 
 This project uses a lightweight, role-based AI studio workflow inspired by Claude Code Game Studios, but intentionally adapted to the project's pre-production needs. See docs/AI_STUDIO_WORKFLOW.md and the .claude/ roles and skills.

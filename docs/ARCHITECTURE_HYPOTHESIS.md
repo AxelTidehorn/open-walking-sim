@@ -1,18 +1,15 @@
 # Architecture Hypothesis v0.1
 
-STATUS: UNDECIDED / FOR REVIEW
+Status: Hypothesis
 
 This is the first architecture hypothesis. It is deliberately written to be challenged. NOTHING HERE IS LOCKED.
 
 ## Product model
 
-Open Walking Sim is a procedural world-building and photography sandbox where real-world places provide the structural foundation, while presentation, detail, simulation and authored content create the experience.
+Open Walking Sim is a walking and photography game set in places built from real geographic data. Presentation, detail, simulation and authored content create the experience.
 
-Two equal halves:
-- Creator: start from generated real-world structure and author the place with objects, vegetation, decals, graffiti, street furniture, structures and local overrides.
-- Explorer / Photographer: walk, observe, experience time/weather/seasons, and use a detailed photographic camera.
-
-Creating a world should be as enjoyable as exploring it.
+- Game: walk, observe, experience time/weather/seasons, and use a detailed photographic camera. (Accepted, see docs/DECISIONS.md.)
+- Creator tooling: a map-authoring tool, not gameplay. It lets people who enjoy building places refine generated structure with objects, vegetation, decals, graffiti, street furniture, structures and local overrides, and share the result. It exists for map authors and the project's openness.
 
 ## Core pipeline
 
@@ -185,6 +182,8 @@ Native-capable rendering is currently a hypothesis because of ambitions around v
 
 The world format should not unnecessarily depend on a particular engine.
 
+AI-assisted development is an engine criterion: text-based, diffable scenes and scripts can be read and changed by agents; binary assets (e.g. Unreal Blueprints / .uasset) largely cannot.
+
 No engine has been selected.
 
 ## Candidate deep modules
@@ -235,8 +234,8 @@ Success means:
 1. recognizably grounded in a real place
 2. believable at human scale
 3. small details have large visual impact
-4. building is enjoyable
-5. photography is enjoyable
+4. walking and photography are enjoyable
+5. a map author can refine the place without writing code, and the edits survive regeneration
 6. architecture leaves room for much higher fidelity
 
 ## Core quality test
@@ -275,13 +274,7 @@ Do not copy VJR merely because a solution already exists there.
 11. Persistence/world serialization
 12. Art direction
 13. Development/testing strategy
+14. Source data and licensing (OSM is ODbL; elevation source and its terms not yet chosen). Licensing constrains world serialization and sharing.
+15. Where authored visual variation enters the procedural pipeline (raised in Architecture Review 01).
 
-Use these status words consistently:
-- Hypothesis
-- Candidate
-- Experiment
-- Accepted
-- Rejected
-- Deferred
-
-Never describe a hypothesis as a decision.
+Status words are defined in docs/WORKFLOW.md. Never describe a hypothesis as a decision.

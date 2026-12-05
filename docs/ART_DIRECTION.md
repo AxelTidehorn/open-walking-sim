@@ -1,6 +1,8 @@
 # Art Direction
 
-STATUS: INITIAL DIRECTION — OPEN FOR REVIEW
+Status: Hypothesis
+
+Most of this document is generic until backed by moodboard references. The north star is the specific part.
 
 This is the current visual target, not a final art bible.
 

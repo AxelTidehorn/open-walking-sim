@@ -25,7 +25,7 @@ We should borrow the useful process ideas without importing the entire framework
 - large registries and hook infrastructure
 
 ## Our loop
-Explore → Challenge → Synthesize → Decide → Record → Experiment → Verify → Implement.
+Explore → Challenge → Experiment → Synthesize → Decide → Record → Verify → Implement.
 
 ## Gates
 A Product: game and non-goals are clear.

@@ -26,4 +26,4 @@ The first goal is not to build a game.
 
 The first goal is to prove that:
 
-A real place can become a believable, detailed, art-directed world that is enjoyable to build, walk through and photograph.
+A real place can become a believable, detailed, art-directed world that is enjoyable to walk through and photograph, and that map authors can refine without writing code.
