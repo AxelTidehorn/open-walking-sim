@@ -101,6 +101,10 @@ This is now experiment 03:
 
 Experiment 02 stays as the film interpretation. The two are candidates to compare, and neither is decided.
 
+## Third interpretation: the style of 0368 (experiment 04)
+
+User request (2026-12-05): one last alternative that captures the style of IMG_0368, "more art style than circumstances". experiments/04-haze-look draws Moheda unlit and does all light, haze, halos, strokes and a hard per-preset palette in one screen-space pass. Status: Experiment, awaiting the user's verdict next to 02 and 03.
+
 ## Open questions for the user
 
 - Which 3–5 images across both batches are closest? Are the two renderings (0392, 0393) there for light only, or also for architecture?
