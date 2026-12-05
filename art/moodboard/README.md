@@ -24,6 +24,13 @@ Useful references can include:
 - games with relevant environmental art
 - examples of stylized realism
 
+## Two kinds of reference
+
+- **Stylised images** (pixel art, illustration, games) show *how* things should be rendered.
+- **Ordinary photographs** show *what* should be there and *in which light*: places, materials, weather, Swedish streets. Own photos from Moheda are the best evidence and have no copyright issue.
+
+Both are welcome. A one-line note on what each image is for (light, a fence, how windows glow at dusk) matters more than the image style.
+
 ## Adding references
 
 Use descriptive filenames.

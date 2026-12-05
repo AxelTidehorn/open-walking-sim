@@ -276,5 +276,6 @@ Do not copy VJR merely because a solution already exists there.
 13. Development/testing strategy
 14. Source data and licensing (OSM is ODbL; elevation source and its terms not yet chosen). Licensing constrains world serialization and sharing. See experiments/01-osm-audit: OSM gives layout but no building heights, roofs, vegetation or street furniture.
 15. Where authored visual variation enters the procedural pipeline (raised in Architecture Review 01).
+16. Interiors: at minimum, visible and photographable through windows (fake interiors, e.g. interior mapping); enterable buildings are a later, hand-authored option. See art/moodboard/SYNTHESIS_01.md.
 
 Status words are defined in docs/WORKFLOW.md. Never describe a hypothesis as a decision.

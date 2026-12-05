@@ -51,8 +51,13 @@ If the pixel/low-res direction holds, it is **cheaper** than the dense close-ran
 
 **Main risk:** pixel crawl and shimmer in a moving first-person camera. Still images hide it. It needs an early, cheap experiment: one street, low-res plus dither, walked through in motion. The photographic camera's depth of field in a pixelated world also needs testing; 0386 suggests it can work.
 
-## Questions for the user
+## User answers (2026-12-05)
 
-1. Pixel/dither texture, flat Hopper shapes, or the combination?
-2. Which 3–5 images are closest to the game? Are any in the batch wrong?
-3. Are interiors in scope (0373, 0384), or is this an exterior-only world?
+1. **Visual family:** the combination, "if it works". Hopper decides what is lit and how the image is composed; low-res/dither rendering decides how it is drawn. Status: Candidate, pending the motion experiment above.
+2. **Interiors:** entering houses would be nice; at minimum, players should be able to see into houses and photograph through windows.
+   - Recommendation: fake interiors behind every window as the baseline. Interior mapping (a parallax "room behind the glass" shader) works on procedural buildings with no modelled rooms.
+   - A few hand-built enterable buildings later, if it proves worth it. Generating enterable interiors procedurally is a large cost and is deferred.
+
+## Open questions
+
+- Which 3–5 images are closest to the game? Are any in the batch wrong?
