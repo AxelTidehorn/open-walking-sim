@@ -50,6 +50,16 @@ Rain and cold have to work through screen, sound and camera, because a walking g
 
 Extend experiment 02 (look prototype) with a sun-glare iteration: an HDR sun disc, screen-space godrays, exposure reaction when facing the sun, all through the existing low-res/dither pass. It answers tensions 1 and 2 in one short test. Rain and cold come after, because they need audio and a wider prototype.
 
+## User feedback on look test 01 (2026-12-05)
+
+- Liked the first prototype.
+- Wants **higher resolution and more detail**.
+- Is "weak for always having a little **grain**".
+- Likes **cinematic colours with clear grading**.
+- Asked for a ~40 mm focal length.
+
+Reading: this moves the candidate from "pixel/dither as the rendering" towards **a film look**: full resolution, grain, strong per-scene grading, with Hopper still deciding light and composition. Pixel/dither is not rejected; it stays a toggle in experiment 02 until the user compares. The pixel-crawl risk from synthesis 01 shrinks accordingly. Look test 02 implements this. Status: Candidate.
+
 ## Open questions for the user
 
 - Which 3–5 images across both batches are closest? Are the two renderings (0392, 0393) there for light only, or also for architecture?

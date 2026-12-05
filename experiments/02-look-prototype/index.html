@@ -37,12 +37,12 @@ html,body{margin:0;height:100%;background:#0d0f14;color:var(--ink);font:15px/1.4
 <body>
 <canvas id="view"></canvas>
 <div id="hud" class="panel">Laddar Moheda…</div>
-<div id="hint" class="panel"><kbd>WASD</kbd> gå · <kbd>Shift</kbd> spring · <kbd>T</kbd> tid · <kbd>P</kbd> pixelstorlek · <kbd>B</kbd> dither · <kbd>Q</kbd> palett · <kbd>scroll</kbd> brännvidd · <kbd>H</kbd> dölj</div>
+<div id="hint" class="panel"><kbd>WASD</kbd> gå · <kbd>Shift</kbd> spring · <kbd>T</kbd> tid · <kbd>P</kbd> pixelstorlek · <kbd>B</kbd> dither · <kbd>Q</kbd> palett · <kbd>C</kbd> gradering · <kbd>G</kbd> korn · <kbd>scroll</kbd> brännvidd · <kbd>H</kbd> dölj</div>
 <div id="start"><div class="card">
-  <h1>Moheda, look test 01</h1>
+  <h1>Moheda, look test 02</h1>
   <p>Riktiga gator och husplaceringar från OpenStreetMap. Höjder, tak, träd, lampor och stolpar är gissade med enkla regler.</p>
-  <p>Frågan: håller lågupplöst rendering med dither och hårt Hopper-ljus när kameran rör sig?</p>
-  <p><kbd>T</kbd> byter tid på dygnet. <kbd>P</kbd>, <kbd>B</kbd>, <kbd>Q</kbd> slår av och på effekterna, så att du kan jämföra.</p>
+  <p>Nu i full upplösning med filmkorn och färggradering per tid på dygnet, plus mer detaljer på husen.</p>
+  <p><kbd>T</kbd> byter tid på dygnet. <kbd>C</kbd> gradering, <kbd>G</kbd> korn. <kbd>P</kbd>, <kbd>B</kbd>, <kbd>Q</kbd> tar tillbaka pixel och dither från test 01, så att du kan jämföra.</p>
   <p class="go">Klicka för att gå runt</p>
 </div></div>
 <div id="stick"></div>
@@ -61,44 +61,61 @@ const pick = a => a[Math.floor(rnd() * a.length)];
 
 // ---------- times of day (art-directed presets, not simulation) ----------
 const TOD = [
-  {name:'Gyllene timme', sunEl:7, sunAz:250, sun:0xffa960, sunI:1.45, sky:0x8396c0, gnd:0x4a4232, hemiI:1.05, top:0x3f62a0, hor:0xf3a868, fog:0xd7a07a, fogFar:900, cloud:0xffc9a0, lamps:0, win:.12},
-  {name:'Mitt på dagen', sunEl:42, sunAz:190, sun:0xfff1dc, sunI:.95, sky:0x9fb7d6, gnd:0x55503f, hemiI:.55, top:0x4f7fc2, hor:0xc9d8e6, fog:0xc3d0dc, fogFar:1100, cloud:0xffffff, lamps:0, win:0},
-  {name:'Mulet', sunEl:30, sunAz:200, sun:0xdfe2e6, sunI:.18, sky:0xc4c9cf, gnd:0x6a685d, hemiI:1.15, top:0x9aa2ac, hor:0xc9cdd1, fog:0xbfc4c9, fogFar:650, cloud:0xd9dcdf, lamps:0, win:.05},
-  {name:'Blå timme', sunEl:-4, sunAz:260, sun:0x000000, sunI:0, sky:0x4a5c96, gnd:0x232838, hemiI:.95, top:0x1c2a55, hor:0x7a72a6, fog:0x4d5586, fogFar:750, cloud:0x8c7fa8, lamps:1, win:.5},
-  {name:'Natt', sunEl:-20, sunAz:0, sun:0x000000, sunI:0, sky:0x2c3866, gnd:0x12151f, hemiI:.75, top:0x060917, hor:0x1d2440, fog:0x141a2e, fogFar:600, cloud:0x222a44, lamps:1, win:.42},
+  {name:'Gyllene timme', sunEl:7, sunAz:250, sun:0xffa960, sunI:1.45, sky:0x8396c0, gnd:0x4a4232, hemiI:1.05, top:0x3f62a0, hor:0xf3a868, fog:0xd7a07a, fogFar:900, cloud:0xffc9a0, lamps:0, win:.12, g:{sh:[.86,.97,1.08], hi:[1.1,1,.85], lift:[.02,.035,.05], sat:1.08, con:1.06}},
+  {name:'Mitt på dagen', sunEl:42, sunAz:190, sun:0xfff1dc, sunI:.95, sky:0x9fb7d6, gnd:0x55503f, hemiI:.55, top:0x4f7fc2, hor:0xc9d8e6, fog:0xc3d0dc, fogFar:1100, cloud:0xffffff, lamps:0, win:0, g:{sh:[.93,.99,1.07], hi:[1.05,1.01,.94], lift:[.015,.02,.03], sat:1, con:1.08}},
+  {name:'Mulet', sunEl:30, sunAz:200, sun:0xdfe2e6, sunI:.18, sky:0xc4c9cf, gnd:0x6a685d, hemiI:1.15, top:0x9aa2ac, hor:0xc9cdd1, fog:0xbfc4c9, fogFar:650, cloud:0xd9dcdf, lamps:0, win:.05, g:{sh:[.9,1,1.03], hi:[1,1.02,1.03], lift:[.03,.04,.045], sat:.78, con:1.03}},
+  {name:'Blå timme', sunEl:-4, sunAz:260, sun:0x000000, sunI:0, sky:0x4a5c96, gnd:0x232838, hemiI:.95, top:0x1c2a55, hor:0x7a72a6, fog:0x4d5586, fogFar:750, cloud:0x8c7fa8, lamps:1, win:.5, g:{sh:[.85,.92,1.15], hi:[1.12,.98,.9], lift:[.02,.025,.06], sat:1, con:1.1}},
+  {name:'Natt', sunEl:-20, sunAz:0, sun:0x000000, sunI:0, sky:0x2c3866, gnd:0x12151f, hemiI:.75, top:0x060917, hor:0x1d2440, fog:0x141a2e, fogFar:600, cloud:0x222a44, lamps:1, win:.42, g:{sh:[.8,.95,1.12], hi:[1.15,1,.8], lift:[.012,.02,.04], sat:.95, con:1.12}},
 ];
-const PIX = [1, 2, 3, 4, 6]; const LEVELS = [0, 16, 10, 6];
-const state = {tod:0, pix:2, dither:true, lev:2, hud:true, fov:62};
+const PIX = [1, 2, 3, 4, 6]; const LEVELS = [0, 16, 10, 6]; const GRAIN = [0, .035, .07, .12];
+const LENS = [14, 20, 24, 28, 35, 40, 50, 85];  // mm, full-frame equivalent; vertical FOV from a 24 mm frame height
+const fovOf = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
+const state = {tod:0, pix:0, dither:false, lev:0, hud:true, lens:1, fov:fovOf(20), grain:2, grade:true};
 
 // ---------- renderer, low-res target, post pass ----------
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:false});
-renderer.setPixelRatio(1);
+const DPR = Math.min(devicePixelRatio || 1, 2);
+renderer.setPixelRatio(DPR);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(state.fov, 1, .1, 3000);
-const rt = new THREE.WebGLRenderTarget(4, 4, {minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter});
+const RT = renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget ? THREE.WebGLMultisampleRenderTarget : THREE.WebGLRenderTarget;
+const rt = new RT(4, 4, {minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter});
 const post = new THREE.ShaderMaterial({
-  uniforms:{tex:{value:rt.texture}, res:{value:new THREE.Vector2(4,4)}, levels:{value:7}, dither:{value:1}},
+  uniforms:{tex:{value:rt.texture}, res:{value:new THREE.Vector2(4,4)}, levels:{value:0}, dither:{value:0}, grain:{value:GRAIN[state.grain]}, grade:{value:1},
+            t:{value:0}, dpr:{value:DPR}, sat:{value:1}, con:{value:1}, sh:{value:new THREE.Vector3(1,1,1)}, hi:{value:new THREE.Vector3(1,1,1)}, lift:{value:new THREE.Vector3()}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`uniform sampler2D tex;uniform vec2 res;uniform float levels,dither;varying vec2 vUv;
+  fragmentShader:`uniform sampler2D tex;uniform vec2 res;uniform float levels,dither,grain,grade,t,dpr,sat,con;uniform vec3 sh,hi,lift;varying vec2 vUv;
     float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
     float b4(vec2 a){return b2(.5*a)*.25+b2(a);}
+    float hs(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    const vec3 W=vec3(.2126,.7152,.0722);
     void main(){vec3 c=texture2D(tex,vUv).rgb;
-      c=clamp((c-.5)*1.08+.5,0.,1.);
+      if(grade>.5){
+        c=mix(vec3(dot(c,W)),c,sat);
+        c=clamp((c-.5)*con+.5,0.,1.);
+        c=mix(c,c*c*(3.-2.*c),.35);                       // film S-curve
+        c*=mix(sh,hi,smoothstep(.05,.85,dot(c,W)));       // split toning: cool shadows, warm highlights per preset
+        c=lift+c*(1.-lift);                               // lifted, tinted blacks
+        vec2 q=vUv-.5;c*=1.-dot(q,q)*.6;                  // vignette
+      } else c=clamp((c-.5)*1.08+.5,0.,1.);
       if(levels>1.){float d=dither>.5?b4(floor(vUv*res)):.5;c=floor(c*(levels-1.)+d)/(levels-1.);}
-      gl_FragColor=vec4(c,1.);}`,
+      if(grain>0.){vec2 g=floor(gl_FragCoord.xy/max(1.,dpr*.8));   // grain at screen resolution, never pixelated
+        float n=hs(g+fract(t*7.13)*vec2(311.,173.))+hs(g*1.37+fract(t*3.71)*vec2(97.,451.))-1.;
+        float l=dot(c,W);c+=n*grain*(.35+2.6*l*(1.-l));}
+      gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
   depthTest:false, depthWrite:false});
 const postScene = new THREE.Scene();
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
 function resize() {
-  const w = innerWidth, h = innerHeight, p = PIX[state.pix];
+  const w = innerWidth, h = innerHeight, p = PIX[state.pix], k = p === 1 ? DPR : 1 / p;
   renderer.setSize(w, h, false);
-  rt.setSize(Math.ceil(w / p), Math.ceil(h / p));
-  post.uniforms.res.value.set(Math.ceil(w / p), Math.ceil(h / p));
+  rt.setSize(Math.ceil(w * k), Math.ceil(h * k));
+  post.uniforms.res.value.set(Math.ceil(w * k), Math.ceil(h * k));
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
@@ -140,13 +157,47 @@ sky.renderOrder = -1; scene.add(sky);
 
 // ---------- shared materials ----------
 const lam = (o = {}) => new THREE.MeshLambertMaterial(Object.assign({side:THREE.DoubleSide}, o));
-const groundMat = lam({color:0x6e7a46});
+// world-space surface detail: 1 grass mottling, 2 asphalt/gravel, 3 vertical board cladding, 4 plaster/brick/roof mottling
+const DETAIL_GLSL = `varying vec3 vWP;varying vec3 vWN;
+  float dh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float dn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(dh(i),dh(i+vec2(1,0)),f.x),mix(dh(i+vec2(0,1)),dh(i+vec2(1,1)),f.x),f.y);}
+  float df(vec2 p){return dn(p)*.5+dn(p*2.1)*.3+dn(p*4.3)*.2;}
+  vec3 detail(){float d=length(vWP-cameraPosition);
+  #if DETAIL == 1
+    float n=df(vWP.xz*.07)*.65+dn(vWP.xz*1.3)*.35*(1.-smoothstep(20.,70.,d));
+    return mix(vec3(.8,.84,.74),vec3(1.12,1.1,.95),n);
+  #elif DETAIL == 2
+    float n=df(vWP.xz*.12)*.7+dh(floor(vWP.xz*8.))*.3*(1.-smoothstep(8.,30.,d));
+    return vec3(.88+.18*n);
+  #elif DETAIL == 3
+    if(abs(vWN.y)>.5)return vec3(1.);
+    float s=dot(vWP.xz,normalize(vec2(-vWN.z,vWN.x)))/.2,f=fract(s);
+    float e=smoothstep(0.,.07,f)*smoothstep(1.,.9,f);
+    float b=.95+.1*dh(vec2(floor(s),3.))+.08*(dn(vec2(s*.7,vWP.y*.4))-.5);
+    return vec3(mix(1.,(.8+.2*e)*b,1.-smoothstep(18.,55.,d)));
+  #else
+    return vec3(.92+.14*df(vWP.xz*.6+vWP.y*.9));
+  #endif
+  }`;
+const detailMat = (mode, o) => {
+  const m = lam(o);
+  m.defines = {DETAIL:mode};
+  m.customProgramCacheKey = () => 'detail' + mode;
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying vec3 vWP;varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
+    sh.fragmentShader = DETAIL_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=detail();');
+  };
+  return m;
+};
+const groundMat = detailMat(1, {color:0x6e7a46});
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), groundMat);
 ground.receiveShadow = true; scene.add(ground);
 
 // ---------- helpers ----------
 const FACADE = [0x7f3328, 0x7f3328, 0xc9a04e, 0xe6dccb, 0xe2cd8f, 0x8b9aa6, 0x93a184, 0xd8c3a5];
 const ROOF = [0x34363a, 0x34363a, 0x6e3427, 0x2a2b2e, 0x4b4f52];
+const BRICK = [0x8e4b3b, 0x9a5844, 0xcfb37c];  // red and yellow brick (Moheda Street View)
 const col = new THREE.Color();
 function inPoly(x, z, p) {
   let c = false;
@@ -178,8 +229,13 @@ const winP = [], winLit = []; let winGeo;
 let lampPos = [];
 
 function build(D) {
-  const WP = [], WC = [], RP = [], RC = [];
-  const addWindows = (a, b, n, h0, floors, gableEnd) => {
+  const WP = [], WC = [], RP = [], RC = [], BP = [], BC = [], TP = [], TC = [];
+  // vertical strip along unit (ux,uz) centred at (cx,cz), pushed out along n by off
+  const strip = (cx, cz, ux, uz, n, s0, s1, y0, y1, off, color) => {
+    const x = cx + n[0] * off, z = cz + n[1] * off;
+    quad(TP, TC, [x + ux * s0, y0, z + uz * s0], [x + ux * s1, y0, z + uz * s1], [x + ux * s1, y1, z + uz * s1], [x + ux * s0, y1, z + uz * s0], color);
+  };
+  const addWindows = (a, b, n, h0, floors, frame = 0xece8dd) => {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 2.6) return;
     const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, k = Math.floor((len - .8) / 3);
     for (let f = 0; f < floors; f++) for (let i = 0; i < k; i++) {
@@ -188,6 +244,12 @@ function build(D) {
       winP.push(cx - ux * hw, y, cz - uz * hw, cx + ux * hw, y, cz + uz * hw, cx + ux * hw, y + 1.2, cz + uz * hw,
                 cx - ux * hw, y, cz - uz * hw, cx + ux * hw, y + 1.2, cz + uz * hw, cx - ux * hw, y + 1.2, cz - uz * hw);
       winLit.push(rnd());
+      const fw = .07, o = .07;
+      strip(cx, cz, ux, uz, n, -hw - fw, -hw, y - fw, y + 1.2 + fw, o, frame); strip(cx, cz, ux, uz, n, hw, hw + fw, y - fw, y + 1.2 + fw, o, frame);
+      strip(cx, cz, ux, uz, n, -hw, hw, y + 1.2, y + 1.2 + fw, o, frame); strip(cx, cz, ux, uz, n, -hw, hw, y - fw, y, o, frame);
+      strip(cx, cz, ux, uz, n, -.025, .025, y, y + 1.2, o, frame); strip(cx, cz, ux, uz, n, -hw, hw, y + .78, y + .82, o, frame);
+      const sx = cx + n[0] * .2, sz = cz + n[1] * .2, sy = y - fw;  // sill catches the light
+      quad(TP, TC, [cx - ux * (hw + .1), sy, cz - uz * (hw + .1)], [cx + ux * (hw + .1), sy, cz + uz * (hw + .1)], [sx + ux * (hw + .1), sy, sz + uz * (hw + .1)], [sx - ux * (hw + .1), sy, sz - uz * (hw + .1)], frame);
     }
   };
   const outward = (a, b, poly) => {
@@ -201,7 +263,10 @@ function build(D) {
     if (poly.length < 3) continue;
     const A = area(poly); solids.push(poly);
     const big = A > 380 || /industrial|retail|supermarket|commercial|school/.test(type);
-    const fc = big ? pick([0x9a9c96, 0xb5ada0, 0x8c8f8a]) : type === 'church' ? 0xe9e4d8 : pick(FACADE);
+    const house = !big && type !== 'church', wooden = house && rnd() < .72;
+    const fc = big ? pick([0x9a9c96, 0xb5ada0, 0x8c8f8a]) : type === 'church' ? 0xe9e4d8 : wooden ? pick(FACADE) : pick(BRICK);
+    const frame = wooden || !house ? 0xece8dd : fc === 0xcfb37c ? 0x3f5a3c : pick([0xece8dd, 0x4a3a2e]);
+    const [XP, XC] = wooden ? [BP, BC] : [WP, WC];
     const rc = big ? 0x6c6e6a : type === 'church' ? 0x2c2e31 : pick(ROOF);
     if (poly.length === 4 && !big) {
       // gabled house: oriented rectangle from the footprint
@@ -215,18 +280,40 @@ function build(D) {
       const pitch = type === 'church' ? 1.25 : A < 30 ? .45 : .72, rise = W / 2 * pitch, o = .45;
       const P = (s, t, y) => [cx + u[0] * s + v[0] * t, y, cz + u[1] * s + v[1] * t];
       const hl = L / 2, hw = W / 2;
-      quad(WP, WC, P(-hl, -hw, 0), P(hl, -hw, 0), P(hl, -hw, h), P(-hl, -hw, h), fc);
-      quad(WP, WC, P(-hl, hw, 0), P(hl, hw, 0), P(hl, hw, h), P(-hl, hw, h), fc);
-      quad(WP, WC, P(-hl, -hw, 0), P(-hl, hw, 0), P(-hl, hw, h), P(-hl, -hw, h), fc);
-      quad(WP, WC, P(hl, -hw, 0), P(hl, hw, 0), P(hl, hw, h), P(hl, -hw, h), fc);
-      tri(WP, WC, P(-hl, -hw, h), P(-hl, hw, h), P(-hl, 0, h + rise), fc);
-      tri(WP, WC, P(hl, -hw, h), P(hl, hw, h), P(hl, 0, h + rise), fc);
+      quad(XP, XC, P(-hl, -hw, 0), P(hl, -hw, 0), P(hl, -hw, h), P(-hl, -hw, h), fc);
+      quad(XP, XC, P(-hl, hw, 0), P(hl, hw, 0), P(hl, hw, h), P(-hl, hw, h), fc);
+      quad(XP, XC, P(-hl, -hw, 0), P(-hl, hw, 0), P(-hl, hw, h), P(-hl, -hw, h), fc);
+      quad(XP, XC, P(hl, -hw, 0), P(hl, hw, 0), P(hl, hw, h), P(hl, -hw, h), fc);
+      tri(XP, XC, P(-hl, -hw, h), P(-hl, hw, h), P(-hl, 0, h + rise), fc);
+      tri(XP, XC, P(hl, -hw, h), P(hl, hw, h), P(hl, 0, h + rise), fc);
       for (const s of [-1, 1]) quad(RP, RC, P(-hl - .3, s * (hw + o), h - o * pitch), P(hl + .3, s * (hw + o), h - o * pitch), P(hl + .3, 0, h + rise), P(-hl - .3, 0, h + rise), rc);
+      // trim: plinth, white corner boards and eave boards on wooden houses, a door, a chimney
+      const tq = (a, b, c, d, color) => quad(TP, TC, a, b, c, d, color), pl = .45, ep = .03, cb = .16;
+      for (const t of [-hw - ep, hw + ep]) tq(P(-hl - ep, t, 0), P(hl + ep, t, 0), P(hl + ep, t, pl), P(-hl - ep, t, pl), 0x5b5a57);
+      for (const s2 of [-hl - ep, hl + ep]) tq(P(s2, -hw - ep, 0), P(s2, hw + ep, 0), P(s2, hw + ep, pl), P(s2, -hw - ep, pl), 0x5b5a57);
+      if (wooden && A >= 30) {
+        for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+          tq(P(sx * hl, sy * (hw + ep), pl), P(sx * (hl - cb), sy * (hw + ep), pl), P(sx * (hl - cb), sy * (hw + ep), h), P(sx * hl, sy * (hw + ep), h), 0xece8dd);
+          tq(P(sx * (hl + ep), sy * hw, pl), P(sx * (hl + ep), sy * (hw - cb), pl), P(sx * (hl + ep), sy * (hw - cb), h), P(sx * (hl + ep), sy * hw, h), 0xece8dd);
+        }
+        for (const sy of [-1, 1]) tq(P(-hl, sy * (hw + ep), h - .22), P(hl, sy * (hw + ep), h - .22), P(hl, sy * (hw + ep), h), P(-hl, sy * (hw + ep), h), 0xece8dd);
+      }
+      if (A >= 30) {
+        const dw = .5, dc = pick([0x3b2c22, 0x2f4a3a, 0xd9d3c4, 0x5a2a22]);
+        tq(P(hl + .05, -dw, pl - .1), P(hl + .05, dw, pl - .1), P(hl + .05, dw, 2.35), P(hl + .05, -dw, 2.35), dc);
+        tq(P(hl + .04, -dw - .08, pl - .1), P(hl + .04, dw + .08, pl - .1), P(hl + .04, dw + .08, 2.43), P(hl + .04, -dw - .08, 2.43), frame);
+        const cs = (rnd() - .5) * L * .5, c0 = .32, cy0 = h + rise - .5, cy1 = h + rise + .9, cc = pick([0x5a3a30, 0x6b6763, 0x4a3029]);
+        tq(P(cs - c0, -c0, cy0), P(cs + c0, -c0, cy0), P(cs + c0, -c0, cy1), P(cs - c0, -c0, cy1), cc);
+        tq(P(cs - c0, c0, cy0), P(cs + c0, c0, cy0), P(cs + c0, c0, cy1), P(cs - c0, c0, cy1), cc);
+        tq(P(cs - c0, -c0, cy0), P(cs - c0, c0, cy0), P(cs - c0, c0, cy1), P(cs - c0, -c0, cy1), cc);
+        tq(P(cs + c0, -c0, cy0), P(cs + c0, c0, cy0), P(cs + c0, c0, cy1), P(cs + c0, -c0, cy1), cc);
+        tq(P(cs - c0 - .05, -c0 - .05, cy1), P(cs + c0 + .05, -c0 - .05, cy1), P(cs + c0 + .05, c0 + .05, cy1), P(cs - c0 - .05, c0 + .05, cy1), 0x2a2a2a);
+      }
       if (A >= 30) {
         const fl = h > 4 ? 2 : 1;
-        addWindows(P(-hl, -hw, 0).filter((_, i) => i !== 1), P(hl, -hw, 0).filter((_, i) => i !== 1), [-v[0], -v[1]], 0, fl);
-        addWindows(P(hl, hw, 0).filter((_, i) => i !== 1), P(-hl, hw, 0).filter((_, i) => i !== 1), [v[0], v[1]], 0, fl);
-        if (W > 5) addWindows(P(-hl, hw, 0).filter((_, i) => i !== 1), P(-hl, -hw, 0).filter((_, i) => i !== 1), [-u[0], -u[1]], 0, fl);
+        addWindows(P(-hl, -hw, 0).filter((_, i) => i !== 1), P(hl, -hw, 0).filter((_, i) => i !== 1), [-v[0], -v[1]], 0, fl, frame);
+        addWindows(P(hl, hw, 0).filter((_, i) => i !== 1), P(-hl, hw, 0).filter((_, i) => i !== 1), [v[0], v[1]], 0, fl, frame);
+        if (W > 5) addWindows(P(-hl, hw, 0).filter((_, i) => i !== 1), P(-hl, -hw, 0).filter((_, i) => i !== 1), [-u[0], -u[1]], 0, fl, frame);
       }
     } else {
       // flat-roofed block: extrude the real footprint
@@ -234,15 +321,17 @@ function build(D) {
       for (let i = 0; i < poly.length; i++) {
         const a = poly[i], b = poly[(i + 1) % poly.length];
         quad(WP, WC, [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], h, b[1]], [a[0], h, a[1]], fc);
-        addWindows(a, b, outward(a, b, poly), 0, big ? 1 : 1);
+        addWindows(a, b, outward(a, b, poly), 0, 1, 0xd8d6cf);
       }
       const tris = THREE.ShapeUtils.triangulateShape(poly.map(p => new THREE.Vector2(p[0], p[1])), []);
       for (const [i, j, k] of tris) tri(RP, RC, [poly[i][0], h, poly[i][1]], [poly[j][0], h, poly[j][1]], [poly[k][0], h, poly[k][1]], rc);
     }
   }
-  const walls = new THREE.Mesh(geoFrom(WP, WC), lam({vertexColors:true}));
-  const roofs = new THREE.Mesh(geoFrom(RP, RC), lam({vertexColors:true}));
-  for (const m of [walls, roofs]) { m.castShadow = m.receiveShadow = true; scene.add(m); }
+  const walls = new THREE.Mesh(geoFrom(WP, WC), detailMat(4, {vertexColors:true}));
+  const boards = new THREE.Mesh(geoFrom(BP, BC), detailMat(3, {vertexColors:true}));
+  const roofs = new THREE.Mesh(geoFrom(RP, RC), detailMat(4, {vertexColors:true}));
+  const trim = new THREE.Mesh(geoFrom(TP, TC), lam({vertexColors:true}));
+  for (const m of [walls, boards, roofs, trim]) { m.castShadow = m.receiveShadow = true; scene.add(m); }
   winGeo = geoFrom(winP, new Array(winP.length).fill(0));
   scene.add(new THREE.Mesh(winGeo, new THREE.MeshBasicMaterial({vertexColors:true, side:THREE.DoubleSide})));
 
@@ -270,16 +359,19 @@ function build(D) {
     }
   }
   for (const pts of D.rail) { ribbon(pts, 3.2, .03, 0x5f574e, SP, SC); ribbon(pts, 1.6, .045, 0x2f2a26, SP, SC); }
-  for (const pts of D.river) ribbon(pts, 7, .04, 0x3c5565, SP, SC);
-  const areaFill = (polys, color, y) => {
+  const QP = [], QC = [];  // water: own mesh, coloured from the sky each time of day so it reads as reflecting
+  for (const pts of D.river) ribbon(pts, 7, .04, 0xffffff, QP, QC);
+  const areaFill = (polys, color, y, P = SP, C = SC) => {
     for (const raw of polys) {
       const poly = raw.slice(0, -1); if (poly.length < 3) continue;
       const tris = THREE.ShapeUtils.triangulateShape(poly.map(p => new THREE.Vector2(p[0], p[1])), []);
-      for (const [i, j, k] of tris) tri(SP, SC, [poly[i][0], y, poly[i][1]], [poly[j][0], y, poly[j][1]], [poly[k][0], y, poly[k][1]], color);
+      for (const [i, j, k] of tris) tri(P, C, [poly[i][0], y, poly[i][1]], [poly[j][0], y, poly[j][1]], [poly[k][0], y, poly[k][1]], color);
     }
   };
-  areaFill(D.green, 0x7b8650, .01); areaFill(D.water, 0x3c5565, .02);
-  const surf = new THREE.Mesh(geoFrom(SP, SC), lam({vertexColors:true, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}));
+  areaFill(D.green, 0x7b8650, .01); areaFill(D.water, 0xffffff, .02, QP, QC);
+  const waterMat = new THREE.MeshBasicMaterial({vertexColors:true, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1});  // below roads: bridges win
+  scene.add(new THREE.Mesh(geoFrom(QP, QC), waterMat));
+  const surf = new THREE.Mesh(geoFrom(SP, SC), detailMat(2, {vertexColors:true, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}));
   surf.receiveShadow = true; scene.add(surf);
   const marks = new THREE.Mesh(geoFrom(MP, MC), lam({vertexColors:true, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4}));
   marks.receiveShadow = true; scene.add(marks);
@@ -343,13 +435,13 @@ function build(D) {
   scene.add(new THREE.Points(hg, haloMat));
 
   // vegetation: garden trees near houses, forest fill, distant tree line for the horizon
-  const spruce = [], leafy = [];
+  const spruce = [], leafy = [], birch = [];
   for (const p of solids) {
     if (area(p) > 300) continue;
     const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cz = p.reduce((s, q) => s + q[1], 0) / p.length;
     for (let k = Math.floor(rnd() * 4); k > 0; k--) {
       const a = rnd() * 6.283, r = 7 + rnd() * 8, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
-      if (!nearRoad(x, z, 3.5) && !nearBuilding(x, z, 2)) (rnd() < .35 ? spruce : leafy).push([x, z, .7 + rnd() * .7]);
+      if (!nearRoad(x, z, 3.5) && !nearBuilding(x, z, 2)) { const r2 = rnd(); (r2 < .3 ? spruce : r2 < .65 ? birch : leafy).push([x, z, .7 + rnd() * .7]); }
     }
   }
   for (const raw of D.forest) {
@@ -357,17 +449,21 @@ function build(D) {
     const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
     const n = Math.min(2500, area(raw) / 45);
     for (let i = 0; i < n; i++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
-      if (inPoly(x, z, raw) && !nearRoad(x, z, 3)) (rnd() < .75 ? spruce : leafy).push([x, z, .8 + rnd() * .8]); }
+      if (inPoly(x, z, raw) && !nearRoad(x, z, 3)) { const r2 = rnd(); (r2 < .7 ? spruce : r2 < .85 ? birch : leafy).push([x, z, .8 + rnd() * .8]); } }
   }
   for (let i = 0; i < 1400; i++) { const a = rnd() * 6.283, r = 640 + rnd() * 160; spruce.push([Math.cos(a) * r, Math.sin(a) * r, 1.2 + rnd() * 1.2]); }
   const trunk = lam({color:0x4a3a2a});
   const greens = [0x2f4a2e, 0x3a5533, 0x2a3f2c, 0x45603a];
   const place = ([x, z, s], d, i, m) => { d.position.set(x, 0, z); d.rotation.set(0, rnd() * 6.28, 0); d.scale.set(s, s * (.85 + rnd() * .3), s); m.setColorAt?.(i, col.set(pick(greens))); };
   inst(new THREE.ConeGeometry(2.2, 9, 6).translate(0, 6, 0), lam({color:0xffffff}), spruce, place);
-  inst(new THREE.IcosahedronGeometry(3, 0).translate(0, 6, 0), lam({color:0xffffff}), leafy, place);
+  inst(new THREE.IcosahedronGeometry(3, 1).translate(0, 6, 0), lam({color:0xffffff}), leafy, place);
+  const birchGreens = [0x6f8a45, 0x7d9650, 0x5f7d3e];
+  inst(new THREE.IcosahedronGeometry(1, 1).scale(1.9, 3.6, 1.9).translate(0, 8, 0), lam({color:0xffffff}), birch,
+    ([x, z, s], d, i, m) => { d.position.set(x, 0, z); d.rotation.set(0, rnd() * 6.28, 0); d.scale.set(s, s, s); m.setColorAt?.(i, col.set(pick(birchGreens))); });
+  inst(new THREE.CylinderGeometry(.1, .16, 9, 5).translate(0, 4.5, 0), lam({color:0xe4e0d4}), birch, ([x, z, s], d) => { d.position.set(x, 0, z); d.rotation.set(0, 0, 0); d.scale.set(s, s, s); });
   inst(new THREE.CylinderGeometry(.18, .25, 3.5, 5).translate(0, 1.75, 0), trunk, leafy, ([x, z, s], d) => { d.position.set(x, 0, z); d.rotation.set(0, 0, 0); d.scale.set(s, s, s); });
 
-  return {headMat, poolMat, haloMat};
+  return {headMat, poolMat, haloMat, waterMat};
 }
 
 // ---------- time of day ----------
@@ -381,7 +477,9 @@ function applyTod() {
   const u = skyMat.uniforms;
   u.top.value.set(T.top); u.hor.value.set(T.hor); u.fogc.value.set(T.fog); u.cloud.value.set(T.cloud);
   u.sunc.value.set(T.sunI ? T.sun : 0x000000); u.stars.value = state.tod === 4 ? 1 : 0;
+  const pu = post.uniforms; pu.sh.value.fromArray(T.g.sh); pu.hi.value.fromArray(T.g.hi); pu.lift.value.fromArray(T.g.lift); pu.sat.value = T.g.sat; pu.con.value = T.g.con;
   fx.headMat.color.set(T.lamps ? 0xffe3a8 : 0x2a2a2a);
+  fx.waterMat.color.set(T.hor).lerp(col.set(T.top), .6).multiplyScalar(.62);  // darker mirror of the sky
   fx.poolMat.opacity = T.lamps * .55; fx.haloMat.opacity = T.lamps * .9;
   const c = winGeo.attributes.color.array, lit = new THREE.Color(0xffc977), glass = new THREE.Color(state.tod < 3 ? (state.tod === 0 ? 0x4c5260 : 0x6f7f92) : 0x10131b);
   for (let i = 0; i < winLit.length; i++) { const k = winLit[i] < T.win ? lit : glass; for (let v = 0; v < 6; v++) c.set([k.r, k.g, k.b], (i * 6 + v) * 3); }
@@ -389,8 +487,8 @@ function applyTod() {
   drawHud();
 }
 function drawHud() {
-  const f = 12 / Math.tan(state.fov * Math.PI / 360);
-  hud.innerHTML = `<b>${TOD[state.tod].name}</b><br>Pixel ${PIX[state.pix]}× · Dither ${state.dither ? 'på' : 'av'} · Palett ${LEVELS[state.lev] ? LEVELS[state.lev] + ' nivåer' : 'av'}<br>Brännvidd ≈ ${f.toFixed(0)} mm`;
+  const f = LENS[state.lens];
+  hud.innerHTML = `<b>${TOD[state.tod].name}</b><br>Pixel ${PIX[state.pix]}× · Dither ${state.dither ? 'på' : 'av'} · Palett ${LEVELS[state.lev] ? LEVELS[state.lev] + ' nivåer' : 'av'}<br>Gradering ${state.grade ? 'på' : 'av'} · Korn ${['av', 'lätt', 'medel', 'grovt'][state.grain]}<br>Brännvidd ${f} mm`;
   hud.classList.toggle('hidden', !state.hud); $('hint').classList.toggle('hidden', !state.hud);
 }
 
@@ -407,9 +505,13 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyB') { state.dither = !state.dither; post.uniforms.dither.value = +state.dither; drawHud(); }
   if (e.code === 'KeyQ') { state.lev = (state.lev + 1) % LEVELS.length; post.uniforms.levels.value = LEVELS[state.lev]; drawHud(); }
   if (e.code === 'KeyH') { state.hud = !state.hud; drawHud(); }
+  if (e.code === 'KeyC') { state.grade = !state.grade; post.uniforms.grade.value = +state.grade; drawHud(); }
+  if (e.code === 'KeyG') { state.grain = (state.grain + 1) % GRAIN.length; post.uniforms.grain.value = GRAIN[state.grain]; drawHud(); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('wheel', e => { state.fov = Math.max(14, Math.min(85, state.fov + Math.sign(e.deltaY) * 3)); camera.fov = state.fov; camera.updateProjectionMatrix(); drawHud(); }, {passive:true});
+let wheelAt = 0;
+addEventListener('wheel', e => { if (performance.now() - wheelAt < 120) return; wheelAt = performance.now();  // one lens per notch
+  state.lens = Math.max(0, Math.min(LENS.length - 1, state.lens - Math.sign(e.deltaY))); state.fov = fovOf(LENS[state.lens]); camera.fov = state.fov; camera.updateProjectionMatrix(); drawHud(); }, {passive:true});
 const look = (dx, dy) => { player.yaw -= dx * .0025; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - dy * .0025)); };
 document.addEventListener('mousemove', e => { if (document.pointerLockElement === canvas && Math.abs(e.movementX) < 250 && Math.abs(e.movementY) < 250) look(e.movementX, e.movementY); });
 $('start').addEventListener('click', () => {
@@ -443,7 +545,7 @@ function frame(now) {
   if (!blocked(player.x, nz)) player.z = nz;
   camera.position.set(player.x, 1.65, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
-  sky.position.copy(camera.position); skyMat.uniforms.t.value = now / 1000;
+  sky.position.copy(camera.position); skyMat.uniforms.t.value = now / 1000; post.uniforms.t.value = now / 1000;
   // shadow camera follows the player, snapped to shadow texels to avoid swimming shadows
   const sx = Math.round(player.x / texel) * texel, sz = Math.round(player.z / texel) * texel;
   sun.target.position.set(sx, 0, sz); sun.position.set(sx + sunDir.x * 300, sunDir.y * 300 + .01, sz + sunDir.z * 300);

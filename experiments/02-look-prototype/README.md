@@ -1,8 +1,26 @@
-# Experiment 02 — Look prototype (low-res + dither + Hopper light)
+# Experiment 02 — Look prototype
 
 Status: Experiment. Throwaway; not production code and not an engine choice.
 
 Question: does the candidate visual direction (art/moodboard/SYNTHESIS_01.md) hold up in a moving first-person camera, or does it shimmer and crawl?
+
+## Iterations
+
+- **Look test 01:** low-res (3×) + 10-level palette + Bayer dither. User verdict (2026-12-05): liked it, but wants higher resolution and more detail, always a little grain, and cinematic colours with clear grading.
+- **Look test 02 (current):**
+  - Defaults to full resolution (device pixels up to 2×, MSAA on WebGL2). Low-res, dither and palette are still available as toggles for comparison.
+  - A grading pass per time of day: saturation, contrast, a film S-curve, split toning (cool shadows, warm highlights, tuned per preset), lifted blacks and a vignette.
+  - Animated film grain at screen resolution, never pixelated, strongest in the midtones.
+  - More detail:
+    - Window frames with a cross bar and sill.
+    - White corner and eave boards on wooden houses.
+    - Plinth, door and chimney.
+    - Vertical board cladding (shader).
+    - Red and yellow brick.
+    - Grass and asphalt mottling.
+    - Birches.
+  - Water is tinted from the sky.
+  - Real focal-length steps, including 40 mm.
 
 ## What it is
 
@@ -14,7 +32,7 @@ A browser page (three.js r128 from cdnjs) that renders ~1.2 × 1.2 km of central
   - Facade colours (falu red, ochre, white, pale yellow, grey-blue).
   - Windows, street lamps on main and residential roads, and power poles with sagging wires on smaller roads.
   - Garden trees, forest fill, and a distant tree line on the horizon.
-- **Look:** the scene renders to a low-resolution target (pixel size 3× by default), then a post pass quantises each channel to 10 levels with 4×4 ordered (Bayer) dither and upscales with nearest-neighbour filtering. Light comes from art-directed presets, not simulation: golden hour, midday, overcast, blue hour and night. At golden hour a low sun casts hard shadows.
+- **Look:** the scene renders to an offscreen target (full resolution by default; low-res with nearest-neighbour upscaling on P). A post pass then grades the colour, optionally quantises with 4×4 ordered (Bayer) dither, and adds film grain. Light comes from art-directed presets, not simulation: golden hour, midday, overcast, blue hour and night. At golden hour a low sun casts hard shadows.
 
 ## Controls
 
@@ -24,10 +42,12 @@ A browser page (three.js r128 from cdnjs) that renders ~1.2 × 1.2 km of central
 | Shift | Run |
 | Mouse | Look (click to lock the pointer) |
 | T | Cycle time of day |
-| P | Pixel size (1, 2, 3, 4, 6) |
+| P | Pixel size (1 = full resolution, 2, 3, 4, 6) |
 | B | Dither on/off |
 | Q | Palette levels (off, 16, 10, 6) |
-| Scroll | Focal length |
+| C | Colour grading on/off |
+| G | Grain (off, light, medium, coarse) |
+| Scroll | Focal length, in steps: 14, 20, 24, 28, 35, 40, 50, 85 mm (default 20) |
 | H | Hide HUD |
 
 Touch: left half of the screen moves, right half looks.
@@ -43,6 +63,8 @@ Rebuild data: `python3 build_data.py ../01-osm-audit/wide.osm 57.00436 14.57281 
 3. Does the place read as a place, or as a generator? Expect it to look empty: that is the OSM gap, not the look.
 
 ## Known limits
+
+- **Data fix (test 02):** multipolygon outer ways are now stitched into closed rings, and open rings are dropped. Before, open segments were triangulated as polygons.
 
 - **Terrain:** flat, no elevation data.
 - **Collision:** houses only, not trees or poles.
