@@ -45,3 +45,8 @@ See docs/ for the working design and prompts/ for instructions intended for Clau
 The architecture document is a **hypothesis designed to be challenged**.
 
 Do not interpret a proposal as an accepted implementation decision unless it is explicitly marked as accepted.
+## AI-assisted development workflow
+
+This project uses a lightweight, role-based AI studio workflow inspired by Claude Code Game Studios, but intentionally adapted to the project's pre-production needs. See docs/AI_STUDIO_WORKFLOW.md and the .claude/ roles and skills.
+
+The framework does not select an engine, invent production architecture, or authorize implementation by itself. The project remains documentation-first and user-directed.
