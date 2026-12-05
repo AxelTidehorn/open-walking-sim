@@ -89,6 +89,18 @@ Candidate uses, none decided:
 - Memory, dream or rare-weather moments.
 - Golden-hour "magic" in specific places.
 
+## Second interpretation: pixel-texture look (2026-12-05)
+
+The user found look test 03 with overdrive too much ("not really playable, a bit distracting"). They asked for an alternative interpretation built on the game-style references, "more pixel art", built in a completely different way rather than as options on the film prototype.
+
+This is now experiment 03:
+
+- Everything is painted as pixel art at runtime: textures, sprites and sky.
+- Rendering is low resolution.
+- There is no bloom chain.
+
+Experiment 02 stays as the film interpretation. The two are candidates to compare, and neither is decided.
+
 ## Open questions for the user
 
 - Which 3–5 images across both batches are closest? Are the two renderings (0392, 0393) there for light only, or also for architecture?
