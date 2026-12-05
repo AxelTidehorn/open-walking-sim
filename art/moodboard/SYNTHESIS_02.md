@@ -1,0 +1,57 @@
+# Art-direction synthesis 02 — sun, weather and Moheda
+
+Status: Candidate. It builds on [SYNTHESIS_01.md](SYNTHESIS_01.md) and reads [REFERENCES.md](REFERENCES.md) batch 02 plus the user's own statements below. It does not change ART_DIRECTION.md until the user accepts it.
+
+## User statements (2026-12-05, verbatim intent)
+
+1. **The sun is always a driver.** The reference feeling is the sun in GTA Vice City: so strong that you cannot see through it when you face it at sunset. When the sun shines there should be godrays, and you should always know where the sun is.
+2. **Weather is felt, not only seen.** When it rains you should feel the rain against your face. When it is cold you should feel it in your spine.
+
+These are stated goals, so they rank above the generic anti-goals in ART_DIRECTION.md. They are recorded as Candidate, not Accepted.
+
+## What batch 02 adds
+
+### The user's own photography (6251–6280)
+- **Shooting into the sun is the signature.** Four of six photos are backlit with flare arcs, haze and bokeh (6255, 6268, 6280, partly 6254). This is the same thing as statement 1 seen through a lens.
+- **Close range and shallow depth of field.** Stems, flowers, bark at 0.3–2 m. This fills the "close range" gap from synthesis 01.
+- **Graphic infrastructure against sky** (6251) confirms the power-line signal from batch 01.
+- **Frame within frame** (6267): a dark tunnel opening onto light.
+
+### Moheda as it is (Street View 9718–9723)
+- Mixed vernacular: red brick villas, board-clad wooden houses (red, green, white), yellow brick with green frames, 3-storey rental blocks with glazed balconies, low industrial sheds.
+- Street furniture and edges: grass verges instead of sidewalks on residential streets, low hedges, stone walls, cobblestone traffic islands, pylon signs, a gas station canopy, a workshop chimney, birches everywhere.
+- Light in all six: flat overcast. This is what most of the year looks like, and it is the baseline the game must make beautiful, not only golden hour.
+
+### Other light (0389–0393)
+- Low sun on pine bark, red cottage against deep green, still water reflections, a gravel road with a roundpole fence: the Swedish summer-evening palette.
+- The two renderings (0392, 0393) contribute haze and light shafts through foliage, not their polish or composition.
+
+## Tensions to decide
+
+1. **Blinding sun vs. "avoid excessive bloom/HDR".** The user's statement wins for the sun. Proposed rule: *the sun is allowed to blind; nothing else is.* Lamps get stylised halos (synthesis 01), the sun gets glare, godrays and exposure, and generic bloom on every bright surface stays an anti-goal.
+2. **Glare vs. pixel/dither.** A blown-out sun quantised to ~10 levels produces hard rings of colour around the disc. This may be a feature (it reads as pixel-art sun) or ugly. Only a test can tell.
+3. **Overcast baseline vs. a sun-driven identity.** If the sun is the driver, overcast days need their own hook: soft wrap light, rain, wet reflections, the sun as a bright patch behind clouds so you still "know where it is".
+4. **Lens flare belongs to whom?** The user's photos have flare because of a lens. Proposed: the eye view gets glare and godrays; flare arcs and bokeh belong to the camera viewfinder, which ties the sun to the photography mechanic.
+
+## Implications for rendering and feel (hypothesis)
+
+Sun (cheap, fits the low-res pipeline):
+- Sun disc rendered far above scene brightness, then tone-mapped *before* quantisation.
+- Screen-space godrays: radial blur from the sun's screen position over an occlusion mask (trees, houses). Cheap, and works at low resolution.
+- Exposure that reacts when facing the sun: the world darkens into silhouette, which is what makes the sun "impossible to look through".
+- Long hard shadows and a strong warm/cool split so the sun's direction is readable even when it is off-screen.
+
+Rain and cold have to work through screen, sound and camera, because a walking game has no body to feel with:
+- Rain: drops hitting and running on the screen, which the photo camera inherits as drops on the lens; wet surfaces and reflections; hiss and drip audio that changes under roofs and trees; slight squint/narrowed exposure when walking into the wind.
+- Cold: visible breath, frost creeping at the screen or viewfinder edges, cold blue grade, wind audio, tiny camera shiver when standing still, slower hands on the camera.
+- **Sound is probably half of "feel it in the spine".** The architecture has no audio section yet; that is a gap.
+
+## Recommended next experiment
+
+Extend experiment 02 (look prototype) with a sun-glare iteration: an HDR sun disc, screen-space godrays, exposure reaction when facing the sun, all through the existing low-res/dither pass. It answers tensions 1 and 2 in one short test. Rain and cold come after, because they need audio and a wider prototype.
+
+## Open questions for the user
+
+- Which 3–5 images across both batches are closest? Are the two renderings (0392, 0393) there for light only, or also for architecture?
+- Are 0389–0391 your own photos?
+- Is "the sun may blind, nothing else may" the right rule?

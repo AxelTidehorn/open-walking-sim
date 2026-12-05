@@ -33,3 +33,33 @@ Family: **P** = 2D pixel art, **P3** = 3D scene with a pixel/dither/low-res trea
 | IMG_0386 | V | Voxel diorama in snow, two small figures, tilt-shift blur | Shallow depth of field on a stylised world; soft winter light | Japanese motifs |
 | IMG_0387 | P | Autumn street from above, wet asphalt, leaves, hedges, terraced houses (animated) | Wet surface, leaf scatter, moving leaves; overcast-ish light | — |
 | IMG_0388 | P | Blue wooden house at dusk, tall grass, dark trees | Painted facade, overgrown grass, quiet dusk | — |
+
+# Reference log — batch 02
+
+Status: Evidence (collected by the user 2026-12-05). Same storage rule: Drive folder "Artstyle", nothing committed.
+
+User's description of the batch: "some references of a small village, mainly Moheda, some pictures of what I like about my photography, and some other light references." Per-image reactions are still empty unless stated.
+
+Family: **SV** = Street View screenshot of Moheda (what is there), **OP** = the user's own photograph (how the user sees), **PH** = other photograph, **R** = architectural rendering.
+
+| File | Fam | Subject | What is interesting | Do not copy |
+|---|---|---|---|---|
+| IMG_9718 | SV | Villagatan: red-brick house with dark roof, hedge, board-clad red/black house, birches, wide grass verge | Typical residential street cross-section: no sidewalk, grass verge, low hedges, stone retaining wall | Street View UI |
+| IMG_9719 | SV | Storgatan: three-storey blocks with glazed balconies, green board-clad house, parked bikes | 1960s–80s rental blocks are part of Moheda, not only villas | — |
+| IMG_9720 | SV | Storgatan towards open field and a blue industrial shed, birch, balcony house | Village edge: the street opens straight onto a field and sheds | — |
+| IMG_9721 | SV | Västra Järnvägsgatan: yellow brick shop building with green window frames and old sign lettering, parked car | Old commercial building with faded signage; strong local identity | Readable brand names |
+| IMG_9722 | SV | Gas station canopy, low white workshop with brick chimney, trailer, church spire in distance | Hopper's gas station, but Swedish and real | Brand livery |
+| IMG_9723 | SV | Junction with cobblestone traffic islands, pylon sign, white two-storey building, small trees | Cobble islands, signage, lamp posts: the street furniture OSM lacks | Brand names |
+| IMG_6251 | OP | Power lines diagonally across blue sky, cumulus below | Infrastructure against sky as the whole picture; clean graphic composition | — |
+| IMG_6254 | OP | Wood anemones behind a mossy fallen trunk, low sun | Close-range forest floor; backlit flowers; rich texture | — |
+| IMG_6255 | OP | Dry plant stems against the sun, lens flare arc, bokeh | Backlight, flare arc, warm haze, very shallow depth of field | — |
+| IMG_6267 | OP | Dark tunnel of trees, small wooden footbridge, bright opening | Frame within frame; light at the end of a path; contrast | — |
+| IMG_6268 | OP | Grass and stems against low sun, flare, bokeh trunks | Same signature as 6255: shooting into the sun | — |
+| IMG_6280 | OP | Allium flower head, sun flare and a magenta flare ring | Shooting into the sun with flare as a deliberate element | — |
+| IMG_0389 | PH | Pine forest on a slope down to a lake, low warm sun on trunks | Swedish pine light: orange bark, long shadows, blueberry undergrowth | — |
+| IMG_0390 | PH | Gravel road through a village of red houses, roundpole fence, birches, cumulus | Archetypal Småland village; fence and gravel road as strong vernacular | — |
+| IMG_0391 | PH | Red cottage by a still lake, evening sun, reflections (AVIF, converted to view) | Warm low side light, mirror water, red against deep green | — |
+| IMG_0392 | R | Rendering: board-clad housing blocks, gabion walls, birches, greenhouse, people | Soft hazy daylight; desaturated palette; meadow grass | Rendering polish; crowds |
+| IMG_0393 | R | Rendering: wooden blocks in forest, sun haze through trees, meadow | Atmospheric haze and light shafts through foliage | Butterflies, crowds, collage look |
+
+Where these came from (own photo or found) is only known for the Street View images; 0389–0393 are classified by appearance.
