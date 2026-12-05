@@ -11,7 +11,8 @@ Question: can the *drawing style* of IMG_0368 (art/moodboard/REFERENCES.md) carr
 | Muted, harmonious palette with few colours, little dither | Every pixel snaps to a 23–30 colour palette per time of day, built from hand-picked ramps. No dither by default (B adds a light one) |
 | Depth from layered haze | Distance fog quantised into 6 flat layers, so distance reads as stage flats. Toward the sun the haze takes the sun's colour |
 | Stepped round halos around light | Sun and lamps get round halos drawn over everything when the source is visible; the palette turns the falloff into rings. Distant lamps become soft dots |
-| Dusty light cones | Analytic volumetric cones under lamps; sun shafts by marching the shadow map along the view ray |
+| Dusty light cones | Analytic volumetric cones under lamps; sun shafts by marching the shadow map along the view ray, plus screen-space shafts from the sky mask, banded like the palette (iteration 3, strongest at golden hour) |
+| Grain (user preference, not in 0368) | Animated film grain at screen resolution, added after the palette snap so pixels stay clean. G: off, light (default), medium |
 | Horizontal strokes on sky and ground | Runs of each row shift a pixel left or right, like pushed paint. Clouds are streaked horizontally |
 | Pixel texture on every surface | **Iteration 2** (user: "too little detail, hard to see it's the same style"). Surface detail is computed in the lighting pass from world position, per material class: board cladding with plinth, brick courses, plaster stains, roof rows, grass in tufts with flowers, asphalt patches and hairline cracks, gravel speckle, foliage in lit and dark clumps. Each pattern fades out once it is smaller than ~1.5 pixels, so it does not crawl. New geometry: window frames, cross bars and sills, doors, brick chimneys, spruces in five tiers, leafy trees and bushes made of clumps |
 | Bright silhouette edges | The top edge of every silhouette against something far away catches the sky colour |
@@ -40,6 +41,7 @@ Question: can the *drawing style* of IMG_0368 (art/moodboard/REFERENCES.md) carr
 | B | Light ordered dither before the snap |
 | L | Light effects (lamps, halos, cones, shafts, reflections, strokes, rim) on/off |
 | Scroll | Focal length: 14, 20, 24, 28, 35, 40, 50 or 85 mm |
+| G | Grain: off, light, medium |
 | H | Hide HUD |
 
 Run locally: `python3 -m http.server` in this folder, then open http://localhost:8000. `data.json` is a copy of experiment 02's.

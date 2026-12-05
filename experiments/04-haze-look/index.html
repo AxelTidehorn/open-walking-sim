@@ -36,7 +36,7 @@ html,body{margin:0;height:100%;background:#0d1016;color:var(--ink);font:15px/1.4
 <body>
 <canvas id="view"></canvas>
 <div id="hud" class="panel">Laddar Moheda…</div>
-<div id="hint" class="panel"><kbd>WASD</kbd> gå · <kbd>Shift</kbd> spring · <kbd>T</kbd> tid · <kbd>P</kbd> upplösning · <kbd>K</kbd> palett · <kbd>B</kbd> dither · <kbd>L</kbd> ljuseffekter · <kbd>scroll</kbd> brännvidd · <kbd>H</kbd> dölj</div>
+<div id="hint" class="panel"><kbd>WASD</kbd> gå · <kbd>Shift</kbd> spring · <kbd>T</kbd> tid · <kbd>P</kbd> upplösning · <kbd>K</kbd> palett · <kbd>B</kbd> dither · <kbd>L</kbd> ljuseffekter · <kbd>G</kbd> grain · <kbd>scroll</kbd> brännvidd · <kbd>H</kbd> dölj</div>
 <div id="start"><div class="card">
   <h1>Moheda, dis-look 01</h1>
   <p>Ett tredje sätt att bygga: scenen ritas helt oupplyst, bara grundfärg. Allt ljus, skuggor, solstrålar, dis, halos och penseldrag räknas fram i ett enda pass ur djupbufferten och låses sedan till en liten palett per tid på dygnet.</p>
@@ -57,23 +57,23 @@ const hex = h => new THREE.Color(h);
 
 // Presets. A palette is a list of ramps (dark to light); one midpoint is inserted between neighbours.
 const TOD = [
-  {name:'Gyllene timme', sunEl:9, sunAz:250, sun:[1.3, .88, .56], sunI:1, amb:[.5, .5, .66], gnd:[.3, .24, .18], fog:'#c9a98e', fogD:380,
-   top:'#46639c', hor:'#efb47e', lampI:0, wet:0, stars:0, rays:.55, halo:1, win:.1,
+  {name:'Gyllene timme', sunEl:4.5, sunAz:250, sun:[1.3, .88, .56], sunI:1, amb:[.5, .5, .66], gnd:[.3, .24, .18], fog:'#c9a98e', fogD:380,
+   top:'#46639c', hor:'#efb47e', lampI:0, wet:0, stars:0, rays:.6, srays:1, halo:1, win:.1,
    pal:[['#1e2236', '#3a3a58', '#5e5674', '#8a7488'], ['#2e3a2a', '#4e5e34', '#7a8240', '#b0a85a'],
         ['#5a3026', '#9a4a32', '#d07a44', '#f0aa5a', '#ffd890', '#fff4d8'], ['#5a6a90', '#8aa0c0'], ['#8a6a7c', '#c08a84']]},  // last ramp: lilac to peach, so glow over shade stays warm
   {name:'Mitt på dagen', sunEl:48, sunAz:200, sun:[1.15, 1.1, 1], sunI:1, amb:[.52, .58, .7], gnd:[.25, .25, .2], fog:'#a9bccb', fogD:620,
-   top:'#4a78b8', hor:'#bcd2e2', lampI:0, wet:0, stars:0, rays:.12, halo:.6, win:0,
+   top:'#4a78b8', hor:'#bcd2e2', lampI:0, wet:0, stars:0, rays:.2, srays:.4, halo:.6, win:0,
    pal:[['#1e2630', '#34404c', '#566270', '#7e8a96', '#aab4bc', '#dfe4e6'], ['#26361e', '#3e5428', '#62763a', '#94a058'],
         ['#5a3428', '#8a4c38', '#b88a5c', '#e0c08a'], ['#5a7aa8', '#8eaed0', '#c4d8e8']]},
   {name:'Mulet', sunEl:35, sunAz:200, sun:[0, 0, 0], sunI:0, amb:[.86, .88, .9], gnd:[.2, .2, .2], fog:'#9aa2a8', fogD:260,
-   top:'#868e95', hor:'#babebe', lampI:0, wet:.1, stars:0, rays:0, halo:0, win:.06,
+   top:'#868e95', hor:'#babebe', lampI:0, wet:.1, stars:0, rays:0, srays:0, halo:0, win:.06,
    pal:[['#22262a', '#383e44', '#525a60', '#6e767c', '#8e9498', '#b4b8ba', '#d6d8d8'], ['#2a3428', '#40503a', '#5c6c50'], ['#4e3632', '#764a40', '#a08060']]},
   {name:'Blå timme', sunEl:-4, sunAz:270, sun:[0, 0, 0], sunI:0, amb:[.3, .34, .56], gnd:[.1, .1, .14], fog:'#4c5272', fogD:300,
-   top:'#1e2a50', hor:'#8c7a98', lampI:1.3, wet:.25, stars:.3, rays:0, halo:1, win:.5,
+   top:'#1e2a50', hor:'#8c7a98', lampI:1.3, wet:.25, stars:.3, rays:0, srays:0, halo:1, win:.5,
    pal:[['#161a30', '#262a4a', '#3a3e66', '#565a84', '#7a7ca4', '#a8a4c4'], ['#1e2a2e', '#344440'],
         ['#4a2e3e', '#7a4450', '#b06a60', '#e0a078'], ['#d8b070', '#f4dca4', '#fff4dc']]},
   {name:'Natt', sunEl:-20, sunAz:0, sun:[0, 0, 0], sunI:0, amb:[.15, .19, .29], gnd:[.05, .05, .07], fog:'#2c3a4c', fogD:230,
-   top:'#121a28', hor:'#36465c', lampI:1.8, wet:.3, stars:.6, rays:0, halo:1, win:.38,
+   top:'#121a28', hor:'#36465c', lampI:1.8, wet:.3, stars:.6, rays:0, srays:0, halo:1, win:.38,
    pal:[['#141a24', '#243044', '#3a4a5e', '#5a6c80', '#8a9aa8', '#c8d0d4'], ['#1c2a24', '#34463a'], ['#3a2a2a', '#6a3e36'],
         ['#7a6448', '#c8a46c', '#f0d8a0', '#fff6e0'], ['#a83c3c']]},
 ];
@@ -81,7 +81,8 @@ const LENS = [14, 20, 24, 28, 35, 40, 50, 85];
 const fovOf = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 const ROWS = [270, 360, 480];
 const NL = 24, NP = 32;
-const state = {tod:0, rows:1, lens:1, pal:true, dith:false, light:true, hud:true};
+const GRAIN = [0, .05, .1], GRAIN_N = ['av', 'lätt', 'medel'];
+const state = {tod:0, rows:1, lens:1, pal:true, dith:false, light:true, hud:true, grain:1};
 function palette(ramps) {
   const out = [];
   for (const r of ramps) r.forEach((h, i) => { if (i) out.push(hex(r[i - 1]).lerp(hex(h), .5)); out.push(hex(h)); });
@@ -112,14 +113,14 @@ const post = new THREE.ShaderMaterial({
     invProj:{value:new THREE.Matrix4()}, camW:{value:new THREE.Matrix4()}, vp:{value:new THREE.Matrix4()}, sunVP:{value:new THREE.Matrix4()},
     camPos:{value:new THREE.Vector3()}, sunDir:{value:new THREE.Vector3()}, sunCol:{value:new THREE.Vector3()}, amb:{value:new THREE.Vector3()}, gnd:{value:new THREE.Vector3()},
     fogCol:{value:new THREE.Color()}, skyTop:{value:new THREE.Color()}, skyHor:{value:new THREE.Color()}, lampCol:{value:new THREE.Vector3(1, .84, .58)},
-    sunI:{value:0}, pxk:{value:.003}, fogD:{value:300}, lampI:{value:0}, wet:{value:0}, stars:{value:0}, rays:{value:0}, halo:{value:0}, palOn:{value:1}, dith:{value:0}, fx:{value:1}, t:{value:0},
+    srays:{value:0}, sunI:{value:0}, pxk:{value:.003}, fogD:{value:300}, lampI:{value:0}, wet:{value:0}, stars:{value:0}, rays:{value:0}, halo:{value:0}, palOn:{value:1}, dith:{value:0}, fx:{value:1}, t:{value:0},
     L:{value:Array.from({length:NL}, () => new THREE.Vector3(0, -1, 0))}, pal:{value:palette(TOD[0].pal)}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`precision highp float;
   #define NL ${NL}
   #define NP ${NP}
   uniform sampler2D tex,dep,sdep;uniform vec2 res;uniform mat4 invProj,camW,vp,sunVP;uniform vec3 camPos,sunDir,sunCol,amb,gnd,fogCol,skyTop,skyHor,lampCol;
-  uniform float sunI,fogD,lampI,wet,stars,rays,halo,palOn,dith,fx,t,pxk;uniform vec3 L[NL];uniform vec3 pal[NP];varying vec2 vUv;
+  uniform float srays,sunI,fogD,lampI,wet,stars,rays,halo,palOn,dith,fx,t,pxk;uniform vec3 L[NL];uniform vec3 pal[NP];varying vec2 vUv;
   const float TANA=.62, SKY=.99999;
   float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
@@ -186,7 +187,7 @@ const post = new THREE.ShaderMaterial({
       vec3 cc=mix(skyHor*1.08,sunCol*.8+skyHor*.4,pow(sunUp,3.)*sunI);
       c=mix(c,cc,cl*.55);
       c+=vec3(step(.9985,h1(floor(cq*8.))))*stars*(1.-cl)*step(.06,y);
-      c+=sunCol*sunI*(pow(sunUp,40.)*.6+pow(sunUp,6.)*.18);
+      c+=sunCol*sunI*(pow(sunUp,60.)*.6+pow(sunUp,10.)*.12);
       dist=1e4;tmax=160.;
     }else{
       vec3 P=wpos(uv,d),N=nrm(uv,P,d);dist=length(P-camPos);tmax=min(dist,160.);
@@ -215,9 +216,14 @@ const post = new THREE.ShaderMaterial({
     if(rays>0.&&sunI>0.){float acc=0.,o=b4(p);
       for(int i=0;i<14;i++){float s=(float(i)+o)/14.;acc+=shadowAt(camPos+rd*tmax*s*s);}
       c+=sunCol*rays*fx*(acc/14.)*(pow(sunUp,4.)*.55+.05)*(1.-exp(-tmax/90.));}
-    // stepped halo around the sun, drawn over everything when the sun itself is unblocked
-    if(halo>0.&&sunI>0.){vec4 sc=vp*vec4(camPos+sunDir*1000.,1.);
+    // stepped halo around the sun, drawn over everything when the sun itself is unblocked; screen-space shafts from the sky mask
+    if(sunI>0.){vec4 sc=vp*vec4(camPos+sunDir*1000.,1.);
       if(sc.w>0.){vec2 su=sc.xy/sc.w*.5+.5;float vis=0.;
+        if(srays>0.){vec2 dl=(uv-su)/36.,q=uv;float acc=0.,w=1.;
+          vec2 asp=vec2(res.x/res.y,1.);for(int i=0;i<36;i++){q-=dl;acc+=step(SKY,texture2D(dep,clamp(q,0.,1.)).x)*w*(1.-smoothstep(.0,.35,length((q-su)*asp)));w*=.96;}  // only sky near the sun feeds the shafts
+          float r0=length((uv-su)*vec2(res.x/res.y,1.)),on=1.-smoothstep(.5,1.,length(su-.5));
+          float sh=floor(acc/10.*(1.-smoothstep(0.,1.,r0))*srays*on*fx*5.+b4(p))/5.;  // banded like the palette
+          c+=sunCol*sh*.4;}
         for(int i=0;i<5;i++)vis+=step(SKY,texture2D(dep,clamp(su+vec2(float(i-2)*.006,0.),0.,1.)).x);vis/=5.;
         float r=length((p-su*res))/res.y;c+=sunCol*halo*fx*vis*(pow(max(0.,1.-r/.3),2.4)*.6+smoothstep(.045,.03,r)*.8);}}
     // lamps: dusty cones and round halos
@@ -239,7 +245,14 @@ const post = new THREE.ShaderMaterial({
   }`});
 const quadGeo = new THREE.PlaneGeometry(2, 2), postCam = new THREE.Camera();
 const postScene = new THREE.Scene(); postScene.add(new THREE.Mesh(quadGeo, post));
-const blitScene = new THREE.Scene(); blitScene.add(new THREE.Mesh(quadGeo, new THREE.MeshBasicMaterial({map:shade.texture})));
+// final upscale; film grain at screen resolution, on top of the palette, so pixels and palette stay clean
+const blit = new THREE.ShaderMaterial({uniforms:{tex:{value:shade.texture}, grain:{value:.05}, t:{value:0}},
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`uniform sampler2D tex;uniform float grain,t;varying vec2 vUv;
+    float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    void main(){vec3 c=texture2D(tex,vUv).rgb;float l=dot(c,vec3(.3,.59,.11));
+      c+=(h(gl_FragCoord.xy+fract(t*7.)*vec2(91.,37.))-.5)*grain*(.35+2.6*l*(1.-l));gl_FragColor=vec4(c,1.);}`});
+const blitScene = new THREE.Scene(); blitScene.add(new THREE.Mesh(quadGeo, blit));
 
 function resize() {
   const w = innerWidth, h = innerHeight, th = Math.min(ROWS[state.rows], h), tw = Math.round(w * th / h);
@@ -432,14 +445,14 @@ function applyTod() {
   sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize(); u.sunDir.value.copy(sunDir);
   u.sunCol.value.fromArray(T.sun); u.amb.value.fromArray(T.amb); u.gnd.value.fromArray(T.gnd);
   u.fogCol.value.set(T.fog); u.skyTop.value.set(T.top); u.skyHor.value.set(T.hor);
-  for (const k of ['sunI', 'fogD', 'lampI', 'wet', 'stars', 'rays', 'halo']) u[k].value = T[k];
+  for (const k of ['srays', 'sunI', 'fogD', 'lampI', 'wet', 'stars', 'rays', 'halo']) u[k].value = T[k];
   u.pal.value = palette(T.pal);
   if (winGeo) { const c = winGeo.attributes.color, lit = hex('#f2d494'), dark = hex('#1e242c');
     windows.forEach((r, i) => { const col = r < T.win ? lit : dark; for (let v = 0; v < 6; v++) c.setXYZ(i * 6 + v, col.r, col.g, col.b); }); c.needsUpdate = true; }
   drawHud();
 }
 function drawHud() {
-  hud.innerHTML = `<b>${TOD[state.tod].name}</b><br>${ROWS[state.rows]} rader · palett ${state.pal ? 'på' : 'av'} · dither ${state.dith ? 'på' : 'av'} · ljuseffekter ${state.light ? 'på' : 'av'}<br>Brännvidd ${LENS[state.lens]} mm`;
+  hud.innerHTML = `<b>${TOD[state.tod].name}</b><br>${ROWS[state.rows]} rader · palett ${state.pal ? 'på' : 'av'} · dither ${state.dith ? 'på' : 'av'} · ljuseffekter ${state.light ? 'på' : 'av'} · grain ${GRAIN_N[state.grain]}<br>Brännvidd ${LENS[state.lens]} mm`;
   hud.classList.toggle('hidden', !state.hud); $('hint').classList.toggle('hidden', !state.hud);
 }
 
@@ -453,6 +466,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyK') { state.pal = !state.pal; post.uniforms.palOn.value = +state.pal; drawHud(); }
   if (e.code === 'KeyB') { state.dith = !state.dith; post.uniforms.dith.value = +state.dith; drawHud(); }
   if (e.code === 'KeyL') { state.light = !state.light; post.uniforms.fx.value = +state.light; drawHud(); }
+  if (e.code === 'KeyG') { state.grain = (state.grain + 1) % GRAIN.length; blit.uniforms.grain.value = GRAIN[state.grain]; drawHud(); }
   if (e.code === 'KeyH') { state.hud = !state.hud; drawHud(); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -493,7 +507,7 @@ function frame(now) {
   heads.sort((a, b) => a.distanceToSquared(camera.position) - b.distanceToSquared(camera.position));
   u.L.value.forEach((v, i) => heads[i] ? v.copy(heads[i]) : v.set(0, -1, 0));
   u.invProj.value.copy(camera.projectionMatrixInverse); u.camW.value.copy(camera.matrixWorld);
-  u.vp.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); u.camPos.value.copy(camera.position); u.t.value = now / 1000;
+  u.vp.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); u.camPos.value.copy(camera.position); u.t.value = blit.uniforms.t.value = now / 1000;
   renderer.setRenderTarget(gbuf); renderer.clear(); renderer.render(scene, camera);
   renderer.setRenderTarget(shade); renderer.render(postScene, postCam);
   renderer.setRenderTarget(null); renderer.render(blitScene, postCam);
