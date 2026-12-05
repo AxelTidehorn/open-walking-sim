@@ -60,6 +60,14 @@ Extend experiment 02 (look prototype) with a sun-glare iteration: an HDR sun dis
 
 Reading: this moves the candidate from "pixel/dither as the rendering" towards **a film look**: full resolution, grain, strong per-scene grading, with Hopper still deciding light and composition. Pixel/dither is not rejected; it stays a toggle in experiment 02 until the user compares. The pixel-crawl risk from synthesis 01 shrinks accordingly. Look test 02 implements this. Status: Candidate.
 
+## User feedback on look test 02 (2026-12-05)
+
+- **Dither:** wants something in between, neither off nor chunky pixels.
+- **Vegetation:** wants it more detailed, because the flat ground makes the place hard to feel.
+- **Light:** wants more aggressive bloom and light artefacts, clear light cones and diffuse light, and is "not afraid to let it clip".
+
+This settles tension 1 above in the user's favour: bloom and lens artefacts are wanted, not an anti-goal. What remains open is whether they belong to the eye view, the camera, or both (tension 4). Look test 03 implements the feedback. Status: Candidate.
+
 ## Open questions for the user
 
 - Which 3–5 images across both batches are closest? Are the two renderings (0392, 0393) there for light only, or also for architecture?

@@ -37,12 +37,12 @@ html,body{margin:0;height:100%;background:#0d0f14;color:var(--ink);font:15px/1.4
 <body>
 <canvas id="view"></canvas>
 <div id="hud" class="panel">Laddar Moheda…</div>
-<div id="hint" class="panel"><kbd>WASD</kbd> gå · <kbd>Shift</kbd> spring · <kbd>T</kbd> tid · <kbd>P</kbd> pixelstorlek · <kbd>B</kbd> dither · <kbd>Q</kbd> palett · <kbd>C</kbd> gradering · <kbd>G</kbd> korn · <kbd>scroll</kbd> brännvidd · <kbd>H</kbd> dölj</div>
+<div id="hint" class="panel"><kbd>WASD</kbd> gå · <kbd>Shift</kbd> spring · <kbd>T</kbd> tid · <kbd>P</kbd> pixelstorlek · <kbd>B</kbd> dither · <kbd>L</kbd> ljuseffekter · <kbd>Q</kbd> palett · <kbd>C</kbd> gradering · <kbd>G</kbd> korn · <kbd>scroll</kbd> brännvidd · <kbd>H</kbd> dölj</div>
 <div id="start"><div class="card">
-  <h1>Moheda, look test 02</h1>
+  <h1>Moheda, look test 03</h1>
   <p>Riktiga gator och husplaceringar från OpenStreetMap. Höjder, tak, träd, lampor och stolpar är gissade med enkla regler.</p>
-  <p>Nu i full upplösning med filmkorn och färggradering per tid på dygnet, plus mer detaljer på husen.</p>
-  <p><kbd>T</kbd> byter tid på dygnet. <kbd>C</kbd> gradering, <kbd>G</kbd> korn. <kbd>P</kbd>, <kbd>B</kbd>, <kbd>Q</kbd> tar tillbaka pixel och dither från test 01, så att du kan jämföra.</p>
+  <p>Full upplösning, fin dither, filmkorn och gradering. Nytt: HDR-bloom, godrays, linsspöken och ljuskäglor, samt träd, buskar, häckar och gräs i vind.</p>
+  <p><kbd>T</kbd> byter tid på dygnet. <kbd>C</kbd> gradering, <kbd>G</kbd> korn, <kbd>L</kbd> ljuseffekter. <kbd>P</kbd>, <kbd>B</kbd>, <kbd>Q</kbd> tar tillbaka pixel och dither från test 01, så att du kan jämföra.</p>
   <p class="go">Klicka för att gå runt</p>
 </div></div>
 <div id="stick"></div>
@@ -61,16 +61,16 @@ const pick = a => a[Math.floor(rnd() * a.length)];
 
 // ---------- times of day (art-directed presets, not simulation) ----------
 const TOD = [
-  {name:'Gyllene timme', sunEl:7, sunAz:250, sun:0xffa960, sunI:1.45, sky:0x8396c0, gnd:0x4a4232, hemiI:1.05, top:0x3f62a0, hor:0xf3a868, fog:0xd7a07a, fogFar:900, cloud:0xffc9a0, lamps:0, win:.12, g:{sh:[.86,.97,1.08], hi:[1.1,1,.85], lift:[.02,.035,.05], sat:1.08, con:1.06}},
-  {name:'Mitt på dagen', sunEl:42, sunAz:190, sun:0xfff1dc, sunI:.95, sky:0x9fb7d6, gnd:0x55503f, hemiI:.55, top:0x4f7fc2, hor:0xc9d8e6, fog:0xc3d0dc, fogFar:1100, cloud:0xffffff, lamps:0, win:0, g:{sh:[.93,.99,1.07], hi:[1.05,1.01,.94], lift:[.015,.02,.03], sat:1, con:1.08}},
-  {name:'Mulet', sunEl:30, sunAz:200, sun:0xdfe2e6, sunI:.18, sky:0xc4c9cf, gnd:0x6a685d, hemiI:1.15, top:0x9aa2ac, hor:0xc9cdd1, fog:0xbfc4c9, fogFar:650, cloud:0xd9dcdf, lamps:0, win:.05, g:{sh:[.9,1,1.03], hi:[1,1.02,1.03], lift:[.03,.04,.045], sat:.78, con:1.03}},
-  {name:'Blå timme', sunEl:-4, sunAz:260, sun:0x000000, sunI:0, sky:0x4a5c96, gnd:0x232838, hemiI:.95, top:0x1c2a55, hor:0x7a72a6, fog:0x4d5586, fogFar:750, cloud:0x8c7fa8, lamps:1, win:.5, g:{sh:[.85,.92,1.15], hi:[1.12,.98,.9], lift:[.02,.025,.06], sat:1, con:1.1}},
-  {name:'Natt', sunEl:-20, sunAz:0, sun:0x000000, sunI:0, sky:0x2c3866, gnd:0x12151f, hemiI:.75, top:0x060917, hor:0x1d2440, fog:0x141a2e, fogFar:600, cloud:0x222a44, lamps:1, win:.42, g:{sh:[.8,.95,1.12], hi:[1.15,1,.8], lift:[.012,.02,.04], sat:.95, con:1.12}},
+  {name:'Gyllene timme', sunEl:7, sunAz:250, sun:0xffa960, sunI:1.45, sky:0x8396c0, gnd:0x4a4232, hemiI:1.05, top:0x3f62a0, hor:0xf3a868, fog:0xd7a07a, fogFar:900, cloud:0xffc9a0, lamps:0, win:.12, g:{sh:[.86,.97,1.08], hi:[1.1,1,.85], lift:[.02,.035,.05], sat:1.08, con:1.06}, fx:{bloom:.9, rays:1.3, ghost:1, thr:.85}},
+  {name:'Mitt på dagen', sunEl:42, sunAz:190, sun:0xfff1dc, sunI:.95, sky:0x9fb7d6, gnd:0x55503f, hemiI:.55, top:0x4f7fc2, hor:0xc9d8e6, fog:0xc3d0dc, fogFar:1100, cloud:0xffffff, lamps:0, win:0, g:{sh:[.93,.99,1.07], hi:[1.05,1.01,.94], lift:[.015,.02,.03], sat:1, con:1.08}, fx:{bloom:.6, rays:.7, ghost:.6, thr:1.1}},
+  {name:'Mulet', sunEl:30, sunAz:200, sun:0xdfe2e6, sunI:.18, sky:0xc4c9cf, gnd:0x6a685d, hemiI:1.15, top:0x9aa2ac, hor:0xc9cdd1, fog:0xbfc4c9, fogFar:650, cloud:0xd9dcdf, lamps:0, win:.05, g:{sh:[.9,1,1.03], hi:[1,1.02,1.03], lift:[.03,.04,.045], sat:.78, con:1.03}, fx:{bloom:.7, rays:0, ghost:.15, thr:.85}},
+  {name:'Blå timme', sunEl:-4, sunAz:260, sun:0x000000, sunI:0, sky:0x4a5c96, gnd:0x232838, hemiI:.95, top:0x1c2a55, hor:0x7a72a6, fog:0x4d5586, fogFar:750, cloud:0x8c7fa8, lamps:1, win:.5, g:{sh:[.85,.92,1.15], hi:[1.12,.98,.9], lift:[.02,.025,.06], sat:1, con:1.1}, fx:{bloom:1.1, rays:0, ghost:.8, thr:.7}},
+  {name:'Natt', sunEl:-20, sunAz:0, sun:0x000000, sunI:0, sky:0x2c3866, gnd:0x12151f, hemiI:.75, top:0x060917, hor:0x1d2440, fog:0x141a2e, fogFar:600, cloud:0x222a44, lamps:1, win:.42, g:{sh:[.8,.95,1.12], hi:[1.15,1,.8], lift:[.012,.02,.04], sat:.95, con:1.12}, fx:{bloom:1.4, rays:0, ghost:1, thr:.6}},
 ];
-const PIX = [1, 2, 3, 4, 6]; const LEVELS = [0, 16, 10, 6]; const GRAIN = [0, .035, .07, .12];
+const PIX = [1, 2, 3, 4, 6]; const LEVELS = [0, 32, 24, 16, 10, 6]; const GRAIN = [0, .035, .07, .12];
 const LENS = [14, 20, 24, 28, 35, 40, 50, 85];  // mm, full-frame equivalent; vertical FOV from a 24 mm frame height
 const fovOf = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
-const state = {tod:0, pix:0, dither:false, lev:0, hud:true, lens:1, fov:fovOf(20), grain:2, grade:true};
+const state = {tod:0, pix:0, dither:1, lev:3, hud:true, lens:1, fov:fovOf(20), grain:2, grade:true, light:true};  // dither 0 off, 1 fine, 2 coarse
 
 // ---------- renderer, low-res target, post pass ----------
 const canvas = $('view');
@@ -82,40 +82,78 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(state.fov, 1, .1, 3000);
 const RT = renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget ? THREE.WebGLMultisampleRenderTarget : THREE.WebGLRenderTarget;
-const rt = new RT(4, 4, {minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter});
-const post = new THREE.ShaderMaterial({
-  uniforms:{tex:{value:rt.texture}, res:{value:new THREE.Vector2(4,4)}, levels:{value:0}, dither:{value:0}, grain:{value:GRAIN[state.grain]}, grade:{value:1},
+const HDR = renderer.capabilities.isWebGL2 && !!renderer.extensions.get('EXT_color_buffer_float');
+const FT = HDR ? THREE.HalfFloatType : THREE.UnsignedByteType;  // HDR lets lamps, windows and the sun go far above 1 and bloom from that
+const rt = new RT(4, 4, {minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter, type:FT});
+const mkRT = () => new THREE.WebGLRenderTarget(4, 4, {minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, type:FT, depthBuffer:false});
+const NB = 6, down = Array.from({length:NB}, mkRT), up = Array.from({length:NB - 1}, mkRT), raysRT = mkRT();
+const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const pass = (uniforms, fs) => new THREE.ShaderMaterial({uniforms, vertexShader:VS, fragmentShader:'varying vec2 vUv;' + fs, depthTest:false, depthWrite:false});
+// bright pass with soft knee; alpha carries a mask for the god rays
+const prefilter = pass({src:{value:null}, px:{value:new THREE.Vector2()}, thr:{value:1}}, `uniform sampler2D src;uniform vec2 px;uniform float thr;
+  void main(){vec3 c=(texture2D(src,vUv+px*vec2(-1,-1)).rgb+texture2D(src,vUv+px*vec2(1,-1)).rgb+texture2D(src,vUv+px*vec2(-1,1)).rgb+texture2D(src,vUv+px).rgb)*.25;
+    float l=max(max(c.r,c.g),c.b),kn=thr*.5,sk=clamp(l-thr+kn,0.,2.*kn);sk=sk*sk/(4.*kn+1e-4);
+    gl_FragColor=vec4(c*max(sk,l-thr)/max(l,1e-4),smoothstep(.8,1.8,l));}`);
+const downM = pass({src:{value:null}, hp:{value:new THREE.Vector2()}}, `uniform sampler2D src;uniform vec2 hp;
+  void main(){gl_FragColor=(texture2D(src,vUv)*4.+texture2D(src,vUv-hp)+texture2D(src,vUv+hp)+texture2D(src,vUv+vec2(hp.x,-hp.y))+texture2D(src,vUv-vec2(hp.x,-hp.y)))/8.;}`);
+const upM = pass({src:{value:null}, cur:{value:null}, hp:{value:new THREE.Vector2()}}, `uniform sampler2D src,cur;uniform vec2 hp;
+  void main(){vec4 u=texture2D(src,vUv+vec2(-2.*hp.x,0.))+texture2D(src,vUv+vec2(2.*hp.x,0.))+texture2D(src,vUv+vec2(0.,2.*hp.y))+texture2D(src,vUv+vec2(0.,-2.*hp.y))
+    +2.*(texture2D(src,vUv+hp)+texture2D(src,vUv-hp)+texture2D(src,vUv+vec2(hp.x,-hp.y))+texture2D(src,vUv-vec2(hp.x,-hp.y)));
+    gl_FragColor=texture2D(cur,vUv)+u/12.;}`);
+const raysM = pass({src:{value:null}, sun:{value:new THREE.Vector2()}, sunc:{value:new THREE.Color()}, on:{value:0}}, `uniform sampler2D src;uniform vec2 sun;uniform vec3 sunc;uniform float on;
+  void main(){if(on<=0.){gl_FragColor=vec4(0.);return;}
+    vec2 d=(vUv-sun)/64.,p=vUv;float acc=0.,w=1.;
+    for(int i=0;i<64;i++){p-=d;acc+=texture2D(src,clamp(p,0.,1.)).a*w;w*=.968;}
+    gl_FragColor=vec4(sunc*acc*(2.4/64.)*on,1.);}`);
+const post = pass({tex:{value:rt.texture}, bloom:{value:up[0].texture}, wide:{value:up[2].texture}, rays:{value:raysRT.texture},
+            bloomI:{value:1}, ghostI:{value:1}, raysI:{value:1}, pixmode:{value:0},
+            res:{value:new THREE.Vector2(4,4)}, levels:{value:0}, dither:{value:state.dither}, grain:{value:GRAIN[state.grain]}, grade:{value:1},
             t:{value:0}, dpr:{value:DPR}, sat:{value:1}, con:{value:1}, sh:{value:new THREE.Vector3(1,1,1)}, hi:{value:new THREE.Vector3(1,1,1)}, lift:{value:new THREE.Vector3()}},
-  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`uniform sampler2D tex;uniform vec2 res;uniform float levels,dither,grain,grade,t,dpr,sat,con;uniform vec3 sh,hi,lift;varying vec2 vUv;
+  `uniform sampler2D tex,bloom,wide,rays;uniform vec2 res;uniform float bloomI,ghostI,raysI,pixmode,levels,dither,grain,grade,t,dpr,sat,con;uniform vec3 sh,hi,lift;
     float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
     float b4(vec2 a){return b2(.5*a)*.25+b2(a);}
     float hs(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-    const vec3 W=vec3(.2126,.7152,.0722);
-    void main(){vec3 c=texture2D(tex,vUv).rgb;
+    const vec3 W=vec3(.2126,.7152,.0722);const float GT=1.2;  // only really bright sources make ghosts and streaks
+    void main(){vec2 dc=vUv-.5;
+      vec2 o=dc*dot(dc,dc)*.012*ghostI;                                   // chromatic aberration towards the edges
+      vec3 c=vec3(texture2D(tex,vUv+o).r,texture2D(tex,vUv).g,texture2D(tex,vUv-o).b);
+      c+=texture2D(bloom,vUv).rgb*bloomI*.2;                              // the up-chain sums ~5 levels
+      vec2 gv=(vec2(.5)-vUv)*.42;vec3 gh=vec3(0.);                          // lens ghosts mirrored through the centre
+      for(int i=1;i<6;i++){vec2 p=fract(vUv+gv*float(i));float w=pow(max(0.,1.-length(.5-p)/.7),7.);
+        gh+=max(vec3(texture2D(wide,p+gv*.04).r,texture2D(wide,p).g,texture2D(wide,p-gv*.04).b)-GT,0.)*w;}
+      vec2 hp=fract(vUv+normalize(gv+1e-5)*.44);float hw=pow(max(0.,1.-length(.5-hp)/.7),4.);
+      vec3 st=vec3(0.);for(int i=-6;i<=6;i++)st+=max(texture2D(wide,vUv+vec2(float(i)*.04,0.)).rgb-GT,0.)*(1.-abs(float(i))/7.);  // anamorphic streak
+      c+=(gh*vec3(1.,.8,1.15)*.5+max(texture2D(wide,hp).rgb-GT,0.)*hw*vec3(.7,.9,1.2)*.35+st*vec3(.55,.75,1.)*.07)*ghostI;
+      c+=texture2D(rays,vUv).rgb*raysI;
       if(grade>.5){
         c=mix(vec3(dot(c,W)),c,sat);
-        c=clamp((c-.5)*con+.5,0.,1.);
-        c=mix(c,c*c*(3.-2.*c),.35);                       // film S-curve
-        c*=mix(sh,hi,smoothstep(.05,.85,dot(c,W)));       // split toning: cool shadows, warm highlights per preset
-        c=lift+c*(1.-lift);                               // lifted, tinted blacks
-        vec2 q=vUv-.5;c*=1.-dot(q,q)*.6;                  // vignette
+        c=clamp((c-.5)*con+.5,0.,1.);                                       // hard clip: highlights may burn out
+        c=mix(c,c*c*(3.-2.*c),.35);                                         // film S-curve
+        c*=mix(sh,hi,smoothstep(.05,.85,dot(c,W)));                         // split toning per preset
+        c=lift+c*(1.-lift);                                                 // lifted, tinted blacks
+        c*=1.-dot(dc,dc)*.6;                                                // vignette
       } else c=clamp((c-.5)*1.08+.5,0.,1.);
-      if(levels>1.){float d=dither>.5?b4(floor(vUv*res)):.5;c=floor(c*(levels-1.)+d)/(levels-1.);}
-      if(grain>0.){vec2 g=floor(gl_FragCoord.xy/max(1.,dpr*.8));   // grain at screen resolution, never pixelated
+      if(levels>1.){float d=.5;
+        if(dither>.5)d=b4(pixmode>.5?floor(vUv*res):floor(gl_FragCoord.xy/(dither*dpr)));
+        c=floor(c*(levels-1.)+d)/(levels-1.);}
+      if(grain>0.){vec2 g=floor(gl_FragCoord.xy/max(1.,dpr*.8));          // grain at screen resolution, never pixelated
         float n=hs(g+fract(t*7.13)*vec2(311.,173.))+hs(g*1.37+fract(t*3.71)*vec2(97.,451.))-1.;
         float l=dot(c,W);c+=n*grain*(.35+2.6*l*(1.-l));}
-      gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
-  depthTest:false, depthWrite:false});
+      gl_FragColor=vec4(clamp(c,0.,1.),1.);}`);
 const postScene = new THREE.Scene();
-postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post);
+postScene.add(postQuad);
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const draw = (mat, target) => { postQuad.material = mat; renderer.setRenderTarget(target); renderer.render(postScene, postCam); };
+const sizeOf = r => [r.width, r.height];
 
 function resize() {
   const w = innerWidth, h = innerHeight, p = PIX[state.pix], k = p === 1 ? DPR : 1 / p;
   renderer.setSize(w, h, false);
   rt.setSize(Math.ceil(w * k), Math.ceil(h * k));
-  post.uniforms.res.value.set(Math.ceil(w * k), Math.ceil(h * k));
+  post.uniforms.res.value.set(Math.ceil(w * k), Math.ceil(h * k)); post.uniforms.pixmode.value = p > 1 ? 1 : 0;
+  let bw = Math.ceil(w * DPR / 2), bh = Math.ceil(h * DPR / 2);
+  for (let i = 0; i < NB; i++) { down[i].setSize(bw, bh); if (i < NB - 1) up[i].setSize(bw, bh); if (!i) raysRT.setSize(bw, bh); bw = Math.max(1, bw >> 1); bh = Math.max(1, bh >> 1); }
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
@@ -143,7 +181,7 @@ const skyMat = new THREE.ShaderMaterial({
     void main(){vec3 v=normalize(d);float h=v.y;
       vec3 c=mix(hor,top,smoothstep(-.02,.5,h));
       float s=max(dot(v,normalize(sdir)),0.);
-      c+=sunc*(pow(s,900.)*2.+pow(s,10.)*.35);
+      c+=sunc*(pow(s,1400.)*28.+pow(s,90.)*1.6+pow(s,10.)*.45);  // blinding disc, hot corona, wide glow (HDR)
       vec2 p=v.xz/(h+.12);float n=fbm(p*1.3+vec2(t*.004,0.));
       float cl=smoothstep(.52,.72,n)*smoothstep(.01,.18,h);
       vec3 cc=mix(cloud*.72,cloud,smoothstep(.55,.8,fbm(p*1.3+vec2(.6,.3)+vec2(t*.004,0.))))+sunc*pow(s,4.)*.25;
@@ -227,6 +265,7 @@ function tri(P, C, a, b, c, color) { P.push(...a, ...b, ...c); col.set(color); f
 const solids = [];   // footprints for collision
 const winP = [], winLit = []; let winGeo;
 let lampPos = [];
+const windT = {value:0};
 
 function build(D) {
   const WP = [], WC = [], RP = [], RC = [], BP = [], BC = [], TP = [], TC = [];
@@ -433,6 +472,17 @@ function build(D) {
   const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3));
   const haloMat = new THREE.PointsMaterial({map:glowTex, color:0xffd28a, size:4.5, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, fog:false});
   scene.add(new THREE.Points(hg, haloMat));
+  const coneMat = new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.Color(0xffc56b)}, k:{value:0}},
+    vertexShader:`varying float vY;varying vec3 vN,vV;void main(){mat4 im=mat4(1.);
+      #ifdef USE_INSTANCING
+      im=instanceMatrix;
+      #endif
+      vec4 wp=modelMatrix*im*vec4(position,1.);vY=position.y;vN=normalize(mat3(modelMatrix*im)*normal);vV=normalize(cameraPosition-wp.xyz);
+      gl_Position=projectionMatrix*viewMatrix*wp;}`,
+    fragmentShader:`uniform vec3 c;uniform float k;varying float vY;varying vec3 vN,vV;
+      void main(){float t=clamp(vY/6.,0.,1.);gl_FragColor=vec4(c*k*pow(abs(dot(normalize(vN),normalize(vV))),1.6)*(.2+.8*t*t)*smoothstep(0.,.25,t),1.);}`,
+    transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide});
+  inst(new THREE.ConeGeometry(3.4, 6, 24, 1, true).translate(0, 3, 1.35), coneMat, lampPos, ([x, z, r], d) => { d.position.set(x, 0, z); d.rotation.set(0, r, 0); }, false).frustumCulled = false;
 
   // vegetation: garden trees near houses, forest fill, distant tree line for the horizon
   const spruce = [], leafy = [], birch = [];
@@ -452,18 +502,97 @@ function build(D) {
       if (inPoly(x, z, raw) && !nearRoad(x, z, 3)) { const r2 = rnd(); (r2 < .7 ? spruce : r2 < .85 ? birch : leafy).push([x, z, .8 + rnd() * .8]); } }
   }
   for (let i = 0; i < 1400; i++) { const a = rnd() * 6.283, r = 640 + rnd() * 160; spruce.push([Math.cos(a) * r, Math.sin(a) * r, 1.2 + rnd() * 1.2]); }
+  // tree, bush and hedge shapes: merged lumpy blobs with soft normals so crowns read as volumes, not facets
   const trunk = lam({color:0x4a3a2a});
-  const greens = [0x2f4a2e, 0x3a5533, 0x2a3f2c, 0x45603a];
-  const place = ([x, z, s], d, i, m) => { d.position.set(x, 0, z); d.rotation.set(0, rnd() * 6.28, 0); d.scale.set(s, s * (.85 + rnd() * .3), s); m.setColorAt?.(i, col.set(pick(greens))); };
-  inst(new THREE.ConeGeometry(2.2, 9, 6).translate(0, 6, 0), lam({color:0xffffff}), spruce, place);
-  inst(new THREE.IcosahedronGeometry(3, 1).translate(0, 6, 0), lam({color:0xffffff}), leafy, place);
-  const birchGreens = [0x6f8a45, 0x7d9650, 0x5f7d3e];
-  inst(new THREE.IcosahedronGeometry(1, 1).scale(1.9, 3.6, 1.9).translate(0, 8, 0), lam({color:0xffffff}), birch,
-    ([x, z, s], d, i, m) => { d.position.set(x, 0, z); d.rotation.set(0, rnd() * 6.28, 0); d.scale.set(s, s, s); m.setColorAt?.(i, col.set(pick(birchGreens))); });
+  const greens = [0x2f4a2e, 0x3a5533, 0x2a3f2c, 0x45603a], leafGreens = [0x3f5a2c, 0x4d6a33, 0x5a7538, 0x36502a];
+  const jit = (x, y, z) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
+  const lumpy = (g, amt) => { g = g.index ? g.toNonIndexed() : g; const q = g.attributes.position;
+    for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), k = 1 + (jit(Math.round(x * 97), Math.round(y * 97), Math.round(z * 97)) - .5) * amt; q.setXYZ(i, x * k, y * k, z * k); }
+    return g; };
+  const merge = list => { const P = []; for (const g of list) P.push(...(g.index ? g.toNonIndexed() : g).attributes.position.array);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); return g; };
+  const soften = (g, cy, k, axial) => { g.computeVertexNormals(); const q = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3(), r = new THREE.Vector3();
+    for (let i = 0; i < q.count; i++) { r.set(q.getX(i), axial ? .55 : q.getY(i) - cy, q.getZ(i)).normalize(); v.fromBufferAttribute(n, i).lerp(r, k).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+    return g; };
+  const leafyGeo = () => { const P = [lumpy(new THREE.IcosahedronGeometry(2.4, 1), .3).translate(0, 6.2, 0)];
+    for (let i = 4 + Math.floor(rnd() * 3); i > 0; i--) { const a = rnd() * 6.283, r = 1.3 + rnd() * .9;
+      P.push(lumpy(new THREE.IcosahedronGeometry(1.2 + rnd() * .9, 1), .35).translate(Math.cos(a) * r, 5 + rnd() * 2.6, Math.sin(a) * r)); }
+    return soften(merge(P), 6.2, .7); };
+  const spruceGeo = () => { const P = [];
+    for (let t = 0; t < 6; t++) { const f = t / 6; P.push(lumpy(new THREE.ConeGeometry(2.5 * (1 - f) + .35, 3.4 - f * 1.2, 9, 1, true), .2).rotateY(rnd() * 6.28).translate(0, 3.1 + f * 8.8, 0)); }
+    P.push(new THREE.ConeGeometry(.3, 1.6, 5, 1, true).translate(0, 12.6, 0));
+    return soften(merge(P), 0, .55, true); };
+  const birchGeo = () => { const P = [];
+    for (let i = 0; i < 4; i++) { const a = rnd() * 6.283, r = rnd() * .9; P.push(lumpy(new THREE.IcosahedronGeometry(1, 1), .35).scale(1.2 + rnd() * .5, 2 + rnd() * .8, 1.2 + rnd() * .5).translate(Math.cos(a) * r, 6.5 + i * .9, Math.sin(a) * r)); }
+    return soften(merge(P), 8, .7); };
+  const variants = (list, make, mat, place, n = 3) => { for (let v = 0; v < n; v++) { const sub = list.filter((_, i) => i % n === v); if (sub.length) inst(make(), mat, sub, place); } };
+  const placeC = cols => ([x, z, s], d, i, m) => { d.position.set(x, 0, z); d.rotation.set(0, rnd() * 6.28, 0); d.scale.set(s, s * (.85 + rnd() * .3), s); m.setColorAt?.(i, col.set(pick(cols))); };
+  const near = spruce.filter(([x, z]) => Math.hypot(x, z) < 600), far = spruce.filter(([x, z]) => Math.hypot(x, z) >= 600);
+  variants(near, spruceGeo, lam({color:0xffffff}), placeC(greens));
+  inst(new THREE.ConeGeometry(2.2, 9, 6).translate(0, 6, 0), lam({color:0xffffff}), far, placeC(greens));  // horizon ring stays cheap
+  inst(new THREE.CylinderGeometry(.14, .22, 3.2, 5).translate(0, 1.6, 0), trunk, near, ([x, z, s], d) => { d.position.set(x, 0, z); d.rotation.set(0, 0, 0); d.scale.set(s, s, s); });
+  variants(leafy, leafyGeo, lam({color:0xffffff}), placeC(leafGreens));
+  inst(new THREE.CylinderGeometry(.18, .26, 4.5, 6).translate(0, 2.25, 0), trunk, leafy, ([x, z, s], d) => { d.position.set(x, 0, z); d.rotation.set(0, 0, 0); d.scale.set(s, s, s); });
+  variants(birch, birchGeo, lam({color:0xffffff}), placeC([0x6f8a45, 0x7d9650, 0x5f7d3e, 0x86a058]));
   inst(new THREE.CylinderGeometry(.1, .16, 9, 5).translate(0, 4.5, 0), lam({color:0xe4e0d4}), birch, ([x, z, s], d) => { d.position.set(x, 0, z); d.rotation.set(0, 0, 0); d.scale.set(s, s, s); });
-  inst(new THREE.CylinderGeometry(.18, .25, 3.5, 5).translate(0, 1.75, 0), trunk, leafy, ([x, z, s], d) => { d.position.set(x, 0, z); d.rotation.set(0, 0, 0); d.scale.set(s, s, s); });
 
-  return {headMat, poolMat, haloMat, waterMat};
+  // bushes around houses, hedges between houses and residential streets
+  const bushes = [], hedges = [];
+  const streetSegs = segs.filter(([, , c]) => c === 'residential' || c === 'tertiary' || c === 'living_street');
+  for (const p of solids) {
+    const A = area(p); if (A > 300 || A < 30) continue;
+    const cx = p.reduce((s2, q) => s2 + q[0], 0) / p.length, cz = p.reduce((s2, q) => s2 + q[1], 0) / p.length;
+    for (let k = 2 + Math.floor(rnd() * 4); k > 0; k--) { const a = rnd() * 6.283, r = 4 + rnd() * 6, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      if (!nearRoad(x, z, 2.5) && !nearBuilding(x, z, .8)) bushes.push([x, z, .22 + rnd() * .14]); }
+    if (rnd() < .5) continue;
+    let bst = null; for (const [sa, sb, cls] of streetSegs) { const d = segDist(cx, cz, sa, sb); if (d < 16 && (!bst || d < bst.d)) bst = {d, sa, sb, cls}; }
+    if (!bst) continue;
+    const {sa, sb, cls} = bst, dx = sb[0] - sa[0], dz = sb[1] - sa[1], L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((cx - sa[0]) * dx + (cz - sa[1]) * dz) / (L * L)));
+    const px = sa[0] + dx * t, pz = sa[1] + dz * t, off = (RW[cls] || [5])[0] / 2 + 1.3, sd = Math.sign((cx - px) * -dz / L + (cz - pz) * dx / L) || 1;
+    const hx = px - dz / L * off * sd, hz = pz + dx / L * off * sd;
+    if (!nearBuilding(hx, hz, 1.2)) hedges.push([hx, hz, Math.atan2(dx, dz), 6 + rnd() * 8]);
+  }
+  inst(leafyGeo().translate(0, -4, 0), lam({color:0xffffff}), bushes, placeC([0x34502a, 0x3e5a2e, 0x2e4626]));
+  const hedgeGeo = soften(lumpy(new THREE.BoxGeometry(1, 1, 1, 12, 3, 3), .12).translate(0, .5, 0), .5, .45);
+  inst(hedgeGeo, lam({color:0xffffff}), hedges, ([x, z, r, len], d, i, m) => { d.position.set(x, 0, z); d.rotation.set(0, r, 0); d.scale.set(.85, 1.1 + rnd() * .5, len); m.setColorAt?.(i, col.set(pick([0x2f4a26, 0x38552c]))); });
+
+  // grass tufts on everything that is not road, building or water, with wind
+  const G = 1300, H = 650, occ = new Uint8Array(G * G);
+  const mark = (x, z, r) => { for (let i = Math.floor(x - r); i <= x + r; i++) for (let j = Math.floor(z - r); j <= z + r; j++) {
+    const gi = i + H, gj = j + H; if (gi >= 0 && gj >= 0 && gi < G && gj < G && (i + .5 - x) ** 2 + (j + .5 - z) ** 2 <= r * r) occ[gj * G + gi] = 1; } };
+  const markLine = (pts, r) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let s2 = 0; s2 <= l; s2 += .7) mark(a[0] + (b[0] - a[0]) * s2 / l, a[1] + (b[1] - a[1]) * s2 / l, r); } };
+  const markPoly = poly => { const xs = poly.map(q => q[0]), zs = poly.map(q => q[1]);
+    for (let i = Math.floor(Math.min(...xs)); i <= Math.max(...xs); i++) for (let j = Math.floor(Math.min(...zs)); j <= Math.max(...zs); j++)
+      if (i + H >= 0 && j + H >= 0 && i + H < G && j + H < G && inPoly(i + .5, j + .5, poly)) occ[(j + H) * G + i + H] = 1; };
+  for (const [cls, pts] of D.r) markLine(pts, (RW[cls] || [3])[0] / 2 + .4);
+  for (const pts of D.river) markLine(pts, 4); for (const pts of D.rail) markLine(pts, 2);
+  for (const p of solids) markPoly(p); for (const p of D.water) markPoly(p);
+  const tuft = (() => { const P = [], C = [];
+    for (let k = 0; k < 7; k++) { const a = rnd() * 6.283, r = rnd() * .14, x = Math.cos(a) * r, z = Math.sin(a) * r, h = .14 + rnd() * .26, w = .025, la = rnd() * 6.283, ln = .06 + rnd() * .14;
+      const ca = Math.cos(a + 1.57) * w, sa = Math.sin(a + 1.57) * w;
+      P.push(x - ca, 0, z - sa, x + ca, 0, z + sa, x + Math.cos(la) * ln, h, z + Math.sin(la) * ln); C.push(.72, .72, .7, .72, .72, .7, 1.12, 1.12, 1.02); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    const N = new Float32Array(P.length); for (let i = 1; i < N.length; i += 3) N[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(N, 3));  // lit like the ground
+    return g; })();
+  const grassMat = lam({vertexColors:true});
+  grassMat.onBeforeCompile = sh => { sh.uniforms.wt = windT;
+    sh.vertexShader = 'uniform float wt;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+      vec2 ip=instanceMatrix[3].xz;
+      #else
+      vec2 ip=vec2(0.);
+      #endif
+      transformed.xz+=vec2(.8,.45)*(sin(wt*1.7+ip.x*.31+ip.y*.17)+.45*sin(wt*3.1+ip.x*.9-ip.y*.6))*position.y*position.y*.5;`); };
+  const tufts = [];
+  for (let tries = 0; tufts.length < 150000 && tries < 500000; tries++) {
+    const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 170, x = Math.cos(a) * r, z = Math.sin(a) * r, gi = Math.floor(x) + H, gj = Math.floor(z) + H;
+    if (!occ[gj * G + gi]) tufts.push([x, z]);
+  }
+  const grassCols = [0x5f7a34, 0x6e8a3c, 0x7f9444, 0x8f9150, 0x56702f, 0x9a9256];
+  const gm = inst(tuft, grassMat, tufts, ([x, z], d, i, m) => { d.position.set(x, 0, z); d.rotation.set(0, rnd() * 6.28, 0); const k = .6 + rnd() * .7; d.scale.set(k, k * (.8 + rnd() * .6), k); m.setColorAt?.(i, col.set(pick(grassCols))); }, false);
+
+  return {headMat, poolMat, haloMat, waterMat, coneMat};
 }
 
 // ---------- time of day ----------
@@ -477,18 +606,19 @@ function applyTod() {
   const u = skyMat.uniforms;
   u.top.value.set(T.top); u.hor.value.set(T.hor); u.fogc.value.set(T.fog); u.cloud.value.set(T.cloud);
   u.sunc.value.set(T.sunI ? T.sun : 0x000000); u.stars.value = state.tod === 4 ? 1 : 0;
-  const pu = post.uniforms; pu.sh.value.fromArray(T.g.sh); pu.hi.value.fromArray(T.g.hi); pu.lift.value.fromArray(T.g.lift); pu.sat.value = T.g.sat; pu.con.value = T.g.con;
-  fx.headMat.color.set(T.lamps ? 0xffe3a8 : 0x2a2a2a);
+  const pu = post.uniforms, on = state.light ? 1 : 0; pu.bloomI.value = T.fx.bloom * on; pu.ghostI.value = T.fx.ghost * on; pu.raysI.value = on; prefilter.uniforms.thr.value = T.fx.thr; raysM.uniforms.sunc.value.set(T.sunI ? T.sun : 0); pu.sh.value.fromArray(T.g.sh); pu.hi.value.fromArray(T.g.hi); pu.lift.value.fromArray(T.g.lift); pu.sat.value = T.g.sat; pu.con.value = T.g.con;
+  fx.headMat.color.set(T.lamps ? 0xffe3a8 : 0x2a2a2a).multiplyScalar(T.lamps ? 6 : 1);
+  fx.coneMat.uniforms.k.value = T.lamps * 1.1; fx.haloMat.color.set(0xffd28a).multiplyScalar(2.2);
   fx.waterMat.color.set(T.hor).lerp(col.set(T.top), .6).multiplyScalar(.62);  // darker mirror of the sky
   fx.poolMat.opacity = T.lamps * .55; fx.haloMat.opacity = T.lamps * .9;
-  const c = winGeo.attributes.color.array, lit = new THREE.Color(0xffc977), glass = new THREE.Color(state.tod < 3 ? (state.tod === 0 ? 0x4c5260 : 0x6f7f92) : 0x10131b);
+  const c = winGeo.attributes.color.array, lit = new THREE.Color(0xffc977).multiplyScalar(2.4), glass = new THREE.Color(state.tod < 3 ? (state.tod === 0 ? 0x4c5260 : 0x6f7f92) : 0x10131b);
   for (let i = 0; i < winLit.length; i++) { const k = winLit[i] < T.win ? lit : glass; for (let v = 0; v < 6; v++) c.set([k.r, k.g, k.b], (i * 6 + v) * 3); }
   winGeo.attributes.color.needsUpdate = true;
   drawHud();
 }
 function drawHud() {
   const f = LENS[state.lens];
-  hud.innerHTML = `<b>${TOD[state.tod].name}</b><br>Pixel ${PIX[state.pix]}× · Dither ${state.dither ? 'på' : 'av'} · Palett ${LEVELS[state.lev] ? LEVELS[state.lev] + ' nivåer' : 'av'}<br>Gradering ${state.grade ? 'på' : 'av'} · Korn ${['av', 'lätt', 'medel', 'grovt'][state.grain]}<br>Brännvidd ${f} mm`;
+  hud.innerHTML = `<b>${TOD[state.tod].name}</b><br>Pixel ${PIX[state.pix]}× · Dither ${['av', 'fin', 'grov'][state.dither]} · Palett ${LEVELS[state.lev] ? LEVELS[state.lev] + ' nivåer' : 'av'}<br>Gradering ${state.grade ? 'på' : 'av'} · Korn ${['av', 'lätt', 'medel', 'grovt'][state.grain]} · Ljuseffekter ${state.light ? 'på' : 'av'}<br>Brännvidd ${f} mm`;
   hud.classList.toggle('hidden', !state.hud); $('hint').classList.toggle('hidden', !state.hud);
 }
 
@@ -502,7 +632,8 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyT') { state.tod = (state.tod + 1) % TOD.length; applyTod(); }
   if (e.code === 'KeyP') { state.pix = (state.pix + 1) % PIX.length; resize(); drawHud(); }
-  if (e.code === 'KeyB') { state.dither = !state.dither; post.uniforms.dither.value = +state.dither; drawHud(); }
+  if (e.code === 'KeyB') { state.dither = (state.dither + 1) % 3; post.uniforms.dither.value = state.dither; drawHud(); }
+  if (e.code === 'KeyL') { state.light = !state.light; applyTod(); }
   if (e.code === 'KeyQ') { state.lev = (state.lev + 1) % LEVELS.length; post.uniforms.levels.value = LEVELS[state.lev]; drawHud(); }
   if (e.code === 'KeyH') { state.hud = !state.hud; drawHud(); }
   if (e.code === 'KeyC') { state.grade = !state.grade; post.uniforms.grade.value = +state.grade; drawHud(); }
@@ -533,7 +664,7 @@ canvas.addEventListener('touchend', e => { for (const t of e.changedTouches) {
 
 // ---------- loop ----------
 let last = performance.now();
-const texel = 220 / 2048;
+const texel = 220 / 2048, tmpV = new THREE.Vector3();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   const sp = (keys.ShiftLeft || keys.ShiftRight ? 6 : 2.2) * dt;
@@ -549,8 +680,21 @@ function frame(now) {
   // shadow camera follows the player, snapped to shadow texels to avoid swimming shadows
   const sx = Math.round(player.x / texel) * texel, sz = Math.round(player.z / texel) * texel;
   sun.target.position.set(sx, 0, sz); sun.position.set(sx + sunDir.x * 300, sunDir.y * 300 + .01, sz + sunDir.z * 300);
+  windT.value = now / 1000;
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
-  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+  if (state.light) {
+    const [rw, rh] = sizeOf(rt); prefilter.uniforms.src.value = rt.texture; prefilter.uniforms.px.value.set(.5 / rw, .5 / rh); draw(prefilter, down[0]);
+    for (let i = 1; i < NB; i++) { const [w, h] = sizeOf(down[i - 1]); downM.uniforms.src.value = down[i - 1].texture; downM.uniforms.hp.value.set(.5 / w, .5 / h); draw(downM, down[i]); }
+    for (let i = NB - 2; i >= 0; i--) { const sm = i === NB - 2 ? down[NB - 1] : up[i + 1], [w, h] = sizeOf(sm);
+      upM.uniforms.src.value = sm.texture; upM.uniforms.cur.value = down[i].texture; upM.uniforms.hp.value.set(.5 / w, .5 / h); draw(upM, up[i]); }
+    // god rays: radial blur of the bright mask towards the sun's screen position, faded by how much we face the sun
+    const T = TOD[state.tod], fwd = camera.getWorldDirection(tmpV), facing = fwd.dot(sunDir);
+    tmpV.copy(sunDir).multiplyScalar(1000).add(camera.position).project(camera);
+    raysM.uniforms.sun.value.set(tmpV.x * .5 + .5, tmpV.y * .5 + .5);
+    raysM.uniforms.on.value = T.sunI > 0 ? T.fx.rays * Math.max(0, Math.min(1, (facing - .05) / .5)) : 0;
+    raysM.uniforms.src.value = down[0].texture; draw(raysM, raysRT);
+  }
+  draw(post, null);
   requestAnimationFrame(frame);
 }
 
@@ -563,7 +707,7 @@ fetch('data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.js
   if (best) {
     player.x = best.p[0]; player.z = best.p[1]; player.yaw = Math.atan2(-(best.q[0] - best.p[0]), -(best.q[1] - best.p[1]));
     const az = TOD[0].sunAz * Math.PI / 180;
-    if (-Math.sin(player.yaw) * Math.sin(az) - Math.cos(player.yaw) * Math.cos(az) > 0) player.yaw += Math.PI;
+    player.yaw = az + Math.PI - .3;  // start facing the golden-hour sun, slightly off-centre
   }
   post.uniforms.levels.value = LEVELS[state.lev];
   resize(); applyTod(); requestAnimationFrame(frame);

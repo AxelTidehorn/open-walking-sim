@@ -7,7 +7,7 @@ Question: does the candidate visual direction (art/moodboard/SYNTHESIS_01.md) ho
 ## Iterations
 
 - **Look test 01:** low-res (3×) + 10-level palette + Bayer dither. User verdict (2026-12-05): liked it, but wants higher resolution and more detail, always a little grain, and cinematic colours with clear grading.
-- **Look test 02 (current):**
+- **Look test 02:**
   - Defaults to full resolution (device pixels up to 2×, MSAA on WebGL2). Low-res, dither and palette are still available as toggles for comparison.
   - A grading pass per time of day: saturation, contrast, a film S-curve, split toning (cool shadows, warm highlights, tuned per preset), lifted blacks and a vignette.
   - Animated film grain at screen resolution, never pixelated, strongest in the midtones.
@@ -21,6 +21,21 @@ Question: does the candidate visual direction (art/moodboard/SYNTHESIS_01.md) ho
     - Birches.
   - Water is tinted from the sky.
   - Real focal-length steps, including 40 mm.
+- **Look test 03 (current).** User asked for: an in-between dither, more detailed vegetation ("hard to feel when it's so flat"), more aggressive bloom and light artefacts, clear light cones and diffuse light, and permission to clip. Changes:
+  - **Dither:** the default is now the in-between: full resolution, 16 levels, fine 4×4 dither cells (1 CSS px). B cycles off/fine/coarse; Q goes from 32 to 6 levels.
+  - **HDR:** a half-float scene target where WebGL2 allows it. The sun disc (~28×), lamp heads (6×) and lit windows (2.4×) go far above white.
+  - **Bloom:** a 6-level dual-filter bloom with soft-knee thresholds per preset. Overcast blooms more diffusely.
+  - **God rays:** a radial blur of the bright mask towards the sun, faded by how much you face it.
+  - **Lens artefacts:** ghosts mirrored through the centre, a halo ring, an anamorphic streak and chromatic aberration. These come only from very bright sources.
+  - **Clipping:** the grade hard-clips with no highlight roll-off.
+  - **Light cones:** additive cones under the street lamps at blue hour and night.
+  - **Vegetation:**
+    - Leafy trees made of 5–7 lumpy blobs with soft normals.
+    - Spruces in 6 tiers; birches as 4 blobs; 3 shape variants each.
+    - Bushes around houses, and hedges between houses and residential streets.
+    - ~150k wind-blown grass tufts within 170 m of the centre, placed with a 1 m occupancy grid that keeps them off roads, buildings and water.
+  - **Spawn:** the start view faces the golden-hour sun.
+  - **L** toggles all light effects for comparison.
 
 ## What it is
 
@@ -43,8 +58,9 @@ A browser page (three.js r128 from cdnjs) that renders ~1.2 × 1.2 km of central
 | Mouse | Look (click to lock the pointer) |
 | T | Cycle time of day |
 | P | Pixel size (1 = full resolution, 2, 3, 4, 6) |
-| B | Dither on/off |
-| Q | Palette levels (off, 16, 10, 6) |
+| B | Dither: off, fine, coarse |
+| Q | Palette levels (off, 32, 24, 16, 10, 6) |
+| L | Light effects (bloom, god rays, ghosts, streak) on/off |
 | C | Colour grading on/off |
 | G | Grain (off, light, medium, coarse) |
 | Scroll | Focal length, in steps: 14, 20, 24, 28, 35, 40, 50, 85 mm (default 20) |
