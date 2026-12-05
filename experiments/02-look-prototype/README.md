@@ -61,6 +61,7 @@ A browser page (three.js r128 from cdnjs) that renders ~1.2 × 1.2 km of central
 | B | Dither: off, fine, coarse |
 | Q | Palette levels (off, 32, 24, 16, 10, 6) |
 | L | Light effects (bloom, god rays, ghosts, streak) on/off |
+| X | Overdrive: the kept accidental look (see art/moodboard/SYNTHESIS_02.md) |
 | C | Colour grading on/off |
 | G | Grain (off, light, medium, coarse) |
 | Scroll | Focal length, in steps: 14, 20, 24, 28, 35, 40, 50, 85 mm (default 20) |

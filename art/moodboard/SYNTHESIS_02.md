@@ -68,6 +68,27 @@ Reading: this moves the candidate from "pixel/dither as the rendering" towards *
 
 This settles tension 1 above in the user's favour: bloom and lens artefacts are wanted, not an anti-goal. What remains open is whether they belong to the eye view, the camera, or both (tension 4). Look test 03 implements the feedback. Status: Candidate.
 
+## Kept effect: "overdrive" (found by accident, 2026-12-05)
+
+The first build of look test 03 had three bugs at once:
+
+- The bloom chain was not normalised, so it was about 5× too strong.
+- Lens ghosts, halo ring and streak were fed by the whole bright sky instead of only very bright sources.
+- The dither uniform started off, so 16 palette levels showed as hard bands.
+
+The user's reaction: "the lens ghosts in the first contact sheet go kinda hard". Not something to have on all the time, but **to remember and use somewhere**.
+
+What it looks like: concentric rainbow halo rings and posterised colour bands spreading from every light source, ghosts sweeping across the frame, the whole image washed in light. It is dreamlike and over-exposed.
+
+Reproducible in experiment 02 with **X**. That key sets bloom normalisation from .2 to 1, the ghost threshold from 1.2 to 0, and turns dither off.
+
+Candidate uses, none decided:
+
+- A photo-camera lens character or filter, for example a cheap or old lens.
+- A transient state when staring into the sun for a while, tied to "so strong you cannot see through it".
+- Memory, dream or rare-weather moments.
+- Golden-hour "magic" in specific places.
+
 ## Open questions for the user
 
 - Which 3–5 images across both batches are closest? Are the two renderings (0392, 0393) there for light only, or also for architecture?

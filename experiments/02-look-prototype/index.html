@@ -37,7 +37,7 @@ html,body{margin:0;height:100%;background:#0d0f14;color:var(--ink);font:15px/1.4
 <body>
 <canvas id="view"></canvas>
 <div id="hud" class="panel">Laddar Moheda…</div>
-<div id="hint" class="panel"><kbd>WASD</kbd> gå · <kbd>Shift</kbd> spring · <kbd>T</kbd> tid · <kbd>P</kbd> pixelstorlek · <kbd>B</kbd> dither · <kbd>L</kbd> ljuseffekter · <kbd>Q</kbd> palett · <kbd>C</kbd> gradering · <kbd>G</kbd> korn · <kbd>scroll</kbd> brännvidd · <kbd>H</kbd> dölj</div>
+<div id="hint" class="panel"><kbd>WASD</kbd> gå · <kbd>Shift</kbd> spring · <kbd>T</kbd> tid · <kbd>P</kbd> pixelstorlek · <kbd>B</kbd> dither · <kbd>L</kbd> ljuseffekter · <kbd>X</kbd> överstyrt · <kbd>Q</kbd> palett · <kbd>C</kbd> gradering · <kbd>G</kbd> korn · <kbd>scroll</kbd> brännvidd · <kbd>H</kbd> dölj</div>
 <div id="start"><div class="card">
   <h1>Moheda, look test 03</h1>
   <p>Riktiga gator och husplaceringar från OpenStreetMap. Höjder, tak, träd, lampor och stolpar är gissade med enkla regler.</p>
@@ -70,7 +70,7 @@ const TOD = [
 const PIX = [1, 2, 3, 4, 6]; const LEVELS = [0, 32, 24, 16, 10, 6]; const GRAIN = [0, .035, .07, .12];
 const LENS = [14, 20, 24, 28, 35, 40, 50, 85];  // mm, full-frame equivalent; vertical FOV from a 24 mm frame height
 const fovOf = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
-const state = {tod:0, pix:0, dither:1, lev:3, hud:true, lens:1, fov:fovOf(20), grain:2, grade:true, light:true};  // dither 0 off, 1 fine, 2 coarse
+const state = {tod:0, pix:0, dither:1, lev:3, hud:true, lens:1, fov:fovOf(20), grain:2, grade:true, light:true, over:false};  // dither 0 off, 1 fine, 2 coarse
 
 // ---------- renderer, low-res target, post pass ----------
 const canvas = $('view');
@@ -106,18 +106,20 @@ const raysM = pass({src:{value:null}, sun:{value:new THREE.Vector2()}, sunc:{val
     for(int i=0;i<64;i++){p-=d;acc+=texture2D(src,clamp(p,0.,1.)).a*w;w*=.968;}
     gl_FragColor=vec4(sunc*acc*(2.4/64.)*on,1.);}`);
 const post = pass({tex:{value:rt.texture}, bloom:{value:up[0].texture}, wide:{value:up[2].texture}, rays:{value:raysRT.texture},
-            bloomI:{value:1}, ghostI:{value:1}, raysI:{value:1}, pixmode:{value:0},
+            bloomI:{value:1}, ghostI:{value:1}, gt:{value:1.2}, bsc:{value:.2}, raysI:{value:1}, pixmode:{value:0},
             res:{value:new THREE.Vector2(4,4)}, levels:{value:0}, dither:{value:state.dither}, grain:{value:GRAIN[state.grain]}, grade:{value:1},
             t:{value:0}, dpr:{value:DPR}, sat:{value:1}, con:{value:1}, sh:{value:new THREE.Vector3(1,1,1)}, hi:{value:new THREE.Vector3(1,1,1)}, lift:{value:new THREE.Vector3()}},
-  `uniform sampler2D tex,bloom,wide,rays;uniform vec2 res;uniform float bloomI,ghostI,raysI,pixmode,levels,dither,grain,grade,t,dpr,sat,con;uniform vec3 sh,hi,lift;
+  `uniform sampler2D tex,bloom,wide,rays;uniform vec2 res;uniform float gt,bsc,bloomI,ghostI,raysI,pixmode,levels,dither,grain,grade,t,dpr,sat,con;uniform vec3 sh,hi,lift;
     float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
     float b4(vec2 a){return b2(.5*a)*.25+b2(a);}
     float hs(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-    const vec3 W=vec3(.2126,.7152,.0722);const float GT=1.2;  // only really bright sources make ghosts and streaks
+    const vec3 W=vec3(.2126,.7152,.0722);
+#define GT gt
+    // GT: only really bright sources make ghosts and streaks (0 in overdrive)
     void main(){vec2 dc=vUv-.5;
       vec2 o=dc*dot(dc,dc)*.012*ghostI;                                   // chromatic aberration towards the edges
       vec3 c=vec3(texture2D(tex,vUv+o).r,texture2D(tex,vUv).g,texture2D(tex,vUv-o).b);
-      c+=texture2D(bloom,vUv).rgb*bloomI*.2;                              // the up-chain sums ~5 levels
+      c+=texture2D(bloom,vUv).rgb*bloomI*bsc;                             // the up-chain sums ~5 levels: .2 normalises, 1 is overdrive
       vec2 gv=(vec2(.5)-vUv)*.42;vec3 gh=vec3(0.);                          // lens ghosts mirrored through the centre
       for(int i=1;i<6;i++){vec2 p=fract(vUv+gv*float(i));float w=pow(max(0.,1.-length(.5-p)/.7),7.);
         gh+=max(vec3(texture2D(wide,p+gv*.04).r,texture2D(wide,p).g,texture2D(wide,p-gv*.04).b)-GT,0.)*w;}
@@ -618,7 +620,7 @@ function applyTod() {
 }
 function drawHud() {
   const f = LENS[state.lens];
-  hud.innerHTML = `<b>${TOD[state.tod].name}</b><br>Pixel ${PIX[state.pix]}× · Dither ${['av', 'fin', 'grov'][state.dither]} · Palett ${LEVELS[state.lev] ? LEVELS[state.lev] + ' nivåer' : 'av'}<br>Gradering ${state.grade ? 'på' : 'av'} · Korn ${['av', 'lätt', 'medel', 'grovt'][state.grain]} · Ljuseffekter ${state.light ? 'på' : 'av'}<br>Brännvidd ${f} mm`;
+  hud.innerHTML = `<b>${TOD[state.tod].name}</b><br>Pixel ${PIX[state.pix]}× · Dither ${['av', 'fin', 'grov'][state.dither]} · Palett ${LEVELS[state.lev] ? LEVELS[state.lev] + ' nivåer' : 'av'}<br>Gradering ${state.grade ? 'på' : 'av'} · Korn ${['av', 'lätt', 'medel', 'grovt'][state.grain]} · Ljuseffekter ${state.light ? 'på' : 'av'}${state.over ? ' · <b>Överstyrt</b>' : ''}<br>Brännvidd ${f} mm`;
   hud.classList.toggle('hidden', !state.hud); $('hint').classList.toggle('hidden', !state.hud);
 }
 
@@ -634,6 +636,9 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyP') { state.pix = (state.pix + 1) % PIX.length; resize(); drawHud(); }
   if (e.code === 'KeyB') { state.dither = (state.dither + 1) % 3; post.uniforms.dither.value = state.dither; drawHud(); }
   if (e.code === 'KeyL') { state.light = !state.light; applyTod(); }
+  // overdrive: the accidental look from the first test 03 build (unnormalised bloom, ghosts from the whole sky, no dither)
+  if (e.code === 'KeyX') { state.over = !state.over; post.uniforms.gt.value = state.over ? 0 : 1.2; post.uniforms.bsc.value = state.over ? 1 : .2;
+    post.uniforms.dither.value = state.over ? 0 : state.dither; drawHud(); }
   if (e.code === 'KeyQ') { state.lev = (state.lev + 1) % LEVELS.length; post.uniforms.levels.value = LEVELS[state.lev]; drawHud(); }
   if (e.code === 'KeyH') { state.hud = !state.hud; drawHud(); }
   if (e.code === 'KeyC') { state.grade = !state.grade; post.uniforms.grade.value = +state.grade; drawHud(); }
