@@ -103,6 +103,19 @@ Limits:
 - Snow does not change geometry: no drifts or snow on wires.
 - Trees and bushes are the same in every season apart from colour.
 
+## Baseline settings (2026-12-06)
+
+The user chose these settings as the starting point going forward, and the page now opens in them:
+
+- blue hour
+- 480 rows
+- palette on, dither on, light effects on
+- medium grain
+- 40 mm
+- summer (the default season)
+
+All keys still change them.
+
 ## How it differs from 02 and 03
 
 | | 02 film | 03 pixel texture | 04 haze |

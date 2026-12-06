@@ -96,7 +96,7 @@ const fovOf = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 const ROWS = [270, 360, 480];
 const NL = 24, NP = 48, NT = 4;  // NT: lit tail lamps (red halo, glow, reflection)
 const GRAIN = [0, .05, .1], GRAIN_N = ['av', 'lätt', 'medel'];
-const state = {tod:0, season:0, rows:1, lens:1, pal:true, dith:false, light:true, hud:true, grain:1};
+const state = {tod:3, season:0, rows:2, lens:5, pal:true, dith:true, light:true, hud:true, grain:2};  // start: blue hour, 480 rows, dither, medium grain, 40 mm (user's chosen baseline)
 function palette(ramps) {
   const out = [];
   for (const r of ramps) r.forEach((h, i) => { if (i) out.push(hex(r[i - 1]).lerp(hex(h), .5)); out.push(hex(h)); });
@@ -109,7 +109,7 @@ function palette(ramps) {
 const renderer = new THREE.WebGLRenderer({canvas, antialias:false});
 renderer.setPixelRatio(1); renderer.setClearColor(0x000000, 0);  // alpha 0 = sky
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(fovOf(20), 1, .3, 1800);
+const camera = new THREE.PerspectiveCamera(fovOf(LENS[state.lens]), 1, .3, 1800);
 const depthRT = (w, h) => { const t = new THREE.WebGLRenderTarget(w, h, {minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter});
   t.depthTexture = new THREE.DepthTexture(); t.depthTexture.type = THREE.UnsignedIntType; return t; };
 const gbuf = depthRT(4, 4);  // rgb = flat base colour, a = material code, depth = geometry
@@ -127,7 +127,7 @@ const post = new THREE.ShaderMaterial({
     invProj:{value:new THREE.Matrix4()}, camW:{value:new THREE.Matrix4()}, vp:{value:new THREE.Matrix4()}, sunVP:{value:new THREE.Matrix4()},
     camPos:{value:new THREE.Vector3()}, sunDir:{value:new THREE.Vector3()}, sunCol:{value:new THREE.Vector3()}, amb:{value:new THREE.Vector3()}, gnd:{value:new THREE.Vector3()},
     fogCol:{value:new THREE.Color()}, skyTop:{value:new THREE.Color()}, skyHor:{value:new THREE.Color()}, lampCol:{value:new THREE.Vector3(1, .84, .58)},
-    srays:{value:0}, sunI:{value:0}, pxk:{value:.003}, fogD:{value:300}, lampI:{value:0}, wet:{value:0}, stars:{value:0}, rays:{value:0}, halo:{value:0}, palOn:{value:1}, dith:{value:0}, fx:{value:1}, t:{value:0},
+    srays:{value:0}, sunI:{value:0}, pxk:{value:.003}, fogD:{value:300}, lampI:{value:0}, wet:{value:0}, stars:{value:0}, rays:{value:0}, halo:{value:0}, palOn:{value:1}, dith:{value:+state.dith}, fx:{value:1}, t:{value:0},
     L:{value:Array.from({length:NL}, () => new THREE.Vector3(0, -1, 0))}, TL:{value:Array.from({length:NT}, () => new THREE.Vector3(0, -1, 0))},
     grassCol:{value:new THREE.Color()}, leafA:{value:new THREE.Color()}, leafB:{value:new THREE.Color()}, gm:{value:0}, lm:{value:0}, bare:{value:0}, snow:{value:0}, fall:{value:0}, pal:{value:palette(TOD[0].pal)}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -291,7 +291,7 @@ const post = new THREE.ShaderMaterial({
 const quadGeo = new THREE.PlaneGeometry(2, 2), postCam = new THREE.Camera();
 const postScene = new THREE.Scene(); postScene.add(new THREE.Mesh(quadGeo, post));
 // final upscale; film grain at screen resolution, on top of the palette, so pixels and palette stay clean
-const blit = new THREE.ShaderMaterial({uniforms:{tex:{value:shade.texture}, grain:{value:.05}, t:{value:0}},
+const blit = new THREE.ShaderMaterial({uniforms:{tex:{value:shade.texture}, grain:{value:GRAIN[state.grain]}, t:{value:0}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`uniform sampler2D tex;uniform float grain,t;varying vec2 vUv;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}

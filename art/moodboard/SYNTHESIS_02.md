@@ -113,6 +113,20 @@ The user asked which of 02, 03 and 04 I prefer. I answered 03 as the base, plus 
 
 The user asked for a completely different style to explore. I proposed the untested "flat shapes + hard light" family (closest to Hopper, and free of pixel crawl), with gouache as a painterly alternative; the user wanted both. experiments/06-flat-hopper-look is a clean, full-resolution toon render with blue shadows and a painted sky. experiments/07-gouache-look is the same scene with a brush (Kuwahara) pass, pigment pooling and paper. Status: Experiment, both.
 
+## Direction chosen for further exploration: 04
+
+After seeing 02–07, the user said they could not choose. They then chose to explore 04 further, "more controlled, keep it inside the surfaces". Since then 04 has gained:
+
+- edge-aware strokes
+- period cars
+- a dark blue 0368-style sedan under a lamp, with lit tail lamps
+- slightly stronger sun shafts
+- a season axis
+
+On 2026-12-06 the user picked these settings as the starting point for further work: **blue hour, 480 rows, palette on, dither on, light effects on, medium grain, 40 mm**. 04 now opens in that state.
+
+Status: Experiment. This is the baseline for exploring 04, not an accepted art direction or engine decision; nothing is recorded in docs/DECISIONS.md.
+
 ## Open questions for the user
 
 - Which 3–5 images across both batches are closest? Are the two renderings (0392, 0393) there for light only, or also for architecture?
