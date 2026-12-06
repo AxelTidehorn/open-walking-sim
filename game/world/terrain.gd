@@ -16,6 +16,7 @@ const DECK := .9  # rail bridge depth under the formation
 const CLEAR := {"road": 3.8, "walk": 2.6}  # headroom under the deck; cycle and foot paths need less
 const RAMP := {"road": .045, "walk": .1}  # gradient of the road dipping into an underpass
 const BANK_SLOPE := 1.5  # grass banks of the cutting, 1:1.5
+const WALL_MIN := 1.0  # where the cutting is deeper than this, concrete walls hold it at the road's verge; shallower, grass banks
 const SIDE := 10.0  # how far beyond hw a bank can reach
 const GCELL := 24.0  # lookup cells for water and rail segments
 
@@ -23,6 +24,7 @@ var x0: float
 var step: float
 var n: int
 var h: PackedFloat32Array  # measured heights
+var split := {}  # fine cells an underpass wall line may cross: their triangles are cut along it (split_tri)
 var fine := {}  # Vector2i cell -> PackedFloat32Array((F+1)^2) shaped heights
 var water := {}  # Vector2i lookup cell -> Array of [a, b, half_width, surface_a, surface_b]
 var wpolys := []  # [polygon, bounds] water areas
@@ -71,7 +73,74 @@ func height(x: float, z: float) -> float:
 	var a := int(sx)
 	var b := int(sz)
 	var k := b * (F + 1) + a
+	if split.has(c):  # the triangle as cut along an underpass wall: the piece the point is in
+		var s := step / F
+		var o := Vector2(x0 + i * step + a * s, x0 + j * step + b * s)
+		var tri := [[0, 0], [1, 0], [1, 1]] if sx - a >= sz - b else [[0, 0], [1, 1], [0, 1]]
+		var P := []
+		var H := []
+		for t in tri:
+			P.append(o + Vector2(t[0], t[1]) * s)
+			H.append(f[(b + t[1]) * (F + 1) + a + t[0]])
+		var p := Vector2(x, z)
+		for piece in split_tri(P, H).pieces:
+			var y := _in_piece(piece, p)
+			if not is_nan(y): return y
 	return _tri(f[k], f[k + 1], f[k + F + 1], f[k + F + 2], sx - a, sz - b)
+
+
+static func _in_piece(piece: Array, p: Vector2) -> float:  # height at p if it lies in the (convex) piece, else NAN
+	for t in range(1, piece.size() - 1):
+		var A: Vector3 = piece[0]
+		var B: Vector3 = piece[t]
+		var C: Vector3 = piece[t + 1]
+		var v0 := Vector2(B.x - A.x, B.z - A.z)
+		var v1 := Vector2(C.x - A.x, C.z - A.z)
+		var v2 := p - Vector2(A.x, A.z)
+		var den := v0.x * v1.y - v1.x * v0.y
+		if absf(den) < 1e-9: continue
+		var bu := (v2.x * v1.y - v1.x * v2.y) / den
+		var bv := (v0.x * v2.y - v2.x * v0.y) / den
+		if bu >= -1e-4 and bv >= -1e-4 and bu + bv <= 1 + 1e-4: return A.y + bu * (B.y - A.y) + bv * (C.y - A.y)
+	return NAN
+
+
+# a fine ground triangle cut along an underpass wall line: {pieces: [[Vector3]], wall: [bottom a, bottom b, top a, top b] or []}
+# The cut point on an edge depends only on that edge, so neighbouring triangles meet; the wall fills the step between them.
+func split_tri(P: Array, H: Array) -> Dictionary:
+	var ins := []
+	for q in P: ins.append(_inside(q))
+	if ins[0] == ins[1] and ins[1] == ins[2]: return {pieces = [[Vector3(P[0].x, H[0], P[0].y), Vector3(P[1].x, H[1], P[1].y), Vector3(P[2].x, H[2], P[2].y)]], wall = []}
+	var pin := []
+	var pout := []
+	var cuts := []
+	for k in 3:
+		var a: Vector2 = P[k]
+		var b: Vector2 = P[(k + 1) % 3]
+		var here := Vector3(a.x, H[k], a.y)
+		(pin if ins[k] else pout).append(here)
+		if ins[k] == ins[(k + 1) % 3]: continue
+		var lo: Vector2 = a if ins[k] else b  # always from the inside end, so both triangles on this edge find the same point
+		var hi: Vector2 = b if ins[k] else a
+		for _n in 12:
+			var m := (lo + hi) / 2
+			if _inside(m): lo = m
+			else: hi = m
+		var x := (lo + hi) / 2
+		var hin := shaped(x, false, -1)
+		var hout := shaped(x, false, 1)
+		pin.append(Vector3(x.x, hin, x.y))
+		pout.append(Vector3(x.x, hout, x.y))
+		cuts.append([x, hin, hout])
+	var wall := []
+	if cuts.size() == 2 and maxf(cuts[0][2] - cuts[0][1], cuts[1][2] - cuts[1][1]) > .05:
+		wall = [Vector3(cuts[0][0].x, cuts[0][1], cuts[0][0].y), Vector3(cuts[1][0].x, cuts[1][1], cuts[1][0].y), Vector3(cuts[0][0].x, cuts[0][2], cuts[0][0].y), Vector3(cuts[1][0].x, cuts[1][2], cuts[1][0].y)]
+	return {pieces = [pin, pout], wall = wall}
+
+
+func _inside(p: Vector2) -> bool:  # within an underpass road's verge (half width hw)
+	var u := under_at(p)
+	return not u.is_empty()
 
 
 # the ground triangles of one coarse cell, in plan (for laying flat things on the ground)
@@ -151,19 +220,25 @@ func shape(D: Dictionary) -> void:
 				if not done.has(key): done[key] = shaped(Vector2(x0 + (c.x + float(a) / F) * step, x0 + (c.y + float(b) / F) * step))
 				f.append(done[key])
 		fine[c] = f
+		for u in under:
+			if u.rect.intersects(Rect2(x0 + c.x * step, x0 + c.y * step, step, step)): split[c] = true
 
 
-func shaped(p: Vector2, ignore_under := false) -> float:
+func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 / 1 takes a point on a wall line as inside / outside
 	var g := h0(p.x, p.y)
 	var r := near_rail(p)
 	if r.size():
 		var span := clampf(absf(r[1] - g) * 1.5, 3, RAIL_REACH - RAIL_HALF)
 		g = lerpf(r[1], g, smoothstep(RAIL_HALF, RAIL_HALF + span, r[0]))
 	var u := [] if ignore_under else under_at(p, SIDE)
-	if u.size():  # the road's dip: the natural ground lowered by the ramp's depth under the centre line (keeping its cross slope), grass banks beside
+	if u.size():  # the road's dip: the natural ground lowered by the ramp's depth under the centre line (keeping its cross slope)
 		var q: Vector2 = u[3]
 		var lv: float = u[0].level + u[0].ramp * absf(u[1] - u[0].sc)
-		g = minf(g, lv + h0(p.x, p.y) - h0(q.x, q.y) + maxf(u[2] - u[0].hw, 0) / BANK_SLOPE)
+		var dip := lv + h0(p.x, p.y) - h0(q.x, q.y)
+		var out: float = u[2] - u[0].hw
+		if side < 0 or (side == 0 and out < 0): g = minf(g, dip)
+		elif h0(q.x, q.y) - lv <= WALL_MIN: g = minf(g, dip + maxf(out, 0) / BANK_SLOPE)  # shallow: grass banks
+		# deep: walls at the verge hold the ground beside (split_tri)
 	var w := near_water(p)
 	if w.size():
 		var t: float = w[1] - lerpf(.3, 1.2, smoothstep(0, -3, w[0])) if w[0] < 0 else lerpf(w[1] + .15, g, smoothstep(0, BANK, w[0]))

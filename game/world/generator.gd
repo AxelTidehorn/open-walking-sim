@@ -729,8 +729,8 @@ func _railway() -> void:
 		Vector3(-1.2, 0, -.12), Vector3(1.2, 0, -.12), Vector3(1.2, 0, .12), Vector3(-1.2, 0, -.12), Vector3(1.2, 0, .12), Vector3(-1.2, 0, .12)])
 	inst(top, sleepers, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[3]), Vector3(it[0], it[1], it[2])),
 		func(_it) -> Color: return Color("#3a3028"), SOLID, false)
-	var concrete := Color("#9a968c")
-	for u in terrain.under:  # a deck carries the track over the cutting; grass banks run up under its ends (terrain.gd)
+	var concrete := Color("#8c9094")
+	for u in terrain.under:  # a deck carries the track between the walls (the walls come with the ground, _ground)
 		var a: Vector2 = u.a
 		var b: Vector2 = u.b
 		var nv := Vector2(-(b - a).normalized().y, (b - a).normalized().x)
@@ -742,7 +742,7 @@ func _railway() -> void:
 				var t := c[0].distance_to(p[i]) / maxf(p[i].distance_to(p[i + 1]), .01)
 				var fy := lerpf(r.f[i], r.f[i + 1], t)
 				var dr := (p[i + 1] - p[i]).normalized()
-				var span: float = (u.hw + (fy - u.level) * Terrain.BANK_SLOPE) / maxf(absf(dr.dot(nv)), .3) + 1.0  # half length along the track: over the whole cutting, banks included
+				var span: float = u.hw / maxf(absf(dr.dot(nv)), .3) + 1.0  # half length along the track: between the walls
 				var e0: Vector2 = c[0] - dr * span
 				var e1: Vector2 = c[0] + dr * span
 				var side := Vector2(-dr.y, dr.x) * 2.8
@@ -789,6 +789,33 @@ func _ground(D: Dictionary) -> void:
 					c.append(col[idx])
 				continue
 			var f: PackedFloat32Array = terrain.fine[Vector2i(i, j)]  # a shaped cell on its fine grid; colour blends the coarse corners, mud below the water line
+			var shade := func(q: Vector3) -> Color:
+				var fx := clampf((q.x + S / 2) / terrain.step - i, 0, 1)
+				var fz := clampf((q.z + S / 2) / terrain.step - j, 0, 1)
+				var cc: Color = (col[k] as Color).lerp(col[k + 1], fx).lerp((col[k + N + 1] as Color).lerp(col[k + N + 2], fx), fz)
+				if q.y < terrain.h0(q.x, q.z) - .45 and terrain.under_at(Vector2(q.x, q.z), Terrain.SIDE).is_empty(): cc = cc.lerp(mud, .6)
+				return cc
+			if terrain.split.has(Vector2i(i, j)):  # cut along an underpass wall line; the wall fills the step
+				var s := terrain.step / F
+				for b in F:
+					for a in F:
+						var o := Vector2(-S / 2 + i * terrain.step + a * s, -S / 2 + j * terrain.step + b * s)
+						for tri3 in [[[0, 0], [1, 0], [1, 1]], [[0, 0], [1, 1], [0, 1]]]:
+							var P := []
+							var H := []
+							for t in tri3:
+								P.append(o + Vector2(t[0], t[1]) * s)
+								H.append(f[(b + t[1]) * (F + 1) + a + t[0]])
+							var cut := terrain.split_tri(P, H)
+							for piece in cut.pieces:
+								for t in range(1, piece.size() - 1):
+									for q in [piece[0], piece[t], piece[t + 1]]:
+										v.append(q)
+										c.append(shade.call(q))
+							if cut.wall.size():
+								var w: Array = cut.wall
+								quad(PLASTER, Color("#8c9094"), w[0] - Vector3(0, .3, 0), w[1] - Vector3(0, .3, 0), w[3] + Vector3(0, .3, 0), w[2] + Vector3(0, .3, 0))
+				continue
 			for b in F:
 				for a in F:
 					for o in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:

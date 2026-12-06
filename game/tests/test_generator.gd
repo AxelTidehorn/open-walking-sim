@@ -28,7 +28,8 @@ func _init() -> void:
 		for k in range(0, m.verts.size(), 3 * 37):
 			var c: Vector3 = (m.verts[k] + m.verts[k + 1] + m.verts[k + 2]) / 3
 			worst = maxf(worst, absf(c.y - G.height(c.x, c.z)))
-			worst = maxf(worst, absf(m.verts[k].y - G.height(m.verts[k].x, m.verts[k].z)))
+			var q: Vector3 = m.verts[k].lerp(c, .01)  # a hair inside: on an underpass wall line a corner has two heights, foot and top
+			worst = maxf(worst, absf(q.y - G.height(q.x, q.z)))
 	ok = _check("ground mesh off height() (cm)", roundi(worst * 100), 0) and ok
 	# no house in a road: no metre of a car road's centre line lies inside a footprint
 	var hit := 0
