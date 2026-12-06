@@ -383,6 +383,11 @@ func _process(dt: float) -> void:
 	var s := (1.0 if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) else 0.0)
 	f -= touch.mz
 	s += touch.mx
+	if frame_n == 0 and shot.has("at"):  # --at=x,z,heading_deg (heading 0 looks north, 90 east)
+		var a: PackedStringArray = shot.at.split(",")
+		player.x = float(a[0])
+		player.z = float(a[1])
+		player.yaw = -deg_to_rad(float(a[2]))
 	if frame_n == 0 and shot.has("turn"): player.yaw += deg_to_rad(float(shot.turn))
 	if frame_n == 0 and shot.has("walk"):
 		player.x -= sin(player.yaw) * float(shot.walk)

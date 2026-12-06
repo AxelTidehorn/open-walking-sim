@@ -10,6 +10,7 @@ Moheda generated in Godot from OSM data and a terrain model, drawn in the accept
 |---|---|
 | `data/moheda.json` | 2.6 × 2.6 km of OSM data in local metres, plus a 10 m terrain height grid. Built by `tools/build_world.py`. Map data © OpenStreetMap contributors, ODbL |
 | `tools/build_world.py` | Data step, no dependencies: downloads OSM and terrain tiles, writes `data/moheda.json` |
+| `world/terrain.gd` | The height grid and its shaping: water below its banks, the railway on its own bank, underpasses. Shaped cells get a 2.5 m grid |
 | `world/generator.gd` | Builds the world from that data into plain data (triangle lists, instance lists, lamps, footprints, spawn). It knows nothing about rendering |
 | `world/car_models.gd` | The three low-poly period cars |
 | `world/mesh_kit.gd` | Primitives: box, prism, cylinder, bar, icosphere |
@@ -32,9 +33,9 @@ What OSM has here, and what the generator does with it (2026-12-06):
 | OSM | Used for |
 |---|---|
 | 916 building footprints; type (church, school, industrial…); `building:levels` (3 buildings) | Houses. A shop or service node inside an untyped building makes it `retail`, `pharmacy` etc., which the size rules read as a big building |
-| 166 road runs; class; `surface` (48 ways) | Road ribbons; surface decides asphalt or gravel, the class decides where it is missing. Tunnels are skipped |
-| River, stream; water areas | Water ribbons (7 m and 2 m) and water surfaces |
-| Railway; 2 platforms; 12 signals | Track bed, raised platforms, signal masts |
+| 166 road runs; class; `surface` (48 ways); 4 bridges, 2 tunnels | Road ribbons; surface decides asphalt or gravel, the class decides where it is missing. Bridges get a straight deck with railings. The two tunnels are underpasses below the railway (Växjövägen and a cycle path) |
+| River, stream; water areas | Water sunk below its banks, with a muddy bed |
+| Railway; 2 platforms; 12 signals | Railway on its own bank: ballast, rails, sleepers; raised platforms; signal masts beside the track |
 | 12 forests | Trees and a darker forest floor |
 | Land use: industrial, parking, park, grave yard, residential | Gravel and asphalt surfaces; tinted grass. Residential has no effect yet |
 | 2 bell towers, 1 chimney (20 m) | Klockstaplar and the heating plant's chimney |
@@ -45,15 +46,21 @@ OSM has no farmland, trees, street lamps, fences or hedges here, so fields, gard
 **Terrain.** Tilezen/Mapzen Terrarium tiles (zoom 14, ~5 m pixels) sampled to a 10 m grid and lightly smoothed. The source underneath is a ~30 m surface model, so it gives the valley of Lekarydsån and the slopes (about 70 m of relief across the area), not ditches or embankments. It is a surface model, so forests may sit a few metres high. The upgrade is Lantmäteriet's 1 m ground model (CC0; needs an account). The generator:
 
 - Builds the ground mesh on the height grid. `height(x, z)` interpolates on the same triangles, so everything placed with it meets the ground exactly (the test checks this).
-- Lays roads, rail and water on the ground in pieces of at most 4 m, and areas by clipping them to each ground triangle.
+- Lays roads on the ground in pieces of 2.5 m, and areas by clipping them to each ground triangle.
 - Puts each house's floor at the highest ground under it, with a foundation down to the lowest. Plinths are now geometry instead of a shader trick at y = 0.
 - Stands every tree, car, lamp and pole on the ground. The shaders find a lamp's ground as its height minus 5.95 m, for cones and wet reflections.
 
+`terrain.gd` shapes the ground where the map asks for it, and splits those 10 m cells into 2.5 m cells so the shapes read:
+
+- **Water.** OSM draws waterways downstream, so the water level only falls along the river, sitting 0.5 m below the ground and never undercutting the measured ground by more than 1 m. Banks slope over 4 m to a bed below the surface. River areas take the river's level; a lake would take its lowest shore. Trees and bushes keep out of the water.
+- **Railway.** The ground along the track averaged over ±76 m becomes the formation, a 5.2 m flat strip with slopes of 1:1.5 out to undisturbed ground, so it runs on a bank or in a cutting. At each underpass the formation rises to 5.6 m above the road with a 1.5 % gradient either side. The road keeps the measured ground in a gap through the bank, with wing walls and a concrete deck.
+- **Bridges** run straight between the ground at their two ends. Nothing (lamps, cars, weeds) is placed on them.
+
 ## Where it came from
 
-The generator is a port of experiment 04's JavaScript generator, with the same rules and random sequence. On 04's data it matched 04's scene exactly (713 lamps, 559 buildings, 123 parked cars). With the larger data set and terrain the world now differs from 04 and 08, and the test pins the new counts: 659 lamps, 916 buildings, 134 parked cars.
+The generator is a port of experiment 04's JavaScript generator, with the same rules and random sequence. On 04's data it matched 04's scene exactly (713 lamps, 559 buildings, 123 parked cars). With the larger data set and terrain the world now differs from 04 and 08, and the test pins the new counts: 656 lamps, 916 buildings, 135 parked cars.
 
-Generation takes about 1.5 s on this container's CPU (was 0.6 s); the scene has about 420 000 triangles (was 215 000), mostly the larger ground and the draped roads.
+Generation takes about 2.5 s on this container's CPU (0.6 s on 04's data, 1.5 s before the shaping); the meshes have about 590 000 triangles plus instances, mostly ground, roads and railway. The 1.5 s version ran well on the user's iPad Air M4; this one is untested there.
 
 The rendering is experiment 08's: Mobile renderer by default, with shader lamps. Forward+ uses engine spot lights instead.
 
@@ -77,7 +84,7 @@ Shape the style by changing rules here, and record what proves right in docs/ART
 Known gaps:
 
 - Generic surface patterns.
-- Terrain is coarse (~30 m source) and a surface model; no carved river banks.
+- Terrain is coarse (~30 m source) and a surface model. The rail and water shapes are rules on top of it, not measured.
 - No fields: OSM has no farmland here. A land-cover source (e.g. Naturvårdsverket's NMD) would fill that.
 - Fixed random seed.
 - The web export (Compatibility) does not work yet. See D-003.

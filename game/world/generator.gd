@@ -40,7 +40,7 @@ var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
 var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], solids = [], obstacles = [], spawn = Vector3.ZERO}
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls]
-var hg := {}  # terrain grid: x0 (= z0), step, n, h (PackedFloat32Array, metres above the lowest point)
+var terrain: Terrain
 const CELL := 24.0
 const LAMP_H := 5.95  # lamp head above its ground; the shaders find the ground under a lamp from this (L.y - LAMP_H)
 const TAIL_H := .72
@@ -128,6 +128,14 @@ func near_building(x: float, z: float, d: float) -> bool:
 	return false
 
 
+static func _is_bridge(e: Array) -> bool: return e.size() > 3 and e[3] == "bridge"
+
+
+func _wet(x: float, z: float) -> bool:  # in the water or on its bank
+	var w := terrain.near_water(Vector2(x, z))
+	return w.size() > 0 and w[0] < 1.5
+
+
 func near_road(x: float, z: float, d: float) -> bool:
 	var q := Vector2(x, z)
 	for s in seg_grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), []):
@@ -135,44 +143,33 @@ func near_road(x: float, z: float, d: float) -> bool:
 	return false
 
 
-# terrain height, interpolated on the same triangles as the ground mesh, so whatever sits on the ground meets it exactly
-func height(x: float, z: float) -> float:
-	var n: int = hg.n
-	var gx := clampf((x - hg.x0) / hg.step, 0, n - 1.001)
-	var gz := clampf((z - hg.x0) / hg.step, 0, n - 1.001)
-	var i := int(gx)
-	var j := int(gz)
-	var fx := gx - i
-	var fz := gz - j
-	var h: PackedFloat32Array = hg.h
-	var k := j * n + i
-	if fx >= fz: return h[k] + fx * (h[k + 1] - h[k]) + fz * (h[k + n + 1] - h[k + 1])
-	return h[k] + fz * (h[k + n] - h[k]) + fx * (h[k + n + 1] - h[k + n])
+# the ground as built (see terrain.gd); whatever is placed with it meets the ground mesh exactly
+func height(x: float, z: float) -> float: return terrain.height(x, z)
 
 
 func _on(p: Vector2, dy: float) -> Vector3: return Vector3(p.x, height(p.x, p.y) + dy, p.y)
 
 
-# a flat polygon laid on the terrain: clipped to every ground triangle, so it bends exactly where the ground does
-func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float) -> void:
+# a flat polygon laid on the ground, clipped to every ground triangle so it bends exactly where the ground does;
+# yf, if given, sets its height instead (water surfaces)
+func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Callable()) -> void:
 	var r := Rect2(poly[0], Vector2.ZERO)
 	for q in poly: r = r.expand(q)
-	var s: float = hg.step
-	var x0: float = hg.x0
-	var lim: int = hg.n - 2
+	var s := terrain.step
+	var x0 := terrain.x0
+	var lim := terrain.n - 2
+	var at := func(q: Vector2) -> Vector3: return Vector3(q.x, (yf.call(q) if yf.is_valid() else height(q.x, q.y)) + dy, q.y)
 	for j in range(clampi(floori((r.position.y - x0) / s), 0, lim), clampi(floori((r.end.y - x0) / s), 0, lim) + 1):
 		for i in range(clampi(floori((r.position.x - x0) / s), 0, lim), clampi(floori((r.end.x - x0) / s), 0, lim) + 1):
-			var a := Vector2(x0 + i * s, x0 + j * s)
-			for t in [PackedVector2Array([a, a + Vector2(s, 0), a + Vector2(s, s)]), PackedVector2Array([a, a + Vector2(s, s), a + Vector2(0, s)])]:
+			for t in (terrain.cell_tris(i, j) if not yf.is_valid() else terrain.cell_tris(i, j, true)):  # a set height needn't follow the fine ground
 				for piece in Geometry2D.intersect_polygons(poly, t):
 					var ix := Geometry2D.triangulate_polygon(piece)
-					for k in range(0, ix.size(), 3): tri(cls, col, [_on(piece[ix[k]], dy), _on(piece[ix[k + 1]], dy), _on(piece[ix[k + 2]], dy)])
+					for k in range(0, ix.size(), 3): tri(cls, col, [at.call(piece[ix[k]]), at.call(piece[ix[k + 1]]), at.call(piece[ix[k + 2]])])
 
 
 func build(D: Dictionary) -> Dictionary:
-	var H: Dictionary = D.height
-	hg = {x0 = float(H.x0), step = float(H.step), n = int(H.n), h = PackedFloat32Array()}
-	for v in H.dm: hg.h.append(v / 10.0)
+	terrain = Terrain.new(D.height)
+	terrain.shape(D)
 	_buildings(D.b)
 	_roads(D)
 	_ground(D)
@@ -310,7 +307,9 @@ func _buildings(B: Array) -> void:
 
 
 # ---------- roads, rail, water ----------
-func _ribbon(p: PackedVector2Array, w: float, y: float, cls: int, col: Color) -> void:
+# a strip along a line; it follows the ground in short pieces, or base(point) where given (bridge decks, water)
+func _ribbon(p: PackedVector2Array, w: float, y: float, cls: int, col: Color, base := Callable()) -> void:
+	var at := func(q: Vector2) -> Vector3: return Vector3(q.x, (base.call(q) if base.is_valid() else height(q.x, q.y)) + y, q.y)
 	for i in p.size() - 1:
 		var a := p[i]
 		var b := p[i + 1]
@@ -318,11 +317,11 @@ func _ribbon(p: PackedVector2Array, w: float, y: float, cls: int, col: Color) ->
 		var l := d.length() if d.length() > 0 else 1.0
 		var n := Vector2(-d.y, d.x) / l * w / 2
 		var e := d / l * w * .25  # overlap at joints
-		var k := maxi(1, ceili((l + w * .5) / 4))  # pieces short enough to follow the ground
+		var k := maxi(1, ceili((l + w * .5) / 2.5))  # pieces as short as the fine ground cells
 		for s in k:
 			var c0 := (a - e).lerp(b + e, float(s) / k)
 			var c1 := (a - e).lerp(b + e, float(s + 1) / k)
-			quad(cls, col, _on(c0 + n, y), _on(c1 + n, y), _on(c1 - n, y), _on(c0 - n, y))
+			quad(cls, col, at.call(c0 + n), at.call(c1 + n), at.call(c1 - n), at.call(c0 - n))
 
 
 func _roads(D: Dictionary) -> void:
@@ -332,8 +331,10 @@ func _roads(D: Dictionary) -> void:
 		var p := pts(e[1])
 		var w: float = RW.get(cls, 3.0)
 		var surf: String = e[2] if e.size() > 2 else ""
-		if surf == "paved" or (surf == "" and paved.search(cls)): _ribbon(p, w, .04, ROAD, Color("#4a4c50"))
-		else: _ribbon(p, w, .04, GRAVEL, Color("#8a8070"))
+		var deck := _deck(p) if e.size() > 3 and e[3] == "bridge" else Callable()
+		if surf == "paved" or (surf == "" and paved.search(cls)): _ribbon(p, w, .04, ROAD, Color("#4a4c50"), deck)
+		else: _ribbon(p, w, .04, GRAVEL, Color("#8a8070"), deck)
+		if deck.is_valid(): _bridge(p, w, deck)
 		if cls == "tertiary":  # dashed centre line
 			for i in p.size() - 1:
 				var a := p[i]
@@ -341,31 +342,123 @@ func _roads(D: Dictionary) -> void:
 				var l := a.distance_to(b)
 				var s := 2.0
 				while s + 3 < l:
-					_ribbon(PackedVector2Array([a.lerp(b, s / l), a.lerp(b, (s + 3) / l)]), .15, .05, ROAD, Color("#b8b8b0"))
+					_ribbon(PackedVector2Array([a.lerp(b, s / l), a.lerp(b, (s + 3) / l)]), .15, .05, ROAD, Color("#b8b8b0"), deck)
 					s += 9
 		for i in p.size() - 1:  # index road segments for near_road
 			var r := Rect2(p[i], Vector2.ZERO).expand(p[i + 1]).grow(4)
 			for c in _cells(r):
 				if not seg_grid.has(c): seg_grid[c] = []
 				seg_grid[c].append([p[i], p[i + 1], cls])
-	for raw in D.rail: _ribbon(pts(raw), 3.2, .03, GRAVEL, Color("#6a6258"))
-	for raw in D.river: _ribbon(pts(raw), 7, .02, WATER, Color("#2a3640"))
-	for raw in D.stream: _ribbon(pts(raw), 2, .02, WATER, Color("#2a3640"))
+	_railway()
+	var surface := func(q: Vector2) -> float:
+		var w := terrain.near_water(q)
+		return w[1] if w.size() else height(q.x, q.y)
+	for raw in D.river: _ribbon(pts(raw), 7.6, 0, WATER, Color("#2a3640"), surface)  # a little wider than the cut, so its edge meets the bank
+	for raw in D.stream: _ribbon(pts(raw), 2.6, 0, WATER, Color("#2a3640"), surface)
 	var flat := {"industrial": [GRAVEL, "#7a7468"], "parking": [ROAD, "#4a4c50"]}  # areas with their own surface; grassy ones tint the ground instead
 	var polys := []
-	for raw in D.water: polys.append([raw, WATER, Color("#2a3640"), .02])  # shortcut: water follows the terrain model (flat on lakes), no carved banks
+	for raw in D.water: polys.append([raw, WATER, Color("#2a3640"), 0.0])
 	for e in D.areas: if flat.has(e[0]): polys.append([e[1], flat[e[0]][0], Color(flat[e[0]][1]), .015])
 	for raw in D.platform: polys.append([raw, SOLID, Color("#8a8680"), .55])
 	for q in polys:
 		var poly := pts(q[0])
 		poly.remove_at(poly.size() - 1)
 		if poly.size() < 3: continue
-		_drape(poly, q[1], q[2], q[3])
+		_drape(poly, q[1], q[2], q[3], surface if q[1] == WATER else Callable())
 		if q[3] > .1:  # raised platform: an edge down to the ground
 			for i in poly.size():
 				var a := poly[i]
 				var b := poly[(i + 1) % poly.size()]
 				quad(SOLID, Color("#6a6660"), _on(a, 0), _on(b, 0), _on(b, q[3]), _on(a, q[3]))
+
+
+# a bridge deck runs straight between the ground at its two ends
+func _deck(p: PackedVector2Array) -> Callable:
+	var a := p[0]
+	var b := p[p.size() - 1]
+	var ha := height(a.x, a.y)
+	var hb := height(b.x, b.y)
+	return func(q: Vector2) -> float: return lerpf(ha, hb, clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), .01), 0, 1))
+
+
+func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck edge, railings with posts
+	var col := Color("#8a867c")
+	for i in p.size() - 1:
+		var a := p[i]
+		var b := p[i + 1]
+		var nv := Vector2(-(b - a).y, (b - a).x).normalized() * (w / 2 + .1)
+		for sd in [-1.0, 1.0]:
+			var a2: Vector2 = a + nv * sd
+			var b2: Vector2 = b + nv * sd
+			var A := Vector3(a2.x, deck.call(a2), a2.y)
+			var B := Vector3(b2.x, deck.call(b2), b2.y)
+			quad(PLASTER, col, A + Vector3(0, -.6, 0), B + Vector3(0, -.6, 0), B + Vector3(0, .1, 0), A + Vector3(0, .1, 0))  # deck edge
+			tri(SOLID, Color("#3c4046"), Array(MeshKit.bar(A + Vector3(0, 1.0, 0), B + Vector3(0, 1.0, 0), .06)))  # handrail
+			var l := a2.distance_to(b2)
+			var s := 0.0
+			while s <= l:
+				var q: Vector2 = a2.lerp(b2, s / maxf(l, .01))
+				tri(SOLID, Color("#3c4046"), Array(MeshKit.cbox(.06, 1.0, .06, Vector3(q.x, deck.call(q) + .5, q.y))))
+				s += 2.0
+
+
+# the railway on its formation (terrain.gd): ballast bed, two rails, sleepers; a bridge and wing walls at each underpass
+func _railway() -> void:
+	var sleepers := []
+	for r in terrain.rails:
+		var p: PackedVector2Array = r.p
+		var f: PackedFloat32Array = r.f
+		for i in p.size() - 1:
+			var d := (p[i + 1] - p[i]).normalized()
+			var nv := Vector2(-d.y, d.x)
+			var P := func(k: int, o: float, y: float) -> Vector3: return Vector3(p[k].x + nv.x * o, f[k] + y, p[k].y + nv.y * o)
+			quad(GRAVEL, Color("#6a6258"), P.call(i, -1.5, .4), P.call(i + 1, -1.5, .4), P.call(i + 1, 1.5, .4), P.call(i, 1.5, .4))
+			for sd in [-1.0, 1.0]:
+				quad(GRAVEL, Color("#5e574e"), P.call(i, sd * 1.5, .4), P.call(i + 1, sd * 1.5, .4), P.call(i + 1, sd * 2.6, 0), P.call(i, sd * 2.6, 0))
+				tri(SOLID, Color("#5a5650"), Array(MeshKit.bar(P.call(i, sd * .72, .5), P.call(i + 1, sd * .72, .5), .08, .14)))
+			var l := p[i].distance_to(p[i + 1])
+			var s := 0.0
+			while s < l:
+				var q := p[i].lerp(p[i + 1], s / l)
+				sleepers.append([q.x, lerpf(f[i], f[i + 1], s / l) + .46, q.y, atan2(d.x, d.y)])
+				s += .65
+	var top := PackedVector3Array([  # a sleeper's top: the sides hardly show above the ballast at this resolution
+		Vector3(-1.2, 0, -.12), Vector3(1.2, 0, -.12), Vector3(1.2, 0, .12), Vector3(-1.2, 0, -.12), Vector3(1.2, 0, .12), Vector3(-1.2, 0, .12)])
+	inst(top, sleepers, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[3]), Vector3(it[0], it[1], it[2])),
+		func(_it) -> Color: return Color("#3a3028"), SOLID, false)
+	var concrete := Color("#9a968c")
+	for u in terrain.under:  # wing walls hold back the bank on both sides of the road; a deck carries the track over it
+		var a: Vector2 = u[0]
+		var b: Vector2 = u[1]
+		var d := (b - a).normalized()
+		var nv := Vector2(-d.y, d.x)
+		var l := a.distance_to(b)
+		for sd in [-1.0, 1.0]:
+			var s := 0.0
+			while s < l:
+				var q0: Vector2 = a + d * s + nv * u[2] * sd
+				var q1: Vector2 = a + d * minf(s + 2.5, l) + nv * u[2] * sd
+				var t0 := terrain.shaped(q0 + nv * sd * .5, true)
+				var t1 := terrain.shaped(q1 + nv * sd * .5, true)
+				var g0 := terrain.h0(q0.x, q0.y)
+				var g1 := terrain.h0(q1.x, q1.y)
+				if maxf(t0 - g0, t1 - g1) > .3: quad(PLASTER, concrete, Vector3(q0.x, g0 - .2, q0.y), Vector3(q1.x, g1 - .2, q1.y), Vector3(q1.x, t1 + .3, q1.y), Vector3(q0.x, t0 + .3, q0.y))
+				s += 2.5
+		for r in terrain.rails:
+			var p: PackedVector2Array = r.p
+			for i in p.size() - 1:
+				var c := Geometry2D.get_closest_points_between_segments(p[i], p[i + 1], a, b)
+				if c[0].distance_to(c[1]) > .01: continue
+				var t := c[0].distance_to(p[i]) / maxf(p[i].distance_to(p[i + 1]), .01)
+				var fy := lerpf(r.f[i], r.f[i + 1], t)
+				var dr := (p[i + 1] - p[i]).normalized()
+				var span: float = u[2] / maxf(absf(dr.dot(nv)), .3) + 1.0  # half length along the track that crosses the gap
+				var e0: Vector2 = c[0] - dr * span
+				var e1: Vector2 = c[0] + dr * span
+				var side := Vector2(-dr.y, dr.x) * 2.8
+				for q in [[e0 - side, e1 - side], [e0 + side, e1 + side]]:
+					quad(PLASTER, concrete, Vector3(q[0].x, fy - .9, q[0].y), Vector3(q[1].x, fy - .9, q[1].y), Vector3(q[1].x, fy + .45, q[1].y), Vector3(q[0].x, fy + .45, q[0].y))
+				quad(PLASTER, concrete, Vector3((e0 - side).x, fy - .9, (e0 - side).y), Vector3((e1 - side).x, fy - .9, (e1 - side).y), Vector3((e1 + side).x, fy - .9, (e1 + side).y), Vector3((e0 + side).x, fy - .9, (e0 + side).y))
 
 
 # ground: one big grid with mottled colour; the stroke pass turns the mottling into paint
@@ -378,8 +471,8 @@ func _ground(D: Dictionary) -> void:
 		var r := Rect2(t[0][0], Vector2.ZERO)
 		for q in t[0]: r = r.expand(q)
 		t.append(r)
-	var N: int = hg.n - 1
-	var S: float = hg.step * N
+	var N := terrain.n - 1
+	var S := terrain.step * N
 	var col := []
 	for j in N + 1:
 		for i in N + 1:
@@ -392,13 +485,27 @@ func _ground(D: Dictionary) -> void:
 			col.append(_offset_l(Color(c), (rnd() - .5) * .07, dh))
 	var v := PackedVector3Array()
 	var c := PackedColorArray()
+	var F := Terrain.F
+	var mud := Color("#3a3a2c")
 	for j in N:
 		for i in N:
 			var k := j * (N + 1) + i
-			var q := [k, k + 1, k + N + 2, k, k + N + 2, k + N + 1]
-			for idx in q:
-				v.append(Vector3(-S / 2 + S * (idx % (N + 1)) / N, hg.h[idx], -S / 2 + S * (idx / (N + 1)) / N))
-				c.append(col[idx])
+			if not terrain.fine.has(Vector2i(i, j)):
+				for idx in [k, k + 1, k + N + 2, k, k + N + 2, k + N + 1]:
+					v.append(Vector3(-S / 2 + S * (idx % (N + 1)) / N, terrain.h[idx], -S / 2 + S * (idx / (N + 1)) / N))
+					c.append(col[idx])
+				continue
+			var f: PackedFloat32Array = terrain.fine[Vector2i(i, j)]  # a shaped cell on its fine grid; colour blends the coarse corners, mud below the water line
+			for b in F:
+				for a in F:
+					for o in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+						var fx := float(a + o[0]) / F
+						var fz := float(b + o[1]) / F
+						var y := f[(b + o[1]) * (F + 1) + a + o[0]]
+						var cc: Color = (col[k] as Color).lerp(col[k + 1], fx).lerp((col[k + N + 1] as Color).lerp(col[k + N + 2], fx), fz)
+						if y < terrain.h0(-S / 2 + (i + fx) * terrain.step, -S / 2 + (j + fz) * terrain.step) - .45: cc = cc.lerp(mud, .6)
+						v.append(Vector3(-S / 2 + (i + fx) * terrain.step, y, -S / 2 + (j + fz) * terrain.step))
+						c.append(cc)
 	out.meshes.append({cls = GRASS, verts = v, cols = c})
 
 
@@ -409,6 +516,7 @@ func _street_furniture(R: Array) -> Array:
 	var spans := []
 	for e in R:
 		var cls: String = e[0]
+		if _is_bridge(e): continue  # nothing stands on a bridge deck
 		var p := pts(e[1])
 		var lamp := cls == "tertiary" or cls == "residential" or cls == "living_street"
 		var power := cls == "unclassified" or cls == "track" or (cls == "residential" and rnd() < .5)
@@ -427,7 +535,7 @@ func _street_furniture(R: Array) -> Array:
 			while s < l:
 				var side := 1.0 if lamp else -1.0
 				var q := a + (b - a) * s / l + n * off * side
-				if near_building(q.x, q.y, .8): prev = null; s += step; continue
+				if near_building(q.x, q.y, .8) or terrain.in_underpass(q): prev = null; s += step; continue
 				if lamp: lamps.append([q.x, q.y, atan2(-n.x * side, -n.y * side)])
 				else:
 					var pp := [q.x, q.y, atan2(b.x - a.x, b.y - a.y)]
@@ -482,8 +590,18 @@ func _street_furniture(R: Array) -> Array:
 # ---------- railway signals, bell towers, chimneys: things OSM places as points ----------
 func _landmarks(D: Dictionary) -> void:
 	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(), Vector3(it[0], 0, it[1]))
-	inst(MeshKit.cbox(.12, 4, .12, Vector3(0, 2, 0)), D.signals, at, func(_it) -> Color: return Color("#3c4046"))
-	inst(MeshKit.cbox(.34, .8, .2, Vector3(0, 4.1, 0)), D.signals, at, func(_it) -> Color: return Color("#101114"))
+	var signals := []  # OSM puts a signal on the track; the mast stands beside it, at the formation edge
+	for q in D.signals:
+		var best := [INF, Vector2(q[0], q[1])]
+		for r in terrain.rails:
+			for i in r.p.size() - 1:
+				var c := Geometry2D.get_closest_point_to_segment(Vector2(q[0], q[1]), r.p[i], r.p[i + 1])
+				if c.distance_to(Vector2(q[0], q[1])) < best[0]:
+					var d: Vector2 = (r.p[i + 1] - r.p[i]).normalized()
+					best = [c.distance_to(Vector2(q[0], q[1])), c + Vector2(d.y, -d.x) * 2.3]
+		signals.append([best[1].x, best[1].y])
+	inst(MeshKit.cbox(.12, 4, .12, Vector3(0, 2, 0)), signals, at, func(_it) -> Color: return Color("#3c4046"))
+	inst(MeshKit.cbox(.34, .8, .2, Vector3(0, 4.1, 0)), signals, at, func(_it) -> Color: return Color("#101114"))
 	for t in D.towers:
 		var g := _on(Vector2(t[1], t[2]), 0)
 		if t[0] == "chimney":
@@ -498,13 +616,13 @@ func _landmarks(D: Dictionary) -> void:
 				tri(ROOF, Color("#2e2a28"), [g + Vector3(c[0] * (w + .4), h * .62, c[1] * (w + .4)), g + Vector3(c[2] * (w + .4), h * .62, c[3] * (w + .4)), top])
 
 
-func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Callable, cls := SOLID) -> Dictionary:
+func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Callable, cls := SOLID, on_ground := true) -> Dictionary:
 	if list.is_empty(): return {}
 	var xs: Array[Transform3D] = []
 	var cs := PackedColorArray()
 	for i in list.size():
 		var t: Transform3D = place.call(list[i], i)
-		t.origin.y += height(t.origin.x, t.origin.z)  # everything instanced stands on the ground
+		if on_ground: t.origin.y += height(t.origin.x, t.origin.z)  # instances stand on the ground unless placed absolutely
 		xs.append(t)
 		cs.append(colour.call(list[i]))
 	var g := {cls = cls, verts = verts, xforms = xs, cols = cs}
@@ -533,7 +651,7 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 	var street := RegEx.create_from_string("residential|tertiary|living_street|service")
 	for e in R:
 		var cls: String = e[0]
-		if not street.search(cls): continue
+		if not street.search(cls) or _is_bridge(e): continue
 		var p := pts(e[1])
 		for i in p.size() - 1:
 			var a := p[i]
@@ -594,24 +712,24 @@ func _vegetation(D: Dictionary) -> void:
 			var r := 7 + rnd() * 8
 			var x := c.x + cos(a) * r
 			var z := c.y + sin(a) * r
-			if not near_road(x, z, 3.5) and not near_building(x, z, 2):
+			if not near_road(x, z, 3.5) and not near_building(x, z, 2) and not _wet(x, z):
 				var is_spruce := rnd() < .35  # list first, then size: the order 04 draws them in
 				(spruce if is_spruce else leafy).append([x, z, .75 + rnd() * .6])
 	for raw in D.forest:
 		var f := pts(raw)
 		var r := Rect2(f[0], Vector2.ZERO)
 		for q in f: r = r.expand(q)
-		r = r.intersection(Rect2(hg.x0, hg.x0, -2.0 * hg.x0, -2.0 * hg.x0))  # relations can reach far beyond the data
+		r = r.intersection(Rect2(terrain.x0, terrain.x0, -2.0 * terrain.x0, -2.0 * terrain.x0))  # relations can reach far beyond the data
 		var n := ceili(minf(2500, minf(area(f), r.get_area()) / 40))  # 04 loops while i < a fractional n
 		for i in n:
 			var x := r.position.x + rnd() * r.size.x
 			var z := r.position.y + rnd() * r.size.y
-			if Geometry2D.is_point_in_polygon(Vector2(x, z), f) and not near_road(x, z, 3):
+			if Geometry2D.is_point_in_polygon(Vector2(x, z), f) and not near_road(x, z, 3) and not _wet(x, z):
 				var is_spruce := rnd() < .75
 				(spruce if is_spruce else leafy).append([x, z, .8 + rnd() * .7])
 	for i in 1800:  # a ring of forest on the horizon, just inside the edge of the data
 		var a := rnd() * 6.283
-		var r: float = -hg.x0 - 150 + rnd() * 140
+		var r: float = -terrain.x0 - 150 + rnd() * 140
 		spruce.append([cos(a) * r, sin(a) * r, 1.2 + rnd() * 1.1])
 	var cone := MeshKit.cylinder(0, 1, 1, 8)
 	var tiers := []
@@ -637,7 +755,7 @@ func _vegetation(D: Dictionary) -> void:
 			var r := 5 + rnd() * 6
 			var x := c.x + cos(a) * r
 			var z := c.y + sin(a) * r
-			if not near_road(x, z, 2.5) and not near_building(x, z, .6): bushes.append([x, z, .7 + rnd() * .6])
+			if not near_road(x, z, 2.5) and not near_building(x, z, .6) and not _wet(x, z): bushes.append([x, z, .7 + rnd() * .6])
 	var bparts := []
 	for i in 4: bparts.append([MeshKit.icosphere(), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])
 	inst(_merge(bparts), bushes, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
@@ -651,6 +769,7 @@ func _vegetation(D: Dictionary) -> void:
 		tuft.append_array([Vector3(-.05, 0, 0), Vector3(.05, 0, 0), Vector3(cos(a) * .25, 1, sin(a) * .25)])
 	var weeds := []
 	for e in D.r:
+		if _is_bridge(e): continue
 		var p := pts(e[1])
 		var w: float = RW.get(e[0], 3.0) / 2
 		for i in p.size() - 1:

@@ -118,10 +118,11 @@ def osm(path):
         elif "building" in t:
             lv = t.get("building:levels", "")
             out["b"].append([t["building"], pts, int(lv) if lv.isdigit() else 0])
-        elif "highway" in t and t["highway"] not in ("platform",) and t.get("tunnel") != "yes":
+        elif "highway" in t and t["highway"] not in ("platform",):
             s = t.get("surface", "")
             s = "paved" if s in ("asphalt", "paved", "concrete", "paving_stones") else "unpaved" if s in ("gravel", "unpaved", "dirt", "ground", "fine_gravel", "compacted", "grass") else ""
-            for run in clip(pts): out["r"].append([t["highway"], run, s])
+            kind = "bridge" if t.get("bridge") not in (None, "no") else "tunnel" if t.get("tunnel") not in (None, "no") else ""  # here: tunnels are underpasses below the railway
+            for run in clip(pts): out["r"].append([t["highway"], run, s, kind])
         elif t.get("natural") == "water": add_area("water", pts)
         elif t.get("waterway") in ("river", "stream", "ditch", "canal") and t.get("tunnel") != "yes":
             for run in clip(pts): out["river" if t["waterway"] in ("river", "canal") else "stream"].append(run)
