@@ -65,10 +65,12 @@ static func xcyl(r: float, w: float, at: Vector3, n := 12) -> PackedVector3Array
 
 
 static var _ico := PackedVector3Array()
+static var _ico20 := PackedVector3Array()
 
 
-static func icosphere() -> PackedVector3Array:  # unit icosahedron subdivided once (80 faces)
-	if _ico.size(): return _ico
+static func icosphere(coarse := false) -> PackedVector3Array:  # unit icosahedron subdivided once (80 faces), or plain (20, coarse)
+	if coarse and _ico20.size(): return _ico20
+	if not coarse and _ico.size(): return _ico
 	var p := (1.0 + sqrt(5.0)) / 2
 	var v := [Vector3(-1, p, 0), Vector3(1, p, 0), Vector3(-1, -p, 0), Vector3(1, -p, 0), Vector3(0, -1, p), Vector3(0, 1, p),
 		Vector3(0, -1, -p), Vector3(0, 1, -p), Vector3(p, 0, -1), Vector3(p, 0, 1), Vector3(-p, 0, -1), Vector3(-p, 0, 1)]
@@ -78,8 +80,11 @@ static func icosphere() -> PackedVector3Array:  # unit icosahedron subdivided on
 		var a: Vector3 = v[t[0]].normalized()
 		var b: Vector3 = v[t[1]].normalized()
 		var c: Vector3 = v[t[2]].normalized()
+		if coarse:
+			_ico20.append_array([a, b, c])
+			continue
 		var ab := (a + b).normalized()
 		var bc := (b + c).normalized()
 		var ca := (c + a).normalized()
 		_ico.append_array([a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca])
-	return _ico
+	return _ico20 if coarse else _ico

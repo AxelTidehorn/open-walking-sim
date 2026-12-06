@@ -90,11 +90,13 @@ void fragment(){
   if(is_line)N=vec3(0.,1.,0.);
   vec3 P=wp;float dist=length(P-CAMERA_POSITION_WORLD);
   vec3 a=col.rgb;
+#ifdef CUTOUT  // only the fence's own shader variant (main.gd) carries a discard
   if(m==14){  // panel fence: vertical wires every 20 cm and paired horizontals; where finer than a pixel, an ordered dither of their coverage
     vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
     bool wire=fract(s/.2)<.18||fract(P.y/.55)<.1;
     ivec2 f=ivec2(FRAGCOORD.xy)%4;
     if(fd(.2,dist*g_pxk)>.5?!wire:(float(BAYER[f.y*4+f.x])+.5)/16.>.3)discard;}
+#endif
   if(m==1)a=col.a<g_win?vec3(.949,.831,.580):vec3(.118,.141,.173);       // window glass, lit share per preset
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk);

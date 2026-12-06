@@ -400,10 +400,12 @@ func _buildings(B: Array) -> void:
 # bushes, open for a driveway past a gable to the nearest car road (or a gate towards the nearest path). Industrial buildings
 # get an 8 m yard behind a tall panel fence. Shared edges are drawn once. shortcut: fences do not block walking.
 func _plots() -> void:
-	var picket := PackedVector3Array()  # a 2 m section: post, two rails, nine pickets
+	var picket := PackedVector3Array()  # a 2 m section: a post, then rails and nine pickets as flat boards (drawn both sides)
 	picket.append_array(MeshKit.box(-.045, .045, 0, 1.0, -.045, .045))
-	for y in [.22, .68]: picket.append_array(MeshKit.box(0, 2, y, y + .07, -.03, .0))
-	for i in 9: picket.append_array(MeshKit.box(.15 + i * .2, .22 + i * .2, 0, .9, .0, .02))
+	var board := func(x0: float, x1: float, y0: float, y1: float, z: float) -> void:
+		picket.append_array([Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, y1, z), Vector3(x0, y0, z), Vector3(x1, y1, z), Vector3(x0, y1, z)])
+	for y in [.22, .68]: board.call(0, 2, y, y + .07, -.015)
+	for i in 9: board.call(.15 + i * .2, .22 + i * .2, 0, .9, .01)
 	var hedge := MeshKit.box(0, 2.0, 0, 1.15, -.38, .38)
 	var fences := []  # [x, z, angle, length, colour]
 	var hedges := []
@@ -486,8 +488,8 @@ func _plots() -> void:
 				if Geometry2D.is_point_in_polygon(b, plot) and not near_building(b.x, b.y, .8): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, 1, 1)), Vector3(it[0], 0, it[1]))
 	var colour := func(it: Array) -> Color: return it[4]
-	inst(picket, fences, place, colour, WOOD)
-	inst(hedge, hedges, place, colour, LEAF)
+	inst(picket, fences, place, colour, WOOD).far = 220.0
+	inst(hedge, hedges, place, colour, LEAF).far = 320.0
 
 
 # a house's plot: its footprint grown by r, cut halfway towards each neighbour, then clear of road and track verges
@@ -945,7 +947,7 @@ func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Calla
 		if on_ground: t.origin.y += height(t.origin.x, t.origin.z)  # instances stand on the ground unless placed absolutely
 		xs.append(t)
 		cs.append(colour.call(list[i]))
-	var g := {cls = cls, verts = verts, xforms = xs, cols = cs}
+	var g := {cls = cls, verts = verts, xforms = xs, cols = cs, far = 0.0}  # far: drawn up to this distance (0: always)
 	out.inst.append(g)
 	return g
 
@@ -1078,9 +1080,9 @@ func _vegetation(D: Dictionary) -> void:
 			if not near_road(x, z, 2.5) and not near_building(x, z, .6) and not _wet(x, z): bushes.append([x, z, .7 + rnd() * .6])
 	bushes.append_array(plot_bushes)
 	var bparts := []
-	for i in 4: bparts.append([MeshKit.icosphere(), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])
+	for i in 4: bparts.append([MeshKit.icosphere(true), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])  # 20-face blobs: there are ~14,000 bushes
 	inst(_merge(bparts), bushes, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return vary(pick(["#46602e", "#3a5232", "#56683a"]), .1), LEAF)
+		func(_it) -> Color: return vary(pick(["#46602e", "#3a5232", "#56683a"]), .1), LEAF).far = 220.0
 	inst(MeshKit.xf(MeshKit.cylinder(.16, .22, 3, 5), Transform3D(Basis(), Vector3(0, 1.5, 0))), leafy,
 		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26"))
 	# weeds along verges near the centre: tiny silhouettes that make the foreground
@@ -1109,7 +1111,7 @@ func _vegetation(D: Dictionary) -> void:
 	inst(tuft, weeds, func(it: Array, _i: int) -> Transform3D:
 		var rot := rnd() * 6
 		return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * (.25 + rnd() * .6)), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return vary(pick(["#3e5030", "#55603a", "#6a6440"]), .1), LEAF)
+		func(_it) -> Color: return vary(pick(["#3e5030", "#55603a", "#6a6440"]), .1), LEAF).far = 160.0
 
 
 static func _centre(p: PackedVector2Array) -> Vector2:

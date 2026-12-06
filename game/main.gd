@@ -153,9 +153,17 @@ func _ready() -> void:
 	apply_tod()
 
 
+var cutout: Shader
+
+
 func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/world.gdshader")
+	if cls == WorldGenerator.MESH:  # only the cutout fence may discard: discard anywhere costs Apple GPUs their hidden-surface removal
+		if not cutout:
+			cutout = Shader.new()
+			cutout.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define CUTOUT")
+		m.shader = cutout
 	m.set_shader_parameter("cls", cls)
 	m.set_shader_parameter("instanced", instanced)
 	m.set_shader_parameter("is_line", line)
@@ -173,19 +181,33 @@ func build() -> void:  # world data from the generator -> nodes; the generator i
 		c.resize(m.verts.size())
 		c.fill(Color("#26282c"))
 		add_mesh(_mesh(Mesh.PRIMITIVE_LINES, m.verts, c), material(m.cls, false, true))
-	for g in W.inst:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true  # instance colour travels as custom data (see world.gdshader)
-		mm.mesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts, PackedColorArray())
-		mm.instance_count = g.xforms.size()
+	for g in W.inst:  # one MultiMesh per 128 m tile, so the camera and the sun's shadow only draw the tiles they see
+		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts, PackedColorArray())
+		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
+		var tiles := {}
 		for i in g.xforms.size():
-			mm.set_instance_transform(i, g.xforms[i])
-			mm.set_instance_custom_data(i, g.cols[i])
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = material(g.cls, true, false)
-		vp.add_child(mi)
+			var o: Vector3 = g.xforms[i].origin
+			var k := Vector2i(floori(o.x / 128.0), floori(o.z / 128.0))
+			if not tiles.has(k): tiles[k] = []
+			tiles[k].append(i)
+		for k in tiles:
+			var idx: Array = tiles[k]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = true  # instance colour travels as custom data (see world.gdshader)
+			mm.mesh = mesh
+			mm.instance_count = idx.size()
+			for j in idx.size():
+				mm.set_instance_transform(j, g.xforms[idx[j]])
+				mm.set_instance_custom_data(j, g.cols[idx[j]])
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.material_override = mat
+			if g.far > 0:
+				mi.visibility_range_end = g.far
+				mi.visibility_range_end_margin = 20.0
+				mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+			vp.add_child(mi)
 	for p in W.lamps:
 		heads.append(p)
 		if shader_lamps: continue
