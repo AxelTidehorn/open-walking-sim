@@ -487,9 +487,6 @@ func frame_rect() -> Rect2:  # the 3:2 picture in the viewfinder, with the LCD s
 	return Rect2(Vector2.ZERO.lerp(r.position, photo.eye), ws.lerp(r.size, photo.eye))
 
 
-func lcd_shutter(t: float) -> String: return str(roundi(1.0 / t)) if t < .45 else ("%s\"" % str(t)).replace(".", "\"")
-
-
 func draw_vf() -> void:  # the eyepiece: black surround, rounded window, focus points, LCD strip with the light meter
 	if photo.eye <= 0.0: return
 	var ws := vf.size
@@ -514,28 +511,82 @@ func draw_vf() -> void:  # the eyepiece: black surround, rounded window, focus p
 		var on: bool = i == photo.afp and photo.af
 		var col := Color(1, .25, .2, .95) if on and photo.busy else Color(.5, 1, .45, .95) if on else Color(1, 1, 1, .35)
 		vf.draw_rect(Rect2(a - Vector2(9, 7), Vector2(18, 14)), col, false, 2.0 if on else 1.0)
-	var font := ThemeDB.fallback_font
-	var fs := int(fr.size.y * .055)
-	var y := fr.end.y + fr.size.y * .075
-	var lcd := Color("#a8f08a")
-	var x := fr.position.x + fs
-	var stops := log(photo.expo) / log(2.0)
-	for t in [lcd_shutter(SHUTTERS[photo.sh]), str(APERTURES[photo.ap]), "ISO%d" % ISOS[photo.iso], "A" if photo.auto else "M"]:
-		vf.draw_string(font, Vector2(x, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, lcd)
-		x += font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + fs * 1.2
-	var mx := fr.position.x + fr.size.x * .52  # light meter: -2 .. +2 in thirds, the bar shows where the exposure lies
+	var h := fr.size.y * .06  # digit height
+	var y := fr.end.y + fr.size.y * .03
+	var x := fr.position.x + h * .6
+	var t: float = SHUTTERS[photo.sh]
+	x += seg_text(Vector2(x, y), h, str(roundi(1.0 / t)) if t < .45 else str(t), 4) + h * .1
+	lcd_icon(Vector2(x, y), h, "\"", t >= .45)
+	x += h * .8
+	lcd_icon(Vector2(x, y + h * .62), h, "F", true)
+	x += h * .45
+	x += seg_text(Vector2(x, y), h, "%.1f" % APERTURES[photo.ap] if APERTURES[photo.ap] < 10 else str(int(APERTURES[photo.ap])), 2) + h * .8
+	lcd_icon(Vector2(x, y + h * .62), h, "ISO", true)
+	x += h * 1.1
+	x += seg_text(Vector2(x, y), h, str(ISOS[photo.iso]), 4) + h * .8
+	lcd_icon(Vector2(x, y), h, "A", photo.auto)
+	lcd_icon(Vector2(x, y + h * .55), h, "M", not photo.auto)
+	x += h * 1.2
+	var mx := x  # light meter: -2 .. +2 in thirds, a bar of segments from the centre to where the exposure lies
 	var mw := fr.size.x * .2
-	var my := y - fs * .35
+	var my := y + h * .55
+	var stops := log(photo.expo) / log(2.0)
+	lcd_icon(Vector2(mx - h * .35, y + h * .1), h, "−", true)
+	lcd_icon(Vector2(mx + mw + h * .1, y + h * .1), h, "+", true)
 	for i in 13:
 		var tx := mx + mw * i / 12.0
-		vf.draw_line(Vector2(tx, my - (fs * .45 if i % 3 == 0 else fs * .22)), Vector2(tx, my), lcd, 2.0 if i % 6 == 0 else 1.0)
-	for t in [["-", 0.0], ["+", 1.0]]: vf.draw_string(font, Vector2(mx + mw * t[1] - fs * .25 + (-fs * .7 if t[1] == 0.0 else fs * .5), my + fs * .1), t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, lcd)
-	var ix := mx + mw * (clampf(stops, -2, 2) + 2) / 4.0
-	vf.draw_rect(Rect2(minf(ix, mx + mw / 2), my + 3, absf(ix - (mx + mw / 2)) + 2, fs * .2), lcd)
-	if absf(stops) > 2: vf.draw_string(font, Vector2(mx + (mw + fs * .2 if stops > 0 else -fs * 1.6), my + fs * .1), "▶" if stops > 0 else "◀", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, lcd)
-	var right := "AF ●" if photo.af else "MF %.1fm" % photo.focus
-	vf.draw_string(font, Vector2(fr.end.x - fs - font.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, y), right, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, lcd)
-	vf.draw_string(font, Vector2(fr.position.x + fs, fr.end.y + fr.size.y * .135), CAM_LENSES[photo.lens].name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs * .6), Color(lcd, .6))
+		vf.draw_rect(Rect2(tx - 1, my - (h * .32 if i % 3 == 0 else h * .16), 2, h * .32 if i % 3 == 0 else h * .16), LCD_ON)
+		if i == 6: continue
+		var lit := (i > 6 and stops >= (i - 6) / 3.0 - .17) or (i < 6 and stops <= (i - 6) / 3.0 + .17)
+		vf.draw_rect(Rect2(tx - mw / 30.0, my + h * .12, mw / 15.0, h * .2), LCD_ON if lit else LCD_OFF)
+	lcd_icon(Vector2(mx - h * .55, my + h * .02), h, "◀", stops < -2.1)
+	lcd_icon(Vector2(mx + mw + h * .3, my + h * .02), h, "▶", stops > 2.1)
+	var rx := fr.end.x - h * 4.2
+	lcd_icon(Vector2(rx, y), h, "AF", photo.af)
+	lcd_icon(Vector2(rx, y + h * .55), h, "MF", not photo.af)
+	lcd_icon(Vector2(rx + h * .7, y + h * .25), h, "●", photo.af)
+	seg_text(Vector2(rx + h * 1.2, y), h, ("%.1f" % photo.focus if photo.focus < 10 else str(roundi(photo.focus))) if not photo.af else "", 3)
+	lcd_icon(Vector2(rx + h * 3.4, y + h * .62), h, "m", not photo.af)
+	vf.draw_string(ThemeDB.fallback_font, Vector2(fr.position.x + h * .6, fr.end.y + fr.size.y * .135), CAM_LENSES[photo.lens].name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * .4), Color(LCD_ON, .5))
+
+
+# a segmented LCD: digits of seven slanted segments, the unlit ones faintly visible, as on a camera's top plate
+const LCD_ON := Color("#a8f08a")
+const LCD_OFF := Color(.66, .94, .54, .09)
+const SEG := {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcfgd", "-": "g"}
+const SEG_AT := {a = [0, 0, 1, 0], b = [1, 0, 1, .5], c = [1, .5, 1, 1], d = [0, 1, 1, 1], e = [0, .5, 0, 1], f = [0, 0, 0, .5], g = [0, .5, 1, .5]}
+
+
+func seg_text(p: Vector2, h: float, t: String, cells: int) -> float:  # right-aligned in `cells` digit cells; returns the width
+	var w := h * .55
+	var cell := w + h * .22
+	var ch := []  # [character, decimal point after it]
+	for c in t:
+		if c == "." and ch.size(): ch[-1][1] = true
+		else: ch.append([c, false])
+	var first := cells - ch.size()
+	for k in cells:
+		var o := p + Vector2(k * cell, 0)
+		var c: Array = ch[k - first] if k >= first else [" ", false]
+		for sname in "abcdefg": _seg(o, w, h, SEG_AT[sname], LCD_ON if SEG.get(c[0], "").contains(sname) else LCD_OFF)
+		vf.draw_rect(Rect2(o + Vector2(w + h * .06, h * .88), Vector2(h * .1, h * .1)), LCD_ON if c[1] else LCD_OFF)
+	return cells * cell
+
+
+func _seg(o: Vector2, w: float, h: float, s: Array, col: Color) -> void:
+	var t := h * .12
+	var a := o + Vector2(s[0] * w, s[1] * h)
+	var b := o + Vector2(s[2] * w, s[3] * h)
+	var d := (b - a).normalized()
+	var n := Vector2(-d.y, d.x) * t / 2
+	var g := t * .35
+	var pts := PackedVector2Array([a + d * g, a + d * (g + t / 2) + n, b - d * (g + t / 2) + n, b - d * g, b - d * (g + t / 2) - n, a + d * (g + t / 2) - n])
+	for i in pts.size(): pts[i].x += (o.y + h - pts[i].y) * .12  # italic slant
+	vf.draw_colored_polygon(pts, col)
+
+
+func lcd_icon(p: Vector2, h: float, t: String, on: bool) -> void:  # a fixed printed segment: lit or faint
+	vf.draw_string(ThemeDB.fallback_font, p + Vector2(0, h * .38), t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * .38), LCD_ON if on else LCD_OFF)
 
 
 func eye_to(v: float) -> void:  # raise the camera to the eye (or lower it): the picture shrinks into the eyepiece window
