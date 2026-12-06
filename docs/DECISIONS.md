@@ -35,10 +35,10 @@ Do not rewrite history to make an old decision look inevitable.
 - Decision: The visual direction going forward is the look of experiments/04-haze-look, in the style of reference IMG_0368: a hard per-time-of-day palette, depth from flat haze layers, stepped round halos around light, dusty light cones and sun shafts, strokes kept inside surfaces, procedural pixel detail per material, and grain. Its baseline is blue hour, 480 rows, palette on, dither on, light effects on, medium grain, 40 mm.
 - Context: Six look experiments (02–07) were built. The user chose to explore 04 further, iterated on it (controlled strokes, cars, seasons) and then chose it as the direction: "until I lose focus and think of something else".
 - Alternatives considered: 02 film (too distracting; lens ghosts kept for a possible special mode), 03 pixel texture, 05 hybrid of 03 and 04, 06 flat Hopper, 07 gouache. Not rejected; parked.
-- Evidence: user choice after seeing 02–07 side by side, and four iterations on 04. Stills only in headless Chromium with software WebGL.
-- Consequences: Art direction, references and further look work build on 04. art/moodboard/SYNTHESIS_02.md and docs/ART_DIRECTION.md point here.
+- Evidence: user choice after seeing 02–07 side by side, and four iterations on 04. On 2026-12-06 the user confirmed it looks good in motion on their own machine and is "close enough to a vision I want to chase".
+- Consequences: Art direction, references and further look work build on 04. docs/ART_DIRECTION.md is rewritten around 04 (2026-12-06). The user wants to shape the style further by building, not by more isolated look tests.
 - What remains uncertain:
   - This accepts the look, not the technique. 04's unlit-scene, one-screen-space-lighting-pass method and three.js are still Experiment, not an engine or rendering decision.
-  - Motion (stroke flicker, palette flips, lamp popping at the 24-lamp limit) and frame rate on a real GPU are unchecked.
+  - Frame rate on a real GPU is not measured. Lamp popping at the 24-lamp limit is not judged.
   - Whether the look holds in daylight and across seasons as well as at blue hour.
   - Surface detail is generic procedural pattern; how place-specific detail fits the look is open.
