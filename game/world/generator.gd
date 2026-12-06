@@ -727,6 +727,43 @@ func _railway() -> void:
 				var q := p[i].lerp(p[i + 1], s / l)
 				sleepers.append([q.x, lerpf(f[i], f[i + 1], s / l) + .46, q.y, atan2(d.x, d.y)])
 				s += .65
+	# overhead line: a mast with a cantilever every ~55 m on one side, messenger wire sagging between masts, contact wire, droppers
+	var masts := []
+	var wire := PackedVector3Array()
+	for r in terrain.rails:
+		var p: PackedVector2Array = r.p
+		var f: PackedFloat32Array = r.f
+		var smp := []  # [point, rail top, direction] about every 5 m
+		for i in p.size() - 1:
+			var l := p[i].distance_to(p[i + 1])
+			var n := maxi(1, ceili(l / 5.0))
+			for k in n + (1 if i == p.size() - 2 else 0):
+				smp.append([p[i].lerp(p[i + 1], float(k) / n), lerpf(f[i], f[i + 1], float(k) / n) + .5, (p[i + 1] - p[i]) / l])
+		var prev := []
+		for k in smp.size():
+			var sp: Array = smp[k]
+			var t := float(k % 11) / 11.0
+			var mw := Vector3(sp[0].x, sp[1] + 6.9 - 4 * .7 * t * (1 - t), sp[0].y)
+			var cw := Vector3(sp[0].x, sp[1] + 5.6, sp[0].y)
+			if prev.size(): wire.append_array([prev[0], mw, prev[1], cw])
+			wire.append_array([mw, cw])
+			prev = [mw, cw]
+			if k % 11: continue
+			for sd in [1.0, -1.0]:  # the first side free of another track, a road or an underpass
+				var nv: Vector2 = Vector2(-sp[2].y, sp[2].x) * sd
+				var q: Vector2 = sp[0] + nv * 3.3
+				var other: Array = terrain.near_rail(q)
+				if (other.size() and other[0] < 3.0) or near_road(q.x, q.y, .6) or terrain.in_underpass(q): continue
+				masts.append([q.x, sp[1], q.y, atan2(nv.y, -nv.x)])
+				break
+	var mast := PackedVector3Array()  # local x points at the track
+	mast.append_array(MeshKit.box(-.1, .1, -3.0, 7.4, -.1, .1))
+	mast.append_array(MeshKit.box(0, 3.6, 6.25, 6.35, -.04, .04))
+	mast.append_array(MeshKit.bar(Vector3(0, 7.2, 0), Vector3(3.3, 6.35, 0), .05))
+	mast.append_array(MeshKit.box(3.28, 3.32, 5.6, 6.3, -.02, .02))
+	inst(mast, masts, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[3]), Vector3(it[0], it[1], it[2])),
+		func(_it) -> Color: return Color("#5a5e60"), SOLID, false)
+	out.lines.append({cls = SOLID, verts = wire})
 	var top := PackedVector3Array([  # a sleeper's top: the sides hardly show above the ballast at this resolution
 		Vector3(-1.2, 0, -.12), Vector3(1.2, 0, -.12), Vector3(1.2, 0, .12), Vector3(-1.2, 0, -.12), Vector3(1.2, 0, .12), Vector3(-1.2, 0, .12)])
 	inst(top, sleepers, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[3]), Vector3(it[0], it[1], it[2])),

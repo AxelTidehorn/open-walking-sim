@@ -3,22 +3,22 @@
 extends Node
 
 const TOD := [
-	{name = "Gyllene timme", sun_el = 4.5, sun_az = 250.0, sun = [1.3, .88, .56], sun_i = 1.0, amb = [.5, .5, .66], gnd = [.3, .24, .18], fog = "#c9a98e", fog_d = 380.0,
+	{name = "Gyllene timme", ev = 12, sun_el = 4.5, sun_az = 250.0, sun = [1.3, .88, .56], sun_i = 1.0, amb = [.5, .5, .66], gnd = [.3, .24, .18], fog = "#c9a98e", fog_d = 380.0,
 	 top = "#46639c", hor = "#efb47e", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .75, srays = 1.2, halo = 1.0, win = .1,
 	 pal = [["#1e2236", "#3a3a58", "#5e5674", "#8a7488"], ["#2e3a2a", "#4e5e34", "#7a8240", "#b0a85a"],
 			["#5a3026", "#9a4a32", "#d07a44", "#f0aa5a", "#ffd890", "#fff4d8"], ["#5a6a90", "#8aa0c0"], ["#8a6a7c", "#c08a84"]]},
-	{name = "Mitt på dagen", sun_el = 48.0, sun_az = 200.0, sun = [1.25, 1.08, .74], sun_i = 1.0, amb = [.5, .58, .74], gnd = [.25, .25, .2], fog = "#a2bfdc", fog_d = 620.0,
+	{name = "Mitt på dagen", ev = 15, sun_el = 48.0, sun_az = 200.0, sun = [1.25, 1.08, .74], sun_i = 1.0, amb = [.5, .58, .74], gnd = [.25, .25, .2], fog = "#a2bfdc", fog_d = 620.0,
 	 top = "#2c64c0", hor = "#98c0e8", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .25, srays = .5, halo = .6, win = 0.0,  # clear summer day: deep blue sky, yellow sun
 	 pal = [["#1e2630", "#34404c", "#566270", "#7e8a96", "#aab4bc", "#dfe4e6"], ["#26361e", "#3e5428", "#62763a", "#94a058", "#c4c068"],
 			["#5a3428", "#8a4c38", "#b88a5c", "#e0c08a", "#f6e2a0"], ["#24509c", "#2c64c0", "#4e82d0", "#78a4dc", "#a6c6ec"]]},
-	{name = "Mulet", sun_el = 35.0, sun_az = 200.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.86, .88, .9], gnd = [.2, .2, .2], fog = "#9aa2a8", fog_d = 260.0,
+	{name = "Mulet", ev = 12, sun_el = 35.0, sun_az = 200.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.86, .88, .9], gnd = [.2, .2, .2], fog = "#9aa2a8", fog_d = 260.0,
 	 top = "#868e95", hor = "#babebe", lamp_i = 0.0, wet = .1, stars = 0.0, rays = 0.0, srays = 0.0, halo = 0.0, win = .06,
 	 pal = [["#22262a", "#383e44", "#525a60", "#6e767c", "#8e9498", "#b4b8ba", "#d6d8d8"], ["#2a3428", "#40503a", "#5c6c50"], ["#4e3632", "#764a40", "#a08060"]]},
-	{name = "Blå timme", sun_el = -4.0, sun_az = 270.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.3, .34, .56], gnd = [.1, .1, .14], fog = "#4c5272", fog_d = 300.0,
+	{name = "Blå timme", ev = 9, sun_el = -4.0, sun_az = 270.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.3, .34, .56], gnd = [.1, .1, .14], fog = "#4c5272", fog_d = 300.0,
 	 top = "#1e2a50", hor = "#8c7a98", lamp_i = 1.3, wet = .25, stars = .3, rays = 0.0, srays = 0.0, halo = 1.0, win = .5,
 	 pal = [["#161a30", "#262a4a", "#3a3e66", "#565a84", "#7a7ca4", "#a8a4c4"], ["#1e2a2e", "#344440"],
 			["#4a2e3e", "#7a4450", "#b06a60", "#e0a078"], ["#d8b070", "#f4dca4", "#fff4dc"], ["#a83838", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#4a2a14", "#8a4a1e", "#c8742a", "#f0a040", "#ffd088"]]},
-	{name = "Natt", sun_el = -20.0, sun_az = 0.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.15, .19, .29], gnd = [.05, .05, .07], fog = "#2c3a4c", fog_d = 230.0,
+	{name = "Natt", ev = 4, sun_el = -20.0, sun_az = 0.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.15, .19, .29], gnd = [.05, .05, .07], fog = "#2c3a4c", fog_d = 230.0,
 	 top = "#121a28", hor = "#36465c", lamp_i = 1.8, wet = .3, stars = .6, rays = 0.0, srays = 0.0, halo = 1.0, win = .38,
 	 pal = [["#141a24", "#243044", "#3a4a5e", "#5a6c80", "#8a9aa8", "#c8d0d4"], ["#1c2a24", "#34463a"], ["#3a2a2a", "#6a3e36"],
 			["#7a6448", "#c8a46c", "#f0d8a0", "#fff6e0"], ["#a83c3c", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#24221f", "#3e3a34"], ["#4a2a14", "#8a4a1e", "#c8742a", "#f0a040", "#ffd088"]]},
@@ -26,6 +26,17 @@ const TOD := [
 const BROWN := ["#3a2a20", "#5e4430", "#8a6a48"]
 const METAL := ["#5a80b0", "#88b0dc"]  # light blue sheet metal (industrial halls); without it the palette greys them
 const PEAT := ["#262628", "#3a3a40", "#5a5c64"]  # brown-blue river water: without it lit brown water falls on the grass ramp
+# photo mode. Lenses: three clean ones and two older ones with medium aberration (fringes, glow wide open, more vignetting and flare)
+const CAM_LENSES := [
+	{name = "24 mm f/2.8", f = 24.0, n0 = 2.8, ca = .3, vig = .35, dist = .05, flare = .25, glow = 0.0},
+	{name = "50 mm f/1.8", f = 50.0, n0 = 1.8, ca = .2, vig = .3, dist = 0.0, flare = .2, glow = 0.0},
+	{name = "135 mm f/2.8", f = 135.0, n0 = 2.8, ca = .3, vig = .2, dist = -.02, flare = .2, glow = 0.0},
+	{name = "35 mm f/2.8 gammal", f = 35.0, n0 = 2.8, ca = 1.6, vig = .6, dist = .06, flare = 1.0, glow = .5},
+	{name = "58 mm f/2 gammal", f = 58.0, n0 = 2.0, ca = 1.2, vig = .55, dist = .02, flare = .9, glow = .45},
+]
+const APERTURES := [1.4, 1.8, 2.0, 2.8, 4.0, 5.6, 8.0, 11.0, 16.0, 22.0]
+const SHUTTERS := [1 / 4000.0, 1 / 2000.0, 1 / 1000.0, 1 / 500.0, 1 / 250.0, 1 / 125.0, 1 / 60.0, 1 / 30.0, 1 / 15.0, 1 / 8.0, 1 / 4.0, 1 / 2.0, 1.0, 2.0, 4.0]
+const ISOS := [100, 200, 400, 800, 1600, 3200]
 const SNOWR := ["#b8bcc4", "#e4e8ee"]
 const SEASONS := [
 	{name = "Sommar"},
@@ -69,7 +80,13 @@ var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --seaso
 var frame_n := 0
 var world_mats: Array[ShaderMaterial] = []
 var shader_lamps := false  # Mobile/Compatibility: lamps lit in world.gdshader (8 spot lights per object is too few)
-var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO}
+var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO}
+var photo := {on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, af_uv = Vector2(.5, .5), busy = false, t0 = 0, expo = 1.0}
+var acc: SubViewport  # the photo: frames of the exposure averaged here, lens effects included
+var acc_rect: TextureRect
+var vf: Control  # viewfinder marks
+var review: TextureRect  # the last photo, shown a moment after the shutter
+var photo_bar: Control
 
 
 func _ready() -> void:
@@ -79,6 +96,10 @@ func _ready() -> void:
 	if shot.has("tod"): state.tod = int(shot.tod)
 	if shot.has("season"): state.season = int(shot.season)
 	if shot.has("grain"): state.grain = int(shot.grain)
+	if shot.has("photo"):  # --photo [--lens=i --ap=i --iso=i --mf=metres]: photo mode for verification; --shoot takes the picture into --shot
+		photo.on = true
+		for k in ["lens", "ap", "iso"]: if shot.has(k): photo[k] = int(shot[k])
+		if shot.has("mf"): photo.af = false; photo.focus = float(shot.mf)
 	vp = SubViewport.new()
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.msaa_3d = Viewport.MSAA_DISABLED
@@ -93,6 +114,30 @@ func _ready() -> void:
 	gm.shader = load("res://shaders/grain.gdshader")
 	view.material = gm
 	add_child(view)
+	acc = SubViewport.new()
+	acc.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	acc.render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER
+	add_child(acc)
+	acc_rect = TextureRect.new()
+	acc_rect.texture = vp.get_texture()
+	acc_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	acc_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	acc_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	acc_rect.material = gm.duplicate()
+	acc.add_child(acc_rect)
+	vf = Control.new()
+	vf.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vf.draw.connect(draw_vf)
+	add_child(vf)
+	review = TextureRect.new()
+	review.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 60)
+	review.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	review.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	review.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	review.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	review.visible = false
+	add_child(review)
 	hud = Label.new()
 	hud.position = Vector2(12, 10)
 	hud.add_theme_color_override("font_color", Color("#eef0ee"))
@@ -104,7 +149,7 @@ func _ready() -> void:
 		bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 		bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		for b in [["Tid", KEY_T], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["mm", KEY_EQUAL], ["HUD", KEY_H]]:
+		for b in [["Kamera", KEY_C], ["Tid", KEY_T], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["mm", KEY_EQUAL], ["HUD", KEY_H]]:
 			var btn := Button.new()
 			btn.text = b[0]
 			btn.focus_mode = Control.FOCUS_NONE
@@ -113,6 +158,20 @@ func _ready() -> void:
 			btn.pressed.connect(act.bind(b[1]))
 			bar.add_child(btn)
 		add_child(bar)
+		var pb := VBoxContainer.new()  # photo controls down the right edge
+		pb.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+		pb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		for b in [["Ta bild", KEY_SPACE], ["Objektiv", KEY_O], ["f −", KEY_Q], ["f +", KEY_E], ["Tid −", KEY_Z], ["Tid +", KEY_X], ["ISO", KEY_I], ["A / M", KEY_M], ["AF / MF", KEY_F], ["Fokus nära", KEY_R], ["Fokus långt", KEY_V]]:
+			var btn := Button.new()
+			btn.text = b[0]
+			btn.focus_mode = Control.FOCUS_NONE
+			btn.custom_minimum_size = Vector2(96, 44)
+			btn.modulate = Color(1, 1, 1, .7)
+			btn.pressed.connect(act.bind(b[1]))
+			pb.add_child(btn)
+		pb.visible = false
+		add_child(pb)
+		photo_bar = pb
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -330,12 +389,102 @@ func apply_tod() -> void:
 	for m in world_mats: m.set_shader_parameter("TL", tl)
 	for o in tail_lights: o.visible = T.lamp_i > 0 and state.light
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
+	cam_apply()
 	draw_hud()
+
+
+# exposure: the scene is graded as correctly exposed at the preset's EV (ISO 100); settings away from it brighten or darken the photo
+func cam_apply() -> void:
+	var L: Dictionary = CAM_LENSES[photo.lens]
+	while APERTURES[clampi(photo.ap, 0, APERTURES.size() - 1)] < L.n0 - .05: photo.ap += 1
+	photo.ap = clampi(photo.ap, 0, APERTURES.size() - 1)
+	var N: float = APERTURES[photo.ap]
+	var iso: float = ISOS[photo.iso]
+	var ev: float = TOD[state.tod].ev
+	if photo.auto:  # aperture priority: the shutter follows the meter
+		var t := N * N / pow(2.0, ev) * 100.0 / iso
+		var best := 0
+		for i in SHUTTERS.size(): if absf(log(SHUTTERS[i] / t)) < absf(log(SHUTTERS[best] / t)): best = i
+		photo.sh = best
+	photo.sh = clampi(photo.sh, 0, SHUTTERS.size() - 1)
+	var ev_set := log(N * N / SHUTTERS[photo.sh]) / log(2.0) - log(iso / 100.0) / log(2.0)
+	photo.expo = pow(2.0, ev - ev_set)
+	var on := 1.0 if photo.on else 0.0
+	post.set_shader_parameter("cam_on", on)
+	post.set_shader_parameter("f_m", L.f / 1000.0)
+	post.set_shader_parameter("fnum", N)
+	post.set_shader_parameter("af", photo.af)
+	post.set_shader_parameter("focus_d", photo.focus)
+	post.set_shader_parameter("af_uv", photo.af_uv)
+	post.set_shader_parameter("expo", photo.expo)
+	post.set_shader_parameter("iso_n", .015 * sqrt(iso / 100.0))
+	post.set_shader_parameter("flare", L.flare)
+	var open := clampf(1.0 - log(N / L.n0) / log(2.0) / 2.0, 0.0, 1.0)  # stopping down two stops clears vignetting and glow
+	for m in [view.material, acc_rect.material]:
+		m.set_shader_parameter("ca", L.ca * on)
+		m.set_shader_parameter("vig", L.vig * (.25 + .75 * open) * on)
+		m.set_shader_parameter("dist_k", L.dist * on)
+		m.set_shader_parameter("glow", L.glow * open * on)
+	acc_rect.material.set_shader_parameter("grain", 0.0)
+	if photo_bar: photo_bar.visible = photo.on
+	vf.queue_redraw()
+
+
+func shutter_name(t: float) -> String: return "1/%d s" % roundi(1.0 / t) if t < .45 else "%s s" % str(t)
+
+
+func draw_vf() -> void:  # frame corners and the focus point
+	if not photo.on or not state.hud: return
+	var sz := vf.size
+	var c := Color(1, 1, 1, .75)
+	var m := sz.y * .06
+	for k in [[Vector2(m, m), 1, 1], [Vector2(sz.x - m, m), -1, 1], [Vector2(m, sz.y - m), 1, -1], [Vector2(sz.x - m, sz.y - m), -1, -1]]:
+		vf.draw_line(k[0], k[0] + Vector2(k[1] * 30, 0), c, 2)
+		vf.draw_line(k[0], k[0] + Vector2(0, k[2] * 30), c, 2)
+	var a: Vector2 = photo.af_uv * sz
+	vf.draw_rect(Rect2(a - Vector2(22, 16), Vector2(44, 32)), Color(.6, 1, .6, .85) if photo.af else c, false, 2)
+
+
+# the shutter: frames over the exposure time averaged (a slow shutter blurs walking and the hand's sway), then saved
+func shoot() -> void:
+	if photo.busy: return
+	photo.busy = true
+	photo.t0 = Time.get_ticks_msec()
+	var t: float = SHUTTERS[photo.sh]
+	var n := clampi(ceili(t * 60.0), 1, 16)  # shortcut: 8-bit averaging, so at most 16 frames; use_hdr_2d would allow more
+	var am: ShaderMaterial = acc_rect.material
+	for k in n:
+		while (Time.get_ticks_msec() - photo.t0) / 1000.0 < t * k / n: await get_tree().process_frame
+		am.set_shader_parameter("alpha", 1.0 / (k + 1))
+		acc.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS if k == 0 else SubViewport.CLEAR_MODE_NEVER
+		acc.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+	var img := acc.get_texture().get_image()
+	img.resize(img.get_width() * 3, img.get_height() * 3, Image.INTERPOLATE_NEAREST)
+	var path: String = shot.get("shot", "")
+	if not shot.has("shoot"):
+		DirAccess.make_dir_recursive_absolute("user://photos")
+		path = "user://photos/%s.png" % Time.get_datetime_string_from_system().replace(":", "-")
+	img.save_png(path)
+	photo.busy = false
+	if shot.has("shoot"): get_tree().quit(); return
+	review.texture = ImageTexture.create_from_image(img)
+	review.visible = true
+	hud.text += "\nSparad: " + ProjectSettings.globalize_path(path)
+	await get_tree().create_timer(2.0).timeout
+	review.visible = false
 
 
 func draw_hud() -> void:
 	hud.visible = state.hud
-	hud.text = "%s · %s   [Godot %s, %d fps]\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nWASD gå · Shift spring · T tid · Y årstid · P upplösning · K palett · B dither · L ljus · G grain · scroll brännvidd · H dölj" % [
+	vf.queue_redraw()
+	if photo.on:
+		var stops := log(photo.expo) / log(2.0)
+		hud.text = "%s · %s   [%d fps]\n%s · f/%s · %s · ISO %d · %s · %s · ljusmätare %+.1f EV\nC lämna kameran · Mellanslag/klick ta bild · O objektiv · Q/E bländare · Z/X slutartid · I ISO · M auto/manuell · F AF/MF · R/V eller scroll fokus · högerklick/tryck: fokuspunkt" % [
+			TOD[state.tod].name, SEASONS[state.season].name, Engine.get_frames_per_second(), CAM_LENSES[photo.lens].name, str(APERTURES[photo.ap]), shutter_name(SHUTTERS[photo.sh]), ISOS[photo.iso],
+			"A (bländarförval)" if photo.auto else "M", "AF" if photo.af else "MF %.1f m" % photo.focus, stops]
+		return
+	hud.text = "%s · %s   [Godot %s, %d fps]\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nWASD gå · Shift spring · C kamera · T tid · Y årstid · P upplösning · K palett · B dither · L ljus · G grain · scroll brännvidd · H dölj" % [
 		TOD[state.tod].name, SEASONS[state.season].name, Engine.get_version_info().string, Engine.get_frames_per_second(), ROWS[state.rows],
 		"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]]
 
@@ -344,7 +493,8 @@ func resize() -> void:
 	var ws := get_viewport().get_visible_rect().size
 	var th := mini(ROWS[state.rows], int(ws.y))
 	vp.size = Vector2i(roundi(ws.x * th / ws.y), th)
-	cam.fov = rad_to_deg(2 * atan(12.0 / LENS[state.lens]))
+	cam.fov = rad_to_deg(2 * atan(12.0 / (CAM_LENSES[photo.lens].f if photo.on else LENS[state.lens])))  # 24 mm high frame
+	acc.size = vp.size
 	RenderingServer.global_shader_parameter_set("g_pxk", 2 * tan(deg_to_rad(cam.fov) / 2) / th)  # metres per pixel per metre of distance
 
 
@@ -368,8 +518,11 @@ func blocked(x: float, z: float) -> bool:
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			if photo.on: act(KEY_V if e.button_index == MOUSE_BUTTON_WHEEL_UP else KEY_R); return  # manual focus
 			state.lens = clampi(state.lens + (1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1), 0, LENS.size() - 1)
 			resize(); draw_hud()
+		elif photo.on and e.button_index == MOUSE_BUTTON_RIGHT: photo.af = true; photo.af_uv = Vector2(.5, .5); apply_tod()
+		elif photo.on and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: shoot()
 		else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		player.yaw -= e.relative.x * .0025
@@ -378,8 +531,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.pressed:
 			if e.position.x < get_viewport().get_visible_rect().size.x / 2 and touch.move < 0:
 				touch.move = e.index; touch.mo = e.position
-			elif touch.look < 0: touch.look = e.index
+			elif touch.look < 0: touch.look = e.index; touch.lo = e.position
 		else:
+			if e.index == touch.look and photo.on and e.position.distance_to(touch.lo) < 12:  # a tap, not a look: focus there
+				photo.af = true
+				photo.af_uv = e.position / get_viewport().get_visible_rect().size
+				apply_tod()
 			if e.index == touch.move: touch.move = -1; touch.mx = 0.0; touch.mz = 0.0
 			if e.index == touch.look: touch.look = -1
 	elif e is InputEventScreenDrag:
@@ -404,6 +561,20 @@ func act(key: int) -> void:
 		KEY_H: state.hud = not state.hud
 		KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		KEY_EQUAL: state.lens = (state.lens + 1) % LENS.size(); resize()  # touch button: step focal length, wrapping
+		KEY_C: photo.on = not photo.on; resize()
+	if photo.on:
+		match key:
+			KEY_SPACE: shoot()
+			KEY_O: photo.lens = (photo.lens + 1) % CAM_LENSES.size(); resize()
+			KEY_Q: photo.ap -= 1
+			KEY_E: photo.ap += 1
+			KEY_Z: photo.sh += 1; photo.auto = false
+			KEY_X: photo.sh -= 1; photo.auto = false
+			KEY_I: photo.iso = (photo.iso + 1) % ISOS.size()
+			KEY_M: photo.auto = not photo.auto
+			KEY_F: photo.af = not photo.af
+			KEY_R: photo.af = false; photo.focus = maxf(photo.focus / 1.25, .4)
+			KEY_V: photo.af = false; photo.focus = minf(photo.focus * 1.25, 1000.0)
 	apply_tod()
 
 
@@ -429,6 +600,9 @@ func _process(dt: float) -> void:
 	if not blocked(player.x, nz): player.z = nz
 	cam.position = Vector3(player.x, 1.65 + gen.height(player.x, player.z), player.z)
 	cam.rotation = Vector3(player.pitch, player.yaw, 0)
+	if photo.busy:  # the hand drifts while the shutter is open, ~8 mrad a second
+		var el: float = minf((Time.get_ticks_msec() - photo.t0) / 1000.0, SHUTTERS[photo.sh])  # never more than the exposure, however slow the frames
+		cam.rotation += Vector3(sin(el * 2.3 + 1.0), sin(el * 3.1), 0) * .008 * el
 	var me := cam.position
 	heads.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(me) < b.distance_squared_to(me))
 	var near: Array[Vector3] = []
@@ -443,7 +617,8 @@ func _process(dt: float) -> void:
 		for m in world_mats: m.set_shader_parameter("WN", wn)
 	frame_n += 1
 	if frame_n % 30 == 0: draw_hud()
-	if shot.has("shot") and frame_n == int(shot.get("frames", "8")):
+	if shot.has("shoot") and frame_n == int(shot.get("frames", "8")): shoot()
+	elif shot.has("shot") and not shot.has("shoot") and frame_n == int(shot.get("frames", "8")):
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(shot.shot)
 		get_tree().quit()

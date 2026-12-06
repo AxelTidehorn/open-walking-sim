@@ -33,10 +33,23 @@ uniform vec3 L[NL];
 uniform vec3 TL[NT];
 uniform vec3 pal[NP];
 uniform bool gl_depth = false;
+// photo mode (main.gd): depth of field from focal length, f-number and focus; exposure; sensor noise; sun ghosts
+uniform float cam_on = 0.;
+uniform float f_m = .05;
+uniform float fnum = 2.8;
+uniform float focus_d = 5.;
+uniform bool af = true;
+uniform vec2 af_uv = vec2(.5);
+uniform float expo = 1.;
+uniform float iso_n = 0.;
+uniform float flare = 0.;
 
 const float TANA = .62;
 const float LAMP_H = 5.95;  // lamp head above its ground (generator.gd LAMP_H); the ground under a lamp is L.y - LAMP_H
 const vec3 tail_col = vec3(1., .2, .14);
+const float GK[4] = float[](.55, .95, 1.35, 1.8);  // sun ghosts: place along the line through the centre, radius, tint
+const float GR[4] = float[](.03, .07, .045, .11);
+const vec3 GC[4] = vec3[](vec3(1., .6, .3), vec3(.4, .8, .6), vec3(.6, .5, 1.), vec3(1., .8, .5));
 
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
@@ -45,33 +58,17 @@ float b4(vec2 a){return b2(.5*a)*.25+b2(a);}  // 4x4 Bayer
 bool sky(float d){return d<=1e-7;}  // reverse Z: cleared depth is 0
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
 
-void vertex(){POSITION=vec4(VERTEX.xy,1.,1.);}
+// world position of a pixel at a depth (uses IP, IV, zk, zo from the scope it is used in)
+#define WPOS(uv,d) (IV*vec4((IP*vec4((uv)*2.-1.,(d)*zk+zo,1.)).xyz/(IP*vec4((uv)*2.-1.,(d)*zk+zo,1.)).w,1.)).xyz
 
-void fragment(){
-  mat4 IP=INV_PROJECTION_MATRIX,IV=INV_VIEW_MATRIX,VP=PROJECTION_MATRIX*VIEW_MATRIX;
-  vec3 cam=CAMERA_POSITION_WORLD;
-  vec2 res=VIEWPORT_SIZE;
-  float UP=sign(PROJECTION_MATRIX[1][1]);  // which way world-up runs in uv
-  float zk=gl_depth?2.:1.,zo=gl_depth?-1.:0.;  // OpenGL (Compatibility/web) NDC depth runs -1..1
-  #define WPOS(uv,d) (IV*vec4((IP*vec4((uv)*2.-1.,(d)*zk+zo,1.)).xyz/(IP*vec4((uv)*2.-1.,(d)*zk+zo,1.)).w,1.)).xyz
-  #define TOUV(w) (((VP*vec4((w),1.)).xy/(VP*vec4((w),1.)).w)*.5+.5)
-  vec2 p=floor(SCREEN_UV*res);
-  // horizontal strokes: runs of a row shift a pixel, only onto a neighbour of similar colour at about the same distance (stays inside surfaces)
-  float run=floor((p.x+h1(vec2(p.y,3.))*24.)/(6.+floor(h1(vec2(p.y,9.))*10.)));
-  float jx=floor((h1(vec2(p.y,run))-.5)*2.7+.5)*fx;
-  vec2 uv0=(p+.5)/res,uv=(vec2(clamp(p.x+jx,0.,res.x-1.),p.y)+.5)/res;
-  float d0=texture(dep,uv0).x,dj=texture(dep,uv).x;
-  bool same;
-  if(sky(d0))same=sky(dj);
-  else{float l0=length(WPOS(uv0,d0)-cam);vec3 e=abs(texture(scr,uv).rgb-texture(scr,uv0).rgb);same=!sky(dj)&&max(e.r,max(e.g,e.b))<.12&&abs(length(WPOS(uv,dj)-cam)-l0)<.03*l0+.05;}
-  if(!same)uv=uv0;
-  float d=texture(dep,uv).x;
+// the scene colour of one pixel: sky and clouds, or the lit surface with its rim and haze (dist: its distance)
+vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,vec3 cam,float UP,vec2 res,float zk,float zo,float t,out float dist){
   vec3 rd=normalize(WPOS(uv,.5)-cam);
-  float sun_up=max(dot(rd,sun_dir),0.),dist;vec3 c;
+  float sun_up=max(dot(rd,sun_dir),0.);vec3 c;
   if(sky(d)){
     float y=rd.y;c=mix(sky_hor,sky_top,smoothstep(-.02,.5,y));
     vec2 cq=rd.xz/max(y,.035);  // flat cloud deck, stretched into horizontal streaks
-    float n=vn(cq*vec2(.9,4.5)+TIME*.004)*.6+vn(cq*vec2(2.2,11.))*.4;
+    float n=vn(cq*vec2(.9,4.5)+t*.004)*.6+vn(cq*vec2(2.2,11.))*.4;
     float cl=smoothstep(.56,.8,n)*smoothstep(0.,.18,y);
     vec3 cc=mix(sky_hor*1.08,sun_col*.8+sky_hor*.4,pow(sun_up,14.)*sun_i);
     c=mix(c,cc,cl*.55);
@@ -88,6 +85,46 @@ void fragment(){
     vec3 fc=mix(fog_col,sun_col*.75+fog_col*.35,pow(sun_up,5.)*sun_i*.7);
     c=mix(c,fc,f);
   }
+  return c;
+}
+
+void vertex(){POSITION=vec4(VERTEX.xy,1.,1.);}
+
+void fragment(){
+  mat4 IP=INV_PROJECTION_MATRIX,IV=INV_VIEW_MATRIX,VP=PROJECTION_MATRIX*VIEW_MATRIX;
+  vec3 cam=CAMERA_POSITION_WORLD;
+  vec2 res=VIEWPORT_SIZE;
+  float UP=sign(PROJECTION_MATRIX[1][1]);  // which way world-up runs in uv
+  float zk=gl_depth?2.:1.,zo=gl_depth?-1.:0.;  // OpenGL (Compatibility/web) NDC depth runs -1..1
+  #define TOUV(w) (((VP*vec4((w),1.)).xy/(VP*vec4((w),1.)).w)*.5+.5)
+  vec2 p=floor(SCREEN_UV*res);
+  // horizontal strokes: runs of a row shift a pixel, only onto a neighbour of similar colour at about the same distance (stays inside surfaces)
+  float run=floor((p.x+h1(vec2(p.y,3.))*24.)/(6.+floor(h1(vec2(p.y,9.))*10.)));
+  float jx=floor((h1(vec2(p.y,run))-.5)*2.7+.5)*fx;
+  vec2 uv0=(p+.5)/res,uv=(vec2(clamp(p.x+jx,0.,res.x-1.),p.y)+.5)/res;
+  float d0=texture(dep,uv0).x,dj=texture(dep,uv).x;
+  bool same;
+  if(sky(d0))same=sky(dj);
+  else{float l0=length(WPOS(uv0,d0)-cam);vec3 e=abs(texture(scr,uv).rgb-texture(scr,uv0).rgb);same=!sky(dj)&&max(e.r,max(e.g,e.b))<.12&&abs(length(WPOS(uv,dj)-cam)-l0)<.03*l0+.05;}
+  if(!same)uv=uv0;
+  float d=texture(dep,uv).x;
+  vec3 rd=normalize(WPOS(uv,.5)-cam);
+  float sun_up=max(dot(rd,sun_dir),0.),dist;
+  vec3 c=shade(uv,d,IP,IV,cam,UP,res,zk,zo,TIME,dist);
+  // photo mode: circle of confusion = f^2/(N(S-f)) |D-S|/D on a 24 mm high frame, gathered over a disc of pixels
+  float S=focus_d;
+  if(af){float da=texture(dep,af_uv).x;S=sky(da)?1e4:length(WPOS(af_uv,da)-cam);}
+  S=max(S,f_m*2.);
+  float K=f_m*f_m/(fnum*(S-f_m))/.024*res.y*.5;  // blur radius in pixels per unit of |D-S|/D
+  #define COC(D) min(K*abs((D)-S)/(D),12.)
+  float cc=cam_on>.5?COC(dist):0.;
+  if(cc>.7){vec3 acc=c;float wsum=1.;  // shortcut: a sharp pixel gathers nothing, so a blurred foreground ends hard against a sharp background
+    for(int i=1;i<20;i++){float r=sqrt(float(i)/19.)*cc,a=float(i)*2.39996;
+      vec2 su=clamp((p+.5+vec2(cos(a),sin(a))*r)/res,0.,1.);float ds=texture(dep,su).x,Ds;
+      vec3 cs=shade(su,ds,IP,IV,cam,UP,res,zk,zo,TIME,Ds);
+      float cs_=COC(Ds);if(Ds>dist)cs_=min(cs_,cc);  // what lies behind may not blur over what is in front
+      float w=clamp(cs_-r+1.,0.,1.);acc+=cs*w;wsum+=w;}
+    c=acc/wsum;}
   // shortcut: 04's volumetric sun shafts march its own shadow map, which a Godot post pass cannot read. This keeps their glow toward the sun
   // without the shadow structure (assumes half the ray is lit). Upgrade: a CompositorEffect that marches the engine's shadow map.
   if(rays>0.&&sun_i>0.)c+=sun_col*rays*fx*.5*(pow(sun_up,12.)*.6+.04)*(1.-exp(-min(dist,160.)/90.));
@@ -99,7 +136,10 @@ void fragment(){
         float sh=floor(acc/10.*(1.-smoothstep(0.,.6,r0))*srays*1.6*on*fx*5.+.5)/5.;  // clean bands; x1.6 stands in for the missing volumetric part
         c+=sun_col*sh*.4;}
       for(int i=0;i<5;i++)vis+=sky(texture(dep,clamp(su+vec2(float(i-2)*.006,0.),0.,1.)).x)?1.:0.;vis/=5.;
-      float r=length(p-su*res)/res.y;c+=sun_col*halo*fx*vis*(pow(max(0.,1.-r/.2),2.4)*.5+step(r,.035)*.8);}}
+      float r=length(p-su*res)/res.y;c+=sun_col*halo*fx*vis*(pow(max(0.,1.-r/.2),2.4)*.5+step(r,.035)*.8);
+      if(cam_on>.5&&flare>0.){vec2 asp=vec2(res.x/res.y,1.);float on2=1.-smoothstep(.45,.9,length(su-.5));  // ghosts mirrored through the centre
+        for(int g=0;g<4;g++){vec2 gp=su+(vec2(.5)-su)*GK[g];float gl=length((uv-gp)*asp),gr=GR[g];
+          c+=sun_col*GC[g]*flare*vis*on2*sun_i*.45*smoothstep(gr,gr*.8,gl)*(.4+.6*smoothstep(gr*.4,gr,gl));}}}}
   // lamps: dusty cones and round halos (24 nearest)
   if(lamp_i>0.)for(int i=0;i<NL;i++){if(L[i].y<0.)continue;
     vec2 o=cam.xz-L[i].xz,r2=rd.xz;float tc=clamp(-dot(o,r2)/(dot(r2,r2)+1e-5),0.,min(dist,400.));
@@ -109,7 +149,10 @@ void fragment(){
     if(lc.w>0.){vec2 su=lc.xy/lc.w*.5+.5;vec2 sc2=clamp(su,0.,1.);float dv=texture(dep,sc2).x;
       float vis=(sky(dv)||length(WPOS(sc2,dv)-cam)>lc.w-.6?1.:0.)*step(0.,su.x)*step(su.x,1.)*step(0.,su.y)*step(su.y,1.);
       float r=length(p-su*res)/res.y*270.,s=clamp(700./lc.w,2.5,30.);
-      hl=vis*(pow(max(0.,1.-r/s),2.)*.8+step(r,max(s*.14,.8))*1.2);core=vis*step(r,max(s*.14,.8));}
+      hl=vis*(pow(max(0.,1.-r/s),2.)*.8+step(r,max(s*.14,.8))*1.2);core=vis*step(r,max(s*.14,.8));
+      if(cam_on>.5){float cb=COC(lc.w)*270./res.y;  // out of focus, the lamp spreads into a bokeh disc with a brighter rim
+        if(cb>s*.14){float disc=smoothstep(cb+.7,cb-.7,r)*(.6+.4*smoothstep(cb*.5,cb,r))*min(1.,pow(max(s*.4,1.5)/cb,2.)*2.);
+          hl=mix(hl,vis*disc*1.6,smoothstep(s*.14,s*.5,cb));core*=1.-smoothstep(s*.14,s*.3,cb);}}}
     float cw=min(cone*.2*lamp_i*fx,.4);c=c*(1.-cw*vec3(0.,.3,.55))+lamp_col*vec3(1.,.8,.5)*cw;  // dusty cone: sodium glow swallows the blue behind it, so it stays orange instead of mixing to khaki
     c+=lamp_col*lamp_i*fx*hl*.55+vec3(.25,.3,.2)*lamp_i*fx*core*.4;}  // the lamp itself burns paler than its light
   for(int i=0;i<NT;i++){if(TL[i].y<0.)continue;vec4 lc=VP*vec4(TL[i],1.);if(lc.w<=0.)continue;  // small red halos round lit tail lamps
@@ -121,6 +164,8 @@ void fragment(){
       vec2 q=p+vec2(sin(TIME*.5+fl*2.1+p.y*.015)*3.,UP*TIME*(8.+fl*9.)),cell=floor(q/cs),f=floor(mod(q,cs));
       float h=h1(cell+fl*31.);
       if(h>1.-fall*.35&&f.x==floor(h1(cell+7.1)*cs)&&f.y==floor(h1(cell+3.7)*cs))c=mix(c,fc2,.9-fl*.2);}}
+  if(cam_on>.5){c=pow(pow(max(c,0.),vec3(2.2))*expo,vec3(1./2.2));  // exposure in light, not in sRGB numbers
+    c+=(h1(p+fract(TIME*13.)*vec2(57.,91.))-.5)*iso_n*(.5+.5*(1.-dot(clamp(c,0.,1.),vec3(.3,.59,.11))));}  // sensor noise, stronger in the shadows
   c=clamp(c,0.,1.);
   if(dith>0.)c+=(b4(p)-.5)*.06;
   if(pal_on>.5){vec3 best=pal[0];float bd=1e9;
