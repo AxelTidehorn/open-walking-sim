@@ -2,23 +2,24 @@
 # The world comes from world/generator.gd; this file turns its data into nodes.
 extends Node
 
+# The five looks, keyed by the sun's height (look()): night, blue hour, golden hour, midday; overcast is weather and blends in by cloud cover.
 const TOD := [
-	{name = "Gyllene timme", ev = 12, sun_el = 4.5, sun_az = 250.0, sun = [1.3, .88, .56], sun_i = 1.0, amb = [.5, .5, .66], gnd = [.3, .24, .18], fog = "#c9a98e", fog_d = 380.0,
+	{name = "Gyllene timme", ev = 12, sun = [1.3, .88, .56], sun_i = 1.0, amb = [.5, .5, .66], gnd = [.3, .24, .18], fog = "#c9a98e", fog_d = 380.0,
 	 top = "#46639c", hor = "#efb47e", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .75, srays = 1.2, halo = 1.0, win = .1,
 	 pal = [["#1e2236", "#3a3a58", "#5e5674", "#8a7488"], ["#2e3a2a", "#4e5e34", "#7a8240", "#b0a85a"],
 			["#5a3026", "#9a4a32", "#d07a44", "#f0aa5a", "#ffd890", "#fff4d8"], ["#5a6a90", "#8aa0c0"], ["#8a6a7c", "#c08a84"]]},
-	{name = "Mitt på dagen", ev = 15, sun_el = 48.0, sun_az = 200.0, sun = [1.25, 1.08, .74], sun_i = 1.0, amb = [.5, .58, .74], gnd = [.25, .25, .2], fog = "#a2bfdc", fog_d = 620.0,
+	{name = "Mitt på dagen", ev = 15, sun = [1.25, 1.08, .74], sun_i = 1.0, amb = [.5, .58, .74], gnd = [.25, .25, .2], fog = "#a2bfdc", fog_d = 620.0,
 	 top = "#2c64c0", hor = "#98c0e8", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .25, srays = .5, halo = .6, win = 0.0,  # clear summer day: deep blue sky, yellow sun
 	 pal = [["#1e2630", "#34404c", "#566270", "#7e8a96", "#aab4bc", "#dfe4e6"], ["#26361e", "#3e5428", "#62763a", "#94a058", "#c4c068"],
 			["#5a3428", "#8a4c38", "#b88a5c", "#e0c08a", "#f6e2a0"], ["#24509c", "#2c64c0", "#4e82d0", "#78a4dc", "#a6c6ec"]]},
-	{name = "Mulet", ev = 12, sun_el = 35.0, sun_az = 200.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.86, .88, .9], gnd = [.2, .2, .2], fog = "#9aa2a8", fog_d = 260.0,
+	{name = "Mulet", ev = 12, sun = [0, 0, 0], sun_i = 0.0, amb = [.86, .88, .9], gnd = [.2, .2, .2], fog = "#9aa2a8", fog_d = 260.0,
 	 top = "#868e95", hor = "#babebe", lamp_i = 0.0, wet = .1, stars = 0.0, rays = 0.0, srays = 0.0, halo = 0.0, win = .06,
 	 pal = [["#22262a", "#383e44", "#525a60", "#6e767c", "#8e9498", "#b4b8ba", "#d6d8d8"], ["#2a3428", "#40503a", "#5c6c50"], ["#4e3632", "#764a40", "#a08060"]]},
-	{name = "Blå timme", ev = 9, sun_el = -4.0, sun_az = 270.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.3, .34, .56], gnd = [.1, .1, .14], fog = "#4c5272", fog_d = 300.0,
+	{name = "Blå timme", ev = 9, sun = [0, 0, 0], sun_i = 0.0, amb = [.3, .34, .56], gnd = [.1, .1, .14], fog = "#4c5272", fog_d = 300.0,
 	 top = "#1e2a50", hor = "#8c7a98", lamp_i = 1.3, wet = .25, stars = .3, rays = 0.0, srays = 0.0, halo = 1.0, win = .5,
 	 pal = [["#161a30", "#262a4a", "#3a3e66", "#565a84", "#7a7ca4", "#a8a4c4"], ["#1e2a2e", "#344440"],
 			["#4a2e3e", "#7a4450", "#b06a60", "#e0a078"], ["#d8b070", "#f4dca4", "#fff4dc"], ["#a83838", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#4a2a14", "#8a4a1e", "#c8742a", "#f0a040", "#ffd088"]]},
-	{name = "Natt", ev = 4, sun_el = -20.0, sun_az = 0.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.15, .19, .29], gnd = [.05, .05, .07], fog = "#2c3a4c", fog_d = 230.0,
+	{name = "Natt", ev = 4, sun = [0, 0, 0], sun_i = 0.0, amb = [.15, .19, .29], gnd = [.05, .05, .07], fog = "#2c3a4c", fog_d = 230.0,
 	 top = "#121a28", hor = "#36465c", lamp_i = 1.8, wet = .3, stars = .6, rays = 0.0, srays = 0.0, halo = 1.0, win = .38,
 	 pal = [["#141a24", "#243044", "#3a4a5e", "#5a6c80", "#8a9aa8", "#c8d0d4"], ["#1c2a24", "#34463a"], ["#3a2a2a", "#6a3e36"],
 			["#7a6448", "#c8a46c", "#f0d8a0", "#fff6e0"], ["#a83c3c", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#24221f", "#3e3a34"], ["#4a2a14", "#8a4a1e", "#c8742a", "#f0a040", "#ffd088"]]},
@@ -46,16 +47,20 @@ const SHUTTERS := [1 / 4000.0, 1 / 2000.0, 1 / 1000.0, 1 / 500.0, 1 / 250.0, 1 /
 const ISOS := [100, 200, 400, 800, 1600, 3200]
 const SNOWR := ["#b8bcc4", "#e4e8ee"]
 const SEASONS := [
-	{name = "Sommar"},
-	{name = "Sensommar", grass = "#a09a48", gm = .35, la = "#b4a040", lb = "#6a7a2a", lm = .3, ramps = [["#6a6a2a", "#9a9640", "#c8b85a"]]},
-	{name = "Höst", grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, wet = .1, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
-	{name = "Senhöst", grass = "#7a6a46", gm = .7, la = "#8a5a30", lb = "#6a4a2c", lm = 1.0, bare = .55, wet = .25, ramps = [BROWN]},
-	{name = "Första snön", grass = "#6a5e44", gm = .7, la = "#6a4a2c", lb = "#5a4434", lm = 1.0, bare = .9, snow = .4, fall = .35, wet = .1, ramps = [BROWN, SNOWR]},
-	{name = "Vinter", grass = "#6a5e44", gm = .7, bare = 1.0, snow = 1.0, fall = .5, ramps = [["#9aa0ac", "#c4c8d0", "#eef0f4"]]},
-	{name = "Snösmältning", grass = "#6a5e40", gm = .75, bare = 1.0, snow = .3, wet = .45, ramps = [["#42301c", "#66502c"], SNOWR]},
-	{name = "Vår", grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, wet = .2, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
-	{name = "Försommar", grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"]]},
+	{name = "Sommar", day = 186},
+	{name = "Sensommar", day = 232, grass = "#a09a48", gm = .35, la = "#b4a040", lb = "#6a7a2a", lm = .3, ramps = [["#6a6a2a", "#9a9640", "#c8b85a"]]},
+	{name = "Höst", day = 274, grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, wet = .1, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
+	{name = "Senhöst", day = 305, grass = "#7a6a46", gm = .7, la = "#8a5a30", lb = "#6a4a2c", lm = 1.0, bare = .55, wet = .25, ramps = [BROWN]},
+	{name = "Första snön", day = 329, grass = "#6a5e44", gm = .7, la = "#6a4a2c", lb = "#5a4434", lm = 1.0, bare = .9, snow = .4, fall = .35, wet = .1, ramps = [BROWN, SNOWR]},
+	{name = "Vinter", day = 20, grass = "#6a5e44", gm = .7, bare = 1.0, snow = 1.0, fall = .5, ramps = [["#9aa0ac", "#c4c8d0", "#eef0f4"]]},
+	{name = "Snösmältning", day = 84, grass = "#6a5e40", gm = .75, bare = 1.0, snow = .3, wet = .45, ramps = [["#42301c", "#66502c"], SNOWR]},
+	{name = "Vår", day = 115, grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, wet = .2, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
+	{name = "Försommar", day = 156, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"]]},
 ]
+const LAT := 57.00436  # Moheda (the map origin, tools/build_world.py); the map has north at -z
+const LON := 14.57281
+const RATE := 20.0  # game seconds per real second: an hour passes in three minutes; the camera's slow-time button makes it 1
+const MONTHS := ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
 const LENS := [14, 20, 24, 28, 35, 40, 50, 85]
 const ROWS := [270, 360, 480]
 const GRAIN := [0.0, .05, .1]
@@ -66,7 +71,7 @@ const NP := 64
 const NW := 32  # lit windows lighting the ground near the camera (world.gdshader WN)
 const LAMP_COL := Color(1, .6, .26)  # high-pressure sodium, about 2000 K (04 used a cream 1, .84, .58)
 
-var state := {tod = 3, season = 0, rows = 2, lens = 5, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline
+var state := {hour = 21.0, cover = .3, season = 0, rows = 2, lens = 5, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline
 var vp: SubViewport
 var cam: Camera3D
 var post: ShaderMaterial
@@ -83,12 +88,17 @@ var solids: Array = []  # [PackedVector2Array, Rect2]
 var obstacles: Array = []
 var gen: WorldGenerator  # kept for its terrain height lookup
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
+var sky := {target = .3, next = 1800.0, wind = Vector2(6, 2), off = Vector2.ZERO, haze = 0.0}  # weather: cover drifts toward target; clouds drift with the wind
+var clock_rate := RATE  # 0 in screenshot mode
+var tick := 0.0
+var win_key := -1.0  # the lit-window share last applied: recomputing the lit windows is not free
+var wrng := RandomNumberGenerator.new()
 var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --season=n --frames=n --turn=deg --walk=m]
 var frame_n := 0
 var world_mats: Array[ShaderMaterial] = []
 var shader_lamps := false  # Mobile/Compatibility: lamps lit in world.gdshader (8 spot lights per object is too few)
 var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO}
-var photo := {on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, t0 = 0, expo = 1.0}
+var photo := {on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, t0 = 0, expo = 1.0, slow = false}
 var acc: SubViewport  # the photo: frames of the exposure averaged here, lens effects included
 var acc_rect: TextureRect
 var vf: Control  # viewfinder marks
@@ -106,7 +116,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv: PackedStringArray = a.trim_prefix("--").split("=")
 		shot[kv[0]] = kv[1] if kv.size() > 1 else ""
-	if shot.has("tod"): state.tod = int(shot.tod)
+	if shot.size(): clock_rate = float(shot.get("rate", "0"))  # --rate=n: let the clock run in a screenshot
+	if shot.has("tod"): shot_tod(int(shot.tod))
+	if shot.has("hour"): state.hour = float(shot.hour)
+	if shot.has("cover"): state.cover = float(shot.cover)
 	if shot.has("season"): state.season = int(shot.season)
 	if shot.has("grain"): state.grain = int(shot.grain)
 	if shot.has("photo"):  # --photo [--lens=i --ap=i --iso=i --mf=metres]: photo mode for verification; --shoot takes the picture into --shot
@@ -164,7 +177,7 @@ func _ready() -> void:
 		bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 		bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		for b in [["Meny", KEY_ESCAPE], ["Kamera", KEY_C], ["Tid", KEY_T], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["mm", KEY_EQUAL], ["HUD", KEY_H]]:
+		for b in [["Meny", KEY_ESCAPE], ["Kamera", KEY_C], ["+1 h", KEY_T], ["Väder", KEY_U], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["mm", KEY_EQUAL], ["HUD", KEY_H]]:
 			var btn := Button.new()
 			btn.text = b[0]
 			btn.focus_mode = Control.FOCUS_NONE
@@ -177,7 +190,7 @@ func _ready() -> void:
 		var pb := VBoxContainer.new()  # photo controls down the right edge
 		pb.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 		pb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		for b in [["Ta bild", KEY_SPACE], ["Objektiv", KEY_O], ["f −", KEY_Q], ["f +", KEY_E], ["Tid −", KEY_Z], ["Tid +", KEY_X], ["ISO", KEY_I], ["A / M", KEY_M], ["AF / MF", KEY_F], ["AF-punkt", KEY_N], ["Fokus nära", KEY_R], ["Fokus långt", KEY_V]]:
+		for b in [["Ta bild", KEY_SPACE], ["Objektiv", KEY_O], ["f −", KEY_Q], ["f +", KEY_E], ["Tid −", KEY_Z], ["Tid +", KEY_X], ["ISO", KEY_I], ["A / M", KEY_M], ["AF / MF", KEY_F], ["AF-punkt", KEY_N], ["Sakta tid", KEY_J], ["Fokus nära", KEY_R], ["Fokus långt", KEY_V]]:
 			var btn := Button.new()
 			btn.text = b[0]
 			btn.focus_mode = Control.FOCUS_NONE
@@ -378,14 +391,96 @@ func _v(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)
 func _a(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 
 
+# the sun's height and compass bearing in degrees for a day of the year and a local clock hour at Moheda (NOAA's approximation)
+static func sun_pos(day: int, hour: float) -> Vector2:
+	var tz := 2.0 if day >= 87 and day < 301 else 1.0  # summer time from the end of March to the end of October
+	var g := TAU / 365.0 * (day - 1 + (hour - 12) / 24.0)
+	var eqt := 229.18 * (.000075 + .001868 * cos(g) - .032077 * sin(g) - .014615 * cos(2 * g) - .040849 * sin(2 * g))
+	var decl := .006918 - .399912 * cos(g) + .070257 * sin(g) - .006758 * cos(2 * g) + .000907 * sin(2 * g) - .002697 * cos(3 * g) + .00148 * sin(3 * g)
+	var ha := deg_to_rad((hour * 60 + eqt + 4 * LON - 60 * tz) / 4 - 180)
+	var lat := deg_to_rad(LAT)
+	var el := asin(clampf(sin(lat) * sin(decl) + cos(lat) * cos(decl) * cos(ha), -1, 1))
+	var az := atan2(sin(ha), cos(ha) * sin(lat) - tan(decl) * cos(lat)) + PI
+	return Vector2(rad_to_deg(el), fposmod(rad_to_deg(az), 360))
+
+
+# a look for a sun height and cloud cover: the presets blended (numbers and colours mix; palettes dither over in post.gdshader)
+func look(el: float, cover: float) -> Dictionary:
+	var w := [0.0, 0.0, 0.0, 0.0, 0.0]
+	var keys := [[-12.0, 4], [-5.0, 3], [4.0, 0], [30.0, 1]]  # [sun height, look]: night, blue hour, golden hour, midday
+	if el <= keys[0][0]: w[4] = 1.0
+	elif el >= keys[-1][0]: w[1] = 1.0
+	else:
+		for i in keys.size() - 1:
+			if el < keys[i + 1][0]:
+				var t: float = (el - keys[i][0]) / (keys[i + 1][0] - keys[i][0])
+				w[keys[i][1]] += 1 - t
+				w[keys[i + 1][1]] += t
+				break
+	var m := smoothstep(.55, .95, cover) * smoothstep(-8.0, 2.0, el)  # overcast takes over by day
+	for i in 5: w[i] *= 1 - m
+	w[2] += m
+	var T := {}
+	for k in TOD[0]:
+		if k == "name" or k == "pal": continue
+		var v = null
+		for i in 5:
+			if w[i] == 0.0: continue
+			var x = TOD[i][k]
+			if x is String: x = Color(x)
+			elif x is Array: x = _a(x)
+			v = x * w[i] if v == null else v + x * w[i]
+		T[k] = [v.x, v.y, v.z] if v is Vector3 else v
+	var order := [0, 1, 2, 3, 4]
+	order.sort_custom(func(a: int, b: int) -> bool: return w[a] > w[b])
+	T.pal = TOD[order[0]].pal
+	T.pal2 = TOD[order[1]].pal
+	T.pal_w = w[order[1]] / maxf(w[order[0]] + w[order[1]], 1e-5)
+	return T
+
+
+func weather_name() -> String: return ["Klart", "Halvklart", "Molnigt", "Mulet"][clampi(int(state.cover * 4.0), 0, 3)]
+
+
+func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment of the season's day
+	var d: int = SEASONS[state.season].day
+	state.cover = .95 if i == 2 else .3
+	var want: float = [4.5, 0.0, 0.0, -4.5, -99.0][i]
+	if i == 1 or i == 2: state.hour = 13.3; return
+	if i == 4: state.hour = .5; return
+	for k in 720:  # evening: the first minute the sun is below the wanted height
+		var h := 12.0 + k / 60.0
+		if sun_pos(d, h).x < want: state.hour = h; return
+	state.hour = 23.9
+
+
+func step_clock(dt: float) -> void:  # the game clock and the weather, dt in game seconds
+	state.hour = fposmod(state.hour + dt / 3600.0, 24.0)
+	sky.next -= dt
+	if sky.next < 0:  # a new weather on the way: cover heads somewhere near where it is, the wind turns
+		sky.next = wrng.randf_range(1200, 4000)
+		sky.target = clampf(sky.target + wrng.randf_range(-.5, .5), 0, 1)
+		sky.wind = Vector2.from_angle(wrng.randf() * TAU) * wrng.randf_range(3, 11)
+	state.cover = move_toward(state.cover, sky.target, dt / 2400.0)
+	sky.off += sky.wind * dt
+	sky.haze = .6 * smoothstep(3.5, 5.0, state.hour) * (1 - smoothstep(7.0, 9.5, state.hour)) * (1 - state.cover)  # morning mist on clear days
+	RenderingServer.global_shader_parameter_set("g_cloud_off", sky.off)
+
+
 func apply_tod() -> void:
-	var T: Dictionary = TOD[state.tod]
 	var S: Dictionary = SEASONS[state.season]
-	var el := deg_to_rad(T.sun_el)
-	var az := deg_to_rad(T.sun_az)
-	var sd := Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)).normalized()
-	sun.visible = T.sun_i > 0
-	if sun.visible: sun.look_at_from_position(Vector3.ZERO, -sd, Vector3.UP)
+	var sp := sun_pos(S.day, state.hour)
+	var T := look(sp.x, state.cover)
+	var el := deg_to_rad(sp.x)
+	var az := deg_to_rad(sp.y)
+	var sd := Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el))  # compass azimuth; north is -z
+	var le := deg_to_rad(maxf(sp.x, 1.5))  # the light itself never comes from below the horizon
+	var ld := Vector3(sin(az) * cos(le), sin(le), -cos(az) * cos(le))
+	T.sun_i *= smoothstep(-1.5, 1.5, sp.x)
+	sun.visible = T.sun_i > .01
+	if sun.visible: sun.look_at_from_position(Vector3.ZERO, -ld, Vector3.UP)
+	RenderingServer.global_shader_parameter_set("g_sun_dir", ld)
+	RenderingServer.global_shader_parameter_set("g_cover", state.cover)
 	var sc: Vector3 = _a(T.sun) * T.sun_i
 	RenderingServer.global_shader_parameter_set("g_sun", sc)
 	RenderingServer.global_shader_parameter_set("g_amb", _a(T.amb))
@@ -410,10 +505,12 @@ func apply_tod() -> void:
 	RenderingServer.global_shader_parameter_set("g_lamp_col", _v(LAMP_COL))
 	RenderingServer.global_shader_parameter_set("g_lamp_i", T.lamp_i)
 	RenderingServer.global_shader_parameter_set("g_fx", 1.0 if state.light else 0.0)
-	post.set_shader_parameter("fog_d", T.fog_d * (1.0 - .45 * S.get("fall", 0.0)))  # snowfall thickens the haze
+	post.set_shader_parameter("fog_d", T.fog_d * (1.0 - .45 * S.get("fall", 0.0)) * (1.0 - .55 * sky.haze))  # snowfall and morning mist thicken the haze
 	post.set_shader_parameter("fall", S.get("fall", 0.0))
 	post.set_shader_parameter("lamp_col", _v(LAMP_COL))
 	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", []) + [METAL, PEAT]))
+	post.set_shader_parameter("pal2", palette(T.pal2 + S.get("ramps", []) + [METAL, PEAT]))
+	post.set_shader_parameter("pal_w", T.pal_w)
 	post.set_shader_parameter("pal_on", 1.0 if state.pal else 0.0)
 	post.set_shader_parameter("dith", 1.0 if state.dith else 0.0)
 	post.set_shader_parameter("fx", 1.0 if state.light else 0.0)
@@ -423,9 +520,12 @@ func apply_tod() -> void:
 	var tl: Array[Vector3] = []
 	for i in NT: tl.append(tails[i] if i < tails.size() and T.lamp_i > 0 else Vector3(0, -1, 0))
 	post.set_shader_parameter("TL", tl)
-	lit_windows.clear()
-	for w in windows: if w[2] < T.win and T.lamp_i > 0: lit_windows.append(Vector4(w[0].x, w[0].y, w[0].z, w[1]))
-	frame_n = frame_n - frame_n % 10  # pick the nearest again on this frame
+	var wk: float = roundf(T.win * 50) / 50 if T.lamp_i > 0 else -1.0
+	if wk != win_key:  # windows light up as it gets dark: refilter only when the share has moved
+		win_key = wk
+		lit_windows.clear()
+		for w in windows: if w[2] < T.win and T.lamp_i > 0: lit_windows.append(Vector4(w[0].x, w[0].y, w[0].z, w[1]))
+		if clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest again on this frame (not while the clock runs: frame_n paces screenshots)
 	for m in world_mats: m.set_shader_parameter("TL", tl)
 	for o in tail_lights: o.visible = T.lamp_i > 0 and state.light
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
@@ -440,7 +540,7 @@ func cam_apply() -> void:
 	photo.ap = clampi(photo.ap, 0, APERTURES.size() - 1)
 	var N: float = APERTURES[photo.ap]
 	var iso: float = ISOS[photo.iso]
-	var ev: float = TOD[state.tod].ev
+	var ev: float = look(sun_pos(SEASONS[state.season].day, state.hour).x, state.cover).ev
 	if photo.auto:  # aperture priority: the shutter follows the meter
 		var t := N * N / pow(2.0, ev) * 100.0 / iso
 		var best := 0
@@ -547,6 +647,7 @@ func draw_vf() -> void:  # the eyepiece: black surround, rounded window, focus p
 	lcd_icon(Vector2(rx + h * .7, y + h * .25), h, "●", photo.af)
 	seg_text(Vector2(rx + h * 1.2, y), h, ("%.1f" % photo.focus if photo.focus < 10 else str(roundi(photo.focus))) if not photo.af else "", 3)
 	lcd_icon(Vector2(rx + h * 3.4, y + h * .62), h, "m", not photo.af)
+	lcd_icon(Vector2(fr.end.x - h * 4.2, fr.end.y + fr.size.y * .1), h, "TID 1:1", photo.slow)
 	vf.draw_string(ThemeDB.fallback_font, Vector2(fr.position.x + h * .6, fr.end.y + fr.size.y * .135), CAM_LENSES[photo.lens].name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * .4), Color(LCD_ON, .5))
 
 
@@ -627,14 +728,22 @@ func shoot() -> void:
 	review.visible = false
 
 
+func clock_text() -> String:
+	var d: int = SEASONS[state.season].day
+	var m := 0
+	var days := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+	while d > days[m]: d -= days[m]; m += 1
+	return "%d %s %02d:%02d · %s%s" % [d, MONTHS[m], int(state.hour), int(fmod(state.hour, 1.0) * 60), weather_name(), " · tiden 1:1" if photo.slow else ""]
+
+
 func draw_hud() -> void:
 	hud.visible = state.hud and not (menu and menu.visible)
 	vf.queue_redraw()
 	if photo.on:
-		hud.text = "[%d fps]  C sänk kameran · mellanslag/klick ta bild · O objektiv · Q/E bländare · Z/X slutartid · I ISO · M auto/manuell · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus" % Engine.get_frames_per_second()
+		hud.text = clock_text() + "   [%d fps]  C sänk kameran · mellanslag/klick ta bild · O objektiv · Q/E bländare · Z/X slutartid · I ISO · M auto/manuell · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus · J sakta tid" % Engine.get_frames_per_second()
 		return
-	hud.text = "%s · %s   [Godot %s, %d fps]\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nWASD gå · Shift spring · C kamera · T tid · Y årstid · P upplösning · K palett · B dither · L ljus · G grain · scroll brännvidd · H dölj" % [
-		TOD[state.tod].name, SEASONS[state.season].name, Engine.get_version_info().string, Engine.get_frames_per_second(), ROWS[state.rows],
+	hud.text = "%s · %s   [Godot %s, %d fps]\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nWASD gå · Shift spring · C kamera · T +1 timme · U väder · Y årstid · P upplösning · K palett · B dither · L ljus · G grain · scroll brännvidd · H dölj" % [
+		clock_text(), SEASONS[state.season].name, Engine.get_version_info().string, Engine.get_frames_per_second(), ROWS[state.rows],
 		"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]]
 
 
@@ -710,7 +819,11 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func act(key: int) -> void:
 	match key:
-		KEY_T: state.tod = (state.tod + 1) % TOD.size()
+		KEY_T: state.hour = fposmod(state.hour + 1, 24)
+		KEY_U:  # weather now: clear, half clear, cloudy, overcast
+			sky.target = [.35, .6, .9, .05][clampi(int(state.cover * 4.0), 0, 3)]
+			state.cover = sky.target
+			sky.next = 2400.0
 		KEY_Y: state.season = (state.season + 1) % SEASONS.size()
 		KEY_P: state.rows = (state.rows + 1) % ROWS.size(); resize()
 		KEY_K: state.pal = not state.pal
@@ -724,6 +837,7 @@ func act(key: int) -> void:
 		KEY_EQUAL: state.lens = (state.lens + 1) % LENS.size(); resize()  # touch button: step focal length, wrapping
 		KEY_C:
 			photo.on = not photo.on
+			photo.slow = photo.slow and photo.on
 			if photo.on: resize()
 			var tw := create_tween()
 			tw.tween_method(eye_to, photo.eye, 1.0 if photo.on else 0.0, .25).set_trans(Tween.TRANS_SINE)
@@ -731,6 +845,7 @@ func act(key: int) -> void:
 	if photo.on:
 		match key:
 			KEY_SPACE: shoot()
+			KEY_J: photo.slow = not photo.slow
 			KEY_O: photo.lens = (photo.lens + 1) % CAM_LENSES.size(); resize()
 			KEY_Q: photo.ap -= 1
 			KEY_E: photo.ap += 1
@@ -765,7 +880,7 @@ func save_game() -> bool:
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	if f == null: return false
 	var ph := photo.duplicate()
-	for k in ["on", "busy", "t0", "eye", "af_uv", "expo"]: ph.erase(k)
+	for k in ["on", "busy", "t0", "eye", "af_uv", "expo", "slow"]: ph.erase(k)
 	f.store_string(JSON.stringify({player = player, state = state, photo = ph}))
 	return true
 
@@ -789,6 +904,10 @@ func _process(dt: float) -> void:
 	var s := (1.0 if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) else 0.0)
 	f -= touch.mz
 	s += touch.mx
+	if playing and not menu.visible and clock_rate > 0:
+		step_clock(dt * (1.0 if photo.slow else clock_rate))
+		tick += dt
+		if tick > .25: tick = 0.0; apply_tod()  # the light follows the clock four times a second
 	if not playing or menu.visible:
 		f = 0.0; s = 0.0
 		if not playing: player.yaw += dt * .04  # start screen: a slow look round

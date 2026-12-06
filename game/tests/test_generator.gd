@@ -21,6 +21,15 @@ func _init() -> void:
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
 	ok = _check("parked cars", W.obstacles.size(), 153) and ok
+	var M = load("res://main.gd")  # the sun path: highest sun at midsummer and midwinter in Moheda (57.0 N): 90 - 57 +/- 23.4 degrees
+	var hi := [0.0, 0.0]
+	for k in 24 * 12:
+		hi[0] = maxf(hi[0], M.sun_pos(172, k / 12.0).x)
+		hi[1] = maxf(hi[1], M.sun_pos(355, k / 12.0).x)
+	print("sun at noon: midsummer %.1f, midwinter %.1f degrees" % hi)
+	ok = _check("midsummer noon sun (degrees)", roundi(hi[0]), 56) and ok
+	ok = _check("midwinter noon sun (degrees)", roundi(hi[1]), 10) and ok
+	ok = _check("midsummer sun at 13:03 summer time, due south (degrees)", roundi(M.sun_pos(172, 13.05).y), 180) and ok
 	# terrain: the ground mesh and height() must agree, or roads and objects float or sink
 	var worst := 0.0  # each ground triangle's corners and centre lie on height(), coarse and refined cells alike
 	for m in W.meshes:

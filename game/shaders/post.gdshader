@@ -9,6 +9,8 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 #define NT 4
 #define NP 64
 
+global uniform float g_cover;
+global uniform vec2 g_cloud_off;  // metres the deck has drifted with the wind
 uniform sampler2D scr : hint_screen_texture, filter_nearest;
 uniform sampler2D dep : hint_depth_texture, filter_nearest;
 uniform vec3 sun_dir;
@@ -32,6 +34,8 @@ uniform float fall;
 uniform vec3 L[NL];
 uniform vec3 TL[NT];
 uniform vec3 pal[NP];
+uniform vec3 pal2[NP];  // the next look's palette while the light changes: pixels go over to it in a Bayer pattern
+uniform float pal_w = 0.;
 uniform bool gl_depth = false;
 // photo mode (main.gd): depth of field from focal length, f-number and focus; exposure; sensor noise; sun ghosts
 uniform float cam_on = 0.;
@@ -57,6 +61,10 @@ const vec3 GC[4] = vec3[](vec3(1., .6, .3), vec3(.4, .8, .6), vec3(.6, .5, 1.), 
 
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
+// the cloud deck, shared by the sky (post.gdshader) and cloud shadows (world.gdshader): two layers drifting at different speeds, so shapes change
+const float DECK=1500.;
+float cloud(vec2 w,float soft){vec2 q=(w+g_cloud_off)/DECK,q2=(w+g_cloud_off*1.7+vec2(g_cloud_off.y,-g_cloud_off.x)*.35)/DECK;
+  float n=vn(q*vec2(.9,4.5))*.6+vn(q2*vec2(2.2,11.))*.4,th=mix(.84,.3,g_cover);return smoothstep(th-soft,th+.2+soft,n);}  // soft: a wider edge (shadows on the ground are blurred by the sun's size)
 float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
 float b4(vec2 a){return b2(.5*a)*.25+b2(a);}  // 4x4 Bayer
 bool sky(float d){return d<=1e-7;}  // reverse Z: cleared depth is 0
@@ -71,11 +79,10 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,vec3 cam,float UP,vec2 res,float zk,f
   float sun_up=max(dot(rd,sun_dir),0.);vec3 c;
   if(sky(d)){
     float y=rd.y;c=mix(sky_hor,sky_top,smoothstep(-.02,.5,y));
-    vec2 cq=rd.xz/max(y,.035);  // flat cloud deck, stretched into horizontal streaks
-    float n=vn(cq*vec2(.9,4.5)+t*.004)*.6+vn(cq*vec2(2.2,11.))*.4;
-    float cl=smoothstep(.56,.8,n)*smoothstep(0.,.18,y);
-    vec3 cc=mix(sky_hor*1.08,sun_col*.8+sky_hor*.4,pow(sun_up,14.)*sun_i);
-    c=mix(c,cc,cl*.55);
+    vec2 cq=rd.xz/max(y,.035);  // flat deck: the sky ray meets it DECK metres up, so clouds stretch into streaks toward the horizon
+    float cl=cloud(cam.xz+cq*(DECK-cam.y),0.)*smoothstep(0.,.18,y);
+    vec3 cc=mix(sky_hor*1.08,sun_col*.8+sky_hor*.4,pow(sun_up,14.)*sun_i)*(1.-.18*g_cover*cl);  // heavy cover darkens underneath
+    c=mix(c,cc,cl*mix(.55,.9,g_cover));
     c+=vec3(step(.9985,h1(floor(cq*8.))))*stars*(1.-cl)*step(.06,y);
     c+=sun_col*sun_i*(pow(sun_up,80.)*.5+pow(sun_up,16.)*.08);
     dist=1e4;
@@ -178,7 +185,7 @@ void fragment(){
     c+=(h1(p+fract(TIME*13.)*vec2(57.,91.))-.5)*iso_n*(.5+.5*(1.-dot(clamp(c,0.,1.),vec3(.3,.59,.11))));}  // sensor noise, stronger in the shadows
   c=clamp(c,0.,1.);
   if(dith>0.)c+=(b4(p)-.5)*.06;
-  if(pal_on>.5){vec3 best=pal[0];float bd=1e9;
-    for(int i=0;i<NP;i++){vec3 e=c-pal[i];float dd=dot(e*e,vec3(.32,.5,.18));if(dd<bd){bd=dd;best=pal[i];}}c=best;}
+  if(pal_on>.5){bool two=pal_w>b4(p+vec2(1.,2.))*1.0667+.02;vec3 best=pal[0];float bd=1e9;
+    for(int i=0;i<NP;i++){vec3 pc=two?pal2[i]:pal[i],e=c-pc;float dd=dot(e*e,vec3(.32,.5,.18));if(dd<bd){bd=dd;best=pc;}}c=best;}
   ALBEDO=lin(clamp(c,0.,1.));
 }

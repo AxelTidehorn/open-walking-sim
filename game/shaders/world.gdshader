@@ -5,6 +5,9 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
+global uniform float g_cover;
+global uniform vec2 g_cloud_off;  // metres the deck has drifted with the wind
+global uniform vec3 g_sun_dir;
 uniform int cls = 4;
 uniform bool instanced = false;  // colour from per-instance custom data instead of vertex colour
 uniform bool is_line = false;
@@ -44,6 +47,10 @@ varying vec4 col;
 
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
+// the cloud deck, shared by the sky (post.gdshader) and cloud shadows (world.gdshader): two layers drifting at different speeds, so shapes change
+const float DECK=1500.;
+float cloud(vec2 w,float soft){vec2 q=(w+g_cloud_off)/DECK,q2=(w+g_cloud_off*1.7+vec2(g_cloud_off.y,-g_cloud_off.x)*.35)/DECK;
+  float n=vn(q*vec2(.9,4.5))*.6+vn(q2*vec2(2.2,11.))*.4,th=mix(.84,.3,g_cover);return smoothstep(th-soft,th+.2+soft,n);}  // soft: a wider edge (shadows on the ground are blurred by the sun's size)
 float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
@@ -148,7 +155,9 @@ void fragment(){
 
 void light(){
   float nl=max(dot(NORMAL,LIGHT),0.);
-  if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=g_sun*nl*ATTENUATION;  // sun colour x intensity comes from the preset; ATTENUATION carries the engine shadow
+  if(LIGHT_IS_DIRECTIONAL){  // sun colour x intensity from the look; ATTENUATION carries the engine shadow; cloud shadows drift over the ground
+    float cs=1.-.8*cloud(wp.xz+g_sun_dir.xz*(DECK-wp.y)/max(g_sun_dir.y,.08),.12);
+    DIFFUSE_LIGHT+=g_sun*nl*ATTENUATION*cs;}
   else{vec3 l=LIGHT_COLOR*ATTENUATION*(nl*1.7+.12)*g_lamp;  // lamps and tail lamps: engine spot/omni lights, 04's falloff shape
     if(LIGHT_COLOR.g>.4*LIGHT_COLOR.r){  // sodium street lamp: near-monochrome, so surface colour mostly turns to brightness (red tail lamps keep colour)
       vec3 a=max(ALBEDO,vec3(1e-3));l*=mix(vec3(1.),vec3(dot(a,vec3(.3,.59,.11)))/a,.75);}
