@@ -58,6 +58,7 @@ var heads: Array[Vector3] = []
 var tails: Array[Vector3] = []
 var solids: Array = []  # [PackedVector2Array, Rect2]
 var obstacles: Array = []
+var gen: WorldGenerator  # kept for its terrain height lookup
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
 var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --season=n --frames=n --turn=deg --walk=m]
 var frame_n := 0
@@ -160,7 +161,8 @@ func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
 
 func build() -> void:  # world data from the generator -> nodes; the generator itself knows nothing about rendering
 	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/moheda.json"))
-	var W: Dictionary = WorldGenerator.new().build(D)
+	gen = WorldGenerator.new()
+	var W: Dictionary = gen.build(D)
 	for m in W.meshes: add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols), material(m.cls, false, false))
 	for m in W.lines:
 		var c := PackedColorArray()
@@ -389,7 +391,7 @@ func _process(dt: float) -> void:
 	var nz: float = player.z + (-cos(player.yaw) * f - sin(player.yaw) * s) * sp
 	if not blocked(nx, player.z): player.x = nx
 	if not blocked(player.x, nz): player.z = nz
-	cam.position = Vector3(player.x, 1.65, player.z)
+	cam.position = Vector3(player.x, 1.65 + gen.height(player.x, player.z), player.z)
 	cam.rotation = Vector3(player.pitch, player.yaw, 0)
 	var me := cam.position
 	heads.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(me) < b.distance_squared_to(me))

@@ -1,0 +1,181 @@
+"""Build game/data/moheda.json: OpenStreetMap features + a terrain height grid, in local metres (x east, z south).
+
+Usage (from game/): python3 tools/build_world.py [cached.osm] > data/moheda.json
+No dependencies. Without a cached file it downloads the OSM API `map` call for the area.
+Heights: Mapzen/Tilezen Terrarium tiles on AWS (zoom 14, ~5 m pixels; the source underneath is a ~30 m model, so small
+features are smoothed). shortcut: a surface model, not bare ground; Lantmäteriet's 1 m ground model is the upgrade.
+"""
+import sys, re, json, math, struct, zlib, urllib.request, xml.etree.ElementTree as ET
+
+LAT0, LON0 = 57.00436, 14.57281  # Moheda, as in experiments 02-04
+HALF = 1300  # metres of data each way from the centre
+STEP = 10  # height grid spacing; the ground mesh uses the same grid
+KX, KY = 111320 * math.cos(math.radians(LAT0)), 110540
+Z = 14
+
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "open-walking-sim-build/0.1"})
+    with urllib.request.urlopen(req, timeout=120) as r: return r.read()
+
+
+def png_rgb(data):
+    """Decode an 8-bit RGB, non-interlaced PNG (all Terrarium tiles are)."""
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    i, idat = 8, b""
+    while i < len(data):
+        n, kind = struct.unpack(">I4s", data[i:i + 8])
+        body = data[i + 8:i + 8 + n]
+        if kind == b"IHDR":
+            w, h, depth, ctype, _, _, inter = struct.unpack(">IIBBBBB", body)
+            assert depth == 8 and ctype == 2 and inter == 0, "unexpected PNG format"
+        elif kind == b"IDAT": idat += body
+        i += 12 + n
+    raw, bpp, stride = zlib.decompress(idat), 3, w * 3
+    rows, prev, o = [], bytearray(stride), 0
+    for _ in range(h):
+        f, line = raw[o], bytearray(raw[o + 1:o + 1 + stride]); o += 1 + stride
+        for x in range(stride):
+            a = line[x - bpp] if x >= bpp else 0
+            b, c = prev[x], prev[x - bpp] if x >= bpp else 0
+            if f == 1: line[x] = (line[x] + a) & 255
+            elif f == 2: line[x] = (line[x] + b) & 255
+            elif f == 3: line[x] = (line[x] + (a + b) // 2) & 255
+            elif f == 4:
+                p = a + b - c; pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        rows.append(line); prev = line
+    return w, h, rows
+
+
+def heights():
+    tiles = {}
+    def px(x, z):  # local metres -> global pixel coords at zoom Z
+        lon, lat = LON0 + x / KX, LAT0 - z / KY
+        n = 2 ** Z * 256
+        return (lon + 180) / 360 * n, (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n
+    def h(gx, gy):
+        tx, ty = int(gx // 256), int(gy // 256)
+        if (tx, ty) not in tiles:
+            _, _, rows = png_rgb(fetch(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{Z}/{tx}/{ty}.png"))
+            tiles[(tx, ty)] = rows
+        r = tiles[(tx, ty)][int(gy) % 256]; x = int(gx) % 256 * 3
+        return r[x] * 256 + r[x + 1] + r[x + 2] / 256 - 32768
+    n = 2 * HALF // STEP + 1
+    v = []
+    for j in range(n):
+        for i in range(n):
+            gx, gy = px(-HALF + i * STEP, -HALF + j * STEP)
+            fx, fy = gx - .5 - math.floor(gx - .5), gy - .5 - math.floor(gy - .5)  # bilinear between pixel centres
+            x0, y0 = math.floor(gx - .5), math.floor(gy - .5)
+            v.append((h(x0, y0) * (1 - fx) + h(x0 + 1, y0) * fx) * (1 - fy) + (h(x0, y0 + 1) * (1 - fx) + h(x0 + 1, y0 + 1) * fx) * fy)
+    for _ in range(2):  # two 3x3 box passes: removes the stair steps of the ~30 m source resampled to 5 m pixels
+        v = [sum(v[min(max(j + b, 0), n - 1) * n + min(max(i + a, 0), n - 1)] for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9 for j in range(n) for i in range(n)]
+    base = min(v)
+    return {"x0": -HALF, "step": STEP, "n": n, "base_masl": round(base, 1), "dm": [round((q - base) * 10) for q in v]}
+
+
+def metres(v):  # OSM height values like "20", "20 m", "20.5"
+    m = re.match(r"\s*([0-9.]+)", v or "")
+    return float(m.group(1)) if m else 0.0
+
+
+def osm(path):
+    if path: root = ET.parse(path).getroot()
+    else:
+        bb = f"{LON0 - HALF / KX:.5f},{LAT0 - HALF / KY:.5f},{LON0 + HALF / KX:.5f},{LAT0 + HALF / KY:.5f}"
+        root = ET.fromstring(fetch(f"https://api.openstreetmap.org/api/0.6/map?bbox={bb}"))
+    xz = lambda n: (round((float(n.get("lon")) - LON0) * KX, 1), round(-(float(n.get("lat")) - LAT0) * KY, 1))
+    tags = lambda e: {t.get("k"): t.get("v") for t in e.findall("tag")}
+    inside = lambda p, m=0: abs(p[0]) <= HALF + m and abs(p[1]) <= HALF + m
+    nodes, points = {}, []
+    for n in root.iter("node"):
+        nodes[n.get("id")] = xz(n)
+        t = tags(n)
+        if t and inside(nodes[n.get("id")]): points.append((t, nodes[n.get("id")]))
+    ways = {w.get("id"): (tags(w), [nodes[nd.get("ref")] for nd in w.findall("nd") if nd.get("ref") in nodes]) for w in root.iter("way")}
+
+    out = {"b": [], "r": [], "water": [], "river": [], "stream": [], "rail": [], "platform": [], "forest": [], "areas": [], "signals": [], "towers": [], "poi": []}
+    def add_area(key, pts, kind=None):
+        if len(pts) >= 4 and pts[0] == pts[-1] and any(map(inside, pts)): out[key].append([kind, pts] if kind else pts)
+    def clip(pts):  # ways keep only the runs near the area, plus one point beyond each end; the ground ends at HALF
+        runs, cur = [], []
+        for i, p in enumerate(pts):
+            near = inside(p, 100) or (i > 0 and inside(pts[i - 1], 100)) or (i + 1 < len(pts) and inside(pts[i + 1], 100))
+            if near: cur.append(p)
+            elif cur: runs.append(cur); cur = []
+        if cur: runs.append(cur)
+        return [r for r in runs if len(r) > 1]
+    AREA = {"industrial": "industrial", "grave_yard": "grave_yard", "park": "park", "parking": "parking", "residential": "residential"}
+    def area_kind(t):
+        return AREA.get(t.get("landuse")) or AREA.get(t.get("amenity")) or AREA.get(t.get("leisure"))
+
+    for t, pts in ways.values():
+        if not pts or not any(inside(p) for p in pts): continue
+        if t.get("man_made") in ("tower", "chimney"):  # before buildings: a bell tower is often also tagged building=yes
+            c = [sum(p[k] for p in pts[:-1]) / (len(pts) - 1) for k in (0, 1)] if len(pts) > 2 and pts[0] == pts[-1] else pts[0]
+            out["towers"].append([t.get("tower:type", t["man_made"]), round(c[0], 1), round(c[1], 1), metres(t.get("height"))])
+        elif "building" in t:
+            lv = t.get("building:levels", "")
+            out["b"].append([t["building"], pts, int(lv) if lv.isdigit() else 0])
+        elif "highway" in t and t["highway"] not in ("platform",) and t.get("tunnel") != "yes":
+            s = t.get("surface", "")
+            s = "paved" if s in ("asphalt", "paved", "concrete", "paving_stones") else "unpaved" if s in ("gravel", "unpaved", "dirt", "ground", "fine_gravel", "compacted", "grass") else ""
+            for run in clip(pts): out["r"].append([t["highway"], run, s])
+        elif t.get("natural") == "water": add_area("water", pts)
+        elif t.get("waterway") in ("river", "stream", "ditch", "canal") and t.get("tunnel") != "yes":
+            for run in clip(pts): out["river" if t["waterway"] in ("river", "canal") else "stream"].append(run)
+        elif t.get("railway") == "rail" and t.get("tunnel") != "yes":
+            for run in clip(pts): out["rail"].append(run)
+        elif t.get("railway") == "platform": out["platform"].append(pts)
+        elif t.get("landuse") == "forest" or t.get("natural") == "wood": add_area("forest", pts)
+        elif area_kind(t): add_area("areas", pts, area_kind(t))
+
+    def rings(parts):
+        """Stitch way segments end to end into closed rings; drop what cannot close (cut off by the bbox)."""
+        parts, done = [list(p) for p in parts if len(p) > 1], []
+        while parts:
+            ring = parts.pop()
+            while ring[0] != ring[-1]:
+                for i, q in enumerate(parts):
+                    if q[0] == ring[-1]: ring += q[1:]
+                    elif q[-1] == ring[-1]: ring += q[-2::-1]
+                    elif q[-1] == ring[0]: ring = q[:-1] + ring
+                    elif q[0] == ring[0]: ring = q[:0:-1] + ring
+                    else: continue
+                    parts.pop(i); break
+                else: break
+            if ring[0] == ring[-1]: done.append(ring)
+        return done
+    assert rings([[(0, 0), (1, 0)], [(1, 1), (1, 0)], [(1, 1), (0, 0)], [(5, 5), (6, 6)]]) == [[(1, 1), (0, 0), (1, 0), (1, 1)]]
+    # multipolygon relations: outer rings only (shortcut: no inner holes; a clearing inside a forest relation gets trees)
+    for r in root.iter("relation"):
+        t = tags(r)
+        if t.get("type") != "multipolygon": continue
+        key = "water" if t.get("natural") == "water" else "forest" if t.get("landuse") == "forest" or t.get("natural") == "wood" else "areas" if area_kind(t) else None
+        if not key: continue
+        outer = [ways[m.get("ref")][1] for m in r.findall("member") if m.get("type") == "way" and m.get("role") == "outer" and m.get("ref") in ways]
+        for ring in rings(outer): add_area(key, ring, area_kind(t) if key == "areas" else None)
+
+    def in_poly(q, p):
+        c = False
+        for i in range(len(p) - 1):
+            (x1, z1), (x2, z2) = p[i], p[i + 1]
+            if (z1 > q[1]) != (z2 > q[1]) and q[0] < (x2 - x1) * (q[1] - z1) / (z2 - z1) + x1: c = not c
+        return c
+    assert in_poly((1, 1), [(0, 0), (2, 0), (2, 2), (0, 2), (0, 0)]) and not in_poly((3, 1), [(0, 0), (2, 0), (2, 2), (0, 2), (0, 0)])
+    for t, p in points:
+        if t.get("railway") == "signal": out["signals"].append(list(p))
+        elif t.get("man_made") in ("tower", "chimney"): out["towers"].append([t.get("tower:type", t["man_made"]), p[0], p[1], metres(t.get("height"))])
+        kind = t.get("shop") and "shop" or t.get("amenity") or t.get("tourism") or t.get("railway") == "station" and "station"
+        if not kind: continue
+        out["poi"].append([kind, t.get("shop") or t.get("name", ""), p[0], p[1]])
+        for b in out["b"]:  # a shop or service inside an untyped building tells what the building is
+            if b[0] == "yes" and in_poly(p, b[1]): b[0] = "retail" if kind == "shop" else kind
+    return out
+
+
+out = osm(sys.argv[1] if len(sys.argv) > 1 else None)
+out["height"] = heights()
+out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)"
+json.dump(out, sys.stdout, separators=(",", ":"))

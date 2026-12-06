@@ -34,6 +34,7 @@ uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms canno
 uniform vec3 TL[4];  // lit tail lamps
 const vec3 tail_col=vec3(1.,.2,.14);
 const float TANA=.62;
+const float LAMP_H=5.95,TAIL_H=.72;  // lamp and tail-lamp height above their ground (generator.gd); the ground under one is y minus this
 
 varying vec3 wp;
 varying vec4 col;
@@ -48,15 +49,15 @@ float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 float fd(float per,float px){return smoothstep(per*.75,per*.35,px);}
 vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px){
   bool wallS=abs(N.y)<.35;vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
-  if(m==6){  // vertical board cladding, a darker plinth
+  if(m==6){  // vertical board cladding
     float bd=floor(s/.2);a*=1.+(h1(vec2(bd,1.))-.5)*.12*fd(.2,px);
     a*=1.-step(fract(s/.2),.18)*.22*fd(.2,px);
-    if(P.y<.45&&wallS)a=mix(a,vec3(.36),.75);}
+  }
   else if(m==7){  // brick courses
     float row=floor(P.y/.16),u=s/.5+mod(row,2.)*.5,k=fd(.16,px);
     a*=1.+(h1(vec2(floor(u),row))-.5)*.22*k;
     a=mix(a,vec3(.62,.6,.56),max(step(fract(u),.08),step(fract(P.y/.16),.16))*.55*k);}
-  else if(m==8){a*=1.+(vn3(P*.7)-.5)*.18+(vn3(P*3.)-.5)*.1*fd(.35,px);if(P.y<.4&&wallS)a*=.7;}
+  else if(m==8){a*=1.+(vn3(P*.7)-.5)*.18+(vn3(P*3.)-.5)*.1*fd(.35,px);}  // plinths are geometry now (generator.gd): the ground is no longer at y = 0
   else if(m==9){  // roof rows; flat roofs get speckle
     if(N.y>.9)a*=1.+(h1(floor(P.xz*4.))-.5)*.2*fd(.25,px);
     else{a*=1.-step(fract(P.y/.2),.3)*.25*fd(.2,px);a*=1.+(h1(vec2(floor(s/.3),floor(P.y/.2)))-.5)*.1*fd(.3,px);}}
@@ -113,12 +114,12 @@ void fragment(){
   if(refl>0.){float r=refl*.45;keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,.3)*.8*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;
     for(int i=0;i<24;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks
-      vec4 M=VP*vec4(L[i].x,-L[i].y,L[i].z,1.),B=VP*vec4(L[i].x,0.,L[i].z,1.);if(M.w<.5)continue;
+      vec4 M=VP*vec4(L[i].x,L[i].y-2.*LAMP_H,L[i].z,1.),B=VP*vec4(L[i].x,L[i].y-LAMP_H,L[i].z,1.);if(M.w<.5)continue;
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
       float w=clamp(80./M.w,1.,7.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
       ex+=g_lamp_col*g_lamp_i*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*step(.35,h1(vec2(p.y,float(i))))*.9;}
     for(int i=0;i<4;i++){if(TL[i].y<0.)continue;
-      vec4 M=VP*vec4(TL[i].x,-TL[i].y,TL[i].z,1.),B=VP*vec4(TL[i].x,0.,TL[i].z,1.);if(M.w<.5)continue;
+      vec4 M=VP*vec4(TL[i].x,TL[i].y-2.*TAIL_H,TL[i].z,1.),B=VP*vec4(TL[i].x,TL[i].y-TAIL_H,TL[i].z,1.);if(M.w<.5)continue;
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
       float w=clamp(30./M.w,1.,4.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
       ex+=tail_col*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*step(.3,h1(vec2(p.y,float(i)+40.)))*1.2;}}
