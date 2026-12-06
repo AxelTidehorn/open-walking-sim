@@ -68,7 +68,7 @@ OSM has no farmland, trees, street lamps, fences or hedges here, so fields, gard
 
 **Bridges OSM forgot.** A road crossing the river without a bridge tag (one, by the Storgatan works) gets a 16 m bridge cut out of it in `build_world.py`.
 
-**River and weeds.** The river is peat-brown, with slow drifting patches and fine ripple lines (`world.gdshader`, its own two-tone palette ramp) and only a faint sky reflection. Reeds stand in 2–5 m clumps along the river and stream edges, half in the water. Weeds grow in clumps of 3–8 tufts at the road edge every 6–18 m, never on a carriageway and not out on the lawns.
+**River and weeds.** The river is a dark brown-blue, with slow drifting patches and lighter ripple lines in the same tone (`world.gdshader`, its own palette ramp, without which lit brown water falls on the grass ramp) and only a faint sky reflection. Reeds stand in 2–5 m clumps along the river and stream edges, half in the water. Weeds grow in clumps of 3–8 tufts at the road edge every 6–18 m, never on a carriageway and not out on the lawns.
 
 **Performance.** Instances (trees, bushes, fences, weeds, cars) are drawn as one MultiMesh per 128 m tile and kind, so the camera and the sun's shadow map only draw the tiles they see; before this every kind covered the whole map and all ~10 M instance triangles went into every frame and every shadow pass. Bushes are 20-face blobs (80 triangles), picket fences flat boards (34), and the small things stop at a distance: weeds 160 m, pickets and bushes 220 m, hedges 320 m. Only the panel fence's shader variant contains a `discard` (`#define CUTOUT`, made in `main.gd`): a discard in a shader turns off hidden-surface removal on Apple GPUs for everything drawn with it.
 

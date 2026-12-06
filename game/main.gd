@@ -25,7 +25,7 @@ const TOD := [
 ]
 const BROWN := ["#3a2a20", "#5e4430", "#8a6a48"]
 const METAL := ["#5a80b0", "#88b0dc"]  # light blue sheet metal (industrial halls); without it the palette greys them
-const PEAT := ["#2a2416", "#4a3e26"]  # brown, humic river water
+const PEAT := ["#262628", "#3a3a40", "#5a5c64"]  # brown-blue river water: without it lit brown water falls on the grass ramp
 const SNOWR := ["#b8bcc4", "#e4e8ee"]
 const SEASONS := [
 	{name = "Sommar"},
