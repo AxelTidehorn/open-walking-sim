@@ -109,6 +109,10 @@ User request (2026-12-05): one last alternative that captures the style of IMG_0
 
 The user asked which of 02, 03 and 04 I prefer. I answered 03 as the base, plus 04's haze layers, lamp halos and reflections. 02 was judged too distracting and its lens ghosts are kept for a special mode. The user then asked for that in-between: experiments/05-hybrid-look. Status: Experiment. My preference is an opinion from stills, not a decision; motion on a real GPU decides.
 
+## Flat and gouache (experiments 06 and 07)
+
+The user asked for a completely different style to explore. I proposed the untested "flat shapes + hard light" family (closest to Hopper, and free of pixel crawl), with gouache as a painterly alternative; the user wanted both. experiments/06-flat-hopper-look is a clean, full-resolution toon render with blue shadows and a painted sky. experiments/07-gouache-look is the same scene with a brush (Kuwahara) pass, pigment pooling and paper. Status: Experiment, both.
+
 ## Open questions for the user
 
 - Which 3–5 images across both batches are closest? Are the two renderings (0392, 0393) there for light only, or also for architecture?
