@@ -67,6 +67,42 @@ Limits:
 - Placement ignores real driveways and parking from OSM.
 - At night some rear side windows still snap a little red.
 
+## Seasons (2026-12-06)
+
+The user asked for seasons ("a little snow, a little orange autumn, a little brown spring, maybe some in-between states"). Seasons are a second axis, independent of time of day: **Y** cycles through them. All effects are in the lighting pass, per material class, so they stay inside surfaces like the rest of the look.
+
+| Season | What changes |
+|---|---|
+| Summer | Default look |
+| Late summer | Grass yellowing; some foliage turns yellow |
+| Autumn | Orange/yellow foliage per clump, ochre grass, slightly wet |
+| Late autumn | Brown foliage, crowns half bare, brown grass, wet |
+| First snow | Patchy snow, crowns bare, light snowfall |
+| Winter | Full snow cover, frozen water, snowfall, thicker haze |
+| Snowmelt | Snow patches, brown grass, very wet (more reflections) |
+| Spring | Brown grass, mostly bare trees, a hint of new green |
+| Early summer | Fresh, lighter green grass and foliage |
+
+How it works:
+
+- **Deciduous foliage gets its own class.** A new material class 12 (leaf) covers leafy crowns, bushes and weeds; spruces stay class 5. Leaf takes the season's two hues, picked per clump. Bare crowns become a dense dark twig texture: the crowns are not thinned, they only change colour.
+- **Grass** is tinted toward the season's colour.
+- **Snow** settles on up-facing surfaces, with noise-shaped patches when partial:
+  - Walls only take it on clearly flat tops.
+  - Spruce and leaf get it in clumps.
+  - Asphalt gets slush.
+  - Water freezes in winter.
+- **Snowfall** is three layers of pixel flakes, drawn in screen space after the lighting. It also thickens the haze.
+- **Each season adds a few ramps** to the time-of-day palette, so orange leaves and white snow exist after the snap. The palette limit was raised to 48.
+- **Wetness adds** to the preset's own wetness.
+
+Limits:
+
+- Falling snow lives in screen space, so it does not move with the camera when you turn. It reads as glued to the view.
+- Bare trees keep a full crown shape.
+- Snow does not change geometry: no drifts or snow on wires.
+- Trees and bushes are the same in every season apart from colour.
+
 ## How it differs from 02 and 03
 
 | | 02 film | 03 pixel texture | 04 haze |
@@ -85,6 +121,7 @@ Limits:
 | Shift | Run |
 | Mouse | Look (click to lock the pointer) |
 | T | Time of day: golden hour, midday, overcast, blue hour, night |
+| Y | Season: summer, late summer, autumn, late autumn, first snow, winter, snowmelt, spring, early summer |
 | P | Internal resolution: 270, 360 or 480 rows |
 | K | Palette snap on/off (see what the palette does) |
 | B | Light ordered dither before the snap |
