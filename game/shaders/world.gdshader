@@ -89,6 +89,10 @@ void fragment(){
   if(is_line)N=vec3(0.,1.,0.);
   vec3 P=wp;float dist=length(P-CAMERA_POSITION_WORLD);
   vec3 a=col.rgb;
+  if(m==14){  // chain-link: diamond wires cut from the quad; where they are finer than a pixel, a dither of their coverage
+    vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg),per=.1;
+    vec2 u=fract(vec2(s+P.y,s-P.y)/per);float d=min(min(u.x,1.-u.x),min(u.y,1.-u.y));
+    if(fd(per,dist*g_pxk)>.5?d>.09:h1(floor(FRAGCOORD.xy))>.3)discard;}
   if(m==1)a=col.a<g_win?vec3(.949,.831,.580):vec3(.118,.141,.173);       // window glass, lit share per preset
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk);

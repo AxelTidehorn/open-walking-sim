@@ -25,6 +25,7 @@ const GRASS := 10
 const GRAVEL := 11
 const LEAF := 12
 const TAIL := 13
+const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a quad
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
 const FH := 2.8  # floor height
@@ -36,6 +37,7 @@ const PAINT := {sedan240 = ["#2a3a5c", "#c8b48a", "#8a2a24", "#e0ddd2", "#2e4a3a
 const GOLDEN_SUN_AZ := 250.0  # the spawn faces the golden-hour sun, as in 04
 
 var seed := 4242421
+var industrial := []  # [polygon, bounds] of landuse=industrial
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
 var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], spawn = Vector3.ZERO}
@@ -241,6 +243,12 @@ func build(D: Dictionary) -> Dictionary:
 	terrain = Terrain.new(D.height)
 	terrain.shape(D)
 	_index_roads(D.r)
+	for e in D.areas:
+		if e[0] != "industrial": continue
+		var poly := pts(e[1])
+		var r := Rect2(poly[0], Vector2.ZERO)
+		for q in poly: r = r.expand(q)
+		industrial.append([poly, r])
 	_buildings(D.b)
 	_roads(D)
 	_ground(D)
@@ -248,6 +256,7 @@ func build(D: Dictionary) -> Dictionary:
 	_landmarks(D)
 	_cars(D.r, lamps[1])
 	_plots()  # after the cars: its random draws would move them
+	_industrial_fences()
 	_vegetation(D)
 	for cls in geo:
 		var m := {cls = cls, verts = geo[cls][0], cols = geo[cls][1]}
@@ -310,7 +319,10 @@ func _buildings(B: Array) -> void:
 			solid_grid[c].append(out.solids.size() - 1)
 		var big := A > 380 or big_re.search(type) != null
 		var church := type == "church"
+		var mid := _centre(poly)
+		var works := type == "industrial" or industrial.any(func(ia: Array) -> bool: return ia[1].has_point(mid) and Geometry2D.is_point_in_polygon(mid, ia[0]))
 		var fh: Array = ["#d8d4c8", "plaster"] if church else (pick([["#8c5040", "brick"], ["#a8a49a", "plaster"], ["#7c8c98", "plaster"]]) if big else pick(FAC))
+		if big and works and not church: fh = ["#78a6dc", "wood"]  # light blue sheet metal, the board pattern reads as its ribs; drawn after pick() so the random sequence stays
 		var fc := {col = vary(fh[0]), cls = fh[1]}
 		var lo := INF
 		var hi := -INF
@@ -375,7 +387,7 @@ func _buildings(B: Array) -> void:
 			var floors := (2 + (1 if rnd() < .4 else 0)) if big else 1
 			if levels > 0: floors = levels
 			var h := floors * FH + by
-			for i in poly.size(): _wall(poly[i], poly[(i + 1) % poly.size()], floors, fc, true, cx, cz)
+			for i in poly.size(): _wall(poly[i], poly[(i + 1) % poly.size()], floors, fc, not (big and works), cx, cz)  # sheet-metal halls: blank walls
 			var ix := Geometry2D.triangulate_polygon(poly)
 			for k in range(0, ix.size(), 3):
 				tri(ROOF, roof, [Vector3(poly[ix[k]].x, h, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, h, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, h, poly[ix[k + 2]].y)])
@@ -448,6 +460,29 @@ func _plots() -> void:
 	var colour := func(it: Array) -> Color: return it[3]
 	inst(picket, fences, place, colour, WOOD)
 	inst(hedge, hedges, place, colour, LEAF)
+
+
+# tall chain-link fences round industrial land: 2.2 m of wire on posts every 3 m, open where roads, houses, water or track cross
+func _industrial_fences() -> void:
+	var post := Color("#7a7e80")
+	for ia in industrial:
+		var poly: PackedVector2Array = ia[0]
+		for i in poly.size() - 1:
+			var a := poly[i]
+			var b := poly[i + 1]
+			var l := a.distance_to(b)
+			var k := maxi(1, ceili(l / 3))
+			for j in k:
+				var p0 := a.lerp(b, float(j) / k)
+				var p1 := a.lerp(b, float(j + 1) / k)
+				var m := (p0 + p1) / 2
+				var rl := terrain.near_rail(m)
+				if absf(m.x) > -terrain.x0 or absf(m.y) > -terrain.x0 or near_road(m.x, m.y, .8) or near_building(m.x, m.y, .6) or _wet(m.x, m.y) or terrain.in_underpass(m) or (rl.size() and rl[0] < 4): continue
+				var y0 := height(p0.x, p0.y)
+				var y1 := height(p1.x, p1.y)
+				quad(MESH, Color("#9a9e9c"), Vector3(p0.x, y0 + .05, p0.y), Vector3(p1.x, y1 + .05, p1.y), Vector3(p1.x, y1 + 2.2, p1.y), Vector3(p0.x, y0 + 2.2, p0.y))
+				tri(SOLID, post, Array(MeshKit.bar(Vector3(p0.x, y0 + 2.2, p0.y), Vector3(p1.x, y1 + 2.2, p1.y), .05)))  # top rail
+				for q in [Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y)]: tri(SOLID, post, Array(MeshKit.cbox(.07, 2.3, .07, q + Vector3(0, 1.15, 0))))
 
 
 # ---------- roads, rail, water ----------
