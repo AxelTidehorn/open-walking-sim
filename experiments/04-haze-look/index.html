@@ -175,7 +175,11 @@ const post = new THREE.ShaderMaterial({
     // horizontal strokes: whole runs of a row shift a pixel left or right, like pushed paint
     float run=floor((p.x+h1(vec2(p.y,3.))*24.)/(6.+floor(h1(vec2(p.y,9.))*10.)));
     float jx=floor((h1(vec2(p.y,run))-.5)*2.7+.5)*fx;
-    vec2 uv=(vec2(clamp(p.x+jx,0.,res.x-1.),p.y)+.5)/res;
+    vec2 uv0=(p+.5)/res,uv=(vec2(clamp(p.x+jx,0.,res.x-1.),p.y)+.5)/res;
+    float d0=texture2D(dep,uv0).x,dj=texture2D(dep,uv).x,a0=texture2D(tex,uv0).a,aj=texture2D(tex,uv).a;
+    // strokes stay inside their surface: only shift when the neighbour is the same material at about the same distance
+    bool same=abs(aj-a0)<.02&&(d0>=SKY?dj>=SKY:dj<SKY&&abs(length(wpos(uv,dj)-camPos)-length(wpos(uv0,d0)-camPos))<.03*length(wpos(uv0,d0)-camPos)+.05);
+    if(!same)uv=uv0;
     vec4 g=texture2D(tex,uv);float d=texture2D(dep,uv).x;
     vec3 rd=normalize(wpos(uv,1.)-camPos);
     float sunUp=max(dot(rd,sunDir),0.),dist,tmax;vec3 c;
@@ -184,10 +188,10 @@ const post = new THREE.ShaderMaterial({
       vec2 cq=rd.xz/max(y,.035);  // flat cloud deck, stretched into horizontal streaks
       float n=vn(cq*vec2(.9,4.5)+t*.004)*.6+vn(cq*vec2(2.2,11.))*.4;
       float cl=smoothstep(.56,.8,n)*smoothstep(0.,.18,y);
-      vec3 cc=mix(skyHor*1.08,sunCol*.8+skyHor*.4,pow(sunUp,3.)*sunI);
+      vec3 cc=mix(skyHor*1.08,sunCol*.8+skyHor*.4,pow(sunUp,14.)*sunI);  // only clouds close to the sun take its colour
       c=mix(c,cc,cl*.55);
       c+=vec3(step(.9985,h1(floor(cq*8.))))*stars*(1.-cl)*step(.06,y);
-      c+=sunCol*sunI*(pow(sunUp,60.)*.6+pow(sunUp,10.)*.12);
+      c+=sunCol*sunI*(pow(sunUp,80.)*.5+pow(sunUp,16.)*.08);
       dist=1e4;tmax=160.;
     }else{
       vec3 P=wpos(uv,d),N=nrm(uv,P,d);dist=length(P-camPos);tmax=min(dist,160.);
@@ -213,19 +217,19 @@ const post = new THREE.ShaderMaterial({
       c=mix(c,fc,f);
     }
     // sun shafts: march the shadow map along the view ray
-    if(rays>0.&&sunI>0.){float acc=0.,o=b4(p);
+    if(rays>0.&&sunI>0.){float acc=0.,o=.5;  // fixed offset: clean bands instead of dither
       for(int i=0;i<14;i++){float s=(float(i)+o)/14.;acc+=shadowAt(camPos+rd*tmax*s*s);}
-      c+=sunCol*rays*fx*(acc/14.)*(pow(sunUp,4.)*.55+.05)*(1.-exp(-tmax/90.));}
+      c+=sunCol*rays*fx*(acc/14.)*(pow(sunUp,12.)*.6+.04)*(1.-exp(-tmax/90.));}
     // stepped halo around the sun, drawn over everything when the sun itself is unblocked; screen-space shafts from the sky mask
     if(sunI>0.){vec4 sc=vp*vec4(camPos+sunDir*1000.,1.);
       if(sc.w>0.){vec2 su=sc.xy/sc.w*.5+.5;float vis=0.;
         if(srays>0.){vec2 dl=(uv-su)/36.,q=uv;float acc=0.,w=1.;
-          vec2 asp=vec2(res.x/res.y,1.);for(int i=0;i<36;i++){q-=dl;acc+=step(SKY,texture2D(dep,clamp(q,0.,1.)).x)*w*(1.-smoothstep(.0,.35,length((q-su)*asp)));w*=.96;}  // only sky near the sun feeds the shafts
+          vec2 asp=vec2(res.x/res.y,1.);for(int i=0;i<36;i++){q-=dl;acc+=step(SKY,texture2D(dep,clamp(q,0.,1.)).x)*w*(1.-smoothstep(.0,.22,length((q-su)*asp)));w*=.96;}  // only sky near the sun feeds the shafts
           float r0=length((uv-su)*vec2(res.x/res.y,1.)),on=1.-smoothstep(.5,1.,length(su-.5));
-          float sh=floor(acc/10.*(1.-smoothstep(0.,1.,r0))*srays*on*fx*5.+b4(p))/5.;  // banded like the palette
+          float sh=floor(acc/10.*(1.-smoothstep(0.,.6,r0))*srays*on*fx*5.+.5)/5.;  // clean bands, no dither
           c+=sunCol*sh*.4;}
         for(int i=0;i<5;i++)vis+=step(SKY,texture2D(dep,clamp(su+vec2(float(i-2)*.006,0.),0.,1.)).x);vis/=5.;
-        float r=length((p-su*res))/res.y;c+=sunCol*halo*fx*vis*(pow(max(0.,1.-r/.3),2.4)*.6+smoothstep(.045,.03,r)*.8);}}
+        float r=length((p-su*res))/res.y;c+=sunCol*halo*fx*vis*(pow(max(0.,1.-r/.2),2.4)*.5+step(r,.035)*.8);}}
     // lamps: dusty cones and round halos
     if(lampI>0.)for(int i=0;i<NL;i++){if(L[i].y<0.)continue;
       vec2 o=camPos.xz-L[i].xz,r2=rd.xz;float tc=clamp(-dot(o,r2)/(dot(r2,r2)+1e-5),0.,min(dist,400.));

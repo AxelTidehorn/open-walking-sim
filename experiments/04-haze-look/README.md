@@ -18,6 +18,18 @@ Question: can the *drawing style* of IMG_0368 (art/moodboard/REFERENCES.md) carr
 | Bright silhouette edges | The top edge of every silhouette against something far away catches the sky colour |
 | Reflections smeared vertically | Lamp reflections on asphalt and water as broken vertical streaks (strength per preset) |
 
+## Iteration 4: more controlled (2026-12-06)
+
+The user chose to explore 04 further, but "more controlled, keep it inside the surfaces, it gets a bit too fuzzy". Changes:
+
+- **Strokes stay inside their surface.** A pixel only shifts sideways when the neighbour is the same material at about the same distance (within 3 %). Silhouettes, windows (frames and cross bars now read), corners and eaves stay crisp, and the strokes show only within surfaces.
+- **No dither in light.** Sun shafts and the volumetric march use fixed bands instead of Bayer dither.
+- **Tighter sun.**
+  - The sun halo shrank from 0.3 to 0.2 of screen height, with a hard core.
+  - Sky glow and cloud tinting are confined close to the sun.
+  - Screen-space shafts only take sky within 0.22 of the sun and fade by 0.6.
+  - The volumetric phase is narrower.
+
 ## How it differs from 02 and 03
 
 | | 02 film | 03 pixel texture | 04 haze |
