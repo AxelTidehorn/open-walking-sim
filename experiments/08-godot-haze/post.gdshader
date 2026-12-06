@@ -32,6 +32,7 @@ uniform float fall;
 uniform vec3 L[NL];
 uniform vec3 TL[NT];
 uniform vec3 pal[NP];
+uniform bool gl_depth = false;
 
 const float TANA = .62;
 const vec3 tail_col = vec3(1., .2, .14);
@@ -50,7 +51,8 @@ void fragment(){
   vec3 cam=CAMERA_POSITION_WORLD;
   vec2 res=VIEWPORT_SIZE;
   float UP=sign(PROJECTION_MATRIX[1][1]);  // which way world-up runs in uv
-  #define WPOS(uv,d) (IV*vec4((IP*vec4((uv)*2.-1.,(d),1.)).xyz/(IP*vec4((uv)*2.-1.,(d),1.)).w,1.)).xyz
+  float zk=gl_depth?2.:1.,zo=gl_depth?-1.:0.;  // OpenGL (Compatibility/web) NDC depth runs -1..1
+  #define WPOS(uv,d) (IV*vec4((IP*vec4((uv)*2.-1.,(d)*zk+zo,1.)).xyz/(IP*vec4((uv)*2.-1.,(d)*zk+zo,1.)).w,1.)).xyz
   #define TOUV(w) (((VP*vec4((w),1.)).xy/(VP*vec4((w),1.)).w)*.5+.5)
   vec2 p=floor(SCREEN_UV*res);
   // horizontal strokes: runs of a row shift a pixel, only onto a neighbour of similar colour at about the same distance (stays inside surfaces)

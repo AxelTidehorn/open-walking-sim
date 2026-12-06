@@ -140,6 +140,7 @@ func _ready() -> void:
 	vp.add_child(sun)
 
 	shader_lamps = RenderingServer.get_current_rendering_method() != "forward_plus"
+	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
 	RenderingServer.global_shader_parameter_set("g_shader_lamps", 1.0 if shader_lamps else 0.0)
 	build()
 	get_viewport().size_changed.connect(resize)
