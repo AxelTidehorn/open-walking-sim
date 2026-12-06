@@ -42,3 +42,29 @@ Do not rewrite history to make an old decision look inevitable.
   - Frame rate on a real GPU is not measured. Lamp popping at the 24-lamp limit is not judged.
   - Whether the look holds in daylight and across seasons as well as at blue hour.
   - Surface detail is generic procedural pattern; how place-specific detail fits the look is open.
+
+---
+
+## D-003 — Engine: Godot 4
+
+- Date: 2026-12-06
+- Status: Accepted
+- Decision: Open Walking Sim is built in Godot 4. The Mobile renderer is the baseline: it runs on the user's iPad and on PC. Forward+ is used only where a feature needs it. A web export (Compatibility renderer, WebGL 2) is a requirement, so the game can be shared with friends via a link, probably on itch.io. That work is deferred until the build is further along.
+- Context: The look is accepted (D-002), and the user wants to shape it by building. Their work computer cannot run 3D. Their iPad Air (M4) runs 04 well and runs Godot through Xogot, a third-party editor.
+- Alternatives considered:
+  - Browser/three.js (experiment 04's stack). It can be shared instantly, but it has no editor and no engine lights, and everything would have to be built by hand. Kept as the fallback, not rejected.
+  - Unreal. Rejected: its strengths (Nanite, Lumen) do nothing for a low-resolution, post-processed style, and its binary assets hinder AI-assisted work.
+- Evidence: experiments/08-godot-haze.
+  - It reproduces 04's look in Godot (compare.jpg).
+  - The user ran it on the iPad (Xogot, Godot 4.7.2, Mobile renderer): "everything looks good", a stable 60 fps in every season and light.
+  - The user finds the workflow (fetch files, open in Xogot, run) smooth enough.
+- Consequences:
+  - Production work happens in Godot, with text scenes and GDScript.
+  - The next step moves the world generator from 04's JavaScript into Godot.
+  - Rendering choices must keep working in the Mobile renderer, and in the end in Compatibility.
+- What remains uncertain:
+  - **Web export.** In Compatibility the post pass reads a near-black scene and wrong distances. A fix is likely, for example reading the scene from its own viewport, but it is not done. If the web build cannot carry the look, this decision is revisited.
+  - **The iPad workflow** depends on Xogot, a third-party app. There is no official Godot editor for iPad.
+  - **Headroom.** 60 fps is probably the display cap, so the margin above it is unknown. Only a scene of about 1 km² has been tested.
+  - **Sun shafts.** Golden-hour sun shafts lack the shadow structure 04 has.
+  - **PC.** The Forward+ path is untested on a real GPU.

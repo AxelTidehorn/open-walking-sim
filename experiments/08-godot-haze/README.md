@@ -1,6 +1,6 @@
 # Experiment 08 — Godot test: the haze look in an engine
 
-Status: Experiment. Throwaway; not production code. It is the engine test for the accepted look (docs/DECISIONS.md D-002), not an engine decision.
+Status: Experiment, done. Throwaway; not production code. It was the engine test for the accepted look (D-002) and led to D-003: Godot 4.
 
 Question: can Godot carry experiment 04's look, and is it a platform worth building on? Pass means three things, judged by the user on their own machine:
 

@@ -184,7 +184,7 @@ The world format should not unnecessarily depend on a particular engine.
 
 AI-assisted development is an engine criterion: text-based, diffable scenes and scripts can be read and changed by agents; binary assets (e.g. Unreal Blueprints / .uasset) largely cannot.
 
-No engine has been selected. Unreal is deprioritised for the accepted look (D-002): its strengths do not serve a low-resolution, post-pass style, and its binary assets hurt AI-assisted work. The current test is experiments/08-godot-haze (Godot 4.5 carrying 04's look); browser/three.js remains the fallback.
+Engine accepted: Godot 4, Mobile renderer as baseline, web export required later (docs/DECISIONS.md D-003). The candidate list above is history.
 
 ## Candidate deep modules
 
@@ -261,7 +261,7 @@ Do not copy VJR merely because a solution already exists there.
 
 ## Decisions required before production code
 
-1. Engine / rendering stack
+1. Engine / rendering stack (Accepted: Godot 4, D-003)
 2. Coordinate and spatial representation
 3. World data model
 4. Streaming strategy
