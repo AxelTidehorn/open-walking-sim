@@ -32,15 +32,37 @@ The user chose to explore 04 further, but "more controlled, keep it inside the s
 
 ## Cars (2026-12-06)
 
-The user asked for a Volvo 240 and something else from the 90s/00s. Three generic low-poly shapes, built from boxes and prisms with no badges: a boxy 80s sedan in the spirit of the 240, a 90s estate and a 00s hatchback. Paint colours are period-typical (white, dark blue, wine red, silver and so on).
+The user asked for a Volvo 240 and something else from the 90s/00s. Three generic low-poly shapes, built from boxes and prisms with no badges: a boxy 80s sedan in the spirit of the 240, a 90s estate and a 00s hatchback. Paint colours are period-typical.
 
-- One 240-like sedan is parked in view of the spawn point so it appears in the first frame.
-- A light estate stands askew under a street lamp about 16 m ahead of the spawn point, so you can see how lamp light (blue hour, night) falls on a car. That lamp is added by hand for the showcase; it is not from the lamp placement rule.
-- The others park along residential, tertiary, living-street and service roads: kerbside, or nose-in on a driveway, at a low random rate.
-- Glass uses the window material class, so it reflects the sky like house windows do.
+**Iteration 2: closer to the car in 0368** (user: "more detail and more car-like"). Every type is now dressed with the parts that make 0368's sedan read as a car:
+
+- Wheels stand proud of the body inside dark wheel wells, with silver hubcaps.
+- Thin pillars, a bright belt line under the glass, drip rails and a side trim strip (the bright outlines in 0368).
+- Door seams, door handles, mirrors and number plates.
+- A shoulder crease that catches light.
+- The sedan gets chrome bumpers, a chrome grille and square lamps in chrome bezels. The estate gets black bumpers and roof rails.
+
+Placement:
+
+- **The 0368 car.** A dark blue sedan stands askew under a street lamp about 16 m ahead of the spawn point, with its tail lamps on at blue hour and night. That lamp is added by hand for this showcase and does not come from the lamp placement rule.
+- **Near the spawn point** stands an estate.
+- **The others** park at a low random rate along residential, tertiary, living-street and service roads, either kerbside or nose-in on a driveway.
 - Cars block walking (a rotated-rectangle test).
 
-Limits: lights are always off, the shapes are blocky stand-ins rather than models, and placement ignores real driveways and parking from OSM.
+Palette changes for the cars:
+
+- The palette grew from 32 to 36 colours.
+- Blue hour and night get a car-blue ramp and a red for the tail lamps.
+- Night also gets a warm dark grey, so glass and tyres under sodium light do not snap to the red or green ramps.
+- Car glass is matt dark rather than the window class. The window class mirrors the horizon colour, and the palette turned that red or green on cars.
+
+Limits:
+
+- Headlamps are always off.
+- Tail lamps glow, but they have no halo or red ground reflection like in 0368: the shader's halos only know the street lamps.
+- The shapes are hand-built stand-ins, not models.
+- Placement ignores real driveways and parking from OSM.
+- At night some rear side windows still snap a little red.
 
 ## How it differs from 02 and 03
 

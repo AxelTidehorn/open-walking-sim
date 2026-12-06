@@ -71,16 +71,16 @@ const TOD = [
   {name:'Blå timme', sunEl:-4, sunAz:270, sun:[0, 0, 0], sunI:0, amb:[.3, .34, .56], gnd:[.1, .1, .14], fog:'#4c5272', fogD:300,
    top:'#1e2a50', hor:'#8c7a98', lampI:1.3, wet:.25, stars:.3, rays:0, srays:0, halo:1, win:.5,
    pal:[['#161a30', '#262a4a', '#3a3e66', '#565a84', '#7a7ca4', '#a8a4c4'], ['#1e2a2e', '#344440'],
-        ['#4a2e3e', '#7a4450', '#b06a60', '#e0a078'], ['#d8b070', '#f4dca4', '#fff4dc']]},
+        ['#4a2e3e', '#7a4450', '#b06a60', '#e0a078'], ['#d8b070', '#f4dca4', '#fff4dc'], ['#a83838', '#f07a64'], ['#1e2a48', '#34487a', '#5a70a0']]},  // last ramp: car paint blue
   {name:'Natt', sunEl:-20, sunAz:0, sun:[0, 0, 0], sunI:0, amb:[.15, .19, .29], gnd:[.05, .05, .07], fog:'#2c3a4c', fogD:230,
    top:'#121a28', hor:'#36465c', lampI:1.8, wet:.3, stars:.6, rays:0, srays:0, halo:1, win:.38,
    pal:[['#141a24', '#243044', '#3a4a5e', '#5a6c80', '#8a9aa8', '#c8d0d4'], ['#1c2a24', '#34463a'], ['#3a2a2a', '#6a3e36'],
-        ['#7a6448', '#c8a46c', '#f0d8a0', '#fff6e0'], ['#a83c3c']]},
+        ['#7a6448', '#c8a46c', '#f0d8a0', '#fff6e0'], ['#a83c3c', '#f07a64'], ['#1e2a48', '#34487a', '#5a70a0'], ['#24221f', '#3e3a34']]},  // car blue; warm dark grey for glass and tyres under sodium light
 ];
 const LENS = [14, 20, 24, 28, 35, 40, 50, 85];
 const fovOf = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 const ROWS = [270, 360, 480];
-const NL = 24, NP = 32;
+const NL = 24, NP = 36;
 const GRAIN = [0, .05, .1], GRAIN_N = ['av', 'lätt', 'medel'];
 const state = {tod:0, rows:1, lens:1, pal:true, dith:false, light:true, hud:true, grain:1};
 function palette(ramps) {
@@ -277,7 +277,7 @@ const GEO = {};
 function tri(code, col, ...vs) { const G = GEO[code] || (GEO[code] = {P:[], C:[]}); for (const v of vs) { G.P.push(...v); G.C.push(col.r, col.g, col.b); } }
 const quad = (code, col, a, b, c, d) => tri(code, col, a, b, c, a, c, d);
 const vary = (h, k = .08) => { const c = hex(h); c.offsetHSL(0, 0, (rnd() - .5) * k); return c; };
-const solids = [], windows = [], obstacles = [];  // obstacles: parked cars as rotated rectangles
+const solids = [], windows = [], obstacles = [], tails = [];  // tails: tail-lamp meshes, lit per preset  // obstacles: parked cars as rotated rectangles
 const FAC = [['#8a3a30', 'wood'], ['#8a3a30', 'wood'], ['#b58a4c', 'wood'], ['#d6d2c6', 'wood'], ['#cbb882', 'wood'], ['#7c8c98', 'wood'], ['#8c5040', 'brick'], ['#a8a49a', 'plaster']];
 let winGeo = null;
 
@@ -385,10 +385,10 @@ function build(D) {
   }
   const dummy = new THREE.Object3D();
   const inst = (geo, list, place, colour, code = CODE.solid) => { if (!list.length) return; const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({opacity:code}), list.length);
-    list.forEach((it, i) => { place(it, dummy, i); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); m.setColorAt(i, colour(it)); }); m.frustumCulled = false; scene.add(m); };
+    list.forEach((it, i) => { place(it, dummy, i); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); m.setColorAt(i, colour(it)); }); m.frustumCulled = false; scene.add(m); return m; };
   const at = ([x, z, r], d) => { d.position.set(x, 0, z); d.rotation.set(0, r, 0); d.scale.set(1, 1, 1); };
   const metal = () => hex('#3c4046'), wood = () => hex('#4a3b2d');
-  let sp = null, show = null;  // the spawn (same rule as at start): a 240 and a showcase lamp+car go in the first view
+  let sp = null, show = null;  // the spawn (same rule as at start): an estate and a showcase lamp with the blue 240 go in the first view
   for (const [cls, pts] of D.r) if (cls === 'tertiary') pts.forEach((p, i) => { const d = Math.hypot(p[0], p[1]); if (i < pts.length - 1 && (!sp || d < sp.d)) sp = {d, p, q:pts[i + 1]}; });
   if (sp) { const yaw = TOD[0].sunAz * Math.PI / 180 + Math.PI - .3, fx2 = -Math.sin(yaw), fz2 = -Math.cos(yaw);
     // showcase: an extra lamp right of the road ahead, with a light estate askew under it, so lamp light plays on a car model
@@ -413,59 +413,75 @@ function build(D) {
   const box = (P, x0, x1, y0, y1, z0, z1) => { const v = [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
     for (const [a, b2, c, d] of [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [3, 2, 6, 7], [0, 3, 7, 4], [1, 5, 6, 2]]) P.push(...v[a], ...v[b2], ...v[c], ...v[a], ...v[c], ...v[d]); };
   const G = P => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); return g; };
-  const wheels = (P, hx, zr, zf, r) => { for (const sx of [-1, 1]) for (const z of [zr, zf]) {
-    const w = new THREE.CylinderGeometry(r, r, .2, 10).rotateZ(Math.PI / 2).translate(sx * hx, r, z).toNonIndexed(); P.push(...w.attributes.position.array); } };
+  const bar = (P, a, b, w = .06, h = w) => {  // thin box from point a to b (pillars, trim)
+    const A = new THREE.Vector3(...a), Bv = new THREE.Vector3(...b), up = Math.abs(Bv.y - A.y) > .9 * A.distanceTo(Bv) ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+    const m = new THREE.Matrix4().lookAt(A, Bv, up).setPosition(A.clone().add(Bv).multiplyScalar(.5));
+    P.push(...new THREE.BoxGeometry(w, h, A.distanceTo(Bv)).toNonIndexed().applyMatrix4(m).attributes.position.array); };
+  const cyl = (P, r, w, x, y, z, n = 12) => P.push(...new THREE.CylinderGeometry(r, r, w, n).rotateZ(Math.PI / 2).translate(x, y, z).toNonIndexed().attributes.position.array);
+  // shared dressing that makes a box read as a car: wheels in dark wells, hubcaps, pillars, door seams, handles, mirrors, belt/roof trim, plates
+  const dress = (o, d) => { const {hx, r, wz, belt, roof, gl, doors, mirrorZ, tl, tf} = d;
+    for (const sx of [-1, 1]) {
+      for (const z of wz) { cyl(o.K, r + .07, .02, sx * (hx + .004), r, z, 14);       // dark wheel well behind the tyre
+        cyl(o.K, r, .2, sx * (hx - .08), r, z); cyl(o.C, r * .6, .02, sx * (hx + .03), r, z); cyl(o.K, r * .18, .025, sx * (hx + .035), r, z, 6); }
+      const ps = [[gl[0], gl[1]], ...(gl[4] || [])];                                   // pillars: [beltZ, roofZ] pairs from front to back
+      for (const [zb, zr] of ps) bar(o.B, [sx * (hx - .07), belt, zb], [sx * (roof[0] - .02), roof[1], zr], .07, .09);
+      bar(o.B, [sx * (hx - .07), belt, gl[2]], [sx * (roof[0] - .02), roof[1], gl[3]], .07, .12);
+      bar(o.C, [sx * (hx - .055), belt + .015, gl[0]], [sx * (hx - .055), belt + .015, gl[2]], .03, .025);   // bright belt line under the glass
+      bar(o.C, [sx * (roof[0] + .005), roof[1] - .02, gl[1]], [sx * (roof[0] + .005), roof[1] - .02, gl[3]], .025, .025);  // drip rail
+      bar(o.C, [sx * (hx + .008), .6, tf - .1], [sx * (hx + .008), .6, tl + .1], .015, .03);  // side trim strip
+      for (const z of doors) bar(o.K, [sx * (hx + .004), .36, z], [sx * (hx + .004), belt - .02, z], .012, .025);  // door seams
+      for (let i = 0; i < doors.length - 1; i++) box(o.C, sx * (hx + .005) - .01, sx * (hx + .005) + .01, belt - .1, belt - .07, doors[i] - .28, doors[i] - .14);  // handles
+      box(o.K, sx * (hx + .02) - .06, sx * (hx + .02) + .06, belt + .05, belt + .17, mirrorZ - .06, mirrorZ + .06);  // mirror
+      bar(o.K, [sx * hx, belt + .08, mirrorZ - .02], [sx * (hx - .1), belt + .02, mirrorZ - .02], .03);
+    }
+    box(o.Pl, -.26, .26, .38, .5, tl - .03, tl - .01); box(o.Pl, -.26, .26, .3, .42, tf + .01, tf + .03); };
   const TYPES = {
-    sedan240() {  // long, flat, boxy three-box saloon with big black bumpers and square lamps
-      const B = [], Gl = [], K = [], T = [], H = [];
-      prism(B, [.86, -2.3, 2.3, .32], [.86, -2.3, 2.3, .86]);                        // body
-      prism(B, [.84, -2.32, -1.3, .86], [.84, -2.25, -1.3, .9]);                     // boot lid
-      prism(B, [.84, .8, 2.32, .86], [.84, .8, 2.25, .9]);                           // bonnet
-      prism(Gl, [.8, -1.3, .8, .88], [.7, -1.0, .35, 1.42]);                         // glasshouse
-      prism(B, [.72, -1.03, .38, 1.4], [.72, -1.03, .38, 1.45]);                     // roof
-      box(B, -.8, .8, .88, 1.41, -.3, -.18);                                         // B pillar
-      box(K, -.9, .9, .3, .52, 2.3, 2.48); box(K, -.9, .9, .3, .52, -2.48, -2.3);    // bumpers
-      box(T, -.84, -.42, .62, .82, -2.33, -2.29); box(T, .42, .84, .62, .82, -2.33, -2.29);
-      box(H, -.8, -.42, .6, .78, 2.29, 2.33); box(H, .42, .8, .6, .78, 2.29, 2.33); box(K, -.4, .4, .58, .8, 2.3, 2.32);  // lamps, grille
-      wheels(K, .76, -1.3, 1.34, .31);
-      return {B, Gl, K, T, H, len:2.5, wid:.95};
+    sedan240() {  // long, flat three-box saloon: chrome bumpers and grille, square lamps, thin pillars, big glass
+      const o = {B:[], Gl:[], K:[], T:[], H:[], C:[], Pl:[]};
+      prism(o.B, [.84, -2.28, 2.28, .3], [.87, -2.3, 2.3, .6]); prism(o.B, [.87, -2.3, 2.3, .6], [.85, -2.28, 2.28, .86]);  // body with a shoulder crease
+      prism(o.B, [.84, -2.3, -1.3, .86], [.82, -2.24, -1.32, .9]); prism(o.B, [.84, .82, 2.3, .86], [.82, .84, 2.24, .9]);  // boot lid, bonnet
+      prism(o.Gl, [.8, -1.3, .82, .88], [.7, -1.02, .36, 1.42]); prism(o.B, [.72, -1.05, .39, 1.41], [.71, -1.02, .36, 1.45]);  // glass, roof
+      box(o.C, -.9, .9, .36, .48, 2.3, 2.4); box(o.K, -.9, .9, .3, .36, 2.29, 2.37); box(o.C, -.9, .9, .36, .48, -2.4, -2.3); box(o.K, -.9, .9, .3, .36, -2.37, -2.29);  // chrome bumpers, rubber below
+      box(o.C, -.42, .42, .56, .82, 2.3, 2.31); box(o.K, -.38, .38, .59, .79, 2.305, 2.315);  // grille surround and slats area
+      for (let y = .62; y < .78; y += .05) box(o.C, -.38, .38, y, y + .012, 2.31, 2.318);
+      for (const sx of [-1, 1]) { box(o.C, sx * .43, sx * .82, .58, .8, 2.3, 2.31); box(o.H, sx * .46, sx * .79, .61, .77, 2.308, 2.318);  // square headlamps in chrome bezels
+        box(o.T, sx * .45, sx * .84, .6, .84, -2.32, -2.29); box(o.K, sx * .45, sx * .84, .71, .725, -2.325, -2.318); }  // tail lamps with a split line
+      box(o.C, -.82, .82, .87, .885, -2.3, -2.26);  // boot-lid chrome edge
+      dress(o, {hx:.87, r:.31, wz:[-1.32, 1.34], belt:.88, roof:[.7, 1.42], gl:[.82, .36, -1.3, -1.02, [[-.25, -.3]]], doors:[.88, -.25, -1.18], mirrorZ:.72, tl:-2.3, tf:2.31});
+      return o;
     },
-    estate90() {  // squared-off estate: the roof runs to a near-vertical tailgate
-      const B = [], Gl = [], K = [], T = [], H = [];
-      prism(B, [.88, -2.35, 2.3, .32], [.88, -2.35, 2.3, .88]);
-      prism(B, [.86, .75, 2.32, .88], [.86, .75, 2.2, .94]);
-      prism(Gl, [.82, -2.32, .75, .9], [.72, -2.25, .25, 1.45]);
-      prism(B, [.74, -2.27, .28, 1.43], [.74, -2.27, .28, 1.48]);
-      box(B, -.83, .83, .9, 1.44, -.45, -.33); box(B, -.83, .83, .9, 1.44, -1.6, -1.5);
-      box(K, -.9, .9, .3, .5, 2.3, 2.42); box(K, -.9, .9, .3, .5, -2.45, -2.35);
-      box(T, -.86, -.62, .6, 1.2, -2.37, -2.33); box(T, .62, .86, .6, 1.2, -2.37, -2.33);   // tall tail lamps
-      box(H, -.82, -.4, .62, .76, 2.29, 2.33); box(H, .4, .82, .62, .76, 2.29, 2.33);
-      wheels(K, .78, -1.4, 1.35, .32);
-      return {B, Gl, K, T, H, len:2.5, wid:.95};
+    estate90() {  // squared-off estate: roof runs to a near-vertical tailgate, black bumpers
+      const o = {B:[], Gl:[], K:[], T:[], H:[], C:[], Pl:[]};
+      prism(o.B, [.86, -2.33, 2.28, .3], [.89, -2.35, 2.3, .62]); prism(o.B, [.89, -2.35, 2.3, .62], [.87, -2.33, 2.28, .88]);
+      prism(o.B, [.86, .76, 2.3, .88], [.84, .78, 2.18, .94]);
+      prism(o.Gl, [.82, -2.32, .76, .9], [.72, -2.26, .26, 1.45]); prism(o.B, [.74, -2.29, .29, 1.44], [.73, -2.27, .27, 1.48]);
+      box(o.K, -.91, .91, .3, .5, 2.28, 2.42); box(o.K, -.91, .91, .3, .5, -2.45, -2.33);
+      box(o.K, -.4, .4, .6, .78, 2.29, 2.31);
+      for (const sx of [-1, 1]) { box(o.H, sx * .42, sx * .82, .62, .76, 2.29, 2.33); box(o.T, sx * .62, sx * .87, .55, 1.22, -2.37, -2.34); }  // tall tail lamps
+      bar(o.C, [-.6, 1.47, .1], [-.6, 1.47, -2.1], .04); bar(o.C, [.6, 1.47, .1], [.6, 1.47, -2.1], .04);  // roof rails
+      dress(o, {hx:.89, r:.32, wz:[-1.42, 1.36], belt:.9, roof:[.72, 1.45], gl:[.76, .26, -2.32, -2.26, [[-.4, -.42], [-1.55, -1.57]]], doors:[.76, -.4, -1.45], mirrorZ:.62, tl:-2.35, tf:2.3});
+      return o;
     },
-    hatch00() {  // short, tall, rounded hatchback with a raked windscreen
-      const B = [], Gl = [], K = [], T = [], H = [];
-      prism(B, [.86, -1.95, 1.95, .3], [.86, -1.9, 1.85, .82]);
-      prism(B, [.84, .6, 1.85, .82], [.8, .6, 1.6, .92]);
-      prism(Gl, [.8, -1.85, .6, .84], [.68, -1.65, -.25, 1.46]);
-      prism(B, [.7, -1.68, -.22, 1.44], [.66, -1.6, -.3, 1.5]);
-      box(B, -.78, .78, .86, 1.45, -.85, -.75);
-      prism(K, [.88, 1.85, 2.02, .3], [.86, 1.85, 1.96, .5]); prism(K, [.88, -2.02, -1.85, .3], [.86, -1.96, -1.85, .5]);
-      box(T, -.82, -.55, .8, 1.15, -1.9, -1.86); box(T, .55, .82, .8, 1.15, -1.9, -1.86);
-      box(H, -.78, -.4, .62, .78, 1.84, 1.88); box(H, .4, .78, .62, .78, 1.84, 1.88);
-      wheels(K, .76, -1.25, 1.25, .31);
-      return {B, Gl, K, T, H, len:2.1, wid:.95};
+    hatch00() {  // short, tall, rounded hatchback with a raked windscreen, body-colour bumpers
+      const o = {B:[], Gl:[], K:[], T:[], H:[], C:[], Pl:[]};
+      prism(o.B, [.84, -1.95, 1.98, .3], [.87, -1.95, 1.92, .6]); prism(o.B, [.87, -1.95, 1.92, .6], [.84, -1.9, 1.82, .82]);
+      prism(o.B, [.84, .6, 1.85, .82], [.8, .6, 1.6, .92]);
+      prism(o.Gl, [.8, -1.86, .6, .84], [.68, -1.66, -.25, 1.46]); prism(o.B, [.7, -1.69, -.22, 1.44], [.66, -1.61, -.3, 1.5]);
+      prism(o.B, [.88, 1.85, 2.02, .3], [.86, 1.85, 1.96, .52]); prism(o.B, [.88, -2.02, -1.9, .3], [.86, -1.96, -1.9, .52]); box(o.K, -.5, .5, .32, .4, 2.0, 2.02);
+      for (const sx of [-1, 1]) { box(o.T, sx * .55, sx * .83, .8, 1.15, -1.92, -1.88); box(o.H, sx * .4, sx * .8, .62, .78, 1.84, 1.9); }
+      dress(o, {hx:.87, r:.31, wz:[-1.25, 1.27], belt:.84, roof:[.68, 1.46], gl:[.6, -.25, -1.86, -1.66, [[-.7, -.85]]], doors:[.62, -.7, -1.35], mirrorZ:.48, tl:-1.95, tf:2.02});
+      return o;
     },
   };
   const PAINT = {sedan240:['#2a3a5c', '#c8b48a', '#8a2a24', '#e0ddd2', '#2e4a3a', '#6a7078', '#3a2e2a'],
                  estate90:['#9aa0a4', '#2a2e36', '#1e2a40', '#5a1e22', '#3e4a3e', '#d8d4ca'],
                  hatch00:['#a8adb0', '#20242a', '#2e4c78', '#9a2a24', '#c8c8c2']};
   const cars = {sedan240:[], estate90:[], hatch00:[]};
-  const carAt = (type, x, z, r, paint) => { if (nearBuilding(x, z, 1.6) || obstacles.some(o => Math.hypot(o.x - x, o.z - z) < 5.5)) return false;
-    cars[type].push([x, z, r, paint || pick(PAINT[type])]); const T = TYPES[type]; obstacles.push({x, z, r, hl:2.4, hw:1}); return true; };
+  const carAt = (type, x, z, r, paint, lit = false) => { if (nearBuilding(x, z, 1.6) || obstacles.some(o => Math.hypot(o.x - x, o.z - z) < 5.5)) return false;
+    cars[type].push([x, z, r, paint || pick(PAINT[type]), lit]); const T = TYPES[type]; obstacles.push({x, z, r, hl:2.4, hw:1}); return true; };
   if (sp) { const yaw = TOD[0].sunAz * Math.PI / 180 + Math.PI - .3, fx2 = -Math.sin(yaw), fz2 = -Math.cos(yaw), ra = Math.atan2(sp.q[0] - sp.p[0], sp.q[1] - sp.p[1]);
-    if (show) carAt('estate90', show[0] + Math.sin(show[2]) * .9, show[1] + Math.cos(show[2]) * .9, show[2] + Math.PI / 2 + .55, '#d8d4ca');
-    carAt('sedan240', sp.p[0] + fx2 * 11 + fz2 * 5, sp.p[1] + fz2 * 11 - fx2 * 5, ra + .15); }
+    if (show) carAt('sedan240', show[0] + Math.sin(show[2]) * 2.6, show[1] + Math.cos(show[2]) * 2.6, show[2] + Math.PI / 2 + .55, '#2a3a5c', true);  // the 0368 car: dark blue, tail lamps on
+    carAt('estate90', sp.p[0] + fx2 * 11 + fz2 * 5, sp.p[1] + fz2 * 11 - fx2 * 5, ra + .15); }
   for (const [a, b, cls] of segs) { if (!/residential|tertiary|living_street|service/.test(cls)) continue;
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!l) continue; const nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, ra = Math.atan2(b[0] - a[0], b[1] - a[1]);
     for (let t = 4; t < l - 4; t += 9) { if (rnd() > (cls === 'service' ? .12 : .055)) continue;
@@ -476,9 +492,11 @@ function build(D) {
   for (const [type, list] of Object.entries(cars)) { if (!list.length) continue; const T = TYPES[type]();
     const place = ([x, z, r], d) => { d.position.set(x, 0, z); d.rotation.set(0, r, 0); d.scale.set(1, 1, 1); };
     inst(G(T.B), list, place, it => hex(it[3]));
-    inst(G(T.Gl), list, place, () => hex('#232a33'), CODE.win);                 // glass reflects the sky in the lighting pass
-    inst(G(T.K), list, place, () => hex('#1c1d20'));
-    inst(G(T.T), list, place, () => hex('#a83030'));
+    inst(G(T.Gl), list, place, () => hex('#1a2029'));  // matt dark glass: the window class mirrors the horizon colour, which the palette turns red/green on cars
+    inst(G(T.K), list, place, () => hex('#101114'));
+    inst(G(T.C), list, place, () => hex('#c4c8cc'));
+    inst(G(T.Pl), list, place, () => hex('#e4e2d8'));
+    tails.push({m:inst(G(T.T), list, place, () => hex('#8a2626'), CODE.win), list});
     inst(G(T.H), list, place, () => hex('#d8d6cc')); }
 
   // trees: low-poly cones and blobs; the depth normals and palette give them their shading
@@ -533,6 +551,7 @@ function applyTod() {
   u.pal.value = palette(T.pal);
   if (winGeo) { const c = winGeo.attributes.color, lit = hex('#f2d494'), dark = hex('#1e242c');
     windows.forEach((r, i) => { const col = r < T.win ? lit : dark; for (let v = 0; v < 6; v++) c.setXYZ(i * 6 + v, col.r, col.g, col.b); }); c.needsUpdate = true; }
+  for (const {m, list} of tails) { list.forEach((it, i) => m.setColorAt(i, hex(it[4] && T.lampI > 0 ? '#ff6a50' : '#8a2626'))); m.instanceColor.needsUpdate = true; }
   drawHud();
 }
 function drawHud() {
