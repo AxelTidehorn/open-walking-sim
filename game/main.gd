@@ -25,6 +25,7 @@ const TOD := [
 ]
 const BROWN := ["#3a2a20", "#5e4430", "#8a6a48"]
 const METAL := ["#5a80b0", "#88b0dc"]  # light blue sheet metal (industrial halls); without it the palette greys them
+const PEAT := ["#2a2416", "#4a3e26"]  # brown, humic river water
 const SNOWR := ["#b8bcc4", "#e4e8ee"]
 const SEASONS := [
 	{name = "Sommar"},
@@ -313,7 +314,7 @@ func apply_tod() -> void:
 	post.set_shader_parameter("fog_d", T.fog_d * (1.0 - .45 * S.get("fall", 0.0)))  # snowfall thickens the haze
 	post.set_shader_parameter("fall", S.get("fall", 0.0))
 	post.set_shader_parameter("lamp_col", _v(LAMP_COL))
-	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", []) + [METAL]))
+	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", []) + [METAL, PEAT]))
 	post.set_shader_parameter("pal_on", 1.0 if state.pal else 0.0)
 	post.set_shader_parameter("dith", 1.0 if state.dith else 0.0)
 	post.set_shader_parameter("fx", 1.0 if state.light else 0.0)

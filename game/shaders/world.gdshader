@@ -97,6 +97,10 @@ void fragment(){
     ivec2 f=ivec2(FRAGCOORD.xy)%4;
     if(fd(.2,dist*g_pxk)>.5?!wire:(float(BAYER[f.y*4+f.x])+.5)/16.>.3)discard;}
 #endif
+  float wv=0.;  // water: slow drifting patches and fine ripple lines, so the river reads as moving peat-brown water, not a flat sheet
+  if(m==3){float t=TIME*.25;wv=vn(P.xz*.35+vec2(t,t*.6))*.6+vn(P.xz*vec2(1.4,2.1)-vec2(t*1.6,t*.3))*.4;
+    float rl=fd(.6,dist*g_pxk)*smoothstep(.55,.6,vn(vec2(P.x*.8+P.z*.3,P.z*3.)+vec2(0.,t*2.)));
+    a*=.8+.35*wv;a=mix(a,a*1.5+.03,rl*.6);}
   if(m==1)a=col.a<g_win?vec3(.949,.831,.580):vec3(.118,.141,.173);       // window glass, lit share per preset
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk);
@@ -124,7 +128,7 @@ void fragment(){
     ex+=a*win_col*g_lamp_i*g_fx*1.5*smoothstep(.1,.45,d)*exp(-d*.55)*smoothstep(.75+d*.5,.25+d*.3,lat)*(.35+.65*max(0.,dot(N,v/dl)))*step(-.3,v.y);}  // only what lies below the window
   float keep=1.;
   if((m==1||m==13)&&!emis){keep=.65;ex=ex*keep+g_sky_hor*.55*.35;}  // dark glass mirrors the sky a little
-  float refl=m==3?.75:m==2?g_wet:0.;
+  float refl=m==3?.28+.12*wv:m==2?g_wet:0.;
   if(refl>0.){float r=refl*.45;keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,.3)*.8*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;
     for(int i=0;i<24;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks

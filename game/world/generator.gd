@@ -606,11 +606,11 @@ func _roads(D: Dictionary) -> void:
 	var surface := func(q: Vector2) -> float:
 		var w := terrain.near_water(q)
 		return w[1] if w.size() else height(q.x, q.y)
-	for raw in D.river: _ribbon(pts(raw), 7.6, 0, WATER, Color("#2a3640"), surface)  # a little wider than the cut, so its edge meets the bank
-	for raw in D.stream: _ribbon(pts(raw), 2.6, 0, WATER, Color("#2a3640"), surface)
+	for raw in D.river: _ribbon(pts(raw), 7.6, 0, WATER, Color("#2c2416"), surface)  # a little wider than the cut, so its edge meets the bank
+	for raw in D.stream: _ribbon(pts(raw), 2.6, 0, WATER, Color("#2c2416"), surface)
 	var flat := {"industrial": [GRAVEL, "#7a7468"], "parking": [ROAD, "#4a4c50"]}  # areas with their own surface; grassy ones tint the ground instead
 	var polys := []
-	for raw in D.water: polys.append([raw, WATER, Color("#2a3640"), 0.0])
+	for raw in D.water: polys.append([raw, WATER, Color("#2c2618"), 0.0])
 	for e in D.areas: if flat.has(e[0]): polys.append([e[1], flat[e[0]][0], Color(flat[e[0]][1]), .015])
 	for raw in D.platform: polys.append([raw, SOLID, Color("#8a8680"), .55])
 	for q in polys:
@@ -1085,7 +1085,7 @@ func _vegetation(D: Dictionary) -> void:
 		func(_it) -> Color: return vary(pick(["#46602e", "#3a5232", "#56683a"]), .1), LEAF).far = 220.0
 	inst(MeshKit.xf(MeshKit.cylinder(.16, .22, 3, 5), Transform3D(Basis(), Vector3(0, 1.5, 0))), leafy,
 		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26"))
-	# weeds along verges near the centre: tiny silhouettes that make the foreground
+	# weeds where a mower doesn't reach: in clumps along the road edge, never on a carriageway or out on the lawn
 	var tuft := PackedVector3Array()
 	for k in 3:
 		var a := k * 2.1
@@ -1094,24 +1094,53 @@ func _vegetation(D: Dictionary) -> void:
 	for e in D.r:
 		if _is_bridge(e): continue
 		var p := pts(e[1])
-		var w: float = RW.get(e[0], 3.0) / 2
+		var w: float = RW.get(e[0], 3.0) / 2 + (WALK if SIDEWALK.has(e[0]) else 0.0)
 		for i in p.size() - 1:
 			var a := p[i]
 			var b := p[i + 1]
 			if a.length() > 300: continue
 			var l := a.distance_to(b)
 			var n := Vector2(-(b.y - a.y), b.x - a.x) / l
-			var s := 0.0
-			while s < l:
+			var s := rnd() * 6
+			while s < l:  # a clump of 3-8 tufts every 6-18 m, on one side
 				var side := -1.0 if rnd() < .5 else 1.0
-				var off := w + .2 + rnd() * rnd() * 4 + (WALK if SIDEWALK.has(e[0]) else 0.0)
-				var q := a + (b - a) * s / l + n * off * side
-				weeds.append([q.x, q.y])  # shortcut: no building test (as in 04), a few may poke through walls
-				s += .35
+				var c := a + (b - a) * s / l + n * (w + .25) * side
+				for k in 3 + int(rnd() * 6):
+					var q := c + (b - a) / l * (rnd() - .5) * 1.6 + n * side * rnd() * .5
+					if not near_road(q.x, q.y, .15): weeds.append([q.x, q.y])
+				s += 6 + rnd() * 12
 	inst(tuft, weeds, func(it: Array, _i: int) -> Transform3D:
 		var rot := rnd() * 6
-		return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * (.25 + rnd() * .6)), Vector3(it[0], 0, it[1])),
+		return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * (.25 + rnd() * .5)), Vector3(it[0], 0, it[1])),
 		func(_it) -> Color: return vary(pick(["#3e5030", "#55603a", "#6a6440"]), .1), LEAF).far = 160.0
+	# reeds in stands along the river and stream edges, half in the water
+	var blade := PackedVector3Array()
+	for k in 5:
+		var a := k * 1.3
+		var r := .1 + .06 * k
+		blade.append_array([Vector3(-.04, 0, 0), Vector3(.04, 0, 0), Vector3(cos(a) * r, 1, sin(a) * r)])
+	var reeds := []
+	for raw in D.river + D.stream:
+		var p := pts(raw)
+		var half := 3.8 if D.river.has(raw) else 1.3
+		for i in p.size() - 1:
+			var a := p[i]
+			var b := p[i + 1]
+			var l := a.distance_to(b)
+			var n := Vector2(-(b.y - a.y), b.x - a.x) / l
+			var s := rnd() * 4
+			while s < l:
+				if rnd() < .6:  # a stand of reeds 2-5 m long; gaps of open bank between
+					var side := -1.0 if rnd() < .5 else 1.0
+					var run := 2 + rnd() * 3
+					for k in int(run * 14):
+						var q := a + (b - a) / l * (s + rnd() * run) + n * side * (half - .6 + rnd() * 1.4)
+						if not near_road(q.x, q.y, .5): reeds.append([q.x, q.y])
+				s += 4 + rnd() * 5
+	inst(blade, reeds, func(it: Array, _i: int) -> Transform3D:
+		var sc := .9 + rnd() * .9
+		return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(sc * .8, sc, sc * .8)), Vector3(it[0], 0, it[1])),
+		func(_it) -> Color: return vary(pick(["#5a6a34", "#6e7040", "#8a7c48"]), .08), LEAF).far = 260.0
 
 
 static func _centre(p: PackedVector2Array) -> Vector2:
