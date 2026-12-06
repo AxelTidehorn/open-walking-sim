@@ -56,10 +56,13 @@ Palette changes for the cars:
 - Night also gets a warm dark grey, so glass and tyres under sodium light do not snap to the red or green ramps.
 - Car glass is matt dark rather than the window class. The window class mirrors the horizon colour, and the palette turned that red or green on cars.
 
+**Iteration 3: tail-lamp light.** Lit tail lamps (up to 4, so the showcase car only) are now light sources in the lighting pass. They give a small red halo when visible, a red glow on surfaces close behind the car, and red streaks on wet asphalt and water. This is only active at blue hour and night.
+
+**Sun shafts** were raised a little (about 20 %): golden hour volumetric 0.6 → 0.75 and screen-space 1 → 1.2, midday 0.2 → 0.25 and 0.4 → 0.5.
+
 Limits:
 
 - Headlamps are always off.
-- Tail lamps glow, but they have no halo or red ground reflection like in 0368: the shader's halos only know the street lamps.
 - The shapes are hand-built stand-ins, not models.
 - Placement ignores real driveways and parking from OSM.
 - At night some rear side windows still snap a little red.

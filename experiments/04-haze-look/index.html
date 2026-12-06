@@ -58,11 +58,11 @@ const hex = h => new THREE.Color(h);
 // Presets. A palette is a list of ramps (dark to light); one midpoint is inserted between neighbours.
 const TOD = [
   {name:'Gyllene timme', sunEl:4.5, sunAz:250, sun:[1.3, .88, .56], sunI:1, amb:[.5, .5, .66], gnd:[.3, .24, .18], fog:'#c9a98e', fogD:380,
-   top:'#46639c', hor:'#efb47e', lampI:0, wet:0, stars:0, rays:.6, srays:1, halo:1, win:.1,
+   top:'#46639c', hor:'#efb47e', lampI:0, wet:0, stars:0, rays:.75, srays:1.2, halo:1, win:.1,
    pal:[['#1e2236', '#3a3a58', '#5e5674', '#8a7488'], ['#2e3a2a', '#4e5e34', '#7a8240', '#b0a85a'],
         ['#5a3026', '#9a4a32', '#d07a44', '#f0aa5a', '#ffd890', '#fff4d8'], ['#5a6a90', '#8aa0c0'], ['#8a6a7c', '#c08a84']]},  // last ramp: lilac to peach, so glow over shade stays warm
   {name:'Mitt på dagen', sunEl:48, sunAz:200, sun:[1.15, 1.1, 1], sunI:1, amb:[.52, .58, .7], gnd:[.25, .25, .2], fog:'#a9bccb', fogD:620,
-   top:'#4a78b8', hor:'#bcd2e2', lampI:0, wet:0, stars:0, rays:.2, srays:.4, halo:.6, win:0,
+   top:'#4a78b8', hor:'#bcd2e2', lampI:0, wet:0, stars:0, rays:.25, srays:.5, halo:.6, win:0,
    pal:[['#1e2630', '#34404c', '#566270', '#7e8a96', '#aab4bc', '#dfe4e6'], ['#26361e', '#3e5428', '#62763a', '#94a058'],
         ['#5a3428', '#8a4c38', '#b88a5c', '#e0c08a'], ['#5a7aa8', '#8eaed0', '#c4d8e8']]},
   {name:'Mulet', sunEl:35, sunAz:200, sun:[0, 0, 0], sunI:0, amb:[.86, .88, .9], gnd:[.2, .2, .2], fog:'#9aa2a8', fogD:260,
@@ -80,7 +80,7 @@ const TOD = [
 const LENS = [14, 20, 24, 28, 35, 40, 50, 85];
 const fovOf = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 const ROWS = [270, 360, 480];
-const NL = 24, NP = 36;
+const NL = 24, NP = 36, NT = 4;  // NT: lit tail lamps (red halo, glow, reflection)
 const GRAIN = [0, .05, .1], GRAIN_N = ['av', 'lätt', 'medel'];
 const state = {tod:0, rows:1, lens:1, pal:true, dith:false, light:true, hud:true, grain:1};
 function palette(ramps) {
@@ -114,13 +114,14 @@ const post = new THREE.ShaderMaterial({
     camPos:{value:new THREE.Vector3()}, sunDir:{value:new THREE.Vector3()}, sunCol:{value:new THREE.Vector3()}, amb:{value:new THREE.Vector3()}, gnd:{value:new THREE.Vector3()},
     fogCol:{value:new THREE.Color()}, skyTop:{value:new THREE.Color()}, skyHor:{value:new THREE.Color()}, lampCol:{value:new THREE.Vector3(1, .84, .58)},
     srays:{value:0}, sunI:{value:0}, pxk:{value:.003}, fogD:{value:300}, lampI:{value:0}, wet:{value:0}, stars:{value:0}, rays:{value:0}, halo:{value:0}, palOn:{value:1}, dith:{value:0}, fx:{value:1}, t:{value:0},
-    L:{value:Array.from({length:NL}, () => new THREE.Vector3(0, -1, 0))}, pal:{value:palette(TOD[0].pal)}},
+    L:{value:Array.from({length:NL}, () => new THREE.Vector3(0, -1, 0))}, TL:{value:Array.from({length:NT}, () => new THREE.Vector3(0, -1, 0))}, pal:{value:palette(TOD[0].pal)}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`precision highp float;
   #define NL ${NL}
+  #define NT ${NT}
   #define NP ${NP}
   uniform sampler2D tex,dep,sdep;uniform vec2 res;uniform mat4 invProj,camW,vp,sunVP;uniform vec3 camPos,sunDir,sunCol,amb,gnd,fogCol,skyTop,skyHor,lampCol;
-  uniform float srays,sunI,fogD,lampI,wet,stars,rays,halo,palOn,dith,fx,t,pxk;uniform vec3 L[NL];uniform vec3 pal[NP];varying vec2 vUv;
+  uniform float srays,sunI,fogD,lampI,wet,stars,rays,halo,palOn,dith,fx,t,pxk;uniform vec3 L[NL];uniform vec3 TL[NT];uniform vec3 pal[NP];const vec3 tailCol=vec3(1.,.2,.14);varying vec2 vUv;
   const float TANA=.62, SKY=.99999;
   float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
@@ -201,6 +202,7 @@ const post = new THREE.ShaderMaterial({
       for(int i=0;i<NL;i++){if(L[i].y<0.)continue;vec3 v=L[i]-P;float dl=length(v);
         float k=1.-length(v.xz)/(max(v.y,0.)*TANA+.4),at=1./(1.+dl*dl*.025);
         li+=lampCol*lampI*fx*at*(smoothstep(-.2,.35,k)*max(0.,dot(N,v/dl))*1.7+.12);}
+      for(int i=0;i<NT;i++){if(TL[i].y<0.)continue;vec3 v=TL[i]-P;float dl=length(v);li+=tailCol*fx*(max(0.,dot(N,v/dl))*1.4+.15)/(1.+dl*dl*1.1);}  // red pool behind lit cars
       c=emis?a:a*li;
       if(m==1.&&!emis)c=mix(c,skyHor*.55,.35);  // dark glass mirrors the sky a little
       float refl=m==3.?.75:m==2.?wet:0.;
@@ -209,7 +211,12 @@ const post = new THREE.ShaderMaterial({
           vec4 M=vp*vec4(L[i].x,-L[i].y,L[i].z,1.),B=vp*vec4(L[i].x,0.,L[i].z,1.);if(M.w<.5)continue;
           vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
           float w=clamp(80./M.w,1.,7.),s=(ub.y-p.y)/max(ub.y-um.y,1.);
-          c+=lampCol*lampI*fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*step(.35,h1(vec2(p.y,float(i))))*.9;}}
+          c+=lampCol*lampI*fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*step(.35,h1(vec2(p.y,float(i))))*.9;}
+        for(int i=0;i<NT;i++){if(TL[i].y<0.)continue;  // tail lamps smear red down the wet road too
+          vec4 M=vp*vec4(TL[i].x,-TL[i].y,TL[i].z,1.),B=vp*vec4(TL[i].x,0.,TL[i].z,1.);if(M.w<.5)continue;
+          vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
+          float w=clamp(30./M.w,1.,4.),s=(ub.y-p.y)/max(ub.y-um.y,1.);
+          c+=tailCol*fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*step(.3,h1(vec2(p.y,float(i)+40.)))*1.2;}}
       float du=texture2D(dep,uv+vec2(0.,1./res.y)).x;  // rim: the top edge of every silhouette catches the sky
       if(du>=SKY||length(wpos(uv+vec2(0.,1./res.y),du)-camPos)>dist*1.25+2.)c+=mix(skyHor,sunCol,.5*sunI)*.3*fx;
       float f=1.-exp(-dist/fogD);f=floor(f*6.+.5)/6.;if(emis)f*=.55;  // haze in flat layers, like stage flats
@@ -241,6 +248,10 @@ const post = new THREE.ShaderMaterial({
         float r=length(p-su*res)/res.y*270.,s=clamp(700./lc.w,2.5,30.);
         hl=vis*(pow(max(0.,1.-r/s),2.)*.8+step(r,max(s*.14,.8))*1.2);}
       c+=lampCol*lampI*fx*(cone*.32+hl*.55);}
+    for(int i=0;i<NT;i++){if(TL[i].y<0.)continue;vec4 lc=vp*vec4(TL[i],1.);if(lc.w<=0.)continue;  // small red halos round lit tail lamps
+      vec2 su=lc.xy/lc.w*.5+.5;if(su.x<0.||su.x>1.||su.y<0.||su.y>1.)continue;float dv=texture2D(dep,su).x;
+      float vis=step(lc.w-.15,length(wpos(su,dv)-camPos)),r=length(p-su*res)/res.y*270.,s=clamp(170./lc.w,2.,16.);
+      c+=tailCol*halo*fx*vis*pow(max(0.,1.-r/s),2.)*.9;}
     c=clamp(c,0.,1.);
     if(dith>0.)c+=(b4(p)-.5)*.06;
     if(palOn>.5){vec3 best=pal[0];float bd=1e9;
@@ -277,7 +288,7 @@ const GEO = {};
 function tri(code, col, ...vs) { const G = GEO[code] || (GEO[code] = {P:[], C:[]}); for (const v of vs) { G.P.push(...v); G.C.push(col.r, col.g, col.b); } }
 const quad = (code, col, a, b, c, d) => tri(code, col, a, b, c, a, c, d);
 const vary = (h, k = .08) => { const c = hex(h); c.offsetHSL(0, 0, (rnd() - .5) * k); return c; };
-const solids = [], windows = [], obstacles = [], tails = [];  // tails: tail-lamp meshes, lit per preset  // obstacles: parked cars as rotated rectangles
+const solids = [], windows = [], obstacles = [], tails = [], tailPts = [];  // tails: tail-lamp meshes, lit per preset  // obstacles: parked cars as rotated rectangles
 const FAC = [['#8a3a30', 'wood'], ['#8a3a30', 'wood'], ['#b58a4c', 'wood'], ['#d6d2c6', 'wood'], ['#cbb882', 'wood'], ['#7c8c98', 'wood'], ['#8c5040', 'brick'], ['#a8a49a', 'plaster']];
 let winGeo = null;
 
@@ -419,7 +430,7 @@ function build(D) {
     P.push(...new THREE.BoxGeometry(w, h, A.distanceTo(Bv)).toNonIndexed().applyMatrix4(m).attributes.position.array); };
   const cyl = (P, r, w, x, y, z, n = 12) => P.push(...new THREE.CylinderGeometry(r, r, w, n).rotateZ(Math.PI / 2).translate(x, y, z).toNonIndexed().attributes.position.array);
   // shared dressing that makes a box read as a car: wheels in dark wells, hubcaps, pillars, door seams, handles, mirrors, belt/roof trim, plates
-  const dress = (o, d) => { const {hx, r, wz, belt, roof, gl, doors, mirrorZ, tl, tf} = d;
+  const dress = (o, d) => { const {hx, r, wz, belt, roof, gl, doors, mirrorZ, tl, tf} = d; o.tl = tl;
     for (const sx of [-1, 1]) {
       for (const z of wz) { cyl(o.K, r + .07, .02, sx * (hx + .004), r, z, 14);       // dark wheel well behind the tyre
         cyl(o.K, r, .2, sx * (hx - .08), r, z); cyl(o.C, r * .6, .02, sx * (hx + .03), r, z); cyl(o.K, r * .18, .025, sx * (hx + .035), r, z, 6); }
@@ -497,6 +508,8 @@ function build(D) {
     inst(G(T.C), list, place, () => hex('#c4c8cc'));
     inst(G(T.Pl), list, place, () => hex('#e4e2d8'));
     tails.push({m:inst(G(T.T), list, place, () => hex('#8a2626'), CODE.win), list});
+    for (const [x, z, r, , lit] of list) if (lit) for (const sx of [-.64, .64]) { const lz = T.tl - .12;  // 12 cm outside the lens, so the depth test sees it
+      tailPts.push(new THREE.Vector3(x + sx * Math.cos(r) + lz * Math.sin(r), .72, z - sx * Math.sin(r) + lz * Math.cos(r))); }
     inst(G(T.H), list, place, () => hex('#d8d6cc')); }
 
   // trees: low-poly cones and blobs; the depth normals and palette give them their shading
@@ -551,6 +564,7 @@ function applyTod() {
   u.pal.value = palette(T.pal);
   if (winGeo) { const c = winGeo.attributes.color, lit = hex('#f2d494'), dark = hex('#1e242c');
     windows.forEach((r, i) => { const col = r < T.win ? lit : dark; for (let v = 0; v < 6; v++) c.setXYZ(i * 6 + v, col.r, col.g, col.b); }); c.needsUpdate = true; }
+  post.uniforms.TL.value.forEach((v, i) => tailPts[i] && T.lampI > 0 ? v.copy(tailPts[i]) : v.set(0, -1, 0));
   for (const {m, list} of tails) { list.forEach((it, i) => m.setColorAt(i, hex(it[4] && T.lampI > 0 ? '#ff6a50' : '#8a2626'))); m.instanceColor.needsUpdate = true; }
   drawHud();
 }
