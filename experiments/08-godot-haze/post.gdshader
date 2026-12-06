@@ -1,0 +1,143 @@
+// Full-screen post pass on a quad in front of the camera: everything of 04's look that is not surface lighting.
+// Reads the lit scene (screen texture), depth, and the material class from the normal-roughness buffer.
+// Colour math is in 04's space (sRGB numbers, as three r128 used them); the output is linearised so Godot's sRGB output restores it.
+shader_type spatial;
+render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled;
+
+#define NL 24
+#define NT 4
+#define NP 48
+
+uniform sampler2D scr : hint_screen_texture, filter_nearest;
+uniform sampler2D dep : hint_depth_texture, filter_nearest;
+uniform sampler2D nrt : hint_normal_roughness_texture, filter_nearest;
+uniform vec3 sun_dir;
+uniform vec3 sun_col;
+uniform vec3 amb;
+uniform vec3 fog_col;
+uniform vec3 sky_top;
+uniform vec3 sky_hor;
+uniform vec3 lamp_col = vec3(1., .84, .58);
+uniform float rays;
+uniform float srays;
+uniform float sun_i;
+uniform float fog_d = 300.;
+uniform float lamp_i;
+uniform float wet;
+uniform float stars;
+uniform float halo;
+uniform float pal_on = 1.;
+uniform float dith = 1.;
+uniform float fx = 1.;
+uniform float fall;
+uniform vec3 L[NL];
+uniform vec3 TL[NT];
+uniform vec3 pal[NP];
+uniform int debug = 0;  // 1: show material class, 2: raw normal-roughness alpha
+
+const float TANA = .62;
+const vec3 tail_col = vec3(1., .2, .14);
+
+float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
+float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
+float b4(vec2 a){return b2(.5*a)*.25+b2(a);}  // 4x4 Bayer
+bool sky(float d){return d<=1e-7;}  // reverse Z: cleared depth is 0
+vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
+int cls_at(vec2 uv){return int(texture(nrt,uv).w*16.);}  // Godot 4.5 stores ROUGHNESS as is (measured), not packed as older docs describe
+
+void vertex(){POSITION=vec4(VERTEX.xy,1.,1.);}
+
+void fragment(){
+  mat4 IP=INV_PROJECTION_MATRIX,IV=INV_VIEW_MATRIX,VP=PROJECTION_MATRIX*VIEW_MATRIX;
+  vec3 cam=CAMERA_POSITION_WORLD;
+  vec2 res=VIEWPORT_SIZE;
+  float UP=sign(PROJECTION_MATRIX[1][1]);  // which way world-up runs in uv
+  #define WPOS(uv,d) (IV*vec4((IP*vec4((uv)*2.-1.,(d),1.)).xyz/(IP*vec4((uv)*2.-1.,(d),1.)).w,1.)).xyz
+  #define TOUV(w) (((VP*vec4((w),1.)).xy/(VP*vec4((w),1.)).w)*.5+.5)
+  vec2 p=floor(SCREEN_UV*res);
+  // horizontal strokes: runs of a row shift a pixel, only within the same material at about the same distance
+  float run=floor((p.x+h1(vec2(p.y,3.))*24.)/(6.+floor(h1(vec2(p.y,9.))*10.)));
+  float jx=floor((h1(vec2(p.y,run))-.5)*2.7+.5)*fx;
+  vec2 uv0=(p+.5)/res,uv=(vec2(clamp(p.x+jx,0.,res.x-1.),p.y)+.5)/res;
+  float d0=texture(dep,uv0).x,dj=texture(dep,uv).x;
+  bool same;
+  if(sky(d0))same=sky(dj);
+  else{float l0=length(WPOS(uv0,d0)-cam);same=!sky(dj)&&cls_at(uv)==cls_at(uv0)&&abs(length(WPOS(uv,dj)-cam)-l0)<.03*l0+.05;}
+  if(!same)uv=uv0;
+  float d=texture(dep,uv).x;
+  vec3 rd=normalize(WPOS(uv,.5)-cam);
+  float sun_up=max(dot(rd,sun_dir),0.),dist;vec3 c;
+  if(sky(d)){
+    float y=rd.y;c=mix(sky_hor,sky_top,smoothstep(-.02,.5,y));
+    vec2 cq=rd.xz/max(y,.035);  // flat cloud deck, stretched into horizontal streaks
+    float n=vn(cq*vec2(.9,4.5)+TIME*.004)*.6+vn(cq*vec2(2.2,11.))*.4;
+    float cl=smoothstep(.56,.8,n)*smoothstep(0.,.18,y);
+    vec3 cc=mix(sky_hor*1.08,sun_col*.8+sky_hor*.4,pow(sun_up,14.)*sun_i);
+    c=mix(c,cc,cl*.55);
+    c+=vec3(step(.9985,h1(floor(cq*8.))))*stars*(1.-cl)*step(.06,y);
+    c+=sun_col*sun_i*(pow(sun_up,80.)*.5+pow(sun_up,16.)*.08);
+    dist=1e4;
+  }else{
+    vec3 P=WPOS(uv,d);dist=length(P-cam);
+    int m=cls_at(uv);c=texture(scr,uv).rgb;
+    bool emis=(m==1||m==13)&&dot(c,vec3(.3,.59,.11))>.45;
+    if((m==1||m==13)&&!emis)c=mix(c,sky_hor*.55,.35);  // dark glass mirrors the sky a little
+    float refl=m==3?.75:m==2?wet:0.;
+    if(refl>0.){c=mix(c,mix(sky_hor,sky_top,.3)*.8,refl*.45);
+      for(int i=0;i<NL;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks
+        vec4 M=VP*vec4(L[i].x,-L[i].y,L[i].z,1.),B=VP*vec4(L[i].x,0.,L[i].z,1.);if(M.w<.5)continue;
+        vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
+        float w=clamp(80./M.w,1.,7.),s=(ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3));s=clamp(s,-10.,10.);
+        c+=lamp_col*lamp_i*fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*step(.35,h1(vec2(p.y,float(i))))*.9;}
+      for(int i=0;i<NT;i++){if(TL[i].y<0.)continue;
+        vec4 M=VP*vec4(TL[i].x,-TL[i].y,TL[i].z,1.),B=VP*vec4(TL[i].x,0.,TL[i].z,1.);if(M.w<.5)continue;
+        vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
+        float w=clamp(30./M.w,1.,4.),s=(ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3));s=clamp(s,-10.,10.);
+        c+=tail_col*fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*step(.3,h1(vec2(p.y,float(i)+40.)))*1.2;}}
+    vec2 uu=uv+vec2(0.,UP/res.y);float du=texture(dep,uu).x;  // rim: the top edge of every silhouette catches the sky
+    if(sky(du)||length(WPOS(uu,du)-cam)>dist*1.25+2.)c+=mix(sky_hor,sun_col,.5*sun_i)*.3*fx;
+    float f=1.-exp(-dist/fog_d);f=floor(f*6.+.5)/6.;if(emis)f*=.55;  // haze in flat layers, like stage flats
+    vec3 fc=mix(fog_col,sun_col*.75+fog_col*.35,pow(sun_up,5.)*sun_i*.7);
+    c=mix(c,fc,f);
+  }
+  // shortcut: 04's volumetric sun shafts march its own shadow map, which a Godot post pass cannot read. This keeps their glow toward the sun
+  // without the shadow structure (assumes half the ray is lit). Upgrade: a CompositorEffect that marches the engine's shadow map.
+  if(rays>0.&&sun_i>0.)c+=sun_col*rays*fx*.5*(pow(sun_up,12.)*.6+.04)*(1.-exp(-min(dist,160.)/90.));
+  if(sun_i>0.){vec4 sc=VP*vec4(cam+sun_dir*1000.,1.);
+    if(sc.w>0.){vec2 su=sc.xy/sc.w*.5+.5;float vis=0.;
+      if(srays>0.){vec2 dl=(uv-su)/36.,q=uv;float acc=0.,w=1.;
+        vec2 asp=vec2(res.x/res.y,1.);for(int i=0;i<36;i++){q-=dl;acc+=(sky(texture(dep,clamp(q,0.,1.)).x)?1.:0.)*w*(1.-smoothstep(.0,.22,length((q-su)*asp)));w*=.96;}
+        float r0=length((uv-su)*asp),on=1.-smoothstep(.5,1.,length(su-.5));
+        float sh=floor(acc/10.*(1.-smoothstep(0.,.6,r0))*srays*1.6*on*fx*5.+.5)/5.;  // clean bands; x1.6 stands in for the missing volumetric part
+        c+=sun_col*sh*.4;}
+      for(int i=0;i<5;i++)vis+=sky(texture(dep,clamp(su+vec2(float(i-2)*.006,0.),0.,1.)).x)?1.:0.;vis/=5.;
+      float r=length(p-su*res)/res.y;c+=sun_col*halo*fx*vis*(pow(max(0.,1.-r/.2),2.4)*.5+step(r,.035)*.8);}}
+  // lamps: dusty cones and round halos (24 nearest)
+  if(lamp_i>0.)for(int i=0;i<NL;i++){if(L[i].y<0.)continue;
+    vec2 o=cam.xz-L[i].xz,r2=rd.xz;float tc=clamp(-dot(o,r2)/(dot(r2,r2)+1e-5),0.,min(dist,400.));
+    vec3 Q=cam+rd*tc;float hh=L[i].y-Q.y,k=1.-length(Q.xz-L[i].xz)/(max(hh,0.)*TANA+.15);
+    float cone=hh>0.&&Q.y>0.?smoothstep(0.,.7,k)*(1.-hh/L[i].y*.65)*exp(-tc/(fog_d*1.4)):0.;
+    vec4 lc=VP*vec4(L[i],1.);float hl=0.;
+    if(lc.w>0.){vec2 su=lc.xy/lc.w*.5+.5;vec2 sc2=clamp(su,0.,1.);float dv=texture(dep,sc2).x;
+      float vis=(sky(dv)||length(WPOS(sc2,dv)-cam)>lc.w-.6?1.:0.)*step(0.,su.x)*step(su.x,1.)*step(0.,su.y)*step(su.y,1.);
+      float r=length(p-su*res)/res.y*270.,s=clamp(700./lc.w,2.5,30.);
+      hl=vis*(pow(max(0.,1.-r/s),2.)*.8+step(r,max(s*.14,.8))*1.2);}
+    c+=lamp_col*lamp_i*fx*(cone*.32+hl*.55);}
+  for(int i=0;i<NT;i++){if(TL[i].y<0.)continue;vec4 lc=VP*vec4(TL[i],1.);if(lc.w<=0.)continue;  // small red halos round lit tail lamps
+    vec2 su=lc.xy/lc.w*.5+.5;if(su.x<0.||su.x>1.||su.y<0.||su.y>1.)continue;float dv=texture(dep,su).x;
+    float vis=sky(dv)||length(WPOS(su,dv)-cam)>lc.w-.15?1.:0.,r=length(p-su*res)/res.y*270.,s=clamp(170./lc.w,2.,16.);
+    c+=tail_col*halo*fx*vis*pow(max(0.,1.-r/s),2.)*.9;}
+  if(fall>0.){vec3 fc2=clamp(sky_hor*.45+amb*.5+vec3(.4),0.,1.);  // falling snow: three layers of pixel flakes
+    for(int l=0;l<3;l++){float fl=float(l),cs=4.+fl*3.;
+      vec2 q=p+vec2(sin(TIME*.5+fl*2.1+p.y*.015)*3.,UP*TIME*(8.+fl*9.)),cell=floor(q/cs),f=floor(mod(q,cs));
+      float h=h1(cell+fl*31.);
+      if(h>1.-fall*.35&&f.x==floor(h1(cell+7.1)*cs)&&f.y==floor(h1(cell+3.7)*cs))c=mix(c,fc2,.9-fl*.2);}}
+  c=clamp(c,0.,1.);
+  if(dith>0.)c+=(b4(p)-.5)*.06;
+  if(pal_on>.5){vec3 best=pal[0];float bd=1e9;
+    for(int i=0;i<NP;i++){vec3 e=c-pal[i];float dd=dot(e*e,vec3(.32,.5,.18));if(dd<bd){bd=dd;best=pal[i];}}c=best;}
+  if(debug==1){int m=cls_at(uv0);c=sky(d0)?vec3(0.):vec3(float(m%2),float((m/2)%2),float((m/4)%2))*.5+float(m/8)*.5;}
+  if(debug==2)c=vec3(texture(nrt,uv0).w);
+  ALBEDO=lin(clamp(c,0.,1.));
+}

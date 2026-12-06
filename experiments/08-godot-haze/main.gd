@@ -1,0 +1,388 @@
+# Experiment 08: experiment 04's haze look rebuilt in Godot 4 (Forward+). Throwaway, not production.
+# The scene comes from 04's own generator (tools/export_scene.mjs -> scene.json + scene.bin.gz).
+extends Node
+
+const TOD := [
+	{name = "Gyllene timme", sun_el = 4.5, sun_az = 250.0, sun = [1.3, .88, .56], sun_i = 1.0, amb = [.5, .5, .66], gnd = [.3, .24, .18], fog = "#c9a98e", fog_d = 380.0,
+	 top = "#46639c", hor = "#efb47e", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .75, srays = 1.2, halo = 1.0, win = .1,
+	 pal = [["#1e2236", "#3a3a58", "#5e5674", "#8a7488"], ["#2e3a2a", "#4e5e34", "#7a8240", "#b0a85a"],
+			["#5a3026", "#9a4a32", "#d07a44", "#f0aa5a", "#ffd890", "#fff4d8"], ["#5a6a90", "#8aa0c0"], ["#8a6a7c", "#c08a84"]]},
+	{name = "Mitt på dagen", sun_el = 48.0, sun_az = 200.0, sun = [1.15, 1.1, 1.0], sun_i = 1.0, amb = [.52, .58, .7], gnd = [.25, .25, .2], fog = "#a9bccb", fog_d = 620.0,
+	 top = "#4a78b8", hor = "#bcd2e2", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .25, srays = .5, halo = .6, win = 0.0,
+	 pal = [["#1e2630", "#34404c", "#566270", "#7e8a96", "#aab4bc", "#dfe4e6"], ["#26361e", "#3e5428", "#62763a", "#94a058"],
+			["#5a3428", "#8a4c38", "#b88a5c", "#e0c08a"], ["#5a7aa8", "#8eaed0", "#c4d8e8"]]},
+	{name = "Mulet", sun_el = 35.0, sun_az = 200.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.86, .88, .9], gnd = [.2, .2, .2], fog = "#9aa2a8", fog_d = 260.0,
+	 top = "#868e95", hor = "#babebe", lamp_i = 0.0, wet = .1, stars = 0.0, rays = 0.0, srays = 0.0, halo = 0.0, win = .06,
+	 pal = [["#22262a", "#383e44", "#525a60", "#6e767c", "#8e9498", "#b4b8ba", "#d6d8d8"], ["#2a3428", "#40503a", "#5c6c50"], ["#4e3632", "#764a40", "#a08060"]]},
+	{name = "Blå timme", sun_el = -4.0, sun_az = 270.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.3, .34, .56], gnd = [.1, .1, .14], fog = "#4c5272", fog_d = 300.0,
+	 top = "#1e2a50", hor = "#8c7a98", lamp_i = 1.3, wet = .25, stars = .3, rays = 0.0, srays = 0.0, halo = 1.0, win = .5,
+	 pal = [["#161a30", "#262a4a", "#3a3e66", "#565a84", "#7a7ca4", "#a8a4c4"], ["#1e2a2e", "#344440"],
+			["#4a2e3e", "#7a4450", "#b06a60", "#e0a078"], ["#d8b070", "#f4dca4", "#fff4dc"], ["#a83838", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"]]},
+	{name = "Natt", sun_el = -20.0, sun_az = 0.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.15, .19, .29], gnd = [.05, .05, .07], fog = "#2c3a4c", fog_d = 230.0,
+	 top = "#121a28", hor = "#36465c", lamp_i = 1.8, wet = .3, stars = .6, rays = 0.0, srays = 0.0, halo = 1.0, win = .38,
+	 pal = [["#141a24", "#243044", "#3a4a5e", "#5a6c80", "#8a9aa8", "#c8d0d4"], ["#1c2a24", "#34463a"], ["#3a2a2a", "#6a3e36"],
+			["#7a6448", "#c8a46c", "#f0d8a0", "#fff6e0"], ["#a83c3c", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#24221f", "#3e3a34"]]},
+]
+const BROWN := ["#3a2a20", "#5e4430", "#8a6a48"]
+const SNOWR := ["#b8bcc4", "#e4e8ee"]
+const SEASONS := [
+	{name = "Sommar"},
+	{name = "Sensommar", grass = "#a09a48", gm = .35, la = "#b4a040", lb = "#6a7a2a", lm = .3, ramps = [["#6a6a2a", "#9a9640", "#c8b85a"]]},
+	{name = "Höst", grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, wet = .1, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
+	{name = "Senhöst", grass = "#7a6a46", gm = .7, la = "#8a5a30", lb = "#6a4a2c", lm = 1.0, bare = .55, wet = .25, ramps = [BROWN]},
+	{name = "Första snön", grass = "#6a5e44", gm = .7, la = "#6a4a2c", lb = "#5a4434", lm = 1.0, bare = .9, snow = .4, fall = .35, wet = .1, ramps = [BROWN, SNOWR]},
+	{name = "Vinter", grass = "#6a5e44", gm = .7, bare = 1.0, snow = 1.0, fall = .5, ramps = [["#9aa0ac", "#c4c8d0", "#eef0f4"]]},
+	{name = "Snösmältning", grass = "#6a5e40", gm = .75, bare = 1.0, snow = .3, wet = .45, ramps = [["#42301c", "#66502c"], SNOWR]},
+	{name = "Vår", grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, wet = .2, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
+	{name = "Försommar", grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"]]},
+]
+const LENS := [14, 20, 24, 28, 35, 40, 50, 85]
+const ROWS := [270, 360, 480]
+const GRAIN := [0.0, .05, .1]
+const GRAIN_N := ["av", "lätt", "medel"]
+const NL := 24
+const NT := 4
+const NP := 48
+const LAMP_COL := Color(1, .84, .58)
+
+var state := {tod = 3, season = 0, rows = 2, lens = 5, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline
+var vp: SubViewport
+var cam: Camera3D
+var post: ShaderMaterial
+var view: TextureRect
+var hud: Label
+var sun: DirectionalLight3D
+var lamp_lights: Array[SpotLight3D] = []
+var tail_lights: Array[OmniLight3D] = []
+var heads: Array[Vector3] = []
+var tails: Array[Vector3] = []
+var solids: Array = []  # [PackedVector2Array, Rect2]
+var obstacles: Array = []
+var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
+var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --season=n --frames=n --turn=deg --walk=m]
+var frame_n := 0
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv: PackedStringArray = a.trim_prefix("--").split("=")
+		shot[kv[0]] = kv[1] if kv.size() > 1 else ""
+	if shot.has("tod"): state.tod = int(shot.tod)
+	if shot.has("season"): state.season = int(shot.season)
+	if shot.has("grain"): state.grain = int(shot.grain)
+	vp = SubViewport.new()
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.positional_shadow_atlas_size = 0
+	add_child(vp)
+	view = TextureRect.new()
+	view.texture = vp.get_texture()
+	view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var gm := ShaderMaterial.new()
+	gm.shader = load("res://grain.gdshader")
+	view.material = gm
+	add_child(view)
+	hud = Label.new()
+	hud.position = Vector2(12, 10)
+	hud.add_theme_color_override("font_color", Color("#eef0ee"))
+	hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .8))
+	hud.add_theme_font_size_override("font_size", 13)
+	add_child(hud)
+
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+	cam = Camera3D.new()
+	cam.near = .3
+	cam.far = 1800
+	vp.add_child(cam)
+	var quad := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(2, 2)
+	quad.mesh = qm
+	post = ShaderMaterial.new()
+	post.shader = load("res://post.gdshader")
+	quad.material_override = post
+	quad.extra_cull_margin = 16384
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cam.add_child(quad)
+	quad.position = Vector3(0, 0, -1)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 150
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.shadow_bias = .05
+	vp.add_child(sun)
+
+	if shot.has("debug"): post.set_shader_parameter("debug", int(shot.debug))
+	build()
+	get_viewport().size_changed.connect(resize)
+	resize()
+	apply_tod()
+
+
+func floats_to(f: PackedFloat32Array, t: int, comps: int) -> Variant:  # fast float32 -> packed vector/colour array
+	var h := PackedByteArray()
+	h.resize(8)
+	h.encode_u32(0, t)
+	h.encode_u32(4, f.size() / comps)
+	return bytes_to_var(h + f.to_byte_array())
+
+
+func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://world.gdshader")
+	m.set_shader_parameter("cls", cls)
+	m.set_shader_parameter("instanced", instanced)
+	m.set_shader_parameter("is_line", line)
+	return m
+
+
+func build() -> void:
+	var S: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scene.json"))
+	var F: PackedFloat32Array = FileAccess.get_file_as_bytes("res://scene.bin.gz").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP).to_float32_array()
+	var arr := func(name: String) -> PackedFloat32Array:
+		var o: Array = S.arrays[name]
+		return F.slice(int(o[0]), int(o[0]) + int(o[1]))
+	for m in S.meshes:
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = floats_to(arr.call(m.pos), TYPE_PACKED_VECTOR3_ARRAY, 3)
+		a[Mesh.ARRAY_COLOR] = floats_to(arr.call(m.col), TYPE_PACKED_COLOR_ARRAY, 4)
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		add_mesh(am, material(int(m.cls), false, false))
+	for m in S.lines:
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		var v: PackedVector3Array = floats_to(arr.call(m.pos), TYPE_PACKED_VECTOR3_ARRAY, 3)
+		a[Mesh.ARRAY_VERTEX] = v
+		var c := PackedColorArray()
+		c.resize(v.size())
+		c.fill(Color("#26282c"))
+		a[Mesh.ARRAY_COLOR] = c
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, a)
+		add_mesh(am, material(int(m.cls), false, true))
+	for m in S.inst:
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = floats_to(arr.call(m.pos), TYPE_PACKED_VECTOR3_ARRAY, 3)
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		var M: PackedFloat32Array = arr.call(m.mat)
+		var C: PackedFloat32Array = arr.call(m.col)
+		var n := M.size() / 16
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = am
+		mm.instance_count = n
+		var buf := PackedFloat32Array()
+		buf.resize(n * 16)
+		for i in n:  # three's column-major 4x4 -> Godot's row-major 3x4, then colour as custom data
+			var e := i * 16
+			var b := i * 16
+			buf[b] = M[e]; buf[b + 1] = M[e + 4]; buf[b + 2] = M[e + 8]; buf[b + 3] = M[e + 12]
+			buf[b + 4] = M[e + 1]; buf[b + 5] = M[e + 5]; buf[b + 6] = M[e + 9]; buf[b + 7] = M[e + 13]
+			buf[b + 8] = M[e + 2]; buf[b + 9] = M[e + 6]; buf[b + 10] = M[e + 10]; buf[b + 11] = M[e + 14]
+			buf[b + 12] = C[i * 4]; buf[b + 13] = C[i * 4 + 1]; buf[b + 14] = C[i * 4 + 2]; buf[b + 15] = C[i * 4 + 3]
+		mm.buffer = buf
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = material(int(m.cls), true, false)
+		vp.add_child(mi)
+	for l in S.lamps:
+		var p := Vector3(l[0], l[1], l[2])
+		heads.append(p)
+		var s := SpotLight3D.new()  # engine lamp light: no limit on how many light surfaces
+		s.position = p
+		s.rotation = Vector3(-PI / 2, 0, 0)
+		s.light_color = LAMP_COL.linear_to_srgb()  # Godot linearises light colours; this hands the shader 04's numbers
+		s.spot_range = 22
+		s.spot_angle = 36
+		s.spot_angle_attenuation = .6
+		s.spot_attenuation = .4
+		s.distance_fade_enabled = true
+		s.distance_fade_begin = 140
+		s.distance_fade_length = 30
+		vp.add_child(s)
+		lamp_lights.append(s)
+	for t in S.tails:
+		var p := Vector3(t[0], t[1], t[2])
+		tails.append(p)
+		var o := OmniLight3D.new()
+		o.position = p
+		o.light_color = Color(1, .2, .14).linear_to_srgb()
+		o.omni_range = 2.5
+		o.omni_attenuation = 1.6
+		vp.add_child(o)
+		tail_lights.append(o)
+	for poly in S.solids:
+		var pv := PackedVector2Array()
+		for q in poly: pv.append(Vector2(q[0], q[1]))
+		var r := Rect2(pv[0], Vector2.ZERO)
+		for q in pv: r = r.expand(q)
+		solids.append([pv, r.grow(.5)])
+	obstacles = S.obstacles
+	player.x = S.spawn[0]
+	player.z = S.spawn[1]
+	player.yaw = S.spawn[2]
+
+
+func add_mesh(am: ArrayMesh, mat: ShaderMaterial) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = mat
+	vp.add_child(mi)
+
+
+func palette(ramps: Array) -> PackedVector3Array:  # one midpoint between neighbours, as in 04
+	var out := PackedVector3Array()
+	for r in ramps:
+		for i in r.size():
+			var c := Color(r[i])
+			if i: out.append(_v(Color(r[i - 1]).lerp(c, .5)))
+			out.append(_v(c))
+	assert(out.size() <= NP, "palette too long")
+	while out.size() < NP: out.append(out[0])
+	return out
+
+
+func _v(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)
+func _a(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
+
+
+func apply_tod() -> void:
+	var T: Dictionary = TOD[state.tod]
+	var S: Dictionary = SEASONS[state.season]
+	var el := deg_to_rad(T.sun_el)
+	var az := deg_to_rad(T.sun_az)
+	var sd := Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)).normalized()
+	sun.visible = T.sun_i > 0
+	if sun.visible: sun.look_at_from_position(Vector3.ZERO, -sd, Vector3.UP)
+	var sc: Vector3 = _a(T.sun) * T.sun_i
+	RenderingServer.global_shader_parameter_set("g_sun", sc)
+	RenderingServer.global_shader_parameter_set("g_amb", _a(T.amb))
+	RenderingServer.global_shader_parameter_set("g_gnd", _a(T.gnd))
+	RenderingServer.global_shader_parameter_set("g_win", T.win)
+	RenderingServer.global_shader_parameter_set("g_tail_on", 1.0 if T.lamp_i > 0 else 0.0)
+	RenderingServer.global_shader_parameter_set("g_grass", _v(Color(S.get("grass", "#000"))))
+	RenderingServer.global_shader_parameter_set("g_leaf_a", _v(Color(S.get("la", "#000"))))
+	RenderingServer.global_shader_parameter_set("g_leaf_b", _v(Color(S.get("lb", "#000"))))
+	for k in ["gm", "lm", "bare", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, S.get(k, 0.0))
+	post.set_shader_parameter("sun_dir", sd)
+	post.set_shader_parameter("sun_col", _a(T.sun))
+	post.set_shader_parameter("sun_i", T.sun_i)
+	post.set_shader_parameter("amb", _a(T.amb))
+	post.set_shader_parameter("fog_col", _v(Color(T.fog)))
+	post.set_shader_parameter("sky_top", _v(Color(T.top)))
+	post.set_shader_parameter("sky_hor", _v(Color(T.hor)))
+	for k in ["rays", "srays", "lamp_i", "stars", "halo"]: post.set_shader_parameter(k, T[k])
+	post.set_shader_parameter("wet", minf(1.0, T.wet + S.get("wet", 0.0)))
+	post.set_shader_parameter("fog_d", T.fog_d * (1.0 - .45 * S.get("fall", 0.0)))  # snowfall thickens the haze
+	post.set_shader_parameter("fall", S.get("fall", 0.0))
+	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", [])))
+	post.set_shader_parameter("pal_on", 1.0 if state.pal else 0.0)
+	post.set_shader_parameter("dith", 1.0 if state.dith else 0.0)
+	post.set_shader_parameter("fx", 1.0 if state.light else 0.0)
+	for s in lamp_lights:
+		s.visible = T.lamp_i > 0 and state.light
+		s.light_energy = T.lamp_i
+	var tl: Array[Vector3] = []
+	for i in NT: tl.append(tails[i] if i < tails.size() and T.lamp_i > 0 else Vector3(0, -1, 0))
+	post.set_shader_parameter("TL", tl)
+	for o in tail_lights: o.visible = T.lamp_i > 0 and state.light
+	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
+	draw_hud()
+
+
+func draw_hud() -> void:
+	hud.visible = state.hud
+	hud.text = "%s · %s   [Godot %s, %d fps]\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nWASD gå · Shift spring · T tid · Y årstid · P upplösning · K palett · B dither · L ljus · G grain · scroll brännvidd · H dölj" % [
+		TOD[state.tod].name, SEASONS[state.season].name, Engine.get_version_info().string, Engine.get_frames_per_second(), ROWS[state.rows],
+		"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]]
+
+
+func resize() -> void:
+	var ws := get_viewport().get_visible_rect().size
+	var th := mini(ROWS[state.rows], int(ws.y))
+	vp.size = Vector2i(roundi(ws.x * th / ws.y), th)
+	cam.fov = rad_to_deg(2 * atan(12.0 / LENS[state.lens]))
+	RenderingServer.global_shader_parameter_set("g_pxk", 2 * tan(deg_to_rad(cam.fov) / 2) / th)  # metres per pixel per metre of distance
+
+
+func blocked(x: float, z: float) -> bool:
+	var q := Vector2(x, z)
+	for s in solids:
+		if not (s[1] as Rect2).has_point(q): continue
+		var pv: PackedVector2Array = s[0]
+		if Geometry2D.is_point_in_polygon(q, pv): return true
+		for i in pv.size():
+			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pv[i], pv[(i + 1) % pv.size()])) < .3: return true
+	for o in obstacles:
+		var dx := x - float(o.x)
+		var dz := z - float(o.z)
+		var c := cos(float(o.r))
+		var s2 := sin(float(o.r))
+		if absf(dx * c - dz * s2) < float(o.hw) + .3 and absf(dx * s2 + dz * c) < float(o.hl) + .3: return true
+	return false
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			state.lens = clampi(state.lens + (1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1), 0, LENS.size() - 1)
+			resize(); draw_hud()
+		else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		player.yaw -= e.relative.x * .0025
+		player.pitch = clampf(player.pitch - e.relative.y * .0025, -1.4, 1.4)
+	elif e is InputEventKey and e.pressed and not e.echo:
+		match e.keycode:
+			KEY_T: state.tod = (state.tod + 1) % TOD.size()
+			KEY_Y: state.season = (state.season + 1) % SEASONS.size()
+			KEY_P: state.rows = (state.rows + 1) % ROWS.size(); resize()
+			KEY_K: state.pal = not state.pal
+			KEY_B: state.dith = not state.dith
+			KEY_L: state.light = not state.light
+			KEY_G: state.grain = (state.grain + 1) % GRAIN.size()
+			KEY_H: state.hud = not state.hud
+			KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		apply_tod()
+
+
+func _process(dt: float) -> void:
+	dt = minf(dt, .05)
+	var sp := (6.0 if Input.is_key_pressed(KEY_SHIFT) else 2.2) * dt
+	var f := (1.0 if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) else 0.0) - (1.0 if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) else 0.0)
+	var s := (1.0 if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) else 0.0)
+	if frame_n == 0 and shot.has("turn"): player.yaw += deg_to_rad(float(shot.turn))
+	if frame_n == 0 and shot.has("walk"):
+		player.x -= sin(player.yaw) * float(shot.walk)
+		player.z -= cos(player.yaw) * float(shot.walk)
+	var nx: float = player.x + (-sin(player.yaw) * f + cos(player.yaw) * s) * sp
+	var nz: float = player.z + (-cos(player.yaw) * f - sin(player.yaw) * s) * sp
+	if not blocked(nx, player.z): player.x = nx
+	if not blocked(player.x, nz): player.z = nz
+	cam.position = Vector3(player.x, 1.65, player.z)
+	cam.rotation = Vector3(player.pitch, player.yaw, 0)
+	var me := cam.position
+	heads.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(me) < b.distance_squared_to(me))
+	var near: Array[Vector3] = []
+	for i in NL: near.append(heads[i] if i < heads.size() else Vector3(0, -1, 0))
+	post.set_shader_parameter("L", near)
+	frame_n += 1
+	if frame_n % 30 == 0: draw_hud()
+	if shot.has("shot") and frame_n == int(shot.get("frames", "8")):
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(shot.shot)
+		get_tree().quit()
