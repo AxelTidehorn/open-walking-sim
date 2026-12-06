@@ -59,6 +59,14 @@ The user wanted the street lighting to look like high-pressure sodium. 04 keeps 
 - **The lamp itself** burns paler than its light.
 - **Palette.** Blue hour and night get a sodium ramp. The palette limit rose from 48 to 64 colours, so seasons with extra ramps still fit.
 
+## User test on iPad (2026-12-06)
+
+The user ran it in Xogot on an iPad Air (M4), Mobile renderer:
+
+- **Look.** "Everything looks good."
+- **Frame rate.** A stable 60 fps throughout, in every season and light.
+  - 60 is probably the display's vsync cap, so the headroom above it is unknown.
+
 ## Not verified
 
 - **Frame rate.** It was only rendered with software Vulkan (lavapipe) in a headless container, at about 1 fps. Real-GPU performance with 713 spot lights, the post pass and the shadow map is the open question for criterion 2. The HUD shows fps.
