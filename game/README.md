@@ -62,6 +62,8 @@ OSM has no farmland, trees, street lamps, fences or hedges here, so fields, gard
 - Narrows the carriageway on a side where a wall stands closer than its half width.
 - Gives sidewalks with kerbs to through roads (tertiary, secondary) where there are houses within ~30 m and room for at least 0.6 m. OSM has no sidewalk tags here, so this is a rule. Sidewalks stop at junctions and continue over bridges and through the underpasses.
 
+**Plots.** OSM has no plots or fences here, so rules make them: a small house (30–300 m²) with a car road within 25 m and at least 2 m of front yard gets a front boundary along the road, 3 m wider than the house each side: a picket fence (white, falu red or grey, 40 %), a hedge (40 %) or nothing. A driveway (gravel or asphalt) runs past one gable to the road, through a gap in the fence, and one to three bushes stand inside. About 1,400 fence and 1,000 hedge sections. Front only: no side or back fences yet, and fences do not block walking.
+
 **Window light.** At blue hour and night, lit ground-floor windows throw a warm fan of light on the ground in front of them, fading over ~4 m. The 32 nearest to the camera are lit in `world.gdshader`, the way the Mobile lamps are, because the post pass draws over any additive mesh.
 
 ## Where it came from

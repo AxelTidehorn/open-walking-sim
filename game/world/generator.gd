@@ -36,6 +36,7 @@ const PAINT := {sedan240 = ["#2a3a5c", "#c8b48a", "#8a2a24", "#e0ddd2", "#2e4a3a
 const GOLDEN_SUN_AZ := 250.0  # the spawn faces the golden-hour sun, as in 04
 
 var seed := 4242421
+var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
 var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], spawn = Vector3.ZERO}
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
@@ -246,6 +247,7 @@ func build(D: Dictionary) -> Dictionary:
 	var lamps := _street_furniture(D.r)
 	_landmarks(D)
 	_cars(D.r, lamps[1])
+	_plots()  # after the cars: its random draws would move them
 	_vegetation(D)
 	for cls in geo:
 		var m := {cls = cls, verts = geo[cls][0], cols = geo[cls][1]}
@@ -377,6 +379,75 @@ func _buildings(B: Array) -> void:
 			var ix := Geometry2D.triangulate_polygon(poly)
 			for k in range(0, ix.size(), 3):
 				tri(ROOF, roof, [Vector3(poly[ix[k]].x, h, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, h, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, h, poly[ix[k + 2]].y)])
+
+
+# ---------- plots ----------
+# Rules, as OSM has no plots here: a small house with a car road within 25 m and at least 2 m of front yard gets a front
+# boundary along the road (picket fence, hedge or open), wider than the house by 3 m each side, a driveway past one gable
+# with a gap in the fence, and a few bushes inside. shortcut: front only (no side or back fences), and fences do not block walking.
+func _plots() -> void:
+	var picket := PackedVector3Array()  # a 2 m section: post, two rails, nine pickets
+	picket.append_array(MeshKit.box(-.045, .045, 0, 1.0, -.045, .045))
+	for y in [.22, .68]: picket.append_array(MeshKit.box(0, 2, y, y + .07, -.03, .0))
+	for i in 9: picket.append_array(MeshKit.box(.15 + i * .2, .22 + i * .2, 0, .9, .0, .02))
+	var hedge := MeshKit.box(0, 2.05, 0, 1.15, -.38, .38)
+	var fences := []  # [x, z, angle, colour]
+	var hedges := []
+	for p in out.solids:
+		var A := area(p)
+		if A < 30 or A > 300: continue
+		var c := _centre(p)
+		var best := [INF]
+		for cell in _cells(Rect2(c, Vector2.ZERO).grow(25)):
+			for sg in seg_grid.get(cell, []):
+				if not CARS.has(sg[2]): continue
+				var q := Geometry2D.get_closest_point_to_segment(c, sg[0], sg[1])
+				if q.distance_to(c) < best[0]: best = [q.distance_to(c), q, sg]
+		if best[0] > 25: continue
+		var q: Vector2 = best[1]
+		var sg: Array = best[2]
+		var t: Vector2 = (sg[1] - sg[0]).normalized()
+		var n := (c - q).normalized()
+		if absf(n.dot(t)) > .3: continue  # the road ends beside the house rather than passing in front
+		n = (n - t * n.dot(t)).normalized()
+		var lo := INF
+		var a0 := INF
+		var a1 := -INF
+		for v in p:
+			lo = minf(lo, (v - q).dot(n))
+			a0 = minf(a0, (v - q).dot(t))
+			a1 = maxf(a1, (v - q).dot(t))
+		var front: float = RW[sg[2]] / 2 + sg[4] + .6  # the fence line: just off the carriageway and sidewalk
+		if lo - front < 2: continue
+		var at := func(s: float, d: float) -> Vector2: return q + t * s + n * d
+		var drive := a1 + 2.0 if rnd() < .5 else a0 - 2.0  # driveway centre, past a gable
+		var clear := func(s: float) -> bool:
+			for d in range(int(RW[sg[2]] / 2), int(lo + 4), 1):
+				if near_building(at.call(s, d).x, at.call(s, d).y, 1.4): return false
+			return true
+		if not clear.call(drive): drive = a0 - 2.0 if drive > a1 else a1 + 2.0
+		if not clear.call(drive): drive = INF
+		else: _ribbon(PackedVector2Array([at.call(drive, RW[sg[2]] / 2 - .2), at.call(drive, lo + 4)]), 3, .03, GRAVEL if rnd() < .7 else ROAD, Color("#8a8070") if rnd() < .7 else Color("#4e5054"))
+		var kind := rnd()
+		if kind < .25: continue  # open front
+		var col := vary(pick(["#e4e0d6", "#e4e0d6", "#8a3a30", "#8a8478"]), .05) if kind < .65 else vary("#3e5a2e", .1)
+		var ang := atan2(-t.y, t.x)
+		var s := a0 - 3
+		while s + 2 <= a1 + 3:
+			var m: Vector2 = at.call(s + 1, front)
+			var e0: Vector2 = at.call(s, front)
+			var e1: Vector2 = at.call(s + 2, front)
+			var ok := absf(s + 1 - drive) > 2.6 and not terrain.in_underpass(m) and not _wet(m.x, m.y)
+			for k in [e0, m, e1]: ok = ok and not near_road(k.x, k.y, .25) and not near_building(k.x, k.y, .5)
+			if ok: (fences if kind < .65 else hedges).append([e0.x, e0.y, ang, col])
+			s += 2
+		for k in 1 + int(rnd() * 3):  # bushes inside the fence
+			var b: Vector2 = at.call(lerpf(a0 - 2, a1 + 2, rnd()), front + 1.2 + rnd())
+			if absf((b - q).dot(t) - drive) > 2.5 and not near_building(b.x, b.y, .8): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
+	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
+	var colour := func(it: Array) -> Color: return it[3]
+	inst(picket, fences, place, colour, WOOD)
+	inst(hedge, hedges, place, colour, LEAF)
 
 
 # ---------- roads, rail, water ----------
@@ -890,6 +961,7 @@ func _vegetation(D: Dictionary) -> void:
 			var x := c.x + cos(a) * r
 			var z := c.y + sin(a) * r
 			if not near_road(x, z, 2.5) and not near_building(x, z, .6) and not _wet(x, z): bushes.append([x, z, .7 + rnd() * .6])
+	bushes.append_array(plot_bushes)
 	var bparts := []
 	for i in 4: bparts.append([MeshKit.icosphere(), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])
 	inst(_merge(bparts), bushes, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
