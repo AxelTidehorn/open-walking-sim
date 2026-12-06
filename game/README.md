@@ -85,7 +85,7 @@ Six lenses: 24, 50 and 135 mm clean; an old yellowed 35 mm (yellow cast, strong 
 
 ## Where it came from
 
-The generator is a port of experiment 04's JavaScript generator, with the same rules and random sequence. On 04's data it matched 04's scene exactly (713 lamps, 559 buildings, 123 parked cars). With the larger data set and terrain the world now differs from 04 and 08, and the test pins the new counts: 656 lamps, 915 buildings, 128 parked cars.
+The generator is a port of experiment 04's JavaScript generator, with the same rules and random sequence. On 04's data it matched 04's scene exactly (713 lamps, 559 buildings, 123 parked cars). With the larger data set and terrain the world now differs from 04 and 08, and the test pins the new counts: 655 lamps, 915 buildings, 153 parked cars. The showcase lamp and lit sedan that 04 put in the first view are gone: they stood in the road.
 
 Generation takes about 2.5 s on this container's CPU (0.6 s on 04's data, 1.5 s before the shaping); the meshes have about 590 000 triangles plus instances, mostly ground, roads and railway. The 1.5 s version ran well on the user's iPad Air M4; this one is untested there.
 

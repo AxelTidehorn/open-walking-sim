@@ -904,19 +904,15 @@ func _street_furniture(R: Array) -> Array:
 				s += step
 			carry = fmod(carry - l, step)
 			if carry < 0: carry += step
-	# the spawn: an estate and a showcase lamp with the dark blue sedan go in the first view
+	# the spawn: on the tertiary road nearest the centre, facing the golden-hour sun, an estate in the first view
 	var sp = null
 	for e in R:
 		if e[0] != "tertiary": continue
 		for i in e[1].size() - 1:
 			var d := Vector2(e[1][i][0], e[1][i][1]).length()
 			if sp == null or d < sp.d: sp = {d = d, p = Vector2(e[1][i][0], e[1][i][1]), q = Vector2(e[1][i + 1][0], e[1][i + 1][1])}
-	var show = null
 	if sp:
 		var yaw := deg_to_rad(GOLDEN_SUN_AZ) + PI - .3
-		var f := Vector2(-sin(yaw), -cos(yaw))
-		show = [sp.p.x + f.x * 16 - f.y * 7, sp.p.y + f.y * 16 + f.x * 7, atan2(f.y, -f.x)]  # extra lamp right of the road ahead
-		lamps.append(show)
 		out.spawn = Vector3(sp.p.x, sp.p.y, yaw)
 	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
 	var metal := func(_it) -> Color: return Color("#3c4046")
@@ -943,7 +939,7 @@ func _street_furniture(R: Array) -> Array:
 	out.lines.append({cls = SOLID, verts = wire})
 	var heads := []
 	for it in lamps: heads.append(Vector3(it[0] + sin(it[2]) * 1.35, LAMP_H + height(it[0], it[1]), it[1] + cos(it[2]) * 1.35))
-	return [heads, {sp = sp, show = show}]
+	return [heads, {sp = sp}]
 
 
 # ---------- railway signals, bell towers, chimneys: things OSM places as points ----------
@@ -1004,8 +1000,6 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 		var yaw := deg_to_rad(GOLDEN_SUN_AZ) + PI - .3
 		var f := Vector2(-sin(yaw), -cos(yaw))
 		var ra := atan2(sp.q.x - sp.p.x, sp.q.y - sp.p.y)
-		var show = ctx.show
-		if show: car_at.call("sedan240", show[0] + sin(show[2]) * 2.6, show[1] + cos(show[2]) * 2.6, show[2] + PI / 2 + .55, "#2a3a5c", true)  # the 0368 car
 		car_at.call("estate90", sp.p.x + f.x * 11 + f.y * 5, sp.p.y + f.y * 11 - f.x * 5, ra + .15)
 	var street := RegEx.create_from_string("residential|tertiary|living_street|service")
 	for e in R:
