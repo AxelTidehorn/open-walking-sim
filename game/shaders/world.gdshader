@@ -33,6 +33,7 @@ global uniform float g_shader_lamps;
 uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms cannot be arrays)
 uniform vec3 TL[4];  // lit tail lamps
 uniform vec4 WN[32];  // nearest lit ground-floor windows: centre, outward angle (main.gd)
+const int BAYER[16]=int[](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
 const vec3 win_col=vec3(.949,.831,.580);
 const vec3 tail_col=vec3(1.,.2,.14);
 const float TANA=.62;
@@ -89,10 +90,11 @@ void fragment(){
   if(is_line)N=vec3(0.,1.,0.);
   vec3 P=wp;float dist=length(P-CAMERA_POSITION_WORLD);
   vec3 a=col.rgb;
-  if(m==14){  // chain-link: diamond wires cut from the quad; where they are finer than a pixel, a dither of their coverage
-    vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg),per=.1;
-    vec2 u=fract(vec2(s+P.y,s-P.y)/per);float d=min(min(u.x,1.-u.x),min(u.y,1.-u.y));
-    if(fd(per,dist*g_pxk)>.5?d>.09:h1(floor(FRAGCOORD.xy))>.3)discard;}
+  if(m==14){  // panel fence: vertical wires every 20 cm and paired horizontals; where finer than a pixel, an ordered dither of their coverage
+    vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
+    bool wire=fract(s/.2)<.18||fract(P.y/.55)<.1;
+    ivec2 f=ivec2(FRAGCOORD.xy)%4;
+    if(fd(.2,dist*g_pxk)>.5?!wire:(float(BAYER[f.y*4+f.x])+.5)/16.>.3)discard;}
   if(m==1)a=col.a<g_win?vec3(.949,.831,.580):vec3(.118,.141,.173);       // window glass, lit share per preset
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk);

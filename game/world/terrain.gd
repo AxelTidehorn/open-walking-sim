@@ -15,8 +15,6 @@ const GRADE := .015  # railway gradient up to an underpass
 const DECK := .9  # rail bridge depth under the formation
 const CLEAR := {"road": 3.8, "walk": 2.6}  # headroom under the deck; cycle and foot paths need less
 const RAMP := {"road": .045, "walk": .1}  # gradient of the road dipping into an underpass
-const WALLED := 12.0  # metres along the road either side of the crossing held by walls; beyond, the cutting has grass banks
-const BEHIND := 3.6  # within the walls the dip runs on this far behind them: a 2.5 m grid cell never spans wall and bank
 const BANK_SLOPE := 1.5  # grass banks of the cutting, 1:1.5
 const SIDE := 10.0  # how far beyond hw a bank can reach
 const GCELL := 24.0  # lookup cells for water and rail segments
@@ -162,14 +160,10 @@ func shaped(p: Vector2, ignore_under := false) -> float:
 		var span := clampf(absf(r[1] - g) * 1.5, 3, RAIL_REACH - RAIL_HALF)
 		g = lerpf(r[1], g, smoothstep(RAIL_HALF, RAIL_HALF + span, r[0]))
 	var u := [] if ignore_under else under_at(p, SIDE)
-	if u.size():  # the road's dip, by distance along the road so it is level across; walls near the deck, grass banks beyond
-		var along: float = absf(u[1] - u[0].sc)
-		var lv: float = u[0].level + u[0].ramp * along
-		var out: float = u[2] - u[0].hw
+	if u.size():  # the road's dip: the natural ground lowered by the ramp's depth under the centre line (keeping its cross slope), grass banks beside
 		var q: Vector2 = u[3]
-		if along < WALLED: g = minf(g, lv if out < BEHIND else INF)
-		else:  # the ground lowered by the ramp's depth under the road's centre line, keeping its cross slope; banks fade it out beside
-			g -= maxf(h0(q.x, q.y) - lv - maxf(out, 0) / BANK_SLOPE, 0)
+		var lv: float = u[0].level + u[0].ramp * absf(u[1] - u[0].sc)
+		g = minf(g, lv + h0(p.x, p.y) - h0(q.x, q.y) + maxf(u[2] - u[0].hw, 0) / BANK_SLOPE)
 	var w := near_water(p)
 	if w.size():
 		var t: float = w[1] - lerpf(.3, 1.2, smoothstep(0, -3, w[0])) if w[0] < 0 else lerpf(w[1] + .15, g, smoothstep(0, BANK, w[0]))

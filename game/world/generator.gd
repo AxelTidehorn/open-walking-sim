@@ -38,6 +38,7 @@ const GOLDEN_SUN_AZ := 250.0  # the spawn faces the golden-hour sun, as in 04
 
 var seed := 4242421
 var industrial := []  # [polygon, bounds] of landuse=industrial
+var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
 var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], spawn = Vector3.ZERO}
@@ -312,6 +313,7 @@ func _buildings(B: Array) -> void:
 		if poly.size() < 3: continue
 		var A := area(poly)
 		out.solids.append(poly)
+		solid_kind.append("industrial" if type == "industrial" else "house" if A >= 25 and A <= 300 and type in ["yes", "house", "detached", "residential", "semidetached_house", "farm"] else "")
 		var r := Rect2(poly[0], Vector2.ZERO)
 		for q in poly: r = r.expand(q)
 		for c in _cells(r.grow(3)):  # grown so near_building(.., d <= 2) finds it from neighbouring cells
@@ -319,8 +321,7 @@ func _buildings(B: Array) -> void:
 			solid_grid[c].append(out.solids.size() - 1)
 		var big := A > 380 or big_re.search(type) != null
 		var church := type == "church"
-		var mid := _centre(poly)
-		var works := type == "industrial" or industrial.any(func(ia: Array) -> bool: return ia[1].has_point(mid) and Geometry2D.is_point_in_polygon(mid, ia[0]))
+		var works := type == "industrial"  # OSM's type, or LOCAL knowledge in build_world.py
 		var fh: Array = ["#d8d4c8", "plaster"] if church else (pick([["#8c5040", "brick"], ["#a8a49a", "plaster"], ["#7c8c98", "plaster"]]) if big else pick(FAC))
 		if big and works and not church: fh = ["#78a6dc", "wood"]  # light blue sheet metal, the board pattern reads as its ribs; drawn after pick() so the random sequence stays
 		var fc := {col = vary(fh[0]), cls = fh[1]}
@@ -394,95 +395,169 @@ func _buildings(B: Array) -> void:
 
 
 # ---------- plots ----------
-# Rules, as OSM has no plots here: a small house with a car road within 25 m and at least 2 m of front yard gets a front
-# boundary along the road (picket fence, hedge or open), wider than the house by 3 m each side, a driveway past one gable
-# with a gap in the fence, and a few bushes inside. shortcut: front only (no side or back fences), and fences do not block walking.
+# Rules, as OSM has no plots here: every house gets a plot reaching up to 9 m round it, split with each neighbour halfway
+# between the two, stopping at road and track verges. It is enclosed all the way round by a picket fence, a hedge or a row of
+# bushes, open for a driveway past a gable to the nearest car road (or a gate towards the nearest path). Industrial buildings
+# get an 8 m yard behind a tall panel fence. Shared edges are drawn once. shortcut: fences do not block walking.
 func _plots() -> void:
 	var picket := PackedVector3Array()  # a 2 m section: post, two rails, nine pickets
 	picket.append_array(MeshKit.box(-.045, .045, 0, 1.0, -.045, .045))
 	for y in [.22, .68]: picket.append_array(MeshKit.box(0, 2, y, y + .07, -.03, .0))
 	for i in 9: picket.append_array(MeshKit.box(.15 + i * .2, .22 + i * .2, 0, .9, .0, .02))
-	var hedge := MeshKit.box(0, 2.05, 0, 1.15, -.38, .38)
-	var fences := []  # [x, z, angle, colour]
+	var hedge := MeshKit.box(0, 2.0, 0, 1.15, -.38, .38)
+	var fences := []  # [x, z, angle, length, colour]
 	var hedges := []
-	for p in out.solids:
-		var A := area(p)
-		if A < 30 or A > 300: continue
-		var c := _centre(p)
-		var best := [INF]
-		for cell in _cells(Rect2(c, Vector2.ZERO).grow(25)):
+	var drawn := {}  # Vector2i -> fence midpoints there, so a shared edge is drawn once
+	for i in out.solids.size():
+		if solid_kind[i] == "": continue
+		var works: bool = solid_kind[i] == "industrial"
+		var poly: PackedVector2Array = out.solids[i]
+		var c := _centre(poly)
+		var plot := _plot(i, 8.0 if works else 9.0)
+		if plot.size() < 3: continue
+		# driveway past a gable to the nearest car road, or a gate towards the nearest road of any kind
+		var near := [INF]
+		var any := [INF]
+		for cell in _cells(Rect2(c, Vector2.ZERO).grow(30)):
 			for sg in seg_grid.get(cell, []):
-				if not CARS.has(sg[2]): continue
 				var q := Geometry2D.get_closest_point_to_segment(c, sg[0], sg[1])
-				if q.distance_to(c) < best[0]: best = [q.distance_to(c), q, sg]
-		if best[0] > 25: continue
-		var q: Vector2 = best[1]
-		var sg: Array = best[2]
-		var t: Vector2 = (sg[1] - sg[0]).normalized()
-		var n := (c - q).normalized()
-		if absf(n.dot(t)) > .3: continue  # the road ends beside the house rather than passing in front
-		n = (n - t * n.dot(t)).normalized()
-		var lo := INF
-		var a0 := INF
-		var a1 := -INF
-		for v in p:
-			lo = minf(lo, (v - q).dot(n))
-			a0 = minf(a0, (v - q).dot(t))
-			a1 = maxf(a1, (v - q).dot(t))
-		var front: float = RW[sg[2]] / 2 + sg[4] + .6  # the fence line: just off the carriageway and sidewalk
-		if lo - front < 2: continue
-		var at := func(s: float, d: float) -> Vector2: return q + t * s + n * d
-		var drive := a1 + 2.0 if rnd() < .5 else a0 - 2.0  # driveway centre, past a gable
-		var clear := func(s: float) -> bool:
-			for d in range(int(RW[sg[2]] / 2), int(lo + 4), 1):
-				if near_building(at.call(s, d).x, at.call(s, d).y, 1.4): return false
-			return true
-		if not clear.call(drive): drive = a0 - 2.0 if drive > a1 else a1 + 2.0
-		if not clear.call(drive): drive = INF
-		else: _ribbon(PackedVector2Array([at.call(drive, RW[sg[2]] / 2 - .2), at.call(drive, lo + 4)]), 3, .03, GRAVEL if rnd() < .7 else ROAD, Color("#8a8070") if rnd() < .7 else Color("#4e5054"))
-		var kind := rnd()
-		if kind < .25: continue  # open front
-		var col := vary(pick(["#e4e0d6", "#e4e0d6", "#8a3a30", "#8a8478"]), .05) if kind < .65 else vary("#3e5a2e", .1)
-		var ang := atan2(-t.y, t.x)
-		var s := a0 - 3
-		while s + 2 <= a1 + 3:
-			var m: Vector2 = at.call(s + 1, front)
-			var e0: Vector2 = at.call(s, front)
-			var e1: Vector2 = at.call(s + 2, front)
-			var ok := absf(s + 1 - drive) > 2.6 and not terrain.in_underpass(m) and not _wet(m.x, m.y)
-			for k in [e0, m, e1]: ok = ok and not near_road(k.x, k.y, .25) and not near_building(k.x, k.y, .5)
-			if ok: (fences if kind < .65 else hedges).append([e0.x, e0.y, ang, col])
-			s += 2
-		for k in 1 + int(rnd() * 3):  # bushes inside the fence
-			var b: Vector2 = at.call(lerpf(a0 - 2, a1 + 2, rnd()), front + 1.2 + rnd())
-			if absf((b - q).dot(t) - drive) > 2.5 and not near_building(b.x, b.y, .8): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
-	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
-	var colour := func(it: Array) -> Color: return it[3]
+				if q.distance_to(c) < any[0]: any = [q.distance_to(c), q]
+				if CARS.has(sg[2]) and q.distance_to(c) < near[0]: near = [q.distance_to(c), q, sg]
+		var gap := []  # [a, b, half width]: openings in the enclosure
+		if near[0] < 30 and not works:
+			var sg: Array = near[2]
+			var q: Vector2 = near[1]
+			var t: Vector2 = (sg[1] - sg[0]).normalized()
+			var n := (c - q).normalized()
+			n = (n - t * n.dot(t)).normalized() if absf(n.dot(t)) < .95 else Vector2(-t.y, t.x)
+			var a0 := INF
+			var a1 := -INF
+			var lo := INF
+			for v in poly:
+				a0 = minf(a0, (v - q).dot(t))
+				a1 = maxf(a1, (v - q).dot(t))
+				lo = minf(lo, (v - q).dot(n))
+			for s in ([a1 + 2.0, a0 - 2.0] if rnd() < .5 else [a0 - 2.0, a1 + 2.0]):
+				var p0: Vector2 = q + t * s + n * (RW[sg[2]] / 2 - .2)
+				var p1: Vector2 = q + t * s + n * (lo + 4)
+				var ok := true
+				for k in 8: ok = ok and not near_building(p0.lerp(p1, k / 7.0).x, p0.lerp(p1, k / 7.0).y, 1.4)
+				if ok:
+					_ribbon(PackedVector2Array([p0, p1]), 3, .03, GRAVEL if rnd() < .7 else ROAD, Color("#8a8070") if rnd() < .7 else Color("#4e5054"))
+					gap.append([p0, p1, 1.8])
+					break
+		if gap.is_empty() and any[0] < 30:
+			var g := c
+			for k in plot.size():
+				var q2 := Geometry2D.get_closest_point_to_segment(any[1], plot[k], plot[(k + 1) % plot.size()])
+				if q2.distance_to(any[1]) < g.distance_to(any[1]): g = q2
+			gap.append([g, g, 1.6 if works else .7])
+		var kind := 3 if works else int(rnd() * 3)  # 0 picket, 1 hedge, 2 bushes, 3 panel fence
+		var col := vary(pick(["#e4e0d6", "#e4e0d6", "#8a3a30", "#8a8478"]), .05) if kind == 0 else vary("#3e5a2e", .1)
+		for k in plot.size():
+			var a: Vector2 = plot[k]
+			var b: Vector2 = plot[(k + 1) % plot.size()]
+			var l := a.distance_to(b)
+			var m := maxi(1, ceili(l / 2.0))
+			for j in m:
+				var e0 := a.lerp(b, float(j) / m)
+				var e1 := a.lerp(b, float(j + 1) / m)
+				var mid := (e0 + e1) / 2
+				var open := false
+				for gp in gap: open = open or seg_dist(mid, gp[0], gp[1]) < gp[2]
+				if open or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1): continue
+				var key := Vector2i(roundi(mid.x), roundi(mid.y))
+				var dup := false
+				for dx in [-1, 0, 1]:
+					for dz in [-1, 0, 1]:
+						for o in drawn.get(key + Vector2i(dx, dz), []): dup = dup or (o as Vector2).distance_to(mid) < .9
+				if dup: continue
+				if not drawn.has(key): drawn[key] = []
+				drawn[key].append(mid)
+				var ang := atan2(-(e1 - e0).y, (e1 - e0).x)
+				match kind:
+					0: fences.append([e0.x, e0.y, ang, e0.distance_to(e1), col])
+					1: hedges.append([e0.x, e0.y, ang, e0.distance_to(e1), col])
+					2: plot_bushes.append([mid.x, mid.y, .7 + rnd() * .5])
+					3: _panel(e0, e1)
+		if not works:
+			for k in 1 + int(rnd() * 3):  # bushes in the garden
+				var b := c + Vector2.from_angle(rnd() * TAU) * (6 + rnd() * 3)
+				if Geometry2D.is_point_in_polygon(b, plot) and not near_building(b.x, b.y, .8): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
+	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, 1, 1)), Vector3(it[0], 0, it[1]))
+	var colour := func(it: Array) -> Color: return it[4]
 	inst(picket, fences, place, colour, WOOD)
 	inst(hedge, hedges, place, colour, LEAF)
 
 
-# tall chain-link fences round industrial land: 2.2 m of wire on posts every 3 m, open where roads, houses, water or track cross
+# a house's plot: its footprint grown by r, cut halfway towards each neighbour, then clear of road and track verges
+func _plot(i: int, r: float) -> PackedVector2Array:
+	var poly: PackedVector2Array = out.solids[i]
+	var c := _centre(poly)
+	var grown := Geometry2D.offset_polygon(poly, r, Geometry2D.JOIN_MITER)
+	if grown.is_empty(): return PackedVector2Array()
+	var plot: PackedVector2Array = grown[0]
+	var keep := func(parts: Array) -> PackedVector2Array:  # the piece the house stands in
+		for pp in parts:
+			if not Geometry2D.is_polygon_clockwise(pp) and Geometry2D.is_point_in_polygon(c, pp): return pp
+		for pp in parts:
+			if Geometry2D.is_point_in_polygon(c, pp): return pp
+		return PackedVector2Array()
+	var box := Rect2(plot[0], Vector2.ZERO)
+	for q in plot: box = box.expand(q)
+	var seen := {}
+	for cell in _cells(box.grow(2)):
+		for j in solid_grid.get(cell, []):
+			if j == i or seen.has(j): continue
+			seen[j] = true
+			var other: PackedVector2Array = out.solids[j]
+			var n := (_centre(other) - c).normalized()
+			var mine := -INF
+			var theirs := INF
+			for v in poly: mine = maxf(mine, (v - c).dot(n))
+			for v in other: theirs = minf(theirs, (v - c).dot(n))
+			var o := c + n * ((mine + theirs) / 2 if theirs > mine else mine + .5)
+			var t := Vector2(-n.y, n.x) * 400
+			plot = keep.call(Geometry2D.intersect_polygons(plot, PackedVector2Array([o + t, o - t, o - t - n * 400, o + t - n * 400])))
+			if plot.size() < 3: return PackedVector2Array()
+	for cell in _cells(box.grow(6)):
+		for sg in seg_grid.get(cell, []):
+			var w: float = RW[sg[2]] / 2 + sg[4] + .4
+			var d: Vector2 = (sg[1] - sg[0]).normalized()
+			var nv := Vector2(-d.y, d.x) * w
+			var a: Vector2 = sg[0] - d * w
+			var b: Vector2 = sg[1] + d * w
+			if seg_dist(c, a, b) > box.size.length(): continue
+			plot = keep.call(Geometry2D.clip_polygons(plot, PackedVector2Array([a + nv, b + nv, b - nv, a - nv])))
+			if plot.size() < 3: return PackedVector2Array()
+	return plot
+
+
+# a panel fence section: 2.2 m of wire panel (cut out by world.gdshader) on posts, with a top rail
+func _panel(p0: Vector2, p1: Vector2) -> void:
+	var post := Color("#4a5450")
+	var y0 := height(p0.x, p0.y)
+	var y1 := height(p1.x, p1.y)
+	quad(MESH, Color("#5e6a64"), Vector3(p0.x, y0 + .05, p0.y), Vector3(p1.x, y1 + .05, p1.y), Vector3(p1.x, y1 + 2.2, p1.y), Vector3(p0.x, y0 + 2.2, p0.y))
+	tri(SOLID, post, Array(MeshKit.bar(Vector3(p0.x, y0 + 2.2, p0.y), Vector3(p1.x, y1 + 2.2, p1.y), .05)))
+	for q in [Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y)]: tri(SOLID, post, Array(MeshKit.cbox(.07, 2.3, .07, q + Vector3(0, 1.15, 0))))
+
+
+# tall panel fences round industrial land, open where roads, houses, water or track cross
 func _industrial_fences() -> void:
-	var post := Color("#7a7e80")
 	for ia in industrial:
 		var poly: PackedVector2Array = ia[0]
 		for i in poly.size() - 1:
 			var a := poly[i]
 			var b := poly[i + 1]
-			var l := a.distance_to(b)
-			var k := maxi(1, ceili(l / 3))
+			var k := maxi(1, ceili(a.distance_to(b) / 3))
 			for j in k:
 				var p0 := a.lerp(b, float(j) / k)
 				var p1 := a.lerp(b, float(j + 1) / k)
 				var m := (p0 + p1) / 2
 				var rl := terrain.near_rail(m)
 				if absf(m.x) > -terrain.x0 or absf(m.y) > -terrain.x0 or near_road(m.x, m.y, .8) or near_building(m.x, m.y, .6) or _wet(m.x, m.y) or terrain.in_underpass(m) or (rl.size() and rl[0] < 4): continue
-				var y0 := height(p0.x, p0.y)
-				var y1 := height(p1.x, p1.y)
-				quad(MESH, Color("#9a9e9c"), Vector3(p0.x, y0 + .05, p0.y), Vector3(p1.x, y1 + .05, p1.y), Vector3(p1.x, y1 + 2.2, p1.y), Vector3(p0.x, y0 + 2.2, p0.y))
-				tri(SOLID, post, Array(MeshKit.bar(Vector3(p0.x, y0 + 2.2, p0.y), Vector3(p1.x, y1 + 2.2, p1.y), .05)))  # top rail
-				for q in [Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y)]: tri(SOLID, post, Array(MeshKit.cbox(.07, 2.3, .07, q + Vector3(0, 1.15, 0))))
+				_panel(p0, p1)
 
 
 # ---------- roads, rail, water ----------
@@ -655,29 +730,7 @@ func _railway() -> void:
 	inst(top, sleepers, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[3]), Vector3(it[0], it[1], it[2])),
 		func(_it) -> Color: return Color("#3a3028"), SOLID, false)
 	var concrete := Color("#9a968c")
-	for u in terrain.under:  # walls by the deck hold back the bank, with a grass cap over the dip behind them (terrain.BEHIND)
-		var line: PackedVector2Array = u.p
-		for i in line.size() - 1:
-			var d := (line[i + 1] - line[i]).normalized()
-			var nv := Vector2(-d.y, d.x)
-			var l := line[i].distance_to(line[i + 1])
-			for sd in [-1.0, 1.0]:
-				var s := 0.0
-				while s < l:
-					var s1 := minf(s + 2.5, l)
-					if absf(u.arc[i] + (s + s1) / 2 - u.sc) < Terrain.WALLED:
-						var q0: Vector2 = line[i] + d * s + nv * u.hw * sd
-						var q1: Vector2 = line[i] + d * s1 + nv * u.hw * sd
-						var o: Vector2 = nv * sd * (Terrain.BEHIND + .3)
-						var t0 := terrain.shaped(q0 + o, true)  # the ground beyond the dip
-						var t1 := terrain.shaped(q1 + o, true)
-						var g0 := terrain.shaped(q0 - nv * sd * .3)  # the road's dip
-						var g1 := terrain.shaped(q1 - nv * sd * .3)
-						if maxf(t0 - g0, t1 - g1) > .3:
-							quad(PLASTER, concrete, Vector3(q0.x, g0 - .2, q0.y), Vector3(q1.x, g1 - .2, q1.y), Vector3(q1.x, t1 + .3, q1.y), Vector3(q0.x, t0 + .3, q0.y))
-							quad(GRASS, Color("#56683e"),  # shortcut: height() there is still the dip below, so walking the cap sinks you; fine for 2 x 24 m per underpass
-								 Vector3(q0.x, t0 + .05, q0.y), Vector3(q1.x, t1 + .05, q1.y), Vector3((q1 + o).x, t1 + .05, (q1 + o).y), Vector3((q0 + o).x, t0 + .05, (q0 + o).y))
-					s = s1
+	for u in terrain.under:  # a deck carries the track over the cutting; grass banks run up under its ends (terrain.gd)
 		var a: Vector2 = u.a
 		var b: Vector2 = u.b
 		var nv := Vector2(-(b - a).normalized().y, (b - a).normalized().x)
@@ -689,7 +742,7 @@ func _railway() -> void:
 				var t := c[0].distance_to(p[i]) / maxf(p[i].distance_to(p[i + 1]), .01)
 				var fy := lerpf(r.f[i], r.f[i + 1], t)
 				var dr := (p[i + 1] - p[i]).normalized()
-				var span: float = u.hw / maxf(absf(dr.dot(nv)), .3) + 1.0  # half length along the track that crosses the gap
+				var span: float = (u.hw + (fy - u.level) * Terrain.BANK_SLOPE) / maxf(absf(dr.dot(nv)), .3) + 1.0  # half length along the track: over the whole cutting, banks included
 				var e0: Vector2 = c[0] - dr * span
 				var e1: Vector2 = c[0] + dr * span
 				var side := Vector2(-dr.y, dr.x) * 2.8

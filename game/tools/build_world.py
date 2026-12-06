@@ -173,7 +173,48 @@ def osm(path):
         out["poi"].append([kind, t.get("shop") or t.get("name", ""), p[0], p[1]])
         for b in out["b"]:  # a shop or service inside an untyped building tells what the building is
             if b[0] == "yes" and in_poly(p, b[1]): b[0] = "retail" if kind == "shop" else kind
+    # local knowledge OSM lacks: a point inside a building, and what it is
+    LOCAL = [((125, -90), "industrial")]  # Svensk Målningsteknik on Storgatan, a blue sheet-metal hall (photo, May 2026)
+    for q, kind in LOCAL:
+        for b in out["b"]:
+            if in_poly(q, b[1]): b[0] = kind
+    out["r"] = bridge_untagged(out["r"], out["river"])
     return out
+
+
+def cross(a, b, c, d):  # where segments ab and cd cross, as a fraction along ab, or None
+    r, s = (b[0] - a[0], b[1] - a[1]), (d[0] - c[0], d[1] - c[1])
+    den = r[0] * s[1] - r[1] * s[0]
+    if abs(den) < 1e-9: return None
+    t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den
+    u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den
+    return t if 0 < t < 1 and 0 < u < 1 else None
+
+
+def bridge_untagged(roads, rivers, half=8.0):
+    """A road crossing a river without a bridge tag is a mapping gap: cut a bridge run of +-half metres out of it."""
+    out = []
+    for e in roads:
+        if e[3]: out.append(e); continue
+        cur = [e[1][0]]
+        for i in range(len(e[1]) - 1):
+            a, b = e[1][i], e[1][i + 1]
+            l = math.dist(a, b)
+            hits = sorted(t for w in rivers for j in range(len(w) - 1) if (t := cross(a, b, w[j], w[j + 1])) is not None)
+            for t in hits:
+                k0, k1 = max(t - half / l, 0), min(t + half / l, 1)
+                p0 = [round(a[0] + (b[0] - a[0]) * k0, 1), round(a[1] + (b[1] - a[1]) * k0, 1)]
+                p1 = [round(a[0] + (b[0] - a[0]) * k1, 1), round(a[1] + (b[1] - a[1]) * k1, 1)]
+                cur.append(p0)
+                if len(cur) > 1: out.append([e[0], cur, e[2], ""])
+                out.append([e[0], [p0, p1], e[2], "bridge"])
+                cur = [p1]
+            cur.append(b)
+        if len(cur) > 1: out.append([e[0], cur, e[2], ""])
+    return out
+
+
+assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", ""]], [[[-10, 0], [10, 0]]])] == ["", "bridge", ""]
 
 
 out = osm(sys.argv[1] if len(sys.argv) > 1 else None)

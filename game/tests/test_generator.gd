@@ -17,10 +17,10 @@ func _init() -> void:
 		ms, W.meshes.size(), tris, W.inst.size(), inst, W.lamps.size(), W.tails.size(), W.solids.size(), W.obstacles.size()])
 	print("spawn ", W.spawn)
 	var ok := true
-	ok = _check("street lamps", W.lamps.size(), 652) and ok
+	ok = _check("street lamps", W.lamps.size(), 656) and ok
 	ok = _check("tail lamps (the showcase sedan)", W.tails.size(), 2) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
-	ok = _check("parked cars", W.obstacles.size(), 139) and ok
+	ok = _check("parked cars", W.obstacles.size(), 154) and ok
 	# terrain: the ground mesh and height() must agree, or roads and objects float or sink
 	var worst := 0.0  # each ground triangle's corners and centre lie on height(), coarse and refined cells alike
 	for m in W.meshes:
