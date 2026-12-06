@@ -39,11 +39,15 @@ var seed := 4242421
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
 var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], solids = [], obstacles = [], spawn = Vector3.ZERO}
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
-var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls]
+var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
+var tunnel_heads := []  # ceiling lamps in the underpasses
 var terrain: Terrain
 const CELL := 24.0
 const LAMP_H := 5.95  # lamp head above its ground; the shaders find the ground under a lamp from this (L.y - LAMP_H)
 const TAIL_H := .72
+const WALK := 1.8  # sidewalk width
+const SIDEWALK := {"tertiary": true, "secondary": true}  # OSM has no sidewalk tags here: through roads get them where there are houses
+const CARS := {"tertiary": true, "secondary": true, "residential": true, "unclassified": true, "living_street": true, "service": true}
 
 
 func rnd() -> float:
@@ -139,7 +143,72 @@ func _wet(x: float, z: float) -> bool:  # in the water or on its bank
 func near_road(x: float, z: float, d: float) -> bool:
 	var q := Vector2(x, z)
 	for s in seg_grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), []):
-		if seg_dist(q, s[0], s[1]) < d: return true
+		if seg_dist(q, s[0], s[1]) < d + s[4]: return true
+	return false
+
+
+func _index_roads(R: Array) -> void:
+	for wi in R.size():
+		var e: Array = R[wi]
+		var p := pts(e[1])
+		var walk := WALK if SIDEWALK.has(e[0]) else 0.0
+		for i in p.size() - 1:
+			for c in _cells(Rect2(p[i], Vector2.ZERO).expand(p[i + 1]).grow(5 + walk)):
+				if not seg_grid.has(c): seg_grid[c] = []
+				seg_grid[c].append([p[i], p[i + 1], e[0], wi, walk])
+
+
+# where a road's centre line runs into a footprint, one of them is mapped wrong and the road wins: the carriageway is cut
+# out of the house, and a house left with under 40 % of itself goes. Grazing walls only narrow the road (see _extents)
+func _clear_of_roads(poly: PackedVector2Array) -> PackedVector2Array:
+	var r := Rect2(poly[0], Vector2.ZERO)
+	for q in poly: r = r.expand(q)
+	var a0 := area(poly)
+	var seen := {}
+	for c in _cells(r):
+		for s in seg_grid.get(c, []):
+			if not CARS.has(s[2]) or seen.has(s): continue
+			seen[s] = true
+			if Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([s[0], s[1]]), poly).is_empty(): continue
+			var u: Vector2 = (s[1] - s[0]).normalized()
+			var nv := Vector2(-u.y, u.x) * (float(RW.get(s[2], 3.0)) / 2 + .3)
+			var a: Vector2 = s[0] - u * .5
+			var b: Vector2 = s[1] + u * .5
+			var best := PackedVector2Array()
+			for part in Geometry2D.clip_polygons(poly, PackedVector2Array([a + nv, b + nv, b - nv, a - nv])):
+				if not Geometry2D.is_polygon_clockwise(part) and area(part) > area(best): best = part
+			poly = best
+			if poly.size() < 3: return poly
+	return poly if area(poly) >= .4 * a0 else PackedVector2Array()
+
+
+# free distance from c along dir to the nearest building wall (0 inside one), up to far
+func _room(c: Vector2, dir: Vector2, far: float) -> float:
+	var best := far
+	var seen := {}
+	for cell in [Vector2i(floori(c.x / CELL), floori(c.y / CELL)), Vector2i(floori((c.x + dir.x * far) / CELL), floori((c.y + dir.y * far) / CELL))]:
+		for i in solid_grid.get(cell, []):
+			if seen.has(i): continue
+			seen[i] = true
+			var p: PackedVector2Array = out.solids[i]
+			if Geometry2D.is_point_in_polygon(c, p): return 0.0
+			for j in p.size():
+				var hit = Geometry2D.segment_intersects_segment(c, c + dir * far, p[j], p[(j + 1) % p.size()])
+				if hit != null: best = minf(best, c.distance_to(hit))
+	return best
+
+
+func _built_up(c: Vector2) -> bool:  # houses within about 30 m
+	var g := Vector2i(floori(c.x / CELL), floori(c.y / CELL))
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			if not solid_grid.get(g + Vector2i(dx, dz), []).is_empty(): return true
+	return false
+
+
+func _in_other_road(m: Vector2, wi: int) -> bool:  # sidewalks stop at junctions
+	for s in seg_grid.get(Vector2i(floori(m.x / CELL), floori(m.y / CELL)), []):
+		if s[3] != wi and seg_dist(m, s[0], s[1]) < float(RW.get(s[2], 3.0)) / 2 + .5: return true
 	return false
 
 
@@ -170,6 +239,7 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 func build(D: Dictionary) -> Dictionary:
 	terrain = Terrain.new(D.height)
 	terrain.shape(D)
+	_index_roads(D.r)
 	_buildings(D.b)
 	_roads(D)
 	_ground(D)
@@ -180,7 +250,7 @@ func build(D: Dictionary) -> Dictionary:
 	for cls in geo:
 		var m := {cls = cls, verts = geo[cls][0], cols = geo[cls][1]}
 		out.meshes.append(m)
-	out.lamps = lamps[0]
+	out.lamps = lamps[0] + tunnel_heads
 	return out
 
 
@@ -225,6 +295,7 @@ func _buildings(B: Array) -> void:
 		var type: String = e[0]
 		var poly := pts(e[1])
 		if poly.size() > 1 and poly[0] == poly[poly.size() - 1]: poly.remove_at(poly.size() - 1)
+		poly = _clear_of_roads(poly)
 		if poly.size() < 3: continue
 		var A := area(poly)
 		out.solids.append(poly)
@@ -326,15 +397,17 @@ func _ribbon(p: PackedVector2Array, w: float, y: float, cls: int, col: Color, ba
 
 func _roads(D: Dictionary) -> void:
 	var paved := RegEx.create_from_string("tertiary|secondary|residential|unclassified|living_street|service|cycleway")
-	for e in D.r:
+	for wi in D.r.size():
+		var e: Array = D.r[wi]
 		var cls: String = e[0]
 		var p := pts(e[1])
 		var w: float = RW.get(cls, 3.0)
 		var surf: String = e[2] if e.size() > 2 else ""
 		var deck := _deck(p) if e.size() > 3 and e[3] == "bridge" else Callable()
-		if surf == "paved" or (surf == "" and paved.search(cls)): _ribbon(p, w, .04, ROAD, Color("#4a4c50"), deck)
-		else: _ribbon(p, w, .04, GRAVEL, Color("#8a8070"), deck)
-		if deck.is_valid(): _bridge(p, w, deck)
+		var walk := SIDEWALK.has(cls)
+		if surf == "paved" or (surf == "" and paved.search(cls)): _road(wi, p, w, ROAD, Color("#4a4c50"), deck, walk)
+		else: _road(wi, p, w, GRAVEL, Color("#8a8070"), deck, walk)
+		if deck.is_valid(): _bridge(p, w + (2 * WALK if walk else 0.0), deck)
 		if cls == "tertiary":  # dashed centre line
 			for i in p.size() - 1:
 				var a := p[i]
@@ -344,11 +417,6 @@ func _roads(D: Dictionary) -> void:
 				while s + 3 < l:
 					_ribbon(PackedVector2Array([a.lerp(b, s / l), a.lerp(b, (s + 3) / l)]), .15, .05, ROAD, Color("#b8b8b0"), deck)
 					s += 9
-		for i in p.size() - 1:  # index road segments for near_road
-			var r := Rect2(p[i], Vector2.ZERO).expand(p[i + 1]).grow(4)
-			for c in _cells(r):
-				if not seg_grid.has(c): seg_grid[c] = []
-				seg_grid[c].append([p[i], p[i + 1], cls])
 	_railway()
 	var surface := func(q: Vector2) -> float:
 		var w := terrain.near_water(q)
@@ -370,6 +438,58 @@ func _roads(D: Dictionary) -> void:
 				var a := poly[i]
 				var b := poly[(i + 1) % poly.size()]
 				quad(SOLID, Color("#6a6660"), _on(a, 0), _on(b, 0), _on(b, q[3]), _on(a, q[3]))
+
+
+# a road: the carriageway narrows on a side where a house stands too close; sidewalks with kerbs where there is room
+func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck: Callable, walk: bool) -> void:
+	var at := func(q: Vector2, y: float) -> Vector3: return Vector3(q.x, (deck.call(q) if deck.is_valid() else height(q.x, q.y)) + y, q.y)
+	var pave := Color("#6a6a66")
+	var kerb := Color("#8a8a84")
+	for i in p.size() - 1:
+		var a := p[i]
+		var b := p[i + 1]
+		var l := a.distance_to(b)
+		if l < .01: continue
+		var u := (b - a) / l
+		var n := Vector2(-u.y, u.x)
+		var e := u * w * .25  # overlap at joints
+		var k := maxi(1, ceili((l + w * .5) / 2.5))
+		var c0 := Vector2.ZERO
+		var x0 := []
+		for s in k + 1:
+			var c := (a - e).lerp(b + e, float(s) / k)
+			var x := _extents(c, n, w, walk, wi, deck.is_valid())  # [left road, right road, left walk outer, right walk outer]
+			if s > 0:
+				quad(cls, col, at.call(c0 + n * x0[0], .04), at.call(c + n * x[0], .04), at.call(c - n * x[1], .04), at.call(c0 - n * x0[1], .04))
+				for j in 2:
+					if x0[2 + j] <= 0 or x[2 + j] <= 0: continue
+					var sd := 1.0 if j == 0 else -1.0
+					var i0: Vector2 = c0 + n * sd * x0[j]
+					var i1: Vector2 = c + n * sd * x[j]
+					var o0: Vector2 = c0 + n * sd * x0[2 + j]
+					var o1: Vector2 = c + n * sd * x[2 + j]
+					quad(ROAD, pave, at.call(i0, .16), at.call(i1, .16), at.call(o1, .16), at.call(o0, .16))
+					quad(SOLID, kerb, at.call(i0, .02), at.call(i1, .02), at.call(i1, .16), at.call(i0, .16))
+					quad(SOLID, kerb, at.call(o0, -.05), at.call(o1, -.05), at.call(o1, .16), at.call(o0, .16))
+			c0 = c
+			x0 = x
+
+
+func _extents(c: Vector2, n: Vector2, w: float, walk: bool, wi: int, bridge: bool) -> Array:
+	var hw := w / 2
+	if bridge: return [hw, hw, hw + WALK if walk else 0.0, hw + WALK if walk else 0.0]
+	var built := walk and _built_up(c)
+	var far := hw + (WALK + .5 if built else .5)
+	var x := [hw, hw, 0.0, 0.0]
+	var tight := near_building(c.x, c.y, far)
+	for j in 2:
+		var sd := 1.0 if j == 0 else -1.0
+		var room := _room(c, n * sd, far) if tight else far
+		x[j] = clampf(room - .3, minf(hw, .5), hw)
+		if not built: continue
+		var o := minf(x[j] + WALK, room - .2)
+		if o - x[j] >= .6 and not _in_other_road(c + n * sd * (x[j] + WALK / 2), wi): x[2 + j] = o
+	return x
 
 
 # a bridge deck runs straight between the ground at its two ends
@@ -456,6 +576,9 @@ func _railway() -> void:
 				var e0: Vector2 = c[0] - dr * span
 				var e1: Vector2 = c[0] + dr * span
 				var side := Vector2(-dr.y, dr.x) * 2.8
+				var lamp_at: Vector2 = c[1]  # a ceiling lamp over the road under each deck
+				tri(SOLID, Color("#c8c6bc"), Array(MeshKit.cbox(.7, .1, .25, Vector3(lamp_at.x, fy - .95, lamp_at.y))))
+				tunnel_heads.append(Vector3(lamp_at.x, fy - 1.0, lamp_at.y))  # shortcut: the shaders take a lamp's ground as 5.95 m below it; here it is ~4.6 m
 				for q in [[e0 - side, e1 - side], [e0 + side, e1 + side]]:
 					quad(PLASTER, concrete, Vector3(q[0].x, fy - .9, q[0].y), Vector3(q[1].x, fy - .9, q[1].y), Vector3(q[1].x, fy + .45, q[1].y), Vector3(q[0].x, fy + .45, q[0].y))
 				quad(PLASTER, concrete, Vector3((e0 - side).x, fy - .9, (e0 - side).y), Vector3((e1 - side).x, fy - .9, (e1 - side).y), Vector3((e1 + side).x, fy - .9, (e1 + side).y), Vector3((e0 + side).x, fy - .9, (e0 + side).y))
@@ -781,7 +904,7 @@ func _vegetation(D: Dictionary) -> void:
 			var s := 0.0
 			while s < l:
 				var side := -1.0 if rnd() < .5 else 1.0
-				var off := w + .2 + rnd() * rnd() * 4
+				var off := w + .2 + rnd() * rnd() * 4 + (WALK if SIDEWALK.has(e[0]) else 0.0)
 				var q := a + (b - a) * s / l + n * off * side
 				weeds.append([q.x, q.y])  # shortcut: no building test (as in 04), a few may poke through walls
 				s += .35

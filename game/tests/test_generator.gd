@@ -17,10 +17,10 @@ func _init() -> void:
 		ms, W.meshes.size(), tris, W.inst.size(), inst, W.lamps.size(), W.tails.size(), W.solids.size(), W.obstacles.size()])
 	print("spawn ", W.spawn)
 	var ok := true
-	ok = _check("street lamps", W.lamps.size(), 653) and ok
+	ok = _check("street lamps", W.lamps.size(), 656) and ok
 	ok = _check("tail lamps (the showcase sedan)", W.tails.size(), 2) and ok
-	ok = _check("building footprints", W.solids.size(), 916) and ok
-	ok = _check("parked cars", W.obstacles.size(), 135) and ok
+	ok = _check("building footprints", W.solids.size(), 915) and ok
+	ok = _check("parked cars", W.obstacles.size(), 128) and ok
 	# terrain: the ground mesh and height() must agree, or roads and objects float or sink
 	var worst := 0.0  # each ground triangle's corners and centre lie on height(), coarse and refined cells alike
 	for m in W.meshes:
@@ -30,6 +30,23 @@ func _init() -> void:
 			worst = maxf(worst, absf(c.y - G.height(c.x, c.z)))
 			worst = maxf(worst, absf(m.verts[k].y - G.height(m.verts[k].x, m.verts[k].z)))
 	ok = _check("ground mesh off height() (cm)", roundi(worst * 100), 0) and ok
+	# no house in a road: no metre of a car road's centre line lies inside a footprint
+	var hit := 0
+	var boxes := []
+	for sp in W.solids:
+		var r := Rect2(sp[0], Vector2.ZERO)
+		for q in sp: r = r.expand(q)
+		boxes.append(r)
+	for e in D.r:
+		if not WorldGenerator.CARS.has(e[0]): continue
+		var p := WorldGenerator.pts(e[1])
+		for i in p.size() - 1:
+			var l := p[i].distance_to(p[i + 1])
+			for k in ceili(l):
+				var q := p[i].lerp(p[i + 1], (k + .5) / maxf(l, .01))
+				for j in W.solids.size():  # bounds first: is_point_in_polygon can answer true for points far outside
+					if boxes[j].has_point(q) and Geometry2D.is_point_in_polygon(q, W.solids[j]): hit += 1
+	ok = _check("road centre metres inside houses", hit, 0) and ok
 	var relief: float = Array(G.terrain.h).max()
 	print("terrain relief %.1f m" % relief)
 	assert(relief > 5, "terrain is flat: height data missing?")

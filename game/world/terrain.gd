@@ -87,7 +87,7 @@ func shape(D: Dictionary) -> void:
 		if e.size() < 4 or e[3] != "tunnel": continue
 		var p := WorldGenerator.pts(e[1])
 		var d := (p[p.size() - 1] - p[0]).normalized()
-		under.append([p[0] - d * (RAIL_REACH + 6), p[p.size() - 1] + d * (RAIL_REACH + 6), float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + 1.5])
+		under.append([p[0] - d * (RAIL_REACH + 6), p[p.size() - 1] + d * (RAIL_REACH + 6), float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + 2.6])  # room for sidewalks
 	_rail(D)
 	# split every cell the shaping can reach (one cell of margin), then shape the fine grid
 	var cells := {}

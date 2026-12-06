@@ -33,7 +33,7 @@ What OSM has here, and what the generator does with it (2026-12-06):
 | OSM | Used for |
 |---|---|
 | 916 building footprints; type (church, school, industrial…); `building:levels` (3 buildings) | Houses. A shop or service node inside an untyped building makes it `retail`, `pharmacy` etc., which the size rules read as a big building |
-| 166 road runs; class; `surface` (48 ways); 4 bridges, 2 tunnels | Road ribbons; surface decides asphalt or gravel, the class decides where it is missing. Bridges get a straight deck with railings. The two tunnels are underpasses below the railway (Växjövägen and a cycle path) |
+| 166 road runs; class; `surface` (48 ways); 4 bridges, 2 tunnels | Road ribbons; surface decides asphalt or gravel, the class decides where it is missing. Bridges get a straight deck with railings. The two tunnels are underpasses below the railway (Växjövägen and a cycle path), lit by ceiling lamps |
 | River, stream; water areas | Water sunk below its banks, with a muddy bed |
 | Railway; 2 platforms; 12 signals | Railway on its own bank: ballast, rails, sleepers; raised platforms; signal masts beside the track |
 | 12 forests | Trees and a darker forest floor |
@@ -56,9 +56,15 @@ OSM has no farmland, trees, street lamps, fences or hedges here, so fields, gard
 - **Railway.** The ground along the track averaged over ±76 m becomes the formation, a 5.2 m flat strip with slopes of 1:1.5 out to undisturbed ground, so it runs on a bank or in a cutting. At each underpass the formation rises to 5.6 m above the road with a 1.5 % gradient either side. The road keeps the measured ground in a gap through the bank, with wing walls and a concrete deck.
 - **Bridges** run straight between the ground at their two ends. Nothing (lamps, cars, weeds) is placed on them.
 
+**Roads and houses.** Road widths are guesses by class (5.5 m for a residential street), and 61 footprints reached 0.2–2.8 m into them; three were crossed by a road's centre line. The generator now:
+
+- Cuts the carriageway out of any house that a car road's centre line runs into, since one of the two is mapped wrong and walking the roads is the game. A house left with under 40 % of itself goes (one did, on Växjövägen by the railway). The test checks that no metre of a car road's centre line lies in a house.
+- Narrows the carriageway on a side where a wall stands closer than its half width.
+- Gives sidewalks with kerbs to through roads (tertiary, secondary) where there are houses within ~30 m and room for at least 0.6 m. OSM has no sidewalk tags here, so this is a rule. Sidewalks stop at junctions and continue over bridges and through the underpasses.
+
 ## Where it came from
 
-The generator is a port of experiment 04's JavaScript generator, with the same rules and random sequence. On 04's data it matched 04's scene exactly (713 lamps, 559 buildings, 123 parked cars). With the larger data set and terrain the world now differs from 04 and 08, and the test pins the new counts: 653 lamps, 916 buildings, 135 parked cars.
+The generator is a port of experiment 04's JavaScript generator, with the same rules and random sequence. On 04's data it matched 04's scene exactly (713 lamps, 559 buildings, 123 parked cars). With the larger data set and terrain the world now differs from 04 and 08, and the test pins the new counts: 656 lamps, 915 buildings, 128 parked cars.
 
 Generation takes about 2.5 s on this container's CPU (0.6 s on 04's data, 1.5 s before the shaping); the meshes have about 590 000 triangles plus instances, mostly ground, roads and railway. The 1.5 s version ran well on the user's iPad Air M4; this one is untested there.
 
