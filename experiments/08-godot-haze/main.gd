@@ -61,6 +61,9 @@ var obstacles: Array = []
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
 var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --season=n --frames=n --turn=deg --walk=m]
 var frame_n := 0
+var world_mats: Array[ShaderMaterial] = []
+var shader_lamps := false  # Mobile/Compatibility: lamps lit in world.gdshader (8 spot lights per object is too few)
+var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO}
 
 
 func _ready() -> void:
@@ -90,6 +93,20 @@ func _ready() -> void:
 	hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .8))
 	hud.add_theme_font_size_override("font_size", 13)
 	add_child(hud)
+	if DisplayServer.is_touchscreen_available():  # buttons for the keys a tablet lacks
+		var bar := HBoxContainer.new()
+		bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+		bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		for b in [["Tid", KEY_T], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["mm", KEY_EQUAL], ["HUD", KEY_H]]:
+			var btn := Button.new()
+			btn.text = b[0]
+			btn.focus_mode = Control.FOCUS_NONE
+			btn.custom_minimum_size = Vector2(76, 48)
+			btn.modulate = Color(1, 1, 1, .7)
+			btn.pressed.connect(act.bind(b[1]))
+			bar.add_child(btn)
+		add_child(bar)
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -122,7 +139,8 @@ func _ready() -> void:
 	sun.shadow_bias = .05
 	vp.add_child(sun)
 
-	if shot.has("debug"): post.set_shader_parameter("debug", int(shot.debug))
+	shader_lamps = RenderingServer.get_current_rendering_method() != "forward_plus"
+	RenderingServer.global_shader_parameter_set("g_shader_lamps", 1.0 if shader_lamps else 0.0)
 	build()
 	get_viewport().size_changed.connect(resize)
 	resize()
@@ -143,6 +161,7 @@ func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
 	m.set_shader_parameter("cls", cls)
 	m.set_shader_parameter("instanced", instanced)
 	m.set_shader_parameter("is_line", line)
+	world_mats.append(m)
 	return m
 
 
@@ -203,6 +222,7 @@ func build() -> void:
 	for l in S.lamps:
 		var p := Vector3(l[0], l[1], l[2])
 		heads.append(p)
+		if shader_lamps: continue
 		var s := SpotLight3D.new()  # engine lamp light: no limit on how many light surfaces
 		s.position = p
 		s.rotation = Vector3(-PI / 2, 0, 0)
@@ -219,6 +239,7 @@ func build() -> void:
 	for t in S.tails:
 		var p := Vector3(t[0], t[1], t[2])
 		tails.append(p)
+		if shader_lamps: continue
 		var o := OmniLight3D.new()
 		o.position = p
 		o.light_color = Color(1, .2, .14).linear_to_srgb()
@@ -287,7 +308,12 @@ func apply_tod() -> void:
 	post.set_shader_parameter("sky_top", _v(Color(T.top)))
 	post.set_shader_parameter("sky_hor", _v(Color(T.hor)))
 	for k in ["rays", "srays", "lamp_i", "stars", "halo"]: post.set_shader_parameter(k, T[k])
-	post.set_shader_parameter("wet", minf(1.0, T.wet + S.get("wet", 0.0)))
+	RenderingServer.global_shader_parameter_set("g_wet", minf(1.0, T.wet + S.get("wet", 0.0)))
+	RenderingServer.global_shader_parameter_set("g_sky_hor", _v(Color(T.hor)))
+	RenderingServer.global_shader_parameter_set("g_sky_top", _v(Color(T.top)))
+	RenderingServer.global_shader_parameter_set("g_lamp_col", _v(LAMP_COL))
+	RenderingServer.global_shader_parameter_set("g_lamp_i", T.lamp_i)
+	RenderingServer.global_shader_parameter_set("g_fx", 1.0 if state.light else 0.0)
 	post.set_shader_parameter("fog_d", T.fog_d * (1.0 - .45 * S.get("fall", 0.0)))  # snowfall thickens the haze
 	post.set_shader_parameter("fall", S.get("fall", 0.0))
 	post.set_shader_parameter("lamp_col", _v(LAMP_COL))
@@ -301,6 +327,7 @@ func apply_tod() -> void:
 	var tl: Array[Vector3] = []
 	for i in NT: tl.append(tails[i] if i < tails.size() and T.lamp_i > 0 else Vector3(0, -1, 0))
 	post.set_shader_parameter("TL", tl)
+	for m in world_mats: m.set_shader_parameter("TL", tl)
 	for o in tail_lights: o.visible = T.lamp_i > 0 and state.light
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
 	draw_hud()
@@ -347,18 +374,37 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		player.yaw -= e.relative.x * .0025
 		player.pitch = clampf(player.pitch - e.relative.y * .0025, -1.4, 1.4)
-	elif e is InputEventKey and e.pressed and not e.echo:
-		match e.keycode:
-			KEY_T: state.tod = (state.tod + 1) % TOD.size()
-			KEY_Y: state.season = (state.season + 1) % SEASONS.size()
-			KEY_P: state.rows = (state.rows + 1) % ROWS.size(); resize()
-			KEY_K: state.pal = not state.pal
-			KEY_B: state.dith = not state.dith
-			KEY_L: state.light = not state.light
-			KEY_G: state.grain = (state.grain + 1) % GRAIN.size()
-			KEY_H: state.hud = not state.hud
-			KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		apply_tod()
+	elif e is InputEventScreenTouch:  # touch, as in 04: left half moves, right half looks
+		if e.pressed:
+			if e.position.x < get_viewport().get_visible_rect().size.x / 2 and touch.move < 0:
+				touch.move = e.index; touch.mo = e.position
+			elif touch.look < 0: touch.look = e.index
+		else:
+			if e.index == touch.move: touch.move = -1; touch.mx = 0.0; touch.mz = 0.0
+			if e.index == touch.look: touch.look = -1
+	elif e is InputEventScreenDrag:
+		if e.index == touch.move:
+			touch.mx = clampf((e.position.x - touch.mo.x) / 60.0, -1, 1)
+			touch.mz = clampf((e.position.y - touch.mo.y) / 60.0, -1, 1)
+		elif e.index == touch.look:
+			player.yaw -= e.relative.x * .005
+			player.pitch = clampf(player.pitch - e.relative.y * .005, -1.4, 1.4)
+	elif e is InputEventKey and e.pressed and not e.echo: act(e.keycode)
+
+
+func act(key: int) -> void:
+	match key:
+		KEY_T: state.tod = (state.tod + 1) % TOD.size()
+		KEY_Y: state.season = (state.season + 1) % SEASONS.size()
+		KEY_P: state.rows = (state.rows + 1) % ROWS.size(); resize()
+		KEY_K: state.pal = not state.pal
+		KEY_B: state.dith = not state.dith
+		KEY_L: state.light = not state.light
+		KEY_G: state.grain = (state.grain + 1) % GRAIN.size()
+		KEY_H: state.hud = not state.hud
+		KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		KEY_EQUAL: state.lens = (state.lens + 1) % LENS.size(); resize()  # touch button: step focal length, wrapping
+	apply_tod()
 
 
 func _process(dt: float) -> void:
@@ -366,6 +412,8 @@ func _process(dt: float) -> void:
 	var sp := (6.0 if Input.is_key_pressed(KEY_SHIFT) else 2.2) * dt
 	var f := (1.0 if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) else 0.0) - (1.0 if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) else 0.0)
 	var s := (1.0 if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) else 0.0)
+	f -= touch.mz
+	s += touch.mx
 	if frame_n == 0 and shot.has("turn"): player.yaw += deg_to_rad(float(shot.turn))
 	if frame_n == 0 and shot.has("walk"):
 		player.x -= sin(player.yaw) * float(shot.walk)
@@ -381,6 +429,7 @@ func _process(dt: float) -> void:
 	var near: Array[Vector3] = []
 	for i in NL: near.append(heads[i] if i < heads.size() else Vector3(0, -1, 0))
 	post.set_shader_parameter("L", near)
+	for m in world_mats: m.set_shader_parameter("L", near)
 	frame_n += 1
 	if frame_n % 30 == 0: draw_hud()
 	if shot.has("shot") and frame_n == int(shot.get("frames", "8")):

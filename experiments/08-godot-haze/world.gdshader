@@ -1,6 +1,7 @@
 // One shader for every surface. Flat base colour + per-material pixel detail, seasons and snow (as in 04's lighting pass),
-// lit by Godot's own lights through a custom light(): sun with engine shadows, lamps as engine spot lights.
-// The material class goes to ROUGHNESS, so the post pass can read it from the normal-roughness buffer.
+// lit by Godot's own lights through a custom light(): sun with engine shadows; lamps as engine spot lights in Forward+.
+// Mobile allows only 8 spot lights per object, so there (g_shader_lamps) the 24 nearest lamps are lit here instead, as in 04.
+// Glass sky-mirror and wet-road/water reflections are also done here, where the material is known.
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
@@ -22,6 +23,17 @@ global uniform float g_snow;
 global uniform float g_pxk;
 global uniform float g_win;
 global uniform float g_tail_on;
+global uniform vec3 g_sky_hor;
+global uniform vec3 g_sky_top;
+global uniform vec3 g_lamp_col;
+global uniform float g_lamp_i;
+global uniform float g_wet;
+global uniform float g_fx;
+global uniform float g_shader_lamps;
+uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms cannot be arrays)
+uniform vec3 TL[4];  // lit tail lamps
+const vec3 tail_col=vec3(1.,.2,.14);
+const float TANA=.62;
 
 varying vec3 wp;
 varying vec4 col;
@@ -87,10 +99,32 @@ void fragment(){
     if(m==3)cov=step(.6,g_snow)*.8;
     a=mix(a,vec3(.92,.94,.98)*(.95+.05*h1(floor(P.xz*9.))),cov);}
   bool emis=(m==1||m==13)&&dot(a,vec3(.3,.59,.11))>.45;
-  ALBEDO=emis?vec3(0.):a;
-  EMISSION=emis?a:a*(g_amb*(.62+.38*N.y)+g_gnd*(.5-.5*N.y));  // sky/ground ambient, as in 04
+  vec3 li=g_amb*(.62+.38*N.y)+g_gnd*(.5-.5*N.y);  // sky/ground ambient, as in 04
+  vec3 ex=vec3(0.);
+  if(g_shader_lamps>.5&&!emis){  // Mobile: 04's lamp model in the shader; sodium is near-monochrome, so it lights brightness more than colour
+    vec3 lum=vec3(dot(a,vec3(.3,.59,.11)));vec3 am=mix(a,lum,.75);
+    for(int i=0;i<24;i++){if(L[i].y<0.)continue;vec3 v=L[i]-P;float dl=length(v);
+      float k=1.-length(v.xz)/(max(v.y,0.)*TANA+.4),at=1./(1.+dl*dl*.025);
+      ex+=am*g_lamp_col*g_lamp_i*g_fx*at*(smoothstep(-.2,.35,k)*max(0.,dot(N,v/dl))*1.7+.12)*smoothstep(26.,16.,dl);}  // range like the engine spots, or 24 faint glows sum to an orange cast
+    for(int i=0;i<4;i++){if(TL[i].y<0.)continue;vec3 v=TL[i]-P;float dl=length(v);ex+=a*tail_col*g_fx*(max(0.,dot(N,v/dl))*1.4+.15)/(1.+dl*dl*1.1);}}
+  float keep=1.;
+  if((m==1||m==13)&&!emis){keep=.65;ex=ex*keep+g_sky_hor*.55*.35;}  // dark glass mirrors the sky a little
+  float refl=m==3?.75:m==2?g_wet:0.;
+  if(refl>0.){float r=refl*.45;keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,.3)*.8*r;
+    vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;
+    for(int i=0;i<24;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks
+      vec4 M=VP*vec4(L[i].x,-L[i].y,L[i].z,1.),B=VP*vec4(L[i].x,0.,L[i].z,1.);if(M.w<.5)continue;
+      vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
+      float w=clamp(80./M.w,1.,7.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
+      ex+=g_lamp_col*g_lamp_i*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*step(.35,h1(vec2(p.y,float(i))))*.9;}
+    for(int i=0;i<4;i++){if(TL[i].y<0.)continue;
+      vec4 M=VP*vec4(TL[i].x,-TL[i].y,TL[i].z,1.),B=VP*vec4(TL[i].x,0.,TL[i].z,1.);if(M.w<.5)continue;
+      vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
+      float w=clamp(30./M.w,1.,4.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
+      ex+=tail_col*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*step(.3,h1(vec2(p.y,float(i)+40.)))*1.2;}}
+  ALBEDO=emis?vec3(0.):a*keep;  // engine lights (sun, Forward+ lamps) land on ALBEDO; keep scales them like 04's mix()
+  EMISSION=emis?a:a*li*keep+ex;
   NORMAL=normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
-  ROUGHNESS=(float(m)+.5)/16.;  // material class for the post pass
 }
 
 void light(){

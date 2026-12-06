@@ -1,5 +1,6 @@
 // Full-screen post pass on a quad in front of the camera: everything of 04's look that is not surface lighting.
-// Reads the lit scene (screen texture), depth, and the material class from the normal-roughness buffer.
+// Reads the lit scene (screen texture) and depth only, so it runs in Forward+ and Mobile alike.
+// Glass sky-mirror and wet reflections live in world.gdshader, which knows each surface's material.
 // Colour math is in 04's space (sRGB numbers, as three r128 used them); the output is linearised so Godot's sRGB output restores it.
 shader_type spatial;
 render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled;
@@ -10,7 +11,6 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 
 uniform sampler2D scr : hint_screen_texture, filter_nearest;
 uniform sampler2D dep : hint_depth_texture, filter_nearest;
-uniform sampler2D nrt : hint_normal_roughness_texture, filter_nearest;
 uniform vec3 sun_dir;
 uniform vec3 sun_col;
 uniform vec3 amb;
@@ -23,7 +23,6 @@ uniform float srays;
 uniform float sun_i;
 uniform float fog_d = 300.;
 uniform float lamp_i;
-uniform float wet;
 uniform float stars;
 uniform float halo;
 uniform float pal_on = 1.;
@@ -33,7 +32,6 @@ uniform float fall;
 uniform vec3 L[NL];
 uniform vec3 TL[NT];
 uniform vec3 pal[NP];
-uniform int debug = 0;  // 1: show material class, 2: raw normal-roughness alpha
 
 const float TANA = .62;
 const vec3 tail_col = vec3(1., .2, .14);
@@ -44,7 +42,6 @@ float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
 float b4(vec2 a){return b2(.5*a)*.25+b2(a);}  // 4x4 Bayer
 bool sky(float d){return d<=1e-7;}  // reverse Z: cleared depth is 0
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
-int cls_at(vec2 uv){return int(texture(nrt,uv).w*16.);}  // Godot 4.5 stores ROUGHNESS as is (measured), not packed as older docs describe
 
 void vertex(){POSITION=vec4(VERTEX.xy,1.,1.);}
 
@@ -56,14 +53,14 @@ void fragment(){
   #define WPOS(uv,d) (IV*vec4((IP*vec4((uv)*2.-1.,(d),1.)).xyz/(IP*vec4((uv)*2.-1.,(d),1.)).w,1.)).xyz
   #define TOUV(w) (((VP*vec4((w),1.)).xy/(VP*vec4((w),1.)).w)*.5+.5)
   vec2 p=floor(SCREEN_UV*res);
-  // horizontal strokes: runs of a row shift a pixel, only within the same material at about the same distance
+  // horizontal strokes: runs of a row shift a pixel, only onto a neighbour of similar colour at about the same distance (stays inside surfaces)
   float run=floor((p.x+h1(vec2(p.y,3.))*24.)/(6.+floor(h1(vec2(p.y,9.))*10.)));
   float jx=floor((h1(vec2(p.y,run))-.5)*2.7+.5)*fx;
   vec2 uv0=(p+.5)/res,uv=(vec2(clamp(p.x+jx,0.,res.x-1.),p.y)+.5)/res;
   float d0=texture(dep,uv0).x,dj=texture(dep,uv).x;
   bool same;
   if(sky(d0))same=sky(dj);
-  else{float l0=length(WPOS(uv0,d0)-cam);same=!sky(dj)&&cls_at(uv)==cls_at(uv0)&&abs(length(WPOS(uv,dj)-cam)-l0)<.03*l0+.05;}
+  else{float l0=length(WPOS(uv0,d0)-cam);vec3 e=abs(texture(scr,uv).rgb-texture(scr,uv0).rgb);same=!sky(dj)&&max(e.r,max(e.g,e.b))<.12&&abs(length(WPOS(uv,dj)-cam)-l0)<.03*l0+.05;}
   if(!same)uv=uv0;
   float d=texture(dep,uv).x;
   vec3 rd=normalize(WPOS(uv,.5)-cam);
@@ -80,21 +77,8 @@ void fragment(){
     dist=1e4;
   }else{
     vec3 P=WPOS(uv,d);dist=length(P-cam);
-    int m=cls_at(uv);c=texture(scr,uv).rgb;
-    bool emis=(m==1||m==13)&&dot(c,vec3(.3,.59,.11))>.45;
-    if((m==1||m==13)&&!emis)c=mix(c,sky_hor*.55,.35);  // dark glass mirrors the sky a little
-    float refl=m==3?.75:m==2?wet:0.;
-    if(refl>0.){c=mix(c,mix(sky_hor,sky_top,.3)*.8,refl*.45);
-      for(int i=0;i<NL;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks
-        vec4 M=VP*vec4(L[i].x,-L[i].y,L[i].z,1.),B=VP*vec4(L[i].x,0.,L[i].z,1.);if(M.w<.5)continue;
-        vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
-        float w=clamp(80./M.w,1.,7.),s=(ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3));s=clamp(s,-10.,10.);
-        c+=lamp_col*lamp_i*fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*step(.35,h1(vec2(p.y,float(i))))*.9;}
-      for(int i=0;i<NT;i++){if(TL[i].y<0.)continue;
-        vec4 M=VP*vec4(TL[i].x,-TL[i].y,TL[i].z,1.),B=VP*vec4(TL[i].x,0.,TL[i].z,1.);if(M.w<.5)continue;
-        vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
-        float w=clamp(30./M.w,1.,4.),s=(ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3));s=clamp(s,-10.,10.);
-        c+=tail_col*fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*step(.3,h1(vec2(p.y,float(i)+40.)))*1.2;}}
+    c=texture(scr,uv).rgb;
+    bool emis=dot(c,vec3(.3,.59,.11))>.7;  // lit windows (and lamp cores) keep more colour through the haze
     vec2 uu=uv+vec2(0.,UP/res.y);float du=texture(dep,uu).x;  // rim: the top edge of every silhouette catches the sky
     if(sky(du)||length(WPOS(uu,du)-cam)>dist*1.25+2.)c+=mix(sky_hor,sun_col,.5*sun_i)*.3*fx;
     float f=1.-exp(-dist/fog_d);f=floor(f*6.+.5)/6.;if(emis)f*=.55;  // haze in flat layers, like stage flats
@@ -138,7 +122,5 @@ void fragment(){
   if(dith>0.)c+=(b4(p)-.5)*.06;
   if(pal_on>.5){vec3 best=pal[0];float bd=1e9;
     for(int i=0;i<NP;i++){vec3 e=c-pal[i];float dd=dot(e*e,vec3(.32,.5,.18));if(dd<bd){bd=dd;best=pal[i];}}c=best;}
-  if(debug==1){int m=cls_at(uv0);c=sky(d0)?vec3(0.):vec3(float(m%2),float((m/2)%2),float((m/4)%2))*.5+float(m/8)*.5;}
-  if(debug==2)c=vec3(texture(nrt,uv0).w);
   ALBEDO=lin(clamp(c,0.,1.));
 }

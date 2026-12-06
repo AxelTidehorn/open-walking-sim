@@ -16,9 +16,9 @@ The scene is 04's own Moheda: `tools/export_scene.mjs` runs 04's generator code 
 |---|---|---|
 | Surfaces | Unlit G-buffer; detail, seasons and snow in the post pass | `world.gdshader`: the same detail, seasons and snow in each surface's own fragment shader |
 | Sun and shadow | Own shadow map, sampled in the post pass | Engine `DirectionalLight3D` with engine shadows, through a custom `light()` |
-| Lamp light on surfaces | 24 nearest lamps in the post pass | Engine `SpotLight3D` for all 713 lamps (clustered, faded beyond 140 m): no 24-lamp limit and no popping |
-| Material class for the post pass | Alpha of the G-buffer | Written to `ROUGHNESS`, read from Godot's normal-roughness buffer |
-| Strokes, sky, reflections, rim, haze layers, halos, lamp cones, snowfall, dither, palette | Post pass | `post.gdshader`: a full-screen quad, ported nearly line for line |
+| Lamp light on surfaces | 24 nearest lamps in the post pass | Forward+: engine `SpotLight3D` for all 713 lamps (clustered, faded beyond 140 m), with no 24-lamp limit. Mobile: 04's model for the 24 nearest lamps in `world.gdshader`, because Mobile allows only 8 spot lights per object and roads and ground are single large objects |
+| Glass sky-mirror, wet reflections | Post pass, by material class | `world.gdshader`, where the material is known. The post pass reads only colour and depth, so it runs in every renderer |
+| Strokes, sky, rim, haze layers, halos, lamp cones, snowfall, dither, palette | Post pass | `post.gdshader`: a full-screen quad, ported nearly line for line |
 | Low resolution, grain | Render target + blit | `SubViewport` at 270/360/480 rows, nearest upscale, `grain.gdshader` on top |
 
 Colour math stays in 04's space (sRGB numbers); the post pass linearises its output so Godot's sRGB output restores it, and light colours are handed over pre-converted for the same reason.
@@ -32,9 +32,22 @@ Colour math stays in 04's space (sRGB numbers); the post pass linearises its out
 - **Lamp pools** come from Godot's spot falloff instead of 04's formula. They are tuned by eye (`g_lamp`, spot angle and range) and are slightly different in shape.
 - **Clouds** drift with time, so stills never match exactly.
 
-Found on the way:
+## Renderers and iPad (2026-12-06)
 
-- Godot 4.5 stores `ROUGHNESS` unpacked in the normal-roughness buffer. Older documentation describes a packed format.
+The user's work computer cannot run 3D; their iPad Air (M4) runs 04 well. On the iPad, Xogot (a third-party Godot editor) runs Godot 4.7.2 with the **Mobile** renderer. The first version failed there because it read the material class from the normal-roughness buffer, which only Forward+ has.
+
+The project now picks its path from the renderer at start:
+
+| | Forward+ (PC) | Mobile (iPad) |
+|---|---|---|
+| Lamps | Engine spot lights | Shader lamps, 24 nearest, as in 04 |
+| Everything else | Same | Same |
+
+Both paths were checked here with the same views: they look nearly identical.
+
+Strokes now stay inside surfaces by comparing colour and distance with the neighbour, not material class.
+
+Touch controls (as in 04): drag on the left half to walk, drag on the right half to look. On a touchscreen, buttons along the bottom replace the keys: time, season, light, palette, grain, resolution, focal length and HUD.
 
 ## Street lamps: high-pressure sodium (2026-12-06)
 
@@ -50,7 +63,8 @@ The user wanted the street lighting to look like high-pressure sodium. 04 keeps 
 
 - **Frame rate.** It was only rendered with software Vulkan (lavapipe) in a headless container, at about 1 fps. Real-GPU performance with 713 spot lights, the post pass and the shadow map is the open question for criterion 2. The HUD shows fps.
 - **Motion.** Stroke behaviour, palette flips and lamp fading were not seen moving.
-- **Editor.** The project was never opened in the Godot editor, only run from the command line.
+- **Editor.** The project was never opened in the Godot editor here, only run from the command line. The user opened it in Xogot on iPad (Godot 4.7.2); the scene ran at 60 fps there before the post-pass fix.
+- **Touch controls.** Not tested: there is no touchscreen in this container.
 
 ## Run
 

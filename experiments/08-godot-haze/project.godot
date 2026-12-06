@@ -10,6 +10,9 @@ config/features=PackedStringArray("4.5", "Forward Plus")
 window/size/viewport_width=1600
 window/size/viewport_height=900
 
+[input_devices]
+pointing/emulate_mouse_from_touch=false
+
 [rendering]
 renderer/rendering_method="forward_plus"
 lights_and_shadows/directional_shadow/size=4096
@@ -31,3 +34,10 @@ g_snow={"type":"float","value":0.0}
 g_pxk={"type":"float","value":0.003}
 g_win={"type":"float","value":0.0}
 g_tail_on={"type":"float","value":0.0}
+g_sky_hor={"type":"vec3","value":Vector3(0, 0, 0)}
+g_sky_top={"type":"vec3","value":Vector3(0, 0, 0)}
+g_lamp_col={"type":"vec3","value":Vector3(1, 0.6, 0.26)}
+g_lamp_i={"type":"float","value":0.0}
+g_wet={"type":"float","value":0.0}
+g_fx={"type":"float","value":1.0}
+g_shader_lamps={"type":"float","value":0.0}
