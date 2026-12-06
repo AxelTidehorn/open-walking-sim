@@ -547,7 +547,7 @@ func _railway() -> void:
 	inst(top, sleepers, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[3]), Vector3(it[0], it[1], it[2])),
 		func(_it) -> Color: return Color("#3a3028"), SOLID, false)
 	var concrete := Color("#9a968c")
-	for u in terrain.under:  # wing walls hold back the bank on both sides of the road; a deck carries the track over it
+	for u in terrain.under:  # walls hold back the bank and the ramps' sides; a deck carries the track over the road
 		var a: Vector2 = u[0]
 		var b: Vector2 = u[1]
 		var d := (b - a).normalized()
@@ -558,10 +558,10 @@ func _railway() -> void:
 			while s < l:
 				var q0: Vector2 = a + d * s + nv * u[2] * sd
 				var q1: Vector2 = a + d * minf(s + 2.5, l) + nv * u[2] * sd
-				var t0 := terrain.shaped(q0 + nv * sd * .5, true)
+				var t0 := terrain.shaped(q0 + nv * sd * .5, true)  # the ground beside the gap
 				var t1 := terrain.shaped(q1 + nv * sd * .5, true)
-				var g0 := terrain.h0(q0.x, q0.y)
-				var g1 := terrain.h0(q1.x, q1.y)
+				var g0 := terrain.shaped(q0 - nv * sd * .3)  # the road's dip inside it
+				var g1 := terrain.shaped(q1 - nv * sd * .3)
 				if maxf(t0 - g0, t1 - g1) > .3: quad(PLASTER, concrete, Vector3(q0.x, g0 - .2, q0.y), Vector3(q1.x, g1 - .2, q1.y), Vector3(q1.x, t1 + .3, q1.y), Vector3(q0.x, t0 + .3, q0.y))
 				s += 2.5
 		for r in terrain.rails:
@@ -578,7 +578,7 @@ func _railway() -> void:
 				var side := Vector2(-dr.y, dr.x) * 2.8
 				var lamp_at: Vector2 = c[1]  # a ceiling lamp over the road under each deck
 				tri(SOLID, Color("#c8c6bc"), Array(MeshKit.cbox(.7, .1, .25, Vector3(lamp_at.x, fy - .95, lamp_at.y))))
-				tunnel_heads.append(Vector3(lamp_at.x, fy - 1.0, lamp_at.y))  # shortcut: the shaders take a lamp's ground as 5.95 m below it; here it is ~4.6 m
+				tunnel_heads.append(Vector3(lamp_at.x, fy - 1.0, lamp_at.y))  # shortcut: the shaders take a lamp's ground as 5.95 m below it; here it is 2.5-3.7 m
 				for q in [[e0 - side, e1 - side], [e0 + side, e1 + side]]:
 					quad(PLASTER, concrete, Vector3(q[0].x, fy - .9, q[0].y), Vector3(q[1].x, fy - .9, q[1].y), Vector3(q[1].x, fy + .45, q[1].y), Vector3(q[0].x, fy + .45, q[0].y))
 				quad(PLASTER, concrete, Vector3((e0 - side).x, fy - .9, (e0 - side).y), Vector3((e1 - side).x, fy - .9, (e1 - side).y), Vector3((e1 + side).x, fy - .9, (e1 + side).y), Vector3((e0 + side).x, fy - .9, (e0 + side).y))

@@ -1,5 +1,5 @@
 # Terrain: the measured height grid, shaped where the map asks for it. Water sits below its banks; the railway runs on
-# its own smooth bank, raised where a road passes under it (OSM tunnels here are underpasses). Shaped cells are split
+# its own smooth bank, a little raised where a road dips under it (OSM tunnels here are underpasses). Shaped cells are split
 # F x F so the shapes read. Plain data, no rendering; the generator builds meshes from it.
 class_name Terrain
 extends RefCounted
@@ -10,8 +10,11 @@ const WATER_DROP := .5  # water surface below the ground along the river's line
 const MAX_CUT := 1.0  # the water level may undercut the measured ground by at most this (the ~30 m model is noisy)
 const RAIL_HALF := 2.6  # flat formation each side of the track centre
 const RAIL_REACH := 22.0  # embankment and cutting slopes end within this of the track centre
-const CLEAR := 5.6  # railway formation above the road at an underpass
+const RAIL_LIFT := 1.2  # railway formation above the measured ground at an underpass: a low bank; the road dips the rest
 const GRADE := .015  # railway gradient up to an underpass
+const DECK := .9  # rail bridge depth under the formation
+const CLEAR := {"road": 3.8, "walk": 2.6}  # headroom under the deck; cycle and foot paths need less
+const RAMP := {"road": .07, "walk": .1}  # gradient of the road dipping into an underpass
 const GCELL := 24.0  # lookup cells for water and rail segments
 
 var x0: float
@@ -22,7 +25,7 @@ var fine := {}  # Vector2i cell -> PackedFloat32Array((F+1)^2) shaped heights
 var water := {}  # Vector2i lookup cell -> Array of [a, b, half_width, surface_a, surface_b]
 var wpolys := []  # [polygon, bounds] water areas
 var rail_segs := {}  # Vector2i lookup cell -> Array of [a, b, formation_a, formation_b]
-var under := []  # [a, b, half_width]: underpass roads, extended through the whole embankment
+var under := []  # [a, b, half_width, road level at the crossing, centre, direction, gradient]: underpass roads, the gap through the bank and its ramps
 var rails := []  # {p: PackedVector2Array every ~4 m, f: PackedFloat32Array formation height}
 
 
@@ -87,8 +90,28 @@ func shape(D: Dictionary) -> void:
 		if e.size() < 4 or e[3] != "tunnel": continue
 		var p := WorldGenerator.pts(e[1])
 		var d := (p[p.size() - 1] - p[0]).normalized()
-		under.append([p[0] - d * (RAIL_REACH + 6), p[p.size() - 1] + d * (RAIL_REACH + 6), float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + 2.6])  # room for sidewalks
+		var kind := "walk" if e[0] in ["cycleway", "footway", "path"] else "road"
+		under.append([p[0] - d * (RAIL_REACH + 6), p[p.size() - 1] + d * (RAIL_REACH + 6), float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + 2.6, kind])  # room for sidewalks
 	_rail(D)
+	for u in under:  # the road under the highest track, dipping at RAMP from undisturbed ground; the gap reaches as far as the ramps
+		var a: Vector2 = u[0]
+		var b: Vector2 = u[1]
+		var d := (b - a).normalized()
+		var top := -INF
+		var c := (a + b) / 2
+		for r in rails:
+			for i in r.p.size() - 1:
+				var q := Geometry2D.get_closest_points_between_segments(r.p[i], r.p[i + 1], a, b)
+				if q[0].distance_to(q[1]) < .01 and lerpf(r.f[i], r.f[i + 1], q[0].distance_to(r.p[i]) / maxf(r.p[i].distance_to(r.p[i + 1]), .01)) > top:
+					top = lerpf(r.f[i], r.f[i + 1], q[0].distance_to(r.p[i]) / maxf(r.p[i].distance_to(r.p[i + 1]), .01))
+					c = q[1]
+		var kind: String = u[3]
+		var level: float = (top if top > -INF else h0(c.x, c.y) + RAIL_LIFT) - DECK - CLEAR[kind]
+		var reach: float = maxf(RAIL_REACH, (h0(c.x, c.y) - level) / RAMP[kind]) + 6
+		u[0] = c - d * reach
+		u[1] = c + d * reach
+		u[3] = level
+		u.append_array([c, d, RAMP[kind]])
 	# split every cell the shaping can reach (one cell of margin), then shape the fine grid
 	var cells := {}
 	var mark := func(a: Vector2, b: Vector2, reach: float) -> void:
@@ -106,6 +129,7 @@ func shape(D: Dictionary) -> void:
 				if Geometry2D.is_point_in_polygon(Vector2(x0 + (i + .5) * step, x0 + (j + .5) * step), wp[0]): cells[Vector2i(i, j)] = true
 	for list in rail_segs.values():
 		for s in list: mark.call(s[0], s[1], RAIL_REACH)
+	for u in under: mark.call(u[0], u[1], u[2])
 	var done := {}  # neighbouring cells share their edge points
 	for c in cells:
 		var f := PackedFloat32Array()
@@ -120,7 +144,9 @@ func shape(D: Dictionary) -> void:
 func shaped(p: Vector2, ignore_under := false) -> float:
 	var g := h0(p.x, p.y)
 	var r := near_rail(p)
-	if r.size() and (ignore_under or not in_underpass(p)):
+	var u := [] if ignore_under else under_at(p)
+	if u.size(): g = minf(g, u[3] + u[6] * absf((p - u[4]).dot(u[5])))  # the road's dip
+	elif r.size():
 		var span := clampf(absf(r[1] - g) * 1.5, 3, RAIL_REACH - RAIL_HALF)
 		g = lerpf(r[1], g, smoothstep(RAIL_HALF, RAIL_HALF + span, r[0]))
 	var w := near_water(p)
@@ -130,10 +156,13 @@ func shaped(p: Vector2, ignore_under := false) -> float:
 	return g
 
 
-func in_underpass(p: Vector2) -> bool:
+func under_at(p: Vector2) -> Array:
 	for u in under:
-		if Geometry2D.get_closest_point_to_segment(p, u[0], u[1]).distance_to(p) < u[2]: return true
-	return false
+		if Geometry2D.get_closest_point_to_segment(p, u[0], u[1]).distance_to(p) < u[2]: return u
+	return []
+
+
+func in_underpass(p: Vector2) -> bool: return not under_at(p).is_empty()
 
 
 func _gc(p: Vector2) -> Vector2i: return Vector2i(floori(p.x / GCELL), floori(p.y / GCELL))
@@ -229,7 +258,7 @@ func _rail(D: Dictionary) -> void:
 		for u in under:  # lift it over each underpass, with a steady gradient either side
 			for i in p.size():
 				if Geometry2D.get_closest_point_to_segment(p[i], u[0], u[1]).distance_to(p[i]) > u[2]: continue
-				var need: float = g[i] + CLEAR
+				var need: float = g[i] + RAIL_LIFT
 				for k in p.size(): f[k] = maxf(f[k], need - GRADE * absf(s[k] - s[i]))
 		rails.append({p = p, f = f})
 		for i in p.size() - 1: _add(rail_segs, p[i], p[i + 1], [p[i], p[i + 1], f[i], f[i + 1]], RAIL_REACH)
