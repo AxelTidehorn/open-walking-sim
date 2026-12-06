@@ -105,6 +105,10 @@ Experiment 02 stays as the film interpretation. The two are candidates to compar
 
 User request (2026-12-05): one last alternative that captures the style of IMG_0368, "more art style than circumstances". experiments/04-haze-look draws Moheda unlit and does all light, haze, halos, strokes and a hard per-preset palette in one screen-space pass. Status: Experiment, awaiting the user's verdict next to 02 and 03.
 
+## Hybrid (experiment 05)
+
+The user asked which of 02, 03 and 04 I prefer. I answered 03 as the base, plus 04's haze layers, lamp halos and reflections. 02 was judged too distracting and its lens ghosts are kept for a special mode. The user then asked for that in-between: experiments/05-hybrid-look. Status: Experiment. My preference is an opinion from stills, not a decision; motion on a real GPU decides.
+
 ## Open questions for the user
 
 - Which 3–5 images across both batches are closest? Are the two renderings (0392, 0393) there for light only, or also for architecture?
