@@ -94,6 +94,12 @@ var acc_rect: TextureRect
 var vf: Control  # viewfinder marks
 var review: TextureRect  # the last photo, shown a moment after the shutter
 var photo_bar: Control
+var touch_bar: Control
+var menu: Menu
+var playing := false  # false on the start screen: the camera turns slowly at the spawn
+var spawn := Vector3.ZERO
+const SAVE := "user://save.json"
+const Menu := preload("res://menu.gd")
 
 
 func _ready() -> void:
@@ -158,7 +164,7 @@ func _ready() -> void:
 		bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 		bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		for b in [["Kamera", KEY_C], ["Tid", KEY_T], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["mm", KEY_EQUAL], ["HUD", KEY_H]]:
+		for b in [["Meny", KEY_ESCAPE], ["Kamera", KEY_C], ["Tid", KEY_T], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["mm", KEY_EQUAL], ["HUD", KEY_H]]:
 			var btn := Button.new()
 			btn.text = b[0]
 			btn.focus_mode = Control.FOCUS_NONE
@@ -167,6 +173,7 @@ func _ready() -> void:
 			btn.pressed.connect(act.bind(b[1]))
 			bar.add_child(btn)
 		add_child(bar)
+		touch_bar = bar
 		var pb := VBoxContainer.new()  # photo controls down the right edge
 		pb.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 		pb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -220,6 +227,29 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(resize)
 	resize()
 	apply_tod()
+	menu = Menu.new()
+	add_child(menu)
+	menu.new_walk.connect(func() -> void: player.x = spawn.x; player.z = spawn.y; player.yaw = spawn.z; player.pitch = 0.0; play())
+	menu.resume.connect(func() -> void:
+		if not playing: load_game()
+		play())
+	menu.save.connect(func() -> void: menu.say("Sparat" if save_game() else "Kunde inte spara"))
+	menu.to_start.connect(func() -> void:
+		save_game()
+		playing = false
+		if photo.on: act(KEY_C)
+		menu.has_save = true
+		menu.show_start())
+	menu.changed.connect(ui_refresh)
+	if shot.is_empty():
+		menu.has_save = FileAccess.file_exists(SAVE)
+		menu.show_start()
+	else: playing = true
+	if shot.has("menu"):  # --menu=start|pause|gallery: a menu screen for verification
+		match shot.menu:
+			"start": playing = false; menu.show_start()
+			"pause": menu.show_pause()
+			"gallery": menu.show_gallery()
 
 
 var cutout: Shader
@@ -312,6 +342,7 @@ func build() -> void:  # world data from the generator -> nodes; the generator i
 	player.x = W.spawn.x
 	player.z = W.spawn.y
 	player.yaw = W.spawn.z
+	spawn = W.spawn
 
 
 func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray) -> ArrayMesh:
@@ -546,7 +577,7 @@ func shoot() -> void:
 
 
 func draw_hud() -> void:
-	hud.visible = state.hud
+	hud.visible = state.hud and not (menu and menu.visible)
 	vf.queue_redraw()
 	if photo.on:
 		hud.text = "[%d fps]  C sänk kameran · mellanslag/klick ta bild · O objektiv · Q/E bländare · Z/X slutartid · I ISO · M auto/manuell · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus" % Engine.get_frames_per_second()
@@ -561,6 +592,7 @@ func resize() -> void:
 	var th := mini(ROWS[state.rows], int(ws.y))
 	vp.size = Vector2i(roundi(th * 1.5), th) if photo.on else Vector2i(roundi(ws.x * th / ws.y), th)  # photos are 3:2
 	view.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	if menu: menu.size = ws
 	eye_to(photo.eye)
 	cam.fov = rad_to_deg(2 * atan(12.0 / (CAM_LENSES[photo.lens].f if photo.on else LENS[state.lens])))  # 24 mm high frame
 	acc.size = vp.size
@@ -585,6 +617,9 @@ func blocked(x: float, z: float) -> bool:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if menu and menu.visible:
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "pause": menu.close(); play()
+		return
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			if photo.on: act(KEY_V if e.button_index == MOUSE_BUTTON_WHEEL_UP else KEY_R); return  # manual focus
@@ -632,7 +667,9 @@ func act(key: int) -> void:
 		KEY_L: state.light = not state.light
 		KEY_G: state.grain = (state.grain + 1) % GRAIN.size()
 		KEY_H: state.hud = not state.hud
-		KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		KEY_ESCAPE:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			if playing: menu.show_pause()
 		KEY_EQUAL: state.lens = (state.lens + 1) % LENS.size(); resize()  # touch button: step focal length, wrapping
 		KEY_C:
 			photo.on = not photo.on
@@ -658,6 +695,42 @@ func act(key: int) -> void:
 	apply_tod()
 
 
+func play() -> void:
+	playing = true
+	menu.close()
+	apply_tod()
+
+
+func ui_refresh() -> void:  # a menu covers the HUD, the viewfinder marks and the touch buttons
+	var free: bool = not menu.visible
+	if touch_bar: touch_bar.visible = free
+	if photo_bar: photo_bar.visible = free and photo.on
+	vf.visible = free
+	draw_hud()
+
+
+# one save: where you stand, the preset and the camera. shortcut: plain JSON of these dictionaries; the persistence model is still a hypothesis
+func save_game() -> bool:
+	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+	if f == null: return false
+	var ph := photo.duplicate()
+	for k in ["on", "busy", "t0", "eye", "af_uv", "expo"]: ph.erase(k)
+	f.store_string(JSON.stringify({player = player, state = state, photo = ph}))
+	return true
+
+
+func load_game() -> void:
+	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	if not d is Dictionary: return
+	for pair in [[player, d.get("player", {})], [state, d.get("state", {})], [photo, d.get("photo", {})]]:
+		for k in pair[1]: if pair[0].has(k): pair[0][k] = int(pair[1][k]) if pair[0][k] is int else pair[1][k]  # JSON numbers come back as floats
+	resize()
+
+
+func _notification(what: int) -> void:  # iPadOS may end a backgrounded app without warning, so save on the way out
+	if (what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT) and playing: save_game()
+
+
 func _process(dt: float) -> void:
 	dt = minf(dt, .05)
 	var sp := (6.0 if Input.is_key_pressed(KEY_SHIFT) else 2.2) * dt
@@ -665,6 +738,9 @@ func _process(dt: float) -> void:
 	var s := (1.0 if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) else 0.0)
 	f -= touch.mz
 	s += touch.mx
+	if not playing or menu.visible:
+		f = 0.0; s = 0.0
+		if not playing: player.yaw += dt * .04  # start screen: a slow look round
 	if frame_n == 0 and shot.has("at"):  # --at=x,z,heading_deg (heading 0 looks north, 90 east)
 		var a: PackedStringArray = shot.at.split(",")
 		player.x = float(a[0])
