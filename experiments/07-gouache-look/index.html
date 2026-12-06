@@ -37,11 +37,11 @@ html,body{margin:0;height:100%;background:#111;color:var(--ink);font:15px/1.45 "
 <body>
 <canvas id="view"></canvas>
 <div id="hud" class="panel">Laddar Moheda…</div>
-<div id="hint" class="panel"><kbd>WASD</kbd> gå · <kbd>Shift</kbd> spring · <kbd>T</kbd> tid · <kbd>B</kbd> pensel · <kbd>K</kbd> papper · <kbd>scroll</kbd> brännvidd · <kbd>H</kbd> dölj</div>
+<div id="hint" class="panel"><kbd>WASD</kbd> gå · <kbd>Shift</kbd> spring · <kbd>T</kbd> tid · <kbd>B</kbd> pensel · <kbd>K</kbd> pigmentkanter · <kbd>scroll</kbd> brännvidd · <kbd>H</kbd> dölj</div>
 <div id="start"><div class="card">
   <h1>Moheda, gouache 01</h1>
-  <p>Samma platta Hopper-scen, men målad: bilden görs om till penselklickar som följer en riktning, pigmentet samlas i kanterna, ytan får korn och papper.</p>
-  <p><kbd>T</kbd> byter tid på dygnet, <kbd>B</kbd> slår av penseln, <kbd>K</kbd> slår av papperet.</p>
+  <p>Samma platta Hopper-scen, men målad. Penseldragen sitter på ytorna själva – väggar, tak, gräs, träd och himmel – och följer med när du rör dig. Pigmentet samlas i kanterna av varje form.</p>
+  <p><kbd>T</kbd> byter tid på dygnet, <kbd>B</kbd> slår av penseln, <kbd>K</kbd> slår av pigmentkanterna.</p>
   <p class="go">Klicka för att gå runt</p>
 </div></div>
 <div id="attr">© OpenStreetMap contributors, ODbL</div>
@@ -79,8 +79,44 @@ const camera = new THREE.PerspectiveCamera(fovOf(24), 1, .2, 3000);
 // toon ramp: away from the sun = sky light only; a mid tone on grazing faces; full sun
 const ramp = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255, 0, 0, 0, 255, 150, 150, 150, 255, 255, 255, 255, 255]), 4, 1, THREE.RGBAFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
-const toon = o => new THREE.MeshToonMaterial(Object.assign({gradientMap:ramp, side:THREE.DoubleSide}, o));
-const waterMat = new THREE.MeshBasicMaterial({color:0x6688aa, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1});
+// Brushwork lives on the surfaces: dabs from world position, projected triplanar, so they stay put when you move.
+// Two sizes: fine dabs near, coarse dabs that carry the painting at a distance.
+const paintU = {value:1};
+const PAINT_GLSL = `uniform float paintOn;varying vec3 vWP;varying vec3 vWN;
+  float ph(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float pn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+1.),f.x),f.y);}
+  float dabs(vec2 p,float size){
+    float a=(pn(p*.04)-.5)*1.4;                       // slow, world-fixed stroke direction
+    vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*p/size;q.y*=3.;
+    q.x+=ph(vec2(floor(q.y),7.))*3.;                  // stagger the rows of dabs
+    return ph(floor(q))*.65+pn(q)*.35;}
+  float layer(vec3 P,vec3 w,float sz){return dabs(P.zy,sz)*w.x+dabs(P.xz,sz)*w.y+dabs(P.xy,sz)*w.z;}
+  vec3 paint(vec3 c,vec3 P,vec3 N,float dist){
+    vec3 w=pow(abs(N),vec3(4.));w/=w.x+w.y+w.z;
+    float kf=1.-smoothstep(25.,60.,dist),kc=1.-smoothstep(250.,600.,dist);
+    float v=(layer(P,w,.45)-.5)*kf*.18+(layer(P+17.,w,2.6)-.5)*kc*.13;
+    float hue=(layer(P+41.,w,1.1)-.5)*kc;
+    c*=1.+v*paintOn;
+    c+=hue*.07*paintOn*vec3(1.,.2,-.8)*dot(c,vec3(.33));   // each dab a little warmer or cooler
+    c*=1.-(pn(P.xz*9.+P.y*7.)-.5)*.07*kf*paintOn;           // pigment granulation, on the surface
+    return c;}
+`;
+function paintify(m) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.paintOn = paintU;
+    sh.vertexShader = 'varying vec3 vWP;varying vec3 vWN;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 pw=vec4(transformed,1.);vec3 pn0=normal;
+      #ifdef USE_INSTANCING
+      pw=instanceMatrix*pw;pn0=mat3(instanceMatrix)*pn0;
+      #endif
+      vWP=(modelMatrix*pw).xyz;vWN=normalize(mat3(modelMatrix)*pn0);`);
+    sh.fragmentShader = PAINT_GLSL + sh.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\n  diffuseColor.rgb=paint(diffuseColor.rgb,vWP,normalize(vWN),length(vWP-cameraPosition));');
+  };
+  m.customProgramCacheKey = () => 'paint'; return m;
+}
+const toon = o => paintify(new THREE.MeshToonMaterial(Object.assign({gradientMap:ramp, side:THREE.DoubleSide}, o)));
+const waterMat = paintify(new THREE.MeshBasicMaterial({color:0x6688aa, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1}));
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1); sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, {left:-130, right:130, top:130, bottom:-130, near:1, far:900});
@@ -90,9 +126,9 @@ let headMesh = null;
 
 // sky: a painted gradient, flat two-tone clouds with crisp edges, a flat sun disc with one ring
 const skyMat = new THREE.ShaderMaterial({
-  uniforms:{top:{value:new THREE.Color()}, hor:{value:new THREE.Color()}, cloud:{value:new THREE.Color()}, sunc:{value:new THREE.Color()}, sdir:{value:new THREE.Vector3()}, sunOn:{value:1}, stars:{value:0}},
+  uniforms:{top:{value:new THREE.Color()}, hor:{value:new THREE.Color()}, cloud:{value:new THREE.Color()}, sunc:{value:new THREE.Color()}, sdir:{value:new THREE.Vector3()}, sunOn:{value:1}, stars:{value:0}, paintOn:paintU},
   vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform vec3 top,hor,cloud,sunc,sdir;uniform float sunOn,stars;varying vec3 d;
+  fragmentShader:`uniform vec3 top,hor,cloud,sunc,sdir;uniform float sunOn,stars,paintOn;varying vec3 d;
     float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float n(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
     void main(){vec3 v=normalize(d);float y=v.y;
@@ -102,6 +138,8 @@ const skyMat = new THREE.ShaderMaterial({
       c=mix(c,mix(cloud*.86+hor*.1,cloud,lit),cl);
       float s=dot(v,sdir);c=mix(c,mix(c,sunc,.35),step(.9975,s)*sunOn*(1.-cl));c=mix(c,vec3(1.,.98,.92),step(.99965,s)*sunOn);
       c+=vec3(step(.9992,h(floor(v.xz/max(y,.05)*300.))))*stars*step(.05,y)*(1.-cl)*.8;
+      float a=(n(q*.15)-.5)*.8;vec2 sq=mat2(cos(a),sin(a),-sin(a),cos(a))*q*vec2(2.2,7.);sq.x+=h(vec2(floor(sq.y),3.))*3.;  // sky brushwork, fixed to the sky
+      c*=1.+((h(floor(sq))*.6+n(sq)*.4)-.5)*.08*paintOn*smoothstep(-.02,.1,y);
       gl_FragColor=vec4(c,1.);}`,
   side:THREE.BackSide, depthWrite:false, fog:false});
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), skyMat); sky.renderOrder = -1; scene.add(sky);
@@ -115,12 +153,11 @@ const NOISE = `float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.
   float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}`;
 const brushMat = new THREE.ShaderMaterial({uniforms:{tex:{value:sceneRT.texture}, px:{value:new THREE.Vector2()}, on:{value:1}},
   vertexShader:FS_V, fragmentShader:`uniform sampler2D tex;uniform vec2 px;uniform float on;varying vec2 vUv;${NOISE}
-  #define R 3
+  #define R 2
   void main(){if(on<.5){gl_FragColor=texture2D(tex,vUv);return;}
-    float a=(vn(vUv*vec2(4.,2.5))-.5)*1.6+.25;mat2 rot=mat2(cos(a),sin(a),-sin(a),cos(a));
     vec3 m0=vec3(0),m1=vec3(0),m2=vec3(0),m3=vec3(0),s0=vec3(0),s1=vec3(0),s2=vec3(0),s3=vec3(0);
     for(int j=-R;j<=R;j++)for(int i=-R;i<=R;i++){
-      vec2 o=rot*(vec2(float(i),float(j)*.55));  // squashed kernel: dabs are longer than wide
+      vec2 o=vec2(float(i),float(j)*.6);  // squashed kernel: slightly wider than tall
       vec3 c=texture2D(tex,vUv+o*px).rgb,cc=c*c;
       if(i<=0&&j<=0){m0+=c;s0+=cc;} if(i>=0&&j<=0){m1+=c;s1+=cc;} if(i<=0&&j>=0){m2+=c;s2+=cc;} if(i>=0&&j>=0){m3+=c;s3+=cc;}}
     float n=float((R+1)*(R+1));m0/=n;m1/=n;m2/=n;m3/=n;
@@ -130,20 +167,10 @@ const brushMat = new THREE.ShaderMaterial({uniforms:{tex:{value:sceneRT.texture}
     gl_FragColor=vec4(c,1.);}`});
 const compMat = new THREE.ShaderMaterial({uniforms:{tex:{value:paintRT.texture}, px:{value:new THREE.Vector2()}, paper:{value:1}, asp:{value:1}},
   vertexShader:FS_V, fragmentShader:`uniform sampler2D tex;uniform vec2 px;uniform float paper,asp;varying vec2 vUv;${NOISE}
-  void main(){vec2 uv=vUv+(vec2(vn(vUv*vec2(9.*asp,9.)),vn(vUv*vec2(9.*asp,9.)+17.))-.5)*.0025*paper;  // hand wobble
-    vec3 c=texture2D(tex,uv).rgb;
+  void main(){vec2 uv=vUv;vec3 c=texture2D(tex,uv).rgb;
     vec3 b=(texture2D(tex,uv+vec2(px.x*4.,0.)).rgb+texture2D(tex,uv-vec2(px.x*4.,0.)).rgb+texture2D(tex,uv+vec2(0.,px.y*4.)).rgb+texture2D(tex,uv-vec2(0.,px.y*4.)).rgb)*.25;
-    float l=dot(c,vec3(.3,.59,.11)),edge=smoothstep(.03,.18,length(c-b));
-    vec2 fc=gl_FragCoord.xy;
-    float gran=vn(fc*.18)*.55+vn(fc*.6)*.3+h(fc)*.15;                       // pigment settling in the paper
-    float fib=sin(fc.x*.07+sin(fc.y*.04)*3.)*.5+.5;
-    float a=(vn(vUv*vec2(4.,2.5))-.5)*1.6+.25;vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*fc;  // same flow field as the brush pass
-    float st=vn(q*vec2(.07,.5))*.55+h(floor(q*vec2(.035,.22)))*.45;  // dabs: a value per short stroke                 // stroke texture: long, thin, following the flow
-    c*=1.+(st-.5)*.1*paper;
+    float edge=smoothstep(.03,.18,length(c-b));
     c*=1.-edge*.22*paper;                                                     // pigment pools at the edge of each shape
-    c*=1.-(gran-.5)*.16*paper*(1.-.5*l);
-    c*=1.+(vn(vUv*vec2(3.*asp,3.))-.5)*.07*paper*vec3(1.,.97,.93);            // uneven wash
-    c=mix(c,c*vec3(1.,.985,.95)*(.97+.03*fib),paper);                         // warm paper
     gl_FragColor=vec4(c,1.);}`});
 const fsGeo = new THREE.PlaneGeometry(2, 2), fsCam = new THREE.Camera();
 const brushScene = new THREE.Scene(); brushScene.add(new THREE.Mesh(fsGeo, brushMat));
@@ -357,7 +384,7 @@ function applyTod() {
   drawHud();
 }
 function drawHud() {
-  hud.innerHTML = `<b>${TOD[state.tod].name}</b><br>pensel ${state.brush ? 'på' : 'av'} · papper ${state.paper ? 'på' : 'av'}<br>Brännvidd ${LENS[state.lens]} mm`;
+  hud.innerHTML = `<b>${TOD[state.tod].name}</b><br>pensel ${state.brush ? 'på' : 'av'} · pigmentkanter ${state.paper ? 'på' : 'av'}<br>Brännvidd ${LENS[state.lens]} mm`;
   hud.classList.toggle('hidden', !state.hud); $('hint').classList.toggle('hidden', !state.hud);
 }
 
@@ -368,7 +395,7 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyT') { state.tod = (state.tod + 1) % TOD.length; applyTod(); }
   if (e.code === 'KeyK') { state.paper = !state.paper; compMat.uniforms.paper.value = +state.paper; drawHud(); }
-  if (e.code === 'KeyB') { state.brush = !state.brush; brushMat.uniforms.on.value = +state.brush; drawHud(); }
+  if (e.code === 'KeyB') { state.brush = !state.brush; brushMat.uniforms.on.value = paintU.value = +state.brush; drawHud(); }
   if (e.code === 'KeyH') { state.hud = !state.hud; drawHud(); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });

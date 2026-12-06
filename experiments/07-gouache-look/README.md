@@ -6,34 +6,38 @@ Question: does a painted, hand-made surface on top of the flat scene from experi
 
 ## How it is built
 
-The scene, lighting and presets are those of experiment 06 (toon ramp, blue shadows, painted sky, lamp point lights). On top of that come three passes:
+The scene, lighting and presets are those of experiment 06 (toon ramp, blue shadows, painted sky, lamp point lights).
 
-1. **Scene** to a full-resolution target.
-2. **Brush pass:** a Kuwahara filter at half resolution with a 7×7 kernel squashed into dabs that are longer than wide. A slow flow field rotates the kernel, so the dabs lean mostly horizontal, varying by about ±45°. Flat areas become patches of paint, and small details such as windows become dabs. B turns it off.
-3. **Composite:**
-   - stroke texture following the same flow field
-   - pigment pooling, which darkens the edges of every shape
-   - granulation
-   - an uneven wash
-   - warm paper
-   - a slight hand wobble of the image
+**Iteration 2 (user: "can't we do it per surface? It looks like someone laid a picture over everything"):** the brushwork moved from a screen filter onto the surfaces.
 
-   K turns these off.
+- **Surface brushwork:** every scene material (onBeforeCompile on the toon and water materials) paints dabs from world position, projected triplanar along the surface normal, so the dabs stay on walls, roofs, roads, grass and trees when you move.
+  - Fine dabs (0.45 m) fade out at 25–60 m.
+  - Coarse dabs (2.6 m) carry the painting out to 250–600 m.
+  - A third layer shifts each dab slightly warmer or cooler.
+  - Granulation also sits on the surface.
+  - The stroke direction varies slowly across the world, not across the screen.
+- **Sky:** brushwork fixed to the sky dome.
+- **Screen-space passes**, only what depends on the image content:
+  - a small Kuwahara pass at half resolution (5×5, axis aligned), which softens dab edges and turns small details into paint;
+  - pigment pooling at shape edges.
+
+  The screen-fixed stroke texture, paper, wobble and flow field from iteration 1 are gone.
 
 ## Controls
 
-As experiment 06, plus B for the brush. K turns paper and paint texture off.
+As experiment 06, plus B for the brush (surface dabs and Kuwahara pass), K for pigment pooling at edges.
 
 ## What to judge
 
-1. Does it read as a painting in motion, or as a filter?
-2. Do the paint textures "swim" when you turn? The stroke texture, paper and wobble are fixed to the screen (the shower-door effect). This is the known weak point of painterly filters, and the reason I recommended 06 first.
-3. Are details such as windows and lamps still readable after the brush?
+1. Does it read as painted in motion now that the strokes stay on the surfaces?
+2. Are walls and grass painterly enough, or only the road and sky?
+3. Are details such as windows and lamps still readable?
 
 ## Known limits
 
-- **Screen space:** the brush strokes and paper sit in screen space, not on the surfaces, so they do not follow the world when you move. Fixing that means painting the textures onto the surfaces, which is bigger work.
-- **Cost:** the Kuwahara pass reads 64 samples per half-resolution pixel. Check the frame rate on a real GPU.
-- **Verification:** still screenshots in headless Chromium with software WebGL only.
+- **Dab shape:** dabs are rectangles softened by noise and the Kuwahara pass, not real brush shapes, so close up they can look like tiles.
+- **Wall seams:** the triplanar blend can show seams where wall directions change.
+- **Thin geometry:** wires and weeds get no meaningful strokes.
+- **Verification:** still screenshots in headless Chromium with software WebGL only. Motion and real-GPU frame rate are unchecked.
 
 Data © OpenStreetMap contributors, ODbL.
