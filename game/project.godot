@@ -1,0 +1,43 @@
+; Open Walking Sim: the game. Godot 4 (docs/DECISIONS.md D-003); Mobile renderer is the baseline.
+config_version=5
+
+[application]
+config/name="Open Walking Sim"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.5", "Mobile")
+
+[display]
+window/size/viewport_width=1600
+window/size/viewport_height=900
+
+[input_devices]
+pointing/emulate_mouse_from_touch=false
+
+[rendering]
+renderer/rendering_method="mobile"
+lights_and_shadows/directional_shadow/size=4096
+anti_aliasing/quality/msaa_3d=0
+textures/default_filters/use_nearest_mipmap_filter=true
+
+[shader_globals]
+g_amb={"type":"vec3","value":Vector3(0, 0, 0)}
+g_gnd={"type":"vec3","value":Vector3(0, 0, 0)}
+g_sun={"type":"vec3","value":Vector3(0, 0, 0)}
+g_lamp={"type":"float","value":0.3}
+g_grass={"type":"vec3","value":Vector3(0, 0, 0)}
+g_leaf_a={"type":"vec3","value":Vector3(0, 0, 0)}
+g_leaf_b={"type":"vec3","value":Vector3(0, 0, 0)}
+g_gm={"type":"float","value":0.0}
+g_lm={"type":"float","value":0.0}
+g_bare={"type":"float","value":0.0}
+g_snow={"type":"float","value":0.0}
+g_pxk={"type":"float","value":0.003}
+g_win={"type":"float","value":0.0}
+g_tail_on={"type":"float","value":0.0}
+g_sky_hor={"type":"vec3","value":Vector3(0, 0, 0)}
+g_sky_top={"type":"vec3","value":Vector3(0, 0, 0)}
+g_lamp_col={"type":"vec3","value":Vector3(1, 0.6, 0.26)}
+g_lamp_i={"type":"float","value":0.0}
+g_wet={"type":"float","value":0.0}
+g_fx={"type":"float","value":1.0}
+g_shader_lamps={"type":"float","value":0.0}

@@ -1,0 +1,578 @@
+# Builds Moheda from OSM-derived data (data/moheda.json, local metres) into plain data: no nodes, no rendering.
+# A port of experiment 04's generator. Same rules and the same random sequence (Park-Miller, seed 4242421, calls in the
+# same order), so it should reproduce the scene of experiments 04 and 08; tests/test_generator.gd checks the counts.
+# Output (build()):
+#   meshes:    [{cls, verts: PackedVector3Array, cols: PackedColorArray}]   triangle lists, colour.a = per-window random for glass
+#   lines:     [{cls, verts}]                                                line segments (power lines)
+#   inst:      [{cls, verts, xforms: Array[Transform3D], cols: PackedColorArray}]  one mesh, many instances
+#   lamps:     Array[Vector3]  lamp heads;  tails: Array[Vector3]  lit tail lamps
+#   solids:    Array[PackedVector2Array] building footprints;  obstacles: [{x, z, r, hl, hw}] parked cars
+#   spawn:     Vector3(x, z, yaw)
+class_name WorldGenerator
+extends RefCounted
+
+# material classes (world.gdshader reads them as `cls`)
+const WIN := 1
+const ROAD := 2
+const WATER := 3
+const SOLID := 4
+const VEG := 5
+const WOOD := 6
+const BRICK := 7
+const PLASTER := 8
+const ROOF := 9
+const GRASS := 10
+const GRAVEL := 11
+const LEAF := 12
+const TAIL := 13
+const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
+
+const FH := 2.8  # floor height
+const FAC := [["#8a3a30", "wood"], ["#8a3a30", "wood"], ["#b58a4c", "wood"], ["#d6d2c6", "wood"], ["#cbb882", "wood"], ["#7c8c98", "wood"], ["#8c5040", "brick"], ["#a8a49a", "plaster"]]
+const RW := {tertiary = 7.0, secondary = 8.0, residential = 5.5, unclassified = 5.0, living_street = 4.5, service = 3.5, footway = 2.0, cycleway = 2.5, path = 1.4, track = 3.0, bridleway = 1.6}
+const PAINT := {sedan240 = ["#2a3a5c", "#c8b48a", "#8a2a24", "#e0ddd2", "#2e4a3a", "#6a7078", "#3a2e2a"],
+	estate90 = ["#9aa0a4", "#2a2e36", "#1e2a40", "#5a1e22", "#3e4a3e", "#d8d4ca"],
+	hatch00 = ["#a8adb0", "#20242a", "#2e4c78", "#9a2a24", "#c8c8c2"]}
+const GOLDEN_SUN_AZ := 250.0  # the spawn faces the golden-hour sun, as in 04
+
+var seed := 4242421
+var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], solids = [], obstacles = [], spawn = Vector3.ZERO}
+var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
+var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls]
+const CELL := 24.0
+
+
+func rnd() -> float:
+	seed = (seed * 16807) % 2147483647
+	return float(seed) / 2147483647.0
+
+
+func pick(a: Array) -> Variant: return a[int(rnd() * a.size())]
+
+
+func vary(h: String, k := .08) -> Color: return _offset_l(Color(h), (rnd() - .5) * k)
+
+
+static func _offset_l(c: Color, dl: float, dh := 0.0) -> Color:  # three's Color.offsetHSL (hue, lightness)
+	var mx := maxf(c.r, maxf(c.g, c.b))
+	var mn := minf(c.r, minf(c.g, c.b))
+	var l := (mx + mn) / 2
+	var h := 0.0
+	var s := 0.0
+	if mx != mn:
+		var d := mx - mn
+		s = d / (2 - mx - mn) if l > .5 else d / (mx + mn)
+		if mx == c.r: h = (c.g - c.b) / d + (6.0 if c.g < c.b else 0.0)
+		elif mx == c.g: h = (c.b - c.r) / d + 2
+		else: h = (c.r - c.g) / d + 4
+		h /= 6
+	h = fposmod(h + dh, 1.0)
+	l = clampf(l + dl, 0, 1)
+	if s == 0: return Color(l, l, l)
+	var q := l * (1 + s) if l < .5 else l + s - l * s
+	var p := 2 * l - q
+	return Color(_hue(p, q, h + 1.0 / 3), _hue(p, q, h), _hue(p, q, h - 1.0 / 3))
+
+
+static func _hue(p: float, q: float, t: float) -> float:
+	t = fposmod(t, 1.0)
+	if t < 1.0 / 6: return p + (q - p) * 6 * t
+	if t < .5: return q
+	if t < 2.0 / 3: return p + (q - p) * (2.0 / 3 - t) * 6
+	return p
+
+
+func tri(cls: int, col: Color, vs: Array) -> void:
+	if not geo.has(cls): geo[cls] = [PackedVector3Array(), PackedColorArray()]
+	for v in vs:
+		geo[cls][0].append(v)
+		geo[cls][1].append(col)
+
+
+func quad(cls: int, col: Color, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void: tri(cls, col, [a, b, c, a, c, d])
+
+
+static func area(p: PackedVector2Array) -> float:
+	var s := 0.0
+	for i in p.size(): s += p[i].x * p[(i + 1) % p.size()].y - p[(i + 1) % p.size()].x * p[i].y
+	return absf(s) / 2
+
+
+static func seg_dist(q: Vector2, a: Vector2, b: Vector2) -> float: return q.distance_to(Geometry2D.get_closest_point_to_segment(q, a, b))
+
+
+static func pts(raw: Array) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	for q in raw: p.append(Vector2(q[0], q[1]))
+	return p
+
+
+func _cells(r: Rect2) -> Array:
+	var o := []
+	for x in range(floori(r.position.x / CELL), floori(r.end.x / CELL) + 1):
+		for y in range(floori(r.position.y / CELL), floori(r.end.y / CELL) + 1): o.append(Vector2i(x, y))
+	return o
+
+
+func near_building(x: float, z: float, d: float) -> bool:
+	var q := Vector2(x, z)
+	for i in solid_grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), []):
+		var p: PackedVector2Array = out.solids[i]
+		if Geometry2D.is_point_in_polygon(q, p): return true
+		for j in p.size():
+			if seg_dist(q, p[j], p[(j + 1) % p.size()]) < d: return true
+	return false
+
+
+func near_road(x: float, z: float, d: float) -> bool:
+	var q := Vector2(x, z)
+	for s in seg_grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), []):
+		if seg_dist(q, s[0], s[1]) < d: return true
+	return false
+
+
+func build(D: Dictionary) -> Dictionary:
+	_buildings(D.b)
+	_roads(D)
+	_ground(D.forest)
+	var lamps := _street_furniture(D.r)
+	_cars(D.r, lamps[1])
+	_vegetation(D)
+	for cls in geo:
+		var m := {cls = cls, verts = geo[cls][0], cols = geo[cls][1]}
+		out.meshes.append(m)
+	out.lamps = lamps[0]
+	return out
+
+
+# ---------- buildings ----------
+func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: float, cz: float, door := false) -> void:
+	var d := b - a
+	var len := d.length()
+	if len < .3: return
+	for f in floors: quad(CLS[fc.cls], fc.col, Vector3(a.x, f * FH, a.y), Vector3(b.x, f * FH, b.y), Vector3(b.x, (f + 1) * FH, b.y), Vector3(a.x, (f + 1) * FH, a.y))
+	if not win: return
+	var nrm := Vector2(d.y, -d.x) / len
+	if ((a + b) / 2 - Vector2(cx, cz)).dot(nrm) < 0: nrm = -nrm
+	var n := maxi(1, roundi(len / 3))
+	var u := d / len
+	var at := func(s: float, o: float, y: float) -> Vector3: return Vector3(a.x + u.x * s + nrm.x * o, y, a.y + u.y * s + nrm.y * o)
+	var panel := func(cls: int, col: Color, s: float, hw: float, y0: float, y1: float, o: float) -> void:
+		quad(cls, col, at.call(s - hw, o, y0), at.call(s + hw, o, y0), at.call(s + hw, o, y1), at.call(s - hw, o, y1))
+	var door_bay := n / 2 if door else -1
+	var trim: Color = fc.trim
+	for f in floors:
+		for i in n:
+			var s := (i + .5) * len / n
+			if f == 0 and i == door_bay:
+				panel.call(SOLID, trim, s, .6, 0, 2.3, .03)
+				panel.call(SOLID, fc.door, s, .48, 0, 2.15, .05)
+				continue
+			if rnd() < .15: continue
+			var y0 := f * FH + .9
+			var y1 := y0 + 1.25
+			panel.call(SOLID, trim, s, .6, y0 - .08, y1 + .08, .03)  # frame
+			panel.call(WIN, Color(0, 0, 0, rnd()), s, .5, y0, y1, .05)  # glass; alpha decides lit/dark per preset
+			panel.call(SOLID, trim, s, .035, y0, y1, .07)  # cross bars
+			panel.call(SOLID, trim, s, .5, y0 + .72, y0 + .78, .07)
+			quad(SOLID, trim, at.call(s - .62, .03, y0 - .08), at.call(s + .62, .03, y0 - .08), at.call(s + .62, .16, y0 - .12), at.call(s - .62, .16, y0 - .12))  # sill
+
+
+func _buildings(B: Array) -> void:
+	var big_re := RegEx.create_from_string("industrial|retail|supermarket|commercial|school")
+	for e in B:
+		var type: String = e[0]
+		var poly := pts(e[1])
+		if poly.size() > 1 and poly[0] == poly[poly.size() - 1]: poly.remove_at(poly.size() - 1)
+		if poly.size() < 3: continue
+		var A := area(poly)
+		out.solids.append(poly)
+		var r := Rect2(poly[0], Vector2.ZERO)
+		for q in poly: r = r.expand(q)
+		for c in _cells(r.grow(3)):  # grown so near_building(.., d <= 2) finds it from neighbouring cells
+			if not solid_grid.has(c): solid_grid[c] = []
+			solid_grid[c].append(out.solids.size() - 1)
+		var big := A > 380 or big_re.search(type) != null
+		var church := type == "church"
+		var fh: Array = ["#d8d4c8", "plaster"] if church else (pick([["#8c5040", "brick"], ["#a8a49a", "plaster"], ["#7c8c98", "plaster"]]) if big else pick(FAC))
+		var fc := {col = vary(fh[0]), cls = fh[1]}
+		var roof := vary(pick(["#3a3a40", "#4a2e2c", "#2e3236", "#56443a", "#6a3a30"]))
+		fc.trim = Color("#e8e4da") if fh[1] == "wood" and fh[0] != "#d6d2c6" else Color("#3a3a3c")
+		fc.door = vary(pick(["#5a3a2a", "#2e3a48", "#6a5a3a", "#3a4a3a"]))
+		var cx := 0.0
+		var cz := 0.0
+		for q in poly:
+			cx += q.x / poly.size()
+			cz += q.y / poly.size()
+		if poly.size() == 4 and not big:  # gabled house on the footprint's long axis
+			var p0 := poly[0]
+			var p1 := poly[1]
+			var p2 := poly[2]
+			var p3 := poly[3]
+			var L0 := p0.distance_to(p1)
+			var L1 := p1.distance_to(p2)
+			var L2 := p2.distance_to(p3)
+			var L3 := p3.distance_to(p0)
+			var along0 := L0 + L2 >= L1 + L3
+			var ev := (p1 - p0) if along0 else (p2 - p1)
+			var u := ev.normalized()
+			var v := Vector2(-u.y, u.x)
+			var L := ((L0 + L2) if along0 else (L1 + L3)) / 2
+			var W := ((L1 + L3) if along0 else (L0 + L2)) / 2
+			var floors := 3 if church else (1 if A < 30 else (2 if A > 140 or rnd() < .35 else 1))
+			var h := floors * FH
+			var rise := W / 2 * (1.25 if church else (.45 if A < 30 else .72))
+			var o := .45
+			var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(cx + u.x * s + v.x * t, y, cz + u.y * s + v.y * t)
+			var G2 := func(s: float, t: float) -> Vector2: return Vector2(cx + u.x * s + v.x * t, cz + u.y * s + v.y * t)
+			var hl := L / 2
+			var hw := W / 2
+			var win := A >= 30
+			_wall(G2.call(-hl, -hw), G2.call(hl, -hw), floors, fc, win, cx, cz, win)
+			_wall(G2.call(hl, hw), G2.call(-hl, hw), floors, fc, win, cx, cz)
+			_wall(G2.call(hl, -hw), G2.call(hl, hw), floors, fc, win and W > 5, cx, cz)
+			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), floors, fc, win and W > 5, cx, cz)
+			for s in [-hl, hl]: tri(CLS[fh[1]], fc.col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, 0, h + rise)])
+			if win:  # chimney
+				var cs := (rnd() - .5) * L * .5
+				var c0 := .32
+				var y0 := h + rise * .5
+				var y1 := h + rise + .9
+				var br := vary("#7a4a3a")
+				for pr in [[[-c0, -c0], [c0, -c0]], [[c0, -c0], [c0, c0]], [[c0, c0], [-c0, c0]], [[-c0, c0], [-c0, -c0]]]:
+					quad(BRICK, br, P.call(cs + pr[0][0], pr[0][1], y0), P.call(cs + pr[1][0], pr[1][1], y0), P.call(cs + pr[1][0], pr[1][1], y1), P.call(cs + pr[0][0], pr[0][1], y1))
+			for sd in [-1, 1]:
+				quad(ROOF, roof, P.call(-hl - .3, sd * (hw + o), h - o * .7), P.call(hl + .3, sd * (hw + o), h - o * .7), P.call(hl + .3, 0, h + rise), P.call(-hl - .3, 0, h + rise))
+		else:  # flat-roofed block on the real footprint
+			var floors := (2 + (1 if rnd() < .4 else 0)) if big else 1
+			var h := floors * FH
+			for i in poly.size(): _wall(poly[i], poly[(i + 1) % poly.size()], floors, fc, true, cx, cz)
+			var ix := Geometry2D.triangulate_polygon(poly)
+			for k in range(0, ix.size(), 3):
+				tri(ROOF, roof, [Vector3(poly[ix[k]].x, h, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, h, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, h, poly[ix[k + 2]].y)])
+
+
+# ---------- roads, rail, water ----------
+func _ribbon(p: PackedVector2Array, w: float, y: float, cls: int, col: Color) -> void:
+	for i in p.size() - 1:
+		var a := p[i]
+		var b := p[i + 1]
+		var d := b - a
+		var l := d.length() if d.length() > 0 else 1.0
+		var n := Vector2(-d.y, d.x) / l * w / 2
+		var e := d / l * w * .25  # overlap at joints
+		quad(cls, col, Vector3(a.x + n.x - e.x, y, a.y + n.y - e.y), Vector3(b.x + n.x + e.x, y, b.y + n.y + e.y), Vector3(b.x - n.x + e.x, y, b.y - n.y + e.y), Vector3(a.x - n.x - e.x, y, a.y - n.y - e.y))
+
+
+func _roads(D: Dictionary) -> void:
+	var paved := RegEx.create_from_string("tertiary|secondary|residential|unclassified|living_street|service|cycleway")
+	for e in D.r:
+		var cls: String = e[0]
+		var p := pts(e[1])
+		var w: float = RW.get(cls, 3.0)
+		if paved.search(cls): _ribbon(p, w, .04, ROAD, Color("#4a4c50"))
+		else: _ribbon(p, w, .04, GRAVEL, Color("#8a8070"))
+		if cls == "tertiary":  # dashed centre line
+			for i in p.size() - 1:
+				var a := p[i]
+				var b := p[i + 1]
+				var l := a.distance_to(b)
+				var s := 2.0
+				while s + 3 < l:
+					_ribbon(PackedVector2Array([a.lerp(b, s / l), a.lerp(b, (s + 3) / l)]), .15, .05, ROAD, Color("#b8b8b0"))
+					s += 9
+		for i in p.size() - 1:  # index road segments for near_road
+			var r := Rect2(p[i], Vector2.ZERO).expand(p[i + 1]).grow(4)
+			for c in _cells(r):
+				if not seg_grid.has(c): seg_grid[c] = []
+				seg_grid[c].append([p[i], p[i + 1], cls])
+	for raw in D.rail: _ribbon(pts(raw), 3.2, .03, GRAVEL, Color("#6a6258"))
+	for raw in D.river: _ribbon(pts(raw), 7, .02, WATER, Color("#2a3640"))
+	for raw in D.water:
+		var poly := pts(raw)
+		poly.remove_at(poly.size() - 1)
+		if poly.size() < 3: continue
+		var ix := Geometry2D.triangulate_polygon(poly)
+		for k in range(0, ix.size(), 3):
+			tri(WATER, Color("#2a3640"), [Vector3(poly[ix[k]].x, .02, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, .02, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, .02, poly[ix[k + 2]].y)])
+
+
+# ground: one big grid with mottled colour; the stroke pass turns the mottling into paint
+func _ground(forest: Array) -> void:
+	var fp := []
+	for f in forest: fp.append(pts(f))
+	var N := 180
+	var S := 1800.0
+	var col := []
+	for j in N + 1:
+		for i in N + 1:
+			var x := -S / 2 + S * i / N
+			var z := -S / 2 + S * j / N
+			var in_f := false
+			for f in fp:
+				if Geometry2D.is_point_in_polygon(Vector2(x, z), f): in_f = true; break
+			var dh := (rnd() - .5) * .03  # hue first, then lightness, as 04 draws them
+			col.append(_offset_l(Color("#3a4a30" if in_f else "#56683e"), (rnd() - .5) * .07, dh))
+	var v := PackedVector3Array()
+	var c := PackedColorArray()
+	for j in N:
+		for i in N:
+			var k := j * (N + 1) + i
+			var q := [k, k + 1, k + N + 2, k, k + N + 2, k + N + 1]
+			for idx in q:
+				v.append(Vector3(-S / 2 + S * (idx % (N + 1)) / N, 0, -S / 2 + S * (idx / (N + 1)) / N))
+				c.append(col[idx])
+	out.meshes.append({cls = GRASS, verts = v, cols = c})
+
+
+# ---------- street lamps, power poles, wires ----------
+func _street_furniture(R: Array) -> Array:
+	var lamps := []
+	var poles := []
+	var spans := []
+	for e in R:
+		var cls: String = e[0]
+		var p := pts(e[1])
+		var lamp := cls == "tertiary" or cls == "residential" or cls == "living_street"
+		var power := cls == "unclassified" or cls == "track" or (cls == "residential" and rnd() < .5)
+		if not lamp and not power: continue
+		var step := 30.0 if lamp else 42.0
+		var off: float = RW.get(cls, 4.0) / 2 + (1.2 if lamp else 2.2)
+		var carry := step * rnd()
+		var prev = null
+		for i in p.size() - 1:
+			var a := p[i]
+			var b := p[i + 1]
+			var l := a.distance_to(b)
+			if l == 0: continue
+			var n := Vector2(-(b.y - a.y), b.x - a.x) / l
+			var s := carry
+			while s < l:
+				var side := 1.0 if lamp else -1.0
+				var q := a + (b - a) * s / l + n * off * side
+				if near_building(q.x, q.y, .8): prev = null; s += step; continue
+				if lamp: lamps.append([q.x, q.y, atan2(-n.x * side, -n.y * side)])
+				else:
+					var pp := [q.x, q.y, atan2(b.x - a.x, b.y - a.y)]
+					if prev != null: spans.append([prev, pp])
+					poles.append(pp)
+					prev = pp
+				s += step
+			carry = fmod(carry - l, step)
+			if carry < 0: carry += step
+	# the spawn: an estate and a showcase lamp with the dark blue sedan go in the first view
+	var sp = null
+	for e in R:
+		if e[0] != "tertiary": continue
+		for i in e[1].size() - 1:
+			var d := Vector2(e[1][i][0], e[1][i][1]).length()
+			if sp == null or d < sp.d: sp = {d = d, p = Vector2(e[1][i][0], e[1][i][1]), q = Vector2(e[1][i + 1][0], e[1][i + 1][1])}
+	var show = null
+	if sp:
+		var yaw := deg_to_rad(GOLDEN_SUN_AZ) + PI - .3
+		var f := Vector2(-sin(yaw), -cos(yaw))
+		show = [sp.p.x + f.x * 16 - f.y * 7, sp.p.y + f.y * 16 + f.x * 7, atan2(f.y, -f.x)]  # extra lamp right of the road ahead
+		lamps.append(show)
+		out.spawn = Vector3(sp.p.x, sp.p.y, yaw)
+	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
+	var metal := func(_it) -> Color: return Color("#3c4046")
+	var wood := func(_it) -> Color: return Color("#4a3b2d")
+	inst(MeshKit.cbox(.14, 6.2, .14, Vector3(0, 3.1, 0)), lamps, at, metal)
+	inst(MeshKit.cbox(.1, .1, 1.4, Vector3(0, 6.15, .7)), lamps, at, metal)
+	inst(MeshKit.cbox(.5, .14, .7, Vector3(0, 6.07, 1.35)), lamps, at, metal)
+	inst(MeshKit.xf(MeshKit.cylinder(.12, .16, 8.5, 5), Transform3D(Basis(), Vector3(0, 4.25, 0))), poles, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(), Vector3(it[0], 0, it[1])), wood)
+	inst(MeshKit.cbox(1.6, .1, .1, Vector3(0, 8.1, 0)), poles, at, wood)
+	var wire := PackedVector3Array()
+	for sp2 in spans:
+		var p: Array = sp2[0]
+		var q: Array = sp2[1]
+		for sx in [-.7, .7]:
+			var pa := Vector2(p[0] + cos(p[2]) * sx, p[1] - sin(p[2]) * sx)
+			var qa := Vector2(q[0] + cos(q[2]) * sx, q[1] - sin(q[2]) * sx)
+			var span := pa.distance_to(qa)
+			for i in 8:
+				for t in [i / 8.0, (i + 1) / 8.0]:
+					var w := pa.lerp(qa, t)
+					wire.append(Vector3(w.x, 8.15 - 4 * .012 * span * t * (1 - t), w.y))  # sag
+	out.lines.append({cls = SOLID, verts = wire})
+	var heads := []
+	for it in lamps: heads.append(Vector3(it[0] + sin(it[2]) * 1.35, 5.95, it[1] + cos(it[2]) * 1.35))
+	return [heads, {sp = sp, show = show}]
+
+
+func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Callable, cls := SOLID) -> Dictionary:
+	if list.is_empty(): return {}
+	var xs: Array[Transform3D] = []
+	var cs := PackedColorArray()
+	for i in list.size():
+		xs.append(place.call(list[i], i))
+		cs.append(colour.call(list[i]))
+	var g := {cls = cls, verts = verts, xforms = xs, cols = cs}
+	out.inst.append(g)
+	return g
+
+
+# ---------- cars ----------
+func _cars(R: Array, ctx: Dictionary) -> void:
+	var cars := {sedan240 = [], estate90 = [], hatch00 = []}
+	var car_at := func(type: String, x: float, z: float, r: float, paint = null, lit := false) -> bool:
+		if near_building(x, z, 1.6): return false
+		for o in out.obstacles:
+			if Vector2(o.x - x, o.z - z).length() < 5.5: return false
+		cars[type].append([x, z, r, paint if paint != null else pick(PAINT[type]), lit])
+		out.obstacles.append({x = x, z = z, r = r, hl = 2.4, hw = 1.0})
+		return true
+	var sp = ctx.sp
+	if sp:
+		var yaw := deg_to_rad(GOLDEN_SUN_AZ) + PI - .3
+		var f := Vector2(-sin(yaw), -cos(yaw))
+		var ra := atan2(sp.q.x - sp.p.x, sp.q.y - sp.p.y)
+		var show = ctx.show
+		if show: car_at.call("sedan240", show[0] + sin(show[2]) * 2.6, show[1] + cos(show[2]) * 2.6, show[2] + PI / 2 + .55, "#2a3a5c", true)  # the 0368 car
+		car_at.call("estate90", sp.p.x + f.x * 11 + f.y * 5, sp.p.y + f.y * 11 - f.x * 5, ra + .15)
+	var street := RegEx.create_from_string("residential|tertiary|living_street|service")
+	for e in R:
+		var cls: String = e[0]
+		if not street.search(cls): continue
+		var p := pts(e[1])
+		for i in p.size() - 1:
+			var a := p[i]
+			var b := p[i + 1]
+			var l := a.distance_to(b)
+			if l == 0: continue
+			var n := Vector2(-(b.y - a.y), b.x - a.x) / l
+			var ra := atan2(b.x - a.x, b.y - a.y)
+			var t := 4.0
+			while t < l - 4:
+				if rnd() > (.12 if cls == "service" else .055): t += 9; continue
+				var side := -1.0 if rnd() < .5 else 1.0
+				var drive := rnd() < .45
+				var off: float = (RW.get(cls, 4.0) / 2 + 4) if drive else (RW.get(cls, 4.0) / 2 - 1.05)
+				var q := a + (b - a) * t / l + n * off * side
+				var r2 := rnd()
+				var type := "sedan240" if r2 < .4 else ("estate90" if r2 < .7 else "hatch00")
+				car_at.call(type, q.x, q.y, (ra + side * PI / 2 + (rnd() - .5) * .3) if drive else (ra + (0.0 if rnd() < .5 else PI)))
+				t += 9
+	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
+	for type in cars:
+		var list: Array = cars[type]
+		if list.is_empty(): continue
+		var T: Dictionary = CarModels.model(type)
+		inst(T.B, list, place, func(it) -> Color: return Color(it[3]))
+		inst(T.Gl, list, place, func(_it) -> Color: return Color("#1a2029"))  # matt dark glass
+		inst(T.K, list, place, func(_it) -> Color: return Color("#101114"))
+		inst(T.C, list, place, func(_it) -> Color: return Color("#c4c8cc"))
+		inst(T.Pl, list, place, func(_it) -> Color: return Color("#e4e2d8"))
+		inst(T.T, list, place, func(it) -> Color: return Color(.541, .149, .149, 1.0 if it[4] else 0.0), TAIL)  # alpha: lit at dusk
+		for it in list:
+			if not it[4]: continue
+			for sx in [-.64, .64]:  # 12 cm outside the lens, so the depth test sees it
+				var lz: float = T.tl - .12
+				out.tails.append(Vector3(it[0] + sx * cos(it[2]) + lz * sin(it[2]), .72, it[1] - sx * sin(it[2]) + lz * cos(it[2])))
+		inst(T.H, list, place, func(_it) -> Color: return Color("#d8d6cc"))
+
+
+# ---------- trees, bushes, weeds ----------
+func _merge(parts: Array) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	for p in parts: o.append_array(MeshKit.xf(p[0], p[1]))
+	return o
+
+
+func _m4(x: float, y: float, z: float, sx: float, sy: float, sz: float, r := 0.0) -> Transform3D:
+	return Transform3D(Basis.from_euler(Vector3(r, r * 2, r * .5), EULER_ORDER_ZYX) * Basis.from_scale(Vector3(sx, sy, sz)), Vector3(x, y, z))  # T*R*S like three's compose; Godot ZYX = three XYZ (Rx*Ry*Rz)
+
+
+func _vegetation(D: Dictionary) -> void:
+	var spruce := []
+	var leafy := []
+	for p in out.solids:
+		if area(p) > 300: continue
+		var c := _centre(p)
+		for k in range(int(rnd() * 4), 0, -1):
+			var a := rnd() * 6.283
+			var r := 7 + rnd() * 8
+			var x := c.x + cos(a) * r
+			var z := c.y + sin(a) * r
+			if not near_road(x, z, 3.5) and not near_building(x, z, 2):
+				var is_spruce := rnd() < .35  # list first, then size: the order 04 draws them in
+				(spruce if is_spruce else leafy).append([x, z, .75 + rnd() * .6])
+	for raw in D.forest:
+		var f := pts(raw)
+		var r := Rect2(f[0], Vector2.ZERO)
+		for q in f: r = r.expand(q)
+		var n := ceili(minf(2500, area(f) / 40))  # 04 loops while i < a fractional n
+		for i in n:
+			var x := r.position.x + rnd() * r.size.x
+			var z := r.position.y + rnd() * r.size.y
+			if Geometry2D.is_point_in_polygon(Vector2(x, z), f) and not near_road(x, z, 3):
+				var is_spruce := rnd() < .75
+				(spruce if is_spruce else leafy).append([x, z, .8 + rnd() * .7])
+	for i in 1800:  # a ring of forest on the horizon
+		var a := rnd() * 6.283
+		var r := 640 + rnd() * 160
+		spruce.append([cos(a) * r, sin(a) * r, 1.2 + rnd() * 1.1])
+	var cone := MeshKit.cylinder(0, 1, 1, 8)
+	var tiers := []
+	for i in 5: tiers.append([cone, _m4((rnd() - .5) * .08, .16 + i * .17, (rnd() - .5) * .08, 1 - i * .18, .34, 1 - i * .18, rnd() * .3)])
+	inst(_merge(tiers), spruce, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(2.3, 10, 2.3) * it[2]), Vector3(it[0], it[2], it[1])),
+		func(_it) -> Color: return vary("#2e4430", .1), VEG)
+	inst(MeshKit.xf(MeshKit.cylinder(.18, .22, 1.4, 5), Transform3D(Basis(), Vector3(0, .7, 0))), spruce,
+		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26"))
+	var clumps := []
+	for i in 7:
+		var a := rnd() * 6.283
+		var r := rnd() * .55
+		var k := .45 + rnd() * .3
+		clumps.append([MeshKit.icosphere(), _m4(cos(a) * r, (rnd() - .4) * .6, sin(a) * r, k, k * .85, k, rnd())])
+	inst(_merge(clumps), leafy, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.4, 3, 3.4) * it[2]), Vector3(it[0], 4.6 * it[2], it[1])),
+		func(_it) -> Color: return vary("#4e6634", .12), LEAF)
+	var bushes := []
+	for p in out.solids:
+		if area(p) > 300: continue
+		var c := _centre(p)
+		for k in range(2 + int(rnd() * 4), 0, -1):
+			var a := rnd() * 6.283
+			var r := 5 + rnd() * 6
+			var x := c.x + cos(a) * r
+			var z := c.y + sin(a) * r
+			if not near_road(x, z, 2.5) and not near_building(x, z, .6): bushes.append([x, z, .7 + rnd() * .6])
+	var bparts := []
+	for i in 4: bparts.append([MeshKit.icosphere(), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])
+	inst(_merge(bparts), bushes, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
+		func(_it) -> Color: return vary(pick(["#46602e", "#3a5232", "#56683a"]), .1), LEAF)
+	inst(MeshKit.xf(MeshKit.cylinder(.16, .22, 3, 5), Transform3D(Basis(), Vector3(0, 1.5, 0))), leafy,
+		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26"))
+	# weeds along verges near the centre: tiny silhouettes that make the foreground
+	var tuft := PackedVector3Array()
+	for k in 3:
+		var a := k * 2.1
+		tuft.append_array([Vector3(-.05, 0, 0), Vector3(.05, 0, 0), Vector3(cos(a) * .25, 1, sin(a) * .25)])
+	var weeds := []
+	for e in D.r:
+		var p := pts(e[1])
+		var w: float = RW.get(e[0], 3.0) / 2
+		for i in p.size() - 1:
+			var a := p[i]
+			var b := p[i + 1]
+			if a.length() > 300: continue
+			var l := a.distance_to(b)
+			var n := Vector2(-(b.y - a.y), b.x - a.x) / l
+			var s := 0.0
+			while s < l:
+				var side := -1.0 if rnd() < .5 else 1.0
+				var off := w + .2 + rnd() * rnd() * 4
+				var q := a + (b - a) * s / l + n * off * side
+				weeds.append([q.x, q.y])  # shortcut: no building test (as in 04), a few may poke through walls
+				s += .35
+	inst(tuft, weeds, func(it: Array, _i: int) -> Transform3D:
+		var rot := rnd() * 6
+		return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * (.25 + rnd() * .6)), Vector3(it[0], 0, it[1])),
+		func(_it) -> Color: return vary(pick(["#3e5030", "#55603a", "#6a6440"]), .1), LEAF)
+
+
+static func _centre(p: PackedVector2Array) -> Vector2:
+	var c := Vector2.ZERO
+	for q in p: c += q
+	return c / p.size()

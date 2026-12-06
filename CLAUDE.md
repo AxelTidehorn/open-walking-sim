@@ -38,4 +38,8 @@ Use the smallest relevant role. These roles are thinking aids, not autonomous au
 Hypothesis, Candidate, Experiment, Accepted, Rejected, Deferred. Defined in docs/WORKFLOW.md.
 
 ## Current phase
-Pre-production / architecture exploration. The immediate work is to challenge the architecture and discover the visual language through references. Implementation comes later.
+Pre-production, building to learn. The look (D-002) and engine (D-003, Godot 4) are accepted.
+
+On 2026-12-06 the user chose to shape the style by building: `game/` is a vertical slice with status Experiment, not production. The world model, creator layer, persistence and streaming are still hypotheses. Keep `game/` concrete and simple, and do not build abstractions for them yet.
+
+Rendering must keep working in Godot's Mobile renderer (the user's iPad) and later in Compatibility (web export).

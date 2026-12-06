@@ -2,7 +2,7 @@
 
 A walking and photography game set in procedurally generated real places.
 
-> **Project status: pre-production / architecture exploration.**
+> **Project status: pre-production, building to learn.** Look and engine are accepted (docs/DECISIONS.md D-002, D-003). A vertical slice lives in `game/` with status Experiment; the rest of the architecture is still open.
 >
 > Nothing in the current architecture is considered final. No production code should be written until the architecture, engine choice, world model, rendering strategy, art direction, and development workflow have been reviewed.
 
@@ -33,7 +33,7 @@ Moheda, Sweden is intended as the first showcase location, but Moheda is a test 
 
 ## Current status
 
-There is currently no implementation target.
+The implementation target is Godot 4 (D-003); `game/` holds the vertical slice.
 
 This repository intentionally starts with documentation, research, architectural alternatives, art direction and pre-production review.
 
