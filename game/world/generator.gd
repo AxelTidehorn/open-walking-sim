@@ -25,6 +25,7 @@ const GRASS := 10
 const GRAVEL := 11
 const LEAF := 12
 const TAIL := 13
+const GLOW := 14  # light from lit windows on the ground; its own additive shader (window_light.gdshader)
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
 const FH := 2.8  # floor height
@@ -283,10 +284,30 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			var y0 := f * FH + .9
 			var y1 := y0 + 1.25
 			panel.call(SOLID, trim, s, .6, y0 - .08, y1 + .08, .03)  # frame
-			panel.call(WIN, Color(0, 0, 0, rnd()), s, .5, y0, y1, .05)  # glass; alpha decides lit/dark per preset
+			var lit := rnd()
+			panel.call(WIN, Color(0, 0, 0, lit), s, .5, y0, y1, .05)  # glass; alpha decides lit/dark per preset
+			if f == 0: _glow(at, s, lit)
 			panel.call(SOLID, trim, s, .035, y0, y1, .07)  # cross bars
 			panel.call(SOLID, trim, s, .5, y0 + .72, y0 + .78, .07)
 			quad(SOLID, trim, at.call(s - .62, .03, y0 - .08), at.call(s + .62, .03, y0 - .08), at.call(s + .62, .16, y0 - .12), at.call(s - .62, .16, y0 - .12))  # sill
+
+
+# A fan of light on the ground in front of a ground-floor window: a carries the window's lit value (the shader draws it
+# only when the glass is lit), r the brightness, strongest at the wall and fading out sideways and 3.2 m away.
+func _glow(at: Callable, s: float, lit: float) -> void:
+	var rows := []
+	for r in [[.1, .55, 1.0], [1.6, .9, .4], [3.2, 1.3, 0.0]]:  # distance out, half width, brightness
+		var row := []
+		for k in [-1.0, 0.0, 1.0]:
+			var q: Vector3 = at.call(s + k * r[1], r[0], 0)
+			row.append([Vector3(q.x, height(q.x, q.z) + .06, q.z), Color(r[2] * (.3 if k else 1.0), 0, 0, lit)])
+		rows.append(row)
+	if not geo.has(GLOW): geo[GLOW] = [PackedVector3Array(), PackedColorArray()]
+	for i in 2:
+		for k in 2:
+			for v in [rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i][k], rows[i + 1][k + 1], rows[i + 1][k]]:
+				geo[GLOW][0].append(v[0])
+				geo[GLOW][1].append(v[1])
 
 
 func _buildings(B: Array) -> void:
@@ -547,23 +568,32 @@ func _railway() -> void:
 	inst(top, sleepers, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[3]), Vector3(it[0], it[1], it[2])),
 		func(_it) -> Color: return Color("#3a3028"), SOLID, false)
 	var concrete := Color("#9a968c")
-	for u in terrain.under:  # walls hold back the bank and the ramps' sides; a deck carries the track over the road
-		var a: Vector2 = u[0]
-		var b: Vector2 = u[1]
-		var d := (b - a).normalized()
-		var nv := Vector2(-d.y, d.x)
-		var l := a.distance_to(b)
-		for sd in [-1.0, 1.0]:
-			var s := 0.0
-			while s < l:
-				var q0: Vector2 = a + d * s + nv * u[2] * sd
-				var q1: Vector2 = a + d * minf(s + 2.5, l) + nv * u[2] * sd
-				var t0 := terrain.shaped(q0 + nv * sd * .5, true)  # the ground beside the gap
-				var t1 := terrain.shaped(q1 + nv * sd * .5, true)
-				var g0 := terrain.shaped(q0 - nv * sd * .3)  # the road's dip inside it
-				var g1 := terrain.shaped(q1 - nv * sd * .3)
-				if maxf(t0 - g0, t1 - g1) > .3: quad(PLASTER, concrete, Vector3(q0.x, g0 - .2, q0.y), Vector3(q1.x, g1 - .2, q1.y), Vector3(q1.x, t1 + .3, q1.y), Vector3(q0.x, t0 + .3, q0.y))
-				s += 2.5
+	for u in terrain.under:  # walls by the deck hold back the bank, with a grass cap over the dip behind them (terrain.BEHIND)
+		var line: PackedVector2Array = u.p
+		for i in line.size() - 1:
+			var d := (line[i + 1] - line[i]).normalized()
+			var nv := Vector2(-d.y, d.x)
+			var l := line[i].distance_to(line[i + 1])
+			for sd in [-1.0, 1.0]:
+				var s := 0.0
+				while s < l:
+					var s1 := minf(s + 2.5, l)
+					if absf(u.arc[i] + (s + s1) / 2 - u.sc) < Terrain.WALLED:
+						var q0: Vector2 = line[i] + d * s + nv * u.hw * sd
+						var q1: Vector2 = line[i] + d * s1 + nv * u.hw * sd
+						var o: Vector2 = nv * sd * (Terrain.BEHIND + .3)
+						var t0 := terrain.shaped(q0 + o, true)  # the ground beyond the dip
+						var t1 := terrain.shaped(q1 + o, true)
+						var g0 := terrain.shaped(q0 - nv * sd * .3)  # the road's dip
+						var g1 := terrain.shaped(q1 - nv * sd * .3)
+						if maxf(t0 - g0, t1 - g1) > .3:
+							quad(PLASTER, concrete, Vector3(q0.x, g0 - .2, q0.y), Vector3(q1.x, g1 - .2, q1.y), Vector3(q1.x, t1 + .3, q1.y), Vector3(q0.x, t0 + .3, q0.y))
+							quad(GRASS, Color("#56683e"),  # shortcut: height() there is still the dip below, so walking the cap sinks you; fine for 2 x 24 m per underpass
+								 Vector3(q0.x, t0 + .05, q0.y), Vector3(q1.x, t1 + .05, q1.y), Vector3((q1 + o).x, t1 + .05, (q1 + o).y), Vector3((q0 + o).x, t0 + .05, (q0 + o).y))
+					s = s1
+		var a: Vector2 = u.a
+		var b: Vector2 = u.b
+		var nv := Vector2(-(b - a).normalized().y, (b - a).normalized().x)
 		for r in terrain.rails:
 			var p: PackedVector2Array = r.p
 			for i in p.size() - 1:
@@ -572,7 +602,7 @@ func _railway() -> void:
 				var t := c[0].distance_to(p[i]) / maxf(p[i].distance_to(p[i + 1]), .01)
 				var fy := lerpf(r.f[i], r.f[i + 1], t)
 				var dr := (p[i + 1] - p[i]).normalized()
-				var span: float = u[2] / maxf(absf(dr.dot(nv)), .3) + 1.0  # half length along the track that crosses the gap
+				var span: float = u.hw / maxf(absf(dr.dot(nv)), .3) + 1.0  # half length along the track that crosses the gap
 				var e0: Vector2 = c[0] - dr * span
 				var e1: Vector2 = c[0] + dr * span
 				var side := Vector2(-dr.y, dr.x) * 2.8

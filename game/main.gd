@@ -151,7 +151,7 @@ func _ready() -> void:
 
 func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/world.gdshader")
+	m.shader = load("res://shaders/window_light.gdshader" if cls == WorldGenerator.GLOW else "res://shaders/world.gdshader")
 	m.set_shader_parameter("cls", cls)
 	m.set_shader_parameter("instanced", instanced)
 	m.set_shader_parameter("is_line", line)
