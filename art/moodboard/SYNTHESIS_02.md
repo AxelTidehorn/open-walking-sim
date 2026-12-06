@@ -125,7 +125,7 @@ After seeing 02–07, the user said they could not choose. They then chose to ex
 
 On 2026-12-06 the user picked these settings as the starting point for further work: **blue hour, 480 rows, palette on, dither on, light effects on, medium grain, 40 mm**. 04 now opens in that state.
 
-Status: Experiment. This is the baseline for exploring 04, not an accepted art direction or engine decision; nothing is recorded in docs/DECISIONS.md.
+Status: Accepted as working visual direction on 2026-12-06, see docs/DECISIONS.md D-002. The look is accepted, not the technique or engine.
 
 ## Open questions for the user
 

@@ -6,6 +6,8 @@ Most of this document is generic until backed by moodboard references. The north
 
 Reference batches and candidate syntheses (user keyword: Edward Hopper; user-stated drivers: a blinding sun with godrays, rain and cold that are felt): art/moodboard/REFERENCES.md, SYNTHESIS_01.md and SYNTHESIS_02.md. Not yet folded in here.
 
+Accepted working visual direction: experiments/04-haze-look (docs/DECISIONS.md D-002). The rest of this document is not yet rewritten around it.
+
 This is the current visual target, not a final art bible.
 
 ## Core visual idea

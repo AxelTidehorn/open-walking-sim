@@ -1,6 +1,6 @@
 # Experiment 04 — Haze look (style of reference 0368)
 
-Status: Experiment. Throwaway; not production code and not an engine choice.
+Status: Experiment. Throwaway; not production code and not an engine choice. Its look is the accepted working visual direction (docs/DECISIONS.md D-002).
 
 Question: can the *drawing style* of IMG_0368 (art/moodboard/REFERENCES.md) carry Moheda in every light, not only at night? The user asked for the style, not the circumstances (night, car, wet road).
 
