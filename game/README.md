@@ -62,6 +62,8 @@ OSM has no farmland, trees, street lamps, fences or hedges here, so fields, gard
 - Narrows the carriageway on a side where a wall stands closer than its half width.
 - Gives sidewalks with kerbs to through roads (tertiary, secondary) where there are houses within ~30 m and room for at least 0.6 m. OSM has no sidewalk tags here, so this is a rule. Sidewalks stop at junctions and continue over bridges and through the underpasses.
 
+**Window light.** At blue hour and night, lit ground-floor windows throw a warm fan of light on the ground in front of them, fading over ~4 m. The 32 nearest to the camera are lit in `world.gdshader`, the way the Mobile lamps are, because the post pass draws over any additive mesh.
+
 ## Where it came from
 
 The generator is a port of experiment 04's JavaScript generator, with the same rules and random sequence. On 04's data it matched 04's scene exactly (713 lamps, 559 buildings, 123 parked cars). With the larger data set and terrain the world now differs from 04 and 08, and the test pins the new counts: 656 lamps, 915 buildings, 128 parked cars.

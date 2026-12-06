@@ -25,7 +25,6 @@ const GRASS := 10
 const GRAVEL := 11
 const LEAF := 12
 const TAIL := 13
-const GLOW := 14  # light from lit windows on the ground; its own additive shader (window_light.gdshader)
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
 const FH := 2.8  # floor height
@@ -38,7 +37,7 @@ const GOLDEN_SUN_AZ := 250.0  # the spawn faces the golden-hour sun, as in 04
 
 var seed := 4242421
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], solids = [], obstacles = [], spawn = Vector3.ZERO}
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], spawn = Vector3.ZERO}
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var tunnel_heads := []  # ceiling lamps in the underpasses
@@ -286,28 +285,10 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			panel.call(SOLID, trim, s, .6, y0 - .08, y1 + .08, .03)  # frame
 			var lit := rnd()
 			panel.call(WIN, Color(0, 0, 0, lit), s, .5, y0, y1, .05)  # glass; alpha decides lit/dark per preset
-			if f == 0: _glow(at, s, lit)
+			if f == 0: out.windows.append([at.call(s, 0, y0 + .6), atan2(nrm.y, nrm.x), roundf(lit * 255) / 255])  # ground floor: lit ones light the ground (world.gdshader); 8-bit like the glass alpha
 			panel.call(SOLID, trim, s, .035, y0, y1, .07)  # cross bars
 			panel.call(SOLID, trim, s, .5, y0 + .72, y0 + .78, .07)
 			quad(SOLID, trim, at.call(s - .62, .03, y0 - .08), at.call(s + .62, .03, y0 - .08), at.call(s + .62, .16, y0 - .12), at.call(s - .62, .16, y0 - .12))  # sill
-
-
-# A fan of light on the ground in front of a ground-floor window: a carries the window's lit value (the shader draws it
-# only when the glass is lit), r the brightness, strongest at the wall and fading out sideways and 3.2 m away.
-func _glow(at: Callable, s: float, lit: float) -> void:
-	var rows := []
-	for r in [[.1, .55, 1.0], [1.6, .9, .4], [3.2, 1.3, 0.0]]:  # distance out, half width, brightness
-		var row := []
-		for k in [-1.0, 0.0, 1.0]:
-			var q: Vector3 = at.call(s + k * r[1], r[0], 0)
-			row.append([Vector3(q.x, height(q.x, q.z) + .06, q.z), Color(r[2] * (.3 if k else 1.0), 0, 0, lit)])
-		rows.append(row)
-	if not geo.has(GLOW): geo[GLOW] = [PackedVector3Array(), PackedColorArray()]
-	for i in 2:
-		for k in 2:
-			for v in [rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i][k], rows[i + 1][k + 1], rows[i + 1][k]]:
-				geo[GLOW][0].append(v[0])
-				geo[GLOW][1].append(v[1])
 
 
 func _buildings(B: Array) -> void:

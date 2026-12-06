@@ -43,6 +43,7 @@ const GRAIN_N := ["av", "lätt", "medel"]
 const NL := 24
 const NT := 4
 const NP := 64
+const NW := 32  # lit windows lighting the ground near the camera (world.gdshader WN)
 const LAMP_COL := Color(1, .6, .26)  # high-pressure sodium, about 2000 K (04 used a cream 1, .84, .58)
 
 var state := {tod = 3, season = 0, rows = 2, lens = 5, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline
@@ -56,6 +57,8 @@ var lamp_lights: Array[SpotLight3D] = []
 var tail_lights: Array[OmniLight3D] = []
 var heads: Array[Vector3] = []
 var tails: Array[Vector3] = []
+var windows := []  # ground-floor windows [centre, outward angle, lit value]; lit ones throw light on the ground
+var lit_windows: Array[Vector4] = []  # x, y, z, angle of those lit in the current preset
 var solids: Array = []  # [PackedVector2Array, Rect2]
 var obstacles: Array = []
 var gen: WorldGenerator  # kept for its terrain height lookup
@@ -151,7 +154,7 @@ func _ready() -> void:
 
 func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/window_light.gdshader" if cls == WorldGenerator.GLOW else "res://shaders/world.gdshader")
+	m.shader = load("res://shaders/world.gdshader")
 	m.set_shader_parameter("cls", cls)
 	m.set_shader_parameter("instanced", instanced)
 	m.set_shader_parameter("is_line", line)
@@ -198,6 +201,7 @@ func build() -> void:  # world data from the generator -> nodes; the generator i
 		s.distance_fade_length = 30
 		vp.add_child(s)
 		lamp_lights.append(s)
+	windows = W.windows
 	for p in W.tails:
 		tails.append(p)
 		if shader_lamps: continue
@@ -296,6 +300,9 @@ func apply_tod() -> void:
 	var tl: Array[Vector3] = []
 	for i in NT: tl.append(tails[i] if i < tails.size() and T.lamp_i > 0 else Vector3(0, -1, 0))
 	post.set_shader_parameter("TL", tl)
+	lit_windows.clear()
+	for w in windows: if w[2] < T.win and T.lamp_i > 0: lit_windows.append(Vector4(w[0].x, w[0].y, w[0].z, w[1]))
+	frame_n = frame_n - frame_n % 10  # pick the nearest again on this frame
 	for m in world_mats: m.set_shader_parameter("TL", tl)
 	for o in tail_lights: o.visible = T.lamp_i > 0 and state.light
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
@@ -404,6 +411,12 @@ func _process(dt: float) -> void:
 	for i in NL: near.append(heads[i] if i < heads.size() else Vector3(0, -1, 0))
 	post.set_shader_parameter("L", near)
 	for m in world_mats: m.set_shader_parameter("L", near)
+	if frame_n % 10 == 0:  # the nearest lit windows; thousands of them, so pre-filtered and not every frame
+		var cand := lit_windows.filter(func(w: Vector4) -> bool: return absf(w.x - me.x) < 60 and absf(w.z - me.z) < 60)
+		cand.sort_custom(func(a: Vector4, b: Vector4) -> bool: return Vector2(a.x - me.x, a.z - me.z).length_squared() < Vector2(b.x - me.x, b.z - me.z).length_squared())
+		var wn: Array[Vector4] = []
+		for i in NW: wn.append(cand[i] if i < cand.size() else Vector4(0, -1000, 0, 0))
+		for m in world_mats: m.set_shader_parameter("WN", wn)
 	frame_n += 1
 	if frame_n % 30 == 0: draw_hud()
 	if shot.has("shot") and frame_n == int(shot.get("frames", "8")):

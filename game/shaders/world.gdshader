@@ -32,6 +32,8 @@ global uniform float g_fx;
 global uniform float g_shader_lamps;
 uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms cannot be arrays)
 uniform vec3 TL[4];  // lit tail lamps
+uniform vec4 WN[32];  // nearest lit ground-floor windows: centre, outward angle (main.gd)
+const vec3 win_col=vec3(.949,.831,.580);
 const vec3 tail_col=vec3(1.,.2,.14);
 const float TANA=.62;
 const float LAMP_H=5.95,TAIL_H=.72;  // lamp and tail-lamp height above their ground (generator.gd); the ground under one is y minus this
@@ -108,6 +110,10 @@ void fragment(){
       float k=1.-length(v.xz)/(max(v.y,0.)*TANA+.4),at=1./(1.+dl*dl*.025);
       ex+=am*g_lamp_col*g_lamp_i*g_fx*at*(smoothstep(-.2,.35,k)*max(0.,dot(N,v/dl))*1.7+.12)*smoothstep(26.,16.,dl);}  // range like the engine spots, or 24 faint glows sum to an orange cast
     for(int i=0;i<4;i++){if(TL[i].y<0.)continue;vec3 v=TL[i]-P;float dl=length(v);ex+=a*tail_col*g_fx*(max(0.,dot(N,v/dl))*1.4+.15)/(1.+dl*dl*1.1);}}
+  if(g_lamp_i>0.&&!emis&&m!=1)for(int i=0;i<32;i++){if(WN[i].y<-999.)continue;  // light from lit windows: a fan on the ground in front, fading over ~4 m
+    vec3 v=WN[i].xyz-P;vec2 n=vec2(cos(WN[i].w),sin(WN[i].w));float d=-dot(v.xz,n),lat=abs(dot(v.xz,vec2(-n.y,n.x)));
+    if(d<-.05||d>6.)continue;float dl=length(v);
+    ex+=a*win_col*g_lamp_i*g_fx*1.5*smoothstep(.1,.45,d)*exp(-d*.55)*smoothstep(.75+d*.5,.25+d*.3,lat)*(.35+.65*max(0.,dot(N,v/dl)))*step(-.3,v.y);}  // only what lies below the window
   float keep=1.;
   if((m==1||m==13)&&!emis){keep=.65;ex=ex*keep+g_sky_hor*.55*.35;}  // dark glass mirrors the sky a little
   float refl=m==3?.75:m==2?g_wet:0.;
