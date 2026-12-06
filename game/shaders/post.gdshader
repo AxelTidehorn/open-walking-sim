@@ -43,6 +43,10 @@ uniform vec2 af_uv = vec2(.5);
 uniform float expo = 1.;
 uniform float iso_n = 0.;
 uniform float flare = 0.;
+uniform float swirl = 0.;   // bokeh squeezed along the radius toward the edges: cat's eyes that circle the centre
+uniform float bubble = 0.;  // bokeh with a bright rim
+uniform float veil = 0.;    // contrast lost to stray light when the sun is near the frame
+uniform vec3 tint = vec3(1.);
 
 const float TANA = .62;
 const float LAMP_H = 5.95;  // lamp head above its ground (generator.gd LAMP_H); the ground under a lamp is L.y - LAMP_H
@@ -118,12 +122,14 @@ void fragment(){
   float K=f_m*f_m/(fnum*(S-f_m))/.024*res.y*.5;  // blur radius in pixels per unit of |D-S|/D
   #define COC(D) min(K*abs((D)-S)/(D),12.)
   float cc=cam_on>.5?COC(dist):0.;
+  vec2 asp0=vec2(res.x/res.y,1.),rv=(uv0-.5)*asp0;float rr=length(rv)/length(.5*asp0);vec2 rn=rv/max(length(rv),1e-4);
   if(cc>.7){vec3 acc=c;float wsum=1.;  // shortcut: a sharp pixel gathers nothing, so a blurred foreground ends hard against a sharp background
     for(int i=1;i<20;i++){float r=sqrt(float(i)/19.)*cc,a=float(i)*2.39996;
-      vec2 su=clamp((p+.5+vec2(cos(a),sin(a))*r)/res,0.,1.);float ds=texture(dep,su).x,Ds;
+      vec2 o=vec2(cos(a),sin(a))*r;o-=rn*dot(o,rn)*swirl*rr*.8;  // swirl: the disc flattens along the radius, more toward the edges
+      vec2 su=clamp((p+.5+o)/res,0.,1.);float ds=texture(dep,su).x,Ds;
       vec3 cs=shade(su,ds,IP,IV,cam,UP,res,zk,zo,TIME,Ds);
       float cs_=COC(Ds);if(Ds>dist)cs_=min(cs_,cc);  // what lies behind may not blur over what is in front
-      float w=clamp(cs_-r+1.,0.,1.);acc+=cs*w;wsum+=w;}
+      float w=clamp(cs_-r+1.,0.,1.)*mix(1.,.3+1.6*r/cc,bubble);acc+=cs*w;wsum+=w;}
     c=acc/wsum;}
   // shortcut: 04's volumetric sun shafts march its own shadow map, which a Godot post pass cannot read. This keeps their glow toward the sun
   // without the shadow structure (assumes half the ray is lit). Upgrade: a CompositorEffect that marches the engine's shadow map.
@@ -150,8 +156,10 @@ void fragment(){
       float vis=(sky(dv)||length(WPOS(sc2,dv)-cam)>lc.w-.6?1.:0.)*step(0.,su.x)*step(su.x,1.)*step(0.,su.y)*step(su.y,1.);
       float r=length(p-su*res)/res.y*270.,s=clamp(700./lc.w,2.5,30.);
       hl=vis*(pow(max(0.,1.-r/s),2.)*.8+step(r,max(s*.14,.8))*1.2);core=vis*step(r,max(s*.14,.8));
-      if(cam_on>.5){float cb=COC(lc.w)*270./res.y;  // out of focus, the lamp spreads into a bokeh disc with a brighter rim
-        if(cb>s*.14){float disc=smoothstep(cb+.7,cb-.7,r)*(.6+.4*smoothstep(cb*.5,cb,r))*min(1.,pow(max(s*.4,1.5)/cb,2.)*2.);
+      if(cam_on>.5){float cb=COC(lc.w)*270./res.y;  // out of focus, the lamp spreads into a bokeh disc; swirl squeezes it, bubble rims it
+        vec2 dv2=(p-su*res)/res.y*270.,ln=(su-.5)*vec2(res.x/res.y,1.);float lr=length(ln)/length(.5*vec2(res.x/res.y,1.));ln/=max(length(ln),1e-4);
+        float rb=length(dv2+ln*dot(dv2,ln)*(1./max(1.-swirl*lr*.8,.2)-1.));
+        if(cb>s*.14){float disc=smoothstep(cb+.7,cb-.7,rb)*mix(.6+.4*smoothstep(cb*.5,cb,rb),.15+1.4*smoothstep(cb*.6,cb,rb),bubble)*min(1.,pow(max(s*.4,1.5)/cb,2.)*2.);
           hl=mix(hl,vis*disc*1.6,smoothstep(s*.14,s*.5,cb));core*=1.-smoothstep(s*.14,s*.3,cb);}}}
     float cw=min(cone*.2*lamp_i*fx,.4);c=c*(1.-cw*vec3(0.,.3,.55))+lamp_col*vec3(1.,.8,.5)*cw;  // dusty cone: sodium glow swallows the blue behind it, so it stays orange instead of mixing to khaki
     c+=lamp_col*lamp_i*fx*hl*.55+vec3(.25,.3,.2)*lamp_i*fx*core*.4;}  // the lamp itself burns paler than its light
@@ -164,7 +172,9 @@ void fragment(){
       vec2 q=p+vec2(sin(TIME*.5+fl*2.1+p.y*.015)*3.,UP*TIME*(8.+fl*9.)),cell=floor(q/cs),f=floor(mod(q,cs));
       float h=h1(cell+fl*31.);
       if(h>1.-fall*.35&&f.x==floor(h1(cell+7.1)*cs)&&f.y==floor(h1(cell+3.7)*cs))c=mix(c,fc2,.9-fl*.2);}}
-  if(cam_on>.5){c=pow(pow(max(c,0.),vec3(2.2))*expo,vec3(1./2.2));  // exposure in light, not in sRGB numbers
+  if(cam_on>.5&&veil>0.&&sun_i>0.){vec4 sv=VP*vec4(cam+sun_dir*1000.,1.);  // stray light: the nearer the sun to the frame, the paler the shadows
+    if(sv.w>0.){float ds2=length((sv.xy/sv.w)*vec2(res.x/res.y,1.));c=mix(c,sun_col*.85+fog_col*.3,veil*.45*sun_i*smoothstep(2.2,.6,ds2));}}
+  if(cam_on>.5){c*=tint;c=pow(pow(max(c,0.),vec3(2.2))*expo,vec3(1./2.2));  // exposure in light, not in sRGB numbers
     c+=(h1(p+fract(TIME*13.)*vec2(57.,91.))-.5)*iso_n*(.5+.5*(1.-dot(clamp(c,0.,1.),vec3(.3,.59,.11))));}  // sensor noise, stronger in the shadows
   c=clamp(c,0.,1.);
   if(dith>0.)c+=(b4(p)-.5)*.06;
