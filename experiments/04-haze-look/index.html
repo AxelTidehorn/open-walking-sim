@@ -277,7 +277,7 @@ const GEO = {};
 function tri(code, col, ...vs) { const G = GEO[code] || (GEO[code] = {P:[], C:[]}); for (const v of vs) { G.P.push(...v); G.C.push(col.r, col.g, col.b); } }
 const quad = (code, col, a, b, c, d) => tri(code, col, a, b, c, a, c, d);
 const vary = (h, k = .08) => { const c = hex(h); c.offsetHSL(0, 0, (rnd() - .5) * k); return c; };
-const solids = [], windows = [];
+const solids = [], windows = [], obstacles = [];  // obstacles: parked cars as rotated rectangles
 const FAC = [['#8a3a30', 'wood'], ['#8a3a30', 'wood'], ['#b58a4c', 'wood'], ['#d6d2c6', 'wood'], ['#cbb882', 'wood'], ['#7c8c98', 'wood'], ['#8c5040', 'brick'], ['#a8a49a', 'plaster']];
 let winGeo = null;
 
@@ -401,6 +401,82 @@ function build(D) {
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3));
   scene.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({color:0x26282c, opacity:CODE.solid})));
 
+  // cars: three low-poly period types, built from boxes and tapered prisms (no badges, no copied models)
+  // prism symmetric in x: bottom [halfWidth, zBack, zFront, y], top [halfWidth, zBack, zFront, y]
+  const prism = (P, b, t) => { const v = [[-b[0], b[3], b[1]], [b[0], b[3], b[1]], [b[0], b[3], b[2]], [-b[0], b[3], b[2]], [-t[0], t[3], t[1]], [t[0], t[3], t[1]], [t[0], t[3], t[2]], [-t[0], t[3], t[2]]];
+    for (const [a, b2, c, d] of [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [3, 2, 6, 7], [0, 3, 7, 4], [1, 5, 6, 2]]) P.push(...v[a], ...v[b2], ...v[c], ...v[a], ...v[c], ...v[d]); };
+  const box = (P, x0, x1, y0, y1, z0, z1) => { const v = [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
+    for (const [a, b2, c, d] of [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [3, 2, 6, 7], [0, 3, 7, 4], [1, 5, 6, 2]]) P.push(...v[a], ...v[b2], ...v[c], ...v[a], ...v[c], ...v[d]); };
+  const G = P => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); return g; };
+  const wheels = (P, hx, zr, zf, r) => { for (const sx of [-1, 1]) for (const z of [zr, zf]) {
+    const w = new THREE.CylinderGeometry(r, r, .2, 10).rotateZ(Math.PI / 2).translate(sx * hx, r, z).toNonIndexed(); P.push(...w.attributes.position.array); } };
+  const TYPES = {
+    sedan240() {  // long, flat, boxy three-box saloon with big black bumpers and square lamps
+      const B = [], Gl = [], K = [], T = [], H = [];
+      prism(B, [.86, -2.3, 2.3, .32], [.86, -2.3, 2.3, .86]);                        // body
+      prism(B, [.84, -2.32, -1.3, .86], [.84, -2.25, -1.3, .9]);                     // boot lid
+      prism(B, [.84, .8, 2.32, .86], [.84, .8, 2.25, .9]);                           // bonnet
+      prism(Gl, [.8, -1.3, .8, .88], [.7, -1.0, .35, 1.42]);                         // glasshouse
+      prism(B, [.72, -1.03, .38, 1.4], [.72, -1.03, .38, 1.45]);                     // roof
+      box(B, -.8, .8, .88, 1.41, -.3, -.18);                                         // B pillar
+      box(K, -.9, .9, .3, .52, 2.3, 2.48); box(K, -.9, .9, .3, .52, -2.48, -2.3);    // bumpers
+      box(T, -.84, -.42, .62, .82, -2.33, -2.29); box(T, .42, .84, .62, .82, -2.33, -2.29);
+      box(H, -.8, -.42, .6, .78, 2.29, 2.33); box(H, .42, .8, .6, .78, 2.29, 2.33); box(K, -.4, .4, .58, .8, 2.3, 2.32);  // lamps, grille
+      wheels(K, .76, -1.3, 1.34, .31);
+      return {B, Gl, K, T, H, len:2.5, wid:.95};
+    },
+    estate90() {  // squared-off estate: the roof runs to a near-vertical tailgate
+      const B = [], Gl = [], K = [], T = [], H = [];
+      prism(B, [.88, -2.35, 2.3, .32], [.88, -2.35, 2.3, .88]);
+      prism(B, [.86, .75, 2.32, .88], [.86, .75, 2.2, .94]);
+      prism(Gl, [.82, -2.32, .75, .9], [.72, -2.25, .25, 1.45]);
+      prism(B, [.74, -2.27, .28, 1.43], [.74, -2.27, .28, 1.48]);
+      box(B, -.83, .83, .9, 1.44, -.45, -.33); box(B, -.83, .83, .9, 1.44, -1.6, -1.5);
+      box(K, -.9, .9, .3, .5, 2.3, 2.42); box(K, -.9, .9, .3, .5, -2.45, -2.35);
+      box(T, -.86, -.62, .6, 1.2, -2.37, -2.33); box(T, .62, .86, .6, 1.2, -2.37, -2.33);   // tall tail lamps
+      box(H, -.82, -.4, .62, .76, 2.29, 2.33); box(H, .4, .82, .62, .76, 2.29, 2.33);
+      wheels(K, .78, -1.4, 1.35, .32);
+      return {B, Gl, K, T, H, len:2.5, wid:.95};
+    },
+    hatch00() {  // short, tall, rounded hatchback with a raked windscreen
+      const B = [], Gl = [], K = [], T = [], H = [];
+      prism(B, [.86, -1.95, 1.95, .3], [.86, -1.9, 1.85, .82]);
+      prism(B, [.84, .6, 1.85, .82], [.8, .6, 1.6, .92]);
+      prism(Gl, [.8, -1.85, .6, .84], [.68, -1.65, -.25, 1.46]);
+      prism(B, [.7, -1.68, -.22, 1.44], [.66, -1.6, -.3, 1.5]);
+      box(B, -.78, .78, .86, 1.45, -.85, -.75);
+      prism(K, [.88, 1.85, 2.02, .3], [.86, 1.85, 1.96, .5]); prism(K, [.88, -2.02, -1.85, .3], [.86, -1.96, -1.85, .5]);
+      box(T, -.82, -.55, .8, 1.15, -1.9, -1.86); box(T, .55, .82, .8, 1.15, -1.9, -1.86);
+      box(H, -.78, -.4, .62, .78, 1.84, 1.88); box(H, .4, .78, .62, .78, 1.84, 1.88);
+      wheels(K, .76, -1.25, 1.25, .31);
+      return {B, Gl, K, T, H, len:2.1, wid:.95};
+    },
+  };
+  const PAINT = {sedan240:['#2a3a5c', '#c8b48a', '#8a2a24', '#e0ddd2', '#2e4a3a', '#6a7078', '#3a2e2a'],
+                 estate90:['#9aa0a4', '#2a2e36', '#1e2a40', '#5a1e22', '#3e4a3e', '#d8d4ca'],
+                 hatch00:['#a8adb0', '#20242a', '#2e4c78', '#9a2a24', '#c8c8c2']};
+  const cars = {sedan240:[], estate90:[], hatch00:[]};
+  const carAt = (type, x, z, r) => { if (nearBuilding(x, z, 1.6) || obstacles.some(o => Math.hypot(o.x - x, o.z - z) < 5.5)) return false;
+    cars[type].push([x, z, r, pick(PAINT[type])]); const T = TYPES[type]; obstacles.push({x, z, r, hl:2.4, hw:1}); return true; };
+  let sp = null;  // the spawn (same rule as at start): put a 240 in the first view
+  for (const [cls, pts] of D.r) if (cls === 'tertiary') pts.forEach((p, i) => { const d = Math.hypot(p[0], p[1]); if (i < pts.length - 1 && (!sp || d < sp.d)) sp = {d, p, q:pts[i + 1]}; });
+  if (sp) { const yaw = TOD[0].sunAz * Math.PI / 180 + Math.PI - .3, fx2 = -Math.sin(yaw), fz2 = -Math.cos(yaw), ra = Math.atan2(sp.q[0] - sp.p[0], sp.q[1] - sp.p[1]);
+    carAt('sedan240', sp.p[0] + fx2 * 11 + fz2 * 5, sp.p[1] + fz2 * 11 - fx2 * 5, ra + .15); }
+  for (const [a, b, cls] of segs) { if (!/residential|tertiary|living_street|service/.test(cls)) continue;
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!l) continue; const nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, ra = Math.atan2(b[0] - a[0], b[1] - a[1]);
+    for (let t = 4; t < l - 4; t += 9) { if (rnd() > (cls === 'service' ? .12 : .055)) continue;
+      const side = rnd() < .5 ? -1 : 1, drive = rnd() < .45, off = drive ? (RW[cls] || 4) / 2 + 4 : (RW[cls] || 4) / 2 - 1.05;
+      const x = a[0] + (b[0] - a[0]) * t / l + nx * off * side, z = a[1] + (b[1] - a[1]) * t / l + nz * off * side;
+      const r2 = rnd(), type = r2 < .4 ? 'sedan240' : r2 < .7 ? 'estate90' : 'hatch00';
+      carAt(type, x, z, drive ? ra + side * Math.PI / 2 + (rnd() - .5) * .3 : ra + (rnd() < .5 ? 0 : Math.PI)); } }
+  for (const [type, list] of Object.entries(cars)) { if (!list.length) continue; const T = TYPES[type]();
+    const place = ([x, z, r], d) => { d.position.set(x, 0, z); d.rotation.set(0, r, 0); d.scale.set(1, 1, 1); };
+    inst(G(T.B), list, place, it => hex(it[3]));
+    inst(G(T.Gl), list, place, () => hex('#232a33'), CODE.win);                 // glass reflects the sky in the lighting pass
+    inst(G(T.K), list, place, () => hex('#1c1d20'));
+    inst(G(T.T), list, place, () => hex('#a83030'));
+    inst(G(T.H), list, place, () => hex('#d8d6cc')); }
+
   // trees: low-poly cones and blobs; the depth normals and palette give them their shading
   const spruce = [], leafy = [];
   for (const p of solids) { if (area(p) > 300) continue;
@@ -462,7 +538,8 @@ function drawHud() {
 
 // ---------- player ----------
 const player = {x:0, z:0, yaw:0, pitch:0}, keys = {};
-const blocked = (x, z) => solids.some(p => inPoly(x, z, p) || p.some((q, i) => segDist(x, z, q, p[(i + 1) % p.length]) < .3));
+const blocked = (x, z) => solids.some(p => inPoly(x, z, p) || p.some((q, i) => segDist(x, z, q, p[(i + 1) % p.length]) < .3))
+  || obstacles.some(o => { const dx = x - o.x, dz = z - o.z, c = Math.cos(o.r), s2 = Math.sin(o.r); return Math.abs(dx * c - dz * s2) < o.hw + .3 && Math.abs(dx * s2 + dz * c) < o.hl + .3; });
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyT') { state.tod = (state.tod + 1) % TOD.length; applyTod(); }

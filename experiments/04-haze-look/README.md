@@ -30,6 +30,17 @@ The user chose to explore 04 further, but "more controlled, keep it inside the s
   - Screen-space shafts only take sky within 0.22 of the sun and fade by 0.6.
   - The volumetric phase is narrower.
 
+## Cars (2026-12-06)
+
+The user asked for a Volvo 240 and something else from the 90s/00s. Three generic low-poly shapes, built from boxes and prisms with no badges: a boxy 80s sedan in the spirit of the 240, a 90s estate and a 00s hatchback. Paint colours are period-typical (white, dark blue, wine red, silver and so on).
+
+- One 240-like sedan is parked in view of the spawn point so it appears in the first frame.
+- The others park along residential, tertiary, living-street and service roads: kerbside, or nose-in on a driveway, at a low random rate.
+- Glass uses the window material class, so it reflects the sky like house windows do.
+- Cars block walking (a rotated-rectangle test).
+
+Limits: lights are always off, the shapes are blocky stand-ins rather than models, and placement ignores real driveways and parking from OSM.
+
 ## How it differs from 02 and 03
 
 | | 02 film | 03 pixel texture | 04 haze |
