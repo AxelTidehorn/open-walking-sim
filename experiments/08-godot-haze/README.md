@@ -36,6 +36,16 @@ Found on the way:
 
 - Godot 4.5 stores `ROUGHNESS` unpacked in the normal-roughness buffer. Older documentation describes a packed format.
 
+## Street lamps: high-pressure sodium (2026-12-06)
+
+The user wanted the street lighting to look like high-pressure sodium. 04 keeps its cream lamps; only 08 changed:
+
+- **Colour.** Lamp light is amber, about 2000 K (`LAMP_COL` 1, .6, .26; was 1, .84, .58). This applies to surfaces, cones, halos and wet reflections.
+- **Poor colour rendering.** Under a sodium lamp, 75 % of a surface's colour turns into plain brightness (in `light()` of `world.gdshader`). Blue cars and green grass go brown and orange. The red tail lamps keep their colour.
+- **Cones** swallow some of the blue behind them, so they stay orange instead of snapping to khaki over the night haze.
+- **The lamp itself** burns paler than its light.
+- **Palette.** Blue hour and night get a sodium ramp. The palette limit rose from 48 to 64 colours, so seasons with extra ramps still fit.
+
 ## Not verified
 
 - **Frame rate.** It was only rendered with software Vulkan (lavapipe) in a headless container, at about 1 fps. Real-GPU performance with 713 spot lights, the post pass and the shadow map is the open question for criterion 2. The HUD shows fps.

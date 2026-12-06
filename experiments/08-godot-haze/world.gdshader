@@ -96,5 +96,8 @@ void fragment(){
 void light(){
   float nl=max(dot(NORMAL,LIGHT),0.);
   if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=g_sun*nl*ATTENUATION;  // sun colour x intensity comes from the preset; ATTENUATION carries the engine shadow
-  else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*(nl*1.7+.12)*g_lamp;  // lamps and tail lamps: engine spot/omni lights, 04's falloff shape
+  else{vec3 l=LIGHT_COLOR*ATTENUATION*(nl*1.7+.12)*g_lamp;  // lamps and tail lamps: engine spot/omni lights, 04's falloff shape
+    if(LIGHT_COLOR.g>.4*LIGHT_COLOR.r){  // sodium street lamp: near-monochrome, so surface colour mostly turns to brightness (red tail lamps keep colour)
+      vec3 a=max(ALBEDO,vec3(1e-3));l*=mix(vec3(1.),vec3(dot(a,vec3(.3,.59,.11)))/a,.75);}
+    DIFFUSE_LIGHT+=l;}
 }

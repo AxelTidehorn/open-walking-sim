@@ -6,7 +6,7 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 
 #define NL 24
 #define NT 4
-#define NP 48
+#define NP 64
 
 uniform sampler2D scr : hint_screen_texture, filter_nearest;
 uniform sampler2D dep : hint_depth_texture, filter_nearest;
@@ -17,7 +17,7 @@ uniform vec3 amb;
 uniform vec3 fog_col;
 uniform vec3 sky_top;
 uniform vec3 sky_hor;
-uniform vec3 lamp_col = vec3(1., .84, .58);
+uniform vec3 lamp_col = vec3(1., .6, .26);
 uniform float rays;
 uniform float srays;
 uniform float sun_i;
@@ -118,12 +118,13 @@ void fragment(){
     vec2 o=cam.xz-L[i].xz,r2=rd.xz;float tc=clamp(-dot(o,r2)/(dot(r2,r2)+1e-5),0.,min(dist,400.));
     vec3 Q=cam+rd*tc;float hh=L[i].y-Q.y,k=1.-length(Q.xz-L[i].xz)/(max(hh,0.)*TANA+.15);
     float cone=hh>0.&&Q.y>0.?smoothstep(0.,.7,k)*(1.-hh/L[i].y*.65)*exp(-tc/(fog_d*1.4)):0.;
-    vec4 lc=VP*vec4(L[i],1.);float hl=0.;
+    vec4 lc=VP*vec4(L[i],1.);float hl=0.,core=0.;
     if(lc.w>0.){vec2 su=lc.xy/lc.w*.5+.5;vec2 sc2=clamp(su,0.,1.);float dv=texture(dep,sc2).x;
       float vis=(sky(dv)||length(WPOS(sc2,dv)-cam)>lc.w-.6?1.:0.)*step(0.,su.x)*step(su.x,1.)*step(0.,su.y)*step(su.y,1.);
       float r=length(p-su*res)/res.y*270.,s=clamp(700./lc.w,2.5,30.);
-      hl=vis*(pow(max(0.,1.-r/s),2.)*.8+step(r,max(s*.14,.8))*1.2);}
-    c+=lamp_col*lamp_i*fx*(cone*.32+hl*.55);}
+      hl=vis*(pow(max(0.,1.-r/s),2.)*.8+step(r,max(s*.14,.8))*1.2);core=vis*step(r,max(s*.14,.8));}
+    float cw=min(cone*.2*lamp_i*fx,.4);c=c*(1.-cw*vec3(0.,.3,.55))+lamp_col*vec3(1.,.8,.5)*cw;  // dusty cone: sodium glow swallows the blue behind it, so it stays orange instead of mixing to khaki
+    c+=lamp_col*lamp_i*fx*hl*.55+vec3(.25,.3,.2)*lamp_i*fx*core*.4;}  // the lamp itself burns paler than its light  // the lamp itself burns paler than its light
   for(int i=0;i<NT;i++){if(TL[i].y<0.)continue;vec4 lc=VP*vec4(TL[i],1.);if(lc.w<=0.)continue;  // small red halos round lit tail lamps
     vec2 su=lc.xy/lc.w*.5+.5;if(su.x<0.||su.x>1.||su.y<0.||su.y>1.)continue;float dv=texture(dep,su).x;
     float vis=sky(dv)||length(WPOS(su,dv)-cam)>lc.w-.15?1.:0.,r=length(p-su*res)/res.y*270.,s=clamp(170./lc.w,2.,16.);

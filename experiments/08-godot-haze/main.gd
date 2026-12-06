@@ -17,11 +17,11 @@ const TOD := [
 	{name = "Blå timme", sun_el = -4.0, sun_az = 270.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.3, .34, .56], gnd = [.1, .1, .14], fog = "#4c5272", fog_d = 300.0,
 	 top = "#1e2a50", hor = "#8c7a98", lamp_i = 1.3, wet = .25, stars = .3, rays = 0.0, srays = 0.0, halo = 1.0, win = .5,
 	 pal = [["#161a30", "#262a4a", "#3a3e66", "#565a84", "#7a7ca4", "#a8a4c4"], ["#1e2a2e", "#344440"],
-			["#4a2e3e", "#7a4450", "#b06a60", "#e0a078"], ["#d8b070", "#f4dca4", "#fff4dc"], ["#a83838", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"]]},
+			["#4a2e3e", "#7a4450", "#b06a60", "#e0a078"], ["#d8b070", "#f4dca4", "#fff4dc"], ["#a83838", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#4a2a14", "#8a4a1e", "#c8742a", "#f0a040", "#ffd088"]]},
 	{name = "Natt", sun_el = -20.0, sun_az = 0.0, sun = [0, 0, 0], sun_i = 0.0, amb = [.15, .19, .29], gnd = [.05, .05, .07], fog = "#2c3a4c", fog_d = 230.0,
 	 top = "#121a28", hor = "#36465c", lamp_i = 1.8, wet = .3, stars = .6, rays = 0.0, srays = 0.0, halo = 1.0, win = .38,
 	 pal = [["#141a24", "#243044", "#3a4a5e", "#5a6c80", "#8a9aa8", "#c8d0d4"], ["#1c2a24", "#34463a"], ["#3a2a2a", "#6a3e36"],
-			["#7a6448", "#c8a46c", "#f0d8a0", "#fff6e0"], ["#a83c3c", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#24221f", "#3e3a34"]]},
+			["#7a6448", "#c8a46c", "#f0d8a0", "#fff6e0"], ["#a83c3c", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#24221f", "#3e3a34"], ["#4a2a14", "#8a4a1e", "#c8742a", "#f0a040", "#ffd088"]]},
 ]
 const BROWN := ["#3a2a20", "#5e4430", "#8a6a48"]
 const SNOWR := ["#b8bcc4", "#e4e8ee"]
@@ -42,8 +42,8 @@ const GRAIN := [0.0, .05, .1]
 const GRAIN_N := ["av", "lätt", "medel"]
 const NL := 24
 const NT := 4
-const NP := 48
-const LAMP_COL := Color(1, .84, .58)
+const NP := 64
+const LAMP_COL := Color(1, .6, .26)  # high-pressure sodium, about 2000 K (04 used a cream 1, .84, .58)
 
 var state := {tod = 3, season = 0, rows = 2, lens = 5, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline
 var vp: SubViewport
@@ -290,6 +290,7 @@ func apply_tod() -> void:
 	post.set_shader_parameter("wet", minf(1.0, T.wet + S.get("wet", 0.0)))
 	post.set_shader_parameter("fog_d", T.fog_d * (1.0 - .45 * S.get("fall", 0.0)))  # snowfall thickens the haze
 	post.set_shader_parameter("fall", S.get("fall", 0.0))
+	post.set_shader_parameter("lamp_col", _v(LAMP_COL))
 	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", [])))
 	post.set_shader_parameter("pal_on", 1.0 if state.pal else 0.0)
 	post.set_shader_parameter("dith", 1.0 if state.dith else 0.0)
