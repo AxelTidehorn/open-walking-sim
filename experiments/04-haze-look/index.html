@@ -388,6 +388,11 @@ function build(D) {
     list.forEach((it, i) => { place(it, dummy, i); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); m.setColorAt(i, colour(it)); }); m.frustumCulled = false; scene.add(m); };
   const at = ([x, z, r], d) => { d.position.set(x, 0, z); d.rotation.set(0, r, 0); d.scale.set(1, 1, 1); };
   const metal = () => hex('#3c4046'), wood = () => hex('#4a3b2d');
+  let sp = null, show = null;  // the spawn (same rule as at start): a 240 and a showcase lamp+car go in the first view
+  for (const [cls, pts] of D.r) if (cls === 'tertiary') pts.forEach((p, i) => { const d = Math.hypot(p[0], p[1]); if (i < pts.length - 1 && (!sp || d < sp.d)) sp = {d, p, q:pts[i + 1]}; });
+  if (sp) { const yaw = TOD[0].sunAz * Math.PI / 180 + Math.PI - .3, fx2 = -Math.sin(yaw), fz2 = -Math.cos(yaw);
+    // showcase: an extra lamp right of the road ahead, with a light estate askew under it, so lamp light plays on a car model
+    show = [sp.p[0] + fx2 * 16 - fz2 * 7, sp.p[1] + fz2 * 16 + fx2 * 7, Math.atan2(fz2, -fx2)]; lamps.push(show); }
   inst(new THREE.BoxGeometry(.14, 6.2, .14).translate(0, 3.1, 0), lamps, at, metal);
   inst(new THREE.BoxGeometry(.1, .1, 1.4).translate(0, 6.15, .7), lamps, at, metal);
   inst(new THREE.BoxGeometry(.5, .14, .7).translate(0, 6.07, 1.35), lamps, at, metal);
@@ -456,11 +461,10 @@ function build(D) {
                  estate90:['#9aa0a4', '#2a2e36', '#1e2a40', '#5a1e22', '#3e4a3e', '#d8d4ca'],
                  hatch00:['#a8adb0', '#20242a', '#2e4c78', '#9a2a24', '#c8c8c2']};
   const cars = {sedan240:[], estate90:[], hatch00:[]};
-  const carAt = (type, x, z, r) => { if (nearBuilding(x, z, 1.6) || obstacles.some(o => Math.hypot(o.x - x, o.z - z) < 5.5)) return false;
-    cars[type].push([x, z, r, pick(PAINT[type])]); const T = TYPES[type]; obstacles.push({x, z, r, hl:2.4, hw:1}); return true; };
-  let sp = null;  // the spawn (same rule as at start): put a 240 in the first view
-  for (const [cls, pts] of D.r) if (cls === 'tertiary') pts.forEach((p, i) => { const d = Math.hypot(p[0], p[1]); if (i < pts.length - 1 && (!sp || d < sp.d)) sp = {d, p, q:pts[i + 1]}; });
+  const carAt = (type, x, z, r, paint) => { if (nearBuilding(x, z, 1.6) || obstacles.some(o => Math.hypot(o.x - x, o.z - z) < 5.5)) return false;
+    cars[type].push([x, z, r, paint || pick(PAINT[type])]); const T = TYPES[type]; obstacles.push({x, z, r, hl:2.4, hw:1}); return true; };
   if (sp) { const yaw = TOD[0].sunAz * Math.PI / 180 + Math.PI - .3, fx2 = -Math.sin(yaw), fz2 = -Math.cos(yaw), ra = Math.atan2(sp.q[0] - sp.p[0], sp.q[1] - sp.p[1]);
+    if (show) carAt('estate90', show[0] + Math.sin(show[2]) * .9, show[1] + Math.cos(show[2]) * .9, show[2] + Math.PI / 2 + .55, '#d8d4ca');
     carAt('sedan240', sp.p[0] + fx2 * 11 + fz2 * 5, sp.p[1] + fz2 * 11 - fx2 * 5, ra + .15); }
   for (const [a, b, cls] of segs) { if (!/residential|tertiary|living_street|service/.test(cls)) continue;
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!l) continue; const nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, ra = Math.atan2(b[0] - a[0], b[1] - a[1]);

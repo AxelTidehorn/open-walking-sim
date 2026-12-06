@@ -35,6 +35,7 @@ The user chose to explore 04 further, but "more controlled, keep it inside the s
 The user asked for a Volvo 240 and something else from the 90s/00s. Three generic low-poly shapes, built from boxes and prisms with no badges: a boxy 80s sedan in the spirit of the 240, a 90s estate and a 00s hatchback. Paint colours are period-typical (white, dark blue, wine red, silver and so on).
 
 - One 240-like sedan is parked in view of the spawn point so it appears in the first frame.
+- A light estate stands askew under a street lamp about 16 m ahead of the spawn point, so you can see how lamp light (blue hour, night) falls on a car. That lamp is added by hand for the showcase; it is not from the lamp placement rule.
 - The others park along residential, tertiary, living-street and service roads: kerbside, or nose-in on a driveway, at a low random rate.
 - Glass uses the window material class, so it reflects the sky like house windows do.
 - Cars block walking (a rotated-rectangle test).
