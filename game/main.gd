@@ -16,6 +16,9 @@ var view: TextureRect
 var hud: Label
 var sun: DirectionalLight3D
 var walker := Walker.new()
+const SoundScape = preload("res://audio.gd")
+var audio: SoundScape
+var snd := {kind = "grass", water = 0.0}  # what the ears ask the world, a few times a second
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
 var world: WorldView  # the generator's data as nodes, lamps and window light
 var area := "moheda"  # which map (areas.gd)
@@ -168,6 +171,8 @@ func _ready() -> void:
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
 	world = WorldView.new(vp, post)
 	world.build(area)
+	audio = SoundScape.new()
+	add_child(audio)
 	player.x = world.spawn.x
 	player.z = world.spawn.y
 	player.yaw = world.spawn.z
@@ -264,6 +269,7 @@ func eye_to(v: float) -> void:  # raise the camera to the eye (or lower it): the
 
 func shoot() -> void:  # the picture is saved and shown for a moment
 	if photo.busy: return
+	audio.shutter(PhotoCamera.SHUTTERS[photo.sh])
 	var img: Image = await camera.expose()
 	var path: String = shot.get("shot", "")
 	if not shot.has("shoot"):
@@ -362,6 +368,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func act(key: int) -> void:
+	if photo.on and key in [KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_O, KEY_TAB, KEY_F]: audio.click()
 	match key:
 		KEY_T: state.hour = fposmod(state.hour + 1, 24)
 		KEY_U: sky.set_weather_now()
@@ -478,6 +485,13 @@ func _process(dt: float) -> void:
 	if dir.length() > .01:
 		var d1 := dir.normalized() * .6
 		slope = (world.gen.height(player.x + d1.x, player.z + d1.y) - world.gen.height(player.x, player.z)) / .6
+	if frame_n % 8 == 0:
+		snd.kind = world.gen.ground_kind(player.x, player.z)
+		var wt: Array = world.gen.terrain.near_water(Vector2(player.x, player.z))
+		snd.water = 0.0 if wt.is_empty() else pow(clampf(1.0 - maxf(wt[0], 0.0) / 70.0, 0.0, 1.0), 2.0)
+	var S: Dictionary = Atmosphere.SEASONS[state.season]
+	audio.tick(dt, {phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
+		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
 	var d := walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
 	var nx: float = player.x + d.x
 	var nz: float = player.z + d.y

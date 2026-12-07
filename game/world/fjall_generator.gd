@@ -283,6 +283,7 @@ func _trail(R: Array) -> void:
 			var deck := _deck(p)
 			_road(wi, p, 1.6, SOLID, Color("#c8a874"), deck, false)
 			_bridge(p, 1.6, deck)
+			for i in p.size() - 1: _mark_planks(p[i], p[i + 1])
 		else: _road(wi, p, 1.1, GRASS, Color(0.69, 0.6, 0.41, 0.0) if e[2] == "unpaved" else Color(0.63, 0.55, 0.4, 0.0), Callable(), false)
 
 
@@ -338,8 +339,28 @@ func _boards(R: Array) -> void:
 	print("duckboards: ", made, " m")
 
 
+var plank_cells := {}  # 2 m cells that hold duckboards or a bridge, for the sound of the steps
+
+
+func _mark_planks(a: Vector2, b: Vector2) -> void:
+	var l := a.distance_to(b)
+	var s := 0.0
+	while s <= l:
+		var q := a.lerp(b, s / maxf(l, .01))
+		plank_cells[Vector2i(floori(q.x / 2.0), floori(q.y / 2.0))] = true
+		s += 1.0
+
+
+func ground_kind(x: float, z: float) -> String:
+	if plank_cells.has(Vector2i(floori(x / 2.0), floori(z / 2.0))) and near_road(x, z, 1.2): return "boards"
+	if _slope(x, z) > 1.0 or base_masl + terrain.h0(x, z) > 1350.0: return "rock"
+	if near_road(x, z, 1.0) or _smooth(.012, .07, -(terrain.h0(x + 6, z) + terrain.h0(x - 6, z) + terrain.h0(x, z + 6) + terrain.h0(x, z - 6) - 4 * terrain.h0(x, z)) / 36.0) > .5: return "gravel"
+	return "grass"
+
+
 func _board_run(run: Array) -> int:
 	if run.size() < 5: return 0  # under ~6 m: not worth planks
+	for i in run.size() - 1: _mark_planks(run[i], run[i + 1])
 	var n := 0
 	for i in run.size() - 1:
 		var a: Vector2 = run[i]

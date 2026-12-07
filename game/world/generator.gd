@@ -192,6 +192,10 @@ func _wet(x: float, z: float) -> bool:  # in the water or on its bank
 	return w.size() > 0 and w[0] < 1.5
 
 
+func ground_kind(x: float, z: float) -> String:  # what the feet meet, for the sound of the steps
+	return "road" if near_road(x, z, 1.5) else "grass"
+
+
 func near_road(x: float, z: float, d: float) -> bool:
 	var q := Vector2(x, z)
 	for s in seg_grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), []):
