@@ -78,11 +78,18 @@ func _init(state_: Dictionary, post_: ShaderMaterial, sun_: DirectionalLight3D) 
 
 
 func palette(ramps: Array) -> PackedVector3Array:  # one midpoint between neighbours, as in 04
+	var n := 0
+	for r in ramps: n += r.size() * 2 - 1
+	var skip := ramps.size()  # too long (fjäll looks stack many ramps): the last ramps give up their midpoints until it fits
+	while n > NP and skip > 0:
+		skip -= 1
+		n -= ramps[skip].size() - 1
 	var out := PackedVector3Array()
-	for r in ramps:
+	for k in ramps.size():
+		var r: Array = ramps[k]
 		for i in r.size():
 			var c := Color(r[i])
-			if i: out.append(_v(Color(r[i - 1]).lerp(c, .5)))
+			if i and k < skip: out.append(_v(Color(r[i - 1]).lerp(c, .5)))
 			out.append(_v(c))
 	assert(out.size() <= NP, "palette too long")
 	while out.size() < NP: out.append(out[0])
