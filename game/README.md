@@ -154,3 +154,5 @@ Known gaps:
 **Music (Experiment).** `music.gd` makes sparse, generative plink-plonk: plucked notes from a pentatonic scale (minor and slow on the fjäll, major and a little quicker in Moheda), a soft bass now and then, an occasional echo, on its own reverb bus; different every session. The key `.` (or the Musik button) switches it on and off; it ducks in photo mode. Notes are synthesised the first time they are played. I have not heard it.
 
 **Update.** The music now builds a motif that rises to a peak and falls back (settling on the root or fifth), plays it, repeats it varied, answers it higher and takes a breath, over a slow bass and arpeggio (A F C G on the fjäll, C A F G in Moheda); a new motif every eight bars. The trail sounds are dull, heavy-boot clips, with a kicked stone now and then. `cam.far` is 30 000 m on the fjäll (the far rings reach 25 km); Moheda keeps 1 800 m.
+
+Version: `VERSION` in `menu.gd` is shown on the start screen. Bump it with every push to `main`.

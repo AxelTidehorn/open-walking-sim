@@ -13,6 +13,8 @@ const PHOTOS := "user://photos"
 var screen := ""  # "", "start", "pause", "gallery", "viewer"
 var has_save := false
 var box: VBoxContainer
+const VERSION := "1"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+
 var status: Label
 var files: PackedStringArray = []
 var at := 0
@@ -103,7 +105,7 @@ func close() -> void:
 func show_start() -> void:
 	_clear()
 	_shade(.35)
-	var v := _column("Somewhere", "gå och fotografera")
+	var v := _column("Somewhere", "gå och fotografera  ·  v%s" % VERSION)
 	if has_save: _button("Fortsätt", func() -> void: close(); resume.emit(), v)
 	for a in Areas.ORDER:
 		var A: Dictionary = Areas.ALL[a]
