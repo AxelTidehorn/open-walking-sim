@@ -103,7 +103,7 @@ func close() -> void:
 func show_start() -> void:
 	_clear()
 	_shade(.35)
-	var v := _column("Moheda", "Open Walking Sim · gå och fotografera")
+	var v := _column("Moheda", "Somewhere · gå och fotografera")
 	if has_save: _button("Fortsätt", func() -> void: close(); resume.emit(), v)
 	_button("Ny promenad", func() -> void: close(); new_walk.emit(), v)
 	_button("Galleri", func() -> void: back_to = "start"; show_gallery(), v)

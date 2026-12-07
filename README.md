@@ -1,4 +1,6 @@
-# Open Walking Sim
+# Somewhere
+
+_Working title. The repository is still called open-walking-sim._
 
 A walking and photography game set in procedurally generated real places.
 

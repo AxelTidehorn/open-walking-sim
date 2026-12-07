@@ -1,6 +1,6 @@
 # Moodboard
 
-This folder is the visual reference library for Open Walking Sim.
+This folder is the visual reference library for Somewhere.
 
 Claude and other agents should read this folder when reviewing or developing art direction.
 

@@ -2,7 +2,7 @@
 
 Status: Candidate
 
-This is a deliberately small adaptation of Claude Code Game Studios for Open Walking Sim. The upstream project provides role-based agents, phase-aware workflows, checkpoints, review gates and extensive automation. It currently has 49 agents, 75 skills and 15 hooks, but its own README notes that the engine route and deep system-design workflow have not received the same external validation as its initial prototyping workflow.
+This is a deliberately small adaptation of Claude Code Game Studios for Somewhere. The upstream project provides role-based agents, phase-aware workflows, checkpoints, review gates and extensive automation. It currently has 49 agents, 75 skills and 15 hooks, but its own README notes that the engine route and deep system-design workflow have not received the same external validation as its initial prototyping workflow.
 
 We should borrow the useful process ideas without importing the entire framework.
 

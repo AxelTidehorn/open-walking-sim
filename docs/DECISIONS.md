@@ -49,7 +49,7 @@ Do not rewrite history to make an old decision look inevitable.
 
 - Date: 2026-12-06
 - Status: Accepted
-- Decision: Open Walking Sim is built in Godot 4. The Mobile renderer is the baseline: it runs on the user's iPad and on PC. Forward+ is used only where a feature needs it. A web export (Compatibility renderer, WebGL 2) is a requirement, so the game can be shared with friends via a link, probably on itch.io. That work is deferred until the build is further along.
+- Decision: Somewhere is built in Godot 4. The Mobile renderer is the baseline: it runs on the user's iPad and on PC. Forward+ is used only where a feature needs it. A web export (Compatibility renderer, WebGL 2) is a requirement, so the game can be shared with friends via a link, probably on itch.io. That work is deferred until the build is further along.
 - Context: The look is accepted (D-002), and the user wants to shape it by building. Their work computer cannot run 3D. Their iPad Air (M4) runs 04 well and runs Godot through Xogot, a third-party editor.
 - Alternatives considered:
   - Browser/three.js (experiment 04's stack). It can be shared instantly, but it has no editor and no engine lights, and everything would have to be built by hand. Kept as the fallback, not rejected.

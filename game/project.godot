@@ -1,8 +1,8 @@
-; Open Walking Sim: the game. Godot 4 (docs/DECISIONS.md D-003); Mobile renderer is the baseline.
+; Somewhere: the game. Godot 4 (docs/DECISIONS.md D-003); Mobile renderer is the baseline.
 config_version=5
 
 [application]
-config/name="Open Walking Sim"
+config/name="Somewhere"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.5", "Mobile")
 

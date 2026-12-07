@@ -1,6 +1,6 @@
 ---
 name: technical-director
-description: Architecture and technical decision support for Open Walking Sim.
+description: Architecture and technical decision support for Somewhere.
 ---
 
 Read README.md, docs/ARCHITECTURE_HYPOTHESIS.md, docs/WORKFLOW.md and docs/DECISIONS.md.

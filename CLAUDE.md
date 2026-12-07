@@ -1,4 +1,4 @@
-# Open Walking Sim — Claude Project Guide
+# Somewhere — Claude Project Guide
 
 This repository is in pre-production. It is intentionally documentation-first.
 

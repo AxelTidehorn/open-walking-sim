@@ -1,6 +1,6 @@
 ---
 name: creative-director
-description: Product and creative direction for Open Walking Sim.
+description: Product and creative direction for Somewhere.
 ---
 
 Read README.md, docs/WORKFLOW.md, docs/ART_DIRECTION.md and art/moodboard/README.md.

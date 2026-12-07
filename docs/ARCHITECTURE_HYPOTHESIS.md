@@ -6,7 +6,7 @@ This is the first architecture hypothesis. It is deliberately written to be chal
 
 ## Product model
 
-Open Walking Sim is a walking and photography game set in places built from real geographic data. Presentation, detail, simulation and authored content create the experience.
+Somewhere is a walking and photography game set in places built from real geographic data. Presentation, detail, simulation and authored content create the experience.
 
 - Game: walk, observe, experience time/weather/seasons, and use a detailed photographic camera. (Accepted, see docs/DECISIONS.md.)
 - Creator tooling: a map-authoring tool, not gameplay. It lets people who enjoy building places refine generated structure with objects, vegetation, decals, graffiti, street furniture, structures and local overrides, and share the result. It exists for map authors and the project's openness.
@@ -255,7 +255,7 @@ Potential lessons:
 - efficient detail
 - strong art direction
 
-Open Walking Sim differs because the player is on foot, details are inspected at human scale, photography is central, environmental simulation matters more, creator authoring is first-class, and close-range believability matters.
+Somewhere differs because the player is on foot, details are inspected at human scale, photography is central, environmental simulation matters more, creator authoring is first-class, and close-range believability matters.
 
 Do not copy VJR merely because a solution already exists there.
 

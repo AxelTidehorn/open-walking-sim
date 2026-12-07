@@ -1,4 +1,4 @@
-# Open Walking Sim: app shell. Viewport and low-res pipeline, walking, input, HUD, photo mode.
+# Somewhere: app shell. Viewport and low-res pipeline, walking, input, HUD, photo mode.
 # The world comes from world/generator.gd; this file turns its data into nodes.
 extends Node
 
