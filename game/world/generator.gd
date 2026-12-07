@@ -1033,7 +1033,7 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 		if list.is_empty(): continue
 		var T: Dictionary = CarModels.model(type)
 		inst(T.B, list, place, func(it) -> Color: return Color(it[3]))
-		inst(T.Gl, list, place, func(it) -> Color: return Color(SEATS[int(absf(it[0] * 3.1 + it[1] * 1.7)) % SEATS.size()]), CARGLASS)  # the seat colour is picked by position, so the random stream is untouched
+		inst(T.Gl, list, place, func(it) -> Color: return _seat(it, type), CARGLASS)  # the seat colour is picked by position, so the random stream is untouched
 		inst(T.K, list, place, func(_it) -> Color: return Color("#101114"))
 		inst(T.C, list, place, func(_it) -> Color: return Color("#c4c8cc"))
 		inst(T.Pl, list, place, func(_it) -> Color: return Color("#e4e2d8"))
@@ -1044,6 +1044,12 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 				var lz: float = T.tl - .12
 				out.tails.append(Vector3(it[0] + sx * cos(it[2]) + lz * sin(it[2]), TAIL_H + height(it[0], it[1]), it[1] - sx * sin(it[2]) + lz * cos(it[2])))
 		inst(T.H, list, place, func(_it) -> Color: return Color("#d8d6cc"))
+
+
+func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by position so the random stream is untouched; a: the car type, which the glass shader reads its cabin size from
+	var c := Color(SEATS[int(absf(it[0] * 3.1 + it[1] * 1.7)) % SEATS.size()])
+	c.a = ["sedan240", "estate90", "hatch00", "coupe"].find(type) / 3.0
+	return c
 
 
 # ---------- trees, bushes, weeds ----------

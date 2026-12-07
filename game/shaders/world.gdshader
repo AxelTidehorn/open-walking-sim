@@ -93,13 +93,15 @@ vec2 bx(vec3 o,vec3 id,vec3 lo,vec3 hi){vec3 a=(lo-o)*id,b=(hi-o)*id,mn=min(a,b)
 void cb(vec3 o,vec3 id,vec3 lo,vec3 hi,vec3 c,inout float t,inout vec3 res){
   vec2 r=bx(o,id,lo,hi);if(r.x>=r.y||r.x<=0.||r.x>=t)return;
   t=r.x;vec3 q=abs((o+r.x/id-(lo+hi)*.5)/(hi-lo));res=c*(q.y>=max(q.x,q.z)?(o.y+r.x/id.y>(lo.y+hi.y)*.5?1.:.4):.7);}
-vec3 cabin(vec3 o,vec3 d,vec3 seat){
+vec3 cabin(vec3 o,vec3 d,vec3 seat,out float glow){
   vec3 id=1./(d+vec3(1e-5));vec2 e=bx(o,id,vec3(-.8,.42,-1.45),vec3(.8,1.4,1.));
   float t=max(e.y,.01);vec3 pe=o+d*t;
   vec3 c=pe.y>.86&&(abs(pe.x)>.7||pe.z<-1.3||pe.z>.95)?g_sky_hor*.7:pe.y>1.3?vec3(.5,.5,.47):pe.y<.5?vec3(.06,.06,.07):vec3(.14,.15,.17)+seat*.25;  // glass, headliner, floor, door panel
   float tw=(.62-o.z)/d.z;vec3 pw=o+d*tw;float rw=length(pw.xy-vec2(.36,.84));
+  float t0=t;glow=0.;
   cb(o,id,vec3(-.76,.58,.72),vec3(.76,.9,1.),vec3(.07,.07,.08),t,c);  // dashboard
   if(tw>0.&&tw<t&&rw>.13&&rw<.19){t=tw;c=vec3(.05,.05,.06);}  // steering wheel
+  if(t<t0)glow=1.;  // the dashboard is what a lit cabin shows
   for(int i=0;i<2;i++){float sx=i==0?1.:-1.;  // driver at +x
     cb(o,id,vec3(min(sx*.12,sx*.66),.45,-.02),vec3(max(sx*.12,sx*.66),1.02,.16),seat,t,c);  // seat back
     cb(o,id,vec3(min(sx*.12,sx*.66),.42,.16),vec3(max(sx*.12,sx*.66),.58,.62),seat*.8,t,c);  // cushion
@@ -110,7 +112,11 @@ vec3 cabin(vec3 o,vec3 d,vec3 seat){
 
 void vertex(){
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-  if(cls==15){lp=VERTEX;lc=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;}
+  if(cls==15){  // each car's greenhouse is stretched onto the reference cabin: z and y by a per-type table, indexed by the instance alpha (generator.gd)
+    const vec3 CT[4]=vec3[](vec3(-1.42,1.005,.692),vec3(-2.19,.619,.62),vec3(-1.35,1.201,.794),vec3(-1.49,.979,.794));  // sedan, estate, hatch, coupe: tail z, z scale, y scale
+    vec3 k=CT[int(INSTANCE_CUSTOM.a*3.+.5)];
+    lp=VERTEX;lc=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;
+    lp=vec3(lp.x,(lp.y-.73)*k.z+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-.73)*k.z+.86,-1.45+(lc.z-k.x)*k.y);}
   col=instanced?INSTANCE_CUSTOM:COLOR;
 }
 
@@ -135,7 +141,8 @@ void fragment(){
   if(m==1)a=col.a<g_win?vec3(.949,.831,.580):vec3(.118,.141,.173);       // window glass, lit share per preset
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk);
-  if(m==15)a=cabin(lp,normalize(lp-lc),col.rgb);
+  float cgl=0.;
+  if(m==15)a=cabin(lp,normalize(lp-lc),col.rgb,cgl);
   if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(lu/.3),g_lm);
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm);
@@ -164,7 +171,7 @@ void fragment(){
     vec3 V=normalize(CAMERA_POSITION_WORLD-P),R=reflect(-V,N);
     vec3 sk=R.y>0.?mix(g_sky_hor,g_sky_top,clamp(R.y*1.5,0.,1.)):mix(g_sky_hor,g_gnd*1.5,clamp(-R.y*2.,0.,1.));
     sk*=.85+.35*smoothstep(.45,.55,fract(lp.z*1.1-lp.y*1.8));
-    float F=.1+.7*pow(1.-abs(dot(N,V)),3.);keep=1.-F;ex=ex*keep+sk*F;}
+    float F=.1+.7*pow(1.-abs(dot(N,V)),3.);keep=1.-F;ex=ex*keep+sk*F+vec3(1.,.55,.25)*cgl*g_lamp_i*.12*keep;}  // lit dashboard at dusk
   float refl=m==3?.28+.12*wv:m==2?g_wet:0.;
   if(refl>0.){float r=refl*.45;keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,.3)*.8*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;
