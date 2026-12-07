@@ -4,7 +4,7 @@ extends Node
 
 const R := 22050
 const DIR := "res://assets/audio/"
-const COUNTS := {grass = 6, gravel = 3, boards = 3, snow = 10, rock = 7, road = 3}  # recorded steps per surface
+const COUNTS := {grass = 6, gravel = 2, boards = 3, snow = 10, rock = 7, road = 3, leaves = 2}  # recorded steps per surface
 const BIRDS := 11
 
 var rng := RandomNumberGenerator.new()
@@ -88,7 +88,7 @@ func tick(dt: float, p: Dictionary) -> void:
 		fjall_now = p.fjall
 		river.stream = river_fjall if fjall_now else river_calm
 		river.play(rng.randf() * river.stream.get_length())
-	g_river = lerpf(g_river, p.water * master * (.8 if fjall_now else 2.0), k)
+	g_river = lerpf(g_river, p.water * master * (.8 if fjall_now else .3), k)
 	wind_low.volume_db = linear_to_db(maxf(g_low, .0001)) - 5.0
 	wind_air.volume_db = linear_to_db(maxf(g_air, .0001)) - 7.0
 	river.volume_db = linear_to_db(maxf(g_river, .0001))
@@ -99,7 +99,7 @@ func tick(dt: float, p: Dictionary) -> void:
 	bird_t -= dt
 	if bird_t <= 0.0:
 		bird_t = 8.0 + rng.randf() * 22.0
-		if p.day and p.wind < .55 and p.snow < .6 and not p.mute: _play(one_shots, birds[rng.randi() % BIRDS], -20.0 + rng.randf() * 5.0, .95 + rng.randf() * .1)
+		if (p.day or p.summer) and p.wind < .55 and p.snow < .6 and not p.mute: _play(one_shots, birds[rng.randi() % BIRDS], -20.0 + rng.randf() * 5.0, .95 + rng.randf() * .1)
 	ring_t -= dt
 	if absf(p.ring) > 0.0 and ring_t <= 0.0:
 		ring_t = .05
@@ -108,8 +108,9 @@ func tick(dt: float, p: Dictionary) -> void:
 
 func _footstep(p: Dictionary) -> void:
 	var kind: String = "snow" if p.snow > .4 and p.kind in ["grass", "gravel"] else p.kind
+	if kind in ["grass", "gravel"] and rng.randf() < .2 * p.litter: kind = "leaves"  # a crunch of dry leaves now and then in the autumn
 	var v: float = clampf(p.speed / 2.2, .3, 2.2)
-	var db := -18.0 + 6.0 * log(v) / log(2.0)
+	var db := -18.0 + 6.0 * log(v) / log(2.0) + (-9.0 if kind == "grass" else 0.0)  # grass is quiet: it was distracting
 	var pitch := .985 + rng.randf() * .03
 	if p.stance == 1: db -= 5.0; pitch *= .95
 	elif p.stance == 2: db -= 14.0; pitch *= .85  # crawling: slow and soft

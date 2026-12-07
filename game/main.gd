@@ -12,6 +12,7 @@ var vp: SubViewport
 var cam: Camera3D
 var post: ShaderMaterial
 var snow: Snow
+var leaves: Leaves
 var view: TextureRect
 var hud: Label
 var sun: DirectionalLight3D
@@ -169,6 +170,8 @@ func _ready() -> void:
 	sky = Atmosphere.new(state, post, sun)
 	snow = Snow.new()
 	vp.add_child(snow)
+	leaves = Leaves.new()
+	vp.add_child(leaves)
 	camera = PhotoCamera.new(photo, post, view.material, acc, acc_rect)
 
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
@@ -256,6 +259,9 @@ func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment 
 func apply_tod() -> void:
 	sky.apply()
 	snow.set_fall(sky.fall)
+	var LS: Dictionary = Atmosphere.SEASONS[state.season]
+	var lk := .3 if Atmosphere.fjall else 1.0  # the fjäll has dwarf birch only
+	leaves.set_amounts(LS.get("leaf", 0.0) * lk, LS.get("litter", 0.0) * lk)
 	if world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
 	camera.apply(sky.scene_ev)
@@ -497,7 +503,7 @@ func _process(dt: float) -> void:
 		snd.water = 0.0 if wt.is_empty() else pow(clampf(1.0 - maxf(wt[0], 0.0) / 70.0, 0.0, 1.0), 2.0)
 	var S: Dictionary = Atmosphere.SEASONS[state.season]
 	music.tick(dt, {on = music_on, fjall = Atmosphere.fjall, duck = photo.on, night = state.hour < 5.0 or state.hour > 21.5})
-	audio.tick(dt, {fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
+	audio.tick(dt, {summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
 		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
 	var d := walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
 	var nx: float = player.x + d.x
@@ -511,6 +517,7 @@ func _process(dt: float) -> void:
 	cam.position = Vector3(player.x, walker.eye + sw.y + world.gen.height(player.x, player.z), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	world.update_near(cam.position, frame_n)
+	if frame_n % 15 == 0: leaves.update(world.gen, cam.position)
 	frame_n += 1
 	if frame_n % 30 == 0: draw_hud()
 	if shot.has("shoot") and frame_n == int(shot.get("frames", "8")): shoot()
