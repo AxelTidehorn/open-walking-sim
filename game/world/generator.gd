@@ -25,6 +25,8 @@ const GRASS := 10
 const GRAVEL := 11
 const LEAF := 12
 const TAIL := 13
+const CARGLASS := 15  # car windows: the shader draws a cabin behind them; the instance colour is the seat colour
+const SEATS := ["#3a3a3e", "#5a4a3a", "#2e3a52", "#6a6a66", "#4a2a2a"]
 const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a quad
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
@@ -1031,7 +1033,7 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 		if list.is_empty(): continue
 		var T: Dictionary = CarModels.model(type)
 		inst(T.B, list, place, func(it) -> Color: return Color(it[3]))
-		inst(T.Gl, list, place, func(_it) -> Color: return Color("#1a2029"))  # matt dark glass
+		inst(T.Gl, list, place, func(it) -> Color: return Color(SEATS[int(absf(it[0] * 3.1 + it[1] * 1.7)) % SEATS.size()]), CARGLASS)  # the seat colour is picked by position, so the random stream is untouched
 		inst(T.K, list, place, func(_it) -> Color: return Color("#101114"))
 		inst(T.C, list, place, func(_it) -> Color: return Color("#c4c8cc"))
 		inst(T.Pl, list, place, func(_it) -> Color: return Color("#e4e2d8"))

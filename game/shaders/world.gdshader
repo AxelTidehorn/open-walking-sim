@@ -44,6 +44,8 @@ const float LAMP_H=5.95,TAIL_H=.72;  // lamp and tail-lamp height above their gr
 
 varying vec3 wp;
 varying vec4 col;
+varying vec3 lp;  // car glass (cls 15): the vertex and the camera in car space, for the cabin seen through the pane
+varying vec3 lc;
 
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
@@ -85,8 +87,30 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px){
     a*=l>.6?1.32:l<.4?.68:1.;a*=.85+.3*clamp(N.y*.5+.5,0.,1.);}
   return a;}
 
+// The cabin behind car glass: a ray from the camera through the pane in car space (x across, y up, z nose) against a few boxes, a wheel ring and the
+// cabin shell. The same shapes serve every car; the seats take the colour the generator gives each car. Above the belt line the shell is see-through.
+vec2 bx(vec3 o,vec3 id,vec3 lo,vec3 hi){vec3 a=(lo-o)*id,b=(hi-o)*id,mn=min(a,b),mx=max(a,b);return vec2(max(max(mn.x,mn.y),mn.z),min(min(mx.x,mx.y),mx.z));}
+void cb(vec3 o,vec3 id,vec3 lo,vec3 hi,vec3 c,inout float t,inout vec3 res){
+  vec2 r=bx(o,id,lo,hi);if(r.x>=r.y||r.x<=0.||r.x>=t)return;
+  t=r.x;vec3 q=abs((o+r.x/id-(lo+hi)*.5)/(hi-lo));res=c*(q.y>=max(q.x,q.z)?(o.y+r.x/id.y>(lo.y+hi.y)*.5?1.:.4):.7);}
+vec3 cabin(vec3 o,vec3 d,vec3 seat){
+  vec3 id=1./(d+vec3(1e-5));vec2 e=bx(o,id,vec3(-.8,.42,-1.45),vec3(.8,1.4,1.));
+  float t=max(e.y,.01);vec3 pe=o+d*t;
+  vec3 c=pe.y>.86&&(abs(pe.x)>.7||pe.z<-1.3||pe.z>.95)?g_sky_hor*.7:pe.y>1.3?vec3(.5,.5,.47):pe.y<.5?vec3(.06,.06,.07):vec3(.14,.15,.17)+seat*.25;  // glass, headliner, floor, door panel
+  float tw=(.62-o.z)/d.z;vec3 pw=o+d*tw;float rw=length(pw.xy-vec2(.36,.84));
+  cb(o,id,vec3(-.76,.58,.72),vec3(.76,.9,1.),vec3(.07,.07,.08),t,c);  // dashboard
+  if(tw>0.&&tw<t&&rw>.13&&rw<.19){t=tw;c=vec3(.05,.05,.06);}  // steering wheel
+  for(int i=0;i<2;i++){float sx=i==0?1.:-1.;  // driver at +x
+    cb(o,id,vec3(min(sx*.12,sx*.66),.45,-.02),vec3(max(sx*.12,sx*.66),1.02,.16),seat,t,c);  // seat back
+    cb(o,id,vec3(min(sx*.12,sx*.66),.42,.16),vec3(max(sx*.12,sx*.66),.58,.62),seat*.8,t,c);  // cushion
+    cb(o,id,vec3(min(sx*.28,sx*.5),.98,-.01),vec3(max(sx*.28,sx*.5),1.2,.14),seat,t,c);}  // headrest
+  cb(o,id,vec3(-.7,.45,-.78),vec3(.7,.98,-.6),seat,t,c);  // rear bench
+  cb(o,id,vec3(-.7,.42,-.6),vec3(.7,.56,-.2),seat*.8,t,c);
+  return c*.6;}
+
 void vertex(){
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+  if(cls==15){lp=VERTEX;lc=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;}
   col=instanced?INSTANCE_CUSTOM:COLOR;
 }
 
@@ -111,10 +135,11 @@ void fragment(){
   if(m==1)a=col.a<g_win?vec3(.949,.831,.580):vec3(.118,.141,.173);       // window glass, lit share per preset
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk);
+  if(m==15)a=cabin(lp,normalize(lp-lc),col.rgb);
   if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(lu/.3),g_lm);
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm);
-  if(g_snow>0.&&m!=1&&m!=13){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
+  if(g_snow>0.&&m!=1&&m!=13&&m!=15){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
     float cov=smoothstep(th-.05,th+.05,n)*(m==4||(m>5&&m<9)?smoothstep(.75,.92,N.y):smoothstep(.3,.7,N.y));
     if(m==5||m==12)cov*=step(.42,vn3(P*2.2));
     if(m==2)cov*=.55+.25*step(.5,vn(P.xz*vec2(2.,.25)));
@@ -135,6 +160,11 @@ void fragment(){
     ex+=a*win_col*g_lamp_i*g_fx*1.5*smoothstep(.1,.45,d)*exp(-d*.55)*smoothstep(.75+d*.5,.25+d*.3,lat)*(.35+.65*max(0.,dot(N,v/dl)))*step(-.3,v.y);}  // only what lies below the window
   float keep=1.;
   if((m==1||m==13)&&!emis){keep=.65;ex=ex*keep+g_sky_hor*.55*.35;}  // dark glass mirrors the sky a little
+  if(m==15){  // the pane mirrors the sky, more at a grazing angle, in smeared diagonal streaks
+    vec3 V=normalize(CAMERA_POSITION_WORLD-P),R=reflect(-V,N);
+    vec3 sk=R.y>0.?mix(g_sky_hor,g_sky_top,clamp(R.y*1.5,0.,1.)):mix(g_sky_hor,g_gnd*1.5,clamp(-R.y*2.,0.,1.));
+    sk*=.85+.35*smoothstep(.45,.55,fract(lp.z*1.1-lp.y*1.8));
+    float F=.1+.7*pow(1.-abs(dot(N,V)),3.);keep=1.-F;ex=ex*keep+sk*F;}
   float refl=m==3?.28+.12*wv:m==2?g_wet:0.;
   if(refl>0.){float r=refl*.45;keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,.3)*.8*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;

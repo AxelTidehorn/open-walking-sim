@@ -20,7 +20,7 @@ Moheda generated in Godot from OSM data and a terrain model, drawn in the accept
 | `photo_camera.gd` | `PhotoCamera`: the lens, focus-point, aperture, shutter and ISO tables; the exposure and lens effects pushed to the shaders (`apply`), the shutter that averages the frames of an exposure (`expose`) and the hand's drift while it is open |
 | `world_view.gd` | `WorldView`: turns the generator's data into meshes, MultiMesh tiles, lamps and window light, and keeps the lamp and window state the shaders need (nearest lamps, lit windows). The layer between the generator and the scene |
 | `main.gd` | App shell: low-res viewport, walking and collision, touch, HUD, saving and showing photos, the save file. Being split into modules; walking and the HUD are next in line |
-| `shaders/world.gdshader` | Every surface: material detail, seasons, snow, lighting, glass, wet reflections |
+| `shaders/world.gdshader` | Every surface: material detail, seasons, snow, lighting, glass, wet reflections. Car glass (cls 15) shows a cabin behind the pane: a ray in car space against a few boxes and a wheel ring, seat colour per car from the instance colour, and mirrors the sky by fresnel |
 | `shaders/post.gdshader` | The look: strokes, sky, haze layers, halos, lamp cones, snowfall, dither, palette |
 | `shaders/grain.gdshader` | Upscale + film grain |
 | `tests/test_generator.gd` | Headless self-check |
