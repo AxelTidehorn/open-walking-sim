@@ -110,6 +110,15 @@ Self-check:
 godot --headless --path game -s tests/test_generator.gd
 ```
 
+Screenshot regression, for refactors that must not change what is drawn. It renders 12 views (looks, seasons, photo mode, the pause menu, two real exposures) and requires them to match a baseline byte for byte. Render the baseline first, from the code before the change:
+
+```bash
+game/tests/regression.sh godot /tmp/before
+game/tests/regression.sh godot /tmp/after /tmp/before
+```
+
+It runs through OpenGL (Xvfb when there is no display), so the sky is not drawn; the sun, light, palettes, viewfinder, menus and photos are covered, the Mobile renderer is not.
+
 ## Next
 
 Shape the style by changing rules here, and record what proves right in docs/ART_DIRECTION.md.
