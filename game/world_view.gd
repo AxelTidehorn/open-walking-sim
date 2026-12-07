@@ -6,6 +6,7 @@ extends RefCounted
 
 const NL := 24
 const NT := 4
+const HEAD := -PI / 2  # turns the model's long axis (x, front towards +x) onto the heading
 const NW := 32  # lit windows lighting the ground near the camera (world.gdshader WN)
 
 var parent: Node
@@ -118,10 +119,10 @@ func build() -> void:  # world data from the generator -> nodes; the generator i
 		solids.append([pv, r.grow(.5)])
 	obstacles = W.obstacles
 	spawn = W.spawn
-	_jaguar()
+	_jaguar(W.xk8)
 
 
-func _jaguar() -> void:  # Jaguar XK8, baked by tools/bake_model.py (vertex colour, 10k triangles), parked 8 m ahead of the spawn
+func _jaguar(at3: Vector3) -> void:  # Jaguar XK8, baked by tools/bake_model.py (flat vertex colours, 10k triangles); at3 = x, z, heading from the generator
 	const S := 2.5  # Meshy normalises the model to 1.9 m; the real car is about 4.75 m
 	var f := FileAccess.open("res://assets/jaguar.mesh", FileAccess.READ)
 	var nv := f.get_32()
@@ -129,17 +130,14 @@ func _jaguar() -> void:  # Jaguar XK8, baked by tools/bake_model.py (vertex colo
 	var pos := f.get_buffer(nv * 12).to_float32_array()
 	var rgb := f.get_buffer(nv * 3)
 	var idx := f.get_buffer(ni * 4).to_int32_array()
-	var a := spawn.z + .6
-	var at := Vector2(spawn.x - sin(spawn.z) * 8.0, spawn.y - cos(spawn.z) * 8.0)
-	var b := Basis(Vector3.UP, a)
-	var o := Vector3(at.x, gen.height(at.x, at.y) + .275 * S - .03, at.y)  # the model's origin is its centre, .275 m above its feet before scaling
+	var b := Basis(Vector3.UP, at3.z + HEAD)
+	var o := Vector3(at3.x, gen.height(at3.x, at3.y) + .275 * S - .03, at3.y)  # the model's origin is its centre, .275 m above its feet before scaling
 	var v := PackedVector3Array()
 	var c := PackedColorArray()
 	for i in idx:
 		v.append(o + b * Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]) * S)
 		c.append(Color8(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]))
 	add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, v, c), material(WorldGenerator.SOLID, false, false))
-	obstacles.append({x = at.x, z = at.y, r = a + PI / 2, hl = 2.4, hw = 1.0})
 
 
 func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray) -> ArrayMesh:

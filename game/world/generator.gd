@@ -41,7 +41,7 @@ var industrial := []  # [polygon, bounds] of landuse=industrial
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], spawn = Vector3.ZERO}
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], spawn = Vector3.ZERO, xk8 = Vector3.ZERO}
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var tunnel_heads := []  # ceiling lamps in the underpasses
@@ -1001,6 +1001,13 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 		var f := Vector2(-sin(yaw), -cos(yaw))
 		var ra := atan2(sp.q.x - sp.p.x, sp.q.y - sp.p.y)
 		car_at.call("estate90", sp.p.x + f.x * 11 + f.y * 5, sp.p.y + f.y * 11 - f.x * 5, ra + .15)
+		var d: Vector2 = (sp.q - sp.p).normalized()  # the Jaguar (world_view.gd): parked at the kerb on the other side of the road from the estate
+		if d.dot(f) < 0: d = -d
+		var side := Vector2(d.y, -d.x)
+		if side.dot(Vector2(f.y, -f.x)) > 0: side = -side
+		var jp: Vector2 = sp.p + d * 9 + side * (RW.tertiary / 2 - 1.05)
+		out.xk8 = Vector3(jp.x, jp.y, atan2(d.x, d.y))
+		out.obstacles.append({x = jp.x, z = jp.y, r = out.xk8.z, hl = 2.4, hw = 1.0})
 	var street := RegEx.create_from_string("residential|tertiary|living_street|service")
 	for e in R:
 		var cls: String = e[0]
