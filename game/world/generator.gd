@@ -456,7 +456,7 @@ func _buildings(B: Array) -> void:
 			var hl := L / 2
 			var hw := W / 2
 			var win := A >= 30
-			_wall(G2.call(-hl, -hw), G2.call(hl, -hw), floors, fc, win, cx, cz, win and not radhus)  # terraces get a door per unit below instead
+			_wall(G2.call(-hl, -hw), G2.call(hl, -hw), floors, fc, win, cx, cz, win)  # the door bay draws no window and no random number, so a terrace keeps it and covers it below
 			_wall(G2.call(hl, hw), G2.call(-hl, hw), floors, fc, win, cx, cz)
 			_wall(G2.call(hl, -hw), G2.call(hl, hw), floors, fc, win and W > 5, cx, cz)
 			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), floors, fc, win and W > 5, cx, cz)
@@ -518,6 +518,9 @@ func _buildings(B: Array) -> void:
 						quad(WOOD, Color(pal[(k + rot) % 5]), P.call(sa, tt, .45), P.call(sa + ul, tt, .45), P.call(sa + ul, tt, h), P.call(sa, tt, h))
 					if k > 0: _box(SOLID, fc.trim, Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(cx, by, cz)), [sa - .06, sa + .06, 0, h, -hw - .15, hw + .15])
 					doors.append(sa + ul / 2)
+				var sd0 := -hl + (maxi(1, roundi(L / 3)) / 2 + .5) * L / maxi(1, roundi(L / 3))  # the door _wall drew: paint it over in its unit's colour
+				var kd := clampi(int((sd0 + hl) / ul), 0, un - 1)
+				quad(WOOD, Color(pal[(kd + rot) % 5]), P.call(sd0 - .66, -hw - .06, .4), P.call(sd0 + .66, -hw - .06, .4), P.call(sd0 + .66, -hw - .06, 2.4), P.call(sd0 - .66, -hw - .06, 2.4))
 			for s0 in doors:
 				var dt := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(-v.x, 0, -v.y)), Vector3(G2.call(s0, -hw).x, by, G2.call(s0, -hw).y))
 				_box(SOLID, fc.trim, dt, [-.95, .95, 2.5, 2.6, 0, 1.2])
