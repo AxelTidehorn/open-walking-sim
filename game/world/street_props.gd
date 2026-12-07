@@ -108,23 +108,24 @@ static func garden_set() -> Dictionary:  # a table, four chairs and a parasol; t
 	return {Wd = wood, Mt = steel, Cloth = MeshKit.xf(MeshKit.cylinder(0, 1.3, .4, 8), Transform3D(Basis.IDENTITY, Vector3(0, 2.4, 0)))}
 
 
-const _SEG := {0: "abcdef", 3: "abcdg", 5: "afgcd"}  # seven-segment strokes of the digits a speed sign needs
+# the digits as bold strokes (x, y in -1..1), so they read as a road sign's lettering and not as a display
+const _DIGIT := {0: [[[0, 1], [.75, .6], [.85, 0], [.75, -.6], [0, -1], [-.75, -.6], [-.85, 0], [-.75, .6], [0, 1]]],
+	3: [[[-.8, .75], [-.4, 1], [.4, 1], [.8, .6], [.4, .05], [-.1, .05]], [[.4, .05], [.85, -.45], [.4, -1], [-.4, -1], [-.8, -.75]]],
+	5: [[[.75, 1], [-.6, 1], [-.7, .1], [.1, .3], [.65, 0], [.8, -.5], [.4, -1], [-.4, -1], [-.8, -.8]]]}
 
 
-static func _digit(d: int, cx: float, y: float) -> PackedVector3Array:  # a digit .12 wide, .2 high, centred at cx, y, on the sign's face
+static func _digit(d: int, cx: float, y: float) -> PackedVector3Array:  # a digit .11 wide, .22 high, centred at cx, y, on the sign's face
 	var o := PackedVector3Array()
-	var w := .06
-	var h := .1
-	var strokes := {a = [-w, w, h - .02, h, 0], b = [w - .02, w, 0, h, 0], c = [w - .02, w, -h, 0, 0], d = [-w, w, -h, -h + .02, 0],
-		e = [-w, -w + .02, -h, 0, 0], f = [-w, -w + .02, 0, h, 0], g = [-w, w, -.01, .01, 0]}
-	for k in _SEG[d]:
-		var b: Array = strokes[k]
-		o.append_array(MeshKit.box(cx + b[0], cx + b[1], y + b[2], y + b[3], .057, .067))
+	for line in _DIGIT[d]:
+		for i in line.size() - 1:
+			var a := Vector3(cx + line[i][0] * .05, y + line[i][1] * .11, .062)
+			var b := Vector3(cx + line[i + 1][0] * .05, y + line[i + 1][1] * .11, .062)
+			o.append_array(MeshKit.bar(a, b, .012, .045))
 	return o
 
 
-static func speed_sign(v: int) -> Dictionary:  # a round sign, red ring and white face, 30 or 50, on a galvanised pole
+static func speed_sign(v: int) -> Dictionary:  # a round sign, thick red ring and white face, 30 or 50, on a galvanised pole
 	var face := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 2.3, 0))
-	return {Pole = sign_pole(2.3), Red = MeshKit.xf(MeshKit.cylinder(.32, .32, .03, 20), face.translated(Vector3(0, 0, .03))),
-		White = MeshKit.xf(MeshKit.cylinder(.235, .235, .03, 20), face.translated(Vector3(0, 0, .04))),
-		Black = _digit(v / 10, -.075, 2.3) + _digit(v % 10, .075, 2.3)}
+	return {Pole = sign_pole(2.3), Red = MeshKit.xf(MeshKit.cylinder(.34, .34, .03, 24), face.translated(Vector3(0, 0, .03))),
+		White = MeshKit.xf(MeshKit.cylinder(.235, .235, .03, 24), face.translated(Vector3(0, 0, .04))),
+		Black = _digit(v / 10, -.07, 2.3) + _digit(v % 10, .075, 2.3)}

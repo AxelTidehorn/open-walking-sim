@@ -1306,7 +1306,7 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		var Sp := StreetProps.speed_sign(v)
 		put.call(Sp.Pole, "sp%d" % v, steel)
 		put.call(Sp.Red, "sp%d" % v, func(_it) -> Color: return Color("#b02a24"))
-		put.call(Sp.White, "sp%d" % v, white)
+		put.call(Sp.White, "sp%d" % v, func(_it) -> Color: return Color("#f2f0e8"))
 		put.call(Sp.Black, "sp%d" % v, dark)
 	var Ps := StreetProps.parking_sign()
 	put.call(Ps.Pole, "park", steel)
