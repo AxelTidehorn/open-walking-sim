@@ -1,0 +1,217 @@
+# The atmosphere and the look: sun path, the five looks blended by sun height and cloud cover, seasons, the game clock and the weather.
+# Pushes the result to the shader globals, the post pass and the sun light. It knows nothing about lamps, windows, the camera or the HUD;
+# main.gd reads `lit`, `lamp_i`, `win` and `scene_ev` for those. shortcut: `state` is main.gd's dictionary, shared by reference
+# (hour, cover, season and the display toggles); give it its own hour/cover/season when the save format is touched.
+class_name Atmosphere
+extends RefCounted
+
+# The five looks, keyed by the sun's height (look()): night, blue hour, golden hour, midday; overcast is weather and blends in by cloud cover.
+const TOD := [
+	{name = "Gyllene timme", ev = 12, sun = [1.3, .88, .56], sun_i = 1.0, amb = [.5, .5, .66], gnd = [.3, .24, .18], fog = "#c9a98e", fog_d = 380.0,
+	 top = "#46639c", hor = "#efb47e", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .75, srays = 1.2, halo = 1.0, win = .1,
+	 pal = [["#1e2236", "#3a3a58", "#5e5674", "#8a7488"], ["#2e3a2a", "#4e5e34", "#7a8240", "#b0a85a"],
+			["#5a3026", "#9a4a32", "#d07a44", "#f0aa5a", "#ffd890", "#fff4d8"], ["#5a6a90", "#8aa0c0"], ["#8a6a7c", "#c08a84"]]},
+	{name = "Mitt på dagen", ev = 15, sun = [1.25, 1.08, .74], sun_i = 1.0, amb = [.5, .58, .74], gnd = [.25, .25, .2], fog = "#a2bfdc", fog_d = 620.0,
+	 top = "#2c64c0", hor = "#98c0e8", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .25, srays = .5, halo = .6, win = 0.0,  # clear summer day: deep blue sky, yellow sun
+	 pal = [["#1e2630", "#34404c", "#566270", "#7e8a96", "#aab4bc", "#dfe4e6"], ["#26361e", "#3e5428", "#62763a", "#94a058", "#c4c068"],
+			["#5a3428", "#8a4c38", "#b88a5c", "#e0c08a", "#f6e2a0"], ["#24509c", "#2c64c0", "#4e82d0", "#78a4dc", "#a6c6ec"]]},
+	{name = "Mulet", ev = 12, sun = [0, 0, 0], sun_i = 0.0, amb = [.86, .88, .9], gnd = [.2, .2, .2], fog = "#9aa2a8", fog_d = 260.0,
+	 top = "#868e95", hor = "#babebe", lamp_i = 0.0, wet = .1, stars = 0.0, rays = 0.0, srays = 0.0, halo = 0.0, win = .06,
+	 pal = [["#22262a", "#383e44", "#525a60", "#6e767c", "#8e9498", "#b4b8ba", "#d6d8d8"], ["#2a3428", "#40503a", "#5c6c50"], ["#4e3632", "#764a40", "#a08060"]]},
+	{name = "Blå timme", ev = 9, sun = [0, 0, 0], sun_i = 0.0, amb = [.3, .34, .56], gnd = [.1, .1, .14], fog = "#4c5272", fog_d = 300.0,
+	 top = "#1e2a50", hor = "#8c7a98", lamp_i = 1.3, wet = .25, stars = .3, rays = 0.0, srays = 0.0, halo = 1.0, win = .5,
+	 pal = [["#161a30", "#262a4a", "#3a3e66", "#565a84", "#7a7ca4", "#a8a4c4"], ["#1e2a2e", "#344440"],
+			["#4a2e3e", "#7a4450", "#b06a60", "#e0a078"], ["#d8b070", "#f4dca4", "#fff4dc"], ["#a83838", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#4a2a14", "#8a4a1e", "#c8742a", "#f0a040", "#ffd088"]]},
+	{name = "Natt", ev = 4, sun = [0, 0, 0], sun_i = 0.0, amb = [.15, .19, .29], gnd = [.05, .05, .07], fog = "#2c3a4c", fog_d = 230.0,
+	 top = "#121a28", hor = "#36465c", lamp_i = 1.8, wet = .3, stars = .6, rays = 0.0, srays = 0.0, halo = 1.0, win = .38,
+	 pal = [["#141a24", "#243044", "#3a4a5e", "#5a6c80", "#8a9aa8", "#c8d0d4"], ["#1c2a24", "#34463a"], ["#3a2a2a", "#6a3e36"],
+			["#7a6448", "#c8a46c", "#f0d8a0", "#fff6e0"], ["#a83c3c", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#24221f", "#3e3a34"], ["#4a2a14", "#8a4a1e", "#c8742a", "#f0a040", "#ffd088"]]},
+]
+const BROWN := ["#3a2a20", "#5e4430", "#8a6a48"]
+const METAL := ["#5a80b0", "#88b0dc"]  # light blue sheet metal (industrial halls); without it the palette greys them
+const PEAT := ["#262628", "#3a3a40", "#5a5c64"]  # brown-blue river water: without it lit brown water falls on the grass ramp
+const SNOWR := ["#b8bcc4", "#e4e8ee"]
+const SEASONS := [
+	{name = "Sommar", day = 186},
+	{name = "Sensommar", day = 232, grass = "#a09a48", gm = .35, la = "#b4a040", lb = "#6a7a2a", lm = .3, ramps = [["#6a6a2a", "#9a9640", "#c8b85a"]]},
+	{name = "Höst", day = 274, grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, wet = .1, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
+	{name = "Senhöst", day = 305, grass = "#7a6a46", gm = .7, la = "#8a5a30", lb = "#6a4a2c", lm = 1.0, bare = .55, wet = .25, ramps = [BROWN]},
+	{name = "Första snön", day = 329, grass = "#6a5e44", gm = .7, la = "#6a4a2c", lb = "#5a4434", lm = 1.0, bare = .9, snow = .4, fall = .35, wet = .1, ramps = [BROWN, SNOWR]},
+	{name = "Vinter", day = 20, grass = "#6a5e44", gm = .7, bare = 1.0, snow = 1.0, fall = .5, ramps = [["#9aa0ac", "#c4c8d0", "#eef0f4"]]},
+	{name = "Snösmältning", day = 84, grass = "#6a5e40", gm = .75, bare = 1.0, snow = .3, wet = .45, ramps = [["#42301c", "#66502c"], SNOWR]},
+	{name = "Vår", day = 115, grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, wet = .2, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
+	{name = "Försommar", day = 156, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"]]},
+]
+const LAT := 57.00436  # Moheda (the map origin, tools/build_world.py); the map has north at -z
+const LON := 14.57281
+const RATE := 20.0  # game seconds per real second: an hour passes in three minutes; the camera's slow-time button makes it 1
+const MONTHS := ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
+const NP := 64
+const LAMP_COL := Color(1, .6, .26)  # high-pressure sodium, about 2000 K (04 used a cream 1, .84, .58)
+
+var state: Dictionary
+var post: ShaderMaterial
+var sun: DirectionalLight3D
+var scene_ev := 9.0  # the look's EV, for the camera's light meter
+var lit := false  # blended looks give a trace of lamp light long before dusk; lights and windows only from a visible amount
+var lamp_i := 0.0  # lamp light strength in the current look
+var win := 0.0  # share of lit windows in the current look
+var target := .3  # weather: cover drifts toward target; clouds drift with the wind
+var next := 1800.0  # game seconds until a new weather
+var wind := Vector2(6, 2)
+var off := Vector2.ZERO
+var haze := 0.0
+var wrng := RandomNumberGenerator.new()
+
+
+func _init(state_: Dictionary, post_: ShaderMaterial, sun_: DirectionalLight3D) -> void:
+	state = state_
+	post = post_
+	sun = sun_
+
+
+func palette(ramps: Array) -> PackedVector3Array:  # one midpoint between neighbours, as in 04
+	var out := PackedVector3Array()
+	for r in ramps:
+		for i in r.size():
+			var c := Color(r[i])
+			if i: out.append(_v(Color(r[i - 1]).lerp(c, .5)))
+			out.append(_v(c))
+	assert(out.size() <= NP, "palette too long")
+	while out.size() < NP: out.append(out[0])
+	return out
+
+
+func _v(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)
+func _a(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
+
+
+# the sun's height and compass bearing in degrees for a day of the year and a local clock hour at Moheda (NOAA's approximation)
+static func sun_pos(day: int, hour: float) -> Vector2:
+	var tz := 2.0 if day >= 87 and day < 301 else 1.0  # summer time from the end of March to the end of October
+	var g := TAU / 365.0 * (day - 1 + (hour - 12) / 24.0)
+	var eqt := 229.18 * (.000075 + .001868 * cos(g) - .032077 * sin(g) - .014615 * cos(2 * g) - .040849 * sin(2 * g))
+	var decl := .006918 - .399912 * cos(g) + .070257 * sin(g) - .006758 * cos(2 * g) + .000907 * sin(2 * g) - .002697 * cos(3 * g) + .00148 * sin(3 * g)
+	var ha := deg_to_rad((hour * 60 + eqt + 4 * LON - 60 * tz) / 4 - 180)
+	var lat := deg_to_rad(LAT)
+	var el := asin(clampf(sin(lat) * sin(decl) + cos(lat) * cos(decl) * cos(ha), -1, 1))
+	var az := atan2(sin(ha), cos(ha) * sin(lat) - tan(decl) * cos(lat)) + PI
+	return Vector2(rad_to_deg(el), fposmod(rad_to_deg(az), 360))
+
+
+# a look for a sun height and cloud cover: the presets blended (numbers and colours mix; palettes dither over in post.gdshader)
+func look(el: float, cover: float) -> Dictionary:
+	var w := [0.0, 0.0, 0.0, 0.0, 0.0]
+	var keys := [[-12.0, 4], [-5.0, 3], [4.0, 0], [30.0, 1]]  # [sun height, look]: night, blue hour, golden hour, midday
+	if el <= keys[0][0]: w[4] = 1.0
+	elif el >= keys[-1][0]: w[1] = 1.0
+	else:
+		for i in keys.size() - 1:
+			if el < keys[i + 1][0]:
+				var t: float = (el - keys[i][0]) / (keys[i + 1][0] - keys[i][0])
+				w[keys[i][1]] += 1 - t
+				w[keys[i + 1][1]] += t
+				break
+	var m := smoothstep(.55, .95, cover) * smoothstep(-8.0, 2.0, el)  # overcast takes over by day
+	for i in 5: w[i] *= 1 - m
+	w[2] += m
+	var T := {}
+	for k in TOD[0]:
+		if k == "name" or k == "pal": continue
+		var v = null
+		for i in 5:
+			if w[i] == 0.0: continue
+			var x = TOD[i][k]
+			if x is String: x = Color(x)
+			elif x is Array: x = _a(x)
+			v = x * w[i] if v == null else v + x * w[i]
+		T[k] = [v.x, v.y, v.z] if v is Vector3 else v
+	var order := [0, 1, 2, 3, 4]
+	order.sort_custom(func(a: int, b: int) -> bool: return w[a] > w[b])
+	T.pal = TOD[order[0]].pal
+	T.pal2 = TOD[order[1]].pal
+	T.pal_w = w[order[1]] / maxf(w[order[0]] + w[order[1]], 1e-5)
+	return T
+
+
+func weather_name() -> String: return ["Klart", "Halvklart", "Molnigt", "Mulet"][clampi(int(state.cover * 4.0), 0, 3)]
+
+
+func clock_text() -> String:  # "5 juli 22:41 · Halvklart"
+	var d: int = SEASONS[state.season].day
+	var m := 0
+	var days := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+	while d > days[m]: d -= days[m]; m += 1
+	return "%d %s %02d:%02d · %s" % [d, MONTHS[m], int(state.hour), int(fmod(state.hour, 1.0) * 60), weather_name()]
+
+
+func set_weather_now() -> void:  # clear, half clear, cloudy, overcast
+	target = [.35, .6, .9, .05][clampi(int(state.cover * 4.0), 0, 3)]
+	state.cover = target
+	next = 2400.0
+
+
+func step(dt: float) -> void:  # the game clock and the weather, dt in game seconds
+	state.hour = fposmod(state.hour + dt / 3600.0, 24.0)
+	next -= dt
+	if next < 0:  # a new weather on the way: cover heads somewhere near where it is, the wind turns
+		next = wrng.randf_range(1200, 4000)
+		target = clampf(target + wrng.randf_range(-.5, .5), 0, 1)
+		wind = Vector2.from_angle(wrng.randf() * TAU) * wrng.randf_range(3, 11)
+	state.cover = move_toward(state.cover, target, dt / 2400.0)
+	off += wind * dt
+	haze = .6 * smoothstep(3.5, 5.0, state.hour) * (1 - smoothstep(7.0, 9.5, state.hour)) * (1 - state.cover)  # morning mist on clear days
+	RenderingServer.global_shader_parameter_set("g_cloud_off", off)
+
+
+func apply() -> void:
+	var S: Dictionary = SEASONS[state.season]
+	var sp := sun_pos(S.day, state.hour)
+	var T := look(sp.x, state.cover)
+	scene_ev = T.ev
+	lamp_i = T.lamp_i
+	win = T.win
+	lit = T.lamp_i > .05  # blended looks give a trace of lamp light long before dusk; lights and windows only from a visible amount
+	var el := deg_to_rad(sp.x)
+	var az := deg_to_rad(sp.y)
+	var sd := Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el))  # compass azimuth; north is -z
+	var le := deg_to_rad(maxf(sp.x, 1.5))  # the light itself never comes from below the horizon
+	var ld := Vector3(sin(az) * cos(le), sin(le), -cos(az) * cos(le))
+	T.sun_i *= smoothstep(-1.5, 1.5, sp.x)
+	sun.visible = T.sun_i > .01
+	if sun.visible: sun.look_at_from_position(Vector3.ZERO, -ld, Vector3.UP)
+	RenderingServer.global_shader_parameter_set("g_sun_dir", ld)
+	RenderingServer.global_shader_parameter_set("g_cover", state.cover)
+	var sc: Vector3 = _a(T.sun) * T.sun_i
+	RenderingServer.global_shader_parameter_set("g_sun", sc)
+	RenderingServer.global_shader_parameter_set("g_amb", _a(T.amb))
+	RenderingServer.global_shader_parameter_set("g_gnd", _a(T.gnd))
+	RenderingServer.global_shader_parameter_set("g_win", T.win)
+	RenderingServer.global_shader_parameter_set("g_tail_on", 1.0 if lit else 0.0)
+	RenderingServer.global_shader_parameter_set("g_grass", _v(Color(S.get("grass", "#000"))))
+	RenderingServer.global_shader_parameter_set("g_leaf_a", _v(Color(S.get("la", "#000"))))
+	RenderingServer.global_shader_parameter_set("g_leaf_b", _v(Color(S.get("lb", "#000"))))
+	for k in ["gm", "lm", "bare", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, S.get(k, 0.0))
+	post.set_shader_parameter("sun_dir", sd)
+	post.set_shader_parameter("sun_col", _a(T.sun))
+	post.set_shader_parameter("sun_i", T.sun_i)
+	post.set_shader_parameter("amb", _a(T.amb))
+	post.set_shader_parameter("fog_col", _v(Color(T.fog)))
+	post.set_shader_parameter("sky_top", _v(Color(T.top)))
+	post.set_shader_parameter("sky_hor", _v(Color(T.hor)))
+	for k in ["rays", "srays", "lamp_i", "stars", "halo"]: post.set_shader_parameter(k, T[k])
+	RenderingServer.global_shader_parameter_set("g_wet", minf(1.0, T.wet + S.get("wet", 0.0)))
+	RenderingServer.global_shader_parameter_set("g_sky_hor", _v(Color(T.hor)))
+	RenderingServer.global_shader_parameter_set("g_sky_top", _v(Color(T.top)))
+	RenderingServer.global_shader_parameter_set("g_lamp_col", _v(LAMP_COL))
+	RenderingServer.global_shader_parameter_set("g_lamp_i", T.lamp_i)
+	RenderingServer.global_shader_parameter_set("g_fx", 1.0 if state.light else 0.0)
+	post.set_shader_parameter("fog_d", T.fog_d * (1.0 - .45 * S.get("fall", 0.0)) * (1.0 - .55 * haze))  # snowfall and morning mist thicken the haze
+	post.set_shader_parameter("fall", S.get("fall", 0.0))
+	post.set_shader_parameter("lamp_col", _v(LAMP_COL))
+	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", []) + [METAL, PEAT]))
+	post.set_shader_parameter("pal2", palette(T.pal2 + S.get("ramps", []) + [METAL, PEAT]))
+	post.set_shader_parameter("pal_w", T.pal_w)
+	post.set_shader_parameter("pal_on", 1.0 if state.pal else 0.0)
+	post.set_shader_parameter("dith", 1.0 if state.dith else 0.0)
+	post.set_shader_parameter("fx", 1.0 if state.light else 0.0)
