@@ -110,7 +110,7 @@ func _footstep(p: Dictionary) -> void:
 	var kind: String = "snow" if p.snow > .4 and p.kind in ["grass", "gravel"] else p.kind
 	if kind in ["grass", "gravel"] and rng.randf() < .2 * p.litter: kind = "leaves"  # a crunch of dry leaves now and then in the autumn
 	var v: float = clampf(p.speed / 2.2, .3, 2.2)
-	var db := -18.0 + 6.0 * log(v) / log(2.0) + (-9.0 if kind == "grass" else 0.0)  # grass is quiet: it was distracting
+	var db := -18.0 + 6.0 * log(v) / log(2.0) + (-9.0 if kind == "grass" else -6.0 if kind == "road" else 0.0)  # grass and asphalt are quiet: they were distracting
 	var pitch := .985 + rng.randf() * .03
 	if p.stance == 1: db -= 5.0; pitch *= .95
 	elif p.stance == 2: db -= 14.0; pitch *= .85  # crawling: slow and soft
