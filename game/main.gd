@@ -17,7 +17,10 @@ var hud: Label
 var sun: DirectionalLight3D
 var walker := Walker.new()
 const SoundScape = preload("res://audio.gd")
+const MusicNode = preload("res://music.gd")
 var audio: SoundScape
+var music: Node
+var music_on := true
 var snd := {kind = "grass", water = 0.0}  # what the ears ask the world, a few times a second
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
 var world: WorldView  # the generator's data as nodes, lamps and window light
@@ -108,7 +111,7 @@ func _ready() -> void:
 		bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 		bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		for b in [["Meny", KEY_ESCAPE], ["Huka", KEY_CTRL], ["Ligg", KEY_ALT], ["Kamera", KEY_C], ["+1 h", KEY_T], ["Väder", KEY_U], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["HUD", KEY_H]]:
+		for b in [["Meny", KEY_ESCAPE], ["Musik", KEY_PERIOD], ["Huka", KEY_CTRL], ["Ligg", KEY_ALT], ["Kamera", KEY_C], ["+1 h", KEY_T], ["Väder", KEY_U], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["HUD", KEY_H]]:
 			var btn := Button.new()
 			btn.text = b[0]
 			btn.focus_mode = Control.FOCUS_NONE
@@ -173,6 +176,8 @@ func _ready() -> void:
 	world.build(area)
 	audio = SoundScape.new()
 	add_child(audio)
+	music = MusicNode.new()
+	add_child(music)
 	player.x = world.spawn.x
 	player.z = world.spawn.y
 	player.yaw = world.spawn.z
@@ -293,7 +298,7 @@ func draw_hud() -> void:
 	if photo.on:
 		hud.text = clock_text() + "   [%d fps]  C sänk kameran · mellanslag/klick ta bild · O objektiv · Q/E bländare · Z/X slutartid · I ISO · M auto/manuell · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus · J sakta tid" % Engine.get_frames_per_second()
 		return
-	hud.text = "%s · %s   [Godot %s, %d fps]\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nWASD gå · Shift spring · Ctrl huka · Alt ligg · C kamera · T +1 timme · U väder · Y årstid · P upplösning · K palett · B dither · L ljus · G grain ·  · H dölj" % [
+	hud.text = "%s · %s   [Godot %s, %d fps]\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nWASD gå · Shift spring · Ctrl huka · Alt ligg · . musik · C kamera · T +1 timme · U väder · Y årstid · P upplösning · K palett · B dither · L ljus · G grain ·  · H dölj" % [
 		clock_text(), Atmosphere.SEASONS[state.season].name, Engine.get_version_info().string, Engine.get_frames_per_second(), ROWS[state.rows],
 		"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]]
 
@@ -376,6 +381,7 @@ func act(key: int) -> void:
 		KEY_P: state.rows = (state.rows + 1) % ROWS.size(); resize()
 		KEY_K: state.pal = not state.pal
 		KEY_B: state.dith = not state.dith
+		KEY_PERIOD: music_on = not music_on
 		KEY_CTRL: walker.toggle_crouch()
 		KEY_ALT: walker.toggle_lie()
 		KEY_L: state.light = not state.light
@@ -490,6 +496,7 @@ func _process(dt: float) -> void:
 		var wt: Array = world.gen.terrain.near_water(Vector2(player.x, player.z))
 		snd.water = 0.0 if wt.is_empty() else pow(clampf(1.0 - maxf(wt[0], 0.0) / 70.0, 0.0, 1.0), 2.0)
 	var S: Dictionary = Atmosphere.SEASONS[state.season]
+	music.tick(dt, {on = music_on, fjall = Atmosphere.fjall, duck = photo.on, night = state.hour < 5.0 or state.hour > 21.5})
 	audio.tick(dt, {fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
 		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
 	var d := walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
