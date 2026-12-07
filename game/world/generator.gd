@@ -25,6 +25,7 @@ const GRASS := 10
 const GRAVEL := 11
 const LEAF := 12
 const TAIL := 13
+const SNOWBANK := 16  # plough ridges: always built, the shader sinks them under the ground until there is snow (world.gdshader); vertex alpha = height above the ground
 const CARGLASS := 15  # car windows: the shader draws a cabin behind them; the instance colour is the seat colour
 const SEATS := ["#3a3a3e", "#5a4a3a", "#2e3a52", "#6a6a66", "#4a2a2a"]
 const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a quad
@@ -314,6 +315,7 @@ func build(D: Dictionary) -> Dictionary:
 	lamps[0] = _lamps_out_of_hedges(lamps[0])
 	_industrial_fences()
 	_vegetation(D)
+	_snowbanks(D)
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
 	for cls in geo:
 		var m := {cls = cls, verts = geo[cls][0], cols = geo[cls][1]}
@@ -1262,6 +1264,63 @@ func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by pos
 	var c := Color(SEATS[int(absf(it[0] * 3.1 + it[1] * 1.7)) % SEATS.size()])
 	c.a = ["sedan240", "estate90", "hatch00", "coupe"].find(type) / 3.0
 	return c
+
+
+# ---------- snow banks ----------
+# Ploughed snow along both edges of the streets and round the parking area: 6 m pieces of a five-point profile, dirty at the base and white on top.
+# Smooth height from the position, no random numbers. Pieces stop at junctions, buildings, water and underpasses.
+func _snowbanks(D: Dictionary) -> void:
+	var edge := RegEx.create_from_string("residential|tertiary|storgata|secondary|unclassified|living_street|service")
+	for wi in D.r.size():
+		var e: Array = D.r[wi]
+		if _is_bridge(e) or not edge.search(e[0]): continue
+		var p := pts(e[1])
+		for sd in [-1.0, 1.0]: _bank_run(p, RW.get(e[0], 4.0) / 2, sd, wi, PackedVector2Array())
+	for poly in park_polys:
+		var closed: PackedVector2Array = poly.duplicate()
+		closed.append(poly[0])
+		for sd in [-1.0, 1.0]: _bank_run(closed, 0.0, sd, -1, poly)
+
+
+func _bank_run(p: PackedVector2Array, half: float, side: float, wi: int, inside: PackedVector2Array) -> void:
+	var prof := [[-.15, 0.0, 0.0], [.2, .55, .5], [.55, 1.0, 1.0], [.95, .5, .5], [1.4, 0.0, 0.0]]  # offset from the edge, share of the height, share of white
+	var dirty := Color("#8f8f92")
+	var white := Color("#eceef2")
+	for i in p.size() - 1:
+		var a := p[i]
+		var b := p[i + 1]
+		var l := a.distance_to(b)
+		if l < .5: continue
+		var t := (b - a) / l
+		var n := Vector2(-t.y, t.x) * side
+		var s0 := 0.0
+		while s0 < l - .01:
+			var s1 := minf(s0 + 6.0, l)
+			var m := a + t * (s0 + s1) / 2 + n * (half + .5)
+			var out_of := inside.is_empty() or not Geometry2D.is_point_in_polygon(m, inside)
+			if out_of and (wi < 0 or not _in_other_road(m, wi)) and not near_building(m.x, m.y, .8) and not terrain.in_underpass(m) and not _wet(m.x, m.y):
+				var ends := []
+				for s in [s0, s1]:
+					var c: Vector2 = a + t * s
+					var hh := clampf(.45 + .2 * sin(c.x * .31 + c.y * .17) + .12 * sin(c.x * .9 - c.y * .7), .25, .8)
+					var row := []
+					for k in prof:
+						var q: Vector2 = c + n * (half + k[0])
+						row.append([Vector3(q.x, height(q.x, q.y) + k[1] * hh, q.y), Color(dirty.lerp(white, k[2]), k[1] * hh)])
+					ends.append(row)
+				for k in 4:
+					var qd := [ends[0][k], ends[1][k], ends[1][k + 1], ends[0][k + 1]]
+					for v in [0, 1, 2, 0, 2, 3]: _bank_vertex(qd[v])
+				for end in [0, 1]:  # end caps, so a stretch that stops does not show its inside
+					for tr in [[0, 1, 2], [0, 2, 3], [0, 3, 4]]:
+						for v in tr: _bank_vertex(ends[end][v])
+			s0 = s1
+
+
+func _bank_vertex(v: Array) -> void:
+	if not geo.has(SNOWBANK): geo[SNOWBANK] = [PackedVector3Array(), PackedColorArray()]
+	geo[SNOWBANK][0].append(v[0])
+	geo[SNOWBANK][1].append(v[1])
 
 
 # ---------- street furniture ----------
