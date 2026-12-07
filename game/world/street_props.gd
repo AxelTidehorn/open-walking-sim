@@ -129,3 +129,8 @@ static func speed_sign(v: int) -> Dictionary:  # a round sign, thick red ring an
 	return {Pole = sign_pole(2.3), Red = MeshKit.xf(MeshKit.cylinder(.34, .34, .03, 24), face.translated(Vector3(0, 0, .03))),
 		White = MeshKit.xf(MeshKit.cylinder(.235, .235, .03, 24), face.translated(Vector3(0, 0, .04))),
 		Black = _digit(v / 10, -.07, 2.3) + _digit(v % 10, .075, 2.3)}
+
+
+static func cabinet() -> Dictionary:  # a grey-green cable cabinet on a low base, doors in the +z face
+	return {Base = MeshKit.box(-.55, .55, 0, .15, -.25, .25), Body = MeshKit.box(-.5, .5, .15, 1.5, -.22, .22),
+		Cap = MeshKit.box(-.54, .54, 1.5, 1.58, -.26, .26), Seam = MeshKit.box(-.01, .01, .2, 1.45, .22, .23) + MeshKit.box(-.4, .4, .75, .77, .22, .23)}

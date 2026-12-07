@@ -323,6 +323,13 @@ func build(D: Dictionary) -> Dictionary:
 
 
 # ---------- buildings ----------
+static func _hash(x: float, z: float, k: int) -> float: return fposmod(sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453, 1.0)  # a repeatable 0..1 per place, so house variants do not touch the random stream
+
+
+func _box(cls: int, col: Color, t: Transform3D, b: Array) -> void:  # b: x0, x1, y0, y1, z0, z1 in the transform's space
+	tri(cls, col, Array(MeshKit.xf(MeshKit.box(b[0], b[1], b[2], b[3], b[4], b[5]), t)))
+
+
 func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: float, cz: float, door := false) -> void:
 	var d := b - a
 	var len := d.length()
@@ -357,6 +364,7 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			panel.call(SOLID, trim, s, .035, y0, y1, .07)  # cross bars
 			panel.call(SOLID, trim, s, .5, y0 + .72, y0 + .78, .07)
 			quad(SOLID, trim, at.call(s - .62, .03, y0 - .08), at.call(s + .62, .03, y0 - .08), at.call(s + .62, .16, y0 - .12), at.call(s - .62, .16, y0 - .12))  # sill
+			if fc.get("mexi", false): panel.call(WOOD, trim.lightened(.05), s, .6, y0 - .62, y0 - .13, .03)  # the brown panel under the window
 
 
 func _buildings(B: Array) -> void:
@@ -417,6 +425,17 @@ func _buildings(B: Array) -> void:
 			var W := ((L1 + L3) if along0 else (L0 + L2)) / 2
 			var floors := 3 if church else (1 if A < 30 else (2 if A > 140 or rnd() < .35 else 1))
 			if levels > 0: floors = levels
+			var mexi := not church and A >= 60 and floors == 1 and _hash(cx, cz, 1) < .3  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
+			if mexi:
+				var yb := Color("#e2cf8e").lerp(Color("#cdb06a"), _hash(cx, cz, 2))
+				fc.col = yb
+				fc.cls = "brick"
+				fc.plinth = 0.0
+				fc.found = yb * Color(.7, .7, .7)
+				fc.trim = Color("#5a3b27")
+				fc.door = Color("#4a2e1e")
+				fc.mexi = true
+				roof = Color("#3e4044")
 			var h := floors * FH
 			var rise := W / 2 * (1.25 if church else (.45 if A < 30 else .72))
 			var o := .45
@@ -429,7 +448,8 @@ func _buildings(B: Array) -> void:
 			_wall(G2.call(hl, hw), G2.call(-hl, hw), floors, fc, win, cx, cz)
 			_wall(G2.call(hl, -hw), G2.call(hl, hw), floors, fc, win and W > 5, cx, cz)
 			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), floors, fc, win and W > 5, cx, cz)
-			for s in [-hl, hl]: tri(CLS[fh[1]], fc.col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, 0, h + rise)])
+			if not mexi:
+				for s in [-hl, hl]: tri(CLS[fh[1]], fc.col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, 0, h + rise)])
 			if win:  # chimney
 				var cs := (rnd() - .5) * L * .5
 				var c0 := .32
@@ -438,8 +458,40 @@ func _buildings(B: Array) -> void:
 				var br := vary("#7a4a3a")
 				for pr in [[[-c0, -c0], [c0, -c0]], [[c0, -c0], [c0, c0]], [[c0, c0], [-c0, c0]], [[-c0, c0], [-c0, -c0]]]:
 					quad(BRICK, br, P.call(cs + pr[0][0], pr[0][1], y0), P.call(cs + pr[1][0], pr[1][1], y0), P.call(cs + pr[1][0], pr[1][1], y1), P.call(cs + pr[0][0], pr[0][1], y1))
-			for sd in [-1, 1]:
-				quad(ROOF, roof, P.call(-hl - .3, sd * (hw + o), h - o * .7), P.call(hl + .3, sd * (hw + o), h - o * .7), P.call(hl + .3, 0, h + rise), P.call(-hl - .3, 0, h + rise))
+			if mexi:  # a flat roof slab with a deep brown fascia
+				var ov := .55
+				var ra := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(cx, by, cz))
+				_box(SOLID, fc.trim, ra, [-hl - ov, hl + ov, h, h + .3, -hw - ov, hw + ov])
+				quad(ROOF, roof, P.call(-hl - ov + .1, -hw - ov + .1, h + .31), P.call(hl + ov - .1, -hw - ov + .1, h + .31), P.call(hl + ov - .1, hw + ov - .1, h + .31), P.call(-hl - ov + .1, hw + ov - .1, h + .31))
+			else:
+				for sd in [-1, 1]:
+					quad(ROOF, roof, P.call(-hl - .3, sd * (hw + o), h - o * .7), P.call(hl + .3, sd * (hw + o), h - o * .7), P.call(hl + .3, 0, h + rise), P.call(-hl - .3, 0, h + rise))
+				for s in [-hl - .3, hl + .3]:  # barge boards along the gable edges
+					for sd in [-1, 1]:
+						var r0: Vector3 = P.call(s, sd * (hw + o), h - o * .7)
+						var r1: Vector3 = P.call(s, 0, h + rise)
+						quad(SOLID, fc.trim if fh[1] != "wood" else Color("#e8e4da"), r0, r1, r1 - Vector3(0, .16, 0), r0 - Vector3(0, .16, 0))
+			if win and not church:  # entrance canopy and steps on the door wall, and a carport at one end
+				var nb := maxi(1, roundi(L / 3))
+				var s0 := -hl + (nb / 2 + .5) * L / nb
+				var dt := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(-v.x, 0, -v.y)), Vector3(G2.call(s0, -hw).x, by, G2.call(s0, -hw).y))
+				_box(SOLID, fc.trim, dt, [-.95, .95, 2.5, 2.6, 0, 1.2])
+				for px in [-.88, .88]: _box(SOLID, fc.trim, dt, [px - .04, px + .04, 0, 2.5, 1.12, 1.2])
+				_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .16, 0, .45])
+				_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .08, .45, .85])
+				if _hash(cx, cz, 3) < (.7 if mexi else .2):
+					var sg := -1.0 if _hash(cx, cz, 4) < .5 else 1.0
+					var cp := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(cx, by, cz))
+					var ends: Array = [G2.call(sg * (hl + 1.8), 0), G2.call(sg * (hl + 3.2), -hw + .5), G2.call(sg * (hl + 3.2), hw - .5)]
+					var free := true
+					for q in ends: free = free and not near_building(q.x, q.y, 0.0) and not near_road(q.x, q.y, 3.0) and not _wet(q.x, q.y)
+					if free:
+						var x0 := sg * hl
+						var x1 := sg * (hl + 3.4)
+						_box(SOLID, fc.trim, cp, [minf(x0, x1), maxf(x0, x1), 2.4, 2.55, -hw + .3, hw - .3])
+						for pz in [-hw + .35, hw - .35]: _box(SOLID, fc.trim, cp, [x1 - .06, x1 + .06, 0, 2.4, pz - .06, pz + .06])
+						var gq := [G2.call(sg * hl, -hw + .3), G2.call(sg * (hl + 3.4), -hw + .3), G2.call(sg * (hl + 3.4), hw - .3), G2.call(sg * hl, hw - .3)]
+						quad(GRAVEL, Color("#8a8478"), _on(gq[0], .04), _on(gq[1], .04), _on(gq[2], .04), _on(gq[3], .04))
 		else:  # flat-roofed block on the real footprint
 			var floors := (2 + (1 if rnd() < .4 else 0)) if big else 1
 			if levels > 0: floors = levels
@@ -1165,7 +1217,7 @@ func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by pos
 # Storgatan one bus stop (not in OSM: placed by hand). Everything here draws from prng, so the main random stream is untouched
 func _props(D: Dictionary, lamps: Array) -> void:
 	var items := {}
-	for k in ["mail", "bin", "bike", "bench", "shelter", "bus", "park", "flag", "tramp", "wood", "hut", "gset", "sp30", "sp50"]: items[k] = []
+	for k in ["mail", "bin", "bike", "bench", "shelter", "bus", "park", "flag", "tramp", "wood", "hut", "gset", "sp30", "sp50", "cab"]: items[k] = []
 	var colours := {mail = ["#1c1e20", "#2e4a3a", "#8a2a24", "#2a3a5c", "#6a7078"], bin = ["#2e4a3a", "#2e4a3a", "#3a3d40", "#2a3a5c"],
 		bike = ["#2a3a5c", "#8a2a24", "#2e4a3a", "#1c1e20", "#c8b48a"]}
 	var street := RegEx.create_from_string("residential|tertiary|living_street|service|storgata|secondary")
@@ -1273,6 +1325,25 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		var t := (p[1] - p[0]).normalized()
 		var q: Vector2 = p[0] + t * 8 + Vector2(-t.y, t.x) * (RW.get(e[0], 4.0) / 2 + 1.0)  # on the right of travel into town
 		if ok.call(q, .8) and not lamp_near.call(q, 1.5): items["sp50" if e[0] == "storgata" or e[0] == "tertiary" else "sp30"].append([q.x, q.y, toward.call(-t), ""])
+	for e in D.r:  # cable cabinets on the residential streets, one every 100 m or so
+		if _is_bridge(e) or not (e[0] == "residential" or e[0] == "tertiary"): continue
+		var p := pts(e[1])
+		var carry := 30.0 + prng.randf() * 60.0
+		for i in p.size() - 1:
+			var a := p[i]
+			var b := p[i + 1]
+			var l := a.distance_to(b)
+			if l == 0: continue
+			var n := Vector2(-(b.y - a.y), b.x - a.x) / l
+			var s := carry
+			while s < l:
+				var side := 1.0 if prng.randf() < .5 else -1.0
+				var q: Vector2 = a + (b - a) * s / l + n * side * (RW.get(e[0], 4.0) / 2 + 2.4)
+				if _built_up(q) and ok.call(q, 1.2) and not lamp_near.call(q, 1.5):
+					items.cab.append([q.x, q.y, toward.call(-n * side), ""])
+					out.obstacles.append({x = q.x, z = q.y, r = toward.call(-n * side), hl = .3, hw = .6})
+				s += 90 + prng.randf() * 40
+			carry = s - l
 	for poly in park_polys:  # a P sign at the corner nearest a road
 		var cn: Vector2 = poly[0]
 		var cd := INF
@@ -1342,6 +1413,11 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		put.call(Sp.Red, "sp%d" % v, func(_it) -> Color: return Color("#b02a24"))
 		put.call(Sp.White, "sp%d" % v, func(_it) -> Color: return Color("#e8bc1c"))
 		put.call(Sp.Black, "sp%d" % v, dark)
+	var Cb := StreetProps.cabinet()
+	put.call(Cb.Base, "cab", func(_it) -> Color: return Color("#6a6a66"))
+	put.call(Cb.Body, "cab", func(_it) -> Color: return Color("#7e8a7c"))
+	put.call(Cb.Cap, "cab", func(_it) -> Color: return Color("#5a625a"))
+	put.call(Cb.Seam, "cab", dark)
 	var Ps := StreetProps.parking_sign()
 	put.call(Ps.Pole, "park", steel)
 	put.call(Ps.Blue, "park", blue)
