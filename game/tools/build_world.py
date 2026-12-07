@@ -122,7 +122,7 @@ def osm(path):
             s = t.get("surface", "")
             s = "paved" if s in ("asphalt", "paved", "concrete", "paving_stones") else "unpaved" if s in ("gravel", "unpaved", "dirt", "ground", "fine_gravel", "compacted", "grass") else ""
             kind = "bridge" if t.get("bridge") not in (None, "no") else "tunnel" if t.get("tunnel") not in (None, "no") else ""  # here: tunnels are underpasses below the railway
-            for run in clip(pts): out["r"].append([t["highway"], run, s, kind])
+            for run in clip(pts): out["r"].append([t["highway"], run, s, kind, t.get("name", "")])  # the name: local knowledge rules in the generator (Storgatan)
         elif t.get("natural") == "water": add_area("water", pts)
         elif t.get("waterway") in ("river", "stream", "ditch", "canal") and t.get("tunnel") != "yes":
             for run in clip(pts): out["river" if t["waterway"] in ("river", "canal") else "stream"].append(run)
@@ -206,15 +206,15 @@ def bridge_untagged(roads, rivers, half=8.0):
                 p0 = [round(a[0] + (b[0] - a[0]) * k0, 1), round(a[1] + (b[1] - a[1]) * k0, 1)]
                 p1 = [round(a[0] + (b[0] - a[0]) * k1, 1), round(a[1] + (b[1] - a[1]) * k1, 1)]
                 cur.append(p0)
-                if len(cur) > 1: out.append([e[0], cur, e[2], ""])
-                out.append([e[0], [p0, p1], e[2], "bridge"])
+                if len(cur) > 1: out.append([e[0], cur, e[2], "", e[4]])
+                out.append([e[0], [p0, p1], e[2], "bridge", e[4]])
                 cur = [p1]
             cur.append(b)
-        if len(cur) > 1: out.append([e[0], cur, e[2], ""])
+        if len(cur) > 1: out.append([e[0], cur, e[2], "", e[4]])
     return out
 
 
-assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", ""]], [[[-10, 0], [10, 0]]])] == ["", "bridge", ""]
+assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", "", ""]], [[[-10, 0], [10, 0]]])] == ["", "bridge", ""]
 
 
 out = osm(sys.argv[1] if len(sys.argv) > 1 else None)

@@ -17,10 +17,10 @@ func _init() -> void:
 		ms, W.meshes.size(), tris, W.inst.size(), inst, W.lamps.size(), W.tails.size(), W.solids.size(), W.obstacles.size()])
 	print("spawn ", W.spawn)
 	var ok := true
-	ok = _check("street lamps", W.lamps.size(), 655) and ok
+	ok = _check("street lamps", W.lamps.size(), 652) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
-	ok = _check("parked cars", W.obstacles.size(), 153) and ok
+	ok = _check("obstacles (parked cars, benches, bus shelter)", W.obstacles.size(), 199) and ok
 	# the sun path: highest sun at midsummer and midwinter in Moheda (57.0 N): 90 - 57 +/- 23.4 degrees
 	var hi := [0.0, 0.0]
 	for k in 24 * 12:

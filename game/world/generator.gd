@@ -32,14 +32,21 @@ const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
 const FH := 2.8  # floor height
 const FAC := [["#8a3a30", "wood"], ["#8a3a30", "wood"], ["#b58a4c", "wood"], ["#d6d2c6", "wood"], ["#cbb882", "wood"], ["#7c8c98", "wood"], ["#8c5040", "brick"], ["#a8a49a", "plaster"]]
-const RW := {tertiary = 7.0, secondary = 8.0, residential = 5.5, unclassified = 5.0, living_street = 4.5, service = 3.5, footway = 2.0, cycleway = 2.5, path = 1.4, track = 3.0, bridleway = 1.6}
+const RW := {storgata = 7.5, tertiary = 7.0, secondary = 8.0, residential = 5.5, unclassified = 5.0, living_street = 4.5, service = 3.5, footway = 2.0, cycleway = 2.5, path = 1.4, track = 3.0, bridleway = 1.6}
 const PAINT := {sedan240 = ["#2a3a5c", "#c8b48a", "#8a2a24", "#e0ddd2", "#2e4a3a", "#6a7078", "#3a2e2a"],
 	estate90 = ["#9aa0a4", "#2a2e36", "#1e2a40", "#5a1e22", "#3e4a3e", "#d8d4ca"],
 	hatch00 = ["#a8adb0", "#20242a", "#2e4c78", "#9a2a24", "#c8c8c2"],
 	coupe = ["#8a2a24", "#1e2a40", "#c8c8c2", "#2a2e36", "#e0ddd2", "#2e4a3a"]}
+# Storgatan in Moheda is wider (RW.storgata) from the junction with Prästkvarnsvägen down to Växjövägen
+const MAIN_FROM := Vector2(79.5, -172.6)
+const BAY_W := 2.5
+const BAY_D := 5.0
+const BAY_AISLE := 6.0
 const GOLDEN_SUN_AZ := 250.0  # the spawn faces the golden-hour sun, as in 04
 
 var seed := 4242421
+var park_polys := []  # OSM parking areas as polygons (amenity=parking)
+var prng := RandomNumberGenerator.new()  # props and parking draw from this one, so adding them never moves the trees and cars the main stream placed
 var industrial := []  # [polygon, bounds] of landuse=industrial
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
@@ -53,8 +60,8 @@ const CELL := 24.0
 const LAMP_H := 5.95  # lamp head above its ground; the shaders find the ground under a lamp from this (L.y - LAMP_H)
 const TAIL_H := .72
 const WALK := 1.8  # sidewalk width
-const SIDEWALK := {"tertiary": true, "secondary": true}  # OSM has no sidewalk tags here: through roads get them where there are houses
-const CARS := {"tertiary": true, "secondary": true, "residential": true, "unclassified": true, "living_street": true, "service": true}
+const SIDEWALK := {"storgata": true, "tertiary": true, "secondary": true}  # OSM has no sidewalk tags here: through roads get them where there are houses
+const CARS := {"storgata": true, "tertiary": true, "secondary": true, "residential": true, "unclassified": true, "living_street": true, "service": true}
 
 
 func rnd() -> float:
@@ -154,6 +161,18 @@ func near_road(x: float, z: float, d: float) -> bool:
 	return false
 
 
+func _main_street(R: Array) -> Array:  # the wide stretch of Storgatan becomes a road class of its own
+	var o := []
+	for e in R:
+		var k := -1
+		if e.size() > 4 and e[4] == "Storgatan":
+			for i in e[1].size(): if Vector2(e[1][i][0], e[1][i][1]).distance_to(MAIN_FROM) < .5: k = i
+		if k < 0: o.append(e); continue
+		if k > 0: o.append([e[0], e[1].slice(0, k + 1), e[2], e[3], e[4]])
+		o.append(["storgata", e[1].slice(k), e[2], e[3], e[4]])
+	return o
+
+
 func _index_roads(R: Array) -> void:
 	for wi in R.size():
 		var e: Array = R[wi]
@@ -246,6 +265,9 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 func build(D: Dictionary) -> Dictionary:
 	terrain = Terrain.new(D.height)
 	terrain.shape(D)
+	prng.seed = 20261207
+	D.r = _main_street(D.r)
+	for e in D.areas: if e[0] == "parking": park_polys.append(pts(e[1]).slice(0, -1))
 	_index_roads(D.r)
 	for e in D.areas:
 		if e[0] != "industrial": continue
@@ -262,6 +284,7 @@ func build(D: Dictionary) -> Dictionary:
 	_plots()  # after the cars: its random draws would move them
 	_industrial_fences()
 	_vegetation(D)
+	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
 	for cls in geo:
 		var m := {cls = cls, verts = geo[cls][0], cols = geo[cls][1]}
 		out.meshes.append(m)
@@ -584,7 +607,7 @@ func _ribbon(p: PackedVector2Array, w: float, y: float, cls: int, col: Color, ba
 
 
 func _roads(D: Dictionary) -> void:
-	var paved := RegEx.create_from_string("tertiary|secondary|residential|unclassified|living_street|service|cycleway")
+	var paved := RegEx.create_from_string("storgata|tertiary|secondary|residential|unclassified|living_street|service|cycleway")
 	for wi in D.r.size():
 		var e: Array = D.r[wi]
 		var cls: String = e[0]
@@ -596,7 +619,7 @@ func _roads(D: Dictionary) -> void:
 		if surf == "paved" or (surf == "" and paved.search(cls)): _road(wi, p, w, ROAD, Color("#4a4c50"), deck, walk)
 		else: _road(wi, p, w, GRAVEL, Color("#8a8070"), deck, walk)
 		if deck.is_valid(): _bridge(p, w + (2 * WALK if walk else 0.0), deck)
-		if cls == "tertiary":  # dashed centre line
+		if cls == "tertiary" or cls == "storgata":  # dashed centre line
 			for i in p.size() - 1:
 				var a := p[i]
 				var b := p[i + 1]
@@ -626,6 +649,51 @@ func _roads(D: Dictionary) -> void:
 				var a := poly[i]
 				var b := poly[(i + 1) % poly.size()]
 				quad(SOLID, Color("#6a6660"), _on(a, 0), _on(b, 0), _on(b, q[3]), _on(a, q[3]))
+
+
+	var drawn := {}  # bay lines, once each
+	for sl in _parking_slots():
+		for sd in [-1.0, 1.0]:
+			var m: Vector2 = sl[0] + sl[2] * sd * BAY_W / 2
+			var key := Vector2i(roundi(m.x * 10), roundi(m.y * 10))
+			if drawn.has(key): continue
+			drawn[key] = true
+			_ribbon(PackedVector2Array([m - sl[3] * BAY_D / 2, m + sl[3] * BAY_D / 2]), .1, .05, ROAD, Color("#d0d0c8"))
+
+
+# the bays of the OSM parking areas: rows of 2.5 x 5 m along the longest side, back to back with a 6 m aisle to the next pair;
+# [centre, yaw of a car pulled in, across the bay, along the bay]. A bay needs its centre and corners inside the area
+func _parking_slots() -> Array:
+	var slots := []
+	for poly in park_polys:
+		var a: Vector2 = poly[0]
+		var b: Vector2 = poly[1]
+		for i in poly.size():
+			if poly[i].distance_to(poly[(i + 1) % poly.size()]) > a.distance_to(b):
+				a = poly[i]
+				b = poly[(i + 1) % poly.size()]
+		var u := (b - a).normalized()
+		var v := Vector2(-u.y, u.x)
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for q in poly:
+			lo = Vector2(minf(lo.x, q.dot(u)), minf(lo.y, q.dot(v)))
+			hi = Vector2(maxf(hi.x, q.dot(u)), maxf(hi.y, q.dot(v)))
+		var row := 0
+		var vc := lo.y + BAY_D / 2
+		while vc + BAY_D / 2 <= hi.y + .01:
+			var dir := v if row % 2 == 0 else -v
+			var uc := lo.x + BAY_W / 2
+			while uc + BAY_W / 2 <= hi.x + .01:
+				var c := u * uc + v * vc
+				var ok := true
+				for k in [Vector2(0, 0), Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+					if not Geometry2D.is_point_in_polygon(c + u * k.x * (BAY_W / 2 - .1) + v * k.y * (BAY_D / 2 - .1), poly): ok = false
+				if ok: slots.append([c, atan2(dir.x, dir.y), u, v])
+				uc += BAY_W
+			vc += BAY_D + (BAY_AISLE if row % 2 == 1 else 0.0)
+			row += 1
+	return slots
 
 
 # a road: the carriageway narrows on a side where a house stands too close; sidewalks with kerbs where there is room
@@ -880,12 +948,12 @@ func _street_furniture(R: Array) -> Array:
 		var cls: String = e[0]
 		if _is_bridge(e): continue  # nothing stands on a bridge deck
 		var p := pts(e[1])
-		var lamp := cls == "tertiary" or cls == "residential" or cls == "living_street"
+		var lamp := cls == "tertiary" or cls == "residential" or cls == "living_street" or cls == "storgata"
 		var power := cls == "unclassified" or cls == "track" or (cls == "residential" and rnd() < .5)
 		if not lamp and not power: continue
 		var step := 30.0 if lamp else 42.0
 		var off: float = RW.get(cls, 4.0) / 2 + (1.2 if lamp else 2.2)
-		var carry := step * rnd()
+		var carry := step * (.5 if cls == "storgata" else rnd())  # not rnd(): a new road class must not move what the stream places after it
 		var prev = null
 		for i in p.size() - 1:
 			var a := p[i]
@@ -918,7 +986,7 @@ func _street_furniture(R: Array) -> Array:
 		var yaw := deg_to_rad(GOLDEN_SUN_AZ) + PI - .3
 		out.spawn = Vector3(sp.p.x, sp.p.y, yaw)
 	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
-	var metal := func(_it) -> Color: return Color("#3c4046")
+	var metal := func(_it) -> Color: return Color("#8a9094")  # hot-dip galvanised grey, as on Swedish street lamps
 	var wood := func(_it) -> Color: return Color("#4a3b2d")
 	inst(MeshKit.cbox(.14, 6.2, .14, Vector3(0, 3.1, 0)), lamps, at, metal)
 	inst(MeshKit.cbox(.1, .1, 1.4, Vector3(0, 6.15, .7)), lamps, at, metal)
@@ -1027,6 +1095,12 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 				var type := "sedan240" if r2 < .3 else ("estate90" if r2 < .6 else ("hatch00" if r2 < .88 else "coupe"))
 				car_at.call(type, q.x, q.y, (ra + side * PI / 2 + (rnd() - .5) * .3) if drive else (ra + (0.0 if rnd() < .5 else PI)))
 				t += 9
+	for sl in _parking_slots():  # the OSM parking areas: about half the bays are taken
+		if prng.randf() > .55: continue
+		var r3 := prng.randf()
+		var type := "sedan240" if r3 < .3 else ("estate90" if r3 < .6 else ("hatch00" if r3 < .88 else "coupe"))
+		cars[type].append([sl[0].x, sl[0].y, sl[1] + (prng.randf() - .5) * .08, PAINT[type][prng.randi() % PAINT[type].size()], false])
+		out.obstacles.append({x = sl[0].x, z = sl[0].y, r = sl[1], hl = 2.4, hw = 1.0})
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
 	for type in cars:
 		var list: Array = cars[type]
@@ -1050,6 +1124,136 @@ func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by pos
 	var c := Color(SEATS[int(absf(it[0] * 3.1 + it[1] * 1.7)) % SEATS.size()])
 	c.a = ["sedan240", "estate90", "hatch00", "coupe"].find(type) / 3.0
 	return c
+
+
+# ---------- street furniture ----------
+# Houses get a letter box at the road edge, wheelie bins at the gate and sometimes a bike by the wall; through streets get benches;
+# Storgatan one bus stop (not in OSM: placed by hand). Everything here draws from prng, so the main random stream is untouched
+func _props(D: Dictionary, lamps: Array) -> void:
+	var items := {}
+	for k in ["mail", "bin", "bike", "bench", "shelter", "bus", "park"]: items[k] = []
+	var colours := {mail = ["#1c1e20", "#2e4a3a", "#8a2a24", "#2a3a5c", "#6a7078"], bin = ["#2e4a3a", "#2e4a3a", "#3a3d40", "#2a3a5c"],
+		bike = ["#2a3a5c", "#8a2a24", "#2e4a3a", "#1c1e20", "#c8b48a"]}
+	var street := RegEx.create_from_string("residential|tertiary|living_street|service|storgata|secondary")
+	var toward := func(d: Vector2) -> float: return atan2(d.x, d.y)  # yaw that turns +z to the direction d
+	var ok := func(q: Vector2, d: float) -> bool: return not near_building(q.x, q.y, d) and not terrain.in_underpass(q) and not _wet(q.x, q.y)
+	for i in out.solids.size():
+		if solid_kind[i] != "house": continue
+		var poly: PackedVector2Array = out.solids[i]
+		var c := _centre(poly)
+		var best := []
+		var bd := 40.0
+		var g := Vector2i(floori(c.x / CELL), floori(c.y / CELL))
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				for sg in seg_grid.get(g + Vector2i(dx, dz), []):
+					if not street.search(sg[2]): continue
+					var d := seg_dist(c, sg[0], sg[1])
+					if d < bd:
+						bd = d
+						best = sg
+		if best.is_empty(): continue
+		var cp := Geometry2D.get_closest_point_to_segment(c, best[0], best[1])
+		var out_dir: Vector2 = (cp - c).normalized()  # from the house towards the road
+		var edge: float = RW.get(best[2], 4.0) / 2 + best[4] + .5  # outside the sidewalk, if there is one
+		var tang: Vector2 = (best[1] - best[0]).normalized()
+		var gate: Vector2 = cp - out_dir * edge
+		if bd < edge + 3 or not ok.call(gate, .6): continue
+		var back: float = toward.call(out_dir)  # facing the road
+		if prng.randf() < .7: items.mail.append([gate.x, gate.y, back, colours.mail[prng.randi() % colours.mail.size()]])
+		if prng.randf() < .5:
+			var bc: String = colours.bin[prng.randi() % colours.bin.size()]
+			for k in 1 + prng.randi() % 2:
+				var q: Vector2 = gate + tang * (1.1 + k * .7) * (1.0 if prng.randf() < .5 else -1.0)
+				if ok.call(q, .6): items.bin.append([q.x, q.y, back + (prng.randf() - .5) * .3, bc])
+		if prng.randf() < .12:
+			var w := Vector2.ZERO
+			var wd := INF
+			for j in poly.size():
+				var cw := Geometry2D.get_closest_point_to_segment(cp, poly[j], poly[(j + 1) % poly.size()])
+				if cw.distance_to(cp) < wd:
+					wd = cw.distance_to(cp)
+					w = cw
+			var q: Vector2 = w - (w - c).normalized() * -1.0
+			if ok.call(q, .4) and wd > 6: items.bike.append([q.x, q.y, toward.call(Vector2(-out_dir.y, out_dir.x)), colours.bike[prng.randi() % colours.bike.size()]])
+	var lamp_near := func(q: Vector2, d: float) -> bool:
+		for l in lamps: if Vector2(l[0] - q.x, l[1] - q.y).length() < d: return true
+		return false
+	var stop_done := false
+	for e in D.r:
+		if e[0] != "storgata" and e[0] != "tertiary": continue
+		var p := pts(e[1])
+		var off: float = RW.get(e[0], 7.0) / 2 + 1.4
+		var carry := 40.0
+		for i in p.size() - 1:
+			var a := p[i]
+			var b := p[i + 1]
+			var l := a.distance_to(b)
+			if l == 0: continue
+			var n := Vector2(-(b.y - a.y), b.x - a.x) / l
+			var s := carry
+			while s < l:
+				var q := a + (b - a) * s / l - n * off  # the side without lamps
+				if _built_up(q) and ok.call(q, 1.0) and not lamp_near.call(q, 2.0):
+					if e[0] == "storgata" and not stop_done and s > 15 and l > 60:
+						stop_done = true
+						items.shelter.append([q.x, q.y, toward.call(n), "#8a9094"])
+						var o := a + (b - a) * (s + 6) / l + n * (off - .5)
+						items.bus.append([o.x, o.y, toward.call(-n), "#1a4a8a"])
+						out.obstacles.append({x = q.x, z = q.y, r = toward.call(n), hl = .9, hw = 1.6})
+					else:
+						items.bench.append([q.x, q.y, toward.call(n), "#8a6a44"])
+						out.obstacles.append({x = q.x, z = q.y, r = toward.call(n), hl = .3, hw = .85})
+				s += 70 + prng.randf() * 30
+			carry = s - l
+	for poly in park_polys:  # a P sign at the corner nearest a road
+		var cn: Vector2 = poly[0]
+		var cd := INF
+		for q in poly:
+			for sg in seg_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
+				if seg_dist(q, sg[0], sg[1]) < cd:
+					cd = seg_dist(q, sg[0], sg[1])
+					cn = q
+		var ctr := _centre(poly)
+		items.park.append([cn.x, cn.y, toward.call((cn - ctr).normalized()), "#1a4a8a"])
+	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
+	var steel := func(_it) -> Color: return Color("#8a9094")
+	var dark := func(_it) -> Color: return Color("#1c1e20")
+	var body := func(it) -> Color: return Color(it[3])
+	var wood := func(_it) -> Color: return Color("#8a6a44")
+	var blue := func(_it) -> Color: return Color("#1a4a8a")
+	var white := func(_it) -> Color: return Color("#e8e8e0")
+	var put := func(verts: PackedVector3Array, key: String, colour: Callable) -> void:
+		var g := inst(verts, items[key], place, colour)
+		if not g.is_empty(): g.far = 150.0
+	var M := StreetProps.mailbox()
+	put.call(M.P, "mail", wood)
+	put.call(M.B, "mail", body)
+	put.call(M.S, "mail", dark)
+	var Bn := StreetProps.bin()
+	put.call(Bn.B, "bin", body)
+	put.call(Bn.L, "bin", func(it) -> Color: return Color(it[3]).darkened(.18))
+	put.call(Bn.W, "bin", dark)
+	var K := StreetProps.bike()
+	put.call(K.W, "bike", dark)
+	put.call(K.F, "bike", body)
+	put.call(K.K, "bike", dark)
+	var Bh := StreetProps.bench()
+	put.call(Bh.Wd, "bench", wood)
+	put.call(Bh.Mt, "bench", steel)
+	var Sh := StreetProps.shelter()
+	put.call(Sh.Mt, "shelter", steel)
+	put.call(Sh.G, "shelter", func(_it) -> Color: return Color("#6f7f86"))
+	put.call(Sh.Wd, "shelter", wood)
+	var Bs := StreetProps.bus_sign()
+	put.call(Bs.Pole, "bus", steel)
+	put.call(Bs.Blue, "bus", blue)
+	put.call(Bs.White, "bus", white)
+	var Ps := StreetProps.parking_sign()
+	put.call(Ps.Pole, "park", steel)
+	put.call(Ps.Blue, "park", blue)
+	put.call(Ps.White, "park", white)
+	print("props: ", items.keys().map(func(k): return "%s %d" % [k, items[k].size()]))
 
 
 # ---------- trees, bushes, weeds ----------
