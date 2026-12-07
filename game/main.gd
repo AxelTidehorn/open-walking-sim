@@ -15,6 +15,7 @@ var snow: Snow
 var view: TextureRect
 var hud: Label
 var sun: DirectionalLight3D
+var walker := Walker.new()
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
 var world: WorldView  # the generator's data as nodes, lamps and window light
 var area := "moheda"  # which map (areas.gd)
@@ -44,6 +45,7 @@ func _ready() -> void:
 		shot[kv[0]] = kv[1] if kv.size() > 1 else ""
 	if shot.size(): clock_rate = float(shot.get("rate", "0"))  # --rate=n: let the clock run in a screenshot
 	if shot.has("area") and Areas.ALL.has(shot.area): use_area(shot.area)  # first of all: the sun's place decides what --tod finds
+	if shot.has("stance"): walker.stance = int(shot.stance); walker.eye = Walker.EYE[walker.stance]  # --stance=0..2
 	if shot.has("season"): state.season = int(shot.season)  # first: --tod finds its moment on this season's day
 	if shot.has("tod"): shot_tod(int(shot.tod))
 	if shot.has("hour"): state.hour = float(shot.hour)
@@ -102,7 +104,7 @@ func _ready() -> void:
 		bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 		bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		for b in [["Meny", KEY_ESCAPE], ["Kamera", KEY_C], ["+1 h", KEY_T], ["Väder", KEY_U], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["HUD", KEY_H]]:
+		for b in [["Meny", KEY_ESCAPE], ["Huka", KEY_CTRL], ["Ligg", KEY_ALT], ["Kamera", KEY_C], ["+1 h", KEY_T], ["Väder", KEY_U], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["HUD", KEY_H]]:
 			var btn := Button.new()
 			btn.text = b[0]
 			btn.focus_mode = Control.FOCUS_NONE
@@ -284,7 +286,7 @@ func draw_hud() -> void:
 	if photo.on:
 		hud.text = clock_text() + "   [%d fps]  C sänk kameran · mellanslag/klick ta bild · O objektiv · Q/E bländare · Z/X slutartid · I ISO · M auto/manuell · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus · J sakta tid" % Engine.get_frames_per_second()
 		return
-	hud.text = "%s · %s   [Godot %s, %d fps]\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nWASD gå · Shift spring · C kamera · T +1 timme · U väder · Y årstid · P upplösning · K palett · B dither · L ljus · G grain ·  · H dölj" % [
+	hud.text = "%s · %s   [Godot %s, %d fps]\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nWASD gå · Shift spring · Ctrl huka · Alt ligg · C kamera · T +1 timme · U väder · Y årstid · P upplösning · K palett · B dither · L ljus · G grain ·  · H dölj" % [
 		clock_text(), Atmosphere.SEASONS[state.season].name, Engine.get_version_info().string, Engine.get_frames_per_second(), ROWS[state.rows],
 		"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]]
 
@@ -365,6 +367,8 @@ func act(key: int) -> void:
 		KEY_P: state.rows = (state.rows + 1) % ROWS.size(); resize()
 		KEY_K: state.pal = not state.pal
 		KEY_B: state.dith = not state.dith
+		KEY_CTRL: walker.toggle_crouch()
+		KEY_ALT: walker.toggle_lie()
 		KEY_L: state.light = not state.light
 		KEY_G: state.grain = (state.grain + 1) % GRAIN.size()
 		KEY_H: state.hud = not state.hud
@@ -437,7 +441,6 @@ func _notification(what: int) -> void:  # iPadOS may end a backgrounded app with
 
 func _process(dt: float) -> void:
 	dt = minf(dt, .05)
-	var sp := (6.0 if Input.is_key_pressed(KEY_SHIFT) else 2.2) * dt
 	var f := (1.0 if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) else 0.0) - (1.0 if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) else 0.0)
 	var s := (1.0 if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) else 0.0)
 	f -= touch.mz
@@ -460,12 +463,22 @@ func _process(dt: float) -> void:
 	if frame_n == 0 and shot.has("walk"):
 		player.x -= sin(player.yaw) * float(shot.walk)
 		player.z -= cos(player.yaw) * float(shot.walk)
-	var nx: float = player.x + (-sin(player.yaw) * f + cos(player.yaw) * s) * sp
-	var nz: float = player.z + (-cos(player.yaw) * f - sin(player.yaw) * s) * sp
+	var dir := Vector2(-sin(player.yaw) * f + cos(player.yaw) * s, -cos(player.yaw) * f - sin(player.yaw) * s)
+	var slope := 0.0
+	if dir.length() > .01:
+		var d1 := dir.normalized() * .6
+		slope = (world.gen.height(player.x + d1.x, player.z + d1.y) - world.gen.height(player.x, player.z)) / .6
+	var d := walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
+	var nx: float = player.x + d.x
+	var nz: float = player.z + d.y
 	if not blocked(nx, player.z): player.x = nx
+	else: walker.vel.x = 0.0
 	if not blocked(player.x, nz): player.z = nz
-	cam.position = Vector3(player.x, 1.65 + world.gen.height(player.x, player.z), player.z)
-	cam.rotation = Vector3(player.pitch, player.yaw, 0) + camera.hand_drift()
+	else: walker.vel.y = 0.0
+	var sw := walker.sway(photo.eye)
+	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
+	cam.position = Vector3(player.x, walker.eye + sw.y + world.gen.height(player.x, player.z), player.z) + rt * sw.x
+	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	world.update_near(cam.position, frame_n)
 	frame_n += 1
 	if frame_n % 30 == 0: draw_hud()
