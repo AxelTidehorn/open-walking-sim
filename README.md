@@ -2,6 +2,10 @@
 
 A walking and photography game set in procedurally generated real places.
 
+<p align="center"><img src="art/promo/poster.png" width="380" alt="Poster"> <img src="art/promo/trailer.gif" width="480" alt="Trailer"></p>
+
+Trailer as video: [art/promo/trailer.mp4](art/promo/trailer.mp4). Everything is rendered from the game itself (Experiment build, 2026-12-07).
+
 > **Project status: pre-production, building to learn.** Look and engine are accepted (docs/DECISIONS.md D-002, D-003). A vertical slice lives in `game/` with status Experiment; the rest of the architecture is still open.
 >
 > Nothing in the current architecture is considered final. No production code should be written until the architecture, engine choice, world model, rendering strategy, art direction, and development workflow have been reviewed.
