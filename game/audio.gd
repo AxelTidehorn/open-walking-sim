@@ -4,7 +4,8 @@ extends Node
 
 const R := 22050
 const DIR := "res://assets/audio/"
-const COUNTS := {grass = 6, gravel = 2, boards = 3, snow = 10, rock = 7, road = 3, leaves = 2, kick = 2}  # recorded steps per surface
+const STEP_DB := {grass = -9.0, road = -9.0}  # per surface, on top of the speed curve
+const COUNTS := {grass = 6, gravel = 2, boards = 3, snow = 10, rock = 7, road = 1, leaves = 2, kick = 2}  # recorded steps per surface
 const BIRDS := 11
 
 var rng := RandomNumberGenerator.new()
@@ -110,12 +111,13 @@ func _footstep(p: Dictionary) -> void:
 	var kind: String = "snow" if p.snow > .4 and p.kind in ["grass", "gravel"] else p.kind
 	if kind in ["grass", "gravel"] and rng.randf() < .2 * p.litter: kind = "leaves"  # a crunch of dry leaves now and then in the autumn
 	var v: float = clampf(p.speed / 2.2, .3, 2.2)
-	var db := -18.0 + 6.0 * log(v) / log(2.0) + (-9.0 if kind == "grass" else -6.0 if kind == "road" else 0.0)  # grass and asphalt are quiet: they were distracting
-	var pitch := .985 + rng.randf() * .03
+	var db: float = -18.0 + 6.0 * log(v) / log(2.0) + STEP_DB.get(kind, 0.0)  # grass, asphalt and loose stuff are quiet: they were distracting
+	db += rng.randf_range(-2.0, 2.0)  # the same few sounds, a little louder or softer: less like a different step each time
+	var pitch := .995 + rng.randf() * .01
 	if p.stance == 1: db -= 5.0; pitch *= .95
 	elif p.stance == 2: db -= 14.0; pitch *= .85  # crawling: slow and soft
 	var list: Array = steps[kind]
-	_play(pool, list[rng.randi() % list.size()], db, pitch)
+	_play(pool, list[rng.randi() % (1 if kind in ["road", "boards", "rock"] else mini(list.size(), 2))], db, pitch)
 	if p.fjall and kind in ["gravel", "grass"] and rng.randf() < .09:  # heavy boots now and then kick a stone aside
 		get_tree().create_timer(.07 + rng.randf() * .08).timeout.connect(func(): _play(one_shots, steps.kick[rng.randi() % 2], db + 3.0, .9 + rng.randf() * .3))
 
