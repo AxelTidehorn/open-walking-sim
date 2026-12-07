@@ -85,17 +85,17 @@ func _alpine(x: float, z: float, alt: float, slope: float, wet: float, facing :=
 	var n1 := _vn(x / 45, z / 45, 1)
 	var n2 := _vn(x / 17, z / 17, 2)
 	var n3 := _vn(x / 9, z / 9, 3)
-	var c := Color("#947e56").lerp(Color("#7e8452"), n1)  # heath and dwarf birch
+	var c := Color("#947e56").lerp(Color("#7e8452"), clampf(n1 + .25 * _smooth(850, 1150, alt), 0, 1))  # heath and dwarf birch
 	c = c.lerp(Color("#a08648"), _smooth(.45, .75, n2) * .8)  # dry brown patches
 	c = c.lerp(Color("#6e8654"), wet * .85)  # sedge and moss where it is wet
-	c = c.lerp(Color("#b4b09a"), _smooth(.55, .85, n1 * .5 + n3 * .5) * _smooth(850, 1050, alt) * (1 - wet))  # reindeer lichen on the drier high ground
-	var scree := _smooth(.3, .55, slope) * _smooth(880, 1080, alt)
+	c = c.lerp(Color("#b4b09a"), _smooth(.55, .85, n1 * .5 + n3 * .5) * _smooth(1000, 1220, alt) * .5 * (1 - wet))  # reindeer lichen on the drier high ground
+	var scree := _smooth(1.2, 2.2, slope) * _smooth(1250, 1500, alt)
 	c = c.lerp(Color("#9ea0a2").lerp(Color("#888a8c"), n3), scree * .7)
-	var rock := _smooth(.55, .95, slope) + _smooth(1150, 1300, alt) * .6
+	var rock := _smooth(1.7, 2.8, slope) * _smooth(1250, 1500, alt) + _smooth(1550, 1850, alt) * .6
 	rock = clampf(rock, 0, 1) * (.75 + .25 * n2)
 	c = c.lerp(Color("#707174").lerp(Color("#55585c"), n3), rock)
 	c = c.lerp(Color("#a8a08a").lerp(Color("#8e8878"), n3), clampf(gravel, 0, 1) * (.55 + .45 * n2))  # bare gravel on knolls and river banks
-	var snow := _smooth(0, 1, (_smooth(950, 1330, alt - 170 * facing + (n1 - .5) * 320) + _smooth(1450, 1700, alt) * .5) * _smooth(1.4, .6, slope) * (.6 + .7 * n2) - .25)  # summer snow: hollows facing north and the high ground
+	var snow := _smooth(0, 1, (_smooth(1180, 1520, alt - 170 * facing + (n1 - .5) * 320) + _smooth(1700, 1950, alt) * .5) * _smooth(1.4, .6, slope) * (.6 + .7 * n2) - .25)  # summer snow: hollows facing north and the high ground
 	c = c.lerp(Color("#eaf0f6"), snow)
 	c.a = clampf(1.0 - rock * .85 - scree * .4 - gravel * .5, .1, 1.0) * (1 - snow)
 	return c
@@ -150,7 +150,7 @@ func _far_ground() -> void:
 			var sx := (H[j * n + mini(i + 1, n - 1)] - H[j * n + maxi(i - 1, 0)]) / (2 * st)
 			var sz := (H[mini(j + 1, n - 1) * n + i] - H[maxi(j - 1, 0) * n + i]) / (2 * st)
 			var sl := Vector2(sx, sz).length()
-			return _alpine(p.x, p.z, base_masl + p.y, sl * 1.6, 0.0, clampf(sz / maxf(sl, .01), -1, 1))  # crags make it steeper than the smoothed grid says
+			return _alpine(p.x, p.z, base_masl + p.y, sl * 1.0, 0.0, clampf(sz / maxf(sl, .01), -1, 1))  # crags make it steeper than the smoothed grid says
 		var v := PackedVector3Array()
 		var c := PackedColorArray()
 		var k := int(edge / st)

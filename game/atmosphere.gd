@@ -30,6 +30,7 @@ const TOD := [
 const BROWN := ["#3a2a20", "#5e4430", "#8a6a48"]
 const METAL := ["#5a80b0", "#88b0dc"]  # light blue sheet metal (industrial halls); without it the palette greys them
 const PEAT := ["#262628", "#3a3a40", "#5a5c64"]  # brown-blue river water: without it lit brown water falls on the grass ramp
+const ALPINE := ["#3c4a2e", "#55603a", "#6e7646", "#86804c"]  # heath in shade: without it a shaded green slope snaps to the grey ramp
 const GRANITE := ["#4a4e52", "#6c7074", "#8e9296", "#b4b8ba"]  # grey rock and boulders on the fjäll; without it the palette turns them green
 const SNOWR := ["#b8bcc4", "#e4e8ee"]
 const SEASONS := [
@@ -213,8 +214,8 @@ func apply() -> void:
 	post.set_shader_parameter("fog_d", T.fog_d * haze_k * (1.0 - .45 * S.get("fall", 0.0)) * (1.0 - .55 * haze))  # snowfall and morning mist thicken the haze
 	fall = S.get("fall", 0.0)
 	post.set_shader_parameter("lamp_col", _v(LAMP_COL))
-	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT]))
-	post.set_shader_parameter("pal2", palette(T.pal2 + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT]))
+	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT] + ([ALPINE] if fjall else [])))
+	post.set_shader_parameter("pal2", palette(T.pal2 + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT] + ([ALPINE] if fjall else [])))
 	post.set_shader_parameter("pal_w", T.pal_w)
 	post.set_shader_parameter("pal_on", 1.0 if state.pal else 0.0)
 	post.set_shader_parameter("dith", 1.0 if state.dith else 0.0)
