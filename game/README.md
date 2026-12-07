@@ -18,7 +18,8 @@ Moheda generated in Godot from OSM data and a terrain model, drawn in the accept
 | `atmosphere.gd` | `Atmosphere`: sun path, the five looks blended by sun height and cloud cover, seasons, the game clock and the weather. Pushes the result to the shader globals, the post pass and the sun light; knows nothing about lamps, windows, the camera or the HUD |
 | `viewfinder.gd` | `Viewfinder`: the eyepiece, focus points and the segmented LCD with the light meter. Draws the shared `photo` and `state` dictionaries |
 | `photo_camera.gd` | `PhotoCamera`: the lens, focus-point, aperture, shutter and ISO tables |
-| `main.gd` | App shell: turns generator data into nodes, low-res viewport, lamps and lit windows, walking, touch, HUD, photo mode (exposure, shutter), the save file. Being split into modules; what remains here is next in line |
+| `world_view.gd` | `WorldView`: turns the generator's data into meshes, MultiMesh tiles, lamps and window light, and keeps the lamp and window state the shaders need (nearest lamps, lit windows). The layer between the generator and the scene |
+| `main.gd` | App shell: low-res viewport, walking and collision, touch, HUD, photo mode (exposure, shutter), the save file. Being split into modules; walking and the HUD are next in line |
 | `shaders/world.gdshader` | Every surface: material detail, seasons, snow, lighting, glass, wet reflections |
 | `shaders/post.gdshader` | The look: strokes, sky, haze layers, halos, lamp cones, snowfall, dither, palette |
 | `shaders/grain.gdshader` | Upscale + film grain |

@@ -6,9 +6,6 @@ const LENS := [14, 20, 24, 28, 35, 40, 50, 85]
 const ROWS := [270, 360, 480]
 const GRAIN := [0.0, .05, .1]
 const GRAIN_N := ["av", "lätt", "medel"]
-const NL := 24
-const NT := 4
-const NW := 32  # lit windows lighting the ground near the camera (world.gdshader WN)
 
 var state := {hour = 22.75, cover = .3, season = 0, rows = 2, lens = 5, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline: blue hour (D-002), the sun at about -5° on the summer day
 var vp: SubViewport
@@ -17,24 +14,13 @@ var post: ShaderMaterial
 var view: TextureRect
 var hud: Label
 var sun: DirectionalLight3D
-var lamp_lights: Array[SpotLight3D] = []
-var tail_lights: Array[OmniLight3D] = []
-var heads: Array[Vector3] = []
-var tails: Array[Vector3] = []
-var windows := []  # ground-floor windows [centre, outward angle, lit value]; lit ones throw light on the ground
-var lit_windows: Array[Vector4] = []  # x, y, z, angle of those lit in the current preset
-var solids: Array = []  # [PackedVector2Array, Rect2]
-var obstacles: Array = []
-var gen: WorldGenerator  # kept for its terrain height lookup
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
+var world: WorldView  # the generator's data as nodes, lamps and window light
 var sky: Atmosphere  # the look: sun, seasons, clock, weather
 var clock_rate := Atmosphere.RATE  # 0 in screenshot mode
 var tick := 0.0
-var win_key := -1.0  # the lit-window share last applied: recomputing the lit windows is not free
 var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --season=n --frames=n --turn=deg --walk=m]
 var frame_n := 0
-var world_mats: Array[ShaderMaterial] = []
-var shader_lamps := false  # Mobile/Compatibility: lamps lit in world.gdshader (8 spot lights per object is too few)
 var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO}
 var photo := {on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, t0 = 0, expo = 1.0, slow = false}
 var acc: SubViewport  # the photo: frames of the exposure averaged here, lens effects included
@@ -45,7 +31,6 @@ var photo_bar: Control
 var touch_bar: Control
 var menu: Menu
 var playing := false  # false on the start screen: the camera turns slowly at the spawn
-var spawn := Vector3.ZERO
 const SAVE := "user://save.json"
 const Menu := preload("res://menu.gd")
 
@@ -169,16 +154,18 @@ func _ready() -> void:
 	vp.add_child(sun)
 	sky = Atmosphere.new(state, post, sun)
 
-	shader_lamps = RenderingServer.get_current_rendering_method() != "forward_plus"
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
-	RenderingServer.global_shader_parameter_set("g_shader_lamps", 1.0 if shader_lamps else 0.0)
-	build()
+	world = WorldView.new(vp, post)
+	world.build()
+	player.x = world.spawn.x
+	player.z = world.spawn.y
+	player.yaw = world.spawn.z
 	get_viewport().size_changed.connect(resize)
 	resize()
 	apply_tod()
 	menu = Menu.new()
 	add_child(menu)
-	menu.new_walk.connect(func() -> void: player.x = spawn.x; player.z = spawn.y; player.yaw = spawn.z; player.pitch = 0.0; play())
+	menu.new_walk.connect(func() -> void: player.x = world.spawn.x; player.z = world.spawn.y; player.yaw = world.spawn.z; player.pitch = 0.0; play())
 	menu.resume.connect(func() -> void:
 		if not playing: load_game()
 		play())
@@ -201,116 +188,6 @@ func _ready() -> void:
 			"gallery": menu.show_gallery()
 
 
-var cutout: Shader
-
-
-func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/world.gdshader")
-	if cls == WorldGenerator.MESH:  # only the cutout fence may discard: discard anywhere costs Apple GPUs their hidden-surface removal
-		if not cutout:
-			cutout = Shader.new()
-			cutout.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define CUTOUT")
-		m.shader = cutout
-	m.set_shader_parameter("cls", cls)
-	m.set_shader_parameter("instanced", instanced)
-	m.set_shader_parameter("is_line", line)
-	world_mats.append(m)
-	return m
-
-
-func build() -> void:  # world data from the generator -> nodes; the generator itself knows nothing about rendering
-	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/moheda.json"))
-	gen = WorldGenerator.new()
-	var W: Dictionary = gen.build(D)
-	for m in W.meshes: add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols), material(m.cls, false, false))
-	for m in W.lines:
-		var c := PackedColorArray()
-		c.resize(m.verts.size())
-		c.fill(Color("#26282c"))
-		add_mesh(_mesh(Mesh.PRIMITIVE_LINES, m.verts, c), material(m.cls, false, true))
-	for g in W.inst:  # one MultiMesh per 128 m tile, so the camera and the sun's shadow only draw the tiles they see
-		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts, PackedColorArray())
-		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
-		var tiles := {}
-		for i in g.xforms.size():
-			var o: Vector3 = g.xforms[i].origin
-			var k := Vector2i(floori(o.x / 128.0), floori(o.z / 128.0))
-			if not tiles.has(k): tiles[k] = []
-			tiles[k].append(i)
-		for k in tiles:
-			var idx: Array = tiles[k]
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_custom_data = true  # instance colour travels as custom data (see world.gdshader)
-			mm.mesh = mesh
-			mm.instance_count = idx.size()
-			for j in idx.size():
-				mm.set_instance_transform(j, g.xforms[idx[j]])
-				mm.set_instance_custom_data(j, g.cols[idx[j]])
-			var mi := MultiMeshInstance3D.new()
-			mi.multimesh = mm
-			mi.material_override = mat
-			if g.far > 0:
-				mi.visibility_range_end = g.far
-				mi.visibility_range_end_margin = 20.0
-				mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-			vp.add_child(mi)
-	for p in W.lamps:
-		heads.append(p)
-		if shader_lamps: continue
-		var s := SpotLight3D.new()  # Forward+ only: engine lamp light, no limit on how many light surfaces
-		s.position = p
-		s.rotation = Vector3(-PI / 2, 0, 0)
-		s.light_color = Atmosphere.LAMP_COL.linear_to_srgb()  # Godot linearises light colours; this hands the shader 04's numbers
-		s.spot_range = 22
-		s.spot_angle = 36
-		s.spot_angle_attenuation = .6
-		s.spot_attenuation = .4
-		s.distance_fade_enabled = true
-		s.distance_fade_begin = 140
-		s.distance_fade_length = 30
-		vp.add_child(s)
-		lamp_lights.append(s)
-	windows = W.windows
-	for p in W.tails:
-		tails.append(p)
-		if shader_lamps: continue
-		var o := OmniLight3D.new()
-		o.position = p
-		o.light_color = Color(1, .2, .14).linear_to_srgb()
-		o.omni_range = 2.5
-		o.omni_attenuation = 1.6
-		vp.add_child(o)
-		tail_lights.append(o)
-	for pv in W.solids:
-		var r := Rect2(pv[0], Vector2.ZERO)
-		for q in pv: r = r.expand(q)
-		solids.append([pv, r.grow(.5)])
-	obstacles = W.obstacles
-	player.x = W.spawn.x
-	player.z = W.spawn.y
-	player.yaw = W.spawn.z
-	spawn = W.spawn
-
-
-func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray) -> ArrayMesh:
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = v
-	if c.size(): a[Mesh.ARRAY_COLOR] = c
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(prim, a)
-	return am
-
-
-func add_mesh(am: ArrayMesh, mat: ShaderMaterial) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = am
-	mi.material_override = mat
-	vp.add_child(mi)
-
-
 func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment of the season's day
 	var d: int = Atmosphere.SEASONS[state.season].day
 	state.cover = .95 if i == 2 else .3
@@ -325,20 +202,7 @@ func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment 
 
 func apply_tod() -> void:
 	sky.apply()
-	for s in lamp_lights:
-		s.visible = sky.lit and state.light
-		s.light_energy = sky.lamp_i
-	var tl: Array[Vector3] = []
-	for i in NT: tl.append(tails[i] if i < tails.size() and sky.lit else Vector3(0, -1, 0))
-	post.set_shader_parameter("TL", tl)
-	var wk: float = roundf(sky.win * 50) / 50 if sky.lit else -1.0
-	if wk != win_key:  # windows light up as it gets dark: refilter only when the share has moved
-		win_key = wk
-		lit_windows.clear()
-		for w in windows: if w[2] < sky.win and sky.lit: lit_windows.append(Vector4(w[0].x, w[0].y, w[0].z, w[1]))
-		if clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest again on this frame (not while the clock runs: frame_n paces screenshots)
-	for m in world_mats: m.set_shader_parameter("TL", tl)
-	for o in tail_lights: o.visible = sky.lit and state.light
+	if world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
 	cam_apply()
 	draw_hud()
@@ -455,13 +319,13 @@ func resize() -> void:
 
 func blocked(x: float, z: float) -> bool:
 	var q := Vector2(x, z)
-	for s in solids:
+	for s in world.solids:
 		if not (s[1] as Rect2).has_point(q): continue
 		var pv: PackedVector2Array = s[0]
 		if Geometry2D.is_point_in_polygon(q, pv): return true
 		for i in pv.size():
 			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pv[i], pv[(i + 1) % pv.size()])) < .3: return true
-	for o in obstacles:
+	for o in world.obstacles:
 		var dx := x - float(o.x)
 		var dz := z - float(o.z)
 		var c := cos(float(o.r))
@@ -616,23 +480,12 @@ func _process(dt: float) -> void:
 	var nz: float = player.z + (-cos(player.yaw) * f - sin(player.yaw) * s) * sp
 	if not blocked(nx, player.z): player.x = nx
 	if not blocked(player.x, nz): player.z = nz
-	cam.position = Vector3(player.x, 1.65 + gen.height(player.x, player.z), player.z)
+	cam.position = Vector3(player.x, 1.65 + world.gen.height(player.x, player.z), player.z)
 	cam.rotation = Vector3(player.pitch, player.yaw, 0)
 	if photo.busy:  # the hand drifts while the shutter is open, ~8 mrad a second
 		var el: float = minf((Time.get_ticks_msec() - photo.t0) / 1000.0, PhotoCamera.SHUTTERS[photo.sh])  # never more than the exposure, however slow the frames
 		cam.rotation += Vector3(sin(el * 2.3 + 1.0), sin(el * 3.1), 0) * .008 * el
-	var me := cam.position
-	heads.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(me) < b.distance_squared_to(me))
-	var near: Array[Vector3] = []
-	for i in NL: near.append(heads[i] if i < heads.size() else Vector3(0, -1, 0))
-	post.set_shader_parameter("L", near)
-	for m in world_mats: m.set_shader_parameter("L", near)
-	if frame_n % 10 == 0:  # the nearest lit windows; thousands of them, so pre-filtered and not every frame
-		var cand := lit_windows.filter(func(w: Vector4) -> bool: return absf(w.x - me.x) < 60 and absf(w.z - me.z) < 60)
-		cand.sort_custom(func(a: Vector4, b: Vector4) -> bool: return Vector2(a.x - me.x, a.z - me.z).length_squared() < Vector2(b.x - me.x, b.z - me.z).length_squared())
-		var wn: Array[Vector4] = []
-		for i in NW: wn.append(cand[i] if i < cand.size() else Vector4(0, -1000, 0, 0))
-		for m in world_mats: m.set_shader_parameter("WN", wn)
+	world.update_near(cam.position, frame_n)
 	frame_n += 1
 	if frame_n % 30 == 0: draw_hud()
 	if shot.has("shoot") and frame_n == int(shot.get("frames", "8")): shoot()

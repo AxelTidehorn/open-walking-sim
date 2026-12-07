@@ -1,0 +1,170 @@
+# The world as nodes: turns the generator's plain data into meshes, MultiMesh tiles, lamps and window light under `parent`,
+# and keeps the lamp and window state the shaders need (the nearest lamps, the lit windows).
+# The generator itself knows nothing about rendering; this is the layer between it and the scene.
+class_name WorldView
+extends RefCounted
+
+const NL := 24
+const NT := 4
+const NW := 32  # lit windows lighting the ground near the camera (world.gdshader WN)
+
+var parent: Node
+var post: ShaderMaterial
+var gen: WorldGenerator  # kept for its terrain height lookup
+var spawn := Vector3.ZERO
+var solids: Array = []  # [PackedVector2Array, Rect2]
+var obstacles: Array = []
+var shader_lamps := false  # Mobile/Compatibility: lamps lit in world.gdshader (8 spot lights per object is too few)
+var lamp_lights: Array[SpotLight3D] = []
+var tail_lights: Array[OmniLight3D] = []
+var heads: Array[Vector3] = []
+var tails: Array[Vector3] = []
+var windows := []  # ground-floor windows [centre, outward angle, lit value]; lit ones throw light on the ground
+var lit_windows: Array[Vector4] = []  # x, y, z, angle of those lit in the current preset
+var win_key := -1.0  # the lit-window share last applied: recomputing the lit windows is not free
+var world_mats: Array[ShaderMaterial] = []
+var cutout: Shader
+
+
+func _init(parent_: Node, post_: ShaderMaterial) -> void:
+	parent = parent_
+	post = post_
+	shader_lamps = RenderingServer.get_current_rendering_method() != "forward_plus"
+	RenderingServer.global_shader_parameter_set("g_shader_lamps", 1.0 if shader_lamps else 0.0)
+
+
+func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/world.gdshader")
+	if cls == WorldGenerator.MESH:  # only the cutout fence may discard: discard anywhere costs Apple GPUs their hidden-surface removal
+		if not cutout:
+			cutout = Shader.new()
+			cutout.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define CUTOUT")
+		m.shader = cutout
+	m.set_shader_parameter("cls", cls)
+	m.set_shader_parameter("instanced", instanced)
+	m.set_shader_parameter("is_line", line)
+	world_mats.append(m)
+	return m
+
+
+func build() -> void:  # world data from the generator -> nodes; the generator itself knows nothing about rendering
+	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/moheda.json"))
+	gen = WorldGenerator.new()
+	var W: Dictionary = gen.build(D)
+	for m in W.meshes: add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols), material(m.cls, false, false))
+	for m in W.lines:
+		var c := PackedColorArray()
+		c.resize(m.verts.size())
+		c.fill(Color("#26282c"))
+		add_mesh(_mesh(Mesh.PRIMITIVE_LINES, m.verts, c), material(m.cls, false, true))
+	for g in W.inst:  # one MultiMesh per 128 m tile, so the camera and the sun's shadow only draw the tiles they see
+		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts, PackedColorArray())
+		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
+		var tiles := {}
+		for i in g.xforms.size():
+			var o: Vector3 = g.xforms[i].origin
+			var k := Vector2i(floori(o.x / 128.0), floori(o.z / 128.0))
+			if not tiles.has(k): tiles[k] = []
+			tiles[k].append(i)
+		for k in tiles:
+			var idx: Array = tiles[k]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = true  # instance colour travels as custom data (see world.gdshader)
+			mm.mesh = mesh
+			mm.instance_count = idx.size()
+			for j in idx.size():
+				mm.set_instance_transform(j, g.xforms[idx[j]])
+				mm.set_instance_custom_data(j, g.cols[idx[j]])
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.material_override = mat
+			if g.far > 0:
+				mi.visibility_range_end = g.far
+				mi.visibility_range_end_margin = 20.0
+				mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+			parent.add_child(mi)
+	for p in W.lamps:
+		heads.append(p)
+		if shader_lamps: continue
+		var s := SpotLight3D.new()  # Forward+ only: engine lamp light, no limit on how many light surfaces
+		s.position = p
+		s.rotation = Vector3(-PI / 2, 0, 0)
+		s.light_color = Atmosphere.LAMP_COL.linear_to_srgb()  # Godot linearises light colours; this hands the shader 04's numbers
+		s.spot_range = 22
+		s.spot_angle = 36
+		s.spot_angle_attenuation = .6
+		s.spot_attenuation = .4
+		s.distance_fade_enabled = true
+		s.distance_fade_begin = 140
+		s.distance_fade_length = 30
+		parent.add_child(s)
+		lamp_lights.append(s)
+	windows = W.windows
+	for p in W.tails:
+		tails.append(p)
+		if shader_lamps: continue
+		var o := OmniLight3D.new()
+		o.position = p
+		o.light_color = Color(1, .2, .14).linear_to_srgb()
+		o.omni_range = 2.5
+		o.omni_attenuation = 1.6
+		parent.add_child(o)
+		tail_lights.append(o)
+	for pv in W.solids:
+		var r := Rect2(pv[0], Vector2.ZERO)
+		for q in pv: r = r.expand(q)
+		solids.append([pv, r.grow(.5)])
+	obstacles = W.obstacles
+	spawn = W.spawn
+
+
+func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	if c.size(): a[Mesh.ARRAY_COLOR] = c
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(prim, a)
+	return am
+
+
+func add_mesh(am: ArrayMesh, mat: ShaderMaterial) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = mat
+	parent.add_child(mi)
+
+
+func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights and lit windows follow the look; true when the lit windows were refiltered
+	for s in lamp_lights:
+		s.visible = atm.lit and fx
+		s.light_energy = atm.lamp_i
+	var tl: Array[Vector3] = []
+	for i in NT: tl.append(tails[i] if i < tails.size() and atm.lit else Vector3(0, -1, 0))
+	post.set_shader_parameter("TL", tl)
+	var refiltered := false
+	var wk: float = roundf(atm.win * 50) / 50 if atm.lit else -1.0
+	if wk != win_key:  # windows light up as it gets dark: refilter only when the share has moved
+		win_key = wk
+		lit_windows.clear()
+		for w in windows: if w[2] < atm.win and atm.lit: lit_windows.append(Vector4(w[0].x, w[0].y, w[0].z, w[1]))
+		refiltered = true
+	for m in world_mats: m.set_shader_parameter("TL", tl)
+	for o in tail_lights: o.visible = atm.lit and fx
+	return refiltered
+
+
+func update_near(me: Vector3, frame_n: int) -> void:  # the nearest lamps and lit windows go to the shaders
+	heads.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(me) < b.distance_squared_to(me))
+	var near: Array[Vector3] = []
+	for i in NL: near.append(heads[i] if i < heads.size() else Vector3(0, -1, 0))
+	post.set_shader_parameter("L", near)
+	for m in world_mats: m.set_shader_parameter("L", near)
+	if frame_n % 10 == 0:  # the nearest lit windows; thousands of them, so pre-filtered and not every frame
+		var cand := lit_windows.filter(func(w: Vector4) -> bool: return absf(w.x - me.x) < 60 and absf(w.z - me.z) < 60)
+		cand.sort_custom(func(a: Vector4, b: Vector4) -> bool: return Vector2(a.x - me.x, a.z - me.z).length_squared() < Vector2(b.x - me.x, b.z - me.z).length_squared())
+		var wn: Array[Vector4] = []
+		for i in NW: wn.append(cand[i] if i < cand.size() else Vector4(0, -1000, 0, 0))
+		for m in world_mats: m.set_shader_parameter("WN", wn)
