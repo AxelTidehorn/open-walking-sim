@@ -34,6 +34,7 @@ func build(D: Dictionary) -> Dictionary:
 	_cairns(R)
 	_boards(R)
 	_pois(D.poi)
+	_life()
 	_spawn(R)
 	for cls in geo: out.meshes.append({cls = cls, verts = geo[cls][0], cols = geo[cls][1]})
 	return out
@@ -450,6 +451,55 @@ func _boulders() -> void:  # glacial till: boulder fields in patches, a few big 
 		var s: float = it[2]
 		return Transform3D(tilt.call(it) * Basis.from_scale(Vector3(s * 1.3, s * .6, s)), Vector3(it[0], -s * .1, it[1])),
 		func(_it) -> Color: return _offset_l(Color(["#8c8f92", "#9a9da0", "#7a7d80"][prng.randi() % 3]), (prng.randf() - .5) * .1)).far = 90.0
+
+
+# ---------- life: reindeer herds, cottongrass and flowers ----------
+func _reindeer_shape() -> PackedVector3Array:  # grazing, facing +z, ~1.2 m long
+	var ico := MeshKit.icosphere(true)
+	var parts := [[ico, _m4(0, .85, 0, .26, .27, .62, 0)], [ico, _m4(0, .62, .95, .09, .1, .2, 0)], [ico, _m4(0, .95, -.55, .12, .14, .12, 0)]]
+	var bars := [[Vector3(0, .98, .4), Vector3(0, .66, .85), .13]]  # neck dips to the grass
+	for sx in [-.14, .14]:
+		for sz in [-.4, .4]: bars.append([Vector3(sx, .75, sz), Vector3(sx, 0, sz + (.04 if sz > 0 else -.04)), .07])
+		bars.append([Vector3(sx * .6, .72, .98), Vector3(sx * 2.2, 1.0, .9), .035])  # antlers
+		bars.append([Vector3(sx * 2.2, 1.0, .9), Vector3(sx * 3.0, 1.2, .75), .03])
+	var v := _merge(parts)
+	for b in bars: v.append_array(MeshKit.bar(b[0], b[1], b[2]))
+	return v
+
+
+func _life() -> void:
+	var seeds := []
+	for i in 900:
+		var x := (prng.randf() - .5) * 2 * 1000
+		var z := (prng.randf() - .5) * 2 * 1000
+		var alt := base_masl + terrain.h0(x, z)
+		if alt > 880 and alt < 1250 and _slope(x, z) < .45 and not _wet(x, z) and not near_road(x, z, 120.0) and not near_building(x, z, 150.0): seeds.append(Vector2(x, z))
+	var herd := []
+	seeds.shuffle()
+	for q in seeds.slice(0, 9):
+		var yaw := prng.randf() * 6.283
+		for k in 4 + prng.randi() % 6:
+			var a := prng.randf() * 6.283
+			var r := prng.randf() * 14.0
+			var at: Vector2 = q + Vector2(cos(a), sin(a)) * r
+			if not _wet(at.x, at.y): herd.append([at.x, at.y, yaw + (prng.randf() - .5) * 1.2, .9 + prng.randf() * .25, prng.randf()])
+	inst(_reindeer_shape(), herd, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]).scaled(Vector3.ONE * it[3]), Vector3(it[0], 0, it[1])),
+		func(it) -> Color: return Color(["#7a6a58", "#6a5c4c", "#8a7c68", "#a49a88"][int(it[4] * 4) % 4])).far = 700.0
+	var cotton := []  # fjällull where it is wet: white tufts on thin stems
+	var flowers := []
+	for i in 40000:
+		var x := (prng.randf() - .5) * 2 * 400
+		var z := (prng.randf() - .5) * 2 * 400
+		var wet := _wetness(x, z)
+		var alt := base_masl + terrain.h0(x, z)
+		if near_road(x, z, .5) or near_building(x, z, 2.0): continue
+		if wet > .3 and prng.randf() < wet * .5: cotton.append([x, z, .7 + prng.randf() * .6])
+		elif alt < 1250 and _slope(x, z) < .6 and prng.randf() < .05 * _smooth(.4, .7, _vn(x / 14, z / 14, 12)) * 4: flowers.append([x, z, prng.randf()])
+	var tuft := MeshKit.xf(MeshKit.icosphere(true), _m4(0, .28, 0, .05, .06, .05, 0))
+	inst(tuft, cotton, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis.from_scale(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#eeeadc")).far = 70.0
+	var bloom := MeshKit.xf(MeshKit.icosphere(true), _m4(0, .08, 0, .05, .035, .05, 0))
+	inst(bloom, flowers, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis.from_scale(Vector3.ONE * (.8 + it[2] * .6)), Vector3(it[0], 0, it[1])),
+		func(it) -> Color: return Color(["#e0c030", "#e8e4da", "#9a6ab8", "#d8d040", "#c86a8a"][int(it[2] * 5) % 5])).far = 45.0
 
 
 # ---------- where you start ----------
