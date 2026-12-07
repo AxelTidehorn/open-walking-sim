@@ -67,3 +67,64 @@ static func bus_sign() -> Dictionary:  # the blue bus-stop sign with a white bus
 static func parking_sign() -> Dictionary:  # the blue P sign: a square with a white P
 	return {Pole = sign_pole(2.4), Blue = MeshKit.box(-.3, .3, 1.8, 2.4, .035, .06),
 		White = MeshKit.box(-.14, -.07, 1.92, 2.28, .06, .075) + MeshKit.box(-.14, .12, 2.21, 2.28, .06, .075) + MeshKit.box(-.14, .12, 2.07, 2.14, .06, .075) + MeshKit.box(.05, .12, 2.07, 2.28, .06, .075)}
+
+
+static func flagpole() -> Dictionary:  # a white garden flagpole with the Swedish flag, flying along +x
+	var cross := MeshKit.box(.05, 1.25, 5.88, 6.02, -.013, .013) + MeshKit.box(.38, .52, 5.6, 6.35, -.013, .013)
+	return {Pole = MeshKit.box(-.035, .035, 0, 6.5, -.035, .035) + MeshKit.box(-.05, .05, 6.5, 6.58, -.05, .05),
+		Blue = MeshKit.box(.05, 1.25, 5.6, 6.35, -.01, .01), Yellow = cross}
+
+
+static func trampoline() -> Dictionary:  # round, 3.5 m: black net, padded rim, six legs
+	var pad := PackedVector3Array()
+	var legs := PackedVector3Array()
+	for i in 16: pad.append_array(MeshKit.bar(Vector3(sin(TAU * i / 16) * 1.75, .8, cos(TAU * i / 16) * 1.75), Vector3(sin(TAU * (i + 1) / 16) * 1.75, .8, cos(TAU * (i + 1) / 16) * 1.75), .18, .08))
+	for i in 6: legs.append_array(MeshKit.bar(Vector3(sin(TAU * i / 6) * 1.7, 0, cos(TAU * i / 6) * 1.7), Vector3(sin(TAU * i / 6) * 1.7, .8, cos(TAU * i / 6) * 1.7), .05))
+	return {Net = MeshKit.xf(MeshKit.cylinder(1.68, 1.68, .02, 16), Transform3D(Basis.IDENTITY, Vector3(0, .8, 0))), Pad = pad, Leg = legs}
+
+
+static func woodpile() -> Dictionary:  # a stack of split logs between two posts, ends facing +z
+	var logs := PackedVector3Array()
+	for row in 6:
+		for col in 10: logs.append_array(MeshKit.xf(MeshKit.cylinder(.075, .075, .55, 6), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(-.7 + col * .155 + (row % 2) * .07, .1 + row * .14, 0))))
+	return {Logs = logs, Post = MeshKit.box(-.82, -.78, 0, 1.0, -.1, -.06) + MeshKit.box(.78, .82, 0, 1.0, -.1, -.06) + MeshKit.box(-.82, -.78, 0, 1.0, .06, .1) + MeshKit.box(.78, .82, 0, 1.0, .06, .1)}
+
+
+static func playhouse() -> Dictionary:  # a child's playhouse: Falu red, white corners, a door in the +z face
+	return {Wall = MeshKit.box(-.8, .8, 0, 1.45, -.8, .8), Roof = MeshKit.prism([1.0, -1.0, 1.0, 1.45], [.03, -1.0, 1.0, 2.05]),
+		Trim = MeshKit.box(-.2, .2, 0, 1.05, .8, .83) + MeshKit.box(-.82, -.74, 0, 1.45, .74, .82) + MeshKit.box(.74, .82, 0, 1.45, .74, .82)}
+
+
+static func garden_set() -> Dictionary:  # a table, four chairs and a parasol; the parasol cloth colour is per instance
+	var wood := MeshKit.box(-.55, .55, .72, .76, -.45, .45)
+	var steel := PackedVector3Array()
+	for sx in [-.5, .5]:
+		for sz in [-.4, .4]: steel.append_array(MeshKit.box(sx - .025, sx + .025, 0, .72, sz - .025, sz + .025))
+	for k in [[0.0, .8, 0.0], [0.0, -.8, PI], [-.9, 0.0, -PI / 2], [.9, 0.0, PI / 2]]:
+		var t := Transform3D(Basis(Vector3.UP, k[2]), Vector3(k[0], 0, k[1]))
+		wood.append_array(MeshKit.xf(MeshKit.box(-.22, .22, .43, .46, -.22, .22) + MeshKit.box(-.22, .22, .46, .85, -.24, -.21), t))
+		steel.append_array(MeshKit.xf(MeshKit.box(-.2, .2, 0, .43, -.2, -.17) + MeshKit.box(-.2, .2, 0, .43, .17, .2), t))
+	steel.append_array(MeshKit.box(-.02, .02, .76, 2.3, -.02, .02))
+	return {Wd = wood, Mt = steel, Cloth = MeshKit.xf(MeshKit.cylinder(0, 1.3, .4, 8), Transform3D(Basis.IDENTITY, Vector3(0, 2.4, 0)))}
+
+
+const _SEG := {0: "abcdef", 3: "abcdg", 5: "afgcd"}  # seven-segment strokes of the digits a speed sign needs
+
+
+static func _digit(d: int, cx: float, y: float) -> PackedVector3Array:  # a digit .12 wide, .2 high, centred at cx, y, on the sign's face
+	var o := PackedVector3Array()
+	var w := .06
+	var h := .1
+	var strokes := {a = [-w, w, h - .02, h, 0], b = [w - .02, w, 0, h, 0], c = [w - .02, w, -h, 0, 0], d = [-w, w, -h, -h + .02, 0],
+		e = [-w, -w + .02, -h, 0, 0], f = [-w, -w + .02, 0, h, 0], g = [-w, w, -.01, .01, 0]}
+	for k in _SEG[d]:
+		var b: Array = strokes[k]
+		o.append_array(MeshKit.box(cx + b[0], cx + b[1], y + b[2], y + b[3], .057, .067))
+	return o
+
+
+static func speed_sign(v: int) -> Dictionary:  # a round sign, red ring and white face, 30 or 50, on a galvanised pole
+	var face := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 2.3, 0))
+	return {Pole = sign_pole(2.3), Red = MeshKit.xf(MeshKit.cylinder(.32, .32, .03, 20), face.translated(Vector3(0, 0, .03))),
+		White = MeshKit.xf(MeshKit.cylinder(.235, .235, .03, 20), face.translated(Vector3(0, 0, .04))),
+		Black = _digit(v / 10, -.075, 2.3) + _digit(v % 10, .075, 2.3)}

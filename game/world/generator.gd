@@ -1131,7 +1131,7 @@ func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by pos
 # Storgatan one bus stop (not in OSM: placed by hand). Everything here draws from prng, so the main random stream is untouched
 func _props(D: Dictionary, lamps: Array) -> void:
 	var items := {}
-	for k in ["mail", "bin", "bike", "bench", "shelter", "bus", "park"]: items[k] = []
+	for k in ["mail", "bin", "bike", "bench", "shelter", "bus", "park", "flag", "tramp", "wood", "hut", "gset", "sp30", "sp50"]: items[k] = []
 	var colours := {mail = ["#1c1e20", "#2e4a3a", "#8a2a24", "#2a3a5c", "#6a7078"], bin = ["#2e4a3a", "#2e4a3a", "#3a3d40", "#2a3a5c"],
 		bike = ["#2a3a5c", "#8a2a24", "#2e4a3a", "#1c1e20", "#c8b48a"]}
 	var street := RegEx.create_from_string("residential|tertiary|living_street|service|storgata|secondary")
@@ -1176,6 +1176,31 @@ func _props(D: Dictionary, lamps: Array) -> void:
 					w = cw
 			var q: Vector2 = w - (w - c).normalized() * -1.0
 			if ok.call(q, .4) and wd > 6: items.bike.append([q.x, q.y, toward.call(Vector2(-out_dir.y, out_dir.x)), colours.bike[prng.randi() % colours.bike.size()]])
+		var front := -INF  # how far the house reaches towards the road and away from it
+		var rear := INF
+		for q in poly:
+			front = maxf(front, (q - c).dot(out_dir))
+			rear = minf(rear, (q - c).dot(out_dir))
+		var side1: float = [-4.5, 0.0, 4.5][prng.randi() % 3]
+		var side2 := -side1 if side1 != 0.0 else 4.5
+		var r := prng.randf()
+		if r < .16 and bd > front + edge + 5:  # a flagpole in the front garden
+			var q := c + out_dir * (front + 3.0) + tang * (3.5 if prng.randf() < .5 else -3.5)
+			if ok.call(q, 1.0) and not near_road(q.x, q.y, 4.0): items.flag.append([q.x, q.y, prng.randf() * TAU, ""])
+		var back_at := func(k: float, d: float) -> Vector2: return c + out_dir * (rear - d) + tang * k
+		var r2 := prng.randf()
+		var kind := "tramp" if r2 < .1 else ("hut" if r2 < .17 else ("gset" if r2 < .38 else ""))
+		if kind != "":
+			var q: Vector2 = back_at.call(side1, 3.5 if kind != "tramp" else 4.5)
+			if ok.call(q, 2.0) and not near_road(q.x, q.y, 6.0):
+				items[kind].append([q.x, q.y, prng.randf() * TAU if kind != "hut" else toward.call(out_dir), ["#e8e4d4", "#c8a02a", "#2a3a5c", "#8a2a24"][prng.randi() % 4]])
+				if kind == "tramp": out.obstacles.append({x = q.x, z = q.y, r = 0.0, hl = 1.8, hw = 1.8})
+				if kind == "hut": out.obstacles.append({x = q.x, z = q.y, r = toward.call(out_dir), hl = 1.0, hw = 1.0})
+		if prng.randf() < .14:  # firewood against the back wall
+			var q: Vector2 = back_at.call(side2, .8)
+			if ok.call(q, .5) and not near_road(q.x, q.y, 4.0):
+				items.wood.append([q.x, q.y, toward.call(-out_dir), ""])
+				out.obstacles.append({x = q.x, z = q.y, r = toward.call(-out_dir), hl = .3, hw = .85})
 	var lamp_near := func(q: Vector2, d: float) -> bool:
 		for l in lamps: if Vector2(l[0] - q.x, l[1] - q.y).length() < d: return true
 		return false
@@ -1206,6 +1231,14 @@ func _props(D: Dictionary, lamps: Array) -> void:
 						out.obstacles.append({x = q.x, z = q.y, r = toward.call(n), hl = .3, hw = .85})
 				s += 70 + prng.randf() * 30
 			carry = s - l
+	for e in D.r:  # speed limit signs where a street begins: 30 on the small ones, 50 on the through roads
+		if _is_bridge(e) or e[0] == "service" or not street.search(e[0]): continue
+		var p := pts(e[1])
+		var l := p[0].distance_to(p[1])
+		if l < 12 or not _built_up(p[0]) or prng.randf() > .6: continue
+		var t := (p[1] - p[0]).normalized()
+		var q: Vector2 = p[0] + t * 8 + Vector2(-t.y, t.x) * (RW.get(e[0], 4.0) / 2 + 1.0)  # on the right of travel into town
+		if ok.call(q, .8) and not lamp_near.call(q, 1.5): items["sp50" if e[0] == "storgata" or e[0] == "tertiary" else "sp30"].append([q.x, q.y, toward.call(-t), ""])
 	for poly in park_polys:  # a P sign at the corner nearest a road
 		var cn: Vector2 = poly[0]
 		var cd := INF
@@ -1249,6 +1282,32 @@ func _props(D: Dictionary, lamps: Array) -> void:
 	put.call(Bs.Pole, "bus", steel)
 	put.call(Bs.Blue, "bus", blue)
 	put.call(Bs.White, "bus", white)
+	var yellow := func(_it) -> Color: return Color("#fecc00")
+	var F := StreetProps.flagpole()
+	put.call(F.Pole, "flag", func(_it) -> Color: return Color("#d8d8d0"))
+	put.call(F.Blue, "flag", func(_it) -> Color: return Color("#006aa7"))
+	put.call(F.Yellow, "flag", yellow)
+	var T := StreetProps.trampoline()
+	put.call(T.Net, "tramp", dark)
+	put.call(T.Pad, "tramp", func(_it) -> Color: return Color("#2a4a2e"))
+	put.call(T.Leg, "tramp", steel)
+	var Wp := StreetProps.woodpile()
+	put.call(Wp.Logs, "wood", func(_it) -> Color: return Color("#a07a50"))
+	put.call(Wp.Post, "wood", wood)
+	var Hu := StreetProps.playhouse()
+	put.call(Hu.Wall, "hut", func(_it) -> Color: return Color("#8a2a24"))
+	put.call(Hu.Roof, "hut", func(_it) -> Color: return Color("#3a2e2a"))
+	put.call(Hu.Trim, "hut", white)
+	var Gs := StreetProps.garden_set()
+	put.call(Gs.Wd, "gset", wood)
+	put.call(Gs.Mt, "gset", steel)
+	put.call(Gs.Cloth, "gset", body)
+	for v in [30, 50]:
+		var Sp := StreetProps.speed_sign(v)
+		put.call(Sp.Pole, "sp%d" % v, steel)
+		put.call(Sp.Red, "sp%d" % v, func(_it) -> Color: return Color("#b02a24"))
+		put.call(Sp.White, "sp%d" % v, white)
+		put.call(Sp.Black, "sp%d" % v, dark)
 	var Ps := StreetProps.parking_sign()
 	put.call(Ps.Pole, "park", steel)
 	put.call(Ps.Blue, "park", blue)
