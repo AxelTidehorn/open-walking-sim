@@ -21,8 +21,8 @@ var tail_lights: Array[OmniLight3D] = []
 var heads: Array[Vector3] = []
 var tails: Array[Vector3] = []
 var windows := []  # ground-floor windows [centre, outward angle, lit value]; lit ones throw light on the ground
-var dyn_tails: Array[Vector3] = []  # moving cars' lamps from traffic.gd: the nearest few take the last slots of the shaders' arrays each frame
-var dyn_heads: Array[Vector3] = []
+var dyn_tails: Array = []  # moving cars' lamps from traffic.gd, [left, right] per car: the nearest car takes the last two TL slots each frame
+var dyn_beams: Array = []  # [place, direction] of their headlight cones: the nearest HB (world.gdshader) take them
 var tl_static: Array[Vector3] = []
 var had_dyn := false
 var lit_windows: Array[Vector4] = []  # x, y, z, angle of those lit in the current preset
@@ -171,12 +171,21 @@ func update_near(me: Vector3, frame_n: int) -> void:  # the nearest lamps and li
 	heads.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(me) < b.distance_squared_to(me))
 	var near: Array[Vector3] = []
 	for i in NL: near.append(heads[i] if i < heads.size() else Vector3(0, -1, 0))
-	for i in mini(3, dyn_heads.size()): near[NL - 1 - i] = dyn_heads[i]  # headlight pools of the nearest moving cars
 	post.set_shader_parameter("L", near)
 	for m in world_mats: m.set_shader_parameter("L", near)
+	var hp: Array[Vector3] = []
+	var hd: Array[Vector3] = []
+	for i in 3:
+		hp.append(dyn_beams[i][0] if i < dyn_beams.size() else Vector3(0, -1, 0))
+		hd.append(dyn_beams[i][1] if i < dyn_beams.size() else Vector3(0, 0, 1))
+	for m in world_mats:
+		m.set_shader_parameter("HP", hp)
+		m.set_shader_parameter("HD", hd)
 	if not dyn_tails.is_empty() or had_dyn:
 		var tl := tl_static.duplicate()
-		for i in mini(2, dyn_tails.size()): tl[NT - 1 - i] = dyn_tails[i]
+		if not dyn_tails.is_empty():
+			tl[NT - 1] = dyn_tails[0][0]
+			tl[NT - 2] = dyn_tails[0][1]
 		post.set_shader_parameter("TL", tl)
 		for m in world_mats: m.set_shader_parameter("TL", tl)
 		had_dyn = not dyn_tails.is_empty()

@@ -1,6 +1,6 @@
 # Cars driving the roads of Moheda. A graph from the car roads (junctions are the shared vertices), a handful of cars near the camera that drive on the
 # right, slow for corners, keep their distance, steer round parked cars, and are drawn from the same models and shaders as the parked ones. At dusk they
-# light up: lamps on the car, a pool of light ahead (WorldView.dyn_heads) and a red glow behind (dyn_tails). Each car hums through a 3D audio player.
+# light up: lamps on the car, a white cone of light ahead (WorldView.dyn_beams, world.gdshader HP and HD) and a red glow behind its two lamps (dyn_tails). Each car hums through a 3D audio player.
 # Shortcuts: no right of way at junctions (few cars, they rarely meet), streets are two-way, the cars spawn and vanish out of sight (70-230 m from you).
 extends Node3D
 
@@ -9,7 +9,7 @@ const PARTS := [["B", 4], ["Gl", 15], ["K", 4], ["C", 4], ["Pl", 4], ["T", 13], 
 const N := 8
 const FAR := 230.0
 const SPEED := {storgata = 12.0, tertiary = 12.0, secondary = 13.0, residential = 8.0, unclassified = 8.0, living_street = 4.5, service = 4.5}
-const LAMP_H := 5.95  # the shader puts a lamp's pool of light that far below it (world.gdshader)
+const NOSE := 1.9  # from the middle of the car to the headlamps
 
 var world: WorldView
 var gen: WorldGenerator
@@ -131,8 +131,8 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
 			continue
 		_drive(c, dt)
 	var by_type := {}
-	var tails: Array[Vector3] = []
-	var heads: Array[Vector3] = []
+	var tails: Array = []  # [left lamp, right lamp] per lit car
+	var beams: Array = []  # [place, direction] per lit car
 	for c in cars:
 		if not by_type.has(c.type): by_type[c.type] = []
 		by_type[c.type].append(c)
@@ -145,15 +145,16 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
 		c.player.stream_paused = mute
 		if c.has("spot"): c.spot.visible = lit
 		if lit and c.pos.distance_to(cam2) < 90.0:
-			var back: Vector2 = c.pos + fwd * tail_z[c.type]
-			tails.append(Vector3(back.x, y + .72, back.y))
-			var front: Vector2 = c.pos + fwd * 6.5
-			heads.append(Vector3(front.x, gen.height(front.x, front.y) + LAMP_H, front.y))
-	var by_dist := func(a: Vector3, b: Vector3) -> bool: return Vector2(a.x - cam.x, a.z - cam.z).length_squared() < Vector2(b.x - cam.x, b.z - cam.z).length_squared()
-	tails.sort_custom(by_dist)
-	heads.sort_custom(by_dist)
+			var back: Vector2 = c.pos + fwd * (tail_z[c.type] - .12)
+			var side := Vector2(-fwd.y, fwd.x) * .64
+			tails.append([Vector3(back.x + side.x, y + .72, back.y + side.y), Vector3(back.x - side.x, y + .72, back.y - side.y)])
+			var nose: Vector2 = c.pos + fwd * NOSE
+			beams.append([Vector3(nose.x, y + .75, nose.y), Vector3(fwd.x, -.05, fwd.y).normalized()])
+	var near_first := func(a, b) -> bool: return Vector2(a[0].x - cam.x, a[0].z - cam.z).length_squared() < Vector2(b[0].x - cam.x, b[0].z - cam.z).length_squared()
+	tails.sort_custom(near_first)
+	beams.sort_custom(near_first)
 	world.dyn_tails = tails
-	world.dyn_heads = heads
+	world.dyn_beams = beams
 	for t in TYPES:
 		var list: Array = by_type.get(t, [])
 		for part in PARTS:

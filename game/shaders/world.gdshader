@@ -35,6 +35,8 @@ global uniform float g_fx;
 global uniform float g_shader_lamps;
 uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms cannot be arrays)
 uniform vec3 TL[4];  // lit tail lamps
+uniform vec3 HP[3];  // headlights of moving cars (traffic.gd): where they are, which way they point
+uniform vec3 HD[3];
 uniform vec4 WN[32];  // nearest lit ground-floor windows: centre, outward angle (main.gd)
 const int BAYER[16]=int[](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
 const vec3 win_col=vec3(.949,.831,.580);
@@ -146,7 +148,7 @@ void fragment(){
     float rl=fd(.6,dist*g_pxk)*smoothstep(.55,.6,vn(vec2(P.x*.8+P.z*.3,P.z*3.)+vec2(0.,t*2.)));
     a*=.8+.35*wv;a=mix(a,a*1.5+.03,rl*.6);}
   if(m==1)a=col.a<g_win?vec3(.949,.831,.580):vec3(.118,.141,.173);       // window glass, lit share per preset
-  if(m==17)a=col.a>.5&&g_tail_on>.5?vec3(1.,.95,.78):vec3(.84,.83,.78);  // headlamps
+  if(m==17)a=col.a>.5&&g_tail_on>.5?vec3(1.,.98,.9):vec3(.84,.83,.78);  // headlamps
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk,col.a);
   float cgl=0.;
@@ -161,7 +163,7 @@ void fragment(){
     if(m==2)cov*=.55+.25*step(.5,vn(P.xz*vec2(2.,.25)));
     if(m==3)cov=step(.6,g_snow)*.8;
     a=mix(a,vec3(.92,.94,.98)*(.95+.05*h1(floor(P.xz*9.))),cov);}
-  bool emis=(m==1||m==13)&&dot(a,vec3(.3,.59,.11))>.45;
+  bool emis=(m==1||m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45;
   vec3 li=g_amb*(.62+.38*N.y)+g_gnd*(.5-.5*N.y);  // sky/ground ambient, as in 04
   vec3 ex=vec3(0.);
   if(g_shader_lamps>.5&&!emis){  // Mobile: 04's lamp model in the shader; sodium is near-monochrome, so it lights brightness more than colour
@@ -169,7 +171,10 @@ void fragment(){
     for(int i=0;i<24;i++){if(L[i].y<0.)continue;vec3 v=L[i]-P;float dl=length(v);
       float k=1.-length(v.xz)/(max(v.y,0.)*TANA+.4),at=1./(1.+dl*dl*.025);
       ex+=am*g_lamp_col*g_lamp_i*g_fx*at*(smoothstep(-.2,.35,k)*max(0.,dot(N,v/dl))*1.7+.12)*smoothstep(26.,16.,dl);}  // range like the engine spots, or 24 faint glows sum to an orange cast
-    for(int i=0;i<4;i++){if(TL[i].y<0.)continue;vec3 v=TL[i]-P;float dl=length(v);ex+=a*tail_col*g_fx*(max(0.,dot(N,v/dl))*1.4+.15)/(1.+dl*dl*1.1);}}
+    for(int i=0;i<4;i++){if(TL[i].y<0.)continue;vec3 v=TL[i]-P;float dl=length(v);ex+=a*tail_col*g_fx*(max(0.,dot(N,v/dl))*1.4+.15)/(1.+dl*dl*1.1);}
+    for(int i=0;i<3;i++){if(HP[i].y<0.)continue;vec3 v=P-HP[i];float dl=length(v);vec3 u=v/dl;  // a white cone from the nose: the road in front lights up as a wedge
+      float cone=smoothstep(.86,.97,dot(u,HD[i]));
+      ex+=a*vec3(1.,.97,.88)*g_lamp_i*g_fx*cone*(.3+.7*clamp(-dot(N,u)*5.,0.,1.))*1.6/(1.+dl*dl*.012)*smoothstep(45.,25.,dl);}}
   if(g_lamp_i>0.&&!emis&&m!=1)for(int i=0;i<32;i++){if(WN[i].y<-999.)continue;  // light from lit windows: a fan on the ground in front, fading over ~4 m
     vec3 v=WN[i].xyz-P;vec2 n=vec2(cos(WN[i].w),sin(WN[i].w));float d=-dot(v.xz,n),lat=abs(dot(v.xz,vec2(-n.y,n.x)));
     if(d<-.05||d>6.)continue;float dl=length(v);
