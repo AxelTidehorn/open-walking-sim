@@ -16,6 +16,7 @@ var hud: Label
 var sun: DirectionalLight3D
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
 var world: WorldView  # the generator's data as nodes, lamps and window light
+var camera: PhotoCamera  # exposure, lens effects and the shutter (cam is the 3D camera)
 var sky: Atmosphere  # the look: sun, seasons, clock, weather
 var clock_rate := Atmosphere.RATE  # 0 in screenshot mode
 var tick := 0.0
@@ -153,6 +154,7 @@ func _ready() -> void:
 	sun.shadow_bias = .05
 	vp.add_child(sun)
 	sky = Atmosphere.new(state, post, sun)
+	camera = PhotoCamera.new(photo, post, view.material, acc, acc_rect)
 
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
 	world = WorldView.new(vp, post)
@@ -204,53 +206,10 @@ func apply_tod() -> void:
 	sky.apply()
 	if world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
-	cam_apply()
-	draw_hud()
-
-
-# exposure: the scene is graded as correctly exposed at the preset's EV (ISO 100); settings away from it brighten or darken the photo
-func cam_apply() -> void:
-	var L: Dictionary = PhotoCamera.CAM_LENSES[photo.lens]
-	while PhotoCamera.APERTURES[clampi(photo.ap, 0, PhotoCamera.APERTURES.size() - 1)] < L.n0 - .05: photo.ap += 1
-	photo.ap = clampi(photo.ap, 0, PhotoCamera.APERTURES.size() - 1)
-	var N: float = PhotoCamera.APERTURES[photo.ap]
-	var iso: float = PhotoCamera.ISOS[photo.iso]
-	var ev := sky.scene_ev
-	if photo.auto:  # aperture priority: the shutter follows the meter
-		var t := N * N / pow(2.0, ev) * 100.0 / iso
-		var best := 0
-		for i in PhotoCamera.SHUTTERS.size(): if absf(log(PhotoCamera.SHUTTERS[i] / t)) < absf(log(PhotoCamera.SHUTTERS[best] / t)): best = i
-		photo.sh = best
-	photo.sh = clampi(photo.sh, 0, PhotoCamera.SHUTTERS.size() - 1)
-	var ev_set := log(N * N / PhotoCamera.SHUTTERS[photo.sh]) / log(2.0) - log(iso / 100.0) / log(2.0)
-	photo.expo = pow(2.0, ev - ev_set)
-	var on := 1.0 if photo.on else 0.0
-	var open := clampf(1.0 - log(N / L.n0) / log(2.0) / 2.0, 0.0, 1.0)  # stopping down two stops clears vignetting, glow and swirl
-	photo.af_uv = PhotoCamera.AF_POINTS[photo.afp]
-	post.set_shader_parameter("cam_on", on)
-	post.set_shader_parameter("f_m", L.f / 1000.0)
-	post.set_shader_parameter("fnum", N)
-	post.set_shader_parameter("af", photo.af)
-	post.set_shader_parameter("focus_d", photo.focus)
-	post.set_shader_parameter("af_uv", photo.af_uv)
-	post.set_shader_parameter("expo", photo.expo)
-	post.set_shader_parameter("iso_n", .015 * sqrt(iso / 100.0))
-	post.set_shader_parameter("flare", L.flare)
-	post.set_shader_parameter("swirl", L.get("swirl", 0.0) * open)
-	post.set_shader_parameter("bubble", L.get("bubble", 0.0))
-	post.set_shader_parameter("veil", L.get("veil", 0.0) * on)
-	var tint: Array = L.get("tint", [1, 1, 1])
-	post.set_shader_parameter("tint", Vector3(tint[0], tint[1], tint[2]))
-	for m in [view.material, acc_rect.material]:
-		m.set_shader_parameter("ca", L.ca * on)
-		m.set_shader_parameter("vig", L.vig * (.25 + .75 * open) * on)
-		m.set_shader_parameter("dist_k", L.dist * on)
-		m.set_shader_parameter("glow", L.get("glow", 0.0) * open * on)
-		m.set_shader_parameter("soft", L.get("soft", 0.0) * (.3 + .7 * open) * on)
-		m.set_shader_parameter("fringe", L.get("fringe", 0.0) * on)
-	acc_rect.material.set_shader_parameter("grain", 0.0)
+	camera.apply(sky.scene_ev)
 	if photo_bar: photo_bar.visible = photo.on
 	vf.queue_redraw()
+	draw_hud()
 
 
 func eye_to(v: float) -> void:  # raise the camera to the eye (or lower it): the picture shrinks into the eyepiece window
@@ -261,28 +220,14 @@ func eye_to(v: float) -> void:  # raise the camera to the eye (or lower it): the
 	vf.queue_redraw()
 
 
-# the shutter: frames over the exposure time averaged (a slow shutter blurs walking and the hand's sway), then saved
-func shoot() -> void:
+func shoot() -> void:  # the picture is saved and shown for a moment
 	if photo.busy: return
-	photo.busy = true
-	photo.t0 = Time.get_ticks_msec()
-	var t: float = PhotoCamera.SHUTTERS[photo.sh]
-	var n := clampi(ceili(t * 60.0), 1, 16)  # shortcut: 8-bit averaging, so at most 16 frames; use_hdr_2d would allow more
-	var am: ShaderMaterial = acc_rect.material
-	for k in n:
-		while (Time.get_ticks_msec() - photo.t0) / 1000.0 < t * k / n: await get_tree().process_frame
-		am.set_shader_parameter("alpha", 1.0 / (k + 1))
-		acc.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS if k == 0 else SubViewport.CLEAR_MODE_NEVER
-		acc.render_target_update_mode = SubViewport.UPDATE_ONCE
-		await RenderingServer.frame_post_draw
-	var img := acc.get_texture().get_image()
-	img.resize(img.get_width() * 3, img.get_height() * 3, Image.INTERPOLATE_NEAREST)
+	var img: Image = await camera.expose()
 	var path: String = shot.get("shot", "")
 	if not shot.has("shoot"):
 		DirAccess.make_dir_recursive_absolute("user://photos")
 		path = "user://photos/%s.png" % Time.get_datetime_string_from_system().replace(":", "-")
 	img.save_png(path)
-	photo.busy = false
 	if shot.has("shoot"): get_tree().quit(); return
 	review.texture = ImageTexture.create_from_image(img)
 	review.visible = true
@@ -481,10 +426,7 @@ func _process(dt: float) -> void:
 	if not blocked(nx, player.z): player.x = nx
 	if not blocked(player.x, nz): player.z = nz
 	cam.position = Vector3(player.x, 1.65 + world.gen.height(player.x, player.z), player.z)
-	cam.rotation = Vector3(player.pitch, player.yaw, 0)
-	if photo.busy:  # the hand drifts while the shutter is open, ~8 mrad a second
-		var el: float = minf((Time.get_ticks_msec() - photo.t0) / 1000.0, PhotoCamera.SHUTTERS[photo.sh])  # never more than the exposure, however slow the frames
-		cam.rotation += Vector3(sin(el * 2.3 + 1.0), sin(el * 3.1), 0) * .008 * el
+	cam.rotation = Vector3(player.pitch, player.yaw, 0) + camera.hand_drift()
 	world.update_near(cam.position, frame_n)
 	frame_n += 1
 	if frame_n % 30 == 0: draw_hud()
