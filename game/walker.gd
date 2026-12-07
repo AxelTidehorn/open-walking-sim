@@ -38,6 +38,6 @@ func step(dt: float, input: Vector2, run: bool, yaw: float, slope: float) -> Vec
 func sway(eyepiece: float) -> Vector3:
 	var k := bob * (1.0 - eyepiece)
 	var a := phase * TAU
-	return Vector3(sin(a) * .012 * k, -absf(sin(a)) * .035 * k, sin(a) * .004 * k)
+	return Vector3(sin(a) * .003 * k, -sin(a) * sin(a) * .012 * k, 0.0)  # barely there: a larger sway and any roll read as drunk
 
 func stop() -> void: vel = Vector2.ZERO
