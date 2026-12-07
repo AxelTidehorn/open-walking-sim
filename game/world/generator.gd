@@ -33,7 +33,8 @@ const FAC := [["#8a3a30", "wood"], ["#8a3a30", "wood"], ["#b58a4c", "wood"], ["#
 const RW := {tertiary = 7.0, secondary = 8.0, residential = 5.5, unclassified = 5.0, living_street = 4.5, service = 3.5, footway = 2.0, cycleway = 2.5, path = 1.4, track = 3.0, bridleway = 1.6}
 const PAINT := {sedan240 = ["#2a3a5c", "#c8b48a", "#8a2a24", "#e0ddd2", "#2e4a3a", "#6a7078", "#3a2e2a"],
 	estate90 = ["#9aa0a4", "#2a2e36", "#1e2a40", "#5a1e22", "#3e4a3e", "#d8d4ca"],
-	hatch00 = ["#a8adb0", "#20242a", "#2e4c78", "#9a2a24", "#c8c8c2"]}
+	hatch00 = ["#a8adb0", "#20242a", "#2e4c78", "#9a2a24", "#c8c8c2"],
+	coupe = ["#8a2a24", "#1e2a40", "#c8c8c2", "#2a2e36", "#e0ddd2", "#2e4a3a"]}
 const GOLDEN_SUN_AZ := 250.0  # the spawn faces the golden-hour sun, as in 04
 
 var seed := 4242421
@@ -987,7 +988,7 @@ func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Calla
 
 # ---------- cars ----------
 func _cars(R: Array, ctx: Dictionary) -> void:
-	var cars := {sedan240 = [], estate90 = [], hatch00 = []}
+	var cars := {sedan240 = [], estate90 = [], hatch00 = [], coupe = []}
 	var car_at := func(type: String, x: float, z: float, r: float, paint = null, lit := false) -> bool:
 		if near_building(x, z, 1.6): return false
 		for o in out.obstacles:
@@ -1021,7 +1022,7 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 				var off: float = (RW.get(cls, 4.0) / 2 + 4) if drive else (RW.get(cls, 4.0) / 2 - 1.05)
 				var q := a + (b - a) * t / l + n * off * side
 				var r2 := rnd()
-				var type := "sedan240" if r2 < .4 else ("estate90" if r2 < .7 else "hatch00")
+				var type := "sedan240" if r2 < .3 else ("estate90" if r2 < .6 else ("hatch00" if r2 < .88 else "coupe"))
 				car_at.call(type, q.x, q.y, (ra + side * PI / 2 + (rnd() - .5) * .3) if drive else (ra + (0.0 if rnd() < .5 else PI)))
 				t += 9
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))

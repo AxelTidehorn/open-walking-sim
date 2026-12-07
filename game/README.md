@@ -12,7 +12,7 @@ Moheda generated in Godot from OSM data and a terrain model, drawn in the accept
 | `tools/build_world.py` | Data step, no dependencies: downloads OSM and terrain tiles, writes `data/moheda.json` |
 | `world/terrain.gd` | The height grid and its shaping: water below its banks, the railway on its own bank, underpasses. Shaped cells get a 2.5 m grid |
 | `world/generator.gd` | Builds the world from that data into plain data (triangle lists, instance lists, lamps, footprints, spawn). It knows nothing about rendering |
-| `world/car_models.gd` | The three low-poly period cars: the sedan and the hatchback from boxes, the estate loaded from `assets/estate90.car` (a Meshy model split into parts by `tools/bake_car.py`, see `docs/MESHY_CARS.md`) |
+| `world/car_models.gd` | Loads the four cars (sedan, estate, hatchback, coupe) from `assets/<type>.car`: Meshy models split into parts by `tools/bake_car.py`, see `docs/MESHY_CARS.md` |
 | `world/mesh_kit.gd` | Primitives: box, prism, cylinder, bar, icosphere |
 | `menu.gd` | Start screen, pause menu, photo gallery and export |
 | `atmosphere.gd` | `Atmosphere`: sun path, the five looks blended by sun height and cloud cover, seasons, the game clock and the weather. Pushes the result to the shader globals, the post pass and the sun light; knows nothing about lamps, windows, the camera or the HUD |

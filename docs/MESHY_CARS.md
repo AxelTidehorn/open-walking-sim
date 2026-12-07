@@ -1,6 +1,6 @@
 # Cars from Meshy
 
-Status: Experiment. One car (the estate) is made this way; the sedan and the hatchback are still hand-built in `game/world/car_models.gd`.
+Status: Experiment. All four cars (sedan, estate, hatchback, coupe) are made this way, one `game/assets/<type>.car` each; the hand-built models are gone.
 
 Flow: a Meshy model in two steps, then `game/tools/bake_car.py` splits it into the parts the game already draws (body, glass, rubber, chrome, plates, tail lamps, headlamps). The body is tinted per car from `PAINT` in `world/generator.gd`, like the hand-built cars.
 
