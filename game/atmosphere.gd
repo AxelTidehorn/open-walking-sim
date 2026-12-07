@@ -33,17 +33,19 @@ const PEAT := ["#262628", "#3a3a40", "#5a5c64"]  # brown-blue river water: witho
 const ALPINE := ["#3c4a2e", "#55603a", "#6e7646", "#86804c"]  # heath in shade: without it a shaded green slope snaps to the grey ramp
 const GRANITE := ["#4a4e52", "#6c7074", "#8e9296", "#b4b8ba"]  # grey rock and boulders on the fjäll; without it the palette turns them green
 const SNOWR := ["#b8bcc4", "#e4e8ee"]
+# dn: days earlier (-) or later (+) on the fjäll, where autumn comes in early September and the snow goes in late May; fgrass/fgm/fsnow: the fjäll's own look of the season
 const SEASONS := [
 	{name = "Sommar", day = 186},
-	{name = "Sensommar", day = 232, grass = "#a09a48", gm = .35, la = "#b4a040", lb = "#6a7a2a", lm = .3, ramps = [["#6a6a2a", "#9a9640", "#c8b85a"]]},
-	{name = "Höst", day = 274, grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, wet = .1, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
-	{name = "Senhöst", day = 305, grass = "#7a6a46", gm = .7, la = "#8a5a30", lb = "#6a4a2c", lm = 1.0, bare = .55, wet = .25, ramps = [BROWN]},
-	{name = "Första snön", day = 329, grass = "#6a5e44", gm = .7, la = "#6a4a2c", lb = "#5a4434", lm = 1.0, bare = .9, snow = .4, fall = .35, wet = .1, ramps = [BROWN, SNOWR]},
+	{name = "Sensommar", day = 232, dn = -17, fgrass = "#a8984a", fgm = .5, grass = "#a09a48", gm = .35, la = "#b4a040", lb = "#6a7a2a", lm = .3, ramps = [["#6a6a2a", "#9a9640", "#c8b85a"]]},
+	{name = "Höst", day = 274, dn = -22, fgrass = "#b8622c", fgm = .7, grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, wet = .1, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
+	{name = "Senhöst", day = 305, dn = -30, fgrass = "#8a6240", fgm = .85, grass = "#7a6a46", gm = .7, la = "#8a5a30", lb = "#6a4a2c", lm = 1.0, bare = .55, wet = .25, ramps = [BROWN]},
+	{name = "Första snön", day = 329, dn = -36, fsnow = .6, grass = "#6a5e44", gm = .7, la = "#6a4a2c", lb = "#5a4434", lm = 1.0, bare = .9, snow = .4, fall = .35, wet = .1, ramps = [BROWN, SNOWR]},
 	{name = "Vinter", day = 20, grass = "#6a5e44", gm = .7, bare = 1.0, snow = 1.0, fall = .5, ramps = [["#9aa0ac", "#c4c8d0", "#eef0f4"]]},
-	{name = "Snösmältning", day = 84, grass = "#6a5e40", gm = .75, bare = 1.0, snow = .3, wet = .45, ramps = [["#42301c", "#66502c"], SNOWR]},
-	{name = "Vår", day = 115, grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, wet = .2, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
-	{name = "Försommar", day = 156, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"]]},
+	{name = "Snösmältning", day = 84, dn = 51, fsnow = .55, grass = "#6a5e40", gm = .75, bare = 1.0, snow = .3, wet = .45, ramps = [["#42301c", "#66502c"], SNOWR]},
+	{name = "Vår", day = 115, dn = 35, fsnow = .4, grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, wet = .2, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
+	{name = "Försommar", day = 156, dn = 14, fsnow = .1, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"]]},
 ]
+static func day_of(i: int) -> int: return SEASONS[i].day + (SEASONS[i].get("dn", 0) if fjall else 0)
 static var lat := 57.00436  # the map origin (tools/build_world.py, areas.gd): Moheda until the world says otherwise; the map has north at -z
 static var lon := 14.57281
 static var fjall := false  # which closing ramps the palette takes: sheet metal for Moheda's halls, granite for the fjäll
@@ -143,7 +145,7 @@ func weather_name() -> String: return ["Klart", "Halvklart", "Molnigt", "Mulet"]
 
 
 func clock_text() -> String:  # "5 juli 22:41 · Halvklart"
-	var d: int = SEASONS[state.season].day
+	var d: int = day_of(state.season)
 	var m := 0
 	var days := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 	while d > days[m]: d -= days[m]; m += 1
@@ -171,7 +173,7 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 
 func apply() -> void:
 	var S: Dictionary = SEASONS[state.season]
-	var sp := sun_pos(S.day, state.hour)
+	var sp := sun_pos(day_of(state.season), state.hour)
 	var T := look(sp.x, state.cover)
 	scene_ev = T.ev
 	lamp_i = T.lamp_i
@@ -193,10 +195,10 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_gnd", _a(T.gnd))
 	RenderingServer.global_shader_parameter_set("g_win", T.win)
 	RenderingServer.global_shader_parameter_set("g_tail_on", 1.0 if lit else 0.0)
-	RenderingServer.global_shader_parameter_set("g_grass", _v(Color(S.get("grass", "#000"))))
+	RenderingServer.global_shader_parameter_set("g_grass", _v(Color(S.get("fgrass", S.get("grass", "#000")) if fjall else S.get("grass", "#000"))))
 	RenderingServer.global_shader_parameter_set("g_leaf_a", _v(Color(S.get("la", "#000"))))
 	RenderingServer.global_shader_parameter_set("g_leaf_b", _v(Color(S.get("lb", "#000"))))
-	for k in ["gm", "lm", "bare", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, S.get(k, 0.0))
+	for k in ["gm", "lm", "bare", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, S.get("f" + k, S.get(k, 0.0)) if fjall else S.get(k, 0.0))
 	post.set_shader_parameter("sun_dir", sd)
 	post.set_shader_parameter("sun_col", _a(T.sun))
 	post.set_shader_parameter("sun_i", T.sun_i)

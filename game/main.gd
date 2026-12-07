@@ -229,7 +229,7 @@ func set_area(a: String) -> void:  # another place: the old world's nodes go and
 
 
 func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment of the season's day
-	var d: int = Atmosphere.SEASONS[state.season].day
+	var d: int = Atmosphere.day_of(state.season)
 	state.cover = .95 if i == 2 else .3
 	var want: float = [4.5, 0.0, 0.0, -4.5, -99.0][i]
 	if i == 1 or i == 2: state.hour = 13.3; return
