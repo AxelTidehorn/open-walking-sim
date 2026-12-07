@@ -39,7 +39,7 @@ func _draw() -> void:  # the eyepiece: black surround, rounded window, focus poi
 	sb.set_corner_radius_all(34)
 	sb.anti_aliasing = true
 	draw_style_box(sb, fr.grow(19))
-	if k >= 1.0 and photo.body == 1: _dust(fr)
+	if k >= 1.0: _dust(fr, 1.0 if photo.body == 1 else .3)  # the old finder is dustier
 	if k < 1.0 or not state.hud: return
 	for i in PhotoCamera.AF_POINTS.size() if photo.body == 0 else 0:  # the focus points; the chosen one lit, red while the shutter is open
 		var a: Vector2 = fr.position + PhotoCamera.AF_POINTS[i] * fr.size
@@ -87,17 +87,17 @@ func _draw() -> void:  # the eyepiece: black surround, rounded window, focus poi
 
 
 # dust and fibres on the focusing screen and the eyepiece glass: fixed in the finder, seen against the picture; the same every time
-func _dust(fr: Rect2) -> void:
+func _dust(fr: Rect2, amount: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1977
 	var u := fr.size.y / 720.0
-	for i in 46:
+	for i in int(46 * amount):
 		var c := fr.position + Vector2(rng.randf(), rng.randf()) * fr.size
 		var r := (.5 + pow(rng.randf(), 3) * 3.0) * u
 		var a := .1 + rng.randf() * .25
 		draw_circle(c, r * 2.2, Color(.04, .04, .03, a * .25))  # out of focus: a soft halo round a darker core
 		draw_circle(c, r, Color(.03, .03, .02, a))
-	for i in 5:  # fibres
+	for i in roundi(5 * amount):  # fibres
 		var p := fr.position + Vector2(rng.randf(), rng.randf()) * fr.size
 		var pts := PackedVector2Array([p])
 		var d := Vector2.from_angle(rng.randf() * TAU)
@@ -106,7 +106,7 @@ func _dust(fr: Rect2) -> void:
 			p += d * (4.0 + rng.randf() * 7.0) * u
 			pts.append(p)
 		draw_polyline(pts, Color(.04, .04, .03, .45), maxf(1.0, u * 1.1), true)
-	for i in 3:  # a thumbprint-like haze in one corner of the glass
+	for i in 3 if amount >= 1.0 else 0:  # a thumbprint-like haze in one corner of the glass
 		var c := fr.position + Vector2(rng.randf() * .25 + (.72 if i % 2 else .03), .78 + rng.randf() * .2) * fr.size
 		draw_circle(c, 40.0 * u + rng.randf() * 30.0 * u, Color(1, 1, 1, .035))
 

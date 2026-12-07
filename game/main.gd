@@ -357,7 +357,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.index == touch.look:
 			player.yaw -= e.relative.x * .005
 			player.pitch = clampf(player.pitch - e.relative.y * .005, -1.4, 1.4)
-	elif e is InputEventKey and e.pressed and not e.echo: act(e.keycode)
+	elif e is InputEventKey and e.pressed and not e.echo:
+		if not (photo.on and e.keycode in [KEY_R, KEY_V]): act(e.keycode)  # the keyboard turns the focus ring smoothly in _process; the wheel and the touch buttons step it
 
 
 func act(key: int) -> void:
@@ -467,6 +468,11 @@ func _process(dt: float) -> void:
 	if frame_n == 0 and shot.has("walk"):
 		player.x -= sin(player.yaw) * float(shot.walk)
 		player.z -= cos(player.yaw) * float(shot.walk)
+	if photo.on and not menu.visible:  # the focus ring: held keys turn it smoothly, in ratios like a real ring (faster with Shift)
+		var ring := (1.0 if Input.is_key_pressed(KEY_V) else 0.0) - (1.0 if Input.is_key_pressed(KEY_R) else 0.0)
+		if ring != 0.0:
+			if photo.body == 0: photo.af = false
+			photo.focus = clampf(photo.focus * exp(ring * dt * (2.4 if Input.is_key_pressed(KEY_SHIFT) else .9)), .4, 1000.0)
 	var dir := Vector2(-sin(player.yaw) * f + cos(player.yaw) * s, -cos(player.yaw) * f - sin(player.yaw) * s)
 	var slope := 0.0
 	if dir.length() > .01:
