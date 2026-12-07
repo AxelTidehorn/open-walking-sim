@@ -438,17 +438,32 @@ func _buildings(B: Array) -> void:
 				roof = Color("#3e4044")
 			var h := floors * FH
 			var rise := W / 2 * (1.25 if church else (.45 if A < 30 else .72))
+			# more Swedish types, all from the position hash: a long terrace of units, the brown 70s box with a mono-pitch roof, a 1.5-storey with a gable dormer
+			var radhus := not mexi and not church and A >= 110 and L >= 2.2 * W
+			var box70 := not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and _hash(cx, cz, 5) < .25
+			var fronte := not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and _hash(cx, cz, 6) < .2
+			if box70:
+				rise = 1.3
+				fc.col = Color("#6a4a34").lerp(Color("#7e5c40"), _hash(cx, cz, 2))
+				fc.cls = "wood"
+				fc.plinth = .45
+				fc.found = fc.col.lerp(Color(.36, .36, .36), .75)
+				fc.trim = Color("#e2d8c0")
+				fc.door = Color("#2e3a48")
 			var o := .45
 			var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(cx + u.x * s + v.x * t, y + by, cz + u.y * s + v.y * t)
 			var G2 := func(s: float, t: float) -> Vector2: return Vector2(cx + u.x * s + v.x * t, cz + u.y * s + v.y * t)
 			var hl := L / 2
 			var hw := W / 2
 			var win := A >= 30
-			_wall(G2.call(-hl, -hw), G2.call(hl, -hw), floors, fc, win, cx, cz, win)
+			_wall(G2.call(-hl, -hw), G2.call(hl, -hw), floors, fc, win, cx, cz, win and not radhus)  # terraces get a door per unit below instead
 			_wall(G2.call(hl, hw), G2.call(-hl, hw), floors, fc, win, cx, cz)
 			_wall(G2.call(hl, -hw), G2.call(hl, hw), floors, fc, win and W > 5, cx, cz)
 			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), floors, fc, win and W > 5, cx, cz)
-			if not mexi:
+			if box70:  # the gable ends of a mono-pitch roof are right triangles
+				for s in [-hl, hl]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, hw, h + rise)])
+				quad(CLS[fc.cls], fc.col, P.call(-hl, hw, h), P.call(hl, hw, h), P.call(hl, hw, h + rise), P.call(-hl, hw, h + rise))
+			elif not mexi:
 				for s in [-hl, hl]: tri(CLS[fh[1]], fc.col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, 0, h + rise)])
 			if win:  # chimney
 				var cs := (rnd() - .5) * L * .5
@@ -463,6 +478,10 @@ func _buildings(B: Array) -> void:
 				var ra := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(cx, by, cz))
 				_box(SOLID, fc.trim, ra, [-hl - ov, hl + ov, h, h + .3, -hw - ov, hw + ov])
 				quad(ROOF, roof, P.call(-hl - ov + .1, -hw - ov + .1, h + .31), P.call(hl + ov - .1, -hw - ov + .1, h + .31), P.call(hl + ov - .1, hw + ov - .1, h + .31), P.call(-hl - ov + .1, hw + ov - .1, h + .31))
+			elif box70:
+				quad(ROOF, roof, P.call(-hl - .4, -hw - .5, h - .05), P.call(hl + .4, -hw - .5, h - .05), P.call(hl + .4, hw + .5, h + rise + .1), P.call(-hl - .4, hw + .5, h + rise + .1))
+				quad(SOLID, fc.trim, P.call(-hl - .4, -hw - .5, h - .05), P.call(hl + .4, -hw - .5, h - .05), P.call(hl + .4, -hw - .5, h - .27), P.call(-hl - .4, -hw - .5, h - .27))
+				quad(SOLID, fc.trim, P.call(-hl - .4, hw + .5, h + rise + .1), P.call(hl + .4, hw + .5, h + rise + .1), P.call(hl + .4, hw + .5, h + rise - .12), P.call(-hl - .4, hw + .5, h + rise - .12))
 			else:
 				for sd in [-1, 1]:
 					quad(ROOF, roof, P.call(-hl - .3, sd * (hw + o), h - o * .7), P.call(hl + .3, sd * (hw + o), h - o * .7), P.call(hl + .3, 0, h + rise), P.call(-hl - .3, 0, h + rise))
@@ -471,14 +490,44 @@ func _buildings(B: Array) -> void:
 						var r0: Vector3 = P.call(s, sd * (hw + o), h - o * .7)
 						var r1: Vector3 = P.call(s, 0, h + rise)
 						quad(SOLID, fc.trim if fh[1] != "wood" else Color("#e8e4da"), r0, r1, r1 - Vector3(0, .16, 0), r0 - Vector3(0, .16, 0))
-			if win and not church:  # entrance canopy and steps on the door wall, and a carport at one end
+			if fronte and win:  # a gable dormer on the door side, flush with the wall
+				var s0 := (_hash(cx, cz, 7) - .5) * L * .3
+				var fw := 1.25
+				var ya := h + 1.5
+				var kk := (rise + o * .7) / (hw + o)
+				var tm := hw + o - (ya - (h - o * .7)) / kk  # where the dormer ridge meets the main roof
+				var te := hw + o - o * .7 / kk  # and where its eave does
+				tri(CLS[fc.cls], fc.col, [P.call(s0 - fw, -hw, h), P.call(s0 + fw, -hw, h), P.call(s0, -hw, ya)])
+				for sg in [-1.0, 1.0]: quad(ROOF, roof, P.call(s0 + sg * fw, -hw - .05, h), P.call(s0, -hw - .05, ya + .04), P.call(s0, -tm, ya + .04), P.call(s0 + sg * fw, -te, h))
+				quad(SOLID, fc.trim, P.call(s0 - .5, -hw - .03, h + .25), P.call(s0 + .5, -hw - .03, h + .25), P.call(s0 + .5, -hw - .03, h + 1.05), P.call(s0 - .5, -hw - .03, h + 1.05))
+				quad(WIN, Color(0, 0, 0, _hash(cx, cz, 8)), P.call(s0 - .4, -hw - .05, h + .33), P.call(s0 + .4, -hw - .05, h + .33), P.call(s0 + .4, -hw - .05, h + .97), P.call(s0 - .4, -hw - .05, h + .97))
+			var doors: Array = []
+			if win and not church:
 				var nb := maxi(1, roundi(L / 3))
-				var s0 := -hl + (nb / 2 + .5) * L / nb
+				doors.append(-hl + (nb / 2 + .5) * L / nb)
+			if radhus and win:  # every unit has its own colour, door and canopy
+				var un := clampi(roundi(L / 5.5), 2, 8)
+				var ul := L / un
+				var pal := ["#8a3a30", "#cbb882", "#d6d2c6", "#7c8c98", "#b58a4c"]
+				var rot := int(_hash(cx, cz, 9) * 5)
+				doors.clear()
+				for k in un:
+					var sa := -hl + k * ul
+					for sd in [-1.0, 1.0]:
+						var tt: float = sd * (hw + .015)
+						quad(WOOD, Color(pal[(k + rot) % 5]), P.call(sa, tt, .45), P.call(sa + ul, tt, .45), P.call(sa + ul, tt, h), P.call(sa, tt, h))
+					if k > 0: _box(SOLID, fc.trim, Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(cx, by, cz)), [sa - .06, sa + .06, 0, h, -hw - .15, hw + .15])
+					doors.append(sa + ul / 2)
+			for s0 in doors:
 				var dt := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(-v.x, 0, -v.y)), Vector3(G2.call(s0, -hw).x, by, G2.call(s0, -hw).y))
 				_box(SOLID, fc.trim, dt, [-.95, .95, 2.5, 2.6, 0, 1.2])
 				for px in [-.88, .88]: _box(SOLID, fc.trim, dt, [px - .04, px + .04, 0, 2.5, 1.12, 1.2])
 				_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .16, 0, .45])
 				_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .08, .45, .85])
+				if radhus:
+					_box(SOLID, fc.trim, dt, [-.55, .55, 0, 2.2, 0, .09])
+					_box(SOLID, fc.door, dt, [-.45, .45, 0, 2.1, .09, .12])
+			if win and not church:
 				if _hash(cx, cz, 3) < (.7 if mexi else .2):
 					var sg := -1.0 if _hash(cx, cz, 4) < .5 else 1.0
 					var cp := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(cx, by, cz))
