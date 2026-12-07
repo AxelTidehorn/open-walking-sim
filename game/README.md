@@ -156,3 +156,5 @@ Known gaps:
 **Update.** The music now builds a motif that rises to a peak and falls back (settling on the root or fifth), plays it, repeats it varied, answers it higher and takes a breath, over a slow bass and arpeggio (A F C G on the fjäll, C A F G in Moheda); a new motif every eight bars. The trail sounds are dull, heavy-boot clips, with a kicked stone now and then. `cam.far` is 30 000 m on the fjäll (the far rings reach 25 km); Moheda keeps 1 800 m.
 
 Version: `VERSION` in `menu.gd` is shown on the start screen. Bump it with every push to `main`.
+
+Traffic (Moheda only, `traffic.gd`): up to 8 cars drive the OSM car roads on the right, slow for corners, keep their distance and steer round parked cars. They use the parked cars' models and shaders; at dusk they get lit lamps, a pool of light ahead (shader lamp slots, see `WorldView.dyn_heads`) and a red glow behind (`dyn_tails`). Sound: one 3D player per car (`assets/audio/car.ogg`, CC0 engine + synthesised road noise). Test: `tests/test_traffic.gd`. Not built: right of way at junctions, one-way streets, traffic on the fjäll, driving yourself.
