@@ -39,8 +39,9 @@ func _draw() -> void:  # the eyepiece: black surround, rounded window, focus poi
 	sb.set_corner_radius_all(34)
 	sb.anti_aliasing = true
 	draw_style_box(sb, fr.grow(19))
+	if k >= 1.0 and photo.body == 1: _dust(fr)
 	if k < 1.0 or not state.hud: return
-	for i in PhotoCamera.AF_POINTS.size():  # the focus points; the chosen one lit, red while the shutter is open
+	for i in PhotoCamera.AF_POINTS.size() if photo.body == 0 else 0:  # the focus points; the chosen one lit, red while the shutter is open
 		var a: Vector2 = fr.position + PhotoCamera.AF_POINTS[i] * fr.size
 		var on: bool = i == photo.afp and photo.af
 		var col := Color(1, .25, .2, .95) if on and photo.busy else Color(.5, 1, .45, .95) if on else Color(1, 1, 1, .35)
@@ -82,7 +83,32 @@ func _draw() -> void:  # the eyepiece: black surround, rounded window, focus poi
 	seg_text(Vector2(rx + h * 1.2, y), h, ("%.1f" % photo.focus if photo.focus < 10 else str(roundi(photo.focus))) if not photo.af else "", 3)
 	lcd_icon(Vector2(rx + h * 3.4, y + h * .62), h, "m", not photo.af)
 	lcd_icon(Vector2(fr.end.x - h * 4.2, fr.end.y + fr.size.y * .1), h, "TID 1:1", photo.slow)
-	draw_string(ThemeDB.fallback_font, Vector2(fr.position.x + h * .6, fr.end.y + fr.size.y * .135), PhotoCamera.CAM_LENSES[photo.lens].name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * .4), Color(LCD_ON, .5))
+	draw_string(ThemeDB.fallback_font, Vector2(fr.position.x + h * .6, fr.end.y + fr.size.y * .135), PhotoCamera.CAM_LENSES[photo.lens].name + "  ·  " + PhotoCamera.BODIES[photo.body], HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * .4), Color(LCD_ON, .5))
+
+
+# dust and fibres on the focusing screen and the eyepiece glass: fixed in the finder, seen against the picture; the same every time
+func _dust(fr: Rect2) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1977
+	var u := fr.size.y / 720.0
+	for i in 46:
+		var c := fr.position + Vector2(rng.randf(), rng.randf()) * fr.size
+		var r := (.5 + pow(rng.randf(), 3) * 3.0) * u
+		var a := .1 + rng.randf() * .25
+		draw_circle(c, r * 2.2, Color(.04, .04, .03, a * .25))  # out of focus: a soft halo round a darker core
+		draw_circle(c, r, Color(.03, .03, .02, a))
+	for i in 5:  # fibres
+		var p := fr.position + Vector2(rng.randf(), rng.randf()) * fr.size
+		var pts := PackedVector2Array([p])
+		var d := Vector2.from_angle(rng.randf() * TAU)
+		for j in 6:
+			d = d.rotated((rng.randf() - .5) * 1.1)
+			p += d * (4.0 + rng.randf() * 7.0) * u
+			pts.append(p)
+		draw_polyline(pts, Color(.04, .04, .03, .45), maxf(1.0, u * 1.1), true)
+	for i in 3:  # a thumbprint-like haze in one corner of the glass
+		var c := fr.position + Vector2(rng.randf() * .25 + (.72 if i % 2 else .03), .78 + rng.randf() * .2) * fr.size
+		draw_circle(c, 40.0 * u + rng.randf() * 30.0 * u, Color(1, 1, 1, .035))
 
 
 # a segmented LCD: digits of seven slanted segments, the unlit ones faintly visible, as on a camera's top plate

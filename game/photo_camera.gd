@@ -14,6 +14,7 @@ const CAM_LENSES := [
 	{name = "58 mm f/2 virvel", f = 58.0, n0 = 2.0, ca = 1.0, vig = .6, dist = .02, flare = 1.2, glow = .9, swirl = .75, veil = .35},
 	{name = "100 mm f/2.8 bubbla", f = 100.0, n0 = 2.8, ca = .8, vig = .45, dist = .0, flare = .7, glow = 1.0, bubble = 1.0, fringe = .5},
 ]
+const BODIES := ["A1 · autofokus", "MF-7 · manuell fokus, prismaskärm"]  # photo.body: the second has no autofocus, but a split-prism screen and a dusty finder
 const AF_POINTS := [  # selectable focus points in the frame (uv)
 	Vector2(.2, .35), Vector2(.35, .35), Vector2(.5, .35), Vector2(.65, .35), Vector2(.8, .35),
 	Vector2(.2, .5), Vector2(.35, .5), Vector2(.5, .5), Vector2(.65, .5), Vector2(.8, .5),
@@ -58,7 +59,8 @@ func apply(ev: float) -> void:
 	post.set_shader_parameter("cam_on", on)
 	post.set_shader_parameter("f_m", L.f / 1000.0)
 	post.set_shader_parameter("fnum", N)
-	post.set_shader_parameter("af", photo.af)
+	post.set_shader_parameter("af", photo.af and photo.body == 0)
+	post.set_shader_parameter("prism", 1.0 if photo.body == 1 and photo.on and not photo.busy else 0.0)
 	post.set_shader_parameter("focus_d", photo.focus)
 	post.set_shader_parameter("af_uv", photo.af_uv)
 	post.set_shader_parameter("expo", photo.expo)
@@ -82,6 +84,7 @@ func apply(ev: float) -> void:
 # the shutter: frames over the exposure time averaged (a slow shutter blurs walking and the hand's sway)
 func expose() -> Image:
 	photo.busy = true
+	post.set_shader_parameter("prism", 0.0)  # the prism is in the finder, not in the picture
 	photo.t0 = Time.get_ticks_msec()
 	var tree := Engine.get_main_loop() as SceneTree
 	var t: float = SHUTTERS[photo.sh]
@@ -96,6 +99,7 @@ func expose() -> Image:
 	var img := acc.get_texture().get_image()
 	img.resize(img.get_width() * 3, img.get_height() * 3, Image.INTERPOLATE_NEAREST)
 	photo.busy = false
+	post.set_shader_parameter("prism", 1.0 if photo.body == 1 and photo.on else 0.0)
 	return img
 
 

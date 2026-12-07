@@ -46,6 +46,7 @@ uniform vec2 af_uv = vec2(.5);
 uniform float expo = 1.;
 uniform float iso_n = 0.;
 uniform float flare = 0.;
+uniform float prism = 0.;   // split-prism focusing screen (the manual body): halves of the centre circle slide apart out of focus
 uniform float swirl = 0.;   // bokeh squeezed along the radius toward the edges: cat's eyes that circle the centre
 uniform float bubble = 0.;  // bokeh with a bright rim
 uniform float veil = 0.;    // contrast lost to stray light when the sun is near the frame
@@ -108,6 +109,12 @@ void fragment(){
   float zk=gl_depth?2.:1.,zo=gl_depth?-1.:0.;  // OpenGL (Compatibility/web) NDC depth runs -1..1
   #define TOUV(w) (((VP*vec4((w),1.)).xy/(VP*vec4((w),1.)).w)*.5+.5)
   vec2 p=floor(SCREEN_UV*res);
+  vec2 pq=(SCREEN_UV-.5)*vec2(res.x/res.y,1.);float prq=length(pq);
+  if(prism>0.&&cam_on>.5&&prq<.2){float Sp=max(focus_d,f_m*2.),Kp=f_m*f_m/(fnum*(Sp-f_m))/.024*res.y*.5;  // the same blur as below, signed: in front of the focus one way, behind it the other
+    float dp=texture(dep,SCREEN_UV).x;float Dp=sky(dp)?1e4:length(WPOS(SCREEN_UV,dp)-cam);
+    float sh=clamp(Kp*(Dp-Sp)/Dp*16.,-26.,26.);
+    if(prq<.1)p.x+=pq.y<0.?sh:-sh;  // the two halves of the image
+    else p.x+=(fract((pq.x*.8+pq.y)*70.)-.5)*2.*sh*.7;}  // the microprism collar: facets that shatter the image
   // horizontal strokes: runs of a row shift a pixel, only onto a neighbour of similar colour at about the same distance (stays inside surfaces)
   float run=floor((p.x+h1(vec2(p.y,3.))*24.)/(6.+floor(h1(vec2(p.y,9.))*10.)));
   float jx=floor((h1(vec2(p.y,run))-.5)*2.7+.5)*fx;
@@ -177,6 +184,7 @@ void fragment(){
     if(sv.w>0.){float ds2=length((sv.xy/sv.w)*vec2(res.x/res.y,1.));c=mix(c,sun_col*.85+fog_col*.3,veil*.45*sun_i*smoothstep(2.2,.6,ds2));}}
   if(cam_on>.5){c*=tint;c=pow(pow(max(c,0.),vec3(2.2))*expo,vec3(1./2.2));  // exposure in light, not in sRGB numbers
     c+=(h1(p+fract(TIME*13.)*vec2(57.,91.))-.5)*iso_n*(.5+.5*(1.-dot(clamp(c,0.,1.),vec3(.3,.59,.11))));}  // sensor noise, stronger in the shadows
+  if(prism>0.&&cam_on>.5){if(abs(prq-.1)<.0035||abs(prq-.2)<.003||(prq<.1&&abs(pq.y)<.0016))c*=.35;else if(prq<.2)c*=1.06;}  // the rings and the split line, and the screen's slightly brighter centre
   c=clamp(c,0.,1.);
   if(dith>0.)c+=(b4(p)-.5)*.06;
   if(pal_on>.5){bool two=pal_w>b4(p+vec2(1.,2.))*1.0667+.02;vec3 best=pal[0];float bd=1e9;

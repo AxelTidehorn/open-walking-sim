@@ -26,7 +26,7 @@ var tick := 0.0
 var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --season=n --frames=n --turn=deg --walk=m]
 var frame_n := 0
 var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO}
-var photo := {on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, t0 = 0, expo = 1.0, slow = false}
+var photo := {body = 0, on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, t0 = 0, expo = 1.0, slow = false}
 var acc: SubViewport  # the photo: frames of the exposure averaged here, lens effects included
 var acc_rect: TextureRect
 var vf: Viewfinder  # viewfinder marks
@@ -55,6 +55,7 @@ func _ready() -> void:
 	if shot.has("photo"):  # --photo [--lens=i --ap=i --iso=i --mf=metres]: photo mode for verification; --shoot takes the picture into --shot
 		photo.on = true
 		for k in ["lens", "ap", "iso"]: if shot.has(k): photo[k] = int(shot[k])
+		if shot.has("body"): photo.body = int(shot.body); photo.af = photo.body == 0  # --body=1: the manual camera
 		if shot.has("mf"): photo.af = false; photo.focus = float(shot.mf)
 		if shot.has("afp"): photo.afp = int(shot.afp)
 		photo.eye = 1.0
@@ -117,7 +118,7 @@ func _ready() -> void:
 		var pb := VBoxContainer.new()  # photo controls down the right edge
 		pb.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 		pb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		for b in [["Ta bild", KEY_SPACE], ["Objektiv", KEY_O], ["f −", KEY_Q], ["f +", KEY_E], ["Tid −", KEY_Z], ["Tid +", KEY_X], ["ISO", KEY_I], ["A / M", KEY_M], ["AF / MF", KEY_F], ["AF-punkt", KEY_N], ["Sakta tid", KEY_J], ["Fokus nära", KEY_R], ["Fokus långt", KEY_V]]:
+		for b in [["Ta bild", KEY_SPACE], ["Objektiv", KEY_O], ["f −", KEY_Q], ["f +", KEY_E], ["Tid −", KEY_Z], ["Tid +", KEY_X], ["ISO", KEY_I], ["A / M", KEY_M], ["Kamerahus", KEY_TAB], ["AF / MF", KEY_F], ["AF-punkt", KEY_N], ["Sakta tid", KEY_J], ["Fokus nära", KEY_R], ["Fokus långt", KEY_V]]:
 			var btn := Button.new()
 			btn.text = b[0]
 			btn.focus_mode = Control.FOCUS_NONE
@@ -327,7 +328,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			if photo.on: act(KEY_V if e.button_index == MOUSE_BUTTON_WHEEL_UP else KEY_R); return  # manual focus
-		elif photo.on and e.button_index == MOUSE_BUTTON_RIGHT: act(KEY_N)
+		elif photo.on and photo.body == 0 and e.button_index == MOUSE_BUTTON_RIGHT: act(KEY_N)
 		elif photo.on and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: shoot()
 		else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -339,7 +340,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				touch.move = e.index; touch.mo = e.position
 			elif touch.look < 0: touch.look = e.index; touch.lo = e.position
 		else:
-			if e.index == touch.look and photo.on and e.position.distance_to(touch.lo) < 12:  # a tap, not a look: focus there
+			if e.index == touch.look and photo.on and photo.body == 0 and e.position.distance_to(touch.lo) < 12:  # a tap, not a look: focus there
 				var fr := vf.frame_rect()
 				var uv: Vector2 = (e.position - fr.position) / fr.size
 				var best := 0
@@ -393,9 +394,12 @@ func act(key: int) -> void:
 			KEY_X: photo.sh -= 1; photo.auto = false
 			KEY_I: photo.iso = (photo.iso + 1) % PhotoCamera.ISOS.size()
 			KEY_M: photo.auto = not photo.auto
-			KEY_F: photo.af = not photo.af
-			KEY_BRACKETRIGHT, KEY_N: photo.afp = (photo.afp + 1) % PhotoCamera.AF_POINTS.size(); photo.af = true
-			KEY_BRACKETLEFT: photo.afp = (photo.afp + PhotoCamera.AF_POINTS.size() - 1) % PhotoCamera.AF_POINTS.size(); photo.af = true
+			KEY_TAB:  # the other camera body: autofocus, or manual focus only with a split-prism screen
+				photo.body = 1 - photo.body
+				photo.af = photo.body == 0
+			KEY_F: photo.af = not photo.af and photo.body == 0
+			KEY_BRACKETRIGHT, KEY_N: photo.afp = (photo.afp + 1) % PhotoCamera.AF_POINTS.size(); photo.af = photo.body == 0
+			KEY_BRACKETLEFT: photo.afp = (photo.afp + PhotoCamera.AF_POINTS.size() - 1) % PhotoCamera.AF_POINTS.size(); photo.af = photo.body == 0
 			KEY_R: photo.af = false; photo.focus = maxf(photo.focus / 1.25, .4)
 			KEY_V: photo.af = false; photo.focus = minf(photo.focus * 1.25, 1000.0)
 	apply_tod()
