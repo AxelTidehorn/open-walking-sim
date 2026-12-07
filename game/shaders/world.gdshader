@@ -146,6 +146,7 @@ void fragment(){
     float rl=fd(.6,dist*g_pxk)*smoothstep(.55,.6,vn(vec2(P.x*.8+P.z*.3,P.z*3.)+vec2(0.,t*2.)));
     a*=.8+.35*wv;a=mix(a,a*1.5+.03,rl*.6);}
   if(m==1)a=col.a<g_win?vec3(.949,.831,.580):vec3(.118,.141,.173);       // window glass, lit share per preset
+  if(m==17)a=col.a>.5&&g_tail_on>.5?vec3(1.,.95,.78):vec3(.84,.83,.78);  // headlamps
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk,col.a);
   float cgl=0.;
@@ -154,7 +155,7 @@ void fragment(){
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
   if(m==16)a=col.rgb*(.93+.07*h1(floor(P.xz*7.)));
-  if(g_snow>0.&&m!=1&&m!=13&&m!=15&&m!=16){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
+  if(g_snow>0.&&m!=1&&m!=13&&m!=15&&m!=16&&m!=17){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
     float cov=smoothstep(th-.05,th+.05,n)*(m==4||(m>5&&m<9)?smoothstep(.75,.92,N.y):smoothstep(.3,.7,N.y));
     if(m==5||m==12)cov*=step(.42,vn3(P*2.2));
     if(m==2)cov*=.55+.25*step(.5,vn(P.xz*vec2(2.,.25)));

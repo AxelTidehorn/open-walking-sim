@@ -48,6 +48,7 @@ const GOLDEN_SUN_AZ := 250.0  # the spawn faces the golden-hour sun, as in 04
 var seed := 4242421
 var water_col := Color("#3a3430")  # peat-brown in Moheda; FjallGenerator makes it clear blue
 var park_polys := []  # OSM parking areas as polygons (amenity=parking)
+var drive_ways := []  # [class, polyline, width] of the roads cars can use (traffic.gd)
 var leafy_at := PackedVector2Array()  # where the broadleaf trees stand: falling leaves follow them (leaves.gd)
 var prng := RandomNumberGenerator.new()  # props and parking draw from this one, so adding them never moves the trees and cars the main stream placed
 var industrial := []  # [polygon, bounds] of landuse=industrial
@@ -310,6 +311,8 @@ func build(D: Dictionary) -> Dictionary:
 	terrain.shape(D)
 	prng.seed = 20261207
 	D.r = _main_street(D.r)
+	for e in D.r:
+		if CARS.has(e[0]) and not _is_bridge(e): drive_ways.append([e[0], pts(e[1]), float(RW.get(e[0], 4.0))])
 	for e in D.areas: if e[0] == "parking": park_polys.append(pts(e[1]).slice(0, -1))
 	_index_roads(D.r)
 	for e in D.areas:

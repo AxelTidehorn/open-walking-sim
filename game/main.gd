@@ -24,6 +24,7 @@ var music: Node
 var music_on := true
 var snd := {kind = "grass", water = 0.0}  # what the ears ask the world, a few times a second
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
+var traffic  # Traffic: cars on the roads of Moheda (none on the fjäll: no roads)
 var world: WorldView  # the generator's data as nodes, lamps and window light
 var area := "moheda"  # which map (areas.gd)
 var camera: PhotoCamera  # exposure, lens effects and the shutter (cam is the 3D camera)
@@ -43,6 +44,7 @@ var touch_bar: Control
 var menu: Menu
 var playing := false  # false on the start screen: the camera turns slowly at the spawn
 const SAVE := "user://save.json"
+const Traffic := preload("res://traffic.gd")
 const Menu := preload("res://menu.gd")
 
 
@@ -70,6 +72,7 @@ func _ready() -> void:
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.msaa_3d = Viewport.MSAA_DISABLED
 	vp.positional_shadow_atlas_size = 0
+	vp.audio_listener_enable_3d = true  # the traffic is heard from the camera
 	add_child(vp)
 	view = TextureRect.new()
 	view.texture = vp.get_texture()
@@ -177,6 +180,9 @@ func _ready() -> void:
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
 	world = WorldView.new(vp, post)
 	world.build(area)
+	if not Atmosphere.fjall:
+		traffic = Traffic.new(world)
+		if shot.has("trafficnear"): traffic.near = float(shot.trafficnear)
 	audio = SoundScape.new()
 	add_child(audio)
 	music = MusicNode.new()
@@ -240,8 +246,10 @@ func set_area(a: String) -> void:  # another place: the old world's nodes go and
 	if a == area and world: return
 	use_area(a)
 	if world: world.root.queue_free()
+	traffic = null
 	world = WorldView.new(vp, post)
 	world.build(a)
+	if not Atmosphere.fjall: traffic = Traffic.new(world)
 	apply_tod()
 
 
@@ -517,6 +525,7 @@ func _process(dt: float) -> void:
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
 	cam.position = Vector3(player.x, walker.eye + sw.y + world.gen.height(player.x, player.z), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
+	if traffic: traffic.tick(dt, cam.position, sky.lit and state.light, menu.visible or not playing)
 	world.update_near(cam.position, frame_n)
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0))
 	frame_n += 1

@@ -21,6 +21,10 @@ var tail_lights: Array[OmniLight3D] = []
 var heads: Array[Vector3] = []
 var tails: Array[Vector3] = []
 var windows := []  # ground-floor windows [centre, outward angle, lit value]; lit ones throw light on the ground
+var dyn_tails: Array[Vector3] = []  # moving cars' lamps from traffic.gd: the nearest few take the last slots of the shaders' arrays each frame
+var dyn_heads: Array[Vector3] = []
+var tl_static: Array[Vector3] = []
+var had_dyn := false
 var lit_windows: Array[Vector4] = []  # x, y, z, angle of those lit in the current preset
 var win_key := -1.0  # the lit-window share last applied: recomputing the lit windows is not free
 var world_mats: Array[ShaderMaterial] = []
@@ -149,6 +153,7 @@ func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights an
 		s.light_energy = atm.lamp_i
 	var tl: Array[Vector3] = []
 	for i in NT: tl.append(tails[i] if i < tails.size() and atm.lit else Vector3(0, -1, 0))
+	tl_static = tl
 	post.set_shader_parameter("TL", tl)
 	var refiltered := false
 	var wk: float = roundf(atm.win * 50) / 50 if atm.lit else -1.0
@@ -166,8 +171,15 @@ func update_near(me: Vector3, frame_n: int) -> void:  # the nearest lamps and li
 	heads.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(me) < b.distance_squared_to(me))
 	var near: Array[Vector3] = []
 	for i in NL: near.append(heads[i] if i < heads.size() else Vector3(0, -1, 0))
+	for i in mini(3, dyn_heads.size()): near[NL - 1 - i] = dyn_heads[i]  # headlight pools of the nearest moving cars
 	post.set_shader_parameter("L", near)
 	for m in world_mats: m.set_shader_parameter("L", near)
+	if not dyn_tails.is_empty() or had_dyn:
+		var tl := tl_static.duplicate()
+		for i in mini(2, dyn_tails.size()): tl[NT - 1 - i] = dyn_tails[i]
+		post.set_shader_parameter("TL", tl)
+		for m in world_mats: m.set_shader_parameter("TL", tl)
+		had_dyn = not dyn_tails.is_empty()
 	if frame_n % 10 == 0:  # the nearest lit windows; thousands of them, so pre-filtered and not every frame
 		var cand := lit_windows.filter(func(w: Vector4) -> bool: return absf(w.x - me.x) < 60 and absf(w.z - me.z) < 60)
 		cand.sort_custom(func(a: Vector4, b: Vector4) -> bool: return Vector2(a.x - me.x, a.z - me.z).length_squared() < Vector2(b.x - me.x, b.z - me.z).length_squared())

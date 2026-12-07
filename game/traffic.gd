@@ -1,0 +1,228 @@
+# Cars driving the roads of Moheda. A graph from the car roads (junctions are the shared vertices), a handful of cars near the camera that drive on the
+# right, slow for corners, keep their distance, steer round parked cars, and are drawn from the same models and shaders as the parked ones. At dusk they
+# light up: lamps on the car, a pool of light ahead (WorldView.dyn_heads) and a red glow behind (dyn_tails). Each car hums through a 3D audio player.
+# Shortcuts: no right of way at junctions (few cars, they rarely meet), streets are two-way, the cars spawn and vanish out of sight (70-230 m from you).
+extends Node3D
+
+const TYPES := ["sedan240", "estate90", "hatch00", "coupe"]
+const PARTS := [["B", 4], ["Gl", 15], ["K", 4], ["C", 4], ["Pl", 4], ["T", 13], ["H", 17]]  # model part, material class (generator.gd; 17 = headlamps)
+const N := 8
+const FAR := 230.0
+const SPEED := {storgata = 12.0, tertiary = 12.0, secondary = 13.0, residential = 8.0, unclassified = 8.0, living_street = 4.5, service = 4.5}
+const LAMP_H := 5.95  # the shader puts a lamp's pool of light that far below it (world.gdshader)
+
+var world: WorldView
+var gen: WorldGenerator
+var nodes := {}  # Vector2i -> {p: Vector2, to: [{k: Vector2i, cls: String, w: float}]}
+var keys: Array = []
+var cars: Array = []
+var groups := {}  # type -> {part -> MultiMesh}
+var tail_z := {}  # type -> z of the tail in the model
+var obst := {}  # 16 m cell -> obstacles (parked cars)
+var rng := RandomNumberGenerator.new()
+var sound: AudioStream
+var spawn_t := 0.0
+var near := 70.0  # spawn no closer than this (main.gd --trafficnear=m brings them into a screenshot)
+
+
+func _init(world_: WorldView) -> void:
+	world = world_
+	gen = world.gen
+	rng.seed = 77
+	for w in gen.drive_ways:
+		var p: PackedVector2Array = w[1]
+		for i in p.size() - 1:
+			var a := _key(p[i])
+			var b := _key(p[i + 1])
+			if a == b: continue
+			for k in [a, b]:
+				if not nodes.has(k): nodes[k] = {p = p[i] if k == a else p[i + 1], to = []}
+			nodes[a].to.append({k = b, cls = w[0], w = w[2]})
+			nodes[b].to.append({k = a, cls = w[0], w = w[2]})
+	keys = nodes.keys()
+	for o in world.obstacles:
+		var c := Vector2i(floori(o.x / 16.0), floori(o.z / 16.0))
+		if not obst.has(c): obst[c] = []
+		obst[c].append(Vector2(o.x, o.z))
+	sound = load("res://assets/audio/car.ogg")
+	sound.loop = true
+	var mats := {}
+	for t in TYPES:
+		var model := CarModels.model(t)
+		tail_z[t] = model.tl
+		groups[t] = {}
+		for part in PARTS:
+			if model[part[0]].is_empty(): continue  # a model without that part (no plates, say)
+			if not mats.has(part[1]): mats[part[1]] = world.material(part[1], true, false)  # shared with the world: it feeds them lamps and windows each frame
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = true
+			mm.mesh = world._mesh(Mesh.PRIMITIVE_TRIANGLES, model[part[0]], PackedColorArray())
+			mm.instance_count = N
+			mm.visible_instance_count = 0
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.material_override = mats[part[1]]
+			mi.custom_aabb = AABB(Vector3(-1e5, -1e5, -1e5), Vector3(2e5, 2e5, 2e5))
+			add_child(mi)
+			groups[t][part[0]] = mm
+	world.root.add_child(self)
+
+
+func _key(p: Vector2) -> Vector2i: return Vector2i(roundi(p.x * 10.0), roundi(p.y * 10.0))
+
+
+func _edge_dir(a: Vector2i, b: Vector2i) -> Vector2: return (nodes[b].p - nodes[a].p).normalized()
+
+
+func _pick(at: Vector2i, back: Vector2i) -> Dictionary:  # the next street: any but back where we came from, unless it is a dead end
+	var opts: Array = nodes[at].to.filter(func(e): return e.k != back)
+	if opts.is_empty(): opts = nodes[at].to
+	return opts[rng.randi() % opts.size()]
+
+
+func _spawn(cam: Vector3) -> bool:
+	for tries in 40:
+		var k: Vector2i = keys[rng.randi() % keys.size()]
+		var d: float = nodes[k].p.distance_to(Vector2(cam.x, cam.z))
+		if d < near or d > near + 120.0: continue
+		var e := _pick(k, Vector2i(1 << 30, 1 << 30))
+		var near_car := false
+		for o in cars: if o.pos.distance_to(nodes[k].p) < 20.0: near_car = true
+		if near_car: continue
+		var nx := _pick(e.k, k)
+		var c := {type = TYPES[rng.randi() % TYPES.size()], from = k, to = e.k, next = nx, cls = e.cls, w = e.w, d = 0.0, speed = 0.0, off = e.w / 4.0, pos = nodes[k].p, yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)}
+		c.paint = WorldGenerator.PAINT[c.type][rng.randi() % WorldGenerator.PAINT[c.type].size()]
+		c.node = Node3D.new()
+		var pl := AudioStreamPlayer3D.new()
+		pl.stream = sound
+		pl.unit_size = 9.0
+		pl.max_distance = 150.0
+		pl.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
+		pl.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
+		c.node.add_child(pl)
+		c.player = pl
+		if not world.shader_lamps:  # Forward+: a real headlight
+			var s := SpotLight3D.new()
+			s.rotation = Vector3(-.1, PI, 0)
+			s.position = Vector3(0, .75, 1.8)
+			s.spot_range = 28.0
+			s.spot_angle = 30.0
+			s.light_energy = 2.5
+			c.node.add_child(s)
+			c.spot = s
+		add_child(c.node)
+		pl.play(rng.randf() * sound.get_length())
+		cars.append(c)
+		return true
+	return false
+
+
+func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
+	if nodes.is_empty(): return
+	spawn_t -= dt
+	if cars.size() < N and spawn_t <= 0.0:
+		spawn_t = 1.5 if _spawn(cam) else 3.0
+	var cam2 := Vector2(cam.x, cam.z)
+	for c in cars.duplicate():
+		if c.pos.distance_to(cam2) > FAR:
+			c.node.queue_free()
+			cars.erase(c)
+			continue
+		_drive(c, dt)
+	var by_type := {}
+	var tails: Array[Vector3] = []
+	var heads: Array[Vector3] = []
+	for c in cars:
+		if not by_type.has(c.type): by_type[c.type] = []
+		by_type[c.type].append(c)
+		var y := gen.height(c.pos.x, c.pos.y)
+		var fwd := Vector2(sin(c.yaw), cos(c.yaw))
+		c.node.transform = Transform3D(Basis(Vector3.UP, c.yaw), Vector3(c.pos.x, y, c.pos.y))
+		var v: float = c.speed
+		c.player.pitch_scale = .75 + v * .04
+		c.player.volume_db = -14.0 + 7.0 * clampf(v / 12.0, 0.0, 1.0)
+		c.player.stream_paused = mute
+		if c.has("spot"): c.spot.visible = lit
+		if lit and c.pos.distance_to(cam2) < 90.0:
+			var back: Vector2 = c.pos + fwd * tail_z[c.type]
+			tails.append(Vector3(back.x, y + .72, back.y))
+			var front: Vector2 = c.pos + fwd * 6.5
+			heads.append(Vector3(front.x, gen.height(front.x, front.y) + LAMP_H, front.y))
+	var by_dist := func(a: Vector3, b: Vector3) -> bool: return Vector2(a.x - cam.x, a.z - cam.z).length_squared() < Vector2(b.x - cam.x, b.z - cam.z).length_squared()
+	tails.sort_custom(by_dist)
+	heads.sort_custom(by_dist)
+	world.dyn_tails = tails
+	world.dyn_heads = heads
+	for t in TYPES:
+		var list: Array = by_type.get(t, [])
+		for part in PARTS:
+			if not groups[t].has(part[0]): continue
+			var mm: MultiMesh = groups[t][part[0]]
+			mm.visible_instance_count = list.size()
+			for i in list.size():
+				var c: Dictionary = list[i]
+				mm.set_instance_transform(i, c.node.transform)
+				mm.set_instance_custom_data(i, _colour(part[0], c, lit))
+
+
+func _colour(part: String, c: Dictionary, lit: bool) -> Color:
+	match part:
+		"B": return Color(c.paint)
+		"Gl":
+			var s := Color(WorldGenerator.SEATS[int(absf(c.pos.x * 3.1 + c.pos.y * 1.7)) % WorldGenerator.SEATS.size()])
+			s.a = TYPES.find(c.type) / 3.0
+			return s
+		"K": return Color("#101114")
+		"C": return Color("#c4c8cc")
+		"Pl": return Color("#e4e2d8")
+		"T": return Color(.541, .149, .149, 1.0 if lit else 0.0)
+	return Color(.84, .83, .78, 1.0 if lit else 0.0)
+
+
+func _drive(c: Dictionary, dt: float) -> void:
+	var a: Vector2 = nodes[c.from].p
+	var b: Vector2 = nodes[c.to].p
+	var L := a.distance_to(b)
+	var dir := (b - a) / L
+	var fwd := Vector2(sin(c.yaw), cos(c.yaw))
+	var right := Vector2(-fwd.y, fwd.x)  # keep right
+	var want: float = SPEED.get(c.cls, 8.0)
+	var turn := absf(dir.angle_to(_edge_dir(c.to, c.next.k)))  # slow for the corner ahead
+	if turn > .35: want = minf(want, lerpf(7.0, 2.8, clampf(turn / 1.6, 0.0, 1.0)) if L - c.d < 18.0 else want)
+	var gap := 1e9  # the car in front, on our side of the road
+	for o in cars:
+		if o == c: continue
+		var rel: Vector2 = o.pos - c.pos
+		var ahead := rel.dot(fwd)
+		if ahead > 0.0 and ahead < gap and absf(rel.dot(right) - c.off) < 1.7 and Vector2(sin(o.yaw), cos(o.yaw)).dot(fwd) > .3: gap = ahead
+	want = minf(want, maxf(0.0, gap - 7.0) * .7)
+	var lane: float = c.w / 4.0  # round a parked car: a little towards the middle and slow
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			for p in obst.get(Vector2i(floori(c.pos.x / 16.0) + dx, floori(c.pos.y / 16.0) + dz), []):
+				var rel: Vector2 = p - c.pos
+				var ahead := rel.dot(fwd)
+				var lat := rel.dot(right)
+				if ahead > -1.0 and ahead < 10.0 and absf(lat - lane) < 2.1 and lat > 0.0:
+					lane = minf(lane, maxf(.35, lat - 2.2))
+					want = minf(want, 4.0)
+	c.off = move_toward(c.off, lane, dt * 1.2)
+	c.speed = move_toward(c.speed, want, (2.4 if want > c.speed else 6.0) * dt)
+	c.d += c.speed * dt
+	if c.d >= L:  # at the junction: on to the street already picked
+		var nk: Dictionary = c.next
+		c.d -= L
+		var back: Vector2i = c.from
+		c.from = c.to
+		c.to = nk.k
+		c.cls = nk.cls
+		c.w = nk.w
+		c.next = _pick(c.to, c.from)
+		if c.d >= nodes[c.from].p.distance_to(nodes[c.to].p): c.d = 0.0
+		a = nodes[c.from].p
+		b = nodes[c.to].p
+		dir = (b - a) / a.distance_to(b)
+	var target: Vector2 = a + dir * c.d + Vector2(-dir.y, dir.x) * c.off
+	c.pos = c.pos.lerp(target, 1.0 - exp(-dt * 9.0))
+	c.yaw = lerp_angle(c.yaw, atan2(dir.x, dir.y), 1.0 - exp(-dt * 5.0))
