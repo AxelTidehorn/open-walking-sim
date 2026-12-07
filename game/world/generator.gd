@@ -972,7 +972,7 @@ func _landmarks(D: Dictionary) -> void:
 
 
 func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Callable, cls := SOLID, on_ground := true) -> Dictionary:
-	if list.is_empty(): return {}
+	if list.is_empty() or verts.is_empty(): return {}
 	var xs: Array[Transform3D] = []
 	var cs := PackedColorArray()
 	for i in list.size():

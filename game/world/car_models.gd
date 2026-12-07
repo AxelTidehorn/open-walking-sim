@@ -63,19 +63,14 @@ static func _sedan240() -> Dictionary:  # long, flat three-box saloon: chrome bu
 	return o
 
 
-static func _estate90() -> Dictionary:  # squared-off estate: roof runs to a near-vertical tailgate, black bumpers
+static func _estate90() -> Dictionary:  # a Meshy estate, split into the same parts by tools/bake_car.py (assets/estate90.car)
 	var o := _new()
-	o.B.append_array(MeshKit.prism([.86, -2.33, 2.28, .3], [.89, -2.35, 2.3, .62]))
-	o.B.append_array(MeshKit.prism([.89, -2.35, 2.3, .62], [.87, -2.33, 2.28, .88]))
-	o.B.append_array(MeshKit.prism([.86, .76, 2.3, .88], [.84, .78, 2.18, .94]))
-	o.Gl.append_array(MeshKit.prism([.82, -2.32, .76, .9], [.72, -2.26, .26, 1.45]))
-	o.B.append_array(MeshKit.prism([.74, -2.29, .29, 1.44], [.73, -2.27, .27, 1.48]))
-	o.K.append_array(MeshKit.box(-.91, .91, .3, .5, 2.28, 2.42)); o.K.append_array(MeshKit.box(-.91, .91, .3, .5, -2.45, -2.33))
-	o.K.append_array(MeshKit.box(-.4, .4, .6, .78, 2.29, 2.31))
-	for sx in [-1.0, 1.0]:
-		o.H.append_array(_sbox(sx, .42, .82, .62, .76, 2.29, 2.33)); o.T.append_array(_sbox(sx, .62, .87, .55, 1.22, -2.37, -2.34))  # tall tail lamps
-	o.C.append_array(MeshKit.bar(Vector3(-.6, 1.47, .1), Vector3(-.6, 1.47, -2.1), .04)); o.C.append_array(MeshKit.bar(Vector3(.6, 1.47, .1), Vector3(.6, 1.47, -2.1), .04))  # roof rails
-	_dress(o, .89, .32, [-1.42, 1.36], .9, [.72, 1.45], [.76, .26, -2.32, -2.26], [[-.4, -.42], [-1.55, -1.57]], [.76, -.4, -1.45], .62, -2.35, 2.3)
+	var f := FileAccess.open("res://assets/estate90.car", FileAccess.READ)
+	for part in ["B", "Gl", "K", "C", "Pl", "T", "H"]:
+		var n := f.get_32()
+		var xyz := f.get_buffer(n * 12).to_float32_array()
+		for i in n: o[part].append(Vector3(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]))
+	o.tl = -2.3
 	return o
 
 
