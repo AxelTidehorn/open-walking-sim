@@ -49,6 +49,7 @@ var park_polys := []  # OSM parking areas as polygons (amenity=parking)
 var prng := RandomNumberGenerator.new()  # props and parking draw from this one, so adding them never moves the trees and cars the main stream placed
 var industrial := []  # [polygon, bounds] of landuse=industrial
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
+var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keeping lamps out of them
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
 var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], spawn = Vector3.ZERO}
@@ -144,6 +145,34 @@ func near_building(x: float, z: float, d: float) -> bool:
 		for j in p.size():
 			if seg_dist(q, p[j], p[(j + 1) % p.size()]) < d: return true
 	return false
+
+
+# a lamp that ended up inside a hedge or a garden bush steps towards the road, and goes if that is not enough
+func _lamps_out_of_hedges(list: Array) -> Array:
+	var bush_at := {}
+	for b in plot_bushes:
+		var bc := Vector2i(floori(b[0] / CELL), floori(b[1] / CELL))
+		if not bush_at.has(bc): bush_at[bc] = []
+		bush_at[bc].append(b)
+	var blocked := func(q: Vector2) -> bool:
+		var g := Vector2i(floori(q.x / CELL), floori(q.y / CELL))
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				for h in hedge_grid.get(g + Vector2i(dx, dz), []):
+					if seg_dist(q, h[0], h[1]) < .6: return true
+				for b in bush_at.get(g + Vector2i(dx, dz), []):
+					if Vector2(b[0], b[1]).distance_to(q) < b[2] * .9 + .1: return true
+		return false
+	var o := []
+	for l in list:
+		var q := Vector2(l[0], l[1])
+		var toward_road := Vector2(sin(l[2]), cos(l[2]))
+		for step in [0.0, .4, .8]:
+			var m: Vector2 = q + toward_road * step
+			if not blocked.call(m):
+				o.append([m.x, m.y, l[2]])
+				break
+	return o
 
 
 static func _is_bridge(e: Array) -> bool: return e.size() > 3 and e[3] == "bridge"
@@ -282,6 +311,7 @@ func build(D: Dictionary) -> Dictionary:
 	_landmarks(D)
 	_cars(D.r, lamps[1])
 	_plots()  # after the cars: its random draws would move them
+	lamps[0] = _lamps_out_of_hedges(lamps[0])
 	_industrial_fences()
 	_vegetation(D)
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
@@ -505,7 +535,11 @@ func _plots() -> void:
 				var ang := atan2(-(e1 - e0).y, (e1 - e0).x)
 				match kind:
 					0: fences.append([e0.x, e0.y, ang, e0.distance_to(e1), col])
-					1: hedges.append([e0.x, e0.y, ang, e0.distance_to(e1), col])
+					1:
+						hedges.append([e0.x, e0.y, ang, e0.distance_to(e1), col])
+						var hc := Vector2i(floori(mid.x / CELL), floori(mid.y / CELL))
+						if not hedge_grid.has(hc): hedge_grid[hc] = []
+						hedge_grid[hc].append([e0, e1])
 					2: plot_bushes.append([mid.x, mid.y, .7 + rnd() * .5])
 					3: _panel(e0, e1)
 		if not works:
@@ -1306,7 +1340,7 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		var Sp := StreetProps.speed_sign(v)
 		put.call(Sp.Pole, "sp%d" % v, steel)
 		put.call(Sp.Red, "sp%d" % v, func(_it) -> Color: return Color("#b02a24"))
-		put.call(Sp.White, "sp%d" % v, func(_it) -> Color: return Color("#f2f0e8"))
+		put.call(Sp.White, "sp%d" % v, func(_it) -> Color: return Color("#e8bc1c"))
 		put.call(Sp.Black, "sp%d" % v, dark)
 	var Ps := StreetProps.parking_sign()
 	put.call(Ps.Pole, "park", steel)

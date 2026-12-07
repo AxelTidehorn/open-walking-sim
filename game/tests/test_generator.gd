@@ -17,7 +17,7 @@ func _init() -> void:
 		ms, W.meshes.size(), tris, W.inst.size(), inst, W.lamps.size(), W.tails.size(), W.solids.size(), W.obstacles.size()])
 	print("spawn ", W.spawn)
 	var ok := true
-	ok = _check("street lamps", W.lamps.size(), 652) and ok
+	ok = _check("street lamps", W.lamps.size(), 644) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
 	ok = _check("obstacles (parked cars, benches, bus shelter, garden things)", W.obstacles.size(), 379) and ok

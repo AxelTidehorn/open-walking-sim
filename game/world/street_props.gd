@@ -124,7 +124,7 @@ static func _digit(d: int, cx: float, y: float) -> PackedVector3Array:  # a digi
 	return o
 
 
-static func speed_sign(v: int) -> Dictionary:  # a round sign, thick red ring and white face, 30 or 50, on a galvanised pole
+static func speed_sign(v: int) -> Dictionary:  # a round sign, thick red ring and yellow face, 30 or 50, on a galvanised pole
 	var face := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 2.3, 0))
 	return {Pole = sign_pole(2.3), Red = MeshKit.xf(MeshKit.cylinder(.34, .34, .03, 24), face.translated(Vector3(0, 0, .03))),
 		White = MeshKit.xf(MeshKit.cylinder(.235, .235, .03, 24), face.translated(Vector3(0, 0, .04))),
