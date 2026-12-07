@@ -1,0 +1,124 @@
+# The eyepiece: black surround, rounded window, focus points and a segmented LCD strip with the light meter.
+# Draws `photo` and `state` (dictionaries owned by main.gd, shared by reference); it owns no game state.
+class_name Viewfinder
+extends Control
+
+var photo: Dictionary
+var state: Dictionary
+
+
+func _init(photo_: Dictionary, state_: Dictionary) -> void:
+	photo = photo_
+	state = state_
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func frame_rect() -> Rect2:  # the 3:2 picture in the viewfinder, with the LCD strip under it
+	var ws := get_viewport().get_visible_rect().size
+	var h := minf(ws.y * .8, ws.x * .92 / 1.5)
+	var r := Rect2((ws.x - h * 1.5) / 2, (ws.y - h * 1.1) / 2, h * 1.5, h)
+	return Rect2(Vector2.ZERO.lerp(r.position, photo.eye), ws.lerp(r.size, photo.eye))
+
+
+func _draw() -> void:  # the eyepiece: black surround, rounded window, focus points, LCD strip with the light meter
+	if photo.eye <= 0.0: return
+	var ws := size
+	var fr := frame_rect()
+	var k: float = photo.eye
+	var black := Color(0, 0, 0, k)
+	draw_rect(Rect2(0, 0, ws.x, fr.position.y), black)
+	draw_rect(Rect2(0, fr.end.y, ws.x, ws.y - fr.end.y), black)
+	draw_rect(Rect2(0, fr.position.y, fr.position.x, fr.size.y), black)
+	draw_rect(Rect2(fr.end.x, fr.position.y, ws.x - fr.end.x, fr.size.y), black)
+	var sb := StyleBoxFlat.new()  # rounded corners of the eyepiece window
+	sb.draw_center = false
+	sb.bg_color = black
+	sb.border_color = black
+	sb.set_border_width_all(20)
+	sb.set_corner_radius_all(34)
+	sb.anti_aliasing = true
+	draw_style_box(sb, fr.grow(19))
+	if k < 1.0 or not state.hud: return
+	for i in PhotoCamera.AF_POINTS.size():  # the focus points; the chosen one lit, red while the shutter is open
+		var a: Vector2 = fr.position + PhotoCamera.AF_POINTS[i] * fr.size
+		var on: bool = i == photo.afp and photo.af
+		var col := Color(1, .25, .2, .95) if on and photo.busy else Color(.5, 1, .45, .95) if on else Color(1, 1, 1, .35)
+		draw_rect(Rect2(a - Vector2(9, 7), Vector2(18, 14)), col, false, 2.0 if on else 1.0)
+	var h := fr.size.y * .06  # digit height
+	var y := fr.end.y + fr.size.y * .03
+	var x := fr.position.x + h * .6
+	var t: float = PhotoCamera.SHUTTERS[photo.sh]
+	x += seg_text(Vector2(x, y), h, str(roundi(1.0 / t)) if t < .45 else str(t), 4) + h * .1
+	lcd_icon(Vector2(x, y), h, "\"", t >= .45)
+	x += h * .8
+	lcd_icon(Vector2(x, y + h * .62), h, "F", true)
+	x += h * .45
+	x += seg_text(Vector2(x, y), h, "%.1f" % PhotoCamera.APERTURES[photo.ap] if PhotoCamera.APERTURES[photo.ap] < 10 else str(int(PhotoCamera.APERTURES[photo.ap])), 2) + h * .8
+	lcd_icon(Vector2(x, y + h * .62), h, "ISO", true)
+	x += h * 1.1
+	x += seg_text(Vector2(x, y), h, str(PhotoCamera.ISOS[photo.iso]), 4) + h * .8
+	lcd_icon(Vector2(x, y), h, "A", photo.auto)
+	lcd_icon(Vector2(x, y + h * .55), h, "M", not photo.auto)
+	x += h * 1.2
+	var mx := x  # light meter: -2 .. +2 in thirds, a bar of segments from the centre to where the exposure lies
+	var mw := fr.size.x * .2
+	var my := y + h * .55
+	var stops := log(photo.expo) / log(2.0)
+	lcd_icon(Vector2(mx - h * .35, y + h * .1), h, "−", true)
+	lcd_icon(Vector2(mx + mw + h * .1, y + h * .1), h, "+", true)
+	for i in 13:
+		var tx := mx + mw * i / 12.0
+		draw_rect(Rect2(tx - 1, my - (h * .32 if i % 3 == 0 else h * .16), 2, h * .32 if i % 3 == 0 else h * .16), LCD_ON)
+		if i == 6: continue
+		var lit := (i > 6 and stops >= (i - 6) / 3.0 - .17) or (i < 6 and stops <= (i - 6) / 3.0 + .17)
+		draw_rect(Rect2(tx - mw / 30.0, my + h * .12, mw / 15.0, h * .2), LCD_ON if lit else LCD_OFF)
+	lcd_icon(Vector2(mx - h * .55, my + h * .02), h, "◀", stops < -2.1)
+	lcd_icon(Vector2(mx + mw + h * .3, my + h * .02), h, "▶", stops > 2.1)
+	var rx := fr.end.x - h * 4.2
+	lcd_icon(Vector2(rx, y), h, "AF", photo.af)
+	lcd_icon(Vector2(rx, y + h * .55), h, "MF", not photo.af)
+	lcd_icon(Vector2(rx + h * .7, y + h * .25), h, "●", photo.af)
+	seg_text(Vector2(rx + h * 1.2, y), h, ("%.1f" % photo.focus if photo.focus < 10 else str(roundi(photo.focus))) if not photo.af else "", 3)
+	lcd_icon(Vector2(rx + h * 3.4, y + h * .62), h, "m", not photo.af)
+	lcd_icon(Vector2(fr.end.x - h * 4.2, fr.end.y + fr.size.y * .1), h, "TID 1:1", photo.slow)
+	draw_string(ThemeDB.fallback_font, Vector2(fr.position.x + h * .6, fr.end.y + fr.size.y * .135), PhotoCamera.CAM_LENSES[photo.lens].name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * .4), Color(LCD_ON, .5))
+
+
+# a segmented LCD: digits of seven slanted segments, the unlit ones faintly visible, as on a camera's top plate
+const LCD_ON := Color("#a8f08a")
+const LCD_OFF := Color(.66, .94, .54, .09)
+const SEG := {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcfgd", "-": "g"}
+const SEG_AT := {a = [0, 0, 1, 0], b = [1, 0, 1, .5], c = [1, .5, 1, 1], d = [0, 1, 1, 1], e = [0, .5, 0, 1], f = [0, 0, 0, .5], g = [0, .5, 1, .5]}
+
+
+func seg_text(p: Vector2, h: float, t: String, cells: int) -> float:  # right-aligned in `cells` digit cells; returns the width
+	var w := h * .55
+	var cell := w + h * .22
+	var ch := []  # [character, decimal point after it]
+	for c in t:
+		if c == "." and ch.size(): ch[-1][1] = true
+		else: ch.append([c, false])
+	var first := cells - ch.size()
+	for k in cells:
+		var o := p + Vector2(k * cell, 0)
+		var c: Array = ch[k - first] if k >= first else [" ", false]
+		for sname in "abcdefg": _seg(o, w, h, SEG_AT[sname], LCD_ON if SEG.get(c[0], "").contains(sname) else LCD_OFF)
+		draw_rect(Rect2(o + Vector2(w + h * .06, h * .88), Vector2(h * .1, h * .1)), LCD_ON if c[1] else LCD_OFF)
+	return cells * cell
+
+
+func _seg(o: Vector2, w: float, h: float, s: Array, col: Color) -> void:
+	var t := h * .12
+	var a := o + Vector2(s[0] * w, s[1] * h)
+	var b := o + Vector2(s[2] * w, s[3] * h)
+	var d := (b - a).normalized()
+	var n := Vector2(-d.y, d.x) * t / 2
+	var g := t * .35
+	var pts := PackedVector2Array([a + d * g, a + d * (g + t / 2) + n, b - d * (g + t / 2) + n, b - d * g, b - d * (g + t / 2) - n, a + d * (g + t / 2) - n])
+	for i in pts.size(): pts[i].x += (o.y + h - pts[i].y) * .12  # italic slant
+	draw_colored_polygon(pts, col)
+
+
+func lcd_icon(p: Vector2, h: float, t: String, on: bool) -> void:  # a fixed printed segment: lit or faint
+	draw_string(ThemeDB.fallback_font, p + Vector2(0, h * .38), t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * .38), LCD_ON if on else LCD_OFF)

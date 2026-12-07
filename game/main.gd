@@ -27,24 +27,6 @@ const TOD := [
 const BROWN := ["#3a2a20", "#5e4430", "#8a6a48"]
 const METAL := ["#5a80b0", "#88b0dc"]  # light blue sheet metal (industrial halls); without it the palette greys them
 const PEAT := ["#262628", "#3a3a40", "#5a5c64"]  # brown-blue river water: without it lit brown water falls on the grass ramp
-# photo mode lenses. ca: colour fringe (px) · vig: vignetting · dist: barrel (+) / pincushion (-) · flare: sun ghosts · glow: soft halo wide open
-# swirl: bokeh stretched round the centre (cat's eyes) · bubble: bright-rimmed bokeh · soft: blurred corners · fringe: purple edges on contrast
-# veil: haze toward the sun · tint: the glass's own colour
-const CAM_LENSES := [
-	{name = "24 mm f/2.8", f = 24.0, n0 = 2.8, ca = .3, vig = .3, dist = .05, flare = .25},
-	{name = "50 mm f/1.8", f = 50.0, n0 = 1.8, ca = .2, vig = .3, dist = 0.0, flare = .2},
-	{name = "135 mm f/2.8", f = 135.0, n0 = 2.8, ca = .3, vig = .2, dist = -.02, flare = .2},
-	{name = "35 mm f/2.8 gulnad", f = 35.0, n0 = 2.8, ca = 1.8, vig = .65, dist = .07, flare = 1.0, glow = .7, soft = .8, fringe = .8, veil = .35, tint = [1.06, 1.0, .82]},
-	{name = "58 mm f/2 virvel", f = 58.0, n0 = 2.0, ca = 1.0, vig = .6, dist = .02, flare = 1.2, glow = .9, swirl = .75, veil = .35},
-	{name = "100 mm f/2.8 bubbla", f = 100.0, n0 = 2.8, ca = .8, vig = .45, dist = .0, flare = .7, glow = 1.0, bubble = 1.0, fringe = .5},
-]
-const AF_POINTS := [  # selectable focus points in the frame (uv)
-	Vector2(.2, .35), Vector2(.35, .35), Vector2(.5, .35), Vector2(.65, .35), Vector2(.8, .35),
-	Vector2(.2, .5), Vector2(.35, .5), Vector2(.5, .5), Vector2(.65, .5), Vector2(.8, .5),
-	Vector2(.2, .65), Vector2(.35, .65), Vector2(.5, .65), Vector2(.65, .65), Vector2(.8, .65)]
-const APERTURES := [1.4, 1.8, 2.0, 2.8, 4.0, 5.6, 8.0, 11.0, 16.0, 22.0]
-const SHUTTERS := [1 / 4000.0, 1 / 2000.0, 1 / 1000.0, 1 / 500.0, 1 / 250.0, 1 / 125.0, 1 / 60.0, 1 / 30.0, 1 / 15.0, 1 / 8.0, 1 / 4.0, 1 / 2.0, 1.0, 2.0, 4.0]
-const ISOS := [100, 200, 400, 800, 1600, 3200]
 const SNOWR := ["#b8bcc4", "#e4e8ee"]
 const SEASONS := [
 	{name = "Sommar", day = 186},
@@ -102,7 +84,7 @@ var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = 
 var photo := {on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, t0 = 0, expo = 1.0, slow = false}
 var acc: SubViewport  # the photo: frames of the exposure averaged here, lens effects included
 var acc_rect: TextureRect
-var vf: Control  # viewfinder marks
+var vf: Viewfinder  # viewfinder marks
 var review: TextureRect  # the last photo, shown a moment after the shutter
 var photo_bar: Control
 var touch_bar: Control
@@ -154,10 +136,7 @@ func _ready() -> void:
 	acc_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	acc_rect.material = gm.duplicate()
 	acc.add_child(acc_rect)
-	vf = Control.new()
-	vf.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vf.draw.connect(draw_vf)
+	vf = Viewfinder.new(photo, state)
 	add_child(vf)
 	review = TextureRect.new()
 	review.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 60)
@@ -538,23 +517,23 @@ func apply_tod() -> void:
 
 # exposure: the scene is graded as correctly exposed at the preset's EV (ISO 100); settings away from it brighten or darken the photo
 func cam_apply() -> void:
-	var L: Dictionary = CAM_LENSES[photo.lens]
-	while APERTURES[clampi(photo.ap, 0, APERTURES.size() - 1)] < L.n0 - .05: photo.ap += 1
-	photo.ap = clampi(photo.ap, 0, APERTURES.size() - 1)
-	var N: float = APERTURES[photo.ap]
-	var iso: float = ISOS[photo.iso]
+	var L: Dictionary = PhotoCamera.CAM_LENSES[photo.lens]
+	while PhotoCamera.APERTURES[clampi(photo.ap, 0, PhotoCamera.APERTURES.size() - 1)] < L.n0 - .05: photo.ap += 1
+	photo.ap = clampi(photo.ap, 0, PhotoCamera.APERTURES.size() - 1)
+	var N: float = PhotoCamera.APERTURES[photo.ap]
+	var iso: float = PhotoCamera.ISOS[photo.iso]
 	var ev := scene_ev
 	if photo.auto:  # aperture priority: the shutter follows the meter
 		var t := N * N / pow(2.0, ev) * 100.0 / iso
 		var best := 0
-		for i in SHUTTERS.size(): if absf(log(SHUTTERS[i] / t)) < absf(log(SHUTTERS[best] / t)): best = i
+		for i in PhotoCamera.SHUTTERS.size(): if absf(log(PhotoCamera.SHUTTERS[i] / t)) < absf(log(PhotoCamera.SHUTTERS[best] / t)): best = i
 		photo.sh = best
-	photo.sh = clampi(photo.sh, 0, SHUTTERS.size() - 1)
-	var ev_set := log(N * N / SHUTTERS[photo.sh]) / log(2.0) - log(iso / 100.0) / log(2.0)
+	photo.sh = clampi(photo.sh, 0, PhotoCamera.SHUTTERS.size() - 1)
+	var ev_set := log(N * N / PhotoCamera.SHUTTERS[photo.sh]) / log(2.0) - log(iso / 100.0) / log(2.0)
 	photo.expo = pow(2.0, ev - ev_set)
 	var on := 1.0 if photo.on else 0.0
 	var open := clampf(1.0 - log(N / L.n0) / log(2.0) / 2.0, 0.0, 1.0)  # stopping down two stops clears vignetting, glow and swirl
-	photo.af_uv = AF_POINTS[photo.afp]
+	photo.af_uv = PhotoCamera.AF_POINTS[photo.afp]
 	post.set_shader_parameter("cam_on", on)
 	post.set_shader_parameter("f_m", L.f / 1000.0)
 	post.set_shader_parameter("fnum", N)
@@ -580,122 +559,9 @@ func cam_apply() -> void:
 	vf.queue_redraw()
 
 
-func shutter_name(t: float) -> String: return "1/%d s" % roundi(1.0 / t) if t < .45 else "%s s" % str(t)
-
-
-func frame_rect() -> Rect2:  # the 3:2 picture in the viewfinder, with the LCD strip under it
-	var ws := get_viewport().get_visible_rect().size
-	var h := minf(ws.y * .8, ws.x * .92 / 1.5)
-	var r := Rect2((ws.x - h * 1.5) / 2, (ws.y - h * 1.1) / 2, h * 1.5, h)
-	return Rect2(Vector2.ZERO.lerp(r.position, photo.eye), ws.lerp(r.size, photo.eye))
-
-
-func draw_vf() -> void:  # the eyepiece: black surround, rounded window, focus points, LCD strip with the light meter
-	if photo.eye <= 0.0: return
-	var ws := vf.size
-	var fr := frame_rect()
-	var k: float = photo.eye
-	var black := Color(0, 0, 0, k)
-	vf.draw_rect(Rect2(0, 0, ws.x, fr.position.y), black)
-	vf.draw_rect(Rect2(0, fr.end.y, ws.x, ws.y - fr.end.y), black)
-	vf.draw_rect(Rect2(0, fr.position.y, fr.position.x, fr.size.y), black)
-	vf.draw_rect(Rect2(fr.end.x, fr.position.y, ws.x - fr.end.x, fr.size.y), black)
-	var sb := StyleBoxFlat.new()  # rounded corners of the eyepiece window
-	sb.draw_center = false
-	sb.bg_color = black
-	sb.border_color = black
-	sb.set_border_width_all(20)
-	sb.set_corner_radius_all(34)
-	sb.anti_aliasing = true
-	vf.draw_style_box(sb, fr.grow(19))
-	if k < 1.0 or not state.hud: return
-	for i in AF_POINTS.size():  # the focus points; the chosen one lit, red while the shutter is open
-		var a: Vector2 = fr.position + AF_POINTS[i] * fr.size
-		var on: bool = i == photo.afp and photo.af
-		var col := Color(1, .25, .2, .95) if on and photo.busy else Color(.5, 1, .45, .95) if on else Color(1, 1, 1, .35)
-		vf.draw_rect(Rect2(a - Vector2(9, 7), Vector2(18, 14)), col, false, 2.0 if on else 1.0)
-	var h := fr.size.y * .06  # digit height
-	var y := fr.end.y + fr.size.y * .03
-	var x := fr.position.x + h * .6
-	var t: float = SHUTTERS[photo.sh]
-	x += seg_text(Vector2(x, y), h, str(roundi(1.0 / t)) if t < .45 else str(t), 4) + h * .1
-	lcd_icon(Vector2(x, y), h, "\"", t >= .45)
-	x += h * .8
-	lcd_icon(Vector2(x, y + h * .62), h, "F", true)
-	x += h * .45
-	x += seg_text(Vector2(x, y), h, "%.1f" % APERTURES[photo.ap] if APERTURES[photo.ap] < 10 else str(int(APERTURES[photo.ap])), 2) + h * .8
-	lcd_icon(Vector2(x, y + h * .62), h, "ISO", true)
-	x += h * 1.1
-	x += seg_text(Vector2(x, y), h, str(ISOS[photo.iso]), 4) + h * .8
-	lcd_icon(Vector2(x, y), h, "A", photo.auto)
-	lcd_icon(Vector2(x, y + h * .55), h, "M", not photo.auto)
-	x += h * 1.2
-	var mx := x  # light meter: -2 .. +2 in thirds, a bar of segments from the centre to where the exposure lies
-	var mw := fr.size.x * .2
-	var my := y + h * .55
-	var stops := log(photo.expo) / log(2.0)
-	lcd_icon(Vector2(mx - h * .35, y + h * .1), h, "−", true)
-	lcd_icon(Vector2(mx + mw + h * .1, y + h * .1), h, "+", true)
-	for i in 13:
-		var tx := mx + mw * i / 12.0
-		vf.draw_rect(Rect2(tx - 1, my - (h * .32 if i % 3 == 0 else h * .16), 2, h * .32 if i % 3 == 0 else h * .16), LCD_ON)
-		if i == 6: continue
-		var lit := (i > 6 and stops >= (i - 6) / 3.0 - .17) or (i < 6 and stops <= (i - 6) / 3.0 + .17)
-		vf.draw_rect(Rect2(tx - mw / 30.0, my + h * .12, mw / 15.0, h * .2), LCD_ON if lit else LCD_OFF)
-	lcd_icon(Vector2(mx - h * .55, my + h * .02), h, "◀", stops < -2.1)
-	lcd_icon(Vector2(mx + mw + h * .3, my + h * .02), h, "▶", stops > 2.1)
-	var rx := fr.end.x - h * 4.2
-	lcd_icon(Vector2(rx, y), h, "AF", photo.af)
-	lcd_icon(Vector2(rx, y + h * .55), h, "MF", not photo.af)
-	lcd_icon(Vector2(rx + h * .7, y + h * .25), h, "●", photo.af)
-	seg_text(Vector2(rx + h * 1.2, y), h, ("%.1f" % photo.focus if photo.focus < 10 else str(roundi(photo.focus))) if not photo.af else "", 3)
-	lcd_icon(Vector2(rx + h * 3.4, y + h * .62), h, "m", not photo.af)
-	lcd_icon(Vector2(fr.end.x - h * 4.2, fr.end.y + fr.size.y * .1), h, "TID 1:1", photo.slow)
-	vf.draw_string(ThemeDB.fallback_font, Vector2(fr.position.x + h * .6, fr.end.y + fr.size.y * .135), CAM_LENSES[photo.lens].name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * .4), Color(LCD_ON, .5))
-
-
-# a segmented LCD: digits of seven slanted segments, the unlit ones faintly visible, as on a camera's top plate
-const LCD_ON := Color("#a8f08a")
-const LCD_OFF := Color(.66, .94, .54, .09)
-const SEG := {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcfgd", "-": "g"}
-const SEG_AT := {a = [0, 0, 1, 0], b = [1, 0, 1, .5], c = [1, .5, 1, 1], d = [0, 1, 1, 1], e = [0, .5, 0, 1], f = [0, 0, 0, .5], g = [0, .5, 1, .5]}
-
-
-func seg_text(p: Vector2, h: float, t: String, cells: int) -> float:  # right-aligned in `cells` digit cells; returns the width
-	var w := h * .55
-	var cell := w + h * .22
-	var ch := []  # [character, decimal point after it]
-	for c in t:
-		if c == "." and ch.size(): ch[-1][1] = true
-		else: ch.append([c, false])
-	var first := cells - ch.size()
-	for k in cells:
-		var o := p + Vector2(k * cell, 0)
-		var c: Array = ch[k - first] if k >= first else [" ", false]
-		for sname in "abcdefg": _seg(o, w, h, SEG_AT[sname], LCD_ON if SEG.get(c[0], "").contains(sname) else LCD_OFF)
-		vf.draw_rect(Rect2(o + Vector2(w + h * .06, h * .88), Vector2(h * .1, h * .1)), LCD_ON if c[1] else LCD_OFF)
-	return cells * cell
-
-
-func _seg(o: Vector2, w: float, h: float, s: Array, col: Color) -> void:
-	var t := h * .12
-	var a := o + Vector2(s[0] * w, s[1] * h)
-	var b := o + Vector2(s[2] * w, s[3] * h)
-	var d := (b - a).normalized()
-	var n := Vector2(-d.y, d.x) * t / 2
-	var g := t * .35
-	var pts := PackedVector2Array([a + d * g, a + d * (g + t / 2) + n, b - d * (g + t / 2) + n, b - d * g, b - d * (g + t / 2) - n, a + d * (g + t / 2) - n])
-	for i in pts.size(): pts[i].x += (o.y + h - pts[i].y) * .12  # italic slant
-	vf.draw_colored_polygon(pts, col)
-
-
-func lcd_icon(p: Vector2, h: float, t: String, on: bool) -> void:  # a fixed printed segment: lit or faint
-	vf.draw_string(ThemeDB.fallback_font, p + Vector2(0, h * .38), t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * .38), LCD_ON if on else LCD_OFF)
-
-
 func eye_to(v: float) -> void:  # raise the camera to the eye (or lower it): the picture shrinks into the eyepiece window
 	photo.eye = v
-	var fr := frame_rect()
+	var fr := vf.frame_rect()
 	view.position = fr.position
 	view.size = fr.size
 	vf.queue_redraw()
@@ -706,7 +572,7 @@ func shoot() -> void:
 	if photo.busy: return
 	photo.busy = true
 	photo.t0 = Time.get_ticks_msec()
-	var t: float = SHUTTERS[photo.sh]
+	var t: float = PhotoCamera.SHUTTERS[photo.sh]
 	var n := clampi(ceili(t * 60.0), 1, 16)  # shortcut: 8-bit averaging, so at most 16 frames; use_hdr_2d would allow more
 	var am: ShaderMaterial = acc_rect.material
 	for k in n:
@@ -757,7 +623,7 @@ func resize() -> void:
 	view.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	if menu: menu.size = ws
 	eye_to(photo.eye)
-	cam.fov = rad_to_deg(2 * atan(12.0 / (CAM_LENSES[photo.lens].f if photo.on else LENS[state.lens])))  # 24 mm high frame
+	cam.fov = rad_to_deg(2 * atan(12.0 / (PhotoCamera.CAM_LENSES[photo.lens].f if photo.on else LENS[state.lens])))  # 24 mm high frame
 	acc.size = vp.size
 	RenderingServer.global_shader_parameter_set("g_pxk", 2 * tan(deg_to_rad(cam.fov) / 2) / th)  # metres per pixel per metre of distance
 
@@ -801,10 +667,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			elif touch.look < 0: touch.look = e.index; touch.lo = e.position
 		else:
 			if e.index == touch.look and photo.on and e.position.distance_to(touch.lo) < 12:  # a tap, not a look: focus there
-				var fr := frame_rect()
+				var fr := vf.frame_rect()
 				var uv: Vector2 = (e.position - fr.position) / fr.size
 				var best := 0
-				for i in AF_POINTS.size(): if uv.distance_to(AF_POINTS[i]) < uv.distance_to(AF_POINTS[best]): best = i
+				for i in PhotoCamera.AF_POINTS.size(): if uv.distance_to(PhotoCamera.AF_POINTS[i]) < uv.distance_to(PhotoCamera.AF_POINTS[best]): best = i
 				photo.afp = best
 				photo.af = true
 				apply_tod()
@@ -849,16 +715,16 @@ func act(key: int) -> void:
 		match key:
 			KEY_SPACE: shoot()
 			KEY_J: photo.slow = not photo.slow
-			KEY_O: photo.lens = (photo.lens + 1) % CAM_LENSES.size(); resize()
+			KEY_O: photo.lens = (photo.lens + 1) % PhotoCamera.CAM_LENSES.size(); resize()
 			KEY_Q: photo.ap -= 1
 			KEY_E: photo.ap += 1
 			KEY_Z: photo.sh += 1; photo.auto = false
 			KEY_X: photo.sh -= 1; photo.auto = false
-			KEY_I: photo.iso = (photo.iso + 1) % ISOS.size()
+			KEY_I: photo.iso = (photo.iso + 1) % PhotoCamera.ISOS.size()
 			KEY_M: photo.auto = not photo.auto
 			KEY_F: photo.af = not photo.af
-			KEY_BRACKETRIGHT, KEY_N: photo.afp = (photo.afp + 1) % AF_POINTS.size(); photo.af = true
-			KEY_BRACKETLEFT: photo.afp = (photo.afp + AF_POINTS.size() - 1) % AF_POINTS.size(); photo.af = true
+			KEY_BRACKETRIGHT, KEY_N: photo.afp = (photo.afp + 1) % PhotoCamera.AF_POINTS.size(); photo.af = true
+			KEY_BRACKETLEFT: photo.afp = (photo.afp + PhotoCamera.AF_POINTS.size() - 1) % PhotoCamera.AF_POINTS.size(); photo.af = true
 			KEY_R: photo.af = false; photo.focus = maxf(photo.focus / 1.25, .4)
 			KEY_V: photo.af = false; photo.focus = minf(photo.focus * 1.25, 1000.0)
 	apply_tod()
@@ -931,7 +797,7 @@ func _process(dt: float) -> void:
 	cam.position = Vector3(player.x, 1.65 + gen.height(player.x, player.z), player.z)
 	cam.rotation = Vector3(player.pitch, player.yaw, 0)
 	if photo.busy:  # the hand drifts while the shutter is open, ~8 mrad a second
-		var el: float = minf((Time.get_ticks_msec() - photo.t0) / 1000.0, SHUTTERS[photo.sh])  # never more than the exposure, however slow the frames
+		var el: float = minf((Time.get_ticks_msec() - photo.t0) / 1000.0, PhotoCamera.SHUTTERS[photo.sh])  # never more than the exposure, however slow the frames
 		cam.rotation += Vector3(sin(el * 2.3 + 1.0), sin(el * 3.1), 0) * .008 * el
 	var me := cam.position
 	heads.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(me) < b.distance_squared_to(me))
