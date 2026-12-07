@@ -4,7 +4,7 @@ extends Node
 
 const R := 22050
 const DIR := "res://assets/audio/"
-const COUNTS := {grass = 6, gravel = 3, boards = 3, snow = 10, rock = 7}  # recorded steps per surface; "road" uses the stone
+const COUNTS := {grass = 6, gravel = 3, boards = 3, snow = 10, rock = 7, road = 3}  # recorded steps per surface
 const BIRDS := 11
 
 var rng := RandomNumberGenerator.new()
@@ -13,6 +13,9 @@ var birds: Array[AudioStream] = []
 var wind_low: AudioStreamPlayer
 var wind_air: AudioStreamPlayer
 var river: AudioStreamPlayer
+var river_fjall: AudioStream
+var river_calm: AudioStream  # the slow stream of the lowlands
+var fjall_now := true
 var shutter_a: AudioStream
 var shutter_b: AudioStreamWAV
 var tick_s: AudioStreamWAV
@@ -40,6 +43,9 @@ func _ready() -> void:
 	wind_low = _loop("wind_low.ogg")
 	wind_air = _loop("wind_air.ogg")
 	river = _loop("river.ogg")
+	river_fjall = river.stream
+	river_calm = load(DIR + "river_calm.ogg")
+	river_calm.loop = true
 	shutter_a = load(DIR + "shutter.ogg")
 	shutter_b = _shutter()
 	tick_s = _tick()
@@ -78,9 +84,13 @@ func tick(dt: float, p: Dictionary) -> void:
 	var k := 1.0 - exp(-1.5 * dt)  # gains glide, so a gust swells instead of jumping
 	g_low = lerpf(g_low, p.wind * (.55 + .45 * gust) * master, k)
 	g_air = lerpf(g_air, pow(p.wind, 2.0) * gust * .35 * master, k)  # the airy layer only in strong wind, and softly
-	g_river = lerpf(g_river, p.water * master * .8, k)
-	wind_low.volume_db = linear_to_db(maxf(g_low, .0001)) - 2.0
-	wind_air.volume_db = linear_to_db(maxf(g_air, .0001)) - 4.0
+	if p.fjall != fjall_now:  # another place: another water
+		fjall_now = p.fjall
+		river.stream = river_fjall if fjall_now else river_calm
+		river.play(rng.randf() * river.stream.get_length())
+	g_river = lerpf(g_river, p.water * master * (.8 if fjall_now else 2.0), k)
+	wind_low.volume_db = linear_to_db(maxf(g_low, .0001)) - 5.0
+	wind_air.volume_db = linear_to_db(maxf(g_air, .0001)) - 7.0
 	river.volume_db = linear_to_db(maxf(g_river, .0001))
 	var idx := int(p.phase * 2.0)  # two steps per cycle
 	if idx != last_step:
@@ -98,10 +108,9 @@ func tick(dt: float, p: Dictionary) -> void:
 
 func _footstep(p: Dictionary) -> void:
 	var kind: String = "snow" if p.snow > .4 and p.kind in ["grass", "gravel"] else p.kind
-	if kind == "road": kind = "rock"
 	var v: float = clampf(p.speed / 2.2, .3, 2.2)
-	var db := -12.0 + 6.0 * log(v) / log(2.0)
-	var pitch := .96 + rng.randf() * .08
+	var db := -18.0 + 6.0 * log(v) / log(2.0)
+	var pitch := .985 + rng.randf() * .03
 	if p.stance == 1: db -= 5.0; pitch *= .95
 	elif p.stance == 2: db -= 14.0; pitch *= .85  # crawling: slow and soft
 	var list: Array = steps[kind]

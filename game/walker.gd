@@ -7,7 +7,6 @@ const EYE: Array[float] = [1.65, 1.05, .32]  # eye height above the ground per s
 const PACE: Array[float] = [1.0, .5, .2]  # share of the walking speed per stance
 const WALK := 2.2
 const RUN := 6.0
-const STRIDE := 1.5  # metres per full cycle (two steps)
 
 var stance := 0  # 0 standing, 1 crouching, 2 lying
 var vel := Vector2.ZERO  # world metres per second
@@ -29,7 +28,8 @@ func step(dt: float, input: Vector2, run: bool, yaw: float, slope: float) -> Vec
 	var right := Vector2(cos(yaw), -sin(yaw))
 	var target: Vector2 = fwd * want.y + right * want.x
 	vel = vel.move_toward(target, (14.0 if target.length() > vel.length() else 18.0) * dt)  # a quick start, a slightly longer stop
-	phase = fposmod(phase + vel.length() * dt / STRIDE, 1.0)
+	var stride := 2.6 + 2.0 * smoothstep(WALK, RUN, vel.length())  # metres per full cycle (two steps): about 1.7 steps a second walking, 2.6 running
+	phase = fposmod(phase + vel.length() * dt / stride, 1.0)
 	bob = move_toward(bob, clampf(vel.length() / WALK, 0.0, 1.5) * (1.0 if stance < 2 else .35), 4.0 * dt)
 	eye = lerpf(eye, EYE[stance], 1.0 - exp(-8.0 * dt))
 	return vel * dt
