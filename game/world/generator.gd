@@ -48,6 +48,7 @@ const GOLDEN_SUN_AZ := 250.0  # the spawn faces the golden-hour sun, as in 04
 var seed := 4242421
 var water_col := Color("#3a3430")  # peat-brown in Moheda; FjallGenerator makes it clear blue
 var park_polys := []  # OSM parking areas as polygons (amenity=parking)
+var leafy_at := PackedVector2Array()  # where the broadleaf trees stand: falling leaves follow them (leaves.gd)
 var prng := RandomNumberGenerator.new()  # props and parking draw from this one, so adding them never moves the trees and cars the main stream placed
 var industrial := []  # [polygon, bounds] of landuse=industrial
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
@@ -1594,6 +1595,7 @@ func _vegetation(D: Dictionary) -> void:
 		var a := rnd() * 6.283
 		var r: float = -terrain.x0 - 150 + rnd() * 140
 		spruce.append([cos(a) * r, sin(a) * r, 1.2 + rnd() * 1.1])
+	for t in leafy: leafy_at.append(Vector2(t[0], t[1]))
 	var cone := MeshKit.cylinder(0, 1, 1, 8)
 	var tiers := []
 	for i in 5: tiers.append([cone, _m4((rnd() - .5) * .08, .16 + i * .17, (rnd() - .5) * .08, 1 - i * .18, .34, 1 - i * .18, rnd() * .3)])

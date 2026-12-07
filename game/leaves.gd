@@ -11,6 +11,8 @@ var fall: MultiMeshInstance3D
 var lie: MultiMeshInstance3D
 var pos: Array[Vector2] = []
 var seeded := false
+var fall_base := 0.0  # the season's falling amount; the trees and the wind decide how much of it reaches the camera
+var fall_now := 0.0
 var rng := RandomNumberGenerator.new()
 
 
@@ -44,13 +46,19 @@ func _mm(n: int, mode: float) -> MultiMeshInstance3D:
 
 func set_amounts(falling: float, litter: float) -> void:
 	visible = falling > 0.0 or litter > 0.0
-	(fall.multimesh.mesh.material as ShaderMaterial).set_shader_parameter("amount", falling)
+	fall_base = falling
 	(lie.multimesh.mesh.material as ShaderMaterial).set_shader_parameter("amount", litter)
 
 
 # gen: the world generator (height, ground_kind); cam: the camera's place. Cheap: only leaves that have left the box move.
-func update(gen: WorldGenerator, cam: Vector3) -> void:
+func update(gen: WorldGenerator, cam: Vector3, wind: float) -> void:
 	if not visible: return
+	var near := 0
+	for t in gen.leafy_at:  # shortcut: a plain scan (a few thousand trees, every 15 frames), a grid if it ever shows up in a profile
+		if absf(t.x - cam.x) < 22.0 and absf(t.y - cam.z) < 22.0: near += 1
+	var want := fall_base * maxf(smoothstep(0.0, 6.0, float(near)), .6 * smoothstep(.5, .65, wind))  # trees drop leaves; a strong wind carries some from further off
+	fall_now = lerpf(fall_now, want, .2)
+	(fall.multimesh.mesh.material as ShaderMaterial).set_shader_parameter("amount", fall_now)
 	var mm := lie.multimesh
 	var c := Vector2(cam.x, cam.z)
 	for i in N_LIE:

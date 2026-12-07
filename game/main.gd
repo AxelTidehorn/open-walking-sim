@@ -262,7 +262,7 @@ func apply_tod() -> void:
 	snow.set_fall(sky.fall)
 	var LS: Dictionary = Atmosphere.SEASONS[state.season]
 	var lk := .3 if Atmosphere.fjall else 1.0  # the fjäll has dwarf birch only
-	leaves.set_amounts(LS.get("leaf", 0.0) * lk, LS.get("litter", 0.0) * lk)
+	leaves.set_amounts(0.0 if Atmosphere.fjall else LS.get("leaf", 0.0), LS.get("litter", 0.0) * lk)  # no falling leaves above the tree line
 	if world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
 	camera.apply(sky.scene_ev)
@@ -518,7 +518,7 @@ func _process(dt: float) -> void:
 	cam.position = Vector3(player.x, walker.eye + sw.y + world.gen.height(player.x, player.z), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	world.update_near(cam.position, frame_n)
-	if frame_n % 15 == 0: leaves.update(world.gen, cam.position)
+	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0))
 	frame_n += 1
 	if frame_n % 30 == 0: draw_hud()
 	if shot.has("shoot") and frame_n == int(shot.get("frames", "8")): shoot()
