@@ -30,7 +30,6 @@ uniform float halo;
 uniform float pal_on = 1.;
 uniform float dith = 1.;
 uniform float fx = 1.;
-uniform float fall;
 uniform vec3 L[NL];
 uniform vec3 TL[NT];
 uniform vec3 pal[NP];
@@ -174,11 +173,6 @@ void fragment(){
     vec2 su=lc.xy/lc.w*.5+.5;if(su.x<0.||su.x>1.||su.y<0.||su.y>1.)continue;float dv=texture(dep,su).x;
     float vis=sky(dv)||length(WPOS(su,dv)-cam)>lc.w-.15?1.:0.,r=length(p-su*res)/res.y*270.,s=clamp(170./lc.w,2.,16.);
     c+=tail_col*halo*fx*vis*pow(max(0.,1.-r/s),2.)*.9;}
-  if(fall>0.){vec3 fc2=clamp(sky_hor*.45+amb*.5+vec3(.4),0.,1.);  // falling snow: three layers of pixel flakes
-    for(int l=0;l<3;l++){float fl=float(l),cs=4.+fl*3.;
-      vec2 q=p+vec2(sin(TIME*.5+fl*2.1+p.y*.015)*3.,UP*TIME*(8.+fl*9.)),cell=floor(q/cs),f=floor(mod(q,cs));
-      float h=h1(cell+fl*31.);
-      if(h>1.-fall*.35&&f.x==floor(h1(cell+7.1)*cs)&&f.y==floor(h1(cell+3.7)*cs))c=mix(c,fc2,.9-fl*.2);}}
   if(cam_on>.5&&veil>0.&&sun_i>0.){vec4 sv=VP*vec4(cam+sun_dir*1000.,1.);  // stray light: the nearer the sun to the frame, the paler the shadows
     if(sv.w>0.){float ds2=length((sv.xy/sv.w)*vec2(res.x/res.y,1.));c=mix(c,sun_col*.85+fog_col*.3,veil*.45*sun_i*smoothstep(2.2,.6,ds2));}}
   if(cam_on>.5){c*=tint;c=pow(pow(max(c,0.),vec3(2.2))*expo,vec3(1./2.2));  // exposure in light, not in sRGB numbers

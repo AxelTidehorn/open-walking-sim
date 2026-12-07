@@ -11,6 +11,7 @@ var state := {hour = 22.75, cover = .3, season = 0, rows = 2, lens = 5, pal = tr
 var vp: SubViewport
 var cam: Camera3D
 var post: ShaderMaterial
+var snow: Snow
 var view: TextureRect
 var hud: Label
 var sun: DirectionalLight3D
@@ -154,6 +155,8 @@ func _ready() -> void:
 	sun.shadow_bias = .05
 	vp.add_child(sun)
 	sky = Atmosphere.new(state, post, sun)
+	snow = Snow.new()
+	vp.add_child(snow)
 	camera = PhotoCamera.new(photo, post, view.material, acc, acc_rect)
 
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
@@ -204,6 +207,7 @@ func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment 
 
 func apply_tod() -> void:
 	sky.apply()
+	snow.set_fall(sky.fall)
 	if world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
 	camera.apply(sky.scene_ev)

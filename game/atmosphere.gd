@@ -53,6 +53,7 @@ var state: Dictionary
 var post: ShaderMaterial
 var sun: DirectionalLight3D
 var scene_ev := 9.0  # the look's EV, for the camera's light meter
+var fall := 0.0  # snowfall 0..1 of the current season; main.gd hands it to the Snow node
 var lit := false  # blended looks give a trace of lamp light long before dusk; lights and windows only from a visible amount
 var lamp_i := 0.0  # lamp light strength in the current look
 var win := 0.0  # share of lit windows in the current look
@@ -207,7 +208,7 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_lamp_i", T.lamp_i)
 	RenderingServer.global_shader_parameter_set("g_fx", 1.0 if state.light else 0.0)
 	post.set_shader_parameter("fog_d", T.fog_d * (1.0 - .45 * S.get("fall", 0.0)) * (1.0 - .55 * haze))  # snowfall and morning mist thicken the haze
-	post.set_shader_parameter("fall", S.get("fall", 0.0))
+	fall = S.get("fall", 0.0)
 	post.set_shader_parameter("lamp_col", _v(LAMP_COL))
 	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", []) + [METAL, PEAT]))
 	post.set_shader_parameter("pal2", palette(T.pal2 + S.get("ramps", []) + [METAL, PEAT]))
