@@ -47,6 +47,7 @@ func _ready() -> void:
 	if shot.has("hour"): state.hour = float(shot.hour)
 	if shot.has("cover"): state.cover = float(shot.cover)
 	if shot.has("grain"): state.grain = int(shot.grain)
+	if shot.has("nohud"): state.hud = false  # --nohud: no text on the picture (posters, trailer)
 	if shot.has("photo"):  # --photo [--lens=i --ap=i --iso=i --mf=metres]: photo mode for verification; --shoot takes the picture into --shot
 		photo.on = true
 		for k in ["lens", "ap", "iso"]: if shot.has(k): photo[k] = int(shot[k])
@@ -408,6 +409,8 @@ func _process(dt: float) -> void:
 	var f := (1.0 if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) else 0.0) - (1.0 if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) else 0.0)
 	var s := (1.0 if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) else 0.0)
 	f -= touch.mz
+	if shot.has("go"): f += float(shot.go)  # --go=1: walk forward by itself (--write-movie), --spin=deg/s turns
+	if shot.has("spin"): player.yaw += deg_to_rad(float(shot.spin)) * dt
 	s += touch.mx
 	if playing and not menu.visible and clock_rate > 0:
 		sky.step(dt * (1.0 if photo.slow else clock_rate))

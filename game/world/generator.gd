@@ -50,6 +50,9 @@ var park_polys := []  # OSM parking areas as polygons (amenity=parking)
 var prng := RandomNumberGenerator.new()  # props and parking draw from this one, so adding them never moves the trees and cars the main stream placed
 var industrial := []  # [polygon, bounds] of landuse=industrial
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
+var lamp_src := []  # [x, z, yaw] per street lamp, and the instance groups and head positions built from it (moved by _nudge_lamps once the hedges exist)
+var lamp_groups := []
+var lamp_heads := []
 var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keeping lamps out of them
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
@@ -148,8 +151,8 @@ func near_building(x: float, z: float, d: float) -> bool:
 	return false
 
 
-# a lamp that ended up inside a hedge or a garden bush steps towards the road, and goes if that is not enough
-func _lamps_out_of_hedges(list: Array) -> Array:
+# a lamp that ended up inside a hedge or a garden bush steps up to 1.2 m towards the road (pole, arm, lantern and head follow)
+func _nudge_lamps() -> void:
 	var bush_at := {}
 	for b in plot_bushes:
 		var bc := Vector2i(floori(b[0] / CELL), floori(b[1] / CELL))
@@ -164,16 +167,20 @@ func _lamps_out_of_hedges(list: Array) -> Array:
 				for b in bush_at.get(g + Vector2i(dx, dz), []):
 					if Vector2(b[0], b[1]).distance_to(q) < b[2] * .9 + .1: return true
 		return false
-	var o := []
-	for l in list:
+	for i in lamp_src.size():
+		var l: Array = lamp_src[i]
 		var q := Vector2(l[0], l[1])
 		var toward_road := Vector2(sin(l[2]), cos(l[2]))
-		for step in [0.0, .4, .8]:
+		for step in [0.0, .4, .8, 1.2]:
 			var m: Vector2 = q + toward_road * step
-			if not blocked.call(m):
-				o.append([m.x, m.y, l[2]])
-				break
-	return o
+			if blocked.call(m): continue
+			if step > 0.0:
+				for g in lamp_groups:
+					var t: Transform3D = g.xforms[i]
+					t.origin = Vector3(m.x, height(m.x, m.y), m.y)
+					g.xforms[i] = t
+				lamp_heads[i] = Vector3(m.x + sin(l[2]) * 1.35, LAMP_H + height(m.x, m.y), m.y + cos(l[2]) * 1.35)
+			break
 
 
 static func _is_bridge(e: Array) -> bool: return e.size() > 3 and e[3] == "bridge"
@@ -312,7 +319,7 @@ func build(D: Dictionary) -> Dictionary:
 	_landmarks(D)
 	_cars(D.r, lamps[1])
 	_plots()  # after the cars: its random draws would move them
-	lamps[0] = _lamps_out_of_hedges(lamps[0])
+	_nudge_lamps()
 	_industrial_fences()
 	_vegetation(D)
 	_snowbanks(D)
@@ -1128,9 +1135,9 @@ func _street_furniture(R: Array) -> Array:
 	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
 	var metal := func(_it) -> Color: return Color("#8a9094")  # hot-dip galvanised grey, as on Swedish street lamps
 	var wood := func(_it) -> Color: return Color("#4a3b2d")
-	inst(MeshKit.cbox(.14, 6.2, .14, Vector3(0, 3.1, 0)), lamps, at, metal)
-	inst(MeshKit.cbox(.1, .1, 1.4, Vector3(0, 6.15, .7)), lamps, at, metal)
-	inst(MeshKit.cbox(.5, .14, .7, Vector3(0, 6.07, 1.35)), lamps, at, metal)
+	lamp_src = lamps
+	lamp_groups = [inst(MeshKit.cbox(.14, 6.2, .14, Vector3(0, 3.1, 0)), lamps, at, metal), inst(MeshKit.cbox(.1, .1, 1.4, Vector3(0, 6.15, .7)), lamps, at, metal),
+		inst(MeshKit.cbox(.5, .14, .7, Vector3(0, 6.07, 1.35)), lamps, at, metal)]
 	inst(MeshKit.xf(MeshKit.cylinder(.12, .16, 8.5, 5), Transform3D(Basis(), Vector3(0, 4.25, 0))), poles, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(), Vector3(it[0], 0, it[1])), wood)
 	inst(MeshKit.cbox(1.6, .1, .1, Vector3(0, 8.1, 0)), poles, at, wood)
 	var wire := PackedVector3Array()
@@ -1150,6 +1157,7 @@ func _street_furniture(R: Array) -> Array:
 	out.lines.append({cls = SOLID, verts = wire})
 	var heads := []
 	for it in lamps: heads.append(Vector3(it[0] + sin(it[2]) * 1.35, LAMP_H + height(it[0], it[1]), it[1] + cos(it[2]) * 1.35))
+	lamp_heads = heads
 	return [heads, {sp = sp}]
 
 
@@ -1399,7 +1407,7 @@ func _props(D: Dictionary, lamps: Array) -> void:
 				items.wood.append([q.x, q.y, toward.call(-out_dir), ""])
 				out.obstacles.append({x = q.x, z = q.y, r = toward.call(-out_dir), hl = .3, hw = .85})
 	var lamp_near := func(q: Vector2, d: float) -> bool:
-		for l in lamps: if Vector2(l[0] - q.x, l[1] - q.y).length() < d: return true
+		for l in lamps: if Vector2(l.x - q.x, l.z - q.y).length() < d: return true
 		return false
 	var stop_done := false
 	for e in D.r:
