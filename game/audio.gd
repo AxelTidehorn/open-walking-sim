@@ -4,7 +4,7 @@ extends Node
 
 const R := 22050
 const DIR := "res://assets/audio/"
-const COUNTS := {grass = 6, gravel = 2, boards = 3, snow = 10, rock = 7, road = 3, leaves = 2}  # recorded steps per surface
+const COUNTS := {grass = 6, gravel = 2, boards = 3, snow = 10, rock = 7, road = 3, leaves = 2, kick = 2}  # recorded steps per surface
 const BIRDS := 11
 
 var rng := RandomNumberGenerator.new()
@@ -116,6 +116,8 @@ func _footstep(p: Dictionary) -> void:
 	elif p.stance == 2: db -= 14.0; pitch *= .85  # crawling: slow and soft
 	var list: Array = steps[kind]
 	_play(pool, list[rng.randi() % list.size()], db, pitch)
+	if p.fjall and kind in ["gravel", "grass"] and rng.randf() < .09:  # heavy boots now and then kick a stone aside
+		get_tree().create_timer(.07 + rng.randf() * .08).timeout.connect(func(): _play(one_shots, steps.kick[rng.randi() % 2], db + 3.0, .9 + rng.randf() * .3))
 
 
 func shutter(secs: float) -> void:

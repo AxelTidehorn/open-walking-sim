@@ -14,8 +14,9 @@ var players: Array[AudioStreamPlayer] = []
 var pi := 0
 var step_t := 0.0
 var step := 0
-var pool: Array[int] = [0, 2, 3]
-var idx := 5  # position in the scale, two octaves
+var motif: Array = []  # [eighth in the two-bar phrase, scale index]
+var phrases := 0
+var skip_phrase := false
 var pending: Array = []  # echoes: [time left, midi, db]
 var gain := 0.0
 var fjall := true
@@ -44,7 +45,7 @@ func tick(dt: float, p: Dictionary) -> void:
 	fjall = p.fjall
 	gain = lerpf(gain, (0.0 if not p.on else (.5 if p.duck else 1.0)), 1.0 - exp(-1.2 * dt))
 	if gain < .01: return
-	var bpm := 56.0 if fjall else 74.0
+	var bpm := _bpm()
 	step_t -= dt
 	if step_t <= 0.0:
 		step_t += 30.0 / bpm  # an eighth note
@@ -56,23 +57,55 @@ func tick(dt: float, p: Dictionary) -> void:
 		_play(e[1], e[2])
 
 
+const RHYTHMS := [[0, 2, 4, 6, 8, 11], [0, 3, 4, 7, 8, 12], [0, 2, 3, 6, 8, 10, 12], [0, 4, 6, 8, 12], [0, 1, 3, 6, 9, 12, 14]]
+const ROOTS_MINOR := [0, -4, 3, -2]  # A, F, C, G: the bass follows these, two bars each
+const ROOTS_MAJOR := [0, -3, -7, -5]  # C, A, F, G
+
+
+# a motif that rises to a peak and falls back, ending on the root or the fifth
+func _make_motif() -> void:
+	var r: Array = RHYTHMS[rng.randi() % RHYTHMS.size()]
+	var n := r.size()
+	var peak := rng.randi_range(1, n - 2)
+	var i := rng.randi_range(2, 5)
+	motif = []
+	for k in n:
+		if k > 0: i += rng.randi_range(1, 2) if k <= peak else -rng.randi_range(1, 2)
+		i = clampi(i, 0, 9)
+		motif.append([r[k], i])
+	var last: int = motif[n - 1][1]
+	while last % 5 != 0 and last % 5 != 3: last -= 1 if last > 0 else -1  # settle on a root or a fifth
+	motif[n - 1][1] = last
+
+
 func _next(night: bool) -> void:
 	var scale: Array = MINOR if fjall else MAJOR
-	if step % 32 == 0:  # four bars: a new three-note pool to wander round
-		pool = [rng.randi() % 5, rng.randi() % 5, rng.randi() % 5]
-	if step % 8 == 0 and rng.randf() < .7: _play(_midi(scale, pool[0], -1), -12.0)  # the bass, an octave below
-	var chance := (.22 if night else .3) if fjall else (.3 if night else .4)
-	if rng.randf() < chance:
-		idx = clampi(idx + rng.randi_range(-2, 2), 0, 9)
-		if rng.randf() < .35: idx = pool[rng.randi() % 3] + 5 * (rng.randi() % 2)  # home in on the pool now and then
-		var m := _midi(scale, idx % 5, idx / 5)
-		var db := -5.0 - rng.randf() * 5.0
+	var roots: Array = ROOTS_MINOR if fjall else ROOTS_MAJOR
+	var base := (57 if fjall else 60)
+	var bar := step / 8
+	var pos := step % 8
+	if step % 64 == 0 or motif.is_empty(): _make_motif()  # a new motif every eight bars
+	var root: int = base + roots[(bar / 2) % 4]
+	if pos == 0 and bar % 2 == 0:  # the bass, and a slow arpeggio of the chord over it
+		_play(root - 12, -11.0)
+		if not night and rng.randf() < .7:
+			for k in 3: pending.append([30.0 / _bpm() * (1.5 + 1.5 * k), root + [0, 7, 15 if fjall else 16][k], -17.0 - k])
+	var ph := (step / 16) % 4  # the phrase within the eight bars: motif, motif varied, motif answering higher, a breath
+	if step % 16 == 0: skip_phrase = ph == 3 or rng.randf() < (.35 if night else .18)
+	if skip_phrase: return
+	var sp := step % 16
+	for k in motif.size():
+		if motif[k][0] != sp: continue
+		var idx: int = motif[k][1]
+		if ph == 1 and k >= motif.size() - 2: idx = clampi(idx + (1 if k % 2 == 0 else -1) * rng.randi_range(1, 2), 0, 9)  # the repeat ends differently
+		if ph == 2: idx = clampi(idx + 2, 0, 9)
+		var m: int = base + 12 * (idx / 5) + scale[idx % 5]
+		var db := -5.0 - (1.0 if k == 0 else 0.0) - rng.randf() * 3.0
 		_play(m, db)
-		if rng.randf() < .28: pending.append([30.0 / (56.0 if fjall else 74.0) * 3.0, m, db - 9.0])  # an echo three eighths later
+		if rng.randf() < .25: pending.append([30.0 / _bpm() * 3.0, m, db - 9.0])  # an echo three eighths later
 
 
-func _midi(scale: Array, degree: int, octave: int) -> int:
-	return (57 if fjall else 60) + 12 * octave + scale[degree % 5]
+func _bpm() -> float: return 56.0 if fjall else 74.0
 
 
 func _play(midi: int, db: float) -> void:

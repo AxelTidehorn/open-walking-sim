@@ -148,7 +148,7 @@ func _ready() -> void:
 	vp.add_child(we)
 	cam = Camera3D.new()
 	cam.near = .3
-	cam.far = 1800
+	cam.far = 30000.0 if Atmosphere.fjall else 1800.0  # the fjäll shows peaks 25 km away; the haze takes them in long before that
 	vp.add_child(cam)
 	var quad := MeshInstance3D.new()
 	var qm := QuadMesh.new()
@@ -233,6 +233,7 @@ func use_area(a: String) -> void:
 	Atmosphere.lon = Areas.ALL[a].lon
 	Atmosphere.haze_k = Areas.ALL[a].haze
 	Atmosphere.fjall = Areas.ALL[a].fjall
+	if cam: cam.far = 30000.0 if Atmosphere.fjall else 1800.0
 
 
 func set_area(a: String) -> void:  # another place: the old world's nodes go and the new one is built
