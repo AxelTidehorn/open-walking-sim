@@ -1,1 +1,1 @@
-typewriter.ttf: "PARPG old typewriter font" from OpenGameArt (https://opengameart.org/content/old-typewriter-font), CC0.
+OSerif-Regular.ttf: OSerif by GGBotNet (https://opengameart.org/content/ggbotnet-fonts-cc0-all-in-1), CC0.

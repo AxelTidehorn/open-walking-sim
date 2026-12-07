@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dyn3qk7trkptd"
-path="res://.godot/imported/typewriter.ttf-3ed5919b76a3b3df334016ebb42c92d6.fontdata"
+uid="uid://c4km8hm45kupl"
+path="res://.godot/imported/OSerif-Regular.ttf-8ce13a8d343cccd6b90c909029edebb3.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/typewriter.ttf"
-dest_files=["res://.godot/imported/typewriter.ttf-3ed5919b76a3b3df334016ebb42c92d6.fontdata"]
+source_file="res://assets/fonts/OSerif-Regular.ttf"
+dest_files=["res://.godot/imported/OSerif-Regular.ttf-8ce13a8d343cccd6b90c909029edebb3.fontdata"]
 
 [params]
 
