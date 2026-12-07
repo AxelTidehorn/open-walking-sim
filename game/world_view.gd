@@ -9,6 +9,7 @@ const NT := 4
 const NW := 32  # lit windows lighting the ground near the camera (world.gdshader WN)
 
 var parent: Node
+var root: Node3D  # everything this world adds: freeing it removes the world (choosing another place)
 var post: ShaderMaterial
 var gen: WorldGenerator  # kept for its terrain height lookup
 var spawn := Vector3.ZERO
@@ -28,6 +29,8 @@ var cutout: Shader
 
 func _init(parent_: Node, post_: ShaderMaterial) -> void:
 	parent = parent_
+	root = Node3D.new()
+	parent.add_child(root)
 	post = post_
 	shader_lamps = RenderingServer.get_current_rendering_method() != "forward_plus"
 	RenderingServer.global_shader_parameter_set("g_shader_lamps", 1.0 if shader_lamps else 0.0)
@@ -48,12 +51,15 @@ func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
 	return m
 
 
-func build() -> void:  # world data from the generator -> nodes; the generator itself knows nothing about rendering
-	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/moheda.json"))
-	gen = WorldGenerator.new()
+func build(area := "moheda") -> void:  # world data from the generator -> nodes; the generator itself knows nothing about rendering
+	var A: Dictionary = Areas.ALL[area]
+	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % area))
+	gen = FjallGenerator.new() if A.fjall else WorldGenerator.new()
 	var W: Dictionary = gen.build(D)
-	for m in W.meshes: add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols), material(m.cls, false, false))
+	for m in W.meshes:
+		if not m.verts.is_empty(): add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols), material(m.cls, false, false))
 	for m in W.lines:
+		if m.verts.is_empty(): continue
 		var c := PackedColorArray()
 		c.resize(m.verts.size())
 		c.fill(Color("#26282c"))
@@ -84,7 +90,7 @@ func build() -> void:  # world data from the generator -> nodes; the generator i
 				mi.visibility_range_end = g.far
 				mi.visibility_range_end_margin = 20.0
 				mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-			parent.add_child(mi)
+			root.add_child(mi)
 	for p in W.lamps:
 		heads.append(p)
 		if shader_lamps: continue
@@ -99,7 +105,7 @@ func build() -> void:  # world data from the generator -> nodes; the generator i
 		s.distance_fade_enabled = true
 		s.distance_fade_begin = 140
 		s.distance_fade_length = 30
-		parent.add_child(s)
+		root.add_child(s)
 		lamp_lights.append(s)
 	windows = W.windows
 	for p in W.tails:
@@ -110,7 +116,7 @@ func build() -> void:  # world data from the generator -> nodes; the generator i
 		o.light_color = Color(1, .2, .14).linear_to_srgb()
 		o.omni_range = 2.5
 		o.omni_attenuation = 1.6
-		parent.add_child(o)
+		root.add_child(o)
 		tail_lights.append(o)
 	for pv in W.solids:
 		var r := Rect2(pv[0], Vector2.ZERO)
@@ -134,7 +140,7 @@ func add_mesh(am: ArrayMesh, mat: ShaderMaterial) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = am
 	mi.material_override = mat
-	parent.add_child(mi)
+	root.add_child(mi)
 
 
 func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights and lit windows follow the look; true when the lit windows were refiltered

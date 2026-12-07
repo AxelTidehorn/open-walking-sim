@@ -68,3 +68,15 @@ Do not rewrite history to make an old decision look inevitable.
   - **Headroom.** 60 fps is probably the display cap, so the margin above it is unknown. Only a scene of about 1 km² has been tested.
   - **Sun shafts.** Golden-hour sun shafts lack the shadow structure 04 has.
   - **PC.** The Forward+ path is untested on a real GPU.
+
+
+---
+
+## D-004 — A second place: the Sälka fjäll tile (Experiment)
+
+- Date: 2026-12-07
+- Status: Experiment (not Accepted). The world model stays a hypothesis; this adds one concrete second place, not an abstraction.
+- Question: does the look (D-002) carry a landscape that is nothing like Moheda, and what does a "go there" start screen cost?
+- What was built: `game/data/salka.json` (OSM and terrain round STF Sälka fjällstuga on Kungsleden, which the user knows well), `FjallGenerator`, a start choice in the menu, and the sun, clock and air clearness following the place (68° N: midnight sun in July, a low sun at noon in January). Rationale and the longer driving-and-hiking idea: issue 1.
+- Evidence so far: still pictures in Vulkan (lavapipe) in the Mobile renderer, all seasons; `tests/test_fjall.gd`. Not measured: iPad performance (the tile is ~470 k triangles and builds in ~7 s on a fast PC), Compatibility/web.
+- What remains uncertain: whether the heights are good enough (a 30 m surface model, sharpened with procedural crags, not the real shape of the Sälka peaks); the loading time on the iPad; whether summer snow and the far rings read as mountains at the look's resolution.

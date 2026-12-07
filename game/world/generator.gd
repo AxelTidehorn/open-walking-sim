@@ -1028,11 +1028,7 @@ func _ground(D: Dictionary) -> void:
 		for i in N + 1:
 			var x := -S / 2 + S * i / N
 			var z := -S / 2 + S * j / N
-			var c := "#56683e"
-			for t in tint:
-				if t[2].has_point(Vector2(x, z)) and Geometry2D.is_point_in_polygon(Vector2(x, z), t[0]): c = t[1]; break
-			var dh := (rnd() - .5) * .03  # hue first, then lightness, as 04 draws them
-			col.append(_offset_l(Color(c), (rnd() - .5) * .07, dh))
+			col.append(_ground_colour(x, z, tint))
 	var v := PackedVector3Array()
 	var c := PackedColorArray()
 	var F := Terrain.F
@@ -1084,6 +1080,14 @@ func _ground(D: Dictionary) -> void:
 						v.append(Vector3(-S / 2 + (i + fx) * terrain.step, y, -S / 2 + (j + fz) * terrain.step))
 						c.append(cc)
 	out.meshes.append({cls = GRASS, verts = v, cols = c})
+
+
+func _ground_colour(x: float, z: float, tint: Array) -> Color:  # one ground-grid point: forest floor and grassy land use, else lawn; FjallGenerator overrides it
+	var c := "#56683e"
+	for t in tint:
+		if t[2].has_point(Vector2(x, z)) and Geometry2D.is_point_in_polygon(Vector2(x, z), t[0]): c = t[1]; break
+	var dh := (rnd() - .5) * .03  # hue first, then lightness, as 04 draws them
+	return _offset_l(Color(c), (rnd() - .5) * .07, dh)
 
 
 # ---------- street lamps, power poles, wires ----------

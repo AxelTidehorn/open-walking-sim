@@ -1,0 +1,363 @@
+# Sälka: the Kungsleden tile above the tree line (data/salka.json). Same plain-data output as WorldGenerator, which it extends for
+# the mesh helpers, the terrain shaping, the water and the footbridges; the rest is its own: ground by altitude, slope and wet,
+# a coarse ring of far mountains, the STF huts, the trail with its cairns, dwarf birch, willow and boulders. No streets, plots,
+# cars or lamps. Status: Experiment, like the rest of game/; the world model is still a hypothesis, so this stays one concrete place.
+class_name FjallGenerator
+extends WorldGenerator
+
+const NEAR := 1500.0  # half width of the measured tile (tools/build_world.py)
+var base_masl := 0.0
+var far := []  # the coarse rings, inner first: x0, step, n, dm
+
+
+func build(D: Dictionary) -> Dictionary:
+	base_masl = D.height.base_masl
+	far = D.get("far", [])
+	terrain = Terrain.new(D.height)
+	_sharpen()
+	terrain.shape(D)
+	prng.seed = 20261207
+	_index_roads(D.r)
+	_huts(D.b)
+	_trail(D.r)
+	var R: Array = D.r
+	D.r = []  # the street code would draw the paths as roads; from it we only want the water
+	_roads(D)
+	D.r = R
+	_ground(D)
+	_far_ground()
+	_scrub()
+	_boulders()
+	_cairns(R)
+	_spawn(R)
+	for cls in geo: out.meshes.append({cls = cls, verts = geo[cls][0], cols = geo[cls][1]})
+	return out
+
+
+# ---------- ground ----------
+static func _smooth(a: float, b: float, x: float) -> float:
+	var t := clampf((x - a) / (b - a), 0, 1)
+	return t * t * (3 - 2 * t)
+
+
+static func _vn(x: float, z: float, k: int) -> float:  # value noise on a 1-unit lattice
+	var ix := floorf(x)
+	var iz := floorf(z)
+	var fx := x - ix
+	var fz := z - iz
+	fx = fx * fx * (3 - 2 * fx)
+	fz = fz * fz * (3 - 2 * fz)
+	return lerpf(lerpf(_hash(ix, iz, k), _hash(ix + 1, iz, k), fx), lerpf(_hash(ix, iz + 1, k), _hash(ix + 1, iz + 1, k), fx), fz)
+
+
+# Crags: what the 30 m height model smooths away. Ridged noise (1 - |2n - 1| makes crests, not hills) in octaves from 600 m down, scaled by altitude
+# so the valley floor stays as measured; a ring only takes the octaves its grid can show (two grid steps per wavelength)
+static func _crag(x: float, z: float, alt: float, step: float) -> float:
+	var e := _smooth(930, 1400, alt)
+	if e <= 0: return 0.0
+	var sum := 0.0
+	var lam := 600.0
+	var amp := 300.0
+	for k in 5:
+		if lam >= 2 * step:
+			var r := 1.0 - absf(2 * _vn(x / lam + k * 7.3, z / lam - k * 3.1, 20 + k) - 1)
+			sum += (r * r * r - .22) * amp
+		lam *= .45
+		amp *= .5
+	return sum * e
+
+
+func _sharpen() -> void:  # the tile's own heights get the crags too, so the rings meet it
+	for j in terrain.n:
+		for i in terrain.n:
+			var k := j * terrain.n + i
+			terrain.h[k] += _crag(terrain.x0 + i * terrain.step, terrain.x0 + j * terrain.step, base_masl + terrain.h[k], terrain.step)
+
+
+# the ground colour from altitude (m a.s.l.), slope (rise over run) and wetness (0..1); alpha is how much the season's grass tint may take over
+# (world.gdshader): rock keeps its own colour all year
+func _alpine(x: float, z: float, alt: float, slope: float, wet: float, facing := 0.0) -> Color:
+	var n1 := _vn(x / 45, z / 45, 1)
+	var n2 := _vn(x / 17, z / 17, 2)
+	var n3 := _vn(x / 9, z / 9, 3)
+	var c := Color("#947e56").lerp(Color("#7e8452"), n1)  # heath and dwarf birch
+	c = c.lerp(Color("#a08648"), _smooth(.45, .75, n2) * .8)  # dry brown patches
+	c = c.lerp(Color("#6e8654"), wet * .85)  # sedge and moss where it is wet
+	c = c.lerp(Color("#b4b09a"), _smooth(.55, .85, n1 * .5 + n3 * .5) * _smooth(850, 1050, alt) * (1 - wet))  # reindeer lichen on the drier high ground
+	var scree := _smooth(.3, .55, slope) * _smooth(880, 1080, alt)
+	c = c.lerp(Color("#9ea0a2").lerp(Color("#888a8c"), n3), scree * .7)
+	var rock := _smooth(.55, .95, slope) + _smooth(1150, 1300, alt) * .6
+	rock = clampf(rock, 0, 1) * (.75 + .25 * n2)
+	c = c.lerp(Color("#7c7d80").lerp(Color("#5e6064"), n3), rock)
+	var snow := _smooth(0, 1, (_smooth(1000, 1400, alt - 170 * facing + (n1 - .5) * 320) + _smooth(1450, 1700, alt) * .5) * _smooth(1.4, .6, slope) * (.6 + .7 * n2) - .25)  # summer snow: hollows facing north and the high ground
+	c = c.lerp(Color("#eaf0f6"), snow)
+	c.a = clampf(1.0 - rock * .85 - scree * .4, .1, 1.0) * (1 - snow)
+	return c
+
+
+func _ground_colour(x: float, z: float, _tint: Array) -> Color:
+	var d := terrain.step
+	var sx := (terrain.h0(x + d, z) - terrain.h0(x - d, z)) / (2 * d)
+	var sz := (terrain.h0(x, z + d) - terrain.h0(x, z - d)) / (2 * d)
+	var slope := Vector2(sx, sz).length()
+	var wet := 0.0
+	var w := terrain.near_water(Vector2(x, z))
+	if w.size(): wet = clampf(1.0 - maxf(w[0], 0.0) / 28.0, 0, 1)
+	var alt := base_masl + terrain.h0(x, z)
+	wet = maxf(wet, _smooth(.1, .03, slope) * _smooth(870, 790, alt) * _smooth(.45, .7, _vn(x / 60, z / 60, 4)) * .8)  # flat low ground holds water
+	return _alpine(x, z, alt, slope, wet, clampf(sz / maxf(slope, .01), -1, 1))
+
+
+# the rings beyond the measured tile: each its own coarse grid with the cells inside the previous one left out, the seam taking the inner
+# ring's height; the inner edge drops a skirt so no gap shows where two resolutions meet. The crags give the rings the tile's sharp look
+func _far_ground() -> void:
+	var inner := NEAR
+	var prev: Dictionary = {}
+	for ring in far:
+		var n := int(ring.n)
+		var x0 := float(ring.x0)
+		var st := float(ring.step)
+		var H := PackedFloat32Array()
+		for v in ring.dm: H.append(v / 10.0)
+		var edge := inner
+		var below := func(x: float, z: float) -> float:  # the ground the seam must meet
+			if prev.is_empty(): return terrain.h0(x, z)
+			var gx := clampf((x - prev.x0) / prev.st, 0, prev.n - 1.001)
+			var gz := clampf((z - prev.x0) / prev.st, 0, prev.n - 1.001)
+			var i := int(gx)
+			var j := int(gz)
+			var P: PackedFloat32Array = prev.H
+			var fx := gx - i
+			var fz := gz - j
+			return lerpf(lerpf(P[j * prev.n + i], P[j * prev.n + i + 1], fx), lerpf(P[(j + 1) * prev.n + i], P[(j + 1) * prev.n + i + 1], fx), fz)
+		var at := func(i: int, j: int) -> Vector3:
+			var x := x0 + i * st
+			var z := x0 + j * st
+			var y: float = H[j * n + i]
+			if maxf(absf(x), absf(z)) <= edge + .1: y = below.call(x, z)
+			else: y += _crag(x, z, base_masl + y, st) - 1.2
+			return Vector3(x, y, z)
+		var col := func(p: Vector3, i: int, j: int) -> Color:
+			var sx := (H[j * n + mini(i + 1, n - 1)] - H[j * n + maxi(i - 1, 0)]) / (2 * st)
+			var sz := (H[mini(j + 1, n - 1) * n + i] - H[maxi(j - 1, 0) * n + i]) / (2 * st)
+			var sl := Vector2(sx, sz).length()
+			return _alpine(p.x, p.z, base_masl + p.y, sl * 1.6, 0.0, clampf(sz / maxf(sl, .01), -1, 1))  # crags make it steeper than the smoothed grid says
+		var v := PackedVector3Array()
+		var c := PackedColorArray()
+		var k := int(edge / st)
+		var c0 := n / 2 - k
+		var c1 := n / 2 + k
+		for j in n - 1:
+			for i in n - 1:
+				if i >= c0 and i < c1 and j >= c0 and j < c1: continue
+				for o in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+					var p: Vector3 = at.call(i + o[0], j + o[1])
+					v.append(p)
+					c.append(col.call(p, i + o[0], j + o[1]))
+		out.meshes.append({cls = GRASS, verts = v, cols = c})
+		var sv := PackedVector3Array()  # the skirt round the inner edge
+		var sc := PackedColorArray()
+		var m := int(2 * edge / st)
+		var ring_pts := []
+		for s in m + 1: ring_pts.append(Vector2(-edge + s * st, -edge))
+		for s in m + 1: ring_pts.append(Vector2(edge, -edge + s * st))
+		for s in m + 1: ring_pts.append(Vector2(edge - s * st, edge))
+		for s in m + 1: ring_pts.append(Vector2(-edge, edge - s * st))
+		for q in ring_pts.size():
+			if q % (m + 1) == m: continue
+			var a2: Vector2 = ring_pts[q]
+			var b2: Vector2 = ring_pts[q + 1]
+			var ya: float = below.call(a2.x, a2.y)
+			var yb: float = below.call(b2.x, b2.y)
+			for p in [Vector3(a2.x, ya, a2.y), Vector3(b2.x, yb, b2.y), Vector3(b2.x, yb - 80, b2.y), Vector3(a2.x, ya, a2.y), Vector3(b2.x, yb - 80, b2.y), Vector3(a2.x, ya - 80, a2.y)]:
+				sv.append(p)
+				sc.append(Color("#5e5c58"))
+		out.meshes.append({cls = GRASS, verts = sv, cols = sc})
+		var Hc := PackedFloat32Array()  # the heights this ring's outer neighbour must meet: the ring as drawn, crags included
+		Hc.resize(H.size())
+		for j in n:
+			for i in n: Hc[j * n + i] = (at.call(i, j) as Vector3).y
+		prev = {x0 = x0, st = st, n = n, H = Hc}
+		inner = -x0
+
+
+# ---------- huts ----------
+func _huts(B: Array) -> void:
+	for e in B:
+		var poly := pts(e[1])
+		if poly.size() > 1 and poly[0] == poly[poly.size() - 1]: poly.remove_at(poly.size() - 1)
+		if poly.size() < 3: continue
+		var A := area(poly)
+		out.solids.append(poly)
+		var r := Rect2(poly[0], Vector2.ZERO)
+		for q in poly: r = r.expand(q)
+		for c in _cells(r.grow(3)):
+			if not solid_grid.has(c): solid_grid[c] = []
+			solid_grid[c].append(out.solids.size() - 1)
+		var u := Vector2.RIGHT  # the longest edge gives the axis; the hut is its bounding rectangle in that frame
+		var best := 0.0
+		for i in poly.size():
+			var d := poly[(i + 1) % poly.size()] - poly[i]
+			if d.length() > best:
+				best = d.length()
+				u = d / d.length()
+		var v := Vector2(-u.y, u.x)
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for q in poly:
+			lo = Vector2(minf(lo.x, q.dot(u)), minf(lo.y, q.dot(v)))
+			hi = Vector2(maxf(hi.x, q.dot(u)), maxf(hi.y, q.dot(v)))
+		var L := hi.x - lo.x
+		var W := hi.y - lo.y
+		var mid := u * (lo.x + hi.x) / 2 + v * (lo.y + hi.y) / 2
+		if L < W:  # the long side lies along u
+			var t := u
+			u = v
+			v = -t
+			var tl := L
+			L = W
+			W = tl
+		_hut(mid, u, v, L, W, A, e[0] == "alpine_hut")
+
+
+func _hut(c: Vector2, u: Vector2, v: Vector2, L: float, W: float, A: float, is_main: bool) -> void:
+	var low := INF
+	var high := -INF
+	for s in [-1, 1]:
+		for t in [-1, 1]:
+			var q: Vector2 = c + u * s * L / 2 + v * t * W / 2
+			low = minf(low, height(q.x, q.y))
+			high = maxf(high, height(q.x, q.y))
+	var tarred := _hash(c.x, c.y, 1) < .25 and not is_main  # most of the huts are Falu red; some are tarred brown
+	var col := Color("#4a3426") if tarred else Color("#8a3a30").lerp(Color("#7a2e28"), _hash(c.x, c.y, 2))
+	var fc := {col = col, cls = "wood", y = high, low = low - .3, plinth = .4, found = Color("#6a6862"), trim = Color("#e8e4da"), door = Color("#3a4a3a") if is_main else Color("#4a3a2a")}
+	var win := A >= 14
+	var G2 := func(s: float, t: float) -> Vector2: return c + u * s + v * t
+	var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(c.x + u.x * s + v.x * t, y + high, c.y + u.y * s + v.y * t)
+	var hl := L / 2
+	var hw := W / 2
+	var h := FH  # _wall draws one storey of FH
+	_wall(G2.call(-hl, -hw), G2.call(hl, -hw), 1, fc, win, c.x, c.y, win)
+	_wall(G2.call(hl, hw), G2.call(-hl, hw), 1, fc, win, c.x, c.y)
+	_wall(G2.call(hl, -hw), G2.call(hl, hw), 1, fc, win and W > 4, c.x, c.y)
+	_wall(G2.call(-hl, hw), G2.call(-hl, -hw), 1, fc, win and W > 4, c.x, c.y)
+	var rise := W / 2 * .42
+	var roof := Color("#3a3a3e") if tarred else Color("#2e3236")
+	for s in [-hl, hl]: tri(WOOD, col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, 0, h + rise)])
+	var o := .4
+	for sd in [-1, 1]:
+		quad(ROOF, roof, P.call(-hl - .3, sd * (hw + o), h - o * .42), P.call(hl + .3, sd * (hw + o), h - o * .42), P.call(hl + .3, 0, h + rise), P.call(-hl - .3, 0, h + rise))
+	for s in [-hl - .3, hl + .3]:
+		for sd in [-1, 1]:
+			var r0: Vector3 = P.call(s, sd * (hw + o), h - o * .42)
+			var r1: Vector3 = P.call(s, 0, h + rise)
+			quad(SOLID, fc.trim, r0, r1, r1 - Vector3(0, .14, 0), r0 - Vector3(0, .14, 0))
+	if win and A > 40:  # a stove pipe
+		var q: Vector2 = G2.call(hl * .3, 0)
+		tri(SOLID, Color("#2a2c30"), Array(MeshKit.cbox(.28, 1.2, .28, Vector3(q.x, high + h + rise + .1, q.y))))
+	if win:  # door step: a plank tread and a stone in front of the door bay
+		var nb := maxi(1, roundi(L / 3))
+		var s0 := -hl + (nb / 2 + .5) * L / nb
+		var dp: Vector2 = G2.call(s0, -hw)
+		var dt := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(-v.x, 0, -v.y)), Vector3(dp.x, high, dp.y))
+		_box(WOOD, Color("#6a5238"), dt, [-.8, .8, -.1, .08, 0, .8])
+		_box(SOLID, Color("#6a6862"), dt, [-.6, .6, -.5, -.1, .15, .55])
+
+
+# ---------- trail ----------
+func _trail(R: Array) -> void:
+	for wi in R.size():
+		var e: Array = R[wi]
+		var p := pts(e[1])
+		if _is_bridge(e):
+			var deck := _deck(p)
+			_road(wi, p, 1.6, SOLID, Color("#a88c62"), deck, false)
+			_bridge(p, 1.6, deck)
+		else: _road(wi, p, 1.1, GRASS, Color(0.69, 0.6, 0.41, 0.0) if e[2] == "unpaved" else Color(0.63, 0.55, 0.4, 0.0), Callable(), false)
+
+
+# a cairn with a painted top stone every ~70 m along Kungsleden, a metre or so to the side
+func _cairns(R: Array) -> void:
+	var stones := []
+	for e in R:
+		if e.size() < 5 or e[4] != "Kungsleden" or _is_bridge(e): continue
+		var p := pts(e[1])
+		var carry := 35.0
+		for i in p.size() - 1:
+			var l := p[i].distance_to(p[i + 1])
+			var s := carry
+			while s < l:
+				var d := (p[i + 1] - p[i]) / l
+				var q := p[i] + d * s + Vector2(-d.y, d.x) * (1.4 if (stones.size() % 2) else -1.4)
+				if absf(q.x) < NEAR - 20 and absf(q.y) < NEAR - 20 and not _wet(q.x, q.y): stones.append([q.x, q.y])
+				s += 70.0
+			carry = s - l
+	var parts := []
+	for k in [[0, .16, 0, .55, .32, .5], [.03, .43, -.02, .42, .26, .4], [-.02, .66, .03, .3, .22, .3]]:
+		parts.append([MeshKit.icosphere(true), _m4(k[0], k[1], k[2], k[3], k[4], k[5], k[1] * 7.0)])
+	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, _hash(it[0], it[1], 5) * 6), Vector3(it[0], 0, it[1]))
+	inst(_merge(parts), stones, at, func(_it) -> Color: return Color("#8c8f92"))
+	inst(MeshKit.xf(MeshKit.icosphere(true), Transform3D(Basis().scaled(Vector3(.17, .11, .17)), Vector3(0, .86, 0))), stones, at, func(_it) -> Color: return Color("#a83a2c"))
+
+
+# ---------- plants and stones ----------
+func _slope(x: float, z: float) -> float:
+	var d := terrain.step
+	return Vector2(terrain.h0(x + d, z) - terrain.h0(x - d, z), terrain.h0(x, z + d) - terrain.h0(x, z - d)).length() / (2 * d)
+
+
+func _scrub() -> void:
+	var clumps := []
+	for i in 5:
+		var a := prng.randf() * 6.283
+		var r := prng.randf() * .5
+		var k := .4 + prng.randf() * .3
+		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * r, .12 + prng.randf() * .15, sin(a) * r, k, k * .55, k, prng.randf())])
+	var dwarf := []  # dwarf birch and juniper on the heath
+	var willow := []  # willow thickets along the water, taller
+	for i in 30000:
+		var x := (prng.randf() - .5) * 2 * 1100
+		var z := (prng.randf() - .5) * 2 * 1100
+		var alt := base_masl + terrain.h0(x, z)
+		var keep := _smooth(1150, 950, alt) * _smooth(.7, .3, _slope(x, z)) * (.35 + .65 * _vn(x / 30, z / 30, 6))
+		if prng.randf() > keep or near_road(x, z, 1.0) or near_building(x, z, 2.0): continue
+		var w := terrain.near_water(Vector2(x, z))
+		if w.size() and w[0] < 1.0: continue
+		if w.size() and w[0] < 25 and prng.randf() < .5: willow.append([x, z, .9 + prng.randf() * .9])
+		else: dwarf.append([x, z, .5 + prng.randf() * .6])
+	var shape := _merge(clumps)
+	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, prng.randf() * 6).scaled(Vector3(.5, .45, .5) * it[2]), Vector3(it[0], 0, it[1]))
+	inst(shape, dwarf, place, func(_it) -> Color: return _offset_l(Color(["#5a6a38", "#6a6a3a", "#4e6234"][prng.randi() % 3]), (prng.randf() - .5) * .1), LEAF).far = 260.0
+	inst(shape, willow, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, prng.randf() * 6).scaled(Vector3(.65, .6, .65) * it[2]), Vector3(it[0], 0, it[1])),
+		func(_it) -> Color: return _offset_l(Color(["#5e7438", "#6a7a40"][prng.randi() % 2]), (prng.randf() - .5) * .1), LEAF).far = 360.0
+
+
+func _boulders() -> void:
+	var rocks := []
+	for i in 6000:
+		var x := (prng.randf() - .5) * 2 * 1300
+		var z := (prng.randf() - .5) * 2 * 1300
+		var alt := base_masl + terrain.h0(x, z)
+		var keep := .06 + _smooth(.15, .6, _slope(x, z)) * .7 + _smooth(1000, 1200, alt) * .4
+		if prng.randf() > keep or near_road(x, z, 1.2) or near_building(x, z, 2.5): continue
+		var w := terrain.near_water(Vector2(x, z))
+		if w.size() and w[0] < .5: continue
+		rocks.append([x, z, .3 + pow(prng.randf(), 3) * 2.2])
+	inst(MeshKit.icosphere(true), rocks, func(it: Array, _i: int) -> Transform3D:
+		var s: float = it[2]
+		return Transform3D(Basis(Vector3.UP, prng.randf() * 6) * Basis.from_scale(Vector3(s * 1.2, s * .7, s)), Vector3(it[0], -s * .15, it[1])),
+		func(_it) -> Color: return _offset_l(Color(["#8c8f92", "#7a7d80", "#9a9da0"][prng.randi() % 3]), (prng.randf() - .5) * .1)).far = 400.0
+
+
+# ---------- where you start ----------
+func _spawn(R: Array) -> void:  # on Kungsleden north of the huts, walking south towards them, ~250 m out
+	for e in R:
+		if e.size() < 5 or e[4] != "Kungsleden": continue
+		var p := pts(e[1])
+		if p.size() < 5 or p[0].y > -300: continue
+		for i in p.size() - 1:
+			if p[i].length() < 260:
+				var d := p[i + 1] - p[i]
+				out.spawn = Vector3(p[i].x, p[i].y, atan2(-d.x, -d.y))
+				return
+	out.spawn = Vector3(0, 40, 0)

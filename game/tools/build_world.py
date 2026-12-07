@@ -1,15 +1,18 @@
 """Build game/data/moheda.json: OpenStreetMap features + a terrain height grid, in local metres (x east, z south).
 
-Usage (from game/): python3 tools/build_world.py [cached.osm] > data/moheda.json
+Usage (from game/): python3 tools/build_world.py [moheda|salka] [cached.osm] > data/<area>.json
 No dependencies. Without a cached file it downloads the OSM API `map` call for the area.
 Heights: Mapzen/Tilezen Terrarium tiles on AWS (zoom 14, ~5 m pixels; the source underneath is a ~30 m model, so small
 features are smoothed). shortcut: a surface model, not bare ground; Lantmäteriet's 1 m ground model is the upgrade.
 """
 import sys, re, json, math, struct, zlib, urllib.request, xml.etree.ElementTree as ET
 
-LAT0, LON0 = 57.00436, 14.57281  # Moheda, as in experiments 02-04
-HALF = 1300  # metres of data each way from the centre
-STEP = 10  # height grid spacing; the ground mesh uses the same grid
+AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing)] or None)
+    "moheda": (57.00436, 14.57281, 1300, 10, None),  # as in experiments 02-04
+    "salka": (67.9462, 18.2820, 1500, 10, [(6000, 60), (18000, 200)]),  # STF Sälka fjällstuga on Kungsleden, 790 m: the tile ends on the valley's sides, so two coarse rings carry the mountains on
+}
+AREA = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in AREAS else "moheda"
+LAT0, LON0, HALF, STEP, FAR = AREAS[AREA]
 KX, KY = 111320 * math.cos(math.radians(LAT0)), 110540
 Z = 14
 
@@ -48,8 +51,9 @@ def png_rgb(data):
     return w, h, rows
 
 
-def heights():
+def heights(half=None, step=None, base=None):
     tiles = {}
+    HALF_, STEP_, Z = half or HALF, step or STEP, (12 if half <= 6000 else 10) if half else 14  # the far rings read coarser tiles, ~20 and ~80 m pixels, around the source's own 30 m
     def px(x, z):  # local metres -> global pixel coords at zoom Z
         lon, lat = LON0 + x / KX, LAT0 - z / KY
         n = 2 ** Z * 256
@@ -61,18 +65,18 @@ def heights():
             tiles[(tx, ty)] = rows
         r = tiles[(tx, ty)][int(gy) % 256]; x = int(gx) % 256 * 3
         return r[x] * 256 + r[x + 1] + r[x + 2] / 256 - 32768
-    n = 2 * HALF // STEP + 1
+    n = 2 * HALF_ // STEP_ + 1
     v = []
     for j in range(n):
         for i in range(n):
-            gx, gy = px(-HALF + i * STEP, -HALF + j * STEP)
+            gx, gy = px(-HALF_ + i * STEP_, -HALF_ + j * STEP_)
             fx, fy = gx - .5 - math.floor(gx - .5), gy - .5 - math.floor(gy - .5)  # bilinear between pixel centres
             x0, y0 = math.floor(gx - .5), math.floor(gy - .5)
             v.append((h(x0, y0) * (1 - fx) + h(x0 + 1, y0) * fx) * (1 - fy) + (h(x0, y0 + 1) * (1 - fx) + h(x0 + 1, y0 + 1) * fx) * fy)
-    for _ in range(2):  # two 3x3 box passes: removes the stair steps of the ~30 m source resampled to 5 m pixels
+    for _ in range(2 if not half else 1):  # two 3x3 box passes: removes the stair steps of the ~30 m source resampled to 5 m pixels
         v = [sum(v[min(max(j + b, 0), n - 1) * n + min(max(i + a, 0), n - 1)] for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9 for j in range(n) for i in range(n)]
-    base = min(v)
-    return {"x0": -HALF, "step": STEP, "n": n, "base_masl": round(base, 1), "dm": [round((q - base) * 10) for q in v]}
+    base = min(v) if base is None else base  # the far ring shares the near grid's zero
+    return {"x0": -HALF_, "step": STEP_, "n": n, "base_masl": round(base, 1), "dm": [round((q - base) * 10) for q in v]}
 
 
 def metres(v):  # OSM height values like "20", "20 m", "20.5"
@@ -174,7 +178,7 @@ def osm(path):
         for b in out["b"]:  # a shop or service inside an untyped building tells what the building is
             if b[0] == "yes" and in_poly(p, b[1]): b[0] = "retail" if kind == "shop" else kind
     # local knowledge OSM lacks: a point inside a building, and what it is
-    LOCAL = [((125, -90), "industrial")]  # Svensk Målningsteknik on Storgatan, a blue sheet-metal hall (photo, May 2026)
+    LOCAL = [((125, -90), "industrial")] if AREA == "moheda" else []  # Svensk Målningsteknik on Storgatan, a blue sheet-metal hall (photo, May 2026)
     for q, kind in LOCAL:
         for b in out["b"]:
             if in_poly(q, b[1]): b[0] = kind
@@ -217,7 +221,9 @@ def bridge_untagged(roads, rivers, half=8.0):
 assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", "", ""]], [[[-10, 0], [10, 0]]])] == ["", "bridge", ""]
 
 
-out = osm(sys.argv[1] if len(sys.argv) > 1 else None)
+out = osm(sys.argv[-1] if len(sys.argv) > (2 if sys.argv[1:2] and sys.argv[1] in AREAS else 1) else None)
+out["area"] = {"name": AREA, "lat": LAT0, "lon": LON0}
 out["height"] = heights()
+if FAR: out["far"] = [heights(*f, base=out["height"]["base_masl"]) for f in FAR]
 out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)"
 json.dump(out, sys.stdout, separators=(",", ":"))

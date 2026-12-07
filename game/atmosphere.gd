@@ -30,6 +30,7 @@ const TOD := [
 const BROWN := ["#3a2a20", "#5e4430", "#8a6a48"]
 const METAL := ["#5a80b0", "#88b0dc"]  # light blue sheet metal (industrial halls); without it the palette greys them
 const PEAT := ["#262628", "#3a3a40", "#5a5c64"]  # brown-blue river water: without it lit brown water falls on the grass ramp
+const GRANITE := ["#4a4e52", "#6c7074", "#8e9296", "#b4b8ba"]  # grey rock and boulders on the fjäll; without it the palette turns them green
 const SNOWR := ["#b8bcc4", "#e4e8ee"]
 const SEASONS := [
 	{name = "Sommar", day = 186},
@@ -42,8 +43,10 @@ const SEASONS := [
 	{name = "Vår", day = 115, grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, wet = .2, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
 	{name = "Försommar", day = 156, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"]]},
 ]
-const LAT := 57.00436  # Moheda (the map origin, tools/build_world.py); the map has north at -z
-const LON := 14.57281
+static var lat := 57.00436  # the map origin (tools/build_world.py, areas.gd): Moheda until the world says otherwise; the map has north at -z
+static var lon := 14.57281
+static var fjall := false  # which closing ramps the palette takes: sheet metal for Moheda's halls, granite for the fjäll
+static var haze_k := 1.0  # the air's clearness: Moheda 1, the fjäll several times that (areas.gd)
 const RATE := 20.0  # game seconds per real second: an hour passes in three minutes; the camera's slow-time button makes it 1
 const MONTHS := ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
 const NP := 64
@@ -87,16 +90,16 @@ func _v(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)
 func _a(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 
 
-# the sun's height and compass bearing in degrees for a day of the year and a local clock hour at Moheda (NOAA's approximation)
+# the sun's height and compass bearing in degrees for a day of the year and a local clock hour at the map's origin (NOAA's approximation)
 static func sun_pos(day: int, hour: float) -> Vector2:
 	var tz := 2.0 if day >= 87 and day < 301 else 1.0  # summer time from the end of March to the end of October
 	var g := TAU / 365.0 * (day - 1 + (hour - 12) / 24.0)
 	var eqt := 229.18 * (.000075 + .001868 * cos(g) - .032077 * sin(g) - .014615 * cos(2 * g) - .040849 * sin(2 * g))
 	var decl := .006918 - .399912 * cos(g) + .070257 * sin(g) - .006758 * cos(2 * g) + .000907 * sin(2 * g) - .002697 * cos(3 * g) + .00148 * sin(3 * g)
-	var ha := deg_to_rad((hour * 60 + eqt + 4 * LON - 60 * tz) / 4 - 180)
-	var lat := deg_to_rad(LAT)
-	var el := asin(clampf(sin(lat) * sin(decl) + cos(lat) * cos(decl) * cos(ha), -1, 1))
-	var az := atan2(sin(ha), cos(ha) * sin(lat) - tan(decl) * cos(lat)) + PI
+	var ha := deg_to_rad((hour * 60 + eqt + 4 * lon - 60 * tz) / 4 - 180)
+	var la := deg_to_rad(lat)
+	var el := asin(clampf(sin(la) * sin(decl) + cos(la) * cos(decl) * cos(ha), -1, 1))
+	var az := atan2(sin(ha), cos(ha) * sin(la) - tan(decl) * cos(la)) + PI
 	return Vector2(rad_to_deg(el), fposmod(rad_to_deg(az), 360))
 
 
@@ -207,11 +210,11 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_lamp_col", _v(LAMP_COL))
 	RenderingServer.global_shader_parameter_set("g_lamp_i", T.lamp_i)
 	RenderingServer.global_shader_parameter_set("g_fx", 1.0 if state.light else 0.0)
-	post.set_shader_parameter("fog_d", T.fog_d * (1.0 - .45 * S.get("fall", 0.0)) * (1.0 - .55 * haze))  # snowfall and morning mist thicken the haze
+	post.set_shader_parameter("fog_d", T.fog_d * haze_k * (1.0 - .45 * S.get("fall", 0.0)) * (1.0 - .55 * haze))  # snowfall and morning mist thicken the haze
 	fall = S.get("fall", 0.0)
 	post.set_shader_parameter("lamp_col", _v(LAMP_COL))
-	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", []) + [METAL, PEAT]))
-	post.set_shader_parameter("pal2", palette(T.pal2 + S.get("ramps", []) + [METAL, PEAT]))
+	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT]))
+	post.set_shader_parameter("pal2", palette(T.pal2 + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT]))
 	post.set_shader_parameter("pal_w", T.pal_w)
 	post.set_shader_parameter("pal_on", 1.0 if state.pal else 0.0)
 	post.set_shader_parameter("dith", 1.0 if state.dith else 0.0)

@@ -1,0 +1,10 @@
+# The places you can start in: one map in data/ each. The origin is the map's centre (tools/build_world.py has the same numbers);
+# the sun, the compass and the clock follow it. Status: Experiment; the world model stays a hypothesis, so this is just a table.
+class_name Areas
+extends RefCounted
+
+const ORDER := ["moheda", "salka"]
+const ALL := {
+	moheda = {name = "Moheda", sub = "Småland · småstad", lat = 57.00436, lon = 14.57281, haze = 1.0, fjall = false},
+	salka = {name = "Sälka", sub = "Kungsleden · fjället", lat = 67.9462, lon = 18.2820, haze = 2.5, fjall = true},
+}

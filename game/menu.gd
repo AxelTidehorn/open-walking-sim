@@ -2,7 +2,7 @@ extends Control
 # Start screen, pause menu and photo gallery, drawn over the running world. main.gd owns the game state and the save file;
 # this only shows screens and says what was chosen.
 
-signal new_walk
+signal new_walk(area: String)  # the place to start in (areas.gd)
 signal resume
 signal save
 signal to_start
@@ -103,12 +103,21 @@ func close() -> void:
 func show_start() -> void:
 	_clear()
 	_shade(.35)
-	var v := _column("Moheda", "Somewhere · gå och fotografera")
+	var v := _column("Somewhere", "gå och fotografera")
 	if has_save: _button("Fortsätt", func() -> void: close(); resume.emit(), v)
-	_button("Ny promenad", func() -> void: close(); new_walk.emit(), v)
+	for a in Areas.ORDER:
+		var A: Dictionary = Areas.ALL[a]
+		_button("Ny promenad · %s" % A.name, func() -> void: _loading(A.name); new_walk.emit(a), v)
 	_button("Galleri", func() -> void: back_to = "start"; show_gallery(), v)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"): _button("Avsluta", func() -> void: get_tree().quit(), v)
 	_show("start")
+
+
+func _loading(place: String) -> void:  # shown while main builds the world: the menu is not closed until it is done
+	_clear()
+	_shade(.6)
+	var v := _column("Bygger %s …" % place, "")
+	_show("loading")
 
 
 func show_pause() -> void:

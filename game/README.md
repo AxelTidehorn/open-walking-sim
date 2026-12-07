@@ -4,12 +4,15 @@ Status: Experiment (vertical slice). Not production. The look (D-002) and engine
 
 ## What it is
 
-Moheda generated in Godot from OSM data and a terrain model, drawn in the accepted haze look, walkable on PC and iPad.
+Two places (the start screen asks which): Moheda, a small town in Småland, and Sälka, on the Kungsleden trail in Lapland above the tree line (Experiment, issue 1's "fjälltile"). Moheda generated in Godot from OSM data and a terrain model, drawn in the accepted haze look, walkable on PC and iPad.
 
 | File | Role |
 |---|---|
 | `data/moheda.json` | 2.6 × 2.6 km of OSM data in local metres, plus a 10 m terrain height grid. Built by `tools/build_world.py`. Map data © OpenStreetMap contributors, ODbL |
-| `tools/build_world.py` | Data step, no dependencies: downloads OSM and terrain tiles, writes `data/moheda.json` |
+| `data/salka.json` | The second place: 3 × 3 km round STF Sälka fjällstuga on Kungsleden (OSM: 8 buildings, the trail, 3 bridges, lakes and streams) plus two coarse height rings out to 18 km, so the mountains carry on. Same builder |
+| `tools/build_world.py` | Data step, no dependencies: downloads OSM and terrain tiles, writes `data/<area>.json` (`moheda` or `salka`, the table at the top of the file) |
+| `world/areas.gd` | The places you can start in (name, sun latitude/longitude, air clearness, which generator): a table, nothing more |
+| `world/fjall_generator.gd` | `FjallGenerator extends WorldGenerator`: Sälka above the tree line. Ground coloured by altitude, slope and wet; crags (ridged noise by altitude) on the tile and on two far rings, summer snow in north-facing hollows and on the heights; STF huts (Falu red, white trim); the trail as a worn path with footbridges and painted cairns; dwarf birch, willow, boulders. No streets, plots, cars or lamps |
 | `world/terrain.gd` | The height grid and its shaping: water below its banks, the railway on its own bank, underpasses. Shaped cells get a 2.5 m grid |
 | `world/generator.gd` | Builds the world from that data into plain data (triangle lists, instance lists, lamps, footprints, spawn). It knows nothing about rendering |
 | `world/street_props.gd` | Street furniture from boxes and bars (letter box, wheelie bin, bike, bench, bus shelter and sign, P sign, speed signs, flagpole, trampoline, playhouse, garden set, woodpile), local-space triangle lists per part. Placed by `Generator._props` from its own `prng`, so the main random stream (trees, cars) does not move |
@@ -25,7 +28,8 @@ Moheda generated in Godot from OSM data and a terrain model, drawn in the accept
 | `shaders/world.gdshader` | Every surface: material detail, seasons, snow, lighting, glass, wet reflections. Car glass (cls 15) shows a cabin behind the pane: a ray in car space against a few boxes and a wheel ring, seat colour per car from the instance colour, and mirrors the sky by fresnel |
 | `shaders/post.gdshader` | The look: strokes, sky, haze layers, halos, lamp cones, snowfall, dither, palette |
 | `shaders/grain.gdshader` | Upscale + film grain |
-| `tests/test_generator.gd` | Headless self-check |
+| `tests/test_generator.gd` | Headless self-check of Moheda |
+| `tests/test_fjall.gd` | The same for Sälka, plus the sun at 68° N (midnight sun in July, a low noon sun in January) |
 
 ## The data
 
@@ -33,6 +37,7 @@ Rebuild from `game/` (downloads OSM from api.openstreetmap.org and terrain tiles
 
 ```bash
 python3 tools/build_world.py > data/moheda.json
+python3 tools/build_world.py salka > data/salka.json
 ```
 
 What OSM has here, and what the generator does with it (2026-12-06):

@@ -17,6 +17,7 @@ var hud: Label
 var sun: DirectionalLight3D
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
 var world: WorldView  # the generator's data as nodes, lamps and window light
+var area := "moheda"  # which map (areas.gd)
 var camera: PhotoCamera  # exposure, lens effects and the shutter (cam is the 3D camera)
 var sky: Atmosphere  # the look: sun, seasons, clock, weather
 var clock_rate := Atmosphere.RATE  # 0 in screenshot mode
@@ -42,6 +43,7 @@ func _ready() -> void:
 		var kv: PackedStringArray = a.trim_prefix("--").split("=")
 		shot[kv[0]] = kv[1] if kv.size() > 1 else ""
 	if shot.size(): clock_rate = float(shot.get("rate", "0"))  # --rate=n: let the clock run in a screenshot
+	if shot.has("area") and Areas.ALL.has(shot.area): use_area(shot.area)  # first of all: the sun's place decides what --tod finds
 	if shot.has("season"): state.season = int(shot.season)  # first: --tod finds its moment on this season's day
 	if shot.has("tod"): shot_tod(int(shot.tod))
 	if shot.has("hour"): state.hour = float(shot.hour)
@@ -162,7 +164,7 @@ func _ready() -> void:
 
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
 	world = WorldView.new(vp, post)
-	world.build()
+	world.build(area)
 	player.x = world.spawn.x
 	player.z = world.spawn.y
 	player.yaw = world.spawn.z
@@ -171,7 +173,17 @@ func _ready() -> void:
 	apply_tod()
 	menu = Menu.new()
 	add_child(menu)
-	menu.new_walk.connect(func() -> void: player.x = world.spawn.x; player.z = world.spawn.y; player.yaw = world.spawn.z; player.pitch = 0.0; play())
+	menu.new_walk.connect(func(a: String) -> void:
+		if a != area:
+			await get_tree().process_frame  # the loading text gets drawn before the world is built
+			await get_tree().process_frame
+			set_area(a)
+		player.x = world.spawn.x
+		player.z = world.spawn.y
+		player.yaw = world.spawn.z
+		player.pitch = 0.0
+		menu.close()
+		play())
 	menu.resume.connect(func() -> void:
 		if not playing: load_game()
 		play())
@@ -187,11 +199,33 @@ func _ready() -> void:
 		menu.has_save = FileAccess.file_exists(SAVE)
 		menu.show_start()
 	else: playing = true
+	if shot.has("switch"):  # --switch=area: build another area after the first (verifies choosing a place from the menu)
+		set_area(shot.switch)
+		player.x = world.spawn.x
+		player.z = world.spawn.y
+		player.yaw = world.spawn.z
 	if shot.has("menu"):  # --menu=start|pause|gallery: a menu screen for verification
 		match shot.menu:
 			"start": playing = false; menu.show_start()
 			"pause": menu.show_pause()
 			"gallery": menu.show_gallery()
+
+
+func use_area(a: String) -> void:
+	area = a
+	Atmosphere.lat = Areas.ALL[a].lat  # the sun and the clock follow the map's place
+	Atmosphere.lon = Areas.ALL[a].lon
+	Atmosphere.haze_k = Areas.ALL[a].haze
+	Atmosphere.fjall = Areas.ALL[a].fjall
+
+
+func set_area(a: String) -> void:  # another place: the old world's nodes go and the new one is built
+	if a == area and world: return
+	use_area(a)
+	if world: world.root.queue_free()
+	world = WorldView.new(vp, post)
+	world.build(a)
+	apply_tod()
 
 
 func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment of the season's day
@@ -383,13 +417,14 @@ func save_game() -> bool:
 	if f == null: return false
 	var ph := photo.duplicate()
 	for k in ["on", "busy", "t0", "eye", "af_uv", "expo", "slow"]: ph.erase(k)
-	f.store_string(JSON.stringify({player = player, state = state, photo = ph}))
+	f.store_string(JSON.stringify({area = area, player = player, state = state, photo = ph}))
 	return true
 
 
 func load_game() -> void:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
 	if not d is Dictionary: return
+	if Areas.ALL.has(d.get("area", "moheda")): set_area(d.get("area", "moheda"))
 	for pair in [[player, d.get("player", {})], [state, d.get("state", {})], [photo, d.get("photo", {})]]:
 		for k in pair[1]: if pair[0].has(k): pair[0][k] = int(pair[1][k]) if pair[0][k] is int else pair[1][k]  # JSON numbers come back as floats
 	sky.target = state.cover  # the weather carries on from the saved sky instead of drifting back to the default
