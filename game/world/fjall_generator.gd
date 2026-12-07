@@ -32,6 +32,8 @@ func build(D: Dictionary) -> Dictionary:
 	_scrub()
 	_boulders()
 	_cairns(R)
+	_boards(R)
+	_pois(D.poi)
 	_spawn(R)
 	for cls in geo: out.meshes.append({cls = cls, verts = geo[cls][0], cols = geo[cls][1]})
 	return out
@@ -305,6 +307,84 @@ func _cairns(R: Array) -> void:
 	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, _hash(it[0], it[1], 5) * 6), Vector3(it[0], 0, it[1]))
 	inst(_merge(parts), stones, at, func(_it) -> Color: return Color("#8c8f92"))
 	inst(MeshKit.xf(MeshKit.icosphere(true), Transform3D(Basis().scaled(Vector3(.17, .11, .17)), Vector3(0, .86, 0))), stones, at, func(_it) -> Color: return Color("#a83a2c"))
+
+
+# duckboards (spänger) where the trail crosses wet ground: 55 cm of planks on two beams, a few cm above the moss
+func _wetness(x: float, z: float) -> float:
+	var w := terrain.near_water(Vector2(x, z))
+	var wet := clampf(1.0 - maxf(w[0], 0.0) / 6.0, 0, 1) if w.size() else 0.0
+	var flat := _smooth(.1, .03, _slope(x, z)) * _smooth(870, 790, base_masl + terrain.h0(x, z)) * _smooth(.45, .7, _vn(x / 60, z / 60, 4))
+	return maxf(wet, flat)
+
+
+func _boards(R: Array) -> void:
+	var made := 0
+	for e in R:
+		if _is_bridge(e): continue
+		var p := pts(e[1])
+		var run := []  # points of the current wet stretch, every 1.5 m
+		for i in p.size() - 1:
+			var l := p[i].distance_to(p[i + 1])
+			var s := 0.0
+			while s <= l:
+				var q := p[i].lerp(p[i + 1], s / maxf(l, .01))
+				if absf(q.x) < near - 10 and absf(q.y) < near - 10 and _wetness(q.x, q.y) > .55: run.append(q)
+				else:
+					made += _board_run(run)
+					run = []
+				s += 1.5
+		made += _board_run(run)
+	print("duckboards: ", made, " m")
+
+
+func _board_run(run: Array) -> int:
+	if run.size() < 5: return 0  # under ~6 m: not worth planks
+	var n := 0
+	for i in run.size() - 1:
+		var a: Vector2 = run[i]
+		var b: Vector2 = run[i + 1]
+		var d := (b - a).normalized()
+		var nv := Vector2(-d.y, d.x) * .28
+		var y := .16
+		for k in 3:  # three planks per 1.5 m step
+			var c0 := a.lerp(b, k / 3.0)
+			var c1 := a.lerp(b, (k + .85) / 3.0)
+			var col := Color("#c8b078").lerp(Color("#a89060"), _hash(c0.x, c0.y, 12))
+			quad(SOLID, col, _on(c0 + nv, y), _on(c1 + nv, y), _on(c1 - nv, y), _on(c0 - nv, y))
+		for sd in [-1.0, 1.0]:  # side beams
+			tri(SOLID, Color("#6a5238"), Array(MeshKit.bar(_on(a + nv * sd * .8, y - .06), _on(b + nv * sd * .8, y - .06), .09)))
+		n += 1
+	return int(run.size() * 1.5)
+
+
+# ---------- the places OSM marks: picnic table, information board, tents on the camp sites ----------
+func _pois(P: Array) -> void:
+	var tents := []
+	for q in P:
+		var at := Vector2(q[2], q[3])
+		if absf(at.x) > near or absf(at.y) > near: continue
+		match q[0]:
+			"camp_site":
+				for k in 3:  # a few dome tents on the pitches round the point
+					var a := _hash(at.x, at.y, 20 + k) * 6.283
+					var r := 4.0 + _hash(at.x, at.y, 30 + k) * 6.0
+					var t := at + Vector2(cos(a), sin(a)) * r
+					if not near_road(t.x, t.y, 2.0) and not near_building(t.x, t.y, 3.0) and not _wet(t.x, t.y): tents.append([t.x, t.y, _hash(t.x, t.y, 21)])
+			"picnic_site":
+				var yaw := _hash(at.x, at.y, 22) * 3.14
+				var tf := Transform3D(Basis(Vector3.UP, yaw), _on(at, 0))
+				_box(WOOD, Color("#a08658"), tf, [-.9, .9, .72, .78, -.4, .4])
+				for sd in [-1.0, 1.0]:
+					_box(WOOD, Color("#a08658"), tf, [-.9, .9, .42, .47, sd * .75 - .17, sd * .75 + .17])
+					for sx in [-.7, .7]: _box(WOOD, Color("#6a5238"), tf, [sx - .04, sx + .04, 0, .72, sd * .15 - .04 + 0.0, sd * .15 + .04])
+			"information":
+				var tf2 := Transform3D(Basis(Vector3.UP, _hash(at.x, at.y, 23) * 6.283), _on(at, 0))
+				for sx in [-.55, .55]: _box(WOOD, Color("#6a5238"), tf2, [sx - .06, sx + .06, 0, 1.9, -.06, .06])
+				_box(WOOD, Color("#5a4630"), tf2, [-.75, .75, 1.0, 1.75, -.04, .04])
+				_box(SOLID, Color("#e8e4da"), tf2, [-.6, .6, 1.12, 1.62, .04, .06])  # the notice
+	var dome := MeshKit.xf(MeshKit.icosphere(), Transform3D(Basis().scaled(Vector3(1.0, .62, 1.0)), Vector3(0, 0, 0)))
+	inst(dome, tents, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2] * 6.283).scaled(Vector3(1.05, 1.0, 1.7)), Vector3(it[0], .0, it[1])),
+		func(it) -> Color: return Color(["#b88a5c", "#4e82d0", "#8a4c38", "#94a058", "#e0c08a"][int(it[2] * 5) % 5]))
 
 
 # ---------- plants and stones ----------

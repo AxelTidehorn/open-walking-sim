@@ -59,7 +59,7 @@ float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
              mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+1.),f.x),f.y),f.z);}
 // each pattern fades out once its period is under ~1.5 pixels
 float fd(float per,float px){return smoothstep(per*.75,per*.35,px);}
-vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px){
+vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
   bool wallS=abs(N.y)<.35;vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
   if(m==6){  // vertical board cladding
     float bd=floor(s/.2);a*=1.+(h1(vec2(bd,1.))-.5)*.12*fd(.2,px);
@@ -73,6 +73,12 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px){
   else if(m==9){  // roof rows; flat roofs get speckle
     if(N.y>.9)a*=1.+(h1(floor(P.xz*4.))-.5)*.2*fd(.25,px);
     else{a*=1.-step(fract(P.y/.2),.3)*.25*fd(.2,px);a*=1.+(h1(vec2(floor(s/.3),floor(P.y/.2)))-.5)*.1*fd(.3,px);}}
+  else if(m==10&&al<.99){  // ground with its own colour (alpha < 1, Sälka): scree, rock and gravel instead of grass tufts
+    float rk=1.-clamp(al*1.4-.2,0.,1.);
+    float c=vn(P.xz*.9)*.5+vn(P.xz*3.3)*.3+h1(floor(P.xz*5.))*.2*fd(.2,px);
+    a*=mix(1.,c<.4?.72:c>.62?1.15:1.,rk);
+    if(N.y<.85)a*=1.-rk*.2*step(.78,fract(P.y*.45+vn(P.xz*.15)*2.))*fd(1.,px);  // strata on the steep faces
+    float gk=1.-rk;float g=vn(P.xz*.35)*.45+vn(P.xz*1.7)*.35*fd(.6,px)+h1(floor(P.xz*7.))*.2*fd(.14,px);a*=mix(g<.36?.74:g>.62?1.2:1.,1.,rk);}
   else if(m==10){  // grass in tufts and clumps, a few flowers
     float g=vn(P.xz*.35)*.45+vn(P.xz*1.7)*.35*fd(.6,px)+h1(floor(P.xz*7.))*.2*fd(.14,px);
     a*=g<.36?.74:g>.62?1.2:1.;
@@ -141,7 +147,7 @@ void fragment(){
     a*=.8+.35*wv;a=mix(a,a*1.5+.03,rl*.6);}
   if(m==1)a=col.a<g_win?vec3(.949,.831,.580):vec3(.118,.141,.173);       // window glass, lit share per preset
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
-  a=detail(a,m,P,N,dist*g_pxk);
+  a=detail(a,m,P,N,dist*g_pxk,col.a);
   float cgl=0.;
   if(m==15)a=cabin(lp,normalize(lp-lc),col.rgb,cgl);
   if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(lu/.3),g_lm);
