@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://c4km8hm45kupl"
-path="res://.godot/imported/OSerif-Regular.ttf-8ce13a8d343cccd6b90c909029edebb3.fontdata"
+uid="uid://cjqntljrky4bp"
+path="res://.godot/imported/Jupiteroid-Light.ttf-318f4b9db65218cc0ea6f9221792e221.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/OSerif-Regular.ttf"
-dest_files=["res://.godot/imported/OSerif-Regular.ttf-8ce13a8d343cccd6b90c909029edebb3.fontdata"]
+source_file="res://assets/fonts/Jupiteroid-Light.ttf"
+dest_files=["res://.godot/imported/Jupiteroid-Light.ttf-318f4b9db65218cc0ea6f9221792e221.fontdata"]
 
 [params]
 

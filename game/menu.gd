@@ -61,13 +61,9 @@ func _column(title: String, sub: String) -> VBoxContainer:
 	t.text = title
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.add_theme_font_size_override("font_size", 46 if sub != "" else 40)
-	if title == "Somewhere":  # OSerif (CC0, assets/fonts/CREDITS.md), capitals with a little air between them
-		var fv := FontVariation.new()
-		fv.base_font = load("res://assets/fonts/OSerif-Regular.ttf")
-		fv.spacing_glyph = 6
-		t.add_theme_font_override("font", fv)
-		t.add_theme_font_size_override("font_size", 64)
-		t.text = title.to_upper()
+	if title == "Somewhere":  # Jupiteroid Light (CC0, assets/fonts/CREDITS.md)
+		t.add_theme_font_override("font", load("res://assets/fonts/Jupiteroid-Light.ttf"))
+		t.add_theme_font_size_override("font_size", 72)
 	t.add_theme_color_override("font_color", Color("#f2e6cc"))
 	v.add_child(t)
 	if sub != "":
