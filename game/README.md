@@ -13,7 +13,6 @@ Moheda generated in Godot from OSM data and a terrain model, drawn in the accept
 | `world/terrain.gd` | The height grid and its shaping: water below its banks, the railway on its own bank, underpasses. Shaped cells get a 2.5 m grid |
 | `world/generator.gd` | Builds the world from that data into plain data (triangle lists, instance lists, lamps, footprints, spawn). It knows nothing about rendering |
 | `world/car_models.gd` | The three low-poly period cars |
-| `assets/jaguar.mesh` | Jaguar XK8 (Meshy), baked to vertex colour by `tools/bake_model.py` (needs numpy and Pillow; the source GLB with its 28 MB of textures is not in the repo). `WorldView._jaguar` parks it 8 m ahead of the spawn, 2.5× the GLB's size |
 | `world/mesh_kit.gd` | Primitives: box, prism, cylinder, bar, icosphere |
 | `menu.gd` | Start screen, pause menu, photo gallery and export |
 | `atmosphere.gd` | `Atmosphere`: sun path, the five looks blended by sun height and cloud cover, seasons, the game clock and the weather. Pushes the result to the shader globals, the post pass and the sun light; knows nothing about lamps, windows, the camera or the HUD |
