@@ -225,6 +225,9 @@ func export_files(list: PackedStringArray) -> void:
 	if dir == "" or not DirAccess.dir_exists_absolute(dir):  # no pictures folder (iPad): run from the editor, the project folder is reachable in Files
 		dir = ProjectSettings.globalize_path("res://photos") if OS.has_feature("editor") else ProjectSettings.globalize_path(PHOTOS)
 	else: dir += "/Moheda"
+	if dir == ProjectSettings.globalize_path(PHOTOS):  # exported to iOS: nowhere else to copy to, the photos stay in the app's own folder
+		say("Fotona ligger i appens mapp (Filer-appen, om exporten tillåter det):\n%s" % dir)
+		return
 	say(_copy(list, dir))
 
 

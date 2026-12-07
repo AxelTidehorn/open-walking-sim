@@ -71,7 +71,8 @@ const NP := 64
 const NW := 32  # lit windows lighting the ground near the camera (world.gdshader WN)
 const LAMP_COL := Color(1, .6, .26)  # high-pressure sodium, about 2000 K (04 used a cream 1, .84, .58)
 
-var state := {hour = 21.0, cover = .3, season = 0, rows = 2, lens = 5, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline
+var scene_ev := 9.0  # the look's EV, set by apply_tod for the meter
+var state := {hour = 22.75, cover = .3, season = 0, rows = 2, lens = 5, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline: blue hour (D-002), the sun at about -5° on the summer day
 var vp: SubViewport
 var cam: Camera3D
 var post: ShaderMaterial
@@ -117,10 +118,10 @@ func _ready() -> void:
 		var kv: PackedStringArray = a.trim_prefix("--").split("=")
 		shot[kv[0]] = kv[1] if kv.size() > 1 else ""
 	if shot.size(): clock_rate = float(shot.get("rate", "0"))  # --rate=n: let the clock run in a screenshot
+	if shot.has("season"): state.season = int(shot.season)  # first: --tod finds its moment on this season's day
 	if shot.has("tod"): shot_tod(int(shot.tod))
 	if shot.has("hour"): state.hour = float(shot.hour)
 	if shot.has("cover"): state.cover = float(shot.cover)
-	if shot.has("season"): state.season = int(shot.season)
 	if shot.has("grain"): state.grain = int(shot.grain)
 	if shot.has("photo"):  # --photo [--lens=i --ap=i --iso=i --mf=metres]: photo mode for verification; --shoot takes the picture into --shot
 		photo.on = true
@@ -471,6 +472,8 @@ func apply_tod() -> void:
 	var S: Dictionary = SEASONS[state.season]
 	var sp := sun_pos(S.day, state.hour)
 	var T := look(sp.x, state.cover)
+	scene_ev = T.ev
+	var lit: bool = T.lamp_i > .05  # blended looks give a trace of lamp light long before dusk; lights and windows only from a visible amount
 	var el := deg_to_rad(sp.x)
 	var az := deg_to_rad(sp.y)
 	var sd := Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el))  # compass azimuth; north is -z
@@ -486,7 +489,7 @@ func apply_tod() -> void:
 	RenderingServer.global_shader_parameter_set("g_amb", _a(T.amb))
 	RenderingServer.global_shader_parameter_set("g_gnd", _a(T.gnd))
 	RenderingServer.global_shader_parameter_set("g_win", T.win)
-	RenderingServer.global_shader_parameter_set("g_tail_on", 1.0 if T.lamp_i > 0 else 0.0)
+	RenderingServer.global_shader_parameter_set("g_tail_on", 1.0 if lit else 0.0)
 	RenderingServer.global_shader_parameter_set("g_grass", _v(Color(S.get("grass", "#000"))))
 	RenderingServer.global_shader_parameter_set("g_leaf_a", _v(Color(S.get("la", "#000"))))
 	RenderingServer.global_shader_parameter_set("g_leaf_b", _v(Color(S.get("lb", "#000"))))
@@ -515,19 +518,19 @@ func apply_tod() -> void:
 	post.set_shader_parameter("dith", 1.0 if state.dith else 0.0)
 	post.set_shader_parameter("fx", 1.0 if state.light else 0.0)
 	for s in lamp_lights:
-		s.visible = T.lamp_i > 0 and state.light
+		s.visible = lit and state.light
 		s.light_energy = T.lamp_i
 	var tl: Array[Vector3] = []
-	for i in NT: tl.append(tails[i] if i < tails.size() and T.lamp_i > 0 else Vector3(0, -1, 0))
+	for i in NT: tl.append(tails[i] if i < tails.size() and lit else Vector3(0, -1, 0))
 	post.set_shader_parameter("TL", tl)
-	var wk: float = roundf(T.win * 50) / 50 if T.lamp_i > 0 else -1.0
+	var wk: float = roundf(T.win * 50) / 50 if lit else -1.0
 	if wk != win_key:  # windows light up as it gets dark: refilter only when the share has moved
 		win_key = wk
 		lit_windows.clear()
-		for w in windows: if w[2] < T.win and T.lamp_i > 0: lit_windows.append(Vector4(w[0].x, w[0].y, w[0].z, w[1]))
+		for w in windows: if w[2] < T.win and lit: lit_windows.append(Vector4(w[0].x, w[0].y, w[0].z, w[1]))
 		if clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest again on this frame (not while the clock runs: frame_n paces screenshots)
 	for m in world_mats: m.set_shader_parameter("TL", tl)
-	for o in tail_lights: o.visible = T.lamp_i > 0 and state.light
+	for o in tail_lights: o.visible = lit and state.light
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
 	cam_apply()
 	draw_hud()
@@ -540,7 +543,7 @@ func cam_apply() -> void:
 	photo.ap = clampi(photo.ap, 0, APERTURES.size() - 1)
 	var N: float = APERTURES[photo.ap]
 	var iso: float = ISOS[photo.iso]
-	var ev: float = look(sun_pos(SEASONS[state.season].day, state.hour).x, state.cover).ev
+	var ev := scene_ev
 	if photo.auto:  # aperture priority: the shutter follows the meter
 		var t := N * N / pow(2.0, ev) * 100.0 / iso
 		var best := 0
@@ -890,6 +893,7 @@ func load_game() -> void:
 	if not d is Dictionary: return
 	for pair in [[player, d.get("player", {})], [state, d.get("state", {})], [photo, d.get("photo", {})]]:
 		for k in pair[1]: if pair[0].has(k): pair[0][k] = int(pair[1][k]) if pair[0][k] is int else pair[1][k]  # JSON numbers come back as floats
+	sky.target = state.cover  # the weather carries on from the saved sky instead of drifting back to the default
 	resize()
 
 
