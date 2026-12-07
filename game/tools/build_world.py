@@ -1,5 +1,6 @@
 """Build game/data/moheda.json: OpenStreetMap features + a terrain height grid, in local metres (x east, z south).
 
+Sälka reads its near height grid from ArcticDEM (tools/arcticdem.py, needs numpy).
 Usage (from game/): python3 tools/build_world.py [moheda|salka] [cached.osm] > data/<area>.json
 No dependencies. Without a cached file it downloads the OSM API `map` call for the area.
 Heights: Mapzen/Tilezen Terrarium tiles on AWS (zoom 14, ~5 m pixels; the source underneath is a ~30 m model, so small
@@ -7,12 +8,14 @@ features are smoothed). shortcut: a surface model, not bare ground; Lantmäterie
 """
 import sys, re, json, math, struct, zlib, urllib.request, xml.etree.ElementTree as ET
 
-AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing)] or None)
-    "moheda": (57.00436, 14.57281, 1300, 10, None),  # as in experiments 02-04
-    "salka": (67.9462, 18.2820, 1500, 10, [(6000, 60), (18000, 200)]),  # STF Sälka fjällstuga on Kungsleden, 790 m: the tile ends on the valley's sides, so two coarse rings carry the mountains on
+AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing, source)] or None, source of the near grid)
+    "moheda": (57.00436, 14.57281, 1300, 10, None, "terrarium"),  # as in experiments 02-04
+    # STF Sälka fjällstuga on Kungsleden, 790 m. The tile is 2.4 km at 6 m from ArcticDEM (2 m, so knolls and boulder fields survive); each ring takes the
+    # grid step of the one inside it times 5 / 3.3 / 2 and carries the mountains on; every ring's half width is a whole number of the next one's steps
+    "salka": (67.9462, 18.2820, 1200, 6, [(3600, 30, "arctic"), (9000, 100, "terrarium"), (18000, 200, "terrarium")], "arctic"),
 }
 AREA = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in AREAS else "moheda"
-LAT0, LON0, HALF, STEP, FAR = AREAS[AREA]
+LAT0, LON0, HALF, STEP, FAR, NEAR_SRC = AREAS[AREA]
 KX, KY = 111320 * math.cos(math.radians(LAT0)), 110540
 Z = 14
 
@@ -51,7 +54,34 @@ def png_rgb(data):
     return w, h, rows
 
 
-def heights(half=None, step=None, base=None):
+_COG, _OFFSET = [], []
+
+
+def arctic_heights(half, step, base):
+    """The ArcticDEM grid (ellipsoidal heights) shifted onto the Terrarium model's datum by the median difference over the tile."""
+    import numpy as np, arcticdem as ad
+    if not _COG: _COG.append(ad.open_for(LAT0, LON0))
+    cog = _COG[0]
+    def grid(h, st, src):
+        xs = np.arange(2 * h // st + 1) * st - h
+        X, Zl = np.meshgrid(xs, xs)
+        X3, Y3 = ad.to3413(LAT0 - Zl / KY, LON0 + X / KX)
+        return cog.sample(cog.pick(st / 2), X3, Y3)
+    if not _OFFSET:
+        t = heights(1200, 60, 0)
+        ref = np.array(t["dm"], dtype=float).reshape(t["n"], t["n"]) / 10
+        diff = grid(1200, 60, None) - ref
+        _OFFSET.append(float(np.nanmedian(diff)))
+        sys.stderr.write(f"ArcticDEM minus Terrarium: median {_OFFSET[0]:.1f} m, spread {np.nanstd(diff):.1f} m\n")
+    v = grid(half, step, None) - _OFFSET[0]
+    v = np.where(np.isnan(v), np.nanmean(v), v)  # shortcut: gaps in the model take the mean; none seen at Sälka
+    n = v.shape[0]
+    base = float(v.min()) if base is None else base
+    return {"x0": -half, "step": step, "n": n, "base_masl": round(base, 1), "dm": [int(round((q - base) * 10)) for q in v.ravel()]}
+
+
+def heights(half=None, step=None, base=None, src=None):
+    if (src or (NEAR_SRC if not half else "terrarium")) == "arctic": return arctic_heights(half or HALF, step or STEP, base)
     tiles = {}
     HALF_, STEP_, Z = half or HALF, step or STEP, (12 if half <= 6000 else 10) if half else 14  # the far rings read coarser tiles, ~20 and ~80 m pixels, around the source's own 30 m
     def px(x, z):  # local metres -> global pixel coords at zoom Z
@@ -224,6 +254,6 @@ assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", 
 out = osm(sys.argv[-1] if len(sys.argv) > (2 if sys.argv[1:2] and sys.argv[1] in AREAS else 1) else None)
 out["area"] = {"name": AREA, "lat": LAT0, "lon": LON0}
 out["height"] = heights()
-if FAR: out["far"] = [heights(*f, base=out["height"]["base_masl"]) for f in FAR]
-out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)"
+if FAR: out["far"] = [heights(f[0], f[1], out["height"]["base_masl"], f[2]) for f in FAR]
+out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)" + ("; ArcticDEM mosaics v4.1 © Polar Geospatial Center, University of Minnesota (CC-BY-4.0; from DigitalGlobe imagery, NSF PLR-1504230 and NASA)" if NEAR_SRC == "arctic" else "")
 json.dump(out, sys.stdout, separators=(",", ":"))

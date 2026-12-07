@@ -4,7 +4,7 @@
 class_name Terrain
 extends RefCounted
 
-const F := 4  # a shaped cell is split F x F
+var F := 4  # a shaped cell is split F x F (a hand-set value before shape(): the fjäll tile has 6 m cells and takes 2)
 const BANK := 4.0  # from the water's edge to undisturbed ground
 const WATER_DROP := .5  # water surface below the ground along the river's line
 const MAX_CUT := 1.0  # the water level may undercut the measured ground by at most this (the ~30 m model is noisy)

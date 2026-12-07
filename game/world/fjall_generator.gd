@@ -5,7 +5,7 @@
 class_name FjallGenerator
 extends WorldGenerator
 
-const NEAR := 1500.0  # half width of the measured tile (tools/build_world.py)
+var near := 1200.0  # half width of the measured tile (tools/build_world.py)
 var base_masl := 0.0
 var far := []  # the coarse rings, inner first: x0, step, n, dm
 
@@ -14,6 +14,9 @@ func build(D: Dictionary) -> Dictionary:
 	base_masl = D.height.base_masl
 	far = D.get("far", [])
 	terrain = Terrain.new(D.height)
+	near = -terrain.x0
+	water_col = Color("#3a5a7c")
+	terrain.F = 2  # 3 m round water: the 6 m cells are already fine
 	_sharpen()
 	terrain.shape(D)
 	prng.seed = 20261207
@@ -52,7 +55,7 @@ static func _vn(x: float, z: float, k: int) -> float:  # value noise on a 1-unit
 
 # Crags: what the 30 m height model smooths away. Ridged noise (1 - |2n - 1| makes crests, not hills) in octaves from 600 m down, scaled by altitude
 # so the valley floor stays as measured; a ring only takes the octaves its grid can show (two grid steps per wavelength)
-static func _crag(x: float, z: float, alt: float, step: float) -> float:
+static func _crag(x: float, z: float, alt: float, step: float, strength := 1.0) -> float:
 	var e := _smooth(930, 1400, alt)
 	if e <= 0: return 0.0
 	var sum := 0.0
@@ -64,19 +67,19 @@ static func _crag(x: float, z: float, alt: float, step: float) -> float:
 			sum += (r * r * r - .22) * amp
 		lam *= .45
 		amp *= .5
-	return sum * e
+	return sum * e * strength
 
 
 func _sharpen() -> void:  # the tile's own heights get the crags too, so the rings meet it
 	for j in terrain.n:
 		for i in terrain.n:
 			var k := j * terrain.n + i
-			terrain.h[k] += _crag(terrain.x0 + i * terrain.step, terrain.x0 + j * terrain.step, base_masl + terrain.h[k], terrain.step)
+			terrain.h[k] += _crag(terrain.x0 + i * terrain.step, terrain.x0 + j * terrain.step, base_masl + terrain.h[k], 60.0, .6)  # the 2 m model has the small shapes; only the big octaves are added
 
 
 # the ground colour from altitude (m a.s.l.), slope (rise over run) and wetness (0..1); alpha is how much the season's grass tint may take over
 # (world.gdshader): rock keeps its own colour all year
-func _alpine(x: float, z: float, alt: float, slope: float, wet: float, facing := 0.0) -> Color:
+func _alpine(x: float, z: float, alt: float, slope: float, wet: float, facing := 0.0, gravel := 0.0) -> Color:
 	var n1 := _vn(x / 45, z / 45, 1)
 	var n2 := _vn(x / 17, z / 17, 2)
 	var n3 := _vn(x / 9, z / 9, 3)
@@ -88,10 +91,11 @@ func _alpine(x: float, z: float, alt: float, slope: float, wet: float, facing :=
 	c = c.lerp(Color("#9ea0a2").lerp(Color("#888a8c"), n3), scree * .7)
 	var rock := _smooth(.55, .95, slope) + _smooth(1150, 1300, alt) * .6
 	rock = clampf(rock, 0, 1) * (.75 + .25 * n2)
-	c = c.lerp(Color("#7c7d80").lerp(Color("#5e6064"), n3), rock)
-	var snow := _smooth(0, 1, (_smooth(1000, 1400, alt - 170 * facing + (n1 - .5) * 320) + _smooth(1450, 1700, alt) * .5) * _smooth(1.4, .6, slope) * (.6 + .7 * n2) - .25)  # summer snow: hollows facing north and the high ground
+	c = c.lerp(Color("#707174").lerp(Color("#55585c"), n3), rock)
+	c = c.lerp(Color("#a8a08a").lerp(Color("#8e8878"), n3), clampf(gravel, 0, 1) * (.55 + .45 * n2))  # bare gravel on knolls and river banks
+	var snow := _smooth(0, 1, (_smooth(950, 1330, alt - 170 * facing + (n1 - .5) * 320) + _smooth(1450, 1700, alt) * .5) * _smooth(1.4, .6, slope) * (.6 + .7 * n2) - .25)  # summer snow: hollows facing north and the high ground
 	c = c.lerp(Color("#eaf0f6"), snow)
-	c.a = clampf(1.0 - rock * .85 - scree * .4, .1, 1.0) * (1 - snow)
+	c.a = clampf(1.0 - rock * .85 - scree * .4 - gravel * .5, .1, 1.0) * (1 - snow)
 	return c
 
 
@@ -105,13 +109,16 @@ func _ground_colour(x: float, z: float, _tint: Array) -> Color:
 	if w.size(): wet = clampf(1.0 - maxf(w[0], 0.0) / 28.0, 0, 1)
 	var alt := base_masl + terrain.h0(x, z)
 	wet = maxf(wet, _smooth(.1, .03, slope) * _smooth(870, 790, alt) * _smooth(.45, .7, _vn(x / 60, z / 60, 4)) * .8)  # flat low ground holds water
-	return _alpine(x, z, alt, slope, wet, clampf(sz / maxf(slope, .01), -1, 1))
+	var curv := (terrain.h0(x + d, z) + terrain.h0(x - d, z) + terrain.h0(x, z + d) + terrain.h0(x, z - d) - 4 * terrain.h0(x, z)) / (d * d)
+	var gravel := _smooth(.012, .07, -curv) * .8 * (1 - wet)  # knoll tops dry out
+	if w.size() and w[0] > -1 and w[0] < 9: gravel = maxf(gravel, (1 - w[0] / 9) * .7)  # a gravel bank along the water
+	return _alpine(x, z, alt, slope, wet, clampf(sz / maxf(slope, .01), -1, 1), gravel)
 
 
 # the rings beyond the measured tile: each its own coarse grid with the cells inside the previous one left out, the seam taking the inner
 # ring's height; the inner edge drops a skirt so no gap shows where two resolutions meet. The crags give the rings the tile's sharp look
 func _far_ground() -> void:
-	var inner := NEAR
+	var inner := near
 	var prev: Dictionary = {}
 	for ring in far:
 		var n := int(ring.n)
@@ -135,7 +142,7 @@ func _far_ground() -> void:
 			var z := x0 + j * st
 			var y: float = H[j * n + i]
 			if maxf(absf(x), absf(z)) <= edge + .1: y = below.call(x, z)
-			else: y += _crag(x, z, base_masl + y, st) - 1.2
+			else: y += _crag(x, z, base_masl + y, st, .7 if st <= 30 else 1.0) - 1.2
 			return Vector3(x, y, z)
 		var col := func(p: Vector3, i: int, j: int) -> Color:
 			var sx := (H[j * n + mini(i + 1, n - 1)] - H[j * n + maxi(i - 1, 0)]) / (2 * st)
@@ -271,7 +278,7 @@ func _trail(R: Array) -> void:
 		var p := pts(e[1])
 		if _is_bridge(e):
 			var deck := _deck(p)
-			_road(wi, p, 1.6, SOLID, Color("#a88c62"), deck, false)
+			_road(wi, p, 1.6, SOLID, Color("#c8a874"), deck, false)
 			_bridge(p, 1.6, deck)
 		else: _road(wi, p, 1.1, GRASS, Color(0.69, 0.6, 0.41, 0.0) if e[2] == "unpaved" else Color(0.63, 0.55, 0.4, 0.0), Callable(), false)
 
@@ -289,7 +296,7 @@ func _cairns(R: Array) -> void:
 			while s < l:
 				var d := (p[i + 1] - p[i]) / l
 				var q := p[i] + d * s + Vector2(-d.y, d.x) * (1.4 if (stones.size() % 2) else -1.4)
-				if absf(q.x) < NEAR - 20 and absf(q.y) < NEAR - 20 and not _wet(q.x, q.y): stones.append([q.x, q.y])
+				if absf(q.x) < near - 20 and absf(q.y) < near - 20 and not _wet(q.x, q.y): stones.append([q.x, q.y])
 				s += 70.0
 			carry = s - l
 	var parts := []
@@ -332,21 +339,37 @@ func _scrub() -> void:
 		func(_it) -> Color: return _offset_l(Color(["#5e7438", "#6a7a40"][prng.randi() % 2]), (prng.randf() - .5) * .1), LEAF).far = 360.0
 
 
-func _boulders() -> void:
+func _boulders() -> void:  # glacial till: boulder fields in patches, a few big erratics, loose stones everywhere near
 	var rocks := []
-	for i in 6000:
-		var x := (prng.randf() - .5) * 2 * 1300
-		var z := (prng.randf() - .5) * 2 * 1300
+	var stones := []
+	for i in 30000:
+		var x := (prng.randf() - .5) * 2 * (near - 50)
+		var z := (prng.randf() - .5) * 2 * (near - 50)
 		var alt := base_masl + terrain.h0(x, z)
-		var keep := .06 + _smooth(.15, .6, _slope(x, z)) * .7 + _smooth(1000, 1200, alt) * .4
+		var field := _smooth(.56, .7, _vn(x / 38, z / 38, 7))
+		var keep := .05 + _smooth(.15, .6, _slope(x, z)) * .6 + _smooth(1000, 1200, alt) * .3 + field * 1.2
 		if prng.randf() > keep or near_road(x, z, 1.2) or near_building(x, z, 2.5): continue
 		var w := terrain.near_water(Vector2(x, z))
 		if w.size() and w[0] < .5: continue
-		rocks.append([x, z, .3 + pow(prng.randf(), 3) * 2.2])
+		var s := .3 + pow(prng.randf(), 3) * 1.8 + (2.0 + prng.randf() * 2.5 if prng.randf() < .008 else 0.0)
+		rocks.append([x, z, s])
+	for i in 24000:
+		var x := (prng.randf() - .5) * 2 * 450
+		var z := (prng.randf() - .5) * 2 * 450
+		var field := _smooth(.45, .65, _vn(x / 25, z / 25, 8))
+		if prng.randf() > .12 + field * .7 or near_road(x, z, .8) or near_building(x, z, 2.0): continue
+		var w := terrain.near_water(Vector2(x, z))
+		if w.size() and w[0] < .3: continue
+		stones.append([x, z, .12 + prng.randf() * .25])
+	var tilt := func(it: Array) -> Basis: return Basis(Vector3.UP, _hash(it[0], it[1], 9) * 6.283) * Basis(Vector3.RIGHT, (_hash(it[0], it[1], 10) - .5) * .5)
 	inst(MeshKit.icosphere(true), rocks, func(it: Array, _i: int) -> Transform3D:
 		var s: float = it[2]
-		return Transform3D(Basis(Vector3.UP, prng.randf() * 6) * Basis.from_scale(Vector3(s * 1.2, s * .7, s)), Vector3(it[0], -s * .15, it[1])),
-		func(_it) -> Color: return _offset_l(Color(["#8c8f92", "#7a7d80", "#9a9da0"][prng.randi() % 3]), (prng.randf() - .5) * .1)).far = 400.0
+		return Transform3D(tilt.call(it) * Basis.from_scale(Vector3(s * (1.0 + _hash(it[0], it[1], 11) * .5), s * .65, s)), Vector3(it[0], -s * .15, it[1])),
+		func(_it) -> Color: return _offset_l(Color(["#8c8f92", "#7a7d80", "#9a9da0"][prng.randi() % 3]), (prng.randf() - .5) * .1)).far = 450.0
+	inst(MeshKit.icosphere(true), stones, func(it: Array, _i: int) -> Transform3D:
+		var s: float = it[2]
+		return Transform3D(tilt.call(it) * Basis.from_scale(Vector3(s * 1.3, s * .6, s)), Vector3(it[0], -s * .1, it[1])),
+		func(_it) -> Color: return _offset_l(Color(["#8c8f92", "#9a9da0", "#7a7d80"][prng.randi() % 3]), (prng.randf() - .5) * .1)).far = 90.0
 
 
 # ---------- where you start ----------

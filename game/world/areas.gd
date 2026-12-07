@@ -6,5 +6,5 @@ extends RefCounted
 const ORDER := ["moheda", "salka"]
 const ALL := {
 	moheda = {name = "Moheda", sub = "Småland · småstad", lat = 57.00436, lon = 14.57281, haze = 1.0, fjall = false},
-	salka = {name = "Sälka", sub = "Kungsleden · fjället", lat = 67.9462, lon = 18.2820, haze = 2.5, fjall = true},
+	salka = {name = "Sälka", sub = "Kungsleden · fjället", lat = 67.9462, lon = 18.2820, haze = 2.0, fjall = true},
 }

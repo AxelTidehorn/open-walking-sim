@@ -32,10 +32,10 @@ func _init() -> void:
 	# the tile's ground mesh must agree with height(), or huts and cairns float
 	var worst := 0.0
 	for m in W.meshes:
-		if m.cls != WorldGenerator.GRASS or m.verts.size() < 200000: continue
+		if m.cls != WorldGenerator.GRASS or m.verts.size() < 100000: continue
 		for k in range(0, m.verts.size(), 3 * 53):
 			var c: Vector3 = (m.verts[k] + m.verts[k + 1] + m.verts[k + 2]) / 3
-			if absf(c.x) < 1490 and absf(c.z) < 1490: worst = maxf(worst, absf(c.y - G.height(c.x, c.z)))
+			if absf(c.x) < 1190 and absf(c.z) < 1190: worst = maxf(worst, absf(c.y - G.height(c.x, c.z)))
 	ok = _check("ground mesh off height() (cm)", roundi(worst * 100), 0) and ok
 	var hi := -INF
 	for h in G.terrain.h: hi = maxf(hi, h)

@@ -46,6 +46,7 @@ const BAY_AISLE := 6.0
 const GOLDEN_SUN_AZ := 250.0  # the spawn faces the golden-hour sun, as in 04
 
 var seed := 4242421
+var water_col := Color("#3a3430")  # peat-brown in Moheda; FjallGenerator makes it clear blue
 var park_polys := []  # OSM parking areas as polygons (amenity=parking)
 var prng := RandomNumberGenerator.new()  # props and parking draw from this one, so adding them never moves the trees and cars the main stream placed
 var industrial := []  # [polygon, bounds] of landuse=industrial
@@ -779,11 +780,11 @@ func _roads(D: Dictionary) -> void:
 	var surface := func(q: Vector2) -> float:
 		var w := terrain.near_water(q)
 		return w[1] if w.size() else height(q.x, q.y)
-	for raw in D.river: _ribbon(pts(raw), 7.6, 0, WATER, Color("#3a3430"), surface)  # a little wider than the cut, so its edge meets the bank
-	for raw in D.stream: _ribbon(pts(raw), 2.6, 0, WATER, Color("#3a3430"), surface)
+	for raw in D.river: _ribbon(pts(raw), 7.6, 0, WATER, water_col, surface)  # a little wider than the cut, so its edge meets the bank
+	for raw in D.stream: _ribbon(pts(raw), 2.6, 0, WATER, water_col, surface)
 	var flat := {"industrial": [GRAVEL, "#7a7468"], "parking": [ROAD, "#4a4c50"]}  # areas with their own surface; grassy ones tint the ground instead
 	var polys := []
-	for raw in D.water: polys.append([raw, WATER, Color("#3a3430"), 0.0])
+	for raw in D.water: polys.append([raw, WATER, water_col, 0.0])
 	for e in D.areas: if flat.has(e[0]): polys.append([e[1], flat[e[0]][0], Color(flat[e[0]][1]), .015])
 	for raw in D.platform: polys.append([raw, SOLID, Color("#8a8680"), .55])
 	for q in polys:
@@ -1031,7 +1032,7 @@ func _ground(D: Dictionary) -> void:
 			col.append(_ground_colour(x, z, tint))
 	var v := PackedVector3Array()
 	var c := PackedColorArray()
-	var F := Terrain.F
+	var F := terrain.F
 	var mud := Color("#3a3a2c")
 	for j in N:
 		for i in N:

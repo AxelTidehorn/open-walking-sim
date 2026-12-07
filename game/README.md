@@ -9,7 +9,8 @@ Two places (the start screen asks which): Moheda, a small town in Småland, and 
 | File | Role |
 |---|---|
 | `data/moheda.json` | 2.6 × 2.6 km of OSM data in local metres, plus a 10 m terrain height grid. Built by `tools/build_world.py`. Map data © OpenStreetMap contributors, ODbL |
-| `data/salka.json` | The second place: 3 × 3 km round STF Sälka fjällstuga on Kungsleden (OSM: 8 buildings, the trail, 3 bridges, lakes and streams) plus two coarse height rings out to 18 km, so the mountains carry on. Same builder |
+| `data/salka.json` | The second place: 2.4 × 2.4 km round STF Sälka fjällstuga on Kungsleden (OSM: 8 buildings, the trail, 3 bridges, lakes and streams) with a 6 m height grid from ArcticDEM (2 m; knolls, moraine ridges and river terraces survive), plus three height rings (30 m, 100 m, 200 m) out to 18 km so the mountains carry on. ArcticDEM © Polar Geospatial Center, CC-BY-4.0. Same builder |
+| `tools/arcticdem.py` | Reads ArcticDEM's cloud-optimised GeoTIFF from AWS without GDAL (range requests, TIFF LZW, float predictor, EPSG:3413); needs numpy. `build_world.py` shifts it onto the Terrarium datum by the median difference (36.5 m there: ellipsoidal heights) |
 | `tools/build_world.py` | Data step, no dependencies: downloads OSM and terrain tiles, writes `data/<area>.json` (`moheda` or `salka`, the table at the top of the file) |
 | `world/areas.gd` | The places you can start in (name, sun latitude/longitude, air clearness, which generator): a table, nothing more |
 | `world/fjall_generator.gd` | `FjallGenerator extends WorldGenerator`: Sälka above the tree line. Ground coloured by altitude, slope and wet; crags (ridged noise by altitude) on the tile and on two far rings, summer snow in north-facing hollows and on the heights; STF huts (Falu red, white trim); the trail as a worn path with footbridges and painted cairns; dwarf birch, willow, boulders. No streets, plots, cars or lamps |
