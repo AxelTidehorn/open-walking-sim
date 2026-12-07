@@ -129,7 +129,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
 			continue
 		_drive(c, dt)
 	var by_type := {}
-	var beams: Array = []  # [place, direction] per lit car
+	var beams: Array = []  # per lit car: [[place, direction] of the left lamp, of the right lamp]
 	for c in cars:
 		if not by_type.has(c.type): by_type[c.type] = []
 		by_type[c.type].append(c)
@@ -143,8 +143,9 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
 		if c.has("spot"): c.spot.visible = lit
 		if lit and c.pos.distance_to(cam2) < 90.0:
 			var nose: Vector2 = c.pos + fwd * NOSE
-			beams.append([Vector3(nose.x, y + .75, nose.y), Vector3(fwd.x, -.05, fwd.y).normalized()])
-	var near_first := func(a, b) -> bool: return Vector2(a[0].x - cam.x, a[0].z - cam.z).length_squared() < Vector2(b[0].x - cam.x, b[0].z - cam.z).length_squared()
+			var side := Vector2(-fwd.y, fwd.x) * .62  # one cone from each headlamp
+			beams.append([[Vector3(nose.x + side.x, y + .75, nose.y + side.y), Vector3(fwd.x, -.05, fwd.y).normalized()], [Vector3(nose.x - side.x, y + .75, nose.y - side.y), Vector3(fwd.x, -.05, fwd.y).normalized()]])
+	var near_first := func(a, b) -> bool: return Vector2(a[0][0].x - cam.x, a[0][0].z - cam.z).length_squared() < Vector2(b[0][0].x - cam.x, b[0][0].z - cam.z).length_squared()
 	beams.sort_custom(near_first)
 	world.dyn_beams = beams
 	for t in TYPES:

@@ -35,8 +35,8 @@ global uniform float g_fx;
 global uniform float g_shader_lamps;
 uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms cannot be arrays)
 uniform vec3 TL[4];  // lit tail lamps
-uniform vec3 HP[3];  // headlights of moving cars (traffic.gd): where they are, which way they point
-uniform vec3 HD[3];
+uniform vec3 HP[4];  // headlights of moving cars (traffic.gd): where they are, which way they point
+uniform vec3 HD[4];
 uniform vec4 WN[32];  // nearest lit ground-floor windows: centre, outward angle (main.gd)
 const int BAYER[16]=int[](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
 const vec3 win_col=vec3(.949,.831,.580);
@@ -172,8 +172,8 @@ void fragment(){
       float k=1.-length(v.xz)/(max(v.y,0.)*TANA+.4),at=1./(1.+dl*dl*.025);
       ex+=am*g_lamp_col*g_lamp_i*g_fx*at*(smoothstep(-.2,.35,k)*max(0.,dot(N,v/dl))*1.7+.12)*smoothstep(26.,16.,dl);}  // range like the engine spots, or 24 faint glows sum to an orange cast
     for(int i=0;i<4;i++){if(TL[i].y<0.)continue;vec3 v=TL[i]-P;float dl=length(v);ex+=a*tail_col*g_fx*(max(0.,dot(N,v/dl))*1.4+.15)/(1.+dl*dl*1.1);}
-    for(int i=0;i<3;i++){if(HP[i].y<0.)continue;vec3 v=P-HP[i];float dl=length(v);vec3 u=v/dl;  // a white cone from the nose: the road in front lights up as a wedge
-      float cone=smoothstep(.86,.97,dot(u,HD[i]));
+    for(int i=0;i<4;i++){if(HP[i].y<0.)continue;vec3 v=P-HP[i];float dl=length(v);vec3 u=v/dl;  // a white cone from the nose: the road in front lights up as a wedge
+      float cone=smoothstep(.9,.985,dot(u,HD[i]));
       ex+=(a*2.4+.05)*vec3(1.,.97,.88)*g_lamp_i*g_fx*cone*(.3+.7*clamp(-dot(N,u)*5.,0.,1.))*1.6/(1.+dl*dl*.012)*smoothstep(45.,25.,dl);}}
   if(g_lamp_i>0.&&!emis&&m!=1)for(int i=0;i<32;i++){if(WN[i].y<-999.)continue;  // light from lit windows: a fan on the ground in front, fading over ~4 m
     vec3 v=WN[i].xyz-P;vec2 n=vec2(cos(WN[i].w),sin(WN[i].w));float d=-dot(v.xz,n),lat=abs(dot(v.xz,vec2(-n.y,n.x)));

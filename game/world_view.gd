@@ -21,7 +21,7 @@ var tail_lights: Array[OmniLight3D] = []
 var heads: Array[Vector3] = []
 var tails: Array[Vector3] = []
 var windows := []  # ground-floor windows [centre, outward angle, lit value]; lit ones throw light on the ground
-var dyn_beams: Array = []  # [place, direction] of their headlight cones: the nearest HB (world.gdshader) take them
+var dyn_beams: Array = []  # their headlight cones, per car [[place, direction], [place, direction]]: the nearest two cars take HP and HD (world.gdshader)
 var lit_windows: Array[Vector4] = []  # x, y, z, angle of those lit in the current preset
 var win_key := -1.0  # the lit-window share last applied: recomputing the lit windows is not free
 var world_mats: Array[ShaderMaterial] = []
@@ -169,11 +169,12 @@ func update_near(me: Vector3, frame_n: int) -> void:  # the nearest lamps and li
 	for i in NL: near.append(heads[i] if i < heads.size() else Vector3(0, -1, 0))
 	post.set_shader_parameter("L", near)
 	for m in world_mats: m.set_shader_parameter("L", near)
-	var hp: Array[Vector3] = []
+	var hp: Array[Vector3] = []  # the two nearest cars, a cone from each headlamp
 	var hd: Array[Vector3] = []
-	for i in 3:
-		hp.append(dyn_beams[i][0] if i < dyn_beams.size() else Vector3(0, -1, 0))
-		hd.append(dyn_beams[i][1] if i < dyn_beams.size() else Vector3(0, 0, 1))
+	for i in 4:
+		var lamp = dyn_beams[i / 2][i % 2] if i / 2 < dyn_beams.size() else null
+		hp.append(lamp[0] if lamp else Vector3(0, -1, 0))
+		hd.append(lamp[1] if lamp else Vector3(0, 0, 1))
 	for m in world_mats:
 		m.set_shader_parameter("HP", hp)
 		m.set_shader_parameter("HD", hd)
