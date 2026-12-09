@@ -2,11 +2,11 @@
 
 These prompts are intended for Claude and other development/research agents.
 
-They are deliberately designed to make the agent question the project before implementing it.
+They are review prompts from the pre-production phase, designed to make the agent question the project. Since D-005 they are tools for when a review is needed, not steps before building.
 
 Read docs/WORKFLOW.md first.
 
-Suggested order:
+Original order:
 1. 01-architecture-review.md
 2. 02-engine-evaluation.md
 3. 03-world-model-review.md
@@ -14,4 +14,4 @@ Suggested order:
 5. 05-art-direction-review.md
 6. 06-pre-production-plan.md
 
-Only after these reviews should implementation-specific prompts be created.
+Their "do not write production code" lines apply to the review task itself.

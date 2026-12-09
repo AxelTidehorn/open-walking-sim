@@ -1,6 +1,6 @@
 # game/ — Somewhere in Godot 4
 
-Status: Experiment (vertical slice). Not production. The look (D-002) and engine (D-003) are accepted. The world model, creator layer, persistence and streaming are not, so this code stays concrete and simple.
+Status: Prototype (D-005, Active Prototype Development). Features are built and improved here directly; this is not final production architecture, and code may be replaced as we learn. The look (D-002) and engine (D-003) are accepted. The world model, creator layer, persistence and streaming are not, so this code stays concrete and simple. Individual features and systems that are not yet verified keep status Experiment where they are described (e.g. Sälka, D-004; photo mode; sound; music).
 
 ## What it is
 

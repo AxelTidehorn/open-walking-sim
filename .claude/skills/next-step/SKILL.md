@@ -13,4 +13,4 @@ Return:
 4. smallest useful next action;
 5. what should not be done yet.
 
-During pre-production, production implementation is not a valid next step unless the relevant gate has passed.
+Building a feature in `game/` is a valid next step (D-005). If the step needs an explicit architecture decision (docs/WORKFLOW.md), say so and make the decision the step.

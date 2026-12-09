@@ -1,6 +1,6 @@
 # Architecture Decisions
 
-No major architectural decisions have been accepted yet. Product decisions are recorded below.
+Product, engine and process decisions are recorded below. The world model and most of the architecture are still open; they are decided step by step as concrete needs arise (D-005).
 
 When a decision is made, record:
 - Date
@@ -81,3 +81,22 @@ Do not rewrite history to make an old decision look inevitable.
 - Evidence so far: still pictures in Vulkan (lavapipe) in the Mobile renderer, all seasons; `tests/test_fjall.gd`. Not measured: iPad performance (the tile is ~470 k triangles and builds in ~7 s on a fast PC), Compatibility/web.
 - What remains uncertain: whether the heights are good enough (a 30 m surface model, sharpened with procedural crags, not the real shape of the Sälka peaks); the loading time on the iPad; whether summer snow and the far rings read as mountains at the look's resolution.
 - Update (same day): the user asked for mapped contours; Lantmäteriet is not reachable from the build machine, so the near grid comes from ArcticDEM (2 m, open) instead of the 30 m Terrarium model. The tile shrank to 2.4 km at 6 m (~590 k triangles, ~12 s build on a fast PC) to keep the triangle count. Boulder fields and loose stones are procedural, placed by noise, slope and altitude; they are not mapped.
+
+---
+
+## D-005 — Process: from pre-production to Active Prototype Development
+
+- Date: 2026-12-09
+- Status: Accepted
+- Decision: The pre-production study ends as the active development phase. Somewhere moves to **Active Prototype Development**: real game features are built directly in the existing Godot prototype (`game/`) without an architecture study before each one. The architecture grows with the game, and decisions are made when practical experience makes them well-founded. This is not full production, and the long-term architecture is not finished.
+- Context: The product idea (D-001), the look (D-002) and the engine (D-003) are accepted. A playable prototype with two places (Moheda; Sälka, D-004) has walking, world generation, photography, weather, seasons, sound, music and traffic, and has been tested on the target platform, the iPad. The linear pre-production workflow required most of the architecture to be decided before features could be built, while several of those decisions need experience from implementation: a catch-22 the user no longer wants the project to be stuck in.
+- Alternatives considered: keeping the pre-production gate with experiments per feature (rejected by the user: it holds the game back); full production (not chosen: the architecture is not ready for it).
+- Evidence: user decision as project owner, based on the state of the prototype.
+- Consequences:
+  - New features may be implemented directly in `game/`; a separate experiment per feature is not needed. Temporary solutions and replacing earlier implementations are allowed. Unverified features keep status Experiment.
+  - Architecture work is proportionate (docs/WORKFLOW.md): build directly when a change is local, builds on accepted decisions and is easy to change; investigate first when it touches several systems, introduces a new basic data representation or risks lock-in; an explicit, recorded user decision for larger world-model changes, the permanent representation of creator edits and regeneration, streaming and delivery of large worlds, and shared formats several features will build on. Investigation is scoped to the problem at hand.
+  - The simplicity principles stay: no general architecture without a need, no managers or abstraction layers for their own sake, no universal WorldObject hierarchy, no general creator command system, no streaming infrastructure, no community platform or backend yet.
+  - Still deferred until a concrete need and a scoped plan: a full creator editor, a community library of places, accounts/publishing/online infrastructure, full-scale streaming and geographic packaging, general content and modding systems. Existing GitHub issues keep their scope.
+  - Quality stays: relevant tests after changes, Mobile renderer and iPad checks, attention to performance and visual regressions, verified results kept apart from assumptions and open questions.
+  - CLAUDE.md, README.md, docs/WORKFLOW.md, docs/AI_STUDIO_WORKFLOW.md, game/README.md, the roles and skills in .claude/ and prompts/README.md are updated to match. D-001 to D-004 are unchanged.
+- What remains uncertain: the world model, creator-edit representation, persistence and streaming are still hypotheses and are decided when a concrete need arises. Where the line between "investigate first" and "explicit decision" falls in practice will be learnt case by case.

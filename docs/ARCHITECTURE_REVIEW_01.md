@@ -4,6 +4,8 @@
 
 This review challenges Architecture Hypothesis v0.1. It is not an architecture decision.
 
+Note (2026-12-09): its process recommendation "documentation-first remains mandatory" was superseded by D-005 (Active Prototype Development). The review is kept as written.
+
 ## Executive summary
 
 The core idea is coherent and worth pursuing, but the current hypothesis is trying to solve too many future problems at once.
