@@ -338,6 +338,8 @@ func blocked(x: float, z: float) -> bool:
 		if Geometry2D.is_point_in_polygon(q, pv): return true
 		for i in pv.size():
 			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pv[i], pv[(i + 1) % pv.size()])) < .3: return true
+	for w in world.walls.get(Vector2i(floori(x / world.WALL_CELL), floori(z / world.WALL_CELL)), []):
+		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w[0], w[1])) < w[2] + world.BODY: return true
 	for o in world.obstacles:
 		var dx := x - float(o.x)
 		var dz := z - float(o.z)
@@ -505,7 +507,7 @@ func _process(dt: float) -> void:
 	var slope := 0.0
 	if dir.length() > .01:
 		var d1 := dir.normalized() * .6
-		slope = (world.gen.height(player.x + d1.x, player.z + d1.y) - world.gen.height(player.x, player.z)) / .6
+		slope = (world.gen.walk_height(player.x + d1.x, player.z + d1.y) - world.gen.walk_height(player.x, player.z)) / .6
 	if frame_n % 8 == 0:
 		snd.kind = world.gen.ground_kind(player.x, player.z)
 		var wt: Array = world.gen.terrain.near_water(Vector2(player.x, player.z))
@@ -523,7 +525,7 @@ func _process(dt: float) -> void:
 	else: walker.vel.y = 0.0
 	var sw := walker.sway(photo.eye)
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
-	cam.position = Vector3(player.x, walker.eye + sw.y + world.gen.height(player.x, player.z), player.z) + rt * sw.x
+	cam.position = Vector3(player.x, walker.eye + sw.y + world.gen.walk_height(player.x, player.z), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	if traffic: traffic.tick(dt, cam.position, sky.lit and state.light, menu.visible or not playing)
 	world.update_near(cam.position, frame_n)

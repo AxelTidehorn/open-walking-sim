@@ -15,6 +15,9 @@ var gen: WorldGenerator  # kept for its terrain height lookup
 var spawn := Vector3.ZERO
 var solids: Array = []  # [PackedVector2Array, Rect2]
 var obstacles: Array = []
+var walls := {}  # 4 m cell -> [a, b, r] from the generator's walls that reach into it, grown by the walker's radius
+const WALL_CELL := 4.0
+const BODY := .3  # the walker's radius, as blocked() in main.gd uses for houses and cars
 var shader_lamps := false  # Mobile/Compatibility: lamps lit in world.gdshader (8 spot lights per object is too few)
 var lamp_lights: Array[SpotLight3D] = []
 var tail_lights: Array[OmniLight3D] = []
@@ -124,6 +127,13 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 		for q in pv: r = r.expand(q)
 		solids.append([pv, r.grow(.5)])
 	obstacles = W.obstacles
+	for w in W.walls:
+		var r := Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + BODY)
+		for cx in range(floori(r.position.x / WALL_CELL), floori(r.end.x / WALL_CELL) + 1):
+			for cz in range(floori(r.position.y / WALL_CELL), floori(r.end.y / WALL_CELL) + 1):
+				var c := Vector2i(cx, cz)
+				if not walls.has(c): walls[c] = []
+				walls[c].append(w)
 	spawn = W.spawn
 
 

@@ -17,8 +17,9 @@ func build(D: Dictionary) -> Dictionary:
 	near = -terrain.x0
 	water_col = Color("#3a5a7c")
 	terrain.F = 2  # 3 m round water: the 6 m cells are already fine
-	_sharpen()
+	if D.height.get("src", "") != "lm": _sharpen()  # measured 1 m ground has its own crags; the rings still get them
 	terrain.shape(D)
+	cover = D.get("cover", {})
 	prng.seed = 20261207
 	_index_roads(D.r)
 	_huts(D.b)
@@ -36,6 +37,7 @@ func build(D: Dictionary) -> Dictionary:
 	_pois(D.poi)
 	_life()
 	_spawn(R)
+	_clear_ways()
 	for cls in geo: out.meshes.append({cls = cls, verts = geo[cls][0], cols = geo[cls][1]})
 	return out
 
@@ -111,11 +113,18 @@ func _ground_colour(x: float, z: float, _tint: Array) -> Color:
 	var w := terrain.near_water(Vector2(x, z))
 	if w.size(): wet = clampf(1.0 - maxf(w[0], 0.0) / 28.0, 0, 1)
 	var alt := base_masl + terrain.h0(x, z)
-	wet = maxf(wet, _smooth(.1, .03, slope) * _smooth(870, 790, alt) * _smooth(.45, .7, _vn(x / 60, z / 60, 4)) * .8)  # flat low ground holds water
+	var k := cover_at(x, z)
+	if cover.is_empty(): wet = maxf(wet, _smooth(.1, .03, slope) * _smooth(870, 790, alt) * _smooth(.45, .7, _vn(x / 60, z / 60, 4)) * .8)  # flat low ground holds water
+	elif k >= 200 and k < 300: wet = maxf(wet, .85)  # NMD's mires and wet ground
 	var curv := (terrain.h0(x + d, z) + terrain.h0(x - d, z) + terrain.h0(x, z + d) + terrain.h0(x, z - d) - 4 * terrain.h0(x, z)) / (d * d)
 	var gravel := _smooth(.012, .07, -curv) * .8 * (1 - wet)  # knoll tops dry out
 	if w.size() and w[0] > -1 and w[0] < 9: gravel = maxf(gravel, (1 - w[0] / 9) * .7)  # a gravel bank along the water
-	return _alpine(x, z, alt, slope, wet, clampf(sz / maxf(slope, .01), -1, 1), gravel)
+	if k == 411: gravel = maxf(gravel, .85)  # open ground without vegetation: boulder fields, bare gravel
+	var c := _alpine(x, z, alt, slope, wet, clampf(sz / maxf(slope, .01), -1, 1), gravel)
+	if k == 412 or k == 413: return Color("#eaf0f6", 0.0)  # glacier, lasting snowfield
+	if k >= 4231 and k <= 4233: c = Color(c.lerp(Color("#868a4e"), .45), c.a)  # grass heath
+	elif (k >= 4211 and k <= 4213) or k == 23 or k == 43 or k == 230: c = Color(c.lerp(Color("#5e6a3a"), .4), c.a)  # willow and birch scrub, low mountain birch
+	return c
 
 
 # the rings beyond the measured tile: each its own coarse grid with the cells inside the previous one left out, the seam taking the inner
@@ -284,7 +293,49 @@ func _trail(R: Array) -> void:
 			_road(wi, p, 1.6, SOLID, Color("#c8a874"), deck, false)
 			_bridge(p, 1.6, deck)
 			for i in p.size() - 1: _mark_planks(p[i], p[i + 1])
-		else: _road(wi, p, 1.1, GRASS, Color(0.69, 0.6, 0.41, 0.0) if e[2] == "unpaved" else Color(0.63, 0.55, 0.4, 0.0), Callable(), false)
+		else: _path(wi, p, Color(0.69, 0.6, 0.41, 0.0) if e[2] == "unpaved" else Color(0.63, 0.55, 0.4, 0.0))
+	inst(MeshKit.icosphere(true), trail_stones, func(it: Array, _i: int) -> Transform3D:
+		var sc: float = it[2]
+		return Transform3D(Basis(Vector3.UP, _hash(it[0], it[1], 41) * 6.283).scaled(Vector3(sc * 1.3, sc * .55, sc)), Vector3(it[0], .02, it[1])),
+		func(it) -> Color: return _offset_l(Color(["#8c8f92", "#9a9da0", "#7a7d80"][int(_hash(it[0], it[1], 42) * 3)]), (_hash(it[0], it[1], 43) - .5) * .1)).far = 120.0
+
+
+var trail_stones := []  # [x, z, size]: stones trodden into the path and rocks at its edge
+
+# a worn path: each edge wanders on its own (0.25-1.1 m, ragged, from a centre line that itself drifts a little), the soil goes lighter where
+# it is gravelly, stones lie in it and rocks at its sides. Noise along the arc length and _hash, so the random streams do not move
+func _path(wi: int, p: PackedVector2Array, col: Color) -> void:
+	var at := func(q: Vector2) -> Vector3: return Vector3(q.x, height(q.x, q.y) + .04, q.y)
+	var gravel := Color(.76, .71, .6, 0.0)
+	var s0 := 0.0  # arc length at the start of the segment
+	var prev := []
+	for i in p.size() - 1:
+		var a := p[i]
+		var b := p[i + 1]
+		var l := a.distance_to(b)
+		if l < .01: continue
+		var u := (b - a) / l
+		var n := Vector2(-u.y, u.x)
+		var k := maxi(1, ceili(l / 1.0))
+		for j in k + (1 if i == p.size() - 2 else 0):
+			var s := s0 + l * j / k
+			var c := a + u * (l * j / k) + n * (_vn(s / 13, wi * 7.1, 30) - .5) * .5
+			var hl := .25 + .75 * _vn(s / 5, wi * 3.3, 31) * _vn(s / 19, wi * 5.7, 32) + (_hash(c.x, c.y, 44) - .5) * .2  # the last term: a ragged edge
+			var hr := .25 + .75 * _vn(s / 6, wi * 4.1, 33) * _vn(s / 23, wi * 6.3, 34) + (_hash(c.x, c.y, 45) - .5) * .2
+			var cur := [c + n * hl, c - n * hr, col.lerp(gravel, _smooth(.5, .8, _vn(s / 9, wi * 2.9, 35)))]
+			if prev.size(): quad(GRASS, cur[2], at.call(prev[0]), at.call(cur[0]), at.call(cur[1]), at.call(prev[1]))
+			prev = cur
+			var hv := _hash(c.x, c.y, 36)
+			if hv < .35:  # a stone in the tread
+				var q: Vector2 = c + n * (_hash(c.x, c.y, 37) - .5) * (hl + hr) * .9
+				trail_stones.append([q.x, q.y, .1 + _hash(c.x, c.y, 38) * .15])
+			elif hv > .93:  # a rock at the side
+				var sd := 1.0 if _hash(c.x, c.y, 39) < .5 else -1.0
+				var r := .25 + pow(_hash(c.x, c.y, 40), 2) * .6
+				var q: Vector2 = c + n * sd * ((hl if sd > 0 else hr) + r * .8)
+				trail_stones.append([q.x, q.y, r])
+				if r > .35: block(q, q, r)
+		s0 += l
 
 
 # a cairn with a painted top stone every ~70 m along Kungsleden, a metre or so to the side
@@ -300,7 +351,9 @@ func _cairns(R: Array) -> void:
 			while s < l:
 				var d := (p[i + 1] - p[i]) / l
 				var q := p[i] + d * s + Vector2(-d.y, d.x) * (1.4 if (stones.size() % 2) else -1.4)
-				if absf(q.x) < near - 20 and absf(q.y) < near - 20 and not _wet(q.x, q.y): stones.append([q.x, q.y])
+				if absf(q.x) < near - 20 and absf(q.y) < near - 20 and not _wet(q.x, q.y):
+					stones.append([q.x, q.y])
+					block(q, q, .5)
 				s += 70.0
 			carry = s - l
 	var parts := []
@@ -315,6 +368,7 @@ func _cairns(R: Array) -> void:
 func _wetness(x: float, z: float) -> float:
 	var w := terrain.near_water(Vector2(x, z))
 	var wet := clampf(1.0 - maxf(w[0], 0.0) / 6.0, 0, 1) if w.size() else 0.0
+	if not cover.is_empty(): return maxf(wet, 1.0 if cover_at(x, z) >= 200 and cover_at(x, z) < 300 else 0.0)  # NMD's wetland classes
 	var flat := _smooth(.1, .03, _slope(x, z)) * _smooth(870, 790, base_masl + terrain.h0(x, z)) * _smooth(.45, .7, _vn(x / 60, z / 60, 4))
 	return maxf(wet, flat)
 
@@ -391,16 +445,19 @@ func _pois(P: Array) -> void:
 					var a := _hash(at.x, at.y, 20 + k) * 6.283
 					var r := 4.0 + _hash(at.x, at.y, 30 + k) * 6.0
 					var t := at + Vector2(cos(a), sin(a)) * r
-					if not near_road(t.x, t.y, 2.0) and not near_building(t.x, t.y, 3.0) and not _wet(t.x, t.y): tents.append([t.x, t.y, _hash(t.x, t.y, 21)])
+					if not near_road(t.x, t.y, 2.0) and not near_building(t.x, t.y, 3.0) and not _wet(t.x, t.y): tents.append([t.x, t.y, _hash(t.x, t.y, 21)]); block(t, t, 1.3)
 			"picnic_site":
 				var yaw := _hash(at.x, at.y, 22) * 3.14
 				var tf := Transform3D(Basis(Vector3.UP, yaw), _on(at, 0))
+				block(at, at, 1.0)
 				_box(WOOD, Color("#a08658"), tf, [-.9, .9, .72, .78, -.4, .4])
 				for sd in [-1.0, 1.0]:
 					_box(WOOD, Color("#a08658"), tf, [-.9, .9, .42, .47, sd * .75 - .17, sd * .75 + .17])
 					for sx in [-.7, .7]: _box(WOOD, Color("#6a5238"), tf, [sx - .04, sx + .04, 0, .72, sd * .15 - .04 + 0.0, sd * .15 + .04])
 			"information":
 				var tf2 := Transform3D(Basis(Vector3.UP, _hash(at.x, at.y, 23) * 6.283), _on(at, 0))
+				var ax := tf2.basis.x * .7
+				block(at - Vector2(ax.x, ax.z), at + Vector2(ax.x, ax.z), .1)
 				for sx in [-.55, .55]: _box(WOOD, Color("#6a5238"), tf2, [sx - .06, sx + .06, 0, 1.9, -.06, .06])
 				_box(WOOD, Color("#5a4630"), tf2, [-.75, .75, 1.0, 1.75, -.04, .04])
 				_box(SOLID, Color("#e8e4da"), tf2, [-.6, .6, 1.12, 1.62, .04, .06])  # the notice
@@ -413,6 +470,13 @@ func _pois(P: Array) -> void:
 func _slope(x: float, z: float) -> float:
 	var d := terrain.step
 	return Vector2(terrain.h0(x + d, z) - terrain.h0(x - d, z), terrain.h0(x, z + d) - terrain.h0(x, z - d)).length() / (2 * d)
+
+
+static func _scrub_share(k: int) -> float:  # how much more or less scrub an NMD class carries than the heath; 1 without land cover
+	if (k >= 4211 and k <= 4213) or k == 23 or k == 43 or k == 230 or k == 211 or k == 221: return 2.5  # bush heath, low birch, bushy mire
+	if k == 411 or k == 412 or k == 413 or k == 61 or k == 62: return 0.0
+	if k >= 4231 and k <= 4233: return .4  # grass heath
+	return 1.0
 
 
 func _scrub() -> void:
@@ -428,7 +492,7 @@ func _scrub() -> void:
 		var x := (prng.randf() - .5) * 2 * 1100
 		var z := (prng.randf() - .5) * 2 * 1100
 		var alt := base_masl + terrain.h0(x, z)
-		var keep := _smooth(1150, 950, alt) * _smooth(.7, .3, _slope(x, z)) * (.35 + .65 * _vn(x / 30, z / 30, 6))
+		var keep := _smooth(1150, 950, alt) * _smooth(.7, .3, _slope(x, z)) * (.35 + .65 * _vn(x / 30, z / 30, 6)) * _scrub_share(cover_at(x, z))
 		if prng.randf() > keep or near_road(x, z, 1.0) or near_building(x, z, 2.0): continue
 		var w := terrain.near_water(Vector2(x, z))
 		if w.size() and w[0] < 1.0: continue
@@ -449,12 +513,13 @@ func _boulders() -> void:  # glacial till: boulder fields in patches, a few big 
 		var z := (prng.randf() - .5) * 2 * (near - 50)
 		var alt := base_masl + terrain.h0(x, z)
 		var field := _smooth(.56, .7, _vn(x / 38, z / 38, 7))
-		var keep := .05 + _smooth(.15, .6, _slope(x, z)) * .6 + _smooth(1000, 1200, alt) * .3 + field * 1.2
+		var keep := .05 + _smooth(.15, .6, _slope(x, z)) * .6 + _smooth(1000, 1200, alt) * .3 + field * 1.2 + (1.0 if cover_at(x, z) == 411 else 0.0)  # NMD's bare ground: boulder fields
 		if prng.randf() > keep or near_road(x, z, 1.2) or near_building(x, z, 2.5): continue
 		var w := terrain.near_water(Vector2(x, z))
 		if w.size() and w[0] < .5: continue
 		var s := .3 + pow(prng.randf(), 3) * 1.8 + (2.0 + prng.randf() * 2.5 if prng.randf() < .008 else 0.0)
 		rocks.append([x, z, s])
+		if s > .6: block(Vector2(x, z), Vector2(x, z), s * 1.1)  # smaller ones are stepped over
 	for i in 24000:
 		var x := (prng.randf() - .5) * 2 * 450
 		var z := (prng.randf() - .5) * 2 * 450
