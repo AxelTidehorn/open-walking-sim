@@ -27,7 +27,7 @@ def fetch(url):
 
 
 def png_rgb(data):
-    """Decode an 8-bit RGB, non-interlaced PNG (all Terrarium tiles are)."""
+    """Decode an 8-bit RGB or palette, non-interlaced PNG (Terrarium tiles; the NMD map) into rows of RGB."""
     assert data[:8] == b"\x89PNG\r\n\x1a\n"
     i, idat = 8, b""
     while i < len(data):
@@ -35,10 +35,12 @@ def png_rgb(data):
         body = data[i + 8:i + 8 + n]
         if kind == b"IHDR":
             w, h, depth, ctype, _, _, inter = struct.unpack(">IIBBBBB", body)
-            assert depth == 8 and ctype == 2 and inter == 0, "unexpected PNG format"
+            assert depth == 8 and ctype in (2, 3) and inter == 0, "unexpected PNG format"
+        elif kind == b"PLTE": plte = body
         elif kind == b"IDAT": idat += body
         i += 12 + n
-    raw, bpp, stride = zlib.decompress(idat), 3, w * 3
+    bpp = 3 if ctype == 2 else 1
+    raw, stride = zlib.decompress(idat), w * bpp
     rows, prev, o = [], bytearray(stride), 0
     for _ in range(h):
         f, line = raw[o], bytearray(raw[o + 1:o + 1 + stride]); o += 1 + stride
@@ -51,7 +53,7 @@ def png_rgb(data):
             elif f == 4:
                 p = a + b - c; pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
                 line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
-        rows.append(line); prev = line
+        rows.append(line if ctype == 2 else bytearray(b"".join(plte[3 * k:3 * k + 3] for k in line))); prev = line
     return w, h, rows
 
 
@@ -94,6 +96,30 @@ def lm_heights(half, step):
     v = np.where(np.isnan(v), np.nanmean(v), v)
     base = float(v.min())
     return {"x0": -half, "step": step, "n": v.shape[0], "base_masl": round(base, 1), "dm": [int(round((q - base) * 10)) for q in v.ravel()]}
+
+
+# NMD 2023 base layer v2.1 classes and their colours (from its .qml): the WMS serves the classes only as a picture
+NMD = {int(v): tuple(int(c[k:k + 2], 16) for k in (0, 2, 4)) for v, c in (e.split(":") for e in "3:ffffbc 23:28dc82 43:00f000 51:581313 52:e24549 53:161616 54:8c1964 61:6699cc 62:89ccf9 111:6d8b05 112:2c5f00 113:4e6f00 114:38a800 115:4be600 116:aaff00 117:96e600 118:cdcd66 121:588b54 122:2f5e50 123:22735a 124:43876f 125:88cd9b 126:a4f578 127:abcd78 128:888844 200:c29cd5 211:884464 212:cd6699 213:f579b6 214:d59dbb 215:73004b 216:a80084 217:e600a9 218:ff00c5 221:6d4286 222:a866cc 223:aa66cd 224:c979f5 225:c29ed6 226:4b0073 227:8400a8 228:a900e6 230:86cc66 411:e0e0e0 412:ffffff 413:ffbde8 4211:ccd69e 4212:abc8a6 4213:9eb591 4221:d6c29e 4222:cdaa66 4223:886f44 4231:ffebae 4232:ffd27e 4233:ffbe7e".split())}
+
+
+def nmd_cover(half, step=10):
+    """Naturvårdsverket's national land cover (NMD 2023 v2.1, 10 m, CC0) at the local grid points: the class codes, read back from the
+    colours of a WMS picture (the server offers no WCS for it; its colours are off the palette by a unit or two, so the nearest wins)."""
+    import numpy as np, lantmateriet as lm
+    xs = np.arange(2 * half // step + 1) * step - half
+    X, Zl = np.meshgrid(xs, xs)
+    N, E = lm.sweref(LAT0 - Zl / KY, LON0 + X / KX)
+    e0, n1 = math.floor(E.min() / 10) * 10 - 20, math.ceil(N.max() / 10) * 10 + 20
+    w, h = (math.ceil(E.max() / 10) * 10 + 20 - e0) // 10, (n1 - math.floor(N.min() / 10) * 10 + 20) // 10
+    url = ("https://geodata.naturvardsverket.se/geoserver/ows?service=WMS&version=1.1.1&request=GetMap&layers=lc-nmd:LC.LandCoverRaster.Bas.2023.v2.x"
+           f"&styles=&srs=EPSG:3006&bbox={e0},{n1 - h * 10},{e0 + w * 10},{n1}&width={w}&height={h}&format=image/png")
+    _, _, rows = png_rgb(fetch(url))
+    img = np.array([list(r) for r in rows], dtype=float).reshape(h, w, 3)
+    codes, cols = np.array(list(NMD)), np.array(list(NMD.values()), dtype=float)
+    dist = ((img[:, :, None, :] - cols[None, None]) ** 2).sum(-1)
+    cls = np.where(dist.min(-1) <= 27, codes[dist.argmin(-1)], 0)  # 0: no data, or a colour that is no class (within 3 per channel)
+    v = cls[np.floor((n1 - N) / 10).astype(int), np.floor((E - e0) / 10).astype(int)]
+    return {"x0": -half, "step": step, "n": len(xs), "c": [int(q) for q in v.ravel()]}
 
 
 def heights(half=None, step=None, base=None, src=None):
@@ -271,6 +297,7 @@ assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", 
 out = osm(sys.argv[-1] if len(sys.argv) > (2 if sys.argv[1:2] and sys.argv[1] in AREAS else 1) else None)
 out["area"] = {"name": AREA, "lat": LAT0, "lon": LON0}
 out["height"] = heights()
+if AREA == "moheda": out["cover"] = nmd_cover(HALF)
 if FAR: out["far"] = [heights(f[0], f[1], out["height"]["base_masl"], f[2]) for f in FAR]
-out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: " + ("Markhöjdmodell grid 1+ © Lantmäteriet, CC-BY-4.0" if NEAR_SRC == "lm" else "Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)") + ("; ArcticDEM mosaics v4.1 © Polar Geospatial Center, University of Minnesota (CC-BY-4.0; from DigitalGlobe imagery, NSF PLR-1504230 and NASA)" if NEAR_SRC == "arctic" else "")
+out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: " + ("Markhöjdmodell grid 1+ © Lantmäteriet, CC-BY-4.0; land cover: NMD, Naturvårdsverket (CC0)" if NEAR_SRC == "lm" else "Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)") + ("; ArcticDEM mosaics v4.1 © Polar Geospatial Center, University of Minnesota (CC-BY-4.0; from DigitalGlobe imagery, NSF PLR-1504230 and NASA)" if NEAR_SRC == "arctic" else "")
 json.dump(out, sys.stdout, separators=(",", ":"))

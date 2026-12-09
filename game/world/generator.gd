@@ -64,6 +64,10 @@ var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows 
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
+var cover := {}  # NMD land cover on a 10 m grid (data "cover"): x0, step, n, c (class codes); empty where the data has none
+const TREES_PER_CELL := .5  # forest trees per 10 m land cover cell (OSM forests had one per 40 m²; leafy crowns are 560 triangles)
+# NMD forest classes -> the spruce share of their trees (pine, spruce and mixed conifer are all drawn as spruce: there is no pine yet)
+const CONIFER := {111: .9, 112: .95, 113: .9, 114: .6, 115: .1, 116: .05, 117: .1, 121: .9, 122: .95, 123: .9, 124: .6, 125: .1, 126: .05, 127: .1}
 var tunnel_heads := []  # ceiling lamps in the underpasses
 var terrain: Terrain
 const CELL := 24.0
@@ -316,6 +320,13 @@ func _clear_ways() -> void:
 		return true)
 
 
+func cover_at(x: float, z: float) -> int:  # the NMD class at a point, 0 without data
+	if cover.is_empty(): return 0
+	var i := roundi((x - cover.x0) / cover.step)
+	var j := roundi((z - cover.x0) / cover.step)
+	return cover.c[j * cover.n + i] if i >= 0 and j >= 0 and i < cover.n and j < cover.n else 0
+
+
 func _on(p: Vector2, dy: float) -> Vector3: return Vector3(p.x, height(p.x, p.y) + dy, p.y)
 
 
@@ -339,6 +350,7 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 func build(D: Dictionary) -> Dictionary:
 	terrain = Terrain.new(D.height)
 	terrain.shape(D)
+	cover = D.get("cover", {})
 	prng.seed = 20261207
 	D.r = _main_street(D.r)
 	for e in D.r:
@@ -1062,7 +1074,7 @@ func _railway() -> void:
 # ground: one big grid with mottled colour; the stroke pass turns the mottling into paint
 func _ground(D: Dictionary) -> void:
 	var tint := []  # [polygon, colour, bounds]: forest floor, and grassy land use that OSM maps
-	for f in D.forest: tint.append([pts(f), "#3a4a30"])
+	if cover.is_empty(): for f in D.forest: tint.append([pts(f), "#3a4a30"])  # with land cover, the forest floor comes from it
 	var TINT := {"grave_yard": "#4a5c36", "park": "#5e7244"}
 	for e in D.areas: if TINT.has(e[0]): tint.append([pts(e[1]), TINT[e[0]]])
 	for t in tint:
@@ -1134,8 +1146,21 @@ func _ground_colour(x: float, z: float, tint: Array) -> Color:  # one ground-gri
 	var c := "#56683e"
 	for t in tint:
 		if t[2].has_point(Vector2(x, z)) and Geometry2D.is_point_in_polygon(Vector2(x, z), t[0]): c = t[1]; break
+	if c == "#56683e": c = _cover_colour(cover_at(x, z), c)
 	var dh := (rnd() - .5) * .03  # hue first, then lightness, as 04 draws them
 	return _offset_l(Color(c), (rnd() - .5) * .07, dh)
+
+
+
+static func _cover_colour(k: int, lawn: String) -> String:  # the ground under an NMD class
+	if k == 3: return "#7c7a46"  # arable field
+	if k == 118 or k == 128: return "#5e5a3a"  # clear-cut
+	if CONIFER.has(k): return "#3a4a30"  # forest floor
+	if k >= 200 and k < 300: return "#5a5c42"  # wetland
+	if k >= 4211 and k <= 4213: return "#4e6036"  # bushy ground
+	if k >= 4221 and k <= 4223: return "#5e5c3c"  # heath
+	if k >= 4231 and k <= 4233: return "#64743e"  # grassland, pasture
+	return lawn
 
 
 # ---------- street lamps, power poles, wires ----------
@@ -1627,7 +1652,17 @@ func _vegetation(D: Dictionary) -> void:
 			if not near_road(x, z, 3.5) and not near_building(x, z, 2) and not _wet(x, z):
 				var is_spruce := rnd() < .35  # list first, then size: the order 04 draws them in
 				(spruce if is_spruce else leafy).append([x, z, .75 + rnd() * .6])
-	for raw in D.forest:
+	if not cover.is_empty():  # trees where the land cover has forest, the mix of its class
+		for j in cover.n:
+			for i in cover.n:
+				var k: int = cover.c[j * cover.n + i]
+				if not CONIFER.has(k) or rnd() >= TREES_PER_CELL: continue
+				var x: float = cover.x0 + (i + rnd() - .5) * cover.step
+				var z: float = cover.x0 + (j + rnd() - .5) * cover.step
+				if not near_road(x, z, 3) and not near_building(x, z, 2) and not _wet(x, z):
+					var is_spruce: bool = rnd() < float(CONIFER[k])
+					(spruce if is_spruce else leafy).append([x, z, .8 + rnd() * .7])
+	for raw in (D.forest if cover.is_empty() else []):
 		var f := pts(raw)
 		var r := Rect2(f[0], Vector2.ZERO)
 		for q in f: r = r.expand(q)
