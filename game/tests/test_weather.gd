@@ -1,16 +1,16 @@
 extends SceneTree
-# The weather and the midges: U steps through all six weathers, and a long winter has both snowfall and dry spells. godot --headless --path game -s tests/test_weather.gd
+# The weather and the midges: U steps through all eight weathers, and a long winter has both snowfall and dry spells. godot --headless --path game -s tests/test_weather.gd
 
 func _init() -> void:
 	var st := {hour = 12.0, cover = .3, precip = 0.0, fog = 0.0, season = 5}
 	var at = load("res://atmosphere.gd").new(st, null, null)
 	var ok := true
 	var names := []
-	for i in 6:
+	for i in 8:
 		at.set_weather_now()
 		names.append(at.weather_name())
 	print("U steps: ", names)
-	ok = ok and names == ["Molnigt", "Mulet", "Snöfall", "Dimma", "Klart", "Halvklart"]
+	ok = ok and names == ["Molnigt", "Mulet", "Snöfall", "Snöfall, klart", "Snöfall, halvklart", "Dimma", "Klart", "Halvklart"]
 	st.season = 0
 	at.set_weather_now(); at.set_weather_now(); at.set_weather_now()  # Halvklart -> Molnigt -> Mulet -> the fifth weather
 	print("summer's fifth weather: ", at.weather_name())
