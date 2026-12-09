@@ -293,7 +293,49 @@ func _trail(R: Array) -> void:
 			_road(wi, p, 1.6, SOLID, Color("#c8a874"), deck, false)
 			_bridge(p, 1.6, deck)
 			for i in p.size() - 1: _mark_planks(p[i], p[i + 1])
-		else: _road(wi, p, 1.1, GRASS, Color(0.69, 0.6, 0.41, 0.0) if e[2] == "unpaved" else Color(0.63, 0.55, 0.4, 0.0), Callable(), false)
+		else: _path(wi, p, Color(0.69, 0.6, 0.41, 0.0) if e[2] == "unpaved" else Color(0.63, 0.55, 0.4, 0.0))
+	inst(MeshKit.icosphere(true), trail_stones, func(it: Array, _i: int) -> Transform3D:
+		var sc: float = it[2]
+		return Transform3D(Basis(Vector3.UP, _hash(it[0], it[1], 41) * 6.283).scaled(Vector3(sc * 1.3, sc * .55, sc)), Vector3(it[0], .02, it[1])),
+		func(it) -> Color: return _offset_l(Color(["#8c8f92", "#9a9da0", "#7a7d80"][int(_hash(it[0], it[1], 42) * 3)]), (_hash(it[0], it[1], 43) - .5) * .1)).far = 120.0
+
+
+var trail_stones := []  # [x, z, size]: stones trodden into the path and rocks at its edge
+
+# a worn path: each edge wanders on its own (0.25-1.1 m, ragged, from a centre line that itself drifts a little), the soil goes lighter where
+# it is gravelly, stones lie in it and rocks at its sides. Noise along the arc length and _hash, so the random streams do not move
+func _path(wi: int, p: PackedVector2Array, col: Color) -> void:
+	var at := func(q: Vector2) -> Vector3: return Vector3(q.x, height(q.x, q.y) + .04, q.y)
+	var gravel := Color(.76, .71, .6, 0.0)
+	var s0 := 0.0  # arc length at the start of the segment
+	var prev := []
+	for i in p.size() - 1:
+		var a := p[i]
+		var b := p[i + 1]
+		var l := a.distance_to(b)
+		if l < .01: continue
+		var u := (b - a) / l
+		var n := Vector2(-u.y, u.x)
+		var k := maxi(1, ceili(l / 1.0))
+		for j in k + (1 if i == p.size() - 2 else 0):
+			var s := s0 + l * j / k
+			var c := a + u * (l * j / k) + n * (_vn(s / 13, wi * 7.1, 30) - .5) * .5
+			var hl := .25 + .75 * _vn(s / 5, wi * 3.3, 31) * _vn(s / 19, wi * 5.7, 32) + (_hash(c.x, c.y, 44) - .5) * .2  # the last term: a ragged edge
+			var hr := .25 + .75 * _vn(s / 6, wi * 4.1, 33) * _vn(s / 23, wi * 6.3, 34) + (_hash(c.x, c.y, 45) - .5) * .2
+			var cur := [c + n * hl, c - n * hr, col.lerp(gravel, _smooth(.5, .8, _vn(s / 9, wi * 2.9, 35)))]
+			if prev.size(): quad(GRASS, cur[2], at.call(prev[0]), at.call(cur[0]), at.call(cur[1]), at.call(prev[1]))
+			prev = cur
+			var hv := _hash(c.x, c.y, 36)
+			if hv < .35:  # a stone in the tread
+				var q: Vector2 = c + n * (_hash(c.x, c.y, 37) - .5) * (hl + hr) * .9
+				trail_stones.append([q.x, q.y, .1 + _hash(c.x, c.y, 38) * .15])
+			elif hv > .93:  # a rock at the side
+				var sd := 1.0 if _hash(c.x, c.y, 39) < .5 else -1.0
+				var r := .25 + pow(_hash(c.x, c.y, 40), 2) * .6
+				var q: Vector2 = c + n * sd * ((hl if sd > 0 else hr) + r * .8)
+				trail_stones.append([q.x, q.y, r])
+				if r > .35: block(q, q, r)
+		s0 += l
 
 
 # a cairn with a painted top stone every ~70 m along Kungsleden, a metre or so to the side
