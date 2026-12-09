@@ -20,6 +20,7 @@ func _init() -> void:
 	visible = false
 
 
-func set_fall(f: float) -> void:
-	visible = f > 0.0
-	(multimesh.mesh.material as ShaderMaterial).set_shader_parameter("fall", f)
+func set_fall(f: float, rain := 0.0) -> void:  # snowfall, or rain as streaks
+	visible = f > 0.0 or rain > 0.0
+	(multimesh.mesh.material as ShaderMaterial).set_shader_parameter("fall", maxf(f, rain))
+	(multimesh.mesh.material as ShaderMaterial).set_shader_parameter("rain", 1.0 if rain > f else 0.0)

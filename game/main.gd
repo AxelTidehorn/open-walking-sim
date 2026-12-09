@@ -7,7 +7,7 @@ const ROWS := [270, 360, 480]
 const GRAIN := [0.0, .05, .1]
 const GRAIN_N := ["av", "lätt", "medel"]
 
-var state := {hour = 22.75, cover = .3, season = 0, rows = 2, lens = 3, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline: blue hour (D-002), the sun at about -5° on the summer day
+var state := {hour = 22.75, cover = .3, precip = 0.0, fog = 0.0, season = 0, rows = 2, lens = 3, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline: blue hour (D-002), the sun at about -5° on the summer day
 var vp: SubViewport
 var cam: Camera3D
 var post: ShaderMaterial
@@ -59,6 +59,8 @@ func _ready() -> void:
 	if shot.has("tod"): shot_tod(int(shot.tod))
 	if shot.has("hour"): state.hour = float(shot.hour)
 	if shot.has("cover"): state.cover = float(shot.cover)
+	if shot.has("precip"): state.precip = float(shot.precip)  # --precip=1: rain, or snow in a cold season
+	if shot.has("fog"): state.fog = float(shot.fog)
 	if shot.has("grain"): state.grain = int(shot.grain)
 	if shot.has("nohud"): state.hud = false  # --nohud: no text on the picture (posters, trailer)
 	if shot.has("photo"):  # --photo [--lens=i --ap=i --iso=i --mf=metres]: photo mode for verification; --shoot takes the picture into --shot
@@ -267,7 +269,7 @@ func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment 
 
 func apply_tod() -> void:
 	sky.apply()
-	snow.set_fall(sky.fall)
+	snow.set_fall(sky.fall, sky.rain)
 	var LS: Dictionary = Atmosphere.SEASONS[state.season]
 	var lk := .3 if Atmosphere.fjall else 1.0  # the fjäll has dwarf birch only
 	leaves.set_amounts(0.0 if Atmosphere.fjall else LS.get("leaf", 0.0), LS.get("litter", 0.0) * lk)  # no falling leaves above the tree line
@@ -467,6 +469,8 @@ func load_game() -> void:
 	for pair in [[player, d.get("player", {})], [state, d.get("state", {})], [photo, d.get("photo", {})]]:
 		for k in pair[1]: if pair[0].has(k): pair[0][k] = int(pair[1][k]) if pair[0][k] is int else pair[1][k]  # JSON numbers come back as floats
 	sky.target = state.cover  # the weather carries on from the saved sky instead of drifting back to the default
+	sky.precip_to = state.precip
+	sky.fog_to = state.fog
 	resize()
 
 
