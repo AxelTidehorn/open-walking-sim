@@ -11,9 +11,9 @@ import sys, re, json, math, struct, zlib, urllib.request, xml.etree.ElementTree 
 
 AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing, source)] or None, source of the near grid)
     "moheda": (57.00436, 14.57281, 1300, 5, None, "lm"),  # as in experiments 02-04
-    # STF Sälka fjällstuga on Kungsleden, 790 m. The tile is 2.4 km at 6 m from ArcticDEM (2 m, so knolls and boulder fields survive); each ring takes the
+    # STF Sälka fjällstuga on Kungsleden, 790 m. The tile is 2.4 km at 6 m from Lantmäteriet's 1 m ground model (laser, 2020); the first ring is ArcticDEM; each ring takes the
     # grid step of the one inside it times 5 / 3.3 / 2 and carries the mountains on; every ring's half width is a whole number of the next one's steps
-    "salka": (67.9462, 18.2820, 1200, 6, [(3600, 30, "arctic"), (9000, 100, "terrarium"), (18000, 200, "terrarium")], "arctic"),
+    "salka": (67.9462, 18.2820, 1200, 6, [(3600, 30, "arctic"), (9000, 100, "terrarium"), (18000, 200, "terrarium")], "lm"),
 }
 AREA = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in AREAS else "moheda"
 LAT0, LON0, HALF, STEP, FAR, NEAR_SRC = AREAS[AREA]
@@ -57,7 +57,7 @@ def png_rgb(data):
     return w, h, rows
 
 
-_COG, _OFFSET = [], []
+_COG, _OFFSET, _LM_SHIFT = [], [], []
 
 
 def arctic_heights(half, step, base):
@@ -76,7 +76,7 @@ def arctic_heights(half, step, base):
         diff = grid(1200, 60, None) - ref
         _OFFSET.append(float(np.nanmedian(diff)))
         sys.stderr.write(f"ArcticDEM minus Terrarium: median {_OFFSET[0]:.1f} m, spread {np.nanstd(diff):.1f} m\n")
-    v = grid(half, step, None) - _OFFSET[0]
+    v = grid(half, step, None) - _OFFSET[0] + (_LM_SHIFT[0] if _LM_SHIFT and half != HALF else 0.0)
     v = np.where(np.isnan(v), np.nanmean(v), v)  # shortcut: gaps in the model take the mean; none seen at Sälka
     n = v.shape[0]
     base = float(v.min()) if base is None else base
@@ -94,16 +94,26 @@ def lm_heights(half, step):
     v = np.nanmedian(lm.sample(*lm.sweref(LAT0 - Zl / KY, LON0 + X / KX)), axis=(2, 3))  # median: the model has odd pixels tens of metres too low
     if np.isnan(v).any(): sys.stderr.write(f"Lantmäteriet: {int(np.isnan(v).sum())} grid points without data take the mean\n")
     v = np.where(np.isnan(v), np.nanmean(v), v)
+    if FAR:  # the rings are on Terrarium's datum (ArcticDEM is shifted onto it): move them onto this model's by the median difference
+        t = heights(half, 60, 0, "terrarium")
+        ref = np.array(t["dm"], dtype=float).reshape(t["n"], t["n"]) / 10
+        _LM_SHIFT.append(float(np.median(v[::60 // step, ::60 // step] - ref)))
+        sys.stderr.write(f"Lantmäteriet minus Terrarium: median {_LM_SHIFT[0]:.1f} m\n")
     base = float(v.min())
-    return {"x0": -half, "step": step, "n": v.shape[0], "base_masl": round(base, 1), "dm": [int(round((q - base) * 10)) for q in v.ravel()]}
+    return {"x0": -half, "step": step, "n": v.shape[0], "base_masl": round(base, 1), "src": "lm", "dm": [int(round((q - base) * 10)) for q in v.ravel()]}
 
 
 # NMD 2023 base layer v2.1 classes and their colours (from its .qml): the WMS serves the classes only as a picture
 NMD = {int(v): tuple(int(c[k:k + 2], 16) for k in (0, 2, 4)) for v, c in (e.split(":") for e in "3:ffffbc 23:28dc82 43:00f000 51:581313 52:e24549 53:161616 54:8c1964 61:6699cc 62:89ccf9 111:6d8b05 112:2c5f00 113:4e6f00 114:38a800 115:4be600 116:aaff00 117:96e600 118:cdcd66 121:588b54 122:2f5e50 123:22735a 124:43876f 125:88cd9b 126:a4f578 127:abcd78 128:888844 200:c29cd5 211:884464 212:cd6699 213:f579b6 214:d59dbb 215:73004b 216:a80084 217:e600a9 218:ff00c5 221:6d4286 222:a866cc 223:aa66cd 224:c979f5 225:c29ed6 226:4b0073 227:8400a8 228:a900e6 230:86cc66 411:e0e0e0 412:ffffff 413:ffbde8 4211:ccd69e 4212:abc8a6 4213:9eb591 4221:d6c29e 4222:cdaa66 4223:886f44 4231:ffebae 4232:ffd27e 4233:ffbe7e".split())}
 
+# NMD 2018 (same licence; 2023 has no data in the mountains yet): its classes, and the 2023 code each stands for (42, open ground with
+# vegetation, has no 2023 equal: 420 is "heath, kind unknown")
+NMD2018 = {int(v): tuple(int(c[k:k + 2], 16) for k in (0, 2, 4)) for v, c in (e.split(":") for e in "2:c29ed7 3:ffffbe 41:e1e1e1 42:ffd37f 51:5a1414 52:e5464b 53:191919 61:6699cd 62:8accfa 111:6e8c05 112:2d5f00 113:4e7000 114:38a800 115:4ce600 116:aaff00 117:97e600 118:cdcd66 121:598c55 122:305e50 123:23735a 124:438870 125:89cd9b 126:a5f578 127:abcd78 128:898944".split())}
+TO2023 = {2: 200, 41: 411, 42: 420}
+
 
 def nmd_cover(half, step=10):
-    """Naturvårdsverket's national land cover (NMD 2023 v2.1, 10 m, CC0) at the local grid points: the class codes, read back from the
+    """Naturvårdsverket's national land cover (NMD 2023 v2.1, else 2018; 10 m, CC0) at the local grid points: the class codes, read back from the
     colours of a WMS picture (the server offers no WCS for it; its colours are off the palette by a unit or two, so the nearest wins)."""
     import numpy as np, lantmateriet as lm
     xs = np.arange(2 * half // step + 1) * step - half
@@ -111,13 +121,18 @@ def nmd_cover(half, step=10):
     N, E = lm.sweref(LAT0 - Zl / KY, LON0 + X / KX)
     e0, n1 = math.floor(E.min() / 10) * 10 - 20, math.ceil(N.max() / 10) * 10 + 20
     w, h = (math.ceil(E.max() / 10) * 10 + 20 - e0) // 10, (n1 - math.floor(N.min() / 10) * 10 + 20) // 10
-    url = ("https://geodata.naturvardsverket.se/geoserver/ows?service=WMS&version=1.1.1&request=GetMap&layers=lc-nmd:LC.LandCoverRaster.Bas.2023.v2.x"
-           f"&styles=&srs=EPSG:3006&bbox={e0},{n1 - h * 10},{e0 + w * 10},{n1}&width={w}&height={h}&format=image/png")
-    _, _, rows = png_rgb(fetch(url))
-    img = np.array([list(r) for r in rows], dtype=float).reshape(h, w, 3)
-    codes, cols = np.array(list(NMD)), np.array(list(NMD.values()), dtype=float)
-    dist = ((img[:, :, None, :] - cols[None, None]) ** 2).sum(-1)
-    cls = np.where(dist.min(-1) <= 27, codes[dist.argmin(-1)], 0)  # 0: no data, or a colour that is no class (within 3 per channel)
+    def classes(layer, pal):
+        url = (f"https://geodata.naturvardsverket.se/geoserver/ows?service=WMS&version=1.1.1&request=GetMap&layers=lc-nmd:{layer}"
+               f"&styles=&srs=EPSG:3006&bbox={e0},{n1 - h * 10},{e0 + w * 10},{n1}&width={w}&height={h}&format=image/png")
+        _, _, rows = png_rgb(fetch(url))
+        img = np.array([list(r) for r in rows], dtype=float).reshape(h, w, 3)
+        codes, cols = np.array(list(pal)), np.array(list(pal.values()), dtype=float)
+        dist = ((img[:, :, None, :] - cols[None, None]) ** 2).sum(-1)
+        return np.where(dist.min(-1) <= 27, codes[dist.argmin(-1)], 0)  # 0: no data, or a colour that is no class (within 3 per channel)
+    cls = classes("LC.LandCoverRaster.Bas.2023.v2.x", NMD)
+    if (cls == 412).mean() > .9:  # an all-white picture is no data, not a glacier
+        sys.stderr.write("NMD 2023 has no data here; NMD 2018 instead\n")
+        cls = np.vectorize(lambda q: TO2023.get(q, q))(classes("LC.LandCoverRaster.Bas.2018", NMD2018))
     v = cls[np.floor((n1 - N) / 10).astype(int), np.floor((E - e0) / 10).astype(int)]
     return {"x0": -half, "step": step, "n": len(xs), "c": [int(q) for q in v.ravel()]}
 
@@ -148,6 +163,7 @@ def heights(half=None, step=None, base=None, src=None):
             v.append((h(x0, y0) * (1 - fx) + h(x0 + 1, y0) * fx) * (1 - fy) + (h(x0, y0 + 1) * (1 - fx) + h(x0 + 1, y0 + 1) * fx) * fy)
     for _ in range(2 if not half else 1):  # two 3x3 box passes: removes the stair steps of the ~30 m source resampled to 5 m pixels
         v = [sum(v[min(max(j + b, 0), n - 1) * n + min(max(i + a, 0), n - 1)] for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9 for j in range(n) for i in range(n)]
+    if _LM_SHIFT and half and base != 0: v = [q + _LM_SHIFT[0] for q in v]  # a ring (base 0 is a calibration grid, kept on its own datum)
     base = min(v) if base is None else base  # the far ring shares the near grid's zero
     return {"x0": -HALF_, "step": STEP_, "n": n, "base_masl": round(base, 1), "dm": [round((q - base) * 10) for q in v]}
 
@@ -297,7 +313,7 @@ assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", 
 out = osm(sys.argv[-1] if len(sys.argv) > (2 if sys.argv[1:2] and sys.argv[1] in AREAS else 1) else None)
 out["area"] = {"name": AREA, "lat": LAT0, "lon": LON0}
 out["height"] = heights()
-if AREA == "moheda": out["cover"] = nmd_cover(HALF)
+out["cover"] = nmd_cover(HALF)
 if FAR: out["far"] = [heights(f[0], f[1], out["height"]["base_masl"], f[2]) for f in FAR]
-out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: " + ("Markhöjdmodell grid 1+ © Lantmäteriet, CC-BY-4.0; land cover: NMD, Naturvårdsverket (CC0)" if NEAR_SRC == "lm" else "Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)") + ("; ArcticDEM mosaics v4.1 © Polar Geospatial Center, University of Minnesota (CC-BY-4.0; from DigitalGlobe imagery, NSF PLR-1504230 and NASA)" if NEAR_SRC == "arctic" else "")
+out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: " + ("Markhöjdmodell grid 1+ © Lantmäteriet, CC-BY-4.0" if NEAR_SRC == "lm" else "Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)") + ("; far terrain: ArcticDEM mosaics v4.1 © Polar Geospatial Center, University of Minnesota (CC-BY-4.0; from DigitalGlobe imagery, NSF PLR-1504230 and NASA) and Tilezen/Mapzen Terrarium" if FAR else "") + "; land cover: NMD, Naturvårdsverket (CC0)"
 json.dump(out, sys.stdout, separators=(",", ":"))

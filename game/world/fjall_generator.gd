@@ -17,8 +17,9 @@ func build(D: Dictionary) -> Dictionary:
 	near = -terrain.x0
 	water_col = Color("#3a5a7c")
 	terrain.F = 2  # 3 m round water: the 6 m cells are already fine
-	_sharpen()
+	if D.height.get("src", "") != "lm": _sharpen()  # measured 1 m ground has its own crags; the rings still get them
 	terrain.shape(D)
+	cover = D.get("cover", {})
 	prng.seed = 20261207
 	_index_roads(D.r)
 	_huts(D.b)
@@ -112,11 +113,18 @@ func _ground_colour(x: float, z: float, _tint: Array) -> Color:
 	var w := terrain.near_water(Vector2(x, z))
 	if w.size(): wet = clampf(1.0 - maxf(w[0], 0.0) / 28.0, 0, 1)
 	var alt := base_masl + terrain.h0(x, z)
-	wet = maxf(wet, _smooth(.1, .03, slope) * _smooth(870, 790, alt) * _smooth(.45, .7, _vn(x / 60, z / 60, 4)) * .8)  # flat low ground holds water
+	var k := cover_at(x, z)
+	if cover.is_empty(): wet = maxf(wet, _smooth(.1, .03, slope) * _smooth(870, 790, alt) * _smooth(.45, .7, _vn(x / 60, z / 60, 4)) * .8)  # flat low ground holds water
+	elif k >= 200 and k < 300: wet = maxf(wet, .85)  # NMD's mires and wet ground
 	var curv := (terrain.h0(x + d, z) + terrain.h0(x - d, z) + terrain.h0(x, z + d) + terrain.h0(x, z - d) - 4 * terrain.h0(x, z)) / (d * d)
 	var gravel := _smooth(.012, .07, -curv) * .8 * (1 - wet)  # knoll tops dry out
 	if w.size() and w[0] > -1 and w[0] < 9: gravel = maxf(gravel, (1 - w[0] / 9) * .7)  # a gravel bank along the water
-	return _alpine(x, z, alt, slope, wet, clampf(sz / maxf(slope, .01), -1, 1), gravel)
+	if k == 411: gravel = maxf(gravel, .85)  # open ground without vegetation: boulder fields, bare gravel
+	var c := _alpine(x, z, alt, slope, wet, clampf(sz / maxf(slope, .01), -1, 1), gravel)
+	if k == 412 or k == 413: return Color("#eaf0f6", 0.0)  # glacier, lasting snowfield
+	if k >= 4231 and k <= 4233: c = Color(c.lerp(Color("#868a4e"), .45), c.a)  # grass heath
+	elif (k >= 4211 and k <= 4213) or k == 23 or k == 43 or k == 230: c = Color(c.lerp(Color("#5e6a3a"), .4), c.a)  # willow and birch scrub, low mountain birch
+	return c
 
 
 # the rings beyond the measured tile: each its own coarse grid with the cells inside the previous one left out, the seam taking the inner
@@ -318,6 +326,7 @@ func _cairns(R: Array) -> void:
 func _wetness(x: float, z: float) -> float:
 	var w := terrain.near_water(Vector2(x, z))
 	var wet := clampf(1.0 - maxf(w[0], 0.0) / 6.0, 0, 1) if w.size() else 0.0
+	if not cover.is_empty(): return maxf(wet, 1.0 if cover_at(x, z) >= 200 and cover_at(x, z) < 300 else 0.0)  # NMD's wetland classes
 	var flat := _smooth(.1, .03, _slope(x, z)) * _smooth(870, 790, base_masl + terrain.h0(x, z)) * _smooth(.45, .7, _vn(x / 60, z / 60, 4))
 	return maxf(wet, flat)
 
@@ -421,6 +430,13 @@ func _slope(x: float, z: float) -> float:
 	return Vector2(terrain.h0(x + d, z) - terrain.h0(x - d, z), terrain.h0(x, z + d) - terrain.h0(x, z - d)).length() / (2 * d)
 
 
+static func _scrub_share(k: int) -> float:  # how much more or less scrub an NMD class carries than the heath; 1 without land cover
+	if (k >= 4211 and k <= 4213) or k == 23 or k == 43 or k == 230 or k == 211 or k == 221: return 2.5  # bush heath, low birch, bushy mire
+	if k == 411 or k == 412 or k == 413 or k == 61 or k == 62: return 0.0
+	if k >= 4231 and k <= 4233: return .4  # grass heath
+	return 1.0
+
+
 func _scrub() -> void:
 	var clumps := []
 	for i in 5:
@@ -434,7 +450,7 @@ func _scrub() -> void:
 		var x := (prng.randf() - .5) * 2 * 1100
 		var z := (prng.randf() - .5) * 2 * 1100
 		var alt := base_masl + terrain.h0(x, z)
-		var keep := _smooth(1150, 950, alt) * _smooth(.7, .3, _slope(x, z)) * (.35 + .65 * _vn(x / 30, z / 30, 6))
+		var keep := _smooth(1150, 950, alt) * _smooth(.7, .3, _slope(x, z)) * (.35 + .65 * _vn(x / 30, z / 30, 6)) * _scrub_share(cover_at(x, z))
 		if prng.randf() > keep or near_road(x, z, 1.0) or near_building(x, z, 2.0): continue
 		var w := terrain.near_water(Vector2(x, z))
 		if w.size() and w[0] < 1.0: continue
@@ -455,7 +471,7 @@ func _boulders() -> void:  # glacial till: boulder fields in patches, a few big 
 		var z := (prng.randf() - .5) * 2 * (near - 50)
 		var alt := base_masl + terrain.h0(x, z)
 		var field := _smooth(.56, .7, _vn(x / 38, z / 38, 7))
-		var keep := .05 + _smooth(.15, .6, _slope(x, z)) * .6 + _smooth(1000, 1200, alt) * .3 + field * 1.2
+		var keep := .05 + _smooth(.15, .6, _slope(x, z)) * .6 + _smooth(1000, 1200, alt) * .3 + field * 1.2 + (1.0 if cover_at(x, z) == 411 else 0.0)  # NMD's bare ground: boulder fields
 		if prng.randf() > keep or near_road(x, z, 1.2) or near_building(x, z, 2.5): continue
 		var w := terrain.near_water(Vector2(x, z))
 		if w.size() and w[0] < .5: continue
