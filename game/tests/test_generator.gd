@@ -69,6 +69,16 @@ func _init() -> void:
 				for j in W.solids.size():  # bounds first: is_point_in_polygon can answer true for points far outside
 					if boxes[j].has_point(q) and Geometry2D.is_point_in_polygon(q, W.solids[j]): hit += 1
 	ok = _check("road centre metres inside houses", hit, 0) and ok
+	# the ground must not show through a road (as grass): checked on every road triangle's centre within 400 m of the middle.
+	# Up to ~7 cm still pokes through at a few deck ends and odd ground creases; more than 8 cm is a real break
+	var through := 0
+	for m in W.meshes:
+		if m.cls != WorldGenerator.ROAD: continue
+		var v: PackedVector3Array = m.verts
+		for i in range(0, v.size(), 3):
+			var c: Vector3 = (v[i] + v[i + 1] + v[i + 2]) / 3
+			if absf(c.x) < 400 and absf(c.z) < 400 and G.height(c.x, c.z) > c.y + .08: through += 1
+	ok = _check("road triangles the ground shows through by over 8 cm", through, 0) and ok
 	var relief: float = Array(G.terrain.h).max()
 	print("terrain relief %.1f m" % relief)
 	assert(relief > 5, "terrain is flat: height data missing?")

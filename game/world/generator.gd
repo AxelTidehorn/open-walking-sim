@@ -902,7 +902,7 @@ func _parking_slots() -> Array:
 
 # a road: the carriageway narrows on a side where a house stands too close; sidewalks with kerbs where there is room
 func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck: Callable, walk: bool) -> void:
-	var at := func(q: Vector2, y: float) -> Vector3: return Vector3(q.x, (deck.call(q) if deck.is_valid() else height(q.x, q.y)) + y, q.y)
+	var at := func(q: Vector2, y: float) -> Vector3: return Vector3(q.x, (maxf(deck.call(q), height(q.x, q.y)) if deck.is_valid() else height(q.x, q.y)) + y, q.y)  # a deck end never under the bank
 	var pave := Color("#6a6a66")
 	var kerb := Color("#8a8a84")
 	for i in p.size() - 1:
@@ -920,7 +920,17 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 			var c := (a - e).lerp(b + e, float(s) / k)
 			var x := _extents(c, n, w, walk, wi, deck.is_valid())  # [left road, right road, left walk outer, right walk outer]
 			if s > 0:
-				quad(cls, col, at.call(c0 + n * x0[0], .04), at.call(c + n * x[0], .04), at.call(c - n * x[1], .04), at.call(c0 - n * x0[1], .04))
+				var q := PackedVector2Array([c0 + n * x0[0], c + n * x[0], c - n * x[1], c0 - n * x0[1]])
+				if not deck.is_valid() and _bulges(q): _drape(q, cls, col, .04)  # the ground would show through a flat quad (as grass)
+				elif deck.is_valid():  # ~1 m pieces, so a deck end follows the bank it rests on
+					var g := ceili(q[0].distance_to(q[3]))
+					var h := ceili(q[0].distance_to(q[1]))
+					var pt := func(s: float, t: float) -> Vector3: return at.call(q[0].lerp(q[1], s).lerp(q[3].lerp(q[2], s), t), .04)
+					for j in g:
+						for i2 in h:
+							quad(cls, col, pt.call(float(i2) / h, float(j) / g), pt.call(float(i2 + 1) / h, float(j) / g),
+								pt.call(float(i2 + 1) / h, float(j + 1) / g), pt.call(float(i2) / h, float(j + 1) / g))
+				else: quad(cls, col, at.call(q[0], .04), at.call(q[1], .04), at.call(q[2], .04), at.call(q[3], .04))
 				for j in 2:
 					if x0[2 + j] <= 0 or x[2 + j] <= 0: continue
 					var sd := 1.0 if j == 0 else -1.0
@@ -928,11 +938,29 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 					var i1: Vector2 = c + n * sd * x[j]
 					var o0: Vector2 = c0 + n * sd * x0[2 + j]
 					var o1: Vector2 = c + n * sd * x[2 + j]
-					quad(ROAD, pave, at.call(i0, .16), at.call(i1, .16), at.call(o1, .16), at.call(o0, .16))
+					var sw := PackedVector2Array([i0, i1, o1, o0])
+					if not deck.is_valid() and _bulges(sw): _drape(sw, ROAD, pave, .16)
+					else: quad(ROAD, pave, at.call(i0, .16), at.call(i1, .16), at.call(o1, .16), at.call(o0, .16))
 					quad(SOLID, kerb, at.call(i0, .02), at.call(i1, .02), at.call(i1, .16), at.call(i0, .16))
 					quad(SOLID, kerb, at.call(o0, -.05), at.call(o1, -.05), at.call(o1, .16), at.call(o0, .16))
 			c0 = c
 			x0 = x
+
+
+# whether the ground rises more than 1 cm above the quad q laid flat on it (as quad() splits it), sampled every ~1/6 of it
+func _bulges(q: PackedVector2Array) -> bool:
+	for t in [[0, 1, 2], [0, 2, 3]]:
+		var a: Vector2 = q[t[0]]
+		var ya := height(a.x, a.y)
+		var b: Vector2 = q[t[1]] - a
+		var yb := height(q[t[1]].x, q[t[1]].y) - ya
+		var c: Vector2 = q[t[2]] - a
+		var yc := height(q[t[2]].x, q[t[2]].y) - ya
+		for i in 7:
+			for j in 7 - i:
+				var p := a + b * (i / 6.0) + c * (j / 6.0)
+				if height(p.x, p.y) > ya + yb * (i / 6.0) + yc * (j / 6.0) + .01: return true
+	return false
 
 
 func _extents(c: Vector2, n: Vector2, w: float, walk: bool, wi: int, bridge: bool) -> Array:
