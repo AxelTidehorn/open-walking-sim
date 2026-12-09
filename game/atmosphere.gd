@@ -60,11 +60,14 @@ var state: Dictionary
 var post: ShaderMaterial
 var sun: DirectionalLight3D
 var scene_ev := 9.0  # the look's EV, for the camera's light meter
-var fall := 0.0  # snowfall 0..1 of the current season; main.gd hands it to the Snow node
+var fall := 0.0  # snowfall 0..1 now (the season's strength x precipitation); main.gd hands it to the Snow node
+var rain := 0.0  # rainfall 0..1 now, drawn by the same node as streaks
 var lit := false  # blended looks give a trace of lamp light long before dusk; lights and windows only from a visible amount
 var lamp_i := 0.0  # lamp light strength in the current look
 var win := 0.0  # share of lit windows in the current look
 var target := .3  # weather: cover drifts toward target; clouds drift with the wind
+var precip_to := 0.0  # rain or snow (state.precip) drifts toward this; it only comes with a heavy sky
+var fog_to := 0.0  # fog (state.fog) drifts toward this
 var next := 1800.0  # game seconds until a new weather
 var wind := Vector2(6, 2)
 var off := Vector2.ZERO
@@ -149,7 +152,21 @@ func look(el: float, cover: float) -> Dictionary:
 	return T
 
 
-func weather_name() -> String: return ["Klart", "Halvklart", "Molnigt", "Mulet"][clampi(int(state.cover * 4.0), 0, 3)]
+# the weathers, as the U key steps through them: cloud cover, rain or snow, fog
+const WEATHERS := [[.05, 0.0, 0.0], [.35, 0.0, 0.0], [.6, 0.0, 0.0], [.9, 0.0, 0.0], [.95, 1.0, 0.0], [.5, 0.0, 1.0]]
+
+
+static func cold(season: int) -> bool: return SEASONS[season].has("fall")  # seasons whose precipitation falls as snow
+
+
+func weather_index() -> int:
+	if state.fog > .5: return 5
+	if state.precip > .5: return 4
+	return clampi(int(state.cover * 4.0), 0, 3)
+
+
+func weather_name() -> String:
+	return ["Klart", "Halvklart", "Molnigt", "Mulet", "Snöfall" if cold(state.season) else "Regn", "Dimma"][weather_index()]
 
 
 func clock_text() -> String:  # "5 juli 22:41 · Halvklart"
@@ -160,9 +177,10 @@ func clock_text() -> String:  # "5 juli 22:41 · Halvklart"
 	return "%d %s %02d:%02d · %s" % [d, MONTHS[m], int(state.hour), int(fmod(state.hour, 1.0) * 60), weather_name()]
 
 
-func set_weather_now() -> void:  # clear, half clear, cloudy, overcast
-	target = [.35, .6, .9, .05][clampi(int(state.cover * 4.0), 0, 3)]
-	state.cover = target
+func set_weather_now() -> void:  # the next weather in WEATHERS, at once
+	var w: Array = WEATHERS[(weather_index() + 1) % WEATHERS.size()]
+	target = w[0]; precip_to = w[1]; fog_to = w[2]
+	state.cover = target; state.precip = precip_to; state.fog = fog_to
 	next = 2400.0
 
 
@@ -173,7 +191,11 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 		next = wrng.randf_range(1200, 4000)
 		target = clampf(target + wrng.randf_range(-.5, .5), 0, 1)
 		wind = Vector2.from_angle(wrng.randf() * TAU) * wrng.randf_range(3, 11)
+		precip_to = 1.0 if target > .75 and wrng.randf() < .55 else 0.0  # so a winter is not always snowing, and a summer can rain
+		fog_to = 1.0 if wind.length() < 5 and target > .3 and target < .85 and wrng.randf() < .3 else 0.0  # fog on still days
 	state.cover = move_toward(state.cover, target, dt / 2400.0)
+	state.precip = move_toward(state.precip, precip_to if state.cover > .7 else 0.0, dt / 1200.0)
+	state.fog = move_toward(state.fog, fog_to, dt / 1800.0)
 	off += wind * dt
 	haze = .6 * smoothstep(3.5, 5.0, state.hour) * (1 - smoothstep(7.0, 9.5, state.hour)) * (1 - state.cover)  # morning mist on clear days
 	RenderingServer.global_shader_parameter_set("g_cloud_off", off)
@@ -183,6 +205,10 @@ func apply() -> void:
 	var S: Dictionary = SEASONS[state.season]
 	var sp := sun_pos(day_of(state.season), state.hour)
 	var T := look(sp.x, state.cover)
+	if state.fog > 0.0:  # fog: the sky goes to the look's own haze colour, a little lighter, and the view closes in
+		var fc := Color(T.fog).lightened(.12)
+		T.fog = Color(T.fog).lerp(fc, state.fog).to_html()
+		for k in ["top", "hor"]: T[k] = Color(T[k]).lerp(fc, .9 * state.fog).to_html()
 	scene_ev = T.ev
 	lamp_i = T.lamp_i
 	win = T.win
@@ -192,7 +218,7 @@ func apply() -> void:
 	var sd := Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el))  # compass azimuth; north is -z
 	var le := deg_to_rad(maxf(sp.x, 1.5))  # the light itself never comes from below the horizon
 	var ld := Vector3(sin(az) * cos(le), sin(le), -cos(az) * cos(le))
-	T.sun_i *= smoothstep(-1.5, 1.5, sp.x)
+	T.sun_i *= smoothstep(-1.5, 1.5, sp.x) * (1.0 - .7 * state.fog)  # fog veils the sun
 	sun.visible = T.sun_i > .01
 	if sun.visible: sun.look_at_from_position(Vector3.ZERO, -ld, Vector3.UP)
 	RenderingServer.global_shader_parameter_set("g_sun_dir", ld)
@@ -215,14 +241,15 @@ func apply() -> void:
 	post.set_shader_parameter("sky_top", _v(Color(T.top)))
 	post.set_shader_parameter("sky_hor", _v(Color(T.hor)))
 	for k in ["rays", "srays", "lamp_i", "stars", "halo"]: post.set_shader_parameter(k, T[k])
-	RenderingServer.global_shader_parameter_set("g_wet", minf(1.0, T.wet + S.get("wet", 0.0)))
+	fall = S.get("fall", 0.0) * 1.6 * state.precip  # the season's figure was its constant snowfall; as a peak it may be heavier
+	rain = 0.0 if cold(state.season) else state.precip
+	RenderingServer.global_shader_parameter_set("g_wet", minf(1.0, T.wet + S.get("wet", 0.0) + .6 * rain))
 	RenderingServer.global_shader_parameter_set("g_sky_hor", _v(Color(T.hor)))
 	RenderingServer.global_shader_parameter_set("g_sky_top", _v(Color(T.top)))
 	RenderingServer.global_shader_parameter_set("g_lamp_col", _v(LAMP_COL))
 	RenderingServer.global_shader_parameter_set("g_lamp_i", T.lamp_i)
 	RenderingServer.global_shader_parameter_set("g_fx", 1.0 if state.light else 0.0)
-	post.set_shader_parameter("fog_d", T.fog_d * haze_k * (1.0 - .45 * S.get("fall", 0.0)) * (1.0 - .55 * haze))  # snowfall and morning mist thicken the haze
-	fall = S.get("fall", 0.0)
+	post.set_shader_parameter("fog_d", T.fog_d * haze_k * (1.0 - .45 * minf(fall, 1.0) - .35 * rain) * (1.0 - .55 * haze) * (1.0 - .92 * state.fog))  # snowfall, rain, morning mist and fog thicken the haze
 	post.set_shader_parameter("lamp_col", _v(LAMP_COL))
 	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT] + ([ALPINE] if fjall else [])))
 	post.set_shader_parameter("pal2", palette(T.pal2 + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT] + ([ALPINE] if fjall else [])))
