@@ -3,13 +3,14 @@
 Sälka reads its near height grid from ArcticDEM (tools/arcticdem.py, needs numpy).
 Usage (from game/): python3 tools/build_world.py [moheda|salka] [cached.osm] > data/<area>.json
 No dependencies. Without a cached file it downloads the OSM API `map` call for the area.
-Heights: Mapzen/Tilezen Terrarium tiles on AWS (zoom 14, ~5 m pixels; the source underneath is a ~30 m model, so small
-features are smoothed). shortcut: a surface model, not bare ground; Lantmäteriet's 1 m ground model is the upgrade.
+Heights: Moheda reads Lantmäteriet's 1 m ground model (tools/lantmateriet.py, needs numpy and a Geotorget login that has ordered
+Markhöjdmodell grid 1+), the median over each grid cell. The far rings and Sälka's calibration use Mapzen/Tilezen Terrarium tiles on AWS
+(zoom 14, ~5 m pixels over a ~30 m surface model).
 """
 import sys, re, json, math, struct, zlib, urllib.request, xml.etree.ElementTree as ET
 
 AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing, source)] or None, source of the near grid)
-    "moheda": (57.00436, 14.57281, 1300, 10, None, "terrarium"),  # as in experiments 02-04
+    "moheda": (57.00436, 14.57281, 1300, 5, None, "lm"),  # as in experiments 02-04
     # STF Sälka fjällstuga on Kungsleden, 790 m. The tile is 2.4 km at 6 m from ArcticDEM (2 m, so knolls and boulder fields survive); each ring takes the
     # grid step of the one inside it times 5 / 3.3 / 2 and carries the mountains on; every ring's half width is a whole number of the next one's steps
     "salka": (67.9462, 18.2820, 1200, 6, [(3600, 30, "arctic"), (9000, 100, "terrarium"), (18000, 200, "terrarium")], "arctic"),
@@ -80,8 +81,24 @@ def arctic_heights(half, step, base):
     return {"x0": -half, "step": step, "n": n, "base_masl": round(base, 1), "dm": [int(round((q - base) * 10)) for q in v.ravel()]}
 
 
+def lm_heights(half, step):
+    """Lantmäteriet's 1 m ground model, each grid point the median of the step x step metres round it (heights above sea level, RH2000)."""
+    import numpy as np, lantmateriet as lm
+    xs = np.arange(2 * half // step + 1) * step - half
+    sub = np.arange(step) - (step - 1) / 2  # 1 m sample offsets inside a cell
+    X = (xs[None, :, None, None] + sub[None, None, None, :]) + 0 * sub[None, None, :, None]
+    Zl = (xs[:, None, None, None] + sub[None, None, :, None]) + 0 * sub[None, None, None, :]
+    X, Zl = np.broadcast_arrays(X, Zl)
+    v = np.nanmedian(lm.sample(*lm.sweref(LAT0 - Zl / KY, LON0 + X / KX)), axis=(2, 3))  # median: the model has odd pixels tens of metres too low
+    if np.isnan(v).any(): sys.stderr.write(f"Lantmäteriet: {int(np.isnan(v).sum())} grid points without data take the mean\n")
+    v = np.where(np.isnan(v), np.nanmean(v), v)
+    base = float(v.min())
+    return {"x0": -half, "step": step, "n": v.shape[0], "base_masl": round(base, 1), "dm": [int(round((q - base) * 10)) for q in v.ravel()]}
+
+
 def heights(half=None, step=None, base=None, src=None):
     if (src or (NEAR_SRC if not half else "terrarium")) == "arctic": return arctic_heights(half or HALF, step or STEP, base)
+    if not half and NEAR_SRC == "lm": return lm_heights(HALF, STEP)
     tiles = {}
     HALF_, STEP_, Z = half or HALF, step or STEP, (12 if half <= 6000 else 10) if half else 14  # the far rings read coarser tiles, ~20 and ~80 m pixels, around the source's own 30 m
     def px(x, z):  # local metres -> global pixel coords at zoom Z
@@ -255,5 +272,5 @@ out = osm(sys.argv[-1] if len(sys.argv) > (2 if sys.argv[1:2] and sys.argv[1] in
 out["area"] = {"name": AREA, "lat": LAT0, "lon": LON0}
 out["height"] = heights()
 if FAR: out["far"] = [heights(f[0], f[1], out["height"]["base_masl"], f[2]) for f in FAR]
-out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)" + ("; ArcticDEM mosaics v4.1 © Polar Geospatial Center, University of Minnesota (CC-BY-4.0; from DigitalGlobe imagery, NSF PLR-1504230 and NASA)" if NEAR_SRC == "arctic" else "")
+out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: " + ("Markhöjdmodell grid 1+ © Lantmäteriet, CC-BY-4.0" if NEAR_SRC == "lm" else "Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)") + ("; ArcticDEM mosaics v4.1 © Polar Geospatial Center, University of Minnesota (CC-BY-4.0; from DigitalGlobe imagery, NSF PLR-1504230 and NASA)" if NEAR_SRC == "arctic" else "")
 json.dump(out, sys.stdout, separators=(",", ":"))

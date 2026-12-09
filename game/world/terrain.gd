@@ -4,7 +4,7 @@
 class_name Terrain
 extends RefCounted
 
-var F := 4  # a shaped cell is split F x F (a hand-set value before shape(): the fjäll tile has 6 m cells and takes 2)
+var F := 4  # a shaped cell is split F x F; _init sets it from the grid step, the fjäll tile overrides it before shape()
 const BANK := 4.0  # from the water's edge to undisturbed ground
 const WATER_DROP := .5  # water surface below the ground along the river's line
 const MAX_CUT := 1.0  # the water level may undercut the measured ground by at most this (the ~30 m model is noisy)
@@ -39,6 +39,7 @@ func _init(H: Dictionary) -> void:
 	x0 = float(H.x0)
 	step = float(H.step)
 	n = int(H.n)
+	F = maxi(1, roundi(step / 2.5))  # shaped cells come out about 2.5 m
 	for v in H.dm: h.append(v / 10.0)
 
 
