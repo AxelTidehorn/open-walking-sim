@@ -259,7 +259,10 @@ Somewhere differs because the player is on foot, details are inspected at human 
 
 Do not copy VJR merely because a solution already exists there.
 
-## Decisions required before production code
+## Open architecture decisions
+
+Since D-005 these are not a gate before building. Each is decided when a concrete need makes it real, in proportion to the change (docs/WORKFLOW.md).
+
 
 1. Engine / rendering stack (Accepted: Godot 4, D-003)
 2. Coordinate and spatial representation

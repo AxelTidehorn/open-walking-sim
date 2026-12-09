@@ -8,9 +8,9 @@ A walking and photography game set in procedurally generated real places.
 
 Trailer as video: [art/promo/trailer.mp4](art/promo/trailer.mp4). Everything is rendered from the game itself (Experiment build, 2026-12-07).
 
-> **Project status: pre-production, building to learn.** Look and engine are accepted (docs/DECISIONS.md D-002, D-003). A vertical slice lives in `game/` with status Experiment; the rest of the architecture is still open.
+> **Project status: Active Prototype Development** (docs/DECISIONS.md D-005). Look and engine are accepted (D-002, D-003). The game is developed in the Godot prototype in `game/` (status Prototype) by building, playing and improving it.
 >
-> Nothing in the current architecture is considered final. No production code should be written until the architecture, engine choice, world model, rendering strategy, art direction, and development workflow have been reviewed.
+> The long-term architecture is not final: the world model, creator layer, persistence and streaming are still open and are decided step by step when there is a concrete need (docs/WORKFLOW.md).
 
 ## The idea
 
@@ -41,7 +41,7 @@ Moheda, Sweden is intended as the first showcase location, but Moheda is a test 
 
 The implementation target is Godot 4 (D-003); `game/` holds the vertical slice.
 
-This repository intentionally starts with documentation, research, architectural alternatives, art direction and pre-production review.
+The repository started documentation-first (research, architectural alternatives, art direction). Since D-005, features are built directly in `game/` and architecture is decided in proportion to the change.
 
 See docs/ for the working design and prompts/ for instructions intended for Claude and other development/research agents.
 
@@ -53,6 +53,6 @@ Do not interpret a proposal as an accepted implementation decision unless it is 
 
 ## AI-assisted development workflow
 
-This project uses a lightweight, role-based AI studio workflow inspired by Claude Code Game Studios, but intentionally adapted to the project's pre-production needs. See docs/AI_STUDIO_WORKFLOW.md and the .claude/ roles and skills.
+This project uses a lightweight, role-based AI studio workflow inspired by Claude Code Game Studios, but intentionally kept small. See docs/AI_STUDIO_WORKFLOW.md and the .claude/ roles and skills.
 
-The framework does not select an engine, invent production architecture, or authorize implementation by itself. The project remains documentation-first and user-directed.
+The roles do not make decisions or invent architecture by themselves. The project is user-directed.

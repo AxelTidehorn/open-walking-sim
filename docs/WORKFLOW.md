@@ -1,111 +1,66 @@
-# Pre-Production Workflow
+# Workflow — Active Prototype Development
 
-Status: Candidate
+Status: Accepted (D-005, 2026-12-09)
 
-This project is intentionally documentation-first.
+Somewhere is developed by building, playing and improving the Godot prototype in `game/`. Architecture grows with the game: decisions are made when practical experience makes them well-founded, and accepted one at a time in docs/DECISIONS.md.
 
-## Phase 0 — Understand
+This replaces the linear pre-production workflow (understand → challenge → visual research → experiments → full architecture decision → vertical slice → expand). That process produced the product idea (D-001), the look (D-002) and the engine (D-003), but it required most of the architecture to be decided before features could be built, while several of those decisions need experience from implementation. See D-005.
 
-Before implementation:
-- inspect this repository
-- inspect relevant VJR (Vrigstad Joyride) code and design decisions. VJR is a separate project; its code is not in this repository, so write down lessons here when they are found
-- identify reusable lessons
-- identify assumptions
-- identify unknowns
+## The loop
 
-No implementation should happen merely because a proposal exists in docs.
+1. **Describe.** The user names a feature, idea or improvement.
+2. **Inspect.** Read the relevant existing implementation; identify real technical risks.
+3. **Recommend.** Propose a proportionate solution. Challenge bad ideas and needless complexity.
+4. **Build.** Implement it in `game/`, in the existing structure where it fits.
+5. **Test and play.** Run the tests, check the Mobile renderer, use the result; adjust.
+6. **Record.** Document important findings and decisions; nothing more.
 
-## Phase 1 — Challenge the architecture
+Repeat. A working prototype is a tool for better decisions, not a promise that all code is kept: temporary solutions, replacing earlier implementations and trying ideas in the game are allowed.
 
-Use Claude and specialist game-development skills to:
-- identify hidden assumptions
-- find bottlenecks
-- propose alternatives
-- compare engines
-- challenge the world model
-- challenge the creator layer
-- challenge streaming and vegetation
-- challenge photography
-- identify premature abstractions
+## How much investigation a change needs
 
-The goal is a better architecture, not agreement.
+**Build directly** when the change:
+- is local and fits the existing structure;
+- builds on accepted decisions;
+- is easy to change if we learn something new.
 
-## Phase 2 — Visual research
+**Investigate first** when the change:
+- touches several parts of the system;
+- introduces a new basic way of representing or storing data;
+- risks locking us into a hard-to-change technical path.
 
-Use art/moodboard/ for:
-- photographs
-- screenshots
-- film stills
-- architecture
-- Swedish towns and villages
-- roads and infrastructure
-- vegetation
-- weather
-- fog
-- snow
-- rain
-- lighting
-- color
-- camera references
-- relevant games
+Investigation means reading the code, a short comparison or a small throwaway test, scoped to the problem at hand. Then build.
 
-Each reference should ideally have a short note explaining what is useful and what should not be copied.
+**Explicit architecture decision** (recommendation → user decision → recorded in docs/DECISIONS.md) for:
+- larger changes to the world model;
+- the permanent representation of creator edits and regeneration;
+- streaming and delivery of large geographic worlds;
+- shared formats and systems that several future features will build on.
 
-## Phase 3 — Technical experiments
+Even then, decide only what the current problem needs. Do not try to finish the whole Somewhere architecture at once.
 
-Build small throwaway experiments for:
-- procedural building generation
-- vegetation rendering
-- terrain streaming
-- browser/native comparison
-- camera simulation
-- wet surfaces
-- wind
-- snow/ice
-- creator persistence
+## Not before there is a need
 
-Experiments are allowed to be ugly. Their purpose is to answer questions.
+- General architecture without a concrete need, managers and abstraction layers, a universal WorldObject hierarchy, a general creator command system, streaming infrastructure.
+- Deferred until a concrete need and a scoped plan: a full creator editor and advanced editing, a community library of places, accounts/publishing/online infrastructure, full-scale streaming and geographic packaging, general systems for future content and mods.
 
-Do not prematurely convert experiments into production architecture.
+Existing GitHub issues keep their scope and status.
 
-## Phase 4 — Architecture decision
+## Quality
 
-After research and experiments, produce:
-- engine decision
-- world model decision
-- generation strategy
-- creator model
-- streaming approach
-- rendering approach
-- asset strategy
-- photography strategy
+- Run the relevant tests after a change (`game/tests/`, `game/tests/regression.sh`); check existing features do not break.
+- Check the Mobile renderer and iPad compatibility; later Compatibility (web export, D-003).
+- Watch performance and visual regressions.
+- Keep verified results, assumptions and open questions apart.
+- Document important technical findings in the relevant README or doc; decisions in docs/DECISIONS.md.
 
-Record accepted and rejected alternatives.
+## Throwaway experiments
 
-Only then should production implementation begin.
-
-## Phase 5 — Vertical slice
-
-Build a small section of Moheda.
-
-The slice must prove the complete experience rather than maximize content.
-
-## Phase 6 — Expand
-
-Only after the vertical slice is convincing:
-- improve generation
-- improve detail
-- improve authoring
-- improve simulation
-- improve photography
-- expand Moheda
-- test another location
-
-The second location is important because it tests whether the framework is genuinely reusable.
+`experiments/` is still the place for a question that is better answered outside the game (a look test, an engine or data-source comparison). Experiments are allowed to be ugly; their purpose is to answer questions. Most new work goes straight into `game/`.
 
 ## Rule
 
-When a major architectural decision is made, record it in docs/DECISIONS.md and update the relevant document.
+When a decision is made, record it in docs/DECISIONS.md and update the relevant document. Do not silently turn an experiment into an architectural rule.
 
 ## Status vocabulary
 
@@ -113,9 +68,9 @@ This is the single definition; other documents refer here.
 
 - Hypothesis: a proposal written to be challenged.
 - Candidate: the current preferred option, not yet accepted.
-- Experiment: needs a throwaway test before it can be decided.
+- Experiment: built or to be built to learn; not yet verified or decided. In `game/`, marks features and systems that are not yet verified.
 - Accepted: decided by the user and recorded in docs/DECISIONS.md.
 - Rejected: considered and turned down, with the reason recorded.
 - Deferred: deliberately left open until it becomes a real problem.
 
-Do not silently turn an experiment into an architectural rule.
+Project phase (not a status word): Active Prototype Development, D-005. `game/` as a whole has status Prototype; see game/README.md.

@@ -9,4 +9,4 @@ Focus on source data → generated foundation → creator edits → world state 
 
 Challenge whether the semantic model is actually needed. Prioritize reproducibility, chunking, author intent, regeneration, persistence, local overrides and spatial queries.
 
-Do not write production code while the world model is a hypothesis.
+The world model is still a hypothesis: build concrete features in `game/`, but larger world-model changes and the permanent representation of creator edits need an explicit user decision (docs/WORKFLOW.md, D-005).
