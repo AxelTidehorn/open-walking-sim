@@ -1,5 +1,5 @@
 extends SceneTree
-# The weather: U steps through all six weathers, and a long winter has both snowfall and dry spells. godot --headless --path game -s tests/test_weather.gd
+# The weather and the midges: U steps through all six weathers, and a long winter has both snowfall and dry spells. godot --headless --path game -s tests/test_weather.gd
 
 func _init() -> void:
 	var st := {hour = 12.0, cover = .3, precip = 0.0, fog = 0.0, season = 5}
@@ -26,5 +26,12 @@ func _init() -> void:
 		if st.precip > .5: snowing += 1
 	print("winter: snowing %.0f %% of the time" % (100.0 * snowing / steps))
 	ok = ok and snowing > 0 and snowing < steps * .6
+	# midges: thick on a still July evening in the fjäll, thin in Moheda unless by water, none in winter, gone in wind or rain
+	var fj := Swarm.amount(195, 21.0, 1.0, 0.0, 68.0, 0.0)
+	var mo := Swarm.amount(195, 21.0, 1.0, 0.0, 57.0, 0.0)
+	var mw := Swarm.amount(195, 21.0, 1.0, 0.0, 57.0, 1.0)
+	print("midges: fjäll %.2f, Moheda %.2f, by water %.2f" % [fj, mo, mw])
+	ok = ok and fj > .9 and mo < .3 and mw > mo and Swarm.amount(20, 21.0, 1.0, 0.0, 68.0, 0.0) == 0.0
+	ok = ok and Swarm.amount(195, 21.0, 9.0, 0.0, 68.0, 0.0) == 0.0 and Swarm.amount(195, 21.0, 1.0, 1.0, 68.0, 0.0) == 0.0
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)

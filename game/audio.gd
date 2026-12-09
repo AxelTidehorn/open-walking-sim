@@ -20,6 +20,8 @@ var fjall_now := true
 var shutter_a: AudioStream
 var shutter_b: AudioStreamWAV
 var tick_s: AudioStreamWAV
+var whine: AudioStreamPlayer  # a mosquito by your ear when the swarms are thick
+var g_whine := 0.0
 var pool: Array[AudioStreamPlayer] = []
 var one_shots: Array[AudioStreamPlayer] = []
 var t := 0.0
@@ -50,6 +52,9 @@ func _ready() -> void:
 	shutter_a = load(DIR + "shutter.ogg")
 	shutter_b = _shutter()
 	tick_s = _tick()
+	whine = _player(-80.0)
+	whine.stream = _whine()
+	whine.play()
 
 
 func _loop(file: String) -> AudioStreamPlayer:
@@ -77,7 +82,7 @@ func _play(pl: Array, s: AudioStream, db: float, pitch := 1.0) -> void:
 	p.play()
 
 
-# p: phase (the walker's step cycle), speed (m/s), stance, kind (surface), wind 0..1, water 0..1, day, snow, ring (focus ring), mute
+# p: phase (the walker's step cycle), speed (m/s), stance, kind (surface), wind 0..1, water 0..1, day, snow, midge 0..1, ring (focus ring), mute
 func tick(dt: float, p: Dictionary) -> void:
 	t += dt
 	master = lerpf(master, .25 if p.mute else 1.0, 1.0 - exp(-3.0 * dt))
@@ -93,6 +98,10 @@ func tick(dt: float, p: Dictionary) -> void:
 	wind_low.volume_db = linear_to_db(maxf(g_low, .0001)) - 5.0
 	wind_air.volume_db = linear_to_db(maxf(g_air, .0001)) - 7.0
 	river.volume_db = linear_to_db(maxf(g_river, .0001))
+	var near := clampf(sin(t * .7) * .6 + sin(t * 1.9 + 1.0) * .5, 0.0, 1.0)  # it comes close, then drifts off
+	g_whine = lerpf(g_whine, clampf((p.midge - .3) / .5, 0.0, 1.0) * near * master, 1.0 - exp(-4.0 * dt))
+	whine.volume_db = linear_to_db(maxf(g_whine, .0001)) - 26.0
+	whine.pitch_scale = 1.0 + .03 * sin(t * 2.3)  # and the pitch shifts as it passes
 	var idx := int(p.phase * 2.0)  # two steps per cycle
 	if idx != last_step:
 		last_step = idx
@@ -130,7 +139,20 @@ func shutter(secs: float) -> void:
 func click() -> void: _play(one_shots, tick_s, -20.0, .95 + rng.randf() * .1)
 
 
-# ---------- two tiny synthesised clips: the shutter's closing click and the control ticks ----------
+# ---------- tiny synthesised clips: the shutter's closing click, the control ticks and the mosquito's whine ----------
+func _whine() -> AudioStreamWAV:  # 1 s loop: ~600 Hz wavering 3 times a second; whole cycles of both, so the loop is seamless
+	var x := PackedFloat32Array()
+	x.resize(R)
+	for i in R:
+		var tt := float(i) / R
+		var ph := TAU * (600.0 * tt + 20.0 / (6.0 * PI) * (1.0 - cos(6.0 * PI * tt)))
+		x[i] = sin(ph) * .6 + sin(2.0 * ph) * .3 + sin(3.0 * ph) * .15
+	var s := _wav(x)
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_end = R
+	return s
+
+
 func _wav(x: PackedFloat32Array) -> AudioStreamWAV:
 	var peak := .001
 	for v in x: peak = maxf(peak, absf(v))
