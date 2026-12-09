@@ -12,6 +12,8 @@ var vp: SubViewport
 var cam: Camera3D
 var post: ShaderMaterial
 var snow: Snow
+var swarm: Swarm
+var midge := 0.0  # how thick the swarms are, 0..1 (Swarm.amount)
 var leaves: Leaves
 var view: TextureRect
 var hud: Label
@@ -173,8 +175,11 @@ func _ready() -> void:
 	sun.shadow_bias = .05
 	vp.add_child(sun)
 	sky = Atmosphere.new(state, post, sun)
+	if shot.has("wind"): sky.wind = Vector2(float(shot.wind), 0)  # --wind=m/s: the weather's wind until it turns (midges keep off in more than ~5)
 	snow = Snow.new()
 	vp.add_child(snow)
+	swarm = Swarm.new()
+	vp.add_child(swarm)
 	leaves = Leaves.new()
 	vp.add_child(leaves)
 	camera = PhotoCamera.new(photo, post, view.material, acc, acc_rect)
@@ -516,10 +521,12 @@ func _process(dt: float) -> void:
 		snd.kind = world.gen.ground_kind(player.x, player.z)
 		var wt: Array = world.gen.terrain.near_water(Vector2(player.x, player.z))
 		snd.water = 0.0 if wt.is_empty() else pow(clampf(1.0 - maxf(wt[0], 0.0) / 70.0, 0.0, 1.0), 2.0)
+		midge = Swarm.amount(Atmosphere.day_of(state.season), state.hour, sky.wind.length(), sky.rain, Atmosphere.lat, snd.water)
+		swarm.set_amount(midge)
 	var S: Dictionary = Atmosphere.SEASONS[state.season]
 	music.tick(dt, {on = music_on, fjall = Atmosphere.fjall, duck = photo.on, night = state.hour < 5.0 or state.hour > 21.5})
 	audio.tick(dt, {summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
-		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
+		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
 	var d := walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
 	var nx: float = player.x + d.x
 	var nz: float = player.z + d.y
