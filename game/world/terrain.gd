@@ -18,6 +18,8 @@ const RAMP := {"road": .045, "walk": .1}  # gradient of the road dipping into an
 const BANK_SLOPE := 1.5  # grass banks of the cutting, 1:1.5
 const WALL_MIN := 1.0  # where the cutting is deeper than this, concrete walls hold it at the road's verge; shallower, grass banks
 const SIDE := 10.0  # how far beyond hw a bank can reach
+const ROAD_CLASSES := ["tertiary", "secondary", "residential", "unclassified", "living_street", "service", "cycleway"]  # roads that get their own level
+const ROAD_BLUR := 9.0  # a road's level is the ground averaged over this radius: it follows the slope, not every bump
 const GCELL := 24.0  # lookup cells for water and rail segments
 
 var x0: float
@@ -32,6 +34,7 @@ var rail_segs := {}  # Vector2i lookup cell -> Array of [a, b, formation_a, form
 var tunnels := []  # [line, kind, half width, direction]: OSM tunnel ways, before they become underpasses
 var under := []  # {p, arc, hw, level, sc, ramp, rect, a, b}: an underpass road along its own line (ramps follow the roads leading in), the gap
 # through the bank half-width hw, its level under the deck at arc length sc; a-b is the straight crossing line for the deck
+var road_segs := {}  # Vector2i lookup cell -> Array of [a, b, level_a, level_b, half width incl. verge]
 var rails := []  # {p: PackedVector2Array every ~4 m, f: PackedFloat32Array formation height}
 
 
@@ -166,6 +169,7 @@ func shape(D: Dictionary) -> void:
 		var p := WorldGenerator.pts(e[1])
 		var d := (p[p.size() - 1] - p[0]).normalized()
 		tunnels.append([p, "walk" if e[0] in ["cycleway", "footway", "path"] else "road", float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + 2.6, d])  # room for sidewalks
+	_roads(D)
 	_rail(D)
 	for t in tunnels:  # the road under the highest track, dipping at RAMP from undisturbed ground
 		var p: PackedVector2Array = t[0]
@@ -210,6 +214,8 @@ func shape(D: Dictionary) -> void:
 				if Geometry2D.is_point_in_polygon(Vector2(x0 + (i + .5) * step, x0 + (j + .5) * step), wp[0]): cells[Vector2i(i, j)] = true
 	for list in rail_segs.values():
 		for s in list: mark.call(s[0], s[1], RAIL_REACH)
+	for list in road_segs.values():
+		for s in list: mark.call(s[0], s[1], s[4] + ROAD_SHOULDER)
 	for u in under:
 		for i in u.p.size() - 1: mark.call(u.p[i], u.p[i + 1], u.hw + SIDE)
 	var done := {}  # neighbouring cells share their edge points
@@ -227,6 +233,9 @@ func shape(D: Dictionary) -> void:
 
 func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 / 1 takes a point on a wall line as inside / outside
 	var g := h0(p.x, p.y)
+	var rd := near_road(p)
+	if rd.size():  # flat across the road, level along it; the verge blends back into the measured ground
+		g = lerpf(rd[1], g, smoothstep(0, clampf(absf(rd[1] - g) * 1.5, 1.5, ROAD_SHOULDER), rd[0]))
 	var r := near_rail(p)
 	if r.size():
 		var span := clampf(absf(r[1] - g) * 1.5, 3, RAIL_REACH - RAIL_HALF)
@@ -235,10 +244,9 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 	if u.size():  # the road's dip: the natural ground lowered by the ramp's depth under the centre line (keeping its cross slope)
 		var q: Vector2 = u[3]
 		var lv: float = u[0].level + u[0].ramp * absf(u[1] - u[0].sc)
-		var dip := lv + h0(p.x, p.y) - h0(q.x, q.y)
 		var out: float = u[2] - u[0].hw
-		if side < 0 or (side == 0 and out < 0): g = minf(g, dip)
-		elif h0(q.x, q.y) - lv <= WALL_MIN: g = minf(g, dip + maxf(out, 0) / BANK_SLOPE)  # shallow: grass banks
+		if side < 0 or (side == 0 and out < 0): g = minf(g, lv)  # flat across: the measured cross slope is noise at this scale
+		elif h0(q.x, q.y) - lv <= WALL_MIN: g = minf(g, lv + maxf(out, 0) / BANK_SLOPE)  # shallow: grass banks
 		# deep: walls at the verge hold the ground beside (split_tri)
 	var w := near_water(p)
 	if w.size():
@@ -369,6 +377,44 @@ func near_water(p: Vector2) -> Array:
 	for wp in wpolys:
 		if wp[1].has_point(p) and Geometry2D.is_point_in_polygon(p, wp[0]): best = -absf(best)
 	return [best, surf]
+
+
+# ---------- roads ----------
+const ROAD_SHOULDER := 3.0  # most the verge takes to blend back into the ground
+
+func _roads(D: Dictionary) -> void:
+	for e in D.r:
+		if e[0] not in ROAD_CLASSES or (e.size() > 3 and e[3] in ["bridge", "tunnel"]): continue
+		var src := WorldGenerator.pts(e[1])
+		var p := PackedVector2Array([src[0]])  # resampled every ~3 m
+		for i in src.size() - 1:
+			var k := maxi(1, ceili(src[i].distance_to(src[i + 1]) / 3))
+			for s in k: p.append(src[i].lerp(src[i + 1], float(s + 1) / k))
+		var f := PackedFloat32Array()
+		for q in p:  # the same disc at a junction whichever road asks, so roads meet at one level
+			var sum := h0(q.x, q.y)
+			for a in 8: sum += h0(q.x + cos(a * TAU / 8) * ROAD_BLUR, q.y + sin(a * TAU / 8) * ROAD_BLUR)
+			f.append(sum / 9.0)
+		var hw: float = float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (2.0 if WorldGenerator.SIDEWALK.has(e[0]) else .4)
+		for i in p.size() - 1: _add(road_segs, p[i], p[i + 1], [p[i], p[i + 1], f[i], f[i + 1], hw], hw + ROAD_SHOULDER)
+
+
+# [distance beyond the road's verge (<= 0 on it), its level there], or [] away from roads. Where roads overlap, their levels average.
+func near_road(p: Vector2) -> Array:
+	var best := INF
+	var f := 0.0
+	var sum := 0.0
+	var cnt := 0
+	for s in road_segs.get(_gc(p), []):
+		var c := Geometry2D.get_closest_point_to_segment(p, s[0], s[1])
+		var lv := lerpf(s[2], s[3], c.distance_to(s[0]) / maxf(s[0].distance_to(s[1]), .01))
+		var d: float = p.distance_to(c) - s[4]
+		if d <= 0: sum += lv; cnt += 1
+		if d < best:
+			best = d
+			f = lv
+	if best == INF or best > ROAD_SHOULDER: return []
+	return [best, sum / cnt if cnt else f]
 
 
 # ---------- railway ----------

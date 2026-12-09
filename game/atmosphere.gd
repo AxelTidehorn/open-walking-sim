@@ -153,20 +153,28 @@ func look(el: float, cover: float) -> Dictionary:
 
 
 # the weathers, as the U key steps through them: cloud cover, rain or snow, fog
-const WEATHERS := [[.05, 0.0, 0.0], [.35, 0.0, 0.0], [.6, 0.0, 0.0], [.9, 0.0, 0.0], [.95, 1.0, 0.0], [.5, 0.0, 1.0]]
+const WEATHERS := [[.05, 0.0, 0.0], [.35, 0.0, 0.0], [.6, 0.0, 0.0], [.9, 0.0, 0.0], [.95, 1.0, 0.0], [.05, 1.0, 0.0], [.35, 1.0, 0.0], [.5, 0.0, 1.0]]
+const WEATHER_NAMES := ["Klart", "Halvklart", "Molnigt", "Mulet", "%s", "%s, klart", "%s, halvklart", "Dimma"]  # %s: snöfall or regn
 
 
 static func cold(season: int) -> bool: return SEASONS[season].has("fall")  # seasons whose precipitation falls as snow
 
 
-func weather_index() -> int:
-	if state.fog > .5: return 5
-	if state.precip > .5: return 4
-	return clampi(int(state.cover * 4.0), 0, 3)
+func weather_index() -> int:  # the entry of WEATHERS nearest to the sky now
+	var best := 0
+	var bd := INF
+	for i in WEATHERS.size():
+		var w: Array = WEATHERS[i]
+		var d := absf(state.cover - w[0]) + 2.0 * absf(state.precip - w[1]) + 2.0 * absf(state.fog - w[2])
+		if d < bd:
+			bd = d
+			best = i
+	return best
 
 
 func weather_name() -> String:
-	return ["Klart", "Halvklart", "Molnigt", "Mulet", "Snöfall" if cold(state.season) else "Regn", "Dimma"][weather_index()]
+	var n: String = WEATHER_NAMES[weather_index()]
+	return n % ("Snöfall" if cold(state.season) else "Regn") if "%s" in n else n
 
 
 func clock_text() -> String:  # "5 juli 22:41 · Halvklart"
@@ -191,10 +199,10 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 		next = wrng.randf_range(1200, 4000)
 		target = clampf(target + wrng.randf_range(-.5, .5), 0, 1)
 		wind = Vector2.from_angle(wrng.randf() * TAU) * wrng.randf_range(3, 11)
-		precip_to = 1.0 if target > .75 and wrng.randf() < .55 else 0.0  # so a winter is not always snowing, and a summer can rain
+		precip_to = 1.0 if (target > .75 and wrng.randf() < .55) or (cold(state.season) and wrng.randf() < .15) else 0.0  # so a winter is not always snowing, a summer can rain, and snow falls from a clear sky now and then
 		fog_to = 1.0 if wind.length() < 5 and target > .3 and target < .85 and wrng.randf() < .3 else 0.0  # fog on still days
 	state.cover = move_toward(state.cover, target, dt / 2400.0)
-	state.precip = move_toward(state.precip, precip_to if state.cover > .7 else 0.0, dt / 1200.0)
+	state.precip = move_toward(state.precip, precip_to, dt / 1200.0)
 	state.fog = move_toward(state.fog, fog_to, dt / 1800.0)
 	off += wind * dt
 	haze = .6 * smoothstep(3.5, 5.0, state.hour) * (1 - smoothstep(7.0, 9.5, state.hour)) * (1 - state.cover)  # morning mist on clear days
