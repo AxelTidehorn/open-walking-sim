@@ -376,6 +376,7 @@ func build(D: Dictionary) -> Dictionary:
 	_vegetation(D)
 	_snowbanks(D)
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
+	_name_signs(D)
 	_clear_ways()
 	for cls in geo:
 		var m := {cls = cls, verts = geo[cls][0], cols = geo[cls][1]}
@@ -1776,3 +1777,89 @@ static func _centre(p: PackedVector2Array) -> Vector2:
 	var c := Vector2.ZERO
 	for q in p: c += q
 	return c / p.size()
+
+
+# ---------- name signs: OSM's shops and services get their name on the front that faces the street ----------
+const SIGN_COLS := {shop = ["#2a3a5c", "#e8e4da"], pharmacy = ["#2e5a3e", "#e8e8e0"], cinema = ["#6a2a24", "#e8d8a0"], restaurant = ["#1c1e20", "#d8b870"],
+	fuel = ["#e8e4da", "#8a2a24"], dentist = ["#e8e8e0", "#2a3a5c"], clinic = ["#e8e8e0", "#2a3a5c"], museum = ["#5a3b27", "#e8e4da"], station = ["#e8e8e0", "#1c1e20"]}  # board, letters
+const SIGN_Y := 2.35  # the board's lower edge above the floor: over the ground-floor windows (they end at 2.23)
+
+
+func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else moves
+	var street := RegEx.create_from_string("residential|tertiary|living_street|service|storgata|secondary|unclassified|pedestrian|footway")
+	var used := {}  # building index -> walls already carrying a sign
+	var signed := []
+	for q in D.poi:
+		if q[1] == "" or not SIGN_COLS.has(q[0]): continue  # also: parcel lockers, churches
+		if q[0] == "station":
+			_station_boards(D.platform, q[1])
+			signed.append(q[1] + " (platforms)")
+			continue
+		var at := Vector2(q[2], q[3])
+		var bi := -1
+		var bd := 25.0 if q[0] == "fuel" else 4.0  # a point just outside a building takes its nearest wall; a filling station's may stand on the forecourt
+		for i in out.solids.size():
+			var poly: PackedVector2Array = out.solids[i]
+			if Geometry2D.is_point_in_polygon(at, poly): bi = i; break
+			for k in poly.size():
+				var d := seg_dist(at, poly[k], poly[(k + 1) % poly.size()])
+				if d < bd: bd = d; bi = i
+		if bi < 0: continue
+		var poly: PackedVector2Array = out.solids[bi]
+		var c := _centre(poly)
+		var best := -1
+		var score := INF
+		for k in poly.size():
+			var a := poly[k]
+			var b := poly[(k + 1) % poly.size()]
+			if a.distance_to(b) < 3 or used.get(bi, []).has(k): continue
+			var nrm := Vector2(b.y - a.y, a.x - b.x).normalized()
+			if ((a + b) / 2 - c).dot(nrm) < 0: nrm = -nrm
+			var m := (a + b) / 2 + nrm * 2
+			var d := 60.0
+			var g := Vector2i(floori(m.x / CELL), floori(m.y / CELL))
+			for dx in [-1, 0, 1]:
+				for dz in [-1, 0, 1]:
+					for sg in seg_grid.get(g + Vector2i(dx, dz), []):
+						if street.search(sg[2]): d = minf(d, seg_dist(m, sg[0], sg[1]))
+			var s := d - a.distance_to(b) * .05  # the nearest street; a longer front wins a close call
+			if s < score: score = s; best = k
+		if best < 0: continue
+		if not used.has(bi): used[bi] = []
+		used[bi].append(best)
+		var a := poly[best]
+		var b := poly[(best + 1) % poly.size()]
+		var nrm := Vector2(b.y - a.y, a.x - b.x).normalized()
+		if ((a + b) / 2 - c).dot(nrm) < 0: nrm = -nrm
+		var floor_y := -INF  # as _buildings: the floor sits at the highest ground under the house
+		for p in poly: floor_y = maxf(floor_y, height(p.x, p.y))
+		var S := StreetProps.name_sign(q[1], a.distance_to(b) - .6, .08 if a.distance_to(b) > 20 else .046)  # a supermarket's long front gets half-metre letters
+		var m := (a + b) / 2
+		var t := Transform3D(Basis(Vector3((b - a).normalized().x, 0, (b - a).normalized().y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(m.x, floor_y + SIGN_Y, m.y) + Vector3(nrm.x, 0, nrm.y) * .03)
+		if t.basis.determinant() < 0: t.basis.x = -t.basis.x  # keep the text reading left to right from the street
+		tri(SOLID, Color(SIGN_COLS[q[0]][0]), Array(MeshKit.xf(S.Board, t)))
+		tri(SOLID, Color(SIGN_COLS[q[0]][1]), Array(MeshKit.xf(S.Text, t)))
+		signed.append(q[1])
+	print("signs: ", ", ".join(signed))
+
+
+func _station_boards(platforms: Array, name: String) -> void:  # the station's name on a board on two posts in the middle of each platform, along it, readable from both sides
+	for raw in platforms:
+		var poly := pts(raw)
+		poly.remove_at(poly.size() - 1)
+		if poly.size() < 3: continue
+		var c := _centre(poly)
+		var far := c
+		for p in poly: if p.distance_to(c) > far.distance_to(c): far = p
+		var u := (far - c).normalized()  # roughly along the platform's long axis
+		var S := StreetProps.name_sign(name, 3.0)
+		var y: float = _on(c, .55).y + 2.1
+		for side: float in [1.0, -1.0]:
+			var v := Vector2(-u.y, u.x) * side
+			var t := Transform3D(Basis(Vector3(u.x, 0, u.y) * side, Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(c.x, y, c.y))
+			tri(SOLID, Color(SIGN_COLS.station[0]), Array(MeshKit.xf(S.Board, t)))
+			tri(SOLID, Color(SIGN_COLS.station[1]), Array(MeshKit.xf(S.Text, t)))
+		for s: float in [-1.0, 1.0]:  # the posts
+			var p: Vector2 = c + u * s * (S.w / 2 - .1)
+			tri(SOLID, Color("#8a9094"), Array(MeshKit.xf(MeshKit.box(-.04, .04, 0, 2.1 + S.h, -.04, .04), Transform3D(Basis(), _on(p, .55)))))
+			block(p, p, .1)

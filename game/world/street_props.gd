@@ -134,3 +134,61 @@ static func speed_sign(v: int) -> Dictionary:  # a round sign, thick red ring an
 static func cabinet() -> Dictionary:  # a grey-green cable cabinet on a low base, doors in the +z face
 	return {Base = MeshKit.box(-.55, .55, 0, .15, -.25, .25), Body = MeshKit.box(-.5, .5, .15, 1.5, -.22, .22),
 		Cap = MeshKit.box(-.54, .54, 1.5, 1.58, -.26, .26), Seam = MeshKit.box(-.01, .01, .2, 1.45, .22, .23) + MeshKit.box(-.4, .4, .75, .77, .22, .23)}
+
+
+# ---------- name signs on shop and service fronts ----------
+# A 5 x 7 pixel font, capitals only (ÅÄÖ carry their dots in the top row over a shorter body); other characters are a space.
+const _FONT := {
+	"A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"], "B": ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
+	"C": [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."], "D": ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+	"E": ["#####", "#....", "#....", "####.", "#....", "#....", "#####"], "F": ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
+	"G": [".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".####"], "H": ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+	"I": [".###.", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."], "J": ["..###", "...#.", "...#.", "...#.", "...#.", "#..#.", ".##.."],
+	"K": ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"], "L": ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
+	"M": ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"], "N": ["#...#", "#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#"],
+	"O": [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."], "P": ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
+	"Q": [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"], "R": ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+	"S": [".####", "#....", "#....", ".###.", "....#", "....#", "####."], "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+	"U": ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."], "V": ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
+	"W": ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "#.#.#", ".#.#."], "X": ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"],
+	"Y": ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."], "Z": ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"],
+	"Å": ["..#..", ".....", ".###.", "#...#", "#####", "#...#", "#...#"], "Ä": [".#.#.", ".....", ".###.", "#...#", "#####", "#...#", "#...#"],
+	"Ö": [".#.#.", ".....", ".###.", "#...#", "#...#", "#...#", ".###."], "-": [".....", ".....", ".....", ".###.", ".....", ".....", "....."]}
+
+
+static func _text(line: String, x0: float, y0: float, px: float, z: float) -> PackedVector3Array:  # one line, left edge x0, baseline y0; each run of lit pixels in a row is one quad
+	var o := PackedVector3Array()
+	for i in line.length():
+		var g: Array = _FONT.get(line[i], [])
+		for r in g.size():
+			var row: String = g[r]
+			var c := 0
+			while c < 5:
+				if row[c] != "#": c += 1; continue
+				var e := c
+				while e < 5 and row[e] == "#": e += 1
+				var a := x0 + (i * 6 + c) * px
+				var b := x0 + (i * 6 + e) * px
+				var y1 := y0 + (7 - r) * px
+				o.append_array([Vector3(a, y1 - px, z), Vector3(b, y1 - px, z), Vector3(b, y1, z), Vector3(a, y1 - px, z), Vector3(b, y1, z), Vector3(a, y1, z)])
+				c = e
+	return o
+
+
+static func name_sign(text: String, max_w: float, px := .046) -> Dictionary:  # a board on a facade (px: the font pixel, .046 = letters 0.32 m high), back on z = 0, face towards +z, bottom edge at y = 0, centred on x = 0
+	var lines := [text.to_upper()]
+	var width := func(ls: Array, p: float) -> float: return (ls.map(func(l: String) -> int: return l.length()).max() * 6 + 3) * p
+	if width.call(lines, px) > max_w and text.contains(" "):  # two lines, split at the space nearest the middle
+		var t: String = lines[0]
+		var best := -1
+		for i in t.length():
+			if t[i] == " " and (best < 0 or absi(i - t.length() / 2) < absi(best - t.length() / 2)): best = i
+		lines = [t.substr(0, best), t.substr(best + 1)]
+	px = minf(px, max_w / ((lines.map(func(l: String) -> int: return l.length()).max() * 6 + 3)))
+	var w: float = width.call(lines, px)
+	var h := (lines.size() * 10 + 1) * px
+	var o := PackedVector3Array()
+	for k in lines.size():
+		var l: String = lines[k]
+		o.append_array(_text(l, -(l.length() * 6 - 1) * px / 2, h - (k + 1) * 10 * px + px, px, .085))
+	return {Board = MeshKit.box(-w / 2, w / 2, 0, h, 0, .08), Text = o, w = w, h = h}
