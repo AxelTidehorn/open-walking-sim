@@ -73,6 +73,11 @@ func _init() -> void:
 	print("terrain relief %.1f m" % relief)
 	assert(relief > 5, "terrain is flat: height data missing?")
 	assert(W.meshes.size() > 5 and inst > 1000, "world looks empty")
+	# name signs: a long name breaks onto two lines and still fits the wall; letters the font lacks are spaces, not a crash
+	var S1 := StreetProps.name_sign("Oljeshejkerna Johnsson Moheda", 6.0)
+	ok = _check("long sign fits a 6 m wall (cm over)", maxi(0, roundi((S1.w - 6.0) * 100)), 0) and ok
+	ok = _check("long sign on two lines", roundi(S1.h / .046), 21) and ok
+	ok = _check("sign with odd characters has letters", int(StreetProps.name_sign("Å-Ö & 7", 9.0).Text.size() > 0), 1) and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 

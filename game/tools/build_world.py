@@ -199,9 +199,9 @@ def osm(path):
             elif cur: runs.append(cur); cur = []
         if cur: runs.append(cur)
         return [r for r in runs if len(r) > 1]
-    AREA = {"industrial": "industrial", "grave_yard": "grave_yard", "park": "park", "parking": "parking", "residential": "residential"}
+    KINDS = {"industrial": "industrial", "grave_yard": "grave_yard", "park": "park", "parking": "parking", "residential": "residential"}  # not AREA: that is the place's name
     def area_kind(t):
-        return AREA.get(t.get("landuse")) or AREA.get(t.get("amenity")) or AREA.get(t.get("leisure"))
+        return KINDS.get(t.get("landuse")) or KINDS.get(t.get("amenity")) or KINDS.get(t.get("leisure"))
 
     for t, pts in ways.values():
         if not pts or not any(inside(p) for p in pts): continue
@@ -258,14 +258,18 @@ def osm(path):
             if (z1 > q[1]) != (z2 > q[1]) and q[0] < (x2 - x1) * (q[1] - z1) / (z2 - z1) + x1: c = not c
         return c
     assert in_poly((1, 1), [(0, 0), (2, 0), (2, 2), (0, 2), (0, 0)]) and not in_poly((3, 1), [(0, 0), (2, 0), (2, 2), (0, 2), (0, 0)])
+    poi_kind = lambda t: t.get("shop") and "shop" or t.get("amenity") or t.get("tourism") or t.get("railway") == "station" and "station"
     for t, p in points:
         if t.get("railway") == "signal": out["signals"].append(list(p))
         elif t.get("man_made") in ("tower", "chimney"): out["towers"].append([t.get("tower:type", t["man_made"]), p[0], p[1], metres(t.get("height"))])
-        kind = t.get("shop") and "shop" or t.get("amenity") or t.get("tourism") or t.get("railway") == "station" and "station"
+        kind = poi_kind(t)
         if not kind: continue
-        out["poi"].append([kind, t.get("shop") or t.get("name", ""), p[0], p[1]])
+        out["poi"].append([kind, t.get("name", ""), p[0], p[1]])  # the name is what a sign on the building says
         for b in out["b"]:  # a shop or service inside an untyped building tells what the building is
             if b[0] == "yes" and in_poly(p, b[1]): b[0] = "retail" if kind == "shop" else kind
+    for t, pts in ways.values():  # a named shop or service drawn as its building (ICA in Moheda): a point at the footprint's centre; the building keeps its own type
+        if len(pts) > 3 and pts[0] == pts[-1] and t.get("name") and poi_kind(t) and inside(pts[0]):
+            out["poi"].append([poi_kind(t), t["name"]] + [round(sum(q[k] for q in pts[:-1]) / (len(pts) - 1), 1) for k in (0, 1)])
     # local knowledge OSM lacks: a point inside a building, and what it is
     LOCAL = [((125, -90), "industrial")] if AREA == "moheda" else []  # Svensk Målningsteknik on Storgatan, a blue sheet-metal hall (photo, May 2026)
     for q, kind in LOCAL:
