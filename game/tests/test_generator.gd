@@ -21,6 +21,13 @@ func _init() -> void:
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
 	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 517) and ok
+	# bridges carry the walker: mid-span the feet are on the deck, not down in the water
+	var sunk := 0.0
+	for b in G.decks:
+		var m: Vector2 = (b[0][0] + b[0][b[0].size() - 1]) / 2
+		sunk = maxf(sunk, b[2].call(m) - G.walk_height(m.x, m.y))
+	ok = _check("bridges", G.decks.size(), 5) and ok
+	ok = _check("walker below a bridge deck (cm)", roundi(sunk * 100), 0) and ok
 	# the sun path: highest sun at midsummer and midwinter in Moheda (57.0 N): 90 - 57 +/- 23.4 degrees
 	var hi := [0.0, 0.0]
 	for k in 24 * 12:

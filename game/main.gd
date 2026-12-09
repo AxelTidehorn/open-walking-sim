@@ -505,7 +505,7 @@ func _process(dt: float) -> void:
 	var slope := 0.0
 	if dir.length() > .01:
 		var d1 := dir.normalized() * .6
-		slope = (world.gen.height(player.x + d1.x, player.z + d1.y) - world.gen.height(player.x, player.z)) / .6
+		slope = (world.gen.walk_height(player.x + d1.x, player.z + d1.y) - world.gen.walk_height(player.x, player.z)) / .6
 	if frame_n % 8 == 0:
 		snd.kind = world.gen.ground_kind(player.x, player.z)
 		var wt: Array = world.gen.terrain.near_water(Vector2(player.x, player.z))
@@ -523,7 +523,7 @@ func _process(dt: float) -> void:
 	else: walker.vel.y = 0.0
 	var sw := walker.sway(photo.eye)
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
-	cam.position = Vector3(player.x, walker.eye + sw.y + world.gen.height(player.x, player.z), player.z) + rt * sw.x
+	cam.position = Vector3(player.x, walker.eye + sw.y + world.gen.walk_height(player.x, player.z), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	if traffic: traffic.tick(dt, cam.position, sky.lit and state.light, menu.visible or not playing)
 	world.update_near(cam.position, frame_n)

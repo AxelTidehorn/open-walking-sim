@@ -62,6 +62,7 @@ var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
 var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], spawn = Vector3.ZERO}
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
+var decks := []  # [line, half width, deck] per bridge, for walk_height()
 var tunnel_heads := []  # ceiling lamps in the underpasses
 var terrain: Terrain
 const CELL := 24.0
@@ -284,6 +285,18 @@ func _in_other_road(m: Vector2, wi: int) -> bool:  # sidewalks stop at junctions
 
 # the ground as built (see terrain.gd); whatever is placed with it meets the ground mesh exactly
 func height(x: float, z: float) -> float: return terrain.height(x, z)
+
+
+# what the feet stand on: the ground, or a bridge deck where one spans it
+# shortcut: the higher of the two wins, so you cannot walk under a bridge; fine while every bridge here spans water
+func walk_height(x: float, z: float) -> float:
+	var h := height(x, z)
+	var q := Vector2(x, z)
+	for b in decks:
+		var p: PackedVector2Array = b[0]
+		for i in p.size() - 1:
+			if seg_dist(q, p[i], p[i + 1]) <= b[1]: return maxf(h, b[2].call(q))
+	return h
 
 
 func _on(p: Vector2, dy: float) -> Vector3: return Vector3(p.x, height(p.x, p.y) + dy, p.y)
@@ -914,6 +927,7 @@ func _deck(p: PackedVector2Array) -> Callable:
 
 
 func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck edge, railings with posts
+	decks.append([p, w / 2 + .1, deck])
 	var col := Color("#8a867c")
 	for i in p.size() - 1:
 		var a := p[i]
