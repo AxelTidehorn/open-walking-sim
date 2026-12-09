@@ -28,6 +28,11 @@ func _init() -> void:
 		sunk = maxf(sunk, b[2].call(m) - G.walk_height(m.x, m.y))
 	ok = _check("bridges", G.decks.size(), 5) and ok
 	ok = _check("walker below a bridge deck (cm)", roundi(sunk * 100), 0) and ok
+	# collision: the ways stay walkable, and the walk does not start inside something
+	var sp0 := Vector2(W.spawn.x, W.spawn.y)
+	print("walls: %d" % W.walls.size())
+	ok = _check("spawn inside a wall (0 = no)", blocked_metres({walls = W.walls}, [[0, [[sp0.x, sp0.y], [sp0.x, sp0.y]]]]), 0) and ok
+	ok = _check("metres of way centre line blocked by a wall", blocked_metres(W, D.r), 0) and ok
 	# the sun path: highest sun at midsummer and midwinter in Moheda (57.0 N): 90 - 57 +/- 23.4 degrees
 	var hi := [0.0, 0.0]
 	for k in 24 * 12:
@@ -75,3 +80,27 @@ func _init() -> void:
 func _check(what: String, got: int, want: int) -> bool:
 	print(("ok   " if got == want else "DIFF ") + what + ": " + str(got) + (" (want %d)" % want if got != want else ""))
 	return got == want
+
+
+# metres of way centre line (every way in the data, roads and paths) where the walker would stand inside a wall
+static func blocked_metres(W: Dictionary, R: Array, body := .3) -> int:
+	var grid := {}
+	for w in W.walls:
+		var r := Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + body)
+		for cx in range(floori(r.position.x / 4), floori(r.end.x / 4) + 1):
+			for cz in range(floori(r.position.y / 4), floori(r.end.y / 4) + 1):
+				var c := Vector2i(cx, cz)
+				if not grid.has(c): grid[c] = []
+				grid[c].append(w)
+	var n := 0
+	for e in R:
+		for i in e[1].size() - 1:
+			var a := Vector2(e[1][i][0], e[1][i][1])
+			var b := Vector2(e[1][i + 1][0], e[1][i + 1][1])
+			for k in ceili(a.distance_to(b)) + 1:
+				var q := a.lerp(b, k / maxf(a.distance_to(b), .01))
+				for w in grid.get(Vector2i(floori(q.x / 4), floori(q.y / 4)), []):
+					if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w[0], w[1])) < w[2] + body:
+						n += 1
+						break
+	return n

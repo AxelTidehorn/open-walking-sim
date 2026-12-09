@@ -338,6 +338,8 @@ func blocked(x: float, z: float) -> bool:
 		if Geometry2D.is_point_in_polygon(q, pv): return true
 		for i in pv.size():
 			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pv[i], pv[(i + 1) % pv.size()])) < .3: return true
+	for w in world.walls.get(Vector2i(floori(x / world.WALL_CELL), floori(z / world.WALL_CELL)), []):
+		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w[0], w[1])) < w[2] + world.BODY: return true
 	for o in world.obstacles:
 		var dx := x - float(o.x)
 		var dz := z - float(o.z)

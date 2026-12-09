@@ -17,6 +17,11 @@ func _init() -> void:
 	ok = _check("huts", W.solids.size(), 8) and ok
 	ok = _check("no lamps or parked cars", W.lamps.size() + W.obstacles.size(), 0) and ok
 	ok = _check("spawn stands on Kungsleden, within 5 m of a path point (0 = yes)", 0 if _near_trail(D, Vector2(W.spawn.x, W.spawn.y)) < 5.0 else 1, 0) and ok
+	# collision: the ways stay walkable, and the walk does not start inside something
+	var sp0 := Vector2(W.spawn.x, W.spawn.y)
+	print("walls: %d" % W.walls.size())
+	ok = _check("spawn inside a wall (0 = no)", blocked_metres({walls = W.walls}, [[0, [[sp0.x, sp0.y], [sp0.x, sp0.y]]]]), 0) and ok
+	ok = _check("metres of way centre line blocked by a wall", blocked_metres(W, D.r), 0) and ok
 	var hut := Vector2.ZERO  # the STF hut: the sun there is the midnight sun at midsummer and a low noon sun at midwinter
 	Atmosphere.lat = 67.9462
 	Atmosphere.lon = 18.2820
@@ -56,3 +61,27 @@ func _check(name: String, got: Variant, want: Variant) -> bool:
 	var good: bool = got == want
 	print("%s  %s: %s%s" % ["ok  " if good else "FAIL", name, str(got), "" if good else " (want %s)" % str(want)])
 	return good
+
+
+# metres of way centre line (every way in the data, roads and paths) where the walker would stand inside a wall
+static func blocked_metres(W: Dictionary, R: Array, body := .3) -> int:
+	var grid := {}
+	for w in W.walls:
+		var r := Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + body)
+		for cx in range(floori(r.position.x / 4), floori(r.end.x / 4) + 1):
+			for cz in range(floori(r.position.y / 4), floori(r.end.y / 4) + 1):
+				var c := Vector2i(cx, cz)
+				if not grid.has(c): grid[c] = []
+				grid[c].append(w)
+	var n := 0
+	for e in R:
+		for i in e[1].size() - 1:
+			var a := Vector2(e[1][i][0], e[1][i][1])
+			var b := Vector2(e[1][i + 1][0], e[1][i + 1][1])
+			for k in ceili(a.distance_to(b)) + 1:
+				var q := a.lerp(b, k / maxf(a.distance_to(b), .01))
+				for w in grid.get(Vector2i(floori(q.x / 4), floori(q.y / 4)), []):
+					if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w[0], w[1])) < w[2] + body:
+						n += 1
+						break
+	return n

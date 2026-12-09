@@ -36,6 +36,7 @@ func build(D: Dictionary) -> Dictionary:
 	_pois(D.poi)
 	_life()
 	_spawn(R)
+	_clear_ways()
 	for cls in geo: out.meshes.append({cls = cls, verts = geo[cls][0], cols = geo[cls][1]})
 	return out
 
@@ -300,7 +301,9 @@ func _cairns(R: Array) -> void:
 			while s < l:
 				var d := (p[i + 1] - p[i]) / l
 				var q := p[i] + d * s + Vector2(-d.y, d.x) * (1.4 if (stones.size() % 2) else -1.4)
-				if absf(q.x) < near - 20 and absf(q.y) < near - 20 and not _wet(q.x, q.y): stones.append([q.x, q.y])
+				if absf(q.x) < near - 20 and absf(q.y) < near - 20 and not _wet(q.x, q.y):
+					stones.append([q.x, q.y])
+					block(q, q, .5)
 				s += 70.0
 			carry = s - l
 	var parts := []
@@ -391,16 +394,19 @@ func _pois(P: Array) -> void:
 					var a := _hash(at.x, at.y, 20 + k) * 6.283
 					var r := 4.0 + _hash(at.x, at.y, 30 + k) * 6.0
 					var t := at + Vector2(cos(a), sin(a)) * r
-					if not near_road(t.x, t.y, 2.0) and not near_building(t.x, t.y, 3.0) and not _wet(t.x, t.y): tents.append([t.x, t.y, _hash(t.x, t.y, 21)])
+					if not near_road(t.x, t.y, 2.0) and not near_building(t.x, t.y, 3.0) and not _wet(t.x, t.y): tents.append([t.x, t.y, _hash(t.x, t.y, 21)]); block(t, t, 1.3)
 			"picnic_site":
 				var yaw := _hash(at.x, at.y, 22) * 3.14
 				var tf := Transform3D(Basis(Vector3.UP, yaw), _on(at, 0))
+				block(at, at, 1.0)
 				_box(WOOD, Color("#a08658"), tf, [-.9, .9, .72, .78, -.4, .4])
 				for sd in [-1.0, 1.0]:
 					_box(WOOD, Color("#a08658"), tf, [-.9, .9, .42, .47, sd * .75 - .17, sd * .75 + .17])
 					for sx in [-.7, .7]: _box(WOOD, Color("#6a5238"), tf, [sx - .04, sx + .04, 0, .72, sd * .15 - .04 + 0.0, sd * .15 + .04])
 			"information":
 				var tf2 := Transform3D(Basis(Vector3.UP, _hash(at.x, at.y, 23) * 6.283), _on(at, 0))
+				var ax := tf2.basis.x * .7
+				block(at - Vector2(ax.x, ax.z), at + Vector2(ax.x, ax.z), .1)
 				for sx in [-.55, .55]: _box(WOOD, Color("#6a5238"), tf2, [sx - .06, sx + .06, 0, 1.9, -.06, .06])
 				_box(WOOD, Color("#5a4630"), tf2, [-.75, .75, 1.0, 1.75, -.04, .04])
 				_box(SOLID, Color("#e8e4da"), tf2, [-.6, .6, 1.12, 1.62, .04, .06])  # the notice
@@ -455,6 +461,7 @@ func _boulders() -> void:  # glacial till: boulder fields in patches, a few big 
 		if w.size() and w[0] < .5: continue
 		var s := .3 + pow(prng.randf(), 3) * 1.8 + (2.0 + prng.randf() * 2.5 if prng.randf() < .008 else 0.0)
 		rocks.append([x, z, s])
+		if s > .6: block(Vector2(x, z), Vector2(x, z), s * 1.1)  # smaller ones are stepped over
 	for i in 24000:
 		var x := (prng.randf() - .5) * 2 * 450
 		var z := (prng.randf() - .5) * 2 * 450

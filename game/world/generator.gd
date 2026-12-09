@@ -7,6 +7,7 @@
 #   inst:      [{cls, verts, xforms: Array[Transform3D], cols: PackedColorArray}]  one mesh, many instances
 #   lamps:     Array[Vector3]  lamp heads;  tails: Array[Vector3]  lit tail lamps
 #   solids:    Array[PackedVector2Array] building footprints;  obstacles: [{x, z, r, hl, hw}] parked cars
+#   walls:     [a: Vector2, b: Vector2, r] what else the walker cannot pass: fences, hedges, railings (lines), trees, posts, props (a == b)
 #   spawn:     Vector3(x, z, yaw)
 class_name WorldGenerator
 extends RefCounted
@@ -59,7 +60,7 @@ var lamp_heads := []
 var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keeping lamps out of them
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], spawn = Vector3.ZERO}
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO}
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
@@ -299,6 +300,22 @@ func walk_height(x: float, z: float) -> float:
 	return h
 
 
+# the walker stays r away from the line a-b (a point when a == b). shortcut: 2D only, so nothing can be stepped over or walked under
+func block(a: Vector2, b: Vector2, r: float) -> void: out.walls.append([a, b, r])
+
+
+# every way stays walkable: a wall that reaches within a body (.3 m) of a road or path centre line is dropped, so a bush,
+# boulder or lamp that overhangs a way can be walked through
+func _clear_ways() -> void:
+	out.walls = out.walls.filter(func(w: Array) -> bool:
+		var r := Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + .3)
+		for c in _cells(r):
+			for sg in seg_grid.get(c, []):
+				var pq := Geometry2D.get_closest_points_between_segments(w[0], w[1], sg[0], sg[1])
+				if pq[0].distance_to(pq[1]) < w[2] + .3: return false
+		return true)
+
+
 func _on(p: Vector2, dy: float) -> Vector3: return Vector3(p.x, height(p.x, p.y) + dy, p.y)
 
 
@@ -342,10 +359,12 @@ func build(D: Dictionary) -> Dictionary:
 	_cars(D.r, lamps[1])
 	_plots()  # after the cars: its random draws would move them
 	_nudge_lamps()
+	for t in lamp_groups[0].xforms: block(Vector2(t.origin.x, t.origin.z), Vector2(t.origin.x, t.origin.z), .1)
 	_industrial_fences()
 	_vegetation(D)
 	_snowbanks(D)
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
+	_clear_ways()
 	for cls in geo:
 		var m := {cls = cls, verts = geo[cls][0], cols = geo[cls][1]}
 		out.meshes.append(m)
@@ -589,7 +608,7 @@ func _buildings(B: Array) -> void:
 # Rules, as OSM has no plots here: every house gets a plot reaching up to 9 m round it, split with each neighbour halfway
 # between the two, stopping at road and track verges. It is enclosed all the way round by a picket fence, a hedge or a row of
 # bushes, open for a driveway past a gable to the nearest car road (or a gate towards the nearest path). Industrial buildings
-# get an 8 m yard behind a tall panel fence. Shared edges are drawn once. shortcut: fences do not block walking.
+# get an 8 m yard behind a tall panel fence. Shared edges are drawn once.
 func _plots() -> void:
 	var picket := PackedVector3Array()  # a 2 m section: a post, then rails and nine pickets as flat boards (drawn both sides)
 	picket.append_array(MeshKit.box(-.045, .045, 0, 1.0, -.045, .045))
@@ -669,9 +688,12 @@ func _plots() -> void:
 				drawn[key].append(mid)
 				var ang := atan2(-(e1 - e0).y, (e1 - e0).x)
 				match kind:
-					0: fences.append([e0.x, e0.y, ang, e0.distance_to(e1), col])
+					0:
+						fences.append([e0.x, e0.y, ang, e0.distance_to(e1), col])
+						block(e0, e1, .08)
 					1:
 						hedges.append([e0.x, e0.y, ang, e0.distance_to(e1), col])
+						block(e0, e1, .4)
 						var hc := Vector2i(floori(mid.x / CELL), floori(mid.y / CELL))
 						if not hedge_grid.has(hc): hedge_grid[hc] = []
 						hedge_grid[hc].append([e0, e1])
@@ -735,6 +757,7 @@ func _panel(p0: Vector2, p1: Vector2) -> void:
 	var post := Color("#4a5450")
 	var y0 := height(p0.x, p0.y)
 	var y1 := height(p1.x, p1.y)
+	block(p0, p1, .08)
 	quad(MESH, Color("#5e6a64"), Vector3(p0.x, y0 + .05, p0.y), Vector3(p1.x, y1 + .05, p1.y), Vector3(p1.x, y1 + 2.2, p1.y), Vector3(p0.x, y0 + 2.2, p0.y))
 	tri(SOLID, post, Array(MeshKit.bar(Vector3(p0.x, y0 + 2.2, p0.y), Vector3(p1.x, y1 + 2.2, p1.y), .05)))
 	for q in [Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y)]: tri(SOLID, post, Array(MeshKit.cbox(.07, 2.3, .07, q + Vector3(0, 1.15, 0))))
@@ -938,6 +961,7 @@ func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck e
 			var b2: Vector2 = b + nv * sd
 			var A := Vector3(a2.x, deck.call(a2), a2.y)
 			var B := Vector3(b2.x, deck.call(b2), b2.y)
+			block(a2, b2, .06)
 			quad(PLASTER, col, A + Vector3(0, -.6, 0), B + Vector3(0, -.6, 0), B + Vector3(0, .1, 0), A + Vector3(0, .1, 0))  # deck edge
 			tri(SOLID, Color("#3c4046"), Array(MeshKit.bar(A + Vector3(0, 1.0, 0), B + Vector3(0, 1.0, 0), .06)))  # handrail
 			var l := a2.distance_to(b2)
@@ -996,6 +1020,7 @@ func _railway() -> void:
 				var other: Array = terrain.near_rail(q)
 				if (other.size() and other[0] < 3.0) or near_road(q.x, q.y, .6) or terrain.in_underpass(q): continue
 				masts.append([q.x, sp[1], q.y, atan2(nv.y, -nv.x)])
+				block(q, q, .12)
 				break
 	var mast := PackedVector3Array()  # local x points at the track
 	mast.append_array(MeshKit.box(-.1, .1, -3.0, 7.4, -.1, .1))
@@ -1145,6 +1170,7 @@ func _street_furniture(R: Array) -> Array:
 					var pp := [q.x, q.y, atan2(b.x - a.x, b.y - a.y)]
 					if prev != null: spans.append([prev, pp])
 					poles.append(pp)
+					block(q, q, .16)
 					prev = pp
 				s += step
 			carry = fmod(carry - l, step)
@@ -1201,10 +1227,12 @@ func _landmarks(D: Dictionary) -> void:
 					var d: Vector2 = (r.p[i + 1] - r.p[i]).normalized()
 					best = [c.distance_to(Vector2(q[0], q[1])), c + Vector2(d.y, -d.x) * 2.3]
 		signals.append([best[1].x, best[1].y])
+		block(best[1], best[1], .1)
 	inst(MeshKit.cbox(.12, 4, .12, Vector3(0, 2, 0)), signals, at, func(_it) -> Color: return Color("#3c4046"))
 	inst(MeshKit.cbox(.34, .8, .2, Vector3(0, 4.1, 0)), signals, at, func(_it) -> Color: return Color("#101114"))
 	for t in D.towers:
 		var g := _on(Vector2(t[1], t[2]), 0)
+		block(Vector2(t[1], t[2]), Vector2(t[1], t[2]), 1.2 if t[0] == "chimney" else 2.1)
 		if t[0] == "chimney":
 			var h: float = t[3] if t[3] > 0 else 25.0
 			tri(PLASTER, Color("#9a948a"), Array(MeshKit.xf(MeshKit.cylinder(.8, 1.2, h, 8), Transform3D(Basis(), g + Vector3(0, h / 2, 0)))))
@@ -1500,6 +1528,9 @@ func _props(D: Dictionary, lamps: Array) -> void:
 					cn = q
 		var ctr := _centre(poly)
 		items.park.append([cn.x, cn.y, toward.call((cn - ctr).normalized()), "#1a4a8a"])
+	var reach := {mail = .25, bin = .4, bike = .6, bus = .08, flag = .08, gset = 1.0, sp30 = .08, sp50 = .08, park = .08}  # the rest are in out.obstacles
+	for k in reach:
+		for it in items[k]: block(Vector2(it[0], it[1]), Vector2(it[0], it[1]), reach[k])
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
 	var steel := func(_it) -> Color: return Color("#8a9094")
 	var dark := func(_it) -> Color: return Color("#1c1e20")
@@ -1613,6 +1644,8 @@ func _vegetation(D: Dictionary) -> void:
 		var r: float = -terrain.x0 - 150 + rnd() * 140
 		spruce.append([cos(a) * r, sin(a) * r, 1.2 + rnd() * 1.1])
 	for t in leafy: leafy_at.append(Vector2(t[0], t[1]))
+	for t in leafy: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .2 * t[2])
+	for t in spruce: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .7 * t[2])  # the low branches, not just the trunk
 	var cone := MeshKit.cylinder(0, 1, 1, 8)
 	var tiers := []
 	for i in 5: tiers.append([cone, _m4((rnd() - .5) * .08, .16 + i * .17, (rnd() - .5) * .08, 1 - i * .18, .34, 1 - i * .18, rnd() * .3)])
@@ -1639,6 +1672,7 @@ func _vegetation(D: Dictionary) -> void:
 			var z := c.y + sin(a) * r
 			if not near_road(x, z, 2.5) and not near_building(x, z, .6) and not _wet(x, z): bushes.append([x, z, .7 + rnd() * .6])
 	bushes.append_array(plot_bushes)
+	for b in bushes: block(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2])
 	var bparts := []
 	for i in 4: bparts.append([MeshKit.icosphere(true), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])  # 20-face blobs: there are ~14,000 bushes
 	inst(_merge(bparts), bushes, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
