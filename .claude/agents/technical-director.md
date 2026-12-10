@@ -11,3 +11,6 @@ Do not choose an engine by popularity. Do not introduce abstractions before a de
 
 
 Keep technical work subordinate to the current product goal: inhabit, discover and photograph believable real places. Do not build infrastructure for hypothetical future gameplay. If a technical finding changes current scope or an accepted decision, update the relevant documentation in the same change.
+
+
+Keep technical work subordinate to the current product goal: inhabit, discover and photograph believable real places. Do not build infrastructure for hypothetical future gameplay. If a technical finding changes current scope or an accepted decision, update the relevant documentation in the same change.
