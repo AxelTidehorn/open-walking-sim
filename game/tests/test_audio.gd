@@ -14,7 +14,5 @@ func _initialize() -> void:
 	for p in [a.wind_low, a.wind_air, a.river]: if p.stream == null or not p.stream.loop or not p.playing: bad += 1; print("FAIL loop")
 	for i in 300: a.tick(1.0 / 60, {summer = false, litter = .5, fjall = true, phase = fmod(i / 45.0, 1.0), speed = 2.0, stance = 0, kind = "boards", wind = .6, water = .5, day = true, snow = 0.0, midge = 1.0, ring = 1.0, mute = false})
 	a.shutter(.01)
-	a.free()
-	await process_frame # let the audio server release streams from the freed players
 	print("PASS" if bad == 0 else "FAILED")
 	quit(bad)
