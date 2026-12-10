@@ -13,3 +13,6 @@ When visual language is uncertain, collect references and extract patterns from 
 
 
 When your work changes current scope, product intent, feature status or an accepted creative decision, update the relevant documentation in the same change. Use docs/PRODUCT_DIRECTION.md for current scope and docs/DECISIONS.md for accepted decisions.
+
+
+When your work changes current scope, product intent, feature status or an accepted creative decision, update the relevant documentation in the same change. Use docs/PRODUCT_DIRECTION.md for current scope and docs/DECISIONS.md for accepted decisions.
