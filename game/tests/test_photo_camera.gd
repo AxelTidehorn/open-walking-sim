@@ -57,6 +57,7 @@ func _test_lens_aperture_limits() -> bool:
 			"lens %d enforces minimum aperture f/%s" % [lens_index, str(minimum_f)],
 			rig.photo.ap == expected_index
 		) and ok
+		_dispose_rig(rig)
 
 	var bounds := _make_rig()
 	bounds.photo.auto = false
@@ -68,6 +69,7 @@ func _test_lens_aperture_limits() -> bool:
 		bounds.photo.ap == PhotoCameraScript.APERTURES.size() - 1
 		and bounds.photo.sh == PhotoCameraScript.SHUTTERS.size() - 1
 	) and ok
+	_dispose_rig(bounds)
 	return ok
 
 
@@ -94,6 +96,7 @@ func _test_automatic_exposure() -> bool:
 	rig.camera.apply(ev)
 	ok = _check("stopping down to f/5.6 selects 1/30 s", rig.photo.sh == 7) and ok
 	ok = _check("aperture change stays within 0.1 stop of the meter target", absf(log(rig.photo.expo) / log(2.0)) < 0.1) and ok
+	_dispose_rig(rig)
 	return ok
 
 
@@ -130,6 +133,7 @@ func _test_manual_exposure_triangle() -> bool:
 		"stopping down from f/2.8 to f/4 reduces exposure by the aperture ratio",
 		is_equal_approx(rig.photo.expo, (2.8 / 4.0) * (2.8 / 4.0))
 	) and ok
+	_dispose_rig(rig)
 	return ok
 
 
@@ -158,6 +162,7 @@ func _test_camera_bodies_and_focus() -> bool:
 	rig.photo.busy = true
 	rig.camera.apply(10.0)
 	ok = _check("split-prism is hidden while the shutter is busy", is_equal_approx(rig.post.get_shader_parameter("prism"), 0.0)) and ok
+	_dispose_rig(rig)
 	return ok
 
 
@@ -196,8 +201,19 @@ func _make_rig() -> Dictionary:
 	return {
 		"photo": photo,
 		"camera": camera,
-		"post": post
+		"post": post,
+		"accumulator": accumulator,
+		"accumulator_rect": accumulator_rect
 	}
+
+
+func _dispose_rig(rig: Dictionary) -> void:
+	rig.camera = null
+	var accumulator_rect: TextureRect = rig.accumulator_rect
+	var accumulator: SubViewport = rig.accumulator
+	accumulator_rect.free()
+	accumulator.free()
+	rig.clear()
 
 
 func _check(description: String, condition: bool) -> bool:
