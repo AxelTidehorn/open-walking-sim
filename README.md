@@ -8,19 +8,21 @@ A walking and photography game set in procedurally generated real places.
 
 Trailer as video: [art/promo/trailer.mp4](art/promo/trailer.mp4). Everything is rendered from the game itself (Experiment build, 2026-12-07).
 
-> **Project status: Active Prototype Development** (docs/DECISIONS.md D-005). Look and engine are accepted (D-002, D-003). The game is developed in the Godot prototype in `game/` (status Prototype) by building, playing and improving it.
+> **Project status: Active Prototype Development** (docs/DECISIONS.md D-005). The current product direction is defined in docs/PRODUCT_DIRECTION.md (D-006). The game is developed in the Godot prototype in game/ by building, playing and improving it.
 >
 > The long-term architecture is not final: the world model, creator layer, persistence and streaming are still open and are decided step by step when there is a concrete need (docs/WORKFLOW.md).
 
 ## The idea
 
-**The game is walking and photography.** Walk through a believable place built from real geographic data, experience time, weather, seasons and environmental response, and use a physically-inspired photographic camera.
+**The game is walking and photography.** Be somewhere, notice something, look at it more closely and use the camera to compose and capture it. Real geographic data, time, weather, seasons and environmental response make the place worth exploring.
 
 **Creator tooling is not gameplay.** It is a map-authoring tool for people who enjoy building places, and part of the project's openness: anyone should be able to refine a generated place with objects, vegetation, decals, graffiti, street furniture and structures, and share it.
 
 The goal is not photorealism. It is **believability through structure, detail, atmosphere, scale, lighting, material variation and environmental response**.
 
-Moheda, Sweden is intended as the first showcase location, but Moheda is a test case rather than the product.
+The current core loop is **walk → notice → position → observe → compose → photograph → continue or return**. The game does not currently require missions, scoring, collectibles, progression, narrative or other conventional reward systems.
+
+Moheda is the main showcase/test location. Sälka is a secondary prototype location used to test whether the experience carries to a radically different landscape.
 
 ## Core principles
 
@@ -33,17 +35,18 @@ Moheda, Sweden is intended as the first showcase location, but Moheda is a test 
 7. Simulation should produce coherent consequences across the world.
 8. Photography is a first-class feature, not a screenshot button.
 9. Walking and photography are the game. Creator tooling serves map authors and openness, not gameplay.
-10. Prefer deep, simple modules over a large framework of shallow managers.
-11. Do not solve future problems before they are real.
-12. No engine or platform decision is final until it has been evaluated against actual requirements.
+10. The player should be rewarded by discovering and observing the world, not by an imposed score loop.
+11. Prefer deep, simple modules over a large framework of shallow managers.
+12. Do not solve future problems before they are real.
+13. No engine or platform decision is final until it has been evaluated against actual requirements.
 
 ## Current status
 
-The implementation target is Godot 4 (D-003); `game/` holds the vertical slice.
+The implementation target is Godot 4 (D-003); game/ holds the active prototype.
 
 The repository started documentation-first (research, architectural alternatives, art direction). Since D-005, features are built directly in `game/` and architecture is decided in proportion to the change.
 
-See docs/ for the working design and prompts/ for instructions intended for Claude and other development/research agents.
+See docs/PRODUCT_DIRECTION.md for current product scope, docs/ for the working design and prompts/ for instructions intended for Claude and other development/research agents.
 
 ## Important
 
