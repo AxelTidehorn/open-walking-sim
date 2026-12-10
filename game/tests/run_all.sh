@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Import the project once, then run every non-rendering GDScript self-check.
+# Usage from the repository root: bash game/tests/run_all.sh
+# Screenshot comparisons stay in regression.sh because they need a display/renderer.
+
+set -euo pipefail
+
+TEST_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd -- "$TEST_DIR/.." && pwd)"
+GODOT_BIN="${GODOT:-godot}"
+
+echo "Importing Somewhere with $GODOT_BIN..."
+"$GODOT_BIN" --headless --path "$PROJECT_DIR" --editor --quit
+
+tests=(
+  test_audio.gd
+  test_fjall.gd
+  test_generator.gd
+  test_music.gd
+  test_palette.gd
+  test_photo_camera.gd
+  test_traffic.gd
+  test_walker.gd
+  test_weather.gd
+)
+
+for test in "${tests[@]}"; do
+  echo
+  echo "===== $test ====="
+  "$GODOT_BIN" --headless --path "$PROJECT_DIR" --script "res://tests/$test"
+done
+
+echo
+echo "All headless tests passed."
