@@ -1,10 +1,16 @@
 # game/ — Somewhere in Godot 4
 
-Status: Prototype (D-005, Active Prototype Development). Features are built and improved here directly; this is not final production architecture, and code may be replaced as we learn. The look (D-002) and engine (D-003) are accepted. The world model, creator layer, persistence and streaming are not, so this code stays concrete and simple. Individual features and systems that are not yet verified keep status Experiment where they are described (e.g. Sälka, D-004; photo mode; sound; music).
+Status: Prototype (D-005, Active Prototype Development). Features are built and improved here directly; this is not final production architecture, and code may be replaced as we learn. The look (D-002) and engine (D-003) are accepted. The world model, creator layer, persistence and streaming are not, so this code stays concrete and simple. Individual features and systems that are not yet verified keep status Experiment where they are described (e.g. Sälka, D-004; sound; music). The core walking and photography loop is no longer an experiment; individual camera behaviours can still be experimental.
 
 ## What it is
 
 Two places (the start screen asks which): Moheda, a small town in Småland, and Sälka, on the Kungsleden trail in Lapland above the tree line (Experiment, issue 1's "fjälltile"). Moheda generated in Godot from OSM data and a terrain model, drawn in the accepted haze look, walkable on PC and iPad.
+
+## Current product focus
+
+The player-facing target is described in docs/PRODUCT_DIRECTION.md: inhabit a believable place, notice something, observe it, compose a photograph and continue or return. The camera is a core interaction. There is no current requirement for missions, scores, collectibles or progression.
+
+When changing this prototype, prioritise features that improve being there, discovering, photographing or returning. Creator tooling remains separate from gameplay.
 
 | File | Role |
 |---|---|
@@ -91,7 +97,7 @@ OSM has no farmland, trees, street lamps, fences or hedges here, so fields, gard
 
 **Overhead line.** The railway is electrified: a mast with a cantilever every ~55 m, on whichever side is free of another track, a road or an underpass; a messenger wire sagging between masts, the contact wire, droppers every ~5 m.
 
-**Photo mode (C).** A first camera, status Experiment. Raising it to the eye shrinks the picture into a 3:2 eyepiece window with a black surround and a segmented LCD strip under it (seven-segment digits and printed icons, the unlit ones faintly visible): shutter, aperture, ISO, A/M, a light meter from −2 to +2 EV in thirds (arrow beyond), AF or the manual distance, and the lens. Fifteen AF points in a 5 × 3 grid; N or right click steps through them, a tap picks the nearest; the chosen one is lit, red while the shutter is open.
+**Photo mode (C).** The prototype camera is a core feature of the game. Individual camera behaviours remain adjustable/experimental. Raising it to the eye shrinks the picture into a 3:2 eyepiece window with a black surround and a segmented LCD strip under it (seven-segment digits and printed icons, the unlit ones faintly visible): shutter, aperture, ISO, A/M, a light meter from −2 to +2 EV in thirds (arrow beyond), AF or the manual distance, and the lens. Fifteen AF points in a 5 × 3 grid; N or right click steps through them, a tap picks the nearest; the chosen one is lit, red while the shutter is open.
 
 Six lenses: 24, 50 and 135 mm clean; an old yellowed 35 mm (yellow cast, strong fringes, soft corners, purple fringing, haze toward the sun, glow); a 58 mm with swirly cat's-eye bokeh and strong glow wide open; a 100 mm with soap-bubble bokeh (bright rims). Glow, swirl and vignetting fade as you stop down two stops; corner softness partly. Aperture f/1.4–22 (from the lens's widest), shutter 1/4000–4 s, ISO 100–3200, aperture priority (the shutter follows the meter) or manual. Each preset has a scene EV (midday 15, golden hour and overcast 12, blue hour 9, night 4) at which the image is graded as correctly exposed; settings away from it brighten or darken the photo in light before the palette snaps it. Depth of field is the real circle of confusion, f²/(N(S−f))·|D−S|/D on a 24 mm high frame, gathered over a disc in `post.gdshader` (capped at 12 px radius); out-of-focus lamps become bokeh discs. ISO adds sensor noise before the palette. Sun ghosts mirrored through the centre. Distortion, fringes, glow, soft corners and vignetting are in `grain.gdshader`. The shutter averages the frames of the exposure (up to 16), so a slow shutter blurs walking and the hand's drift (~8 mrad/s). Photos are saved at 3× in `user://photos/`, shown for 2 s and kept in the gallery (below).
 
