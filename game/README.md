@@ -37,8 +37,20 @@ When changing this prototype, prioritise features that improve being there, disc
 | `shaders/world.gdshader` | Every surface: material detail, seasons, snow, lighting, glass, wet reflections. Car glass (cls 15) shows a cabin behind the pane: a ray in car space against a few boxes and a wheel ring, seat colour per car from the instance colour, and mirrors the sky by fresnel |
 | `shaders/post.gdshader` | The look: strokes, sky, haze layers, halos, lamp cones, snowfall, dither, palette |
 | `shaders/grain.gdshader` | Upscale + film grain |
+| `tests/test_photo_camera.gd` | Headless checks of lens aperture limits, auto/manual exposure and camera focus bodies |
 | `tests/test_generator.gd` | Headless self-check of Moheda |
 | `tests/test_fjall.gd` | The same for Sälka, plus the sun at 68° N (midnight sun in July, a low noon sun in January) |
+
+
+## Headless tests
+
+Run the full non-rendering GDScript test suite from the repository root:
+
+```bash
+bash game/tests/run_all.sh
+```
+
+The runner imports the project first, then executes each test script. It uses the Godot 4.5.2 version configured in GitHub Actions. Screenshot comparisons in `tests/regression.sh` remain separate because they use a rendering path rather than headless logic tests.
 
 ## The data
 
