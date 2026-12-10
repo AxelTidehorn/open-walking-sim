@@ -15,5 +15,6 @@ func _initialize() -> void:
 			m.tick(1.0 / 60, {on = true, fjall = place, duck = false, night = false})
 		print("fjall ", place, " steps ", m.step, " notes cached ", m.cache.size())
 		if m.step < 25: bad += 1; print("FAIL tempo")
+	m.free()
 	print("PASS" if bad == 0 else "FAILED")
 	quit(bad)
