@@ -24,6 +24,10 @@ We should borrow the useful process ideas without importing the entire framework
 - autonomous multi-agent implementation
 - large registries and hook infrastructure
 
+## Current product anchor
+
+Before recommending or building a feature, read docs/PRODUCT_DIRECTION.md. The current player experience is walking, noticing, observing and photographing believable real places. Do not invent conventional game systems merely to provide a reward loop for the camera.
+
 ## Our loop
 The loop in docs/WORKFLOW.md: Describe → Inspect → Recommend → Build → Test and play → Record.
 
@@ -33,10 +37,19 @@ These were pre-production gates; since D-005 they are milestones to reach, not c
 A Product: game and non-goals are clear.
 B Visual: visual language is supported by references.
 C Architecture: major technical decisions have evidence or scoped experiments.
-D Vertical slice: generate → refine → walk → photograph works in a small real place.
+D Core prototype: the walking + photography experience works in real generated places. This is an ongoing development target, not a gate that must be completed before building.
 
 ## Visual-reference protocol
 References are evidence, not instructions. Preserve provenance. Record what is interesting and what should not be copied. User reactions are first-class evidence. Do not generate replacement art when the task is reference research.
 
 ## Rule
 Build directly when a change is local and easy to change. Investigate first, briefly, when it touches several systems, introduces a new basic data representation or risks lock-in. Larger architecture needs an explicit user decision (docs/WORKFLOW.md).
+
+
+## Documentation contract
+
+Documentation is part of the working product, not a separate cleanup task.
+
+When implementation, research, testing or user feedback changes the current scope, product intent, core loop, non-goals, feature status, or an accepted design/architecture decision, update the relevant document in the same change.
+
+Use docs/PRODUCT_DIRECTION.md for current product scope and docs/DECISIONS.md for accepted decisions. Do not silently leave old scope in active documentation. Historical experiment notes may remain historical and should be labelled as such.
