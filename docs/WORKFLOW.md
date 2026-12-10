@@ -2,6 +2,8 @@
 
 Status: Accepted (D-005, 2026-12-09)
 
+Current product scope: docs/PRODUCT_DIRECTION.md (D-006).
+
 Somewhere is developed by building, playing and improving the Godot prototype in `game/`. Architecture grows with the game: decisions are made when practical experience makes them well-founded, and accepted one at a time in docs/DECISIONS.md.
 
 This replaces the linear pre-production workflow (understand → challenge → visual research → experiments → full architecture decision → vertical slice → expand). That process produced the product idea (D-001), the look (D-002) and the engine (D-003), but it required most of the architecture to be decided before features could be built, while several of those decisions need experience from implementation. See D-005.
@@ -14,6 +16,8 @@ This replaces the linear pre-production workflow (understand → challenge → v
 4. **Build.** Implement it in `game/`, in the existing structure where it fits.
 5. **Test and play.** Run the tests, check the Mobile renderer, use the result; adjust.
 6. **Record.** Document important findings and decisions; nothing more.
+
+If the work changes current scope, product intent, core loop, non-goals, feature/system status, or an accepted design/architecture decision, update the relevant documentation in the same change. Do not leave active documentation describing the old scope.
 
 Repeat. A working prototype is a tool for better decisions, not a promise that all code is kept: temporary solutions, replacing earlier implementations and trying ideas in the game are allowed.
 
@@ -57,6 +61,12 @@ Existing GitHub issues keep their scope and status.
 ## Throwaway experiments
 
 `experiments/` is still the place for a question that is better answered outside the game (a look test, an engine or data-source comparison). Experiments are allowed to be ugly; their purpose is to answer questions. Most new work goes straight into `game/`.
+
+## Documentation contract
+
+Documentation is part of the implementation. A meaningful change to product scope, gameplay intent, non-goals, feature status, or architecture must update the relevant documentation in the same change.
+
+Use docs/PRODUCT_DIRECTION.md for current product scope and docs/DECISIONS.md for accepted decisions. Historical experiment notes may remain historical, but they must not be used as current instructions.
 
 ## Rule
 
