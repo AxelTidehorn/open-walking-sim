@@ -1,10 +1,10 @@
 # Architecture Review 01
 
-**Status: Review / no decisions accepted**
+**Status: Historical review / no decisions accepted**
 
-This review challenges Architecture Hypothesis v0.1. It is not an architecture decision.
+This review challenged Architecture Hypothesis v0.1. It is not an architecture decision.
 
-Note (2026-12-09): its process recommendation "documentation-first remains mandatory" was superseded by D-005 (Active Prototype Development). The review is kept as written.
+**Current-scope note (2026-12-10):** D-005 superseded its pre-production process recommendations, and D-006 plus docs/PRODUCT_DIRECTION.md define the current player-facing goal. This document is retained as historical architectural analysis. Do not use its old product-scope or pre-production wording to block implementation. Accepted decisions always take precedence.
 
 ## Executive summary
 
@@ -151,11 +151,7 @@ Recommendation: use specialist roles only when they materially improve the analy
 
 ## What must be decided now
 
-Very little. Immediate process decisions are:
-1. documentation-first remains mandatory;
-2. documented hypotheses are not accepted decisions;
-3. visual direction is discovered through references and user reactions;
-4. engine selection requires a representative experiment.
+Very little. These were the review's process conclusions at the time it was written. They are now superseded where D-005 or later decisions say otherwise. In particular, building is no longer blocked by a pre-production gate, and Godot 4 is already accepted by D-003.
 
 ## What should remain open
 

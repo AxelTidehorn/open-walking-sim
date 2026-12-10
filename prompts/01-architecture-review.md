@@ -2,6 +2,7 @@
 
 Read:
 - README.md
+- docs/PRODUCT_DIRECTION.md
 - docs/ARCHITECTURE_HYPOTHESIS.md
 - docs/ART_DIRECTION.md
 - docs/WORKFLOW.md
@@ -15,7 +16,7 @@ Do NOT assume the architecture hypothesis is correct.
 Try to break it.
 
 Evaluate:
-1. product boundaries
+1. current product boundaries against docs/PRODUCT_DIRECTION.md
 2. world representation
 3. deterministic generation
 4. creator layer
@@ -39,10 +40,13 @@ For each major issue:
 
 Explicitly identify:
 - decisions that must be made now
+- whether any proposed architecture is being driven by future scope rather than the current walking/photography goal
 - decisions that should remain open
 - abstractions that should be deleted
 - experiments needed before architecture is accepted
 
 End with a revised architecture hypothesis, clearly labelled as another hypothesis.
+
+If the review changes current scope, non-goals or accepted direction, update the relevant documentation in the same change rather than leaving the repository stale.
 
 No implementation.

@@ -1,6 +1,6 @@
 # Architecture Decisions
 
-Product, engine and process decisions are recorded below. The world model and most of the architecture are still open; they are decided step by step as concrete needs arise (D-005).
+Product, engine, process and important scope decisions are recorded below. The current product direction is summarized in docs/PRODUCT_DIRECTION.md. The world model and most of the architecture are still open; they are decided step by step as concrete needs arise (D-005).
 
 When a decision is made, record:
 - Date
@@ -100,3 +100,18 @@ Do not rewrite history to make an old decision look inevitable.
   - Quality stays: relevant tests after changes, Mobile renderer and iPad checks, attention to performance and visual regressions, verified results kept apart from assumptions and open questions.
   - CLAUDE.md, README.md, docs/WORKFLOW.md, docs/AI_STUDIO_WORKFLOW.md, game/README.md, the roles and skills in .claude/ and prompts/README.md are updated to match. D-001 to D-004 are unchanged.
 - What remains uncertain: the world model, creator-edit representation, persistence and streaming are still hypotheses and are decided when a concrete need arises. Where the line between "investigate first" and "explicit decision" falls in practice will be learnt case by case.
+
+
+---
+
+## D-006 — Current product direction: inhabit, discover and photograph real places
+
+- Date: 2026-12-10
+- Status: Accepted
+- Decision: The current product goal is a walking and photography experience in believable places built from real geographic data. The core activity is walk → notice → position → observe → compose → photograph → continue or return. The camera is a core interaction for observing and capturing the world, not merely a screenshot feature. Traditional game systems such as missions, scoring, collectibles, achievements, XP, skill trees, narrative progression, survival systems and competitive leaderboards are not part of the current scope unless the user explicitly changes the direction.
+- Context: D-001 established walking and photography as the game and separated creator tooling from gameplay. The prototype now has a substantial walking and photography implementation, and the next development question is how to make inhabiting, discovering and photographing places more compelling rather than how to add conventional game mechanics.
+- Alternatives considered: adding a conventional reward/mission loop to give photography an explicit purpose (deferred: not currently needed); making creator tooling a second gameplay mode (rejected by D-001); treating photography as optional presentation (rejected: it is a core interaction).
+- Evidence: current playable prototype, D-001, the implemented photo camera/gallery, and the user's current direction stated on 2026-12-10.
+- Consequences: Feature decisions should be judged by whether they improve being there, discovering, photographing or returning to a place. Creator tooling remains separate from gameplay. Issue #1's driving/hiking concept remains exploratory rather than current scope.
+- What remains uncertain: the exact balance between spontaneous exploration, photographic challenge and future forms of motivation; no conventional progression system is required while this is explored.
+- Documentation: docs/PRODUCT_DIRECTION.md is the canonical current-scope summary. Changes that alter scope or product intent must be recorded in a new decision rather than silently rewriting history.

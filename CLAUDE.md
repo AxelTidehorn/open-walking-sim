@@ -3,15 +3,18 @@
 Phase: **Active Prototype Development** (D-005, 2026-12-09). The game is developed by building, playing and improving the Godot prototype in `game/`. The long-term architecture is not finished; it grows with the game and is accepted step by step.
 
 ## Product
-Walking and photography are the game. Creator tooling is a map-authoring tool for map authors and openness, not gameplay. See docs/DECISIONS.md.
+The current product direction is in docs/PRODUCT_DIRECTION.md (D-006). Read it before making scope or feature decisions.
+
+Walking and photography are the game. The core activity is to inhabit a believable real place, notice something, observe it through the camera, compose and photograph it, and continue or return. Creator tooling is a separate authoring path, not gameplay. Do not invent missions, scoring, collectibles or progression merely to make the project resemble a conventional game.
 
 ## Read first
 1. README.md
-2. docs/WORKFLOW.md
-3. docs/DECISIONS.md
-4. game/README.md for work in `game/`
-5. docs/ARCHITECTURE_HYPOTHESIS.md when a change touches the world model, data formats or other open architecture
-6. docs/ART_DIRECTION.md and art/moodboard/README.md for visual work
+2. docs/PRODUCT_DIRECTION.md
+3. docs/WORKFLOW.md
+4. docs/DECISIONS.md
+5. game/README.md for work in game/
+6. docs/ARCHITECTURE_HYPOTHESIS.md when a change touches the world model, data formats or other open architecture
+7. docs/ART_DIRECTION.md and art/moodboard/README.md for visual work
 
 ## How we work
 1. The user describes a feature, idea or improvement.
@@ -20,6 +23,7 @@ Walking and photography are the game. Creator tooling is a map-authoring tool fo
 4. Implement it, without unnecessary documentation or architecture process.
 5. Test the result and adjust.
 6. Document important findings and architecture decisions.
+7. If the work changes scope, product intent, core loop, non-goals, feature/system status, or an accepted design/architecture decision, update the relevant documentation in the same change. Do not leave active documentation describing the old scope.
 
 Challenge bad ideas, point out risks and argue against needless complexity. Do not use pre-production as a general reason not to build.
 
@@ -56,3 +60,10 @@ Use the smallest relevant role. These roles are thinking aids, not autonomous au
 
 ## Status vocabulary
 Hypothesis, Candidate, Experiment, Accepted, Rejected, Deferred. Defined in docs/WORKFLOW.md.
+
+
+## Documentation contract
+
+Documentation is a live part of the project. Agents must keep it synchronized with the implementation and current decisions.
+
+When a change affects scope, product direction, gameplay intent, non-goals, feature status, an accepted architecture decision, or an important unresolved question, update the relevant documentation as part of the same task and commit. Record a meaningful product/architecture change in docs/DECISIONS.md rather than silently rewriting history. Use docs/PRODUCT_DIRECTION.md as the canonical current-scope summary.

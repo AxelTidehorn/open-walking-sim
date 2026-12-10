@@ -1,26 +1,33 @@
-# Architecture Hypothesis v0.1
+# Architecture Hypothesis v0.2
 
 Status: Hypothesis
 
-This is the first architecture hypothesis. It is deliberately written to be challenged. NOTHING HERE IS LOCKED.
+This document describes the current architectural hypothesis. It is deliberately open and should be challenged by the working prototype. Accepted decisions live in docs/DECISIONS.md; current product scope lives in docs/PRODUCT_DIRECTION.md.
 
 ## Product model
 
-Somewhere is a walking and photography game set in places built from real geographic data. Presentation, detail, simulation and authored content create the experience.
+Somewhere is a walking and photography experience set in believable places built from real geographic data.
 
-- Game: walk, observe, experience time/weather/seasons, and use a detailed photographic camera. (Accepted, see docs/DECISIONS.md.)
-- Creator tooling: a map-authoring tool, not gameplay. It lets people who enjoy building places refine generated structure with objects, vegetation, decals, graffiti, street furniture, structures and local overrides, and share the result. It exists for map authors and the project's openness.
+The player-facing experience is:
+
+**walk → notice → position → observe → compose → photograph → continue or return**
+
+The camera is a first-class interaction because it turns looking at the world into an activity. The game does not currently require missions, scoring, collectibles or another external reward structure to make photography meaningful.
+
+Creator tooling is a separate authoring path for improving and sharing places. It is not a second gameplay mode.
 
 ## Core pipeline
 
 Real-world data
--> World Foundation
--> Deterministic Procedural Generation
--> Creator Layer + World Simulation
--> Presentation
--> Walking / Weather / Photography
+-> normalized world foundation
+-> deterministic procedural generation
+-> world/environment state
+-> engine presentation
+-> walking / observation / photography
 
-The key separation is: WORLD DATA IS NOT THE RENDERED SCENE.
+Creator edits sit beside the generated foundation as author intent and are applied when creator functionality actually needs them. They are not part of the player loop.
+
+The key separation remains: WORLD DATA IS NOT THE RENDERED SCENE.
 
 ## World layers
 
@@ -30,16 +37,16 @@ The key separation is: WORLD DATA IS NOT THE RENDERED SCENE.
 - elevation / terrain data
 - geographic metadata
 
-### Generated
+### Generated foundation
 - terrain
 - roads
 - sidewalks
 - buildings
 - vegetation
 - infrastructure
-- semantic world objects
+- semantic world information where it is useful
 
-### Creator
+### Creator layer
 - placed objects
 - removed objects
 - replacements
@@ -49,7 +56,9 @@ The key separation is: WORLD DATA IS NOT THE RENDERED SCENE.
 - vegetation changes
 - authored structures
 
-### World state
+The creator representation remains undecided. Do not build a general editor or command framework until a concrete authoring need justifies it.
+
+### World / environmental state
 - time
 - season
 - weather
@@ -59,39 +68,21 @@ The key separation is: WORLD DATA IS NOT THE RENDERED SCENE.
 - wetness
 - snow / ice coverage
 
-The exact serialization format is undecided.
+The exact serialization and dependency structure remain undecided.
 
 ## Deterministic generation
 
-For a fixed source dataset, seed and generator version, the foundation should be reproducible.
+For a fixed source dataset, seed and generator version, the foundation should be reproducible. This matters for debugging, testing, future creator edits and sharing.
 
-This matters for debugging, sharing, creator edits, testing and regeneration.
-
-Generator migration strategy is undecided.
-
-## Creator layer
-
-Creator changes should preferably be stored as author intent rather than destructive edits to generated content.
-
-Examples:
-- place bench
-- remove generated tree
-- replace facade variant
-- add graffiti
-- change local vegetation
-
-This should enable undo/redo, persistence, sharing and regeneration.
-
-The exact command model is undecided.
+Do not solve generator migration/versioning until a concrete need appears.
 
 ## Semantic world model
 
-Prefer semantic concepts over raw meshes:
+Use semantic concepts where they help the generator and world-authoring work:
 - Building
 - Road
 - Sidewalk
-- Tree
-- VegetationField
+- Tree / vegetation population
 - Fence
 - LampPost
 - BusStop
@@ -99,7 +90,7 @@ Prefer semantic concepts over raw meshes:
 - Forest
 - Field
 
-The renderer should be free to represent these efficiently.
+These are domain vocabulary, not a required universal class hierarchy.
 
 ## Detail strategy
 
@@ -108,177 +99,120 @@ Aim for high perceived detail, not maximum geometry everywhere.
 Far: terrain, silhouettes, major structures, vegetation masses.
 Medium: buildings, roads, trees, fences, street furniture.
 Near: windows, doors, gutters, small vegetation, decals, dirt, surface variation.
-Immediate: grass, contact detail, player interaction.
+Immediate: contact detail, player-scale cues and details worth photographing.
 
-The target is a world that feels richer than the amount of authored geometry required.
+The important test is whether detail makes a real place more believable and more interesting to observe.
 
 ## Vegetation
 
-Treat vegetation primarily as fields, distributions and efficient populations rather than thousands of gameplay objects.
+Treat vegetation primarily as fields, distributions and efficient populations rather than thousands of gameplay objects. Implementation remains open.
 
-Grass should not become a collection of ordinary entities.
+## Environmental response
 
-Implementation is undecided.
+Prefer world-level environmental state with concrete consequences:
 
-## Simulation
-
-Prefer world-level environmental state.
-
-weather -> wind field -> grass / trees / particles / atmosphere
+weather -> wind / grass / trees / particles / atmosphere
 
 temperature -> snow / ice -> ground appearance / surface properties / movement
 
-Avoid scattering unrelated environmental logic through every affected object.
+Do not build a general simulation framework. Add a dependency when a visible or player-facing consequence is actually valuable.
 
-## Player
+## Player and movement
 
-Movement should query environmental conditions such as:
-- asphalt
-- wet asphalt
-- gravel
-- grass
-- mud
-- snow
-- ice
-- wood
-- water
+Walking should make the world readable at human scale. Surface conditions may affect movement when there is a clear experiential payoff, but simulation is subordinate to the walking and photography experience.
 
-Winter slipperiness should emerge from environmental state, not a special winter mode.
+The movement model remains concrete and changeable during prototype work.
 
 ## Photography
 
-First-class system.
+Photography is a core system, not a screenshot filter.
 
-Optics:
+Relevant dimensions include:
 - focal length
+- perspective and composition
 - aperture
-- lens characteristics
-- distortion
-- vignetting
-- flare
-- chromatic aberration
-
-Exposure:
-- ISO
 - shutter speed
-- aperture
-
-Focus:
+- ISO
+- exposure
 - focus distance
 - depth of field
+- lens character
+- distortion
+- flare
+- chromatic aberration
+- motion during exposure
 
-The goal is meaningful photographic consequences, not scientific simulation.
+The goal is believable photographic consequences that make observation and composition interesting. Scientific completeness is not a goal.
 
 ## Engine / platform
 
-Do not lock to browser-first development yet.
-
-Candidate directions:
-- Godot
-- Unreal Engine
-- browser/WebGPU stack
-
-Native-capable rendering is currently a hypothesis because of ambitions around vegetation, streaming, physics, environmental simulation, post-processing, photography and creator tooling.
-
-The world format should not unnecessarily depend on a particular engine.
-
-AI-assisted development is an engine criterion: text-based, diffable scenes and scripts can be read and changed by agents; binary assets (e.g. Unreal Blueprints / .uasset) largely cannot.
-
-Engine accepted: Godot 4, Mobile renderer as baseline, web export required later (docs/DECISIONS.md D-003). The candidate list above is history.
-
-## Candidate deep modules
-
-Candidate modules:
-- World
-- WorldGenerator
-- WorldEditor
-- WorldStreamer
-- Environment
-- Player
-- Camera
-
-These are architectural candidates, not required classes. A better seam should replace them.
+Godot 4 is accepted (D-003), with Mobile as the baseline renderer and web export still a later requirement. Do not reopen engine selection unless the user asks or a concrete requirement shows that the accepted decision no longer works.
 
 ## Early non-goals
 
 Do not build merely because they might be useful later:
+- missions / quest framework
+- scoring / photo ratings
+- collectibles / achievements
+- XP / skill trees / progression systems
 - multiplayer
-- accounts
-- economy
-- achievements
-- procedural NPC populations
-- complex AI
+- accounts / economy
+- procedural NPC populations or dialogue systems
+- survival/resource management
 - full mod scripting
 - online discovery
 - custom user shaders/code
 - massive asset libraries
-- proprietary engine
+- generic creator command frameworks
+- streaming infrastructure
+- community platform or backend
 
-## First vertical slice hypothesis
+Issue #1's driving + hiking direction remains exploratory. It is not current scope.
 
-A small Moheda area, not the whole town:
-- roughly 500 x 500 m
-- real road layout
-- limited buildings
-- basic terrain and vegetation
-- street furniture
-- walking
-- time of day
-- small weather set
-- wind
-- creator placement
-- persistence
-- basic photographic camera
+## Current prototype focus
 
-Success means:
-1. recognizably grounded in a real place
-2. believable at human scale
-3. small details have large visual impact
-4. walking and photography are enjoyable
-5. a map author can refine the place without writing code, and the edits survive regeneration
-6. architecture leaves room for much higher fidelity
+The current prototype is not trying to prove a future production architecture. It is trying to answer a simpler product question:
+
+**Is it compelling to inhabit a believable real place, discover something worth looking at, and use a camera to observe and capture it?**
+
+Prioritise experiments and features that improve:
+1. being there;
+2. discovering;
+3. photographing;
+4. returning.
+
+A feature does not need to provide conventional game progression. It does need a clear relationship to the player experience described in docs/PRODUCT_DIRECTION.md.
 
 ## Core quality test
 
-Can a small number of procedural rules and authored details produce a world that feels much richer than the amount of content actually created?
+Can the world make an ordinary real place interesting to explore and photograph without requiring a constant stream of explicit objectives?
 
-That is the project's main leverage point.
+That is the current product leverage point.
 
 ## VJR relationship
 
-VJR is a source of lessons, not a specification.
-
-Potential lessons:
-- OSM world structure
-- procedural roads/buildings
-- deterministic generation
-- efficient detail
-- strong art direction
-
-Somewhere differs because the player is on foot, details are inspected at human scale, photography is central, environmental simulation matters more, creator authoring is first-class, and close-range believability matters.
+VJR is a source of technical and geographic lessons, not a specification. It is especially useful for OSM processing, deterministic generation and efficient detail. Somewhere differs because it is experienced on foot at human scale and photography is central.
 
 Do not copy VJR merely because a solution already exists there.
 
 ## Open architecture decisions
 
-Since D-005 these are not a gate before building. Each is decided when a concrete need makes it real, in proportion to the change (docs/WORKFLOW.md).
+Since D-005 these are not gates before building. Each is decided when a concrete need makes it real, in proportion to the change (docs/WORKFLOW.md):
 
+1. Coordinate and spatial representation
+2. World data model
+3. Streaming strategy
+4. Procedural generation pipeline
+5. Creator edit representation
+6. Asset/material pipeline
+7. Vegetation representation
+8. Environmental simulation
+9. Photography/render pipeline
+10. Persistence/world serialization
+11. Source data and licensing
+12. Where authored visual variation enters the procedural pipeline
+13. Interiors and what is merely visible versus enterable
 
-1. Engine / rendering stack (Accepted: Godot 4, D-003)
-2. Coordinate and spatial representation
-3. World data model
-4. Streaming strategy
-5. Procedural generation pipeline
-6. Creator edit representation
-7. Asset/material pipeline
-8. Vegetation representation
-9. Environmental simulation
-10. Photography/render pipeline
-11. Persistence/world serialization
-12. Art direction (look accepted as working direction, D-002; see docs/ART_DIRECTION.md)
-13. Development/testing strategy
-14. Source data and licensing (OSM is ODbL; elevation source and its terms not yet chosen). Licensing constrains world serialization and sharing. See experiments/01-osm-audit: OSM gives layout but no building heights, roofs, vegetation or street furniture.
-15. Where authored visual variation enters the procedural pipeline (raised in Architecture Review 01).
-16. Interiors: at minimum, visible and photographable through windows (fake interiors, e.g. interior mapping); enterable buildings are a later, hand-authored option. See art/moodboard/SYNTHESIS_01.md.
+Accepted decisions already include Godot 4 (D-003), the visual direction (D-002), and the current product/process direction (D-006).
 
 Status words are defined in docs/WORKFLOW.md. Never describe a hypothesis as a decision.
