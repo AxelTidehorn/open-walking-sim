@@ -15,9 +15,5 @@ func _initialize() -> void:
 			m.tick(1.0 / 60, {on = true, fjall = place, duck = false, night = false})
 		print("fjall ", place, " steps ", m.step, " notes cached ", m.cache.size())
 		if m.step < 25: bad += 1; print("FAIL tempo")
-	m.free()
-	var bus := AudioServer.get_bus_index("Music")
-	if bus >= 0: AudioServer.remove_bus(bus)
-	await process_frame # let the audio server release the generated streams and bus effect
 	print("PASS" if bad == 0 else "FAILED")
 	quit(bad)
