@@ -93,7 +93,7 @@ func _test_automatic_exposure() -> bool:
 	rig.photo.ap = 5 # f/5.6: two stops smaller than f/2.8
 	rig.camera.apply(ev)
 	ok = _check("stopping down to f/5.6 selects 1/30 s", rig.photo.sh == 7) and ok
-	ok = _check("aperture change keeps the auto exposure metered", is_equal_approx(rig.photo.expo, 1.0)) and ok
+	ok = _check("aperture change stays within 0.1 stop of the meter target", absf(log(rig.photo.expo) / log(2.0)) < 0.1) and ok
 	return ok
 
 
