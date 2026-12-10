@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Import the project once, then run every non-rendering GDScript self-check.
+# Import the project once (including its class_name cache), then run every non-rendering GDScript self-check.
 # Usage from the repository root: bash game/tests/run_all.sh
 # Screenshot comparisons stay in regression.sh because they need a display/renderer.
 
@@ -10,7 +10,7 @@ PROJECT_DIR="$(cd -- "$TEST_DIR/.." && pwd)"
 GODOT_BIN="${GODOT:-godot}"
 
 echo "Importing Somewhere with $GODOT_BIN..."
-"$GODOT_BIN" --headless --path "$PROJECT_DIR" --editor --quit
+"$GODOT_BIN" --headless --path "$PROJECT_DIR" --import
 
 tests=(
   test_audio.gd
