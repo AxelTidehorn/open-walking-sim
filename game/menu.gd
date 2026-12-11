@@ -6,6 +6,7 @@ signal new_walk(area: String)  # the place to start in (areas.gd)
 signal resume
 signal save
 signal to_start
+signal lens_chosen(i: int)  # the lens picker: index into PhotoCamera.CAM_LENSES
 signal changed  # shown or hidden: main hides its HUD and buttons behind a menu
 
 const PHOTOS := "user://photos"
@@ -136,6 +137,21 @@ func show_pause() -> void:
 	_status(v)
 	_show("pause")
 
+
+
+func show_lenses(current: int) -> void:  # pick a lens from a list sorted by focal length, instead of cycling through them
+	_clear()
+	_shade(.55)
+	var v := _column("Objektiv", "")
+	var order := range(PhotoCamera.CAM_LENSES.size())
+	order.sort_custom(func(a: int, b: int) -> bool: return PhotoCamera.CAM_LENSES[a].f < PhotoCamera.CAM_LENSES[b].f)
+	for i: int in order:
+		var L: Dictionary = PhotoCamera.CAM_LENSES[i]
+		var b := _button("%s%s  ·  %s" % ["● " if i == current else "", L.name, L.desc], func() -> void: close(); lens_chosen.emit(i), v)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(560, 44)
+	_button("Avbryt", close, v)
+	_show("lenses")
 
 func _back() -> void:
 	if back_to == "pause": show_pause()

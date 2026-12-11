@@ -7,12 +7,17 @@ extends RefCounted
 # swirl: bokeh stretched round the centre (cat's eyes) · bubble: bright-rimmed bokeh · soft: blurred corners · fringe: purple edges on contrast
 # veil: haze toward the sun · tint: the glass's own colour
 const CAM_LENSES := [
-	{name = "24 mm f/2.8", f = 24.0, n0 = 2.8, ca = .3, vig = .3, dist = .05, flare = .25},
-	{name = "50 mm f/1.8", f = 50.0, n0 = 1.8, ca = .2, vig = .3, dist = 0.0, flare = .2},
-	{name = "135 mm f/2.8", f = 135.0, n0 = 2.8, ca = .3, vig = .2, dist = -.02, flare = .2},
-	{name = "35 mm f/2.8 gulnad", f = 35.0, n0 = 2.8, ca = 1.8, vig = .65, dist = .07, flare = 1.0, glow = .7, soft = .8, fringe = .8, veil = .35, tint = [1.06, 1.0, .82]},
-	{name = "58 mm f/2 virvel", f = 58.0, n0 = 2.0, ca = 1.0, vig = .6, dist = .02, flare = 1.2, glow = .9, swirl = .75, veil = .35},
-	{name = "100 mm f/2.8 bubbla", f = 100.0, n0 = 2.8, ca = .8, vig = .45, dist = .0, flare = .7, glow = 1.0, bubble = 1.0, fringe = .5},
+	{name = "24 mm f/2.8", desc = "vidvinkel, ren", f = 24.0, n0 = 2.8, ca = .3, vig = .3, dist = .05, flare = .25},
+	{name = "50 mm f/1.8", desc = "normal, ren", f = 50.0, n0 = 1.8, ca = .2, vig = .3, dist = 0.0, flare = .2},
+	{name = "135 mm f/2.8", desc = "tele, ren", f = 135.0, n0 = 2.8, ca = .3, vig = .2, dist = -.02, flare = .2},
+	{name = "35 mm f/2.8 gulnad", desc = "gammal: gul ton, mjuka hörn, glöd", f = 35.0, n0 = 2.8, ca = 1.8, vig = .65, dist = .07, flare = 1.0, glow = .7, soft = .8, fringe = .8, veil = .35, tint = [1.06, 1.0, .82]},
+	{name = "58 mm f/2 virvel", desc = "virvlande bokeh, glöd på full öppning", f = 58.0, n0 = 2.0, ca = 1.0, vig = .6, dist = .02, flare = 1.2, glow = .9, swirl = .75, veil = .35},
+	{name = "100 mm f/2.8 bubbla", desc = "såpbubbelbokeh med ljusa kanter", f = 100.0, n0 = 2.8, ca = .8, vig = .45, dist = .0, flare = .7, glow = 1.0, bubble = 1.0, fringe = .5},
+	# appended, not sorted: photo.lens is an index kept in the save file. The menu sorts by focal length.
+	{name = "20 mm f/2.8", desc = "bred vidvinkel, lite tunnform", f = 20.0, n0 = 2.8, ca = .4, vig = .4, dist = .08, flare = .3},
+	{name = "28 mm f/2", desc = "vidvinkel, ljusstark", f = 28.0, n0 = 2.0, ca = .3, vig = .35, dist = .04, flare = .25},
+	{name = "85 mm f/1.4", desc = "porträtt: mycket kort skärpedjup", f = 85.0, n0 = 1.4, ca = .4, vig = .35, dist = 0.0, flare = .25, glow = .25},
+	{name = "200 mm f/4", desc = "lång tele, platt perspektiv", f = 200.0, n0 = 4.0, ca = .3, vig = .15, dist = -.03, flare = .2},
 ]
 const BODIES := ["A1 · autofokus", "MF-7 · manuell fokus, prismaskärm"]  # photo.body: the second has no autofocus, but a split-prism screen and a dusty finder
 const AF_POINTS := [  # selectable focus points in the frame (uv)
