@@ -93,7 +93,7 @@ func _ready() -> void:
 	if shot.has("fog"): state.fog = float(shot.fog)
 	if shot.has("grain"): state.grain = int(shot.grain)
 	if shot.has("nohud"): state.hud = false  # --nohud: no text on the picture (posters, trailer)
-	if shot.has("photo"):  # --photo [--lens=i --ap=i --iso=i --mf=metres]: photo mode for verification; --shoot takes the picture into --shot
+	if shot.has("photo"):  # --photo [--lens=i --ap=i --iso=i --mf=metres]: photo mode for verification (--body=2: the rangefinder); --shoot takes the picture into --shot
 		photo.on = true
 		for k in ["lens", "ap", "iso"]: if shot.has(k): photo[k] = int(shot[k])
 		if shot.has("body"): photo.body = int(shot.body); photo.af = photo.body == 0  # --body=1: the manual camera
@@ -495,7 +495,13 @@ func shoot() -> void:  # the picture is saved and shown for a moment
 	if photo.busy: return
 	audio.shutter(PhotoCamera.SHUTTERS[photo.sh])
 	var rec := capture_record()  # as the shutter opens: walking on during a long exposure does not move it
+	if photo.body == 2:  # the rangefinder takes the picture through the lens, not through its finder window
+		photo.busy = true
+		lens_fov()
+		apply_tod()
+		await RenderingServer.frame_post_draw
 	var img: Image = await camera.expose()
+	if photo.body == 2: lens_fov(); apply_tod()  # back to the finder window, also after a cancel
 	if resize_pending: resize_pending = false; resize()
 	if img == null: return  # cancelled: the walk ended or the place changed
 	if shot.has("shoot"): img.save_png(shot.shot); get_tree().quit(); return
@@ -579,9 +585,15 @@ func resize() -> void:
 	view.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	if menu: menu.size = ws
 	eye_to(photo.eye)
-	cam.fov = rad_to_deg(2 * atan(12.0 / (PhotoCamera.CAM_LENSES[photo.lens].f if photo.on else LENS[state.lens])))  # 24 mm high frame
 	acc.size = vp.size
-	RenderingServer.global_shader_parameter_set("g_pxk", 2 * tan(deg_to_rad(cam.fov) / 2) / th)  # metres per pixel per metre of distance
+	lens_fov()
+
+
+func lens_fov() -> void:  # the field of view: the lens's, or the rangefinder's window (wider for long lenses) except while the shutter is open
+	var f: float = PhotoCamera.CAM_LENSES[photo.lens].f
+	if photo.body == 2 and not photo.busy: f = minf(f, PhotoCamera.RF_FINDER_F)
+	cam.fov = rad_to_deg(2 * atan(12.0 / (f if photo.on else LENS[state.lens])))  # 24 mm high frame
+	RenderingServer.global_shader_parameter_set("g_pxk", 2 * tan(deg_to_rad(cam.fov) / 2) / vp.size.y)  # metres per pixel per metre of distance
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -673,8 +685,9 @@ func act(key: int) -> void:
 			KEY_I: photo.iso = (photo.iso + 1) % PhotoCamera.ISOS.size()
 			KEY_M: photo.auto = not photo.auto
 			KEY_TAB:  # the other camera body: autofocus, or manual focus only with a split-prism screen
-				photo.body = 1 - photo.body
+				photo.body = (photo.body + 1) % PhotoCamera.BODIES.size()
 				photo.af = photo.body == 0
+				resize()
 			KEY_F: photo.af = not photo.af and photo.body == 0
 			KEY_BRACKETRIGHT, KEY_N: photo.afp = (photo.afp + 1) % PhotoCamera.AF_POINTS.size(); photo.af = photo.body == 0
 			KEY_BRACKETLEFT: photo.afp = (photo.afp + PhotoCamera.AF_POINTS.size() - 1) % PhotoCamera.AF_POINTS.size(); photo.af = photo.body == 0
