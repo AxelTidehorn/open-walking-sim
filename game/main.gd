@@ -289,6 +289,10 @@ func _ready() -> void:
 		if photo.on: act(KEY_C)
 		menu.has_save = true
 		menu.show_start())
+	menu.lens_chosen.connect(func(i: int) -> void:
+		photo.lens = i
+		resize()
+		apply_tod())
 	menu.changed.connect(ui_refresh)
 	if shot.is_empty():
 		menu.has_save = FileAccess.file_exists(SAVE)
@@ -297,11 +301,12 @@ func _ready() -> void:
 	if shot.has("switch"):  # --switch=area: build another area after the first (verifies choosing a place from the menu)
 		set_area(shot.switch)
 		to_spawn()
-	if shot.has("menu"):  # --menu=start|pause|gallery: a menu screen for verification
+	if shot.has("menu"):  # --menu=start|pause|gallery|lenses: a menu screen for verification
 		match shot.menu:
 			"start": playing = false; menu.show_start()
 			"pause": menu.show_pause()
 			"gallery": menu.show_gallery()
+			"lenses": menu.show_lenses(photo.lens)
 
 
 func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was taken (#41): same place or another; today's light and weather stay
@@ -582,6 +587,7 @@ func resize() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if menu and menu.visible:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "pause": menu.close(); play()
+		if e is InputEventKey and e.pressed and e.keycode in [KEY_ESCAPE, KEY_O] and menu.screen == "lenses": menu.close()
 		return
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -659,7 +665,7 @@ func act(key: int) -> void:
 		match key:
 			KEY_SPACE: shoot()
 			KEY_J: photo.slow = not photo.slow
-			KEY_O: photo.lens = (photo.lens + 1) % PhotoCamera.CAM_LENSES.size(); resize()
+			KEY_O: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu.show_lenses(photo.lens)
 			KEY_Q: photo.ap -= 1
 			KEY_E: photo.ap += 1
 			KEY_Z: photo.sh += 1; photo.auto = false
