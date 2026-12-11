@@ -190,6 +190,12 @@ func _drive(c: Dictionary, dt: float) -> void:
 		var rel: Vector2 = o.pos - c.pos
 		var ahead := rel.dot(fwd)
 		if ahead > 0.0 and ahead < gap and absf(rel.dot(right) - c.off) < 1.7 and Vector2(sin(o.yaw), cos(o.yaw)).dot(fwd) > .3: gap = ahead
+	var left: float = L - c.d
+	if left < 12.0:  # at a junction, give way: to a car just through it, and to one nearer to it from another street
+		for o in cars:
+			if o == c: continue
+			if o.from == c.to and o.to != c.from and o.d < 6.0: gap = minf(gap, left + o.d)
+			elif o.to == c.to and o.from != c.from and nodes[o.from].p.distance_to(nodes[o.to].p) - o.d < left: gap = minf(gap, left)
 	want = minf(want, maxf(0.0, gap - 7.0) * .7)
 	var lane: float = c.w / 4.0  # round a parked car: a little towards the middle and slow
 	for dx in [-1, 0, 1]:
