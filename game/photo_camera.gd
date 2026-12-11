@@ -19,7 +19,9 @@ const CAM_LENSES := [
 	{name = "85 mm f/1.4", desc = "porträtt: mycket kort skärpedjup", f = 85.0, n0 = 1.4, ca = .4, vig = .35, dist = 0.0, flare = .25, glow = .25},
 	{name = "200 mm f/4", desc = "lång tele, platt perspektiv", f = 200.0, n0 = 4.0, ca = .3, vig = .15, dist = -.03, flare = .2},
 ]
-const BODIES := ["A1 · autofokus", "MF-7 · manuell fokus, prismaskärm"]  # photo.body: the second has no autofocus, but a split-prism screen and a dusty finder
+const BODIES := ["A1 · autofokus", "MF-7 · manuell fokus, prismaskärm", "RF-3 · mätsökare"]  # photo.body: the second has no autofocus, but a split-prism screen and a dusty finder
+# the third looks through a window beside the lens: always sharp, no lens character, framelines for the lens, a rangefinder patch to focus
+const RF_FINDER_F := 28.0  # the rangefinder window shows what a 28 mm lens sees; longer lenses get framelines inside it
 const AF_POINTS := [  # selectable focus points in the frame (uv)
 	Vector2(.2, .35), Vector2(.35, .35), Vector2(.5, .35), Vector2(.65, .35), Vector2(.8, .35),
 	Vector2(.2, .5), Vector2(.35, .5), Vector2(.5, .5), Vector2(.65, .5), Vector2(.8, .5),
@@ -59,24 +61,28 @@ func apply(ev: float) -> void:
 	var ev_set := log(N * N / SHUTTERS[photo.sh]) / log(2.0) - log(iso / 100.0) / log(2.0)
 	photo.expo = pow(2.0, ev - ev_set)
 	var on := 1.0 if photo.on else 0.0
+	var rf: bool = photo.body == 2 and photo.on and not photo.busy  # looking through the rangefinder window, not the lens
 	var open := clampf(1.0 - log(N / L.n0) / log(2.0) / 2.0, 0.0, 1.0)  # stopping down two stops clears vignetting, glow and swirl
 	photo.af_uv = AF_POINTS[photo.afp]
 	post.set_shader_parameter("cam_on", on)
 	post.set_shader_parameter("f_m", L.f / 1000.0)
-	post.set_shader_parameter("fnum", N)
+	post.set_shader_parameter("fnum", 1000.0 if rf else N)  # the finder has no depth of field
 	post.set_shader_parameter("af", photo.af and photo.body == 0)
 	post.set_shader_parameter("prism", 1.0 if photo.body == 1 and photo.on and not photo.busy else 0.0)
+	post.set_shader_parameter("rf", 1.0 if rf else 0.0)
 	post.set_shader_parameter("focus_d", photo.focus)
 	post.set_shader_parameter("af_uv", photo.af_uv)
-	post.set_shader_parameter("expo", photo.expo)
-	post.set_shader_parameter("iso_n", .015 * sqrt(iso / 100.0))
-	post.set_shader_parameter("flare", L.flare)
-	post.set_shader_parameter("swirl", L.get("swirl", 0.0) * open)
-	post.set_shader_parameter("bubble", L.get("bubble", 0.0))
-	post.set_shader_parameter("veil", L.get("veil", 0.0) * on)
-	var tint: Array = L.get("tint", [1, 1, 1])
+	post.set_shader_parameter("expo", 1.0 if rf else photo.expo)  # the finder shows the world as it is; only the meter tells the exposure
+	post.set_shader_parameter("iso_n", 0.0 if rf else .015 * sqrt(iso / 100.0))
+	var g := 0.0 if rf else 1.0  # lens character only through the lens
+	post.set_shader_parameter("flare", L.flare * g)
+	post.set_shader_parameter("swirl", L.get("swirl", 0.0) * open * g)
+	post.set_shader_parameter("bubble", L.get("bubble", 0.0) * g)
+	post.set_shader_parameter("veil", L.get("veil", 0.0) * on * g)
+	var tint: Array = L.get("tint", [1, 1, 1]) if not rf else [1, 1, 1]
 	post.set_shader_parameter("tint", Vector3(tint[0], tint[1], tint[2]))
 	for m in [view_mat, acc_rect.material]:
+		on = 1.0 if photo.on and not (rf and m == view_mat) else 0.0  # the photo (acc) always gets the lens; the screen not through the finder
 		m.set_shader_parameter("ca", L.ca * on)
 		m.set_shader_parameter("vig", L.vig * (.25 + .75 * open) * on)
 		m.set_shader_parameter("dist_k", L.dist * on)

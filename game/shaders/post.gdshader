@@ -46,6 +46,7 @@ uniform vec2 af_uv = vec2(.5);
 uniform float expo = 1.;
 uniform float iso_n = 0.;
 uniform float flare = 0.;
+uniform float rf = 0.;      // rangefinder finder: a bright patch where a second image lies over the first when the focus matches
 uniform float prism = 0.;   // split-prism focusing screen (the manual body): halves of the centre circle slide apart out of focus
 uniform float swirl = 0.;   // bokeh squeezed along the radius toward the edges: cat's eyes that circle the centre
 uniform float bubble = 0.;  // bokeh with a bright rim
@@ -185,6 +186,9 @@ void fragment(){
   if(cam_on>.5){c*=tint;c=pow(pow(max(c,0.),vec3(2.2))*expo,vec3(1./2.2));  // exposure in light, not in sRGB numbers
     c+=(h1(p+fract(TIME*13.)*vec2(57.,91.))-.5)*iso_n*(.5+.5*(1.-dot(clamp(c,0.,1.),vec3(.3,.59,.11))));}  // sensor noise, stronger in the shadows
   if(prism>0.&&cam_on>.5){if(abs(prq-.1)<.0035||abs(prq-.2)<.003||(prq<.1&&abs(pq.y)<.0016))c*=.35;else if(prq<.2)c*=1.06;}  // the rings and the split line, and the screen's slightly brighter centre
+  if(rf>0.&&abs(pq.x)<.07&&abs(pq.y)<.05){float dr=texture(dep,uv0).x,Dr=sky(dr)?1e4:length(WPOS(uv0,dr)-cam);  // the second image, shifted by the parallax of a short base
+    float shr=clamp((1./Dr-1./max(focus_d,.3))*.25*res.y,-80.,80.);vec2 uvr=(vec2(clamp(p.x+shr,0.,res.x-1.),p.y)+.5)/res;float distr;
+    c=mix(c,shade(uvr,texture(dep,uvr).x,IP,IV,cam,UP,res,zk,zo,TIME,distr)*vec3(1.06,1.,.78),.5)*1.1;}  // the patch's gold mirror
   c=clamp(c,0.,1.);
   if(dith>0.)c+=(b4(p)-.5)*.06;
   if(pal_on>.5){bool two=pal_w>b4(p+vec2(1.,2.))*1.0667+.02;vec3 best=pal[0];float bd=1e9;

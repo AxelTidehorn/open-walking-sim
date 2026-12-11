@@ -10,6 +10,7 @@ uniform float f_m;
 uniform float fnum;
 uniform bool af;
 uniform float prism;
+uniform float rf;
 uniform float focus_d;
 uniform vec2 af_uv;
 uniform float expo;
@@ -162,6 +163,17 @@ func _test_camera_bodies_and_focus() -> bool:
 	rig.photo.busy = true
 	rig.camera.apply(10.0)
 	ok = _check("split-prism is hidden while the shutter is busy", is_equal_approx(rig.post.get_shader_parameter("prism"), 0.0)) and ok
+
+	rig.photo.body = 2
+	rig.photo.busy = false
+	rig.camera.apply(10.0)
+	ok = _check("rangefinder finder shows the patch", is_equal_approx(rig.post.get_shader_parameter("rf"), 1.0)) and ok
+	ok = _check("rangefinder finder has no depth of field", rig.post.get_shader_parameter("fnum") > 100.0) and ok
+	ok = _check("rangefinder finder has no lens vignetting on screen", is_equal_approx(rig.view.get_shader_parameter("vig"), 0.0)) and ok
+	ok = _check("rangefinder photo keeps the lens vignetting", rig.accumulator_material.get_shader_parameter("vig") > 0.0) and ok
+	rig.photo.busy = true
+	rig.camera.apply(10.0)
+	ok = _check("rangefinder exposes through the lens", is_equal_approx(rig.post.get_shader_parameter("rf"), 0.0) and rig.post.get_shader_parameter("fnum") < 100.0) and ok
 	_dispose_rig(rig)
 	return ok
 
@@ -202,6 +214,8 @@ func _make_rig() -> Dictionary:
 		"photo": photo,
 		"camera": camera,
 		"post": post,
+		"view": view,
+		"accumulator_material": accumulator_material,
 		"accumulator": accumulator,
 		"accumulator_rect": accumulator_rect
 	}

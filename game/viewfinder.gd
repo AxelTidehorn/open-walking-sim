@@ -41,6 +41,10 @@ func _draw() -> void:  # the eyepiece: black surround, rounded window, focus poi
 	draw_style_box(sb, fr.grow(19))
 	if k >= 1.0: _dust(fr, 1.0 if photo.body == 1 else .3)  # the old finder is dustier
 	if k < 1.0 or not state.hud: return
+	var lf: float = PhotoCamera.CAM_LENSES[photo.lens].f
+	if photo.body == 2 and lf > PhotoCamera.RF_FINDER_F:  # rangefinder framelines: what the lens takes, inside the wider window
+		var s: Vector2 = fr.size * PhotoCamera.RF_FINDER_F / lf
+		draw_rect(Rect2(fr.get_center() - s / 2, s), Color(1, .97, .88, .85), false, 1.5)
 	for i in PhotoCamera.AF_POINTS.size() if photo.body == 0 else 0:  # the focus points; the chosen one lit, red while the shutter is open
 		var a: Vector2 = fr.position + PhotoCamera.AF_POINTS[i] * fr.size
 		var on: bool = i == photo.afp and photo.af
