@@ -5,6 +5,7 @@ const TR = preload("res://traffic.gd")
 func _initialize() -> void:
 	var holder := Node3D.new()
 	root.add_child(holder)
+	await process_frame # nodes added during _initialize() enter the scene tree on the first frame
 	var w := WorldView.new(holder, ShaderMaterial.new())
 	w.build("moheda")
 	var t = TR.new(w)

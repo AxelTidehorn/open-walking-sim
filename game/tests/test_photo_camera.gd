@@ -1,0 +1,221 @@
+extends SceneTree
+
+const PhotoCameraScript = preload("res://photo_camera.gd")
+
+# Keep the fixture shader small but declare the uniforms PhotoCamera.apply() writes.
+const TEST_SHADER_CODE := """
+shader_type canvas_item;
+uniform float cam_on;
+uniform float f_m;
+uniform float fnum;
+uniform bool af;
+uniform float prism;
+uniform float focus_d;
+uniform vec2 af_uv;
+uniform float expo;
+uniform float iso_n;
+uniform float flare;
+uniform float swirl;
+uniform float bubble;
+uniform float veil;
+uniform vec3 tint;
+uniform float ca;
+uniform float vig;
+uniform float dist_k;
+uniform float glow;
+uniform float soft;
+uniform float fringe;
+uniform float grain;
+
+void fragment() {
+	COLOR = vec4(1.0);
+}
+"""
+
+
+func _init() -> void:
+	var ok := true
+	ok = _test_lens_aperture_limits() and ok
+	ok = _test_automatic_exposure() and ok
+	ok = _test_manual_exposure_triangle() and ok
+	ok = _test_camera_bodies_and_focus() and ok
+	print("PASS" if ok else "FAIL")
+	quit(0 if ok else 1)
+
+
+func _test_lens_aperture_limits() -> bool:
+	var ok := true
+	for lens_index in PhotoCameraScript.CAM_LENSES.size():
+		var rig := _make_rig()
+		rig.photo.lens = lens_index
+		rig.photo.ap = 0
+		rig.camera.apply(10.0)
+
+		var minimum_f: float = PhotoCameraScript.CAM_LENSES[lens_index].n0
+		var expected_index: int = PhotoCameraScript.APERTURES.find(minimum_f)
+		ok = _check(
+			"lens %d enforces minimum aperture f/%s" % [lens_index, str(minimum_f)],
+			rig.photo.ap == expected_index
+		) and ok
+		_dispose_rig(rig)
+
+	var bounds := _make_rig()
+	bounds.photo.auto = false
+	bounds.photo.ap = 999
+	bounds.photo.sh = 999
+	bounds.camera.apply(10.0)
+	ok = _check(
+		"manual aperture and shutter indices stay within their tables",
+		bounds.photo.ap == PhotoCameraScript.APERTURES.size() - 1
+		and bounds.photo.sh == PhotoCameraScript.SHUTTERS.size() - 1
+	) and ok
+	_dispose_rig(bounds)
+	return ok
+
+
+func _test_automatic_exposure() -> bool:
+	var ok := true
+	var rig := _make_rig()
+	rig.photo.lens = 0
+	rig.photo.ap = 3 # f/2.8
+	rig.photo.iso = 0 # ISO 100
+	rig.photo.auto = true
+	var ev := log(2.8 * 2.8 * 125.0) / log(2.0) # f/2.8, 1/125 s, ISO 100
+
+	rig.camera.apply(ev)
+	ok = _check("auto mode selects 1/125 s at ISO 100", rig.photo.sh == 5) and ok
+	ok = _check("auto mode meters the selected exposure to 1x", is_equal_approx(rig.photo.expo, 1.0)) and ok
+
+	rig.photo.iso = 2 # ISO 400: two stops more sensitive
+	rig.camera.apply(ev)
+	ok = _check("auto mode selects 1/500 s at ISO 400", rig.photo.sh == 3) and ok
+	ok = _check("ISO change keeps the auto exposure metered", is_equal_approx(rig.photo.expo, 1.0)) and ok
+
+	rig.photo.iso = 0
+	rig.photo.ap = 5 # f/5.6: two stops smaller than f/2.8
+	rig.camera.apply(ev)
+	ok = _check("stopping down to f/5.6 selects 1/30 s", rig.photo.sh == 7) and ok
+	ok = _check("aperture change stays within 0.1 stop of the meter target", absf(log(rig.photo.expo) / log(2.0)) < 0.1) and ok
+	_dispose_rig(rig)
+	return ok
+
+
+func _test_manual_exposure_triangle() -> bool:
+	var rig := _make_rig()
+	rig.photo.lens = 0
+	rig.photo.ap = 3 # f/2.8
+	rig.photo.sh = 5 # 1/125 s
+	rig.photo.iso = 0 # ISO 100
+	rig.photo.auto = false
+	var ev := log(2.8 * 2.8 * 125.0) / log(2.0)
+
+	rig.camera.apply(ev)
+	var ok := true
+	ok = _check("manual mode preserves the selected shutter", rig.photo.sh == 5) and ok
+	ok = _check("reference exposure is 1x", is_equal_approx(rig.photo.expo, 1.0)) and ok
+
+	rig.photo.iso = 1 # ISO 200, one stop more sensitive
+	rig.camera.apply(ev)
+	ok = _check("doubling ISO doubles exposure", is_equal_approx(rig.photo.expo, 2.0)) and ok
+
+	rig.photo.iso = 0
+	rig.photo.sh = 6 # 1/60 s; 125/60 times as much exposure as 1/125 s
+	rig.camera.apply(ev)
+	ok = _check(
+		"slower shutter increases exposure by its duration ratio",
+		is_equal_approx(rig.photo.expo, (1.0 / 60.0) / (1.0 / 125.0))
+	) and ok
+
+	rig.photo.sh = 5
+	rig.photo.ap = 4 # f/4
+	rig.camera.apply(ev)
+	ok = _check(
+		"stopping down from f/2.8 to f/4 reduces exposure by the aperture ratio",
+		is_equal_approx(rig.photo.expo, (2.8 / 4.0) * (2.8 / 4.0))
+	) and ok
+	_dispose_rig(rig)
+	return ok
+
+
+func _test_camera_bodies_and_focus() -> bool:
+	var rig := _make_rig()
+	rig.photo.on = true
+	rig.photo.body = 0
+	rig.photo.af = true
+	rig.photo.afp = 3
+	rig.camera.apply(10.0)
+
+	var ok := true
+	ok = _check("autofocus body enables AF", rig.post.get_shader_parameter("af") == true) and ok
+	ok = _check("autofocus body does not show the manual prism", is_equal_approx(rig.post.get_shader_parameter("prism"), 0.0)) and ok
+	ok = _check(
+		"selected focus point reaches the shader",
+		rig.post.get_shader_parameter("af_uv") == PhotoCameraScript.AF_POINTS[3]
+	) and ok
+
+	rig.photo.body = 1
+	rig.photo.af = true # the MF body must not expose AF even if the shared flag is set
+	rig.camera.apply(10.0)
+	ok = _check("manual-focus body disables AF", rig.post.get_shader_parameter("af") == false) and ok
+	ok = _check("manual-focus body shows the split-prism", is_equal_approx(rig.post.get_shader_parameter("prism"), 1.0)) and ok
+
+	rig.photo.busy = true
+	rig.camera.apply(10.0)
+	ok = _check("split-prism is hidden while the shutter is busy", is_equal_approx(rig.post.get_shader_parameter("prism"), 0.0)) and ok
+	_dispose_rig(rig)
+	return ok
+
+
+func _make_rig() -> Dictionary:
+	var photo := {
+		"body": 0,
+		"on": true,
+		"lens": 1,
+		"ap": 3,
+		"sh": 6,
+		"iso": 1,
+		"auto": true,
+		"af": true,
+		"focus": 5.0,
+		"afp": 7,
+		"af_uv": Vector2(0.5, 0.5),
+		"busy": false,
+		"expo": 1.0,
+		"t0": 0
+	}
+
+	var shader := Shader.new()
+	shader.code = TEST_SHADER_CODE
+
+	var post := ShaderMaterial.new()
+	post.shader = shader
+	var view := ShaderMaterial.new()
+	view.shader = shader
+	var accumulator := SubViewport.new()
+	var accumulator_rect := TextureRect.new()
+	var accumulator_material := ShaderMaterial.new()
+	accumulator_material.shader = shader
+	accumulator_rect.material = accumulator_material
+
+	var camera = PhotoCameraScript.new(photo, post, view, accumulator, accumulator_rect)
+	return {
+		"photo": photo,
+		"camera": camera,
+		"post": post,
+		"accumulator": accumulator,
+		"accumulator_rect": accumulator_rect
+	}
+
+
+func _dispose_rig(rig: Dictionary) -> void:
+	rig.camera = null
+	var accumulator_rect: TextureRect = rig.accumulator_rect
+	var accumulator: SubViewport = rig.accumulator
+	accumulator_rect.free()
+	accumulator.free()
+	rig.clear()
+
+
+func _check(description: String, condition: bool) -> bool:
+	print(("ok   " if condition else "FAIL ") + description)
+	return condition
