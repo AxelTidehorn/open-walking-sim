@@ -1981,7 +1981,9 @@ func _vegetation(D: Dictionary) -> void:
 	for i in 4: bparts.append([MeshKit.icosphere(true), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])  # 20-face blobs: there are ~14,000 bushes
 	inst(_merge(bparts), bushes, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
 		func(_it) -> Color: return vary(pick(["#46602e", "#3a5232", "#56683a"]), .1), LEAF).far = 220.0
-	inst(MeshKit.xf(MeshKit.cylinder(.16, .22, 3, 5), Transform3D(Basis(), Vector3(0, 1.5, 0))), leafy,
+	# the trunk reaches 4.2 m, well into the crown (centred at 4.6 m): the crown's clumps are random, and with a 3 m trunk
+	# some draws left a gap between them
+	inst(MeshKit.xf(MeshKit.cylinder(.13, .22, 4.2, 5), Transform3D(Basis(), Vector3(0, 2.1, 0))), leafy,
 		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26"))
 	# weeds where a mower doesn't reach: in clumps along the road edge, never on a carriageway or out on the lawn
 	var tuft := PackedVector3Array()
