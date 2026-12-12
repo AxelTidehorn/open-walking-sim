@@ -1,7 +1,9 @@
 """Build game/data/moheda.json: OpenStreetMap features + a terrain height grid, in local metres (x east, z south).
 
-Sälka reads its near height grid from ArcticDEM (tools/arcticdem.py, needs numpy).
 Usage (from game/): python3 tools/build_world.py [moheda|salka] [cached.osm] > data/<area>.json
+A further tile of a place, next to its first (Sälka along Kungsleden): python3 tools/build_world.py salka --tile=0,-1 > data/salka_0_-1.json
+A tile is the same 2 x HALF square in the place's own projection, moved by whole tiles (x east, z south), in its own local metres; it shares the
+first tile's height zero (base_masl, read from data/<area>.json) and has no far rings, so the grids meet point for point at the seams.
 No dependencies. Without a cached file it downloads the OSM API `map` call for the area.
 Heights: Moheda reads Lantmäteriet's 1 m ground model (tools/lantmateriet.py, needs numpy and a Geotorget login that has ordered
 Markhöjdmodell grid 1+), the median over each grid cell. The far rings and Sälka's calibration use Mapzen/Tilezen Terrarium tiles on AWS
@@ -11,13 +13,20 @@ import sys, re, json, math, struct, zlib, urllib.request, xml.etree.ElementTree 
 
 AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing, source)] or None, source of the near grid)
     "moheda": (57.00436, 14.57281, 1300, 5, None, "lm"),  # as in experiments 02-04
-    # STF Sälka fjällstuga on Kungsleden, 790 m. The tile is 2.4 km at 6 m from Lantmäteriet's 1 m ground model (laser, 2020); the first ring is ArcticDEM; each ring takes the
-    # grid step of the one inside it times 5 / 3.3 / 2 and carries the mountains on; every ring's half width is a whole number of the next one's steps
-    "salka": (67.9462, 18.2820, 1200, 6, [(3600, 30, "arctic"), (9000, 100, "terrarium"), (18000, 200, "terrarium")], "lm"),
+    # STF Sälka fjällstuga on Kungsleden, 790 m. The tile is 2.4 km at 6 m from Lantmäteriet's 1 m ground model (laser, 2020); so is the first ring
+    # (every 30 m, each point the same 6 m median as a tile's, so a further tile meets it exactly); each ring takes the grid step of the one inside it
+    # times 5 / 3.3 / 2 and carries the mountains on; every ring's half width is a whole number of the next one's steps and of the tile grid's half steps
+    "salka": (67.9462, 18.2820, 1200, 6, [(3600, 30, "lm"), (9000, 100, "terrarium"), (18000, 200, "terrarium")], "lm"),
 }
 AREA = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in AREAS else "moheda"
 LAT0, LON0, HALF, STEP, FAR, NEAR_SRC = AREAS[AREA]
 KX, KY = 111320 * math.cos(math.radians(LAT0)), 110540
+TILE = next((tuple(int(v) for v in a[7:].split(",")) for a in sys.argv if a.startswith("--tile=")), (0, 0))
+sys.argv = [a for a in sys.argv if not a.startswith("--tile=")]
+OX, OZ = TILE[0] * 2 * HALF, TILE[1] * 2 * HALF  # the tile's centre in the first tile's metres
+if TILE != (0, 0): FAR = None
+MARGIN = {"salka": 30}.get(AREA, 0)  # height data past the tile's edge: slopes, banks and the ground's colour at the seam see the neighbour's ground
+LL = lambda x, z: (LAT0 - (z + OZ) / KY, LON0 + (x + OX) / KX)  # local metres of this tile -> lat, lon (numpy or float)
 Z = 14
 
 
@@ -57,50 +66,29 @@ def png_rgb(data):
     return w, h, rows
 
 
-_COG, _OFFSET, _LM_SHIFT = [], [], []
+_LM_SHIFT = []
 
 
-def arctic_heights(half, step, base):
-    """The ArcticDEM grid (ellipsoidal heights) shifted onto the Terrarium model's datum by the median difference over the tile."""
-    import numpy as np, arcticdem as ad
-    if not _COG: _COG.append(ad.open_for(LAT0, LON0))
-    cog = _COG[0]
-    def grid(h, st, src):
-        xs = np.arange(2 * h // st + 1) * st - h
-        X, Zl = np.meshgrid(xs, xs)
-        X3, Y3 = ad.to3413(LAT0 - Zl / KY, LON0 + X / KX)
-        return cog.sample(cog.pick(st / 2), X3, Y3)
-    if not _OFFSET:
-        t = heights(1200, 60, 0)
-        ref = np.array(t["dm"], dtype=float).reshape(t["n"], t["n"]) / 10
-        diff = grid(1200, 60, None) - ref
-        _OFFSET.append(float(np.nanmedian(diff)))
-        sys.stderr.write(f"ArcticDEM minus Terrarium: median {_OFFSET[0]:.1f} m, spread {np.nanstd(diff):.1f} m\n")
-    v = grid(half, step, None) - _OFFSET[0] + (_LM_SHIFT[0] if _LM_SHIFT and half != HALF else 0.0)
-    v = np.where(np.isnan(v), np.nanmean(v), v)  # shortcut: gaps in the model take the mean; none seen at Sälka
-    n = v.shape[0]
-    base = float(v.min()) if base is None else base
-    return {"x0": -half, "step": step, "n": n, "base_masl": round(base, 1), "dm": [int(round((q - base) * 10)) for q in v.ravel()]}
-
-
-def lm_heights(half, step):
-    """Lantmäteriet's 1 m ground model, each grid point the median of the step x step metres round it (heights above sea level, RH2000)."""
+def lm_heights(half, step, base=None, win=None):
+    """Lantmäteriet's 1 m ground model, each grid point the median of the win x win metres round it (win: the grid step; a ring takes the
+    near tile's, so its points equal the tile's where they meet). Heights above sea level, RH2000."""
     import numpy as np, lantmateriet as lm
     xs = np.arange(2 * half // step + 1) * step - half
-    sub = np.arange(step) - (step - 1) / 2  # 1 m sample offsets inside a cell
+    win = win or step
+    sub = np.arange(win) - (win - 1) / 2  # 1 m sample offsets inside a cell
     X = (xs[None, :, None, None] + sub[None, None, None, :]) + 0 * sub[None, None, :, None]
     Zl = (xs[:, None, None, None] + sub[None, None, :, None]) + 0 * sub[None, None, None, :]
     X, Zl = np.broadcast_arrays(X, Zl)
-    v = np.nanmedian(lm.sample(*lm.sweref(LAT0 - Zl / KY, LON0 + X / KX)), axis=(2, 3))  # median: the model has odd pixels tens of metres too low
+    v = np.nanmedian(lm.sample(*lm.sweref(*LL(X, Zl))), axis=(2, 3))  # median: the model has odd pixels tens of metres too low
     if np.isnan(v).any(): sys.stderr.write(f"Lantmäteriet: {int(np.isnan(v).sum())} grid points without data take the mean\n")
     v = np.where(np.isnan(v), np.nanmean(v), v)
-    if FAR:  # the rings are on Terrarium's datum (ArcticDEM is shifted onto it): move them onto this model's by the median difference
+    if FAR and base is None:  # the Terrarium rings: move them onto this model's datum by the median difference
         t = heights(half, 60, 0, "terrarium")
         ref = np.array(t["dm"], dtype=float).reshape(t["n"], t["n"]) / 10
         _LM_SHIFT.append(float(np.median(v[::60 // step, ::60 // step] - ref)))
         sys.stderr.write(f"Lantmäteriet minus Terrarium: median {_LM_SHIFT[0]:.1f} m\n")
-    base = float(v.min())
-    return {"x0": -half, "step": step, "n": v.shape[0], "base_masl": round(base, 1), "src": "lm", "dm": [int(round((q - base) * 10)) for q in v.ravel()]}
+    base = round(float(v.min()), 1) if base is None else base  # rounded before use: a further tile or ring reads the stored value
+    return {"x0": -half, "step": step, "n": v.shape[0], "base_masl": base, "src": "lm", "dm": [int(round((q - base) * 10)) for q in v.ravel()]}
 
 
 # NMD 2023 base layer v2.1 classes and their colours (from its .qml): the WMS serves the classes only as a picture
@@ -118,7 +106,7 @@ def nmd_cover(half, step=10):
     import numpy as np, lantmateriet as lm
     xs = np.arange(2 * half // step + 1) * step - half
     X, Zl = np.meshgrid(xs, xs)
-    N, E = lm.sweref(LAT0 - Zl / KY, LON0 + X / KX)
+    N, E = lm.sweref(*LL(X, Zl))
     e0, n1 = math.floor(E.min() / 10) * 10 - 20, math.ceil(N.max() / 10) * 10 + 20
     w, h = (math.ceil(E.max() / 10) * 10 + 20 - e0) // 10, (n1 - math.floor(N.min() / 10) * 10 + 20) // 10
     def classes(layer, pal):
@@ -138,12 +126,12 @@ def nmd_cover(half, step=10):
 
 
 def heights(half=None, step=None, base=None, src=None):
-    if (src or (NEAR_SRC if not half else "terrarium")) == "arctic": return arctic_heights(half or HALF, step or STEP, base)
-    if not half and NEAR_SRC == "lm": return lm_heights(HALF, STEP)
+    if src == "lm": return lm_heights(half, step, base, STEP)
+    if not half and NEAR_SRC == "lm": return dict(lm_heights(HALF + MARGIN, STEP, BASE), half=HALF)
     tiles = {}
     HALF_, STEP_, Z = half or HALF, step or STEP, (12 if half <= 6000 else 10) if half else 14  # the far rings read coarser tiles, ~20 and ~80 m pixels, around the source's own 30 m
     def px(x, z):  # local metres -> global pixel coords at zoom Z
-        lon, lat = LON0 + x / KX, LAT0 - z / KY
+        lat, lon = LL(x, z)
         n = 2 ** Z * 256
         return (lon + 180) / 360 * n, (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n
     def h(gx, gy):
@@ -168,6 +156,47 @@ def heights(half=None, step=None, base=None, src=None):
     return {"x0": -HALF_, "step": STEP_, "n": n, "base_masl": round(base, 1), "dm": [round((q - base) * 10) for q in v]}
 
 
+WATER_DROP, MAX_CUT = .5, 1.0  # as in world/terrain.gd
+
+
+def ground_at(P):
+    """Lantmäteriet's ground at points (local metres): the median of the STEP x STEP metres round each, as a tile's grid point (m a.s.l.)."""
+    import numpy as np, lantmateriet as lm
+    P = np.array(P, dtype=float).reshape(-1, 2)
+    sub = np.arange(STEP) - (STEP - 1) / 2
+    X, Zl = np.broadcast_arrays(P[:, 0, None, None] + sub[None, None, :], P[:, 1, None, None] + sub[None, :, None])
+    g = np.nanmedian(lm.sample(*lm.sweref(*LL(X, Zl))), axis=(1, 2))
+    return np.where(np.isnan(g), np.nanmean(g), g)
+
+
+def water_levels(pts):
+    """The water surface at each point of a whole waterway (OSM draws it downstream, so the level only falls; it never undercuts the ground by
+    more than MAX_CUT). Worked out here over the whole way, not in the game from one tile's clipped piece of it, so that neighbouring tiles
+    agree where a stream crosses their seam. world/terrain.gd does the same from its own grid where the data has no levels (Moheda)."""
+    lev, out = math.inf, []
+    for g in ground_at(pts):
+        lev = min(lev, float(g))
+        out.append(round(max(lev, float(g) - MAX_CUT) - WATER_DROP, 2))
+    return out
+
+
+def lake_levels(poly, lines):
+    """Per corner of a water area (closing point left out): the level of a waterway within 80 m, else its lowest shore less WATER_DROP."""
+    lo = float(min(ground_at(poly[:-1]))) - WATER_DROP
+    out = []
+    for q in poly[:-1]:
+        best, lev = 80.0, lo
+        for p, L in lines:
+            for i in range(len(p) - 1):
+                (ax, az), (bx, bz) = p[i], p[i + 1]
+                dx, dz = bx - ax, bz - az
+                t = max(0.0, min(1.0, ((q[0] - ax) * dx + (q[1] - az) * dz) / max(dx * dx + dz * dz, 1e-4)))
+                d = math.hypot(ax + dx * t - q[0], az + dz * t - q[1])
+                if d < best: best, lev = d, L[i] + (L[i + 1] - L[i]) * t
+        out.append(round(lev, 2))
+    return out
+
+
 def metres(v):  # OSM height values like "20", "20 m", "20.5"
     m = re.match(r"\s*([0-9.]+)", v or "")
     return float(m.group(1)) if m else 0.0
@@ -176,9 +205,10 @@ def metres(v):  # OSM height values like "20", "20 m", "20.5"
 def osm(path):
     if path: root = ET.parse(path).getroot()
     else:
-        bb = f"{LON0 - HALF / KX:.5f},{LAT0 - HALF / KY:.5f},{LON0 + HALF / KX:.5f},{LAT0 + HALF / KY:.5f}"
+        (la0, lo0), (la1, lo1) = LL(-HALF, HALF), LL(HALF, -HALF)
+        bb = f"{lo0:.5f},{la0:.5f},{lo1:.5f},{la1:.5f}"
         root = ET.fromstring(fetch(f"https://api.openstreetmap.org/api/0.6/map?bbox={bb}"))
-    xz = lambda n: (round((float(n.get("lon")) - LON0) * KX, 1), round(-(float(n.get("lat")) - LAT0) * KY, 1))
+    xz = lambda n: (round((float(n.get("lon")) - LON0) * KX - OX, 1), round(-(float(n.get("lat")) - LAT0) * KY - OZ, 1))
     tags = lambda e: {t.get("k"): t.get("v") for t in e.findall("tag")}
     inside = lambda p, m=0: abs(p[0]) <= HALF + m and abs(p[1]) <= HALF + m
     nodes, points = {}, []
@@ -191,14 +221,17 @@ def osm(path):
     out = {"b": [], "r": [], "water": [], "river": [], "stream": [], "rail": [], "platform": [], "forest": [], "areas": [], "signals": [], "towers": [], "poi": []}
     def add_area(key, pts, kind=None):
         if len(pts) >= 4 and pts[0] == pts[-1] and any(map(inside, pts)): out[key].append([kind, pts] if kind else pts)
-    def clip(pts):  # ways keep only the runs near the area, plus one point beyond each end; the ground ends at HALF
+    def clip_idx(pts):  # ways keep only the runs near the area, plus one point beyond each end; the ground ends at HALF
         runs, cur = [], []
         for i, p in enumerate(pts):
             near = inside(p, 100) or (i > 0 and inside(pts[i - 1], 100)) or (i + 1 < len(pts) and inside(pts[i + 1], 100))
-            if near: cur.append(p)
+            if near: cur.append(i)
             elif cur: runs.append(cur); cur = []
         if cur: runs.append(cur)
         return [r for r in runs if len(r) > 1]
+    clip = lambda pts: [[pts[i] for i in r] for r in clip_idx(pts)]
+    wlines = []  # whole waterways and their levels, for the water areas (Lantmäteriet's ground only)
+    if NEAR_SRC == "lm": out["levels"] = {"river": [], "stream": [], "water": []}  # m a.s.l., one per point of out[key]
     KINDS = {"industrial": "industrial", "grave_yard": "grave_yard", "park": "park", "parking": "parking", "residential": "residential"}  # not AREA: that is the place's name
     def area_kind(t):
         return KINDS.get(t.get("landuse")) or KINDS.get(t.get("amenity")) or KINDS.get(t.get("leisure"))
@@ -218,7 +251,12 @@ def osm(path):
             for run in clip(pts): out["r"].append([t["highway"], run, s, kind, t.get("name", "")])  # the name: local knowledge rules in the generator (Storgatan)
         elif t.get("natural") == "water": add_area("water", pts)
         elif t.get("waterway") in ("river", "stream", "ditch", "canal") and t.get("tunnel") != "yes":
-            for run in clip(pts): out["river" if t["waterway"] in ("river", "canal") else "stream"].append(run)
+            key = "river" if t["waterway"] in ("river", "canal") else "stream"
+            L = water_levels(pts) if NEAR_SRC == "lm" else None
+            if L: wlines.append((pts, L))
+            for r in clip_idx(pts):
+                out[key].append([pts[i] for i in r])
+                if L: out["levels"][key].append([L[i] for i in r])
         elif t.get("railway") == "rail" and t.get("tunnel") != "yes":
             for run in clip(pts): out["rail"].append(run)
         elif t.get("railway") == "platform": out["platform"].append(pts)
@@ -275,6 +313,7 @@ def osm(path):
     for q, kind in LOCAL:
         for b in out["b"]:
             if in_poly(q, b[1]): b[0] = kind
+    if NEAR_SRC == "lm": out["levels"]["water"] = [lake_levels(p, wlines) for p in out["water"]]
     out["r"] = bridge_untagged(out["r"], out["river"])
     return out
 
@@ -314,10 +353,11 @@ def bridge_untagged(roads, rivers, half=8.0):
 assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", "", ""]], [[[-10, 0], [10, 0]]])] == ["", "bridge", ""]
 
 
+BASE = json.load(open(f"data/{AREA}.json"))["height"]["base_masl"] if TILE != (0, 0) else None  # a further tile shares the first one's zero
 out = osm(sys.argv[-1] if len(sys.argv) > (2 if sys.argv[1:2] and sys.argv[1] in AREAS else 1) else None)
-out["area"] = {"name": AREA, "lat": LAT0, "lon": LON0}
+out["area"] = {"name": AREA, "lat": LAT0, "lon": LON0, "tile": list(TILE), "origin": [OX, OZ]}
 out["height"] = heights()
 out["cover"] = nmd_cover(HALF)
 if FAR: out["far"] = [heights(f[0], f[1], out["height"]["base_masl"], f[2]) for f in FAR]
-out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: " + ("Markhöjdmodell grid 1+ © Lantmäteriet, CC-BY-4.0" if NEAR_SRC == "lm" else "Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)") + ("; far terrain: ArcticDEM mosaics v4.1 © Polar Geospatial Center, University of Minnesota (CC-BY-4.0; from DigitalGlobe imagery, NSF PLR-1504230 and NASA) and Tilezen/Mapzen Terrarium" if FAR else "") + "; land cover: NMD, Naturvårdsverket (CC0)"
+out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: " + ("Markhöjdmodell grid 1+ © Lantmäteriet, CC-BY-4.0" if NEAR_SRC == "lm" else "Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)") + ("; far terrain: Markhöjdmodell grid 1+ © Lantmäteriet (CC-BY-4.0) and Tilezen/Mapzen Terrarium" if FAR else "") + "; land cover: NMD, Naturvårdsverket (CC0)"
 json.dump(out, sys.stdout, separators=(",", ":"))
