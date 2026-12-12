@@ -1266,7 +1266,7 @@ func _course(p: PackedVector2Array, hw: float, surface: Callable) -> void:
 		var nrm := (p[mini(i + 1, p.size() - 1)] - p[maxi(i - 1, 0)]).normalized().orthogonal()
 		var row := []
 		for side in [1.0, -1.0]:
-			var e := hw * Terrain.wobble(p[i], side)
+			var e := hw * Terrain.wobble(p[i] + terrain.org, side)
 			for off in [e + Terrain.TUCK, e, maxf(e - .6, e * .5)]: row.append(p[i] + nrm * side * off)
 		var at := func(q: Vector2) -> Vector3: return Vector3(q.x, surface.call(q), q.y)
 		rows.append([at.call(row[0]), at.call(row[1]), at.call(row[2]), at.call(p[i]), at.call(row[5]), at.call(row[4]), at.call(row[3])])

@@ -1,0 +1,63 @@
+extends SceneTree
+# Sälka as two tiles (data/salka.json and salka_0_-1.json, D-007): WorldView puts the second 2.4 km north, the ground meets at the seam,
+# what the north tile blocks blocks at its place in the world, and height, ground and water are asked of the tile one stands on.
+# godot --headless --script tests/test_fjall_tiles.gd (project imported once)
+
+
+func _initialize() -> void:
+	var holder := Node3D.new()
+	root.add_child(holder)
+	await process_frame
+	var t := Time.get_ticks_msec()
+	var w := WorldView.new(holder, ShaderMaterial.new())
+	w.build("salka")
+	print("built in %d ms" % (Time.get_ticks_msec() - t))
+	var ok := true
+	ok = _check("tiles", w.tiles.size(), 2) and ok
+	ok = _check("north tile's centre", w.tiles[1].o, Vector2(0, -2400)) and ok
+	# the seam at z = -1200: the measured grids share their points there and reach 30 m past it, and water levels come with the data, so the ground meets
+	var worst := 0.0
+	var at := 0.0
+	for i in 2381:
+		var x := -1190.0 + i
+		var d := absf(w.height(x, -1200.01) - w.height(x, -1199.99))
+		if d > worst:
+			worst = d
+			at = x
+	print("worst step across the seam %.2f m at x %.0f" % [worst, at])
+	ok = _check("seam step under 0.1 m (1 = yes)", 1 if worst < .1 else 0, 1) and ok
+	ok = _check("the north tile answers north of the seam (height there is its own)", is_equal_approx(w.height(100, -2400), w.tiles[1].gen.height(100, 0)), true) and ok
+	# the north tile's walls stand where its data puts them, 2400 m north
+	var W2: Dictionary = w.tiles[1].gen.out
+	var hit := 0
+	for k in range(0, W2.walls.size(), maxi(1, W2.walls.size() / 200)):
+		var c: Vector2 = (W2.walls[k][0] + W2.walls[k][1]) / 2 + w.tiles[1].o
+		if w.blocked(c.x, c.y): hit += 1
+	ok = _check("north tile walls block at their world place (of %d sampled)" % ceili(W2.walls.size() / float(maxi(1, W2.walls.size() / 200))), hit, ceili(W2.walls.size() / float(maxi(1, W2.walls.size() / 200)))) and ok
+	# Kungsleden stays walkable over the seam: no wall within a body of its centre line, from 300 m south of the seam to 1 km north of it
+	var D2: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/salka_0_-1.json"))
+	var stuck := 0
+	var walked := 0.0
+	for e in D2.r:
+		var p := WorldGenerator.pts(e[1])
+		for i in p.size() - 1:
+			var o1: Vector2 = w.tiles[1].o
+			var a: Vector2 = p[i] + o1
+			var b: Vector2 = p[i + 1] + o1
+			var l := a.distance_to(b)
+			for s in range(0, int(l)):
+				var q := a.lerp(b, s / l)
+				if q.y < -900 and q.y > -2200 and absf(q.x) < 1200:
+					walked += 1
+					if w.blocked(q.x, q.y): stuck += 1
+	print("checked %d m of path round the seam" % walked)
+	ok = _check("metres of path blocked", stuck, 0) and ok
+	ok = _check("spawn is the first tile's", Vector2(w.spawn.x, w.spawn.y).distance_to(Vector2(w.tiles[0].gen.out.spawn.x, w.tiles[0].gen.out.spawn.y)) < .01, true) and ok
+	print("PASS" if ok else "FAIL")
+	quit(0 if ok else 1)
+
+
+func _check(name: String, got: Variant, want: Variant) -> bool:
+	var good: bool = got == want
+	print("%s  %s: %s%s" % ["ok  " if good else "FAIL", name, str(got), "" if good else " (want %s)" % str(want)])
+	return good

@@ -8,6 +8,7 @@ extends WorldGenerator
 var near := 1200.0  # half width of the measured tile (tools/build_world.py)
 var base_masl := 0.0
 var far := []  # the coarse rings, inner first: x0, step, n, dm
+var origin := Vector2.ZERO  # this tile's centre in the place's metres (data area.origin): noise that runs across a seam reads place metres
 
 
 var force_f := 4
@@ -16,8 +17,10 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("")
 	base_masl = D.height.base_masl
 	far = D.get("far", [])
+	var o: Array = D.area.get("origin", [0, 0])
+	origin = Vector2(o[0], o[1])
 	terrain = Terrain.new(D.height)
-	near = -terrain.x0
+	near = D.height.get("half", -terrain.x0)  # the grid reaches a little past the tile (tools/build_world.py MARGIN)
 	water_col = Color("#3e6670")  # clear fjäll water: muted blue-green, greener and lighter over the stones of the shallows
 	water_shallow = Color("#5e8072")
 	water_edge = Color("#9aa284")
@@ -29,6 +32,7 @@ func build(D: Dictionary) -> Dictionary:
 	cover = D.get("cover", {})
 	prng.seed = 20261207
 	_index_roads(D.r)
+	_band(D.r)
 	_huts(D.b)
 	_trail(D.r)
 	_lap("huts, trail")
@@ -51,10 +55,67 @@ func build(D: Dictionary) -> Dictionary:
 	_spawn(R)
 	_lap("cairns, boards, life")
 	_clear_ways()
-	_lap("clear ways")
+	_clip()
+	_lap("clear ways, clip")
 	for cls in geo: out.meshes.append({cls = cls, verts = geo[cls][0], cols = geo[cls][1]})
 	_near_meshes()
+	_skirt()
 	return out
+
+
+# ---------- the tile's edge ----------
+# Each tile draws only what stands on its own square (a triangle by its middle, an instance by its origin, a wall by either end): paths, water
+# and banks that the data carries past the edge belong to the neighbour, which draws its own
+func _clip() -> void:
+	var keep := func(q: Vector3) -> bool: return absf(q.x) <= near and absf(q.z) <= near
+	for cls in geo: geo[cls] = _clip_tris(geo[cls], keep)
+	for c in near_geo: near_geo[c] = _clip_tris(near_geo[c], keep)
+	for g in out.inst:
+		var xs: Array[Transform3D] = []
+		var cs := PackedColorArray()
+		for i in g.xforms.size():
+			if keep.call(g.xforms[i].origin):
+				xs.append(g.xforms[i])
+				cs.append(g.cols[i])
+		g.xforms = xs
+		g.cols = cs
+	out.inst = out.inst.filter(func(g: Dictionary) -> bool: return not g.xforms.is_empty())
+	out.walls = out.walls.filter(func(w: Array) -> bool: return keep.call(Vector3(w[0].x, 0, w[0].y)) or keep.call(Vector3(w[1].x, 0, w[1].y)))
+
+
+static func _clip_tris(vc: Array, keep: Callable) -> Array:
+	var v: PackedVector3Array = vc[0]
+	var c: PackedColorArray = vc[1]
+	var ov := PackedVector3Array()
+	var oc := PackedColorArray()
+	for i in range(0, v.size(), 3):
+		if not keep.call((v[i] + v[i + 1] + v[i + 2]) / 3): continue
+		ov.append_array(v.slice(i, i + 3))
+		oc.append_array(c.slice(i, i + 3))
+	return [ov, oc]
+
+
+# a curtain hanging 40 m down from the tile's edge: where the neighbour is the coarse far ring (every 30 m, this grid every 6 m) or the
+# neighbour's water and banks are shaped differently, no gap shows through
+func _skirt() -> void:
+	var v := PackedVector3Array()
+	var st := terrain.step
+	var m := roundi(2 * near / st)
+	var edge := []
+	for s in m: edge.append(Vector2(-near + s * st, -near))
+	for s in m: edge.append(Vector2(near, -near + s * st))
+	for s in m: edge.append(Vector2(near - s * st, near))
+	for s in m: edge.append(Vector2(-near, near - s * st))
+	for q in edge.size():
+		var a: Vector2 = edge[q]
+		var b: Vector2 = edge[(q + 1) % edge.size()]
+		var ya := height(a.x, a.y)
+		var yb := height(b.x, b.y)
+		v.append_array([Vector3(a.x, ya, a.y), Vector3(b.x, yb, b.y), Vector3(b.x, yb - 40, b.y), Vector3(a.x, ya, a.y), Vector3(b.x, yb - 40, b.y), Vector3(a.x, ya - 40, a.y)])
+	var c := PackedColorArray()
+	c.resize(v.size())
+	c.fill(Color("#5e5c58"))
+	out.meshes.append({cls = GRASS, verts = v, cols = c})
 
 
 # ---------- ground ----------
@@ -102,6 +163,8 @@ func _sharpen() -> void:  # the tile's own heights get the crags too, so the rin
 # the ground colour from altitude (m a.s.l.), slope (rise over run) and wetness (0..1); alpha is how much the season's grass tint may take over
 # (world.gdshader): rock keeps its own colour all year
 func _alpine(x: float, z: float, alt: float, slope: float, wet: float, facing := 0.0, gravel := 0.0) -> Color:
+	x += origin.x  # place metres: the patches run on across a seam
+	z += origin.y
 	var n1 := _vn(x / 45, z / 45, 1)
 	var n2 := _vn(x / 17, z / 17, 2)
 	var n3 := _vn(x / 9, z / 9, 3)
@@ -131,7 +194,7 @@ func _ground_colour(x: float, z: float, _tint: Array) -> Color:
 	if w.size(): wet = clampf(1.0 - maxf(w[0], 0.0) / 28.0, 0, 1)
 	var alt := base_masl + terrain.h0(x, z)
 	var k := cover_at(x, z)
-	if cover.is_empty(): wet = maxf(wet, _smooth(.1, .03, slope) * _smooth(870, 790, alt) * _smooth(.45, .7, _vn(x / 60, z / 60, 4)) * .8)  # flat low ground holds water
+	if cover.is_empty(): wet = maxf(wet, _smooth(.1, .03, slope) * _smooth(870, 790, alt) * _smooth(.45, .7, _vn((x + origin.x) / 60, (z + origin.y) / 60, 4)) * .8)  # flat low ground holds water
 	elif k >= 200 and k < 300: wet = maxf(wet, .85)  # NMD's mires and wet ground
 	var curv := (terrain.h0(x + d, z) + terrain.h0(x - d, z) + terrain.h0(x, z + d) + terrain.h0(x, z - d) - 4 * terrain.h0(x, z)) / (d * d)
 	var gravel := _smooth(.012, .07, -curv) * .8 * (1 - wet)  # knoll tops dry out
@@ -145,7 +208,9 @@ func _ground_colour(x: float, z: float, _tint: Array) -> Color:
 
 
 # the rings beyond the measured tile: each its own coarse grid with the cells inside the previous one left out, the seam taking the inner
-# ring's height; the inner edge drops a skirt so no gap shows where two resolutions meet. The crags give the rings the tile's sharp look
+# ring's height; the inner edge drops a skirt so no gap shows where two resolutions meet. The crags give the rings the tile's sharp look.
+# A ring from Lantmäteriet's model (src "lm", the first) is measured like the tiles, so it gets no crags and no hole: it is cut into
+# meshes per tile square (chunk), and WorldView leaves out those under a loaded tile; the tiles' own edges meet its points exactly
 func _far_ground() -> void:
 	var inner := near
 	var prev: Dictionary = {}
@@ -155,7 +220,8 @@ func _far_ground() -> void:
 		var st := float(ring.step)
 		var H := PackedFloat32Array()
 		for v in ring.dm: H.append(v / 10.0)
-		var edge := inner
+		var lm: bool = ring.get("src", "") == "lm"
+		var edge := inner if not lm else -1.0  # no hole
 		var below := func(x: float, z: float) -> float:  # the ground the seam must meet
 			if prev.is_empty(): return terrain.h0(x, z)
 			var gx := clampf((x - prev.x0) / prev.st, 0, prev.n - 1.001)
@@ -170,6 +236,7 @@ func _far_ground() -> void:
 			var x := x0 + i * st
 			var z := x0 + j * st
 			var y: float = H[j * n + i]
+			if lm: return Vector3(x, y, z)
 			if maxf(absf(x), absf(z)) <= edge + .1: y = below.call(x, z)
 			else: y += _crag(x, z, base_masl + y, st, .7 if st <= 30 else 1.0) - 1.2
 			return Vector3(x, y, z)
@@ -185,37 +252,42 @@ func _far_ground() -> void:
 				var p: Vector3 = at.call(i, j)
 				gp.append(p)
 				gc.append(col.call(p, i, j))
-		var v := PackedVector3Array()
-		var c := PackedColorArray()
-		var k := int(edge / st)
+		var chunks := {}  # tile square -> [verts, colours]; one square for a ring with a hole
+		var k := int(edge / st) if edge > 0 else 0
 		var c0 := n / 2 - k
 		var c1 := n / 2 + k
 		for j in n - 1:
 			for i in n - 1:
 				if i >= c0 and i < c1 and j >= c0 and j < c1: continue
+				var key := Vector2i(floori((x0 + (i + .5) * st + near) / (2 * near)), floori((x0 + (j + .5) * st + near) / (2 * near))) if lm else Vector2i(1 << 20, 0)
+				if not chunks.has(key): chunks[key] = [PackedVector3Array(), PackedColorArray()]
 				var q := j * n + i
 				for idx in [q, q + 1, q + n + 1, q, q + n + 1, q + n]:
-					v.append(gp[idx])
-					c.append(gc[idx])
-		out.meshes.append({cls = GRASS, verts = v, cols = c})
-		var sv := PackedVector3Array()  # the skirt round the inner edge
-		var sc := PackedColorArray()
-		var m := int(2 * edge / st)
-		var ring_pts := []
-		for s in m + 1: ring_pts.append(Vector2(-edge + s * st, -edge))
-		for s in m + 1: ring_pts.append(Vector2(edge, -edge + s * st))
-		for s in m + 1: ring_pts.append(Vector2(edge - s * st, edge))
-		for s in m + 1: ring_pts.append(Vector2(-edge, edge - s * st))
-		for q in ring_pts.size():
-			if q % (m + 1) == m: continue
-			var a2: Vector2 = ring_pts[q]
-			var b2: Vector2 = ring_pts[q + 1]
-			var ya: float = below.call(a2.x, a2.y)
-			var yb: float = below.call(b2.x, b2.y)
-			for p in [Vector3(a2.x, ya, a2.y), Vector3(b2.x, yb, b2.y), Vector3(b2.x, yb - 80, b2.y), Vector3(a2.x, ya, a2.y), Vector3(b2.x, yb - 80, b2.y), Vector3(a2.x, ya - 80, a2.y)]:
-				sv.append(p)
-				sc.append(Color("#5e5c58"))
-		out.meshes.append({cls = GRASS, verts = sv, cols = sc})
+					chunks[key][0].append(gp[idx])
+					chunks[key][1].append(gc[idx])
+		for key in chunks:
+			var mesh := {cls = GRASS, verts = chunks[key][0], cols = chunks[key][1]}
+			if lm: mesh.chunk = key
+			out.meshes.append(mesh)
+		if not lm:  # a hole has an inner edge; the lm ring has none, the tiles hang their own skirts
+			var sv := PackedVector3Array()  # the skirt round the inner edge
+			var sc := PackedColorArray()
+			var m := int(2 * edge / st)
+			var ring_pts := []
+			for s in m + 1: ring_pts.append(Vector2(-edge + s * st, -edge))
+			for s in m + 1: ring_pts.append(Vector2(edge, -edge + s * st))
+			for s in m + 1: ring_pts.append(Vector2(edge - s * st, edge))
+			for s in m + 1: ring_pts.append(Vector2(-edge, edge - s * st))
+			for q in ring_pts.size():
+				if q % (m + 1) == m: continue
+				var a2: Vector2 = ring_pts[q]
+				var b2: Vector2 = ring_pts[q + 1]
+				var ya: float = below.call(a2.x, a2.y)
+				var yb: float = below.call(b2.x, b2.y)
+				for p in [Vector3(a2.x, ya, a2.y), Vector3(b2.x, yb, b2.y), Vector3(b2.x, yb - 80, b2.y), Vector3(a2.x, ya, a2.y), Vector3(b2.x, yb - 80, b2.y), Vector3(a2.x, ya - 80, a2.y)]:
+					sv.append(p)
+					sc.append(Color("#5e5c58"))
+			out.meshes.append({cls = GRASS, verts = sv, cols = sc})
 		var Hc := PackedFloat32Array()  # the heights this ring's outer neighbour must meet: the ring as drawn, crags included
 		Hc.resize(H.size())
 		for q in n * n: Hc[q] = gp[q].y
@@ -376,7 +448,7 @@ func _cairns(R: Array) -> void:
 			while s < l:
 				var d := (p[i + 1] - p[i]) / l
 				var q := p[i] + d * s + Vector2(-d.y, d.x) * (1.4 if (stones.size() % 2) else -1.4)
-				if absf(q.x) < near - 20 and absf(q.y) < near - 20 and not _wet(q.x, q.y):
+				if absf(q.x) < near and absf(q.y) < near and not _wet(q.x, q.y):
 					stones.append([q.x, q.y])
 					block(q, q, .5)
 				s += 70.0
@@ -394,7 +466,7 @@ func _wetness(x: float, z: float) -> float:
 	var w := terrain.near_water(Vector2(x, z))
 	var wet := clampf(1.0 - maxf(w[0], 0.0) / 6.0, 0, 1) if w.size() else 0.0
 	if not cover.is_empty(): return maxf(wet, 1.0 if cover_at(x, z) >= 200 and cover_at(x, z) < 300 else 0.0)  # NMD's wetland classes
-	var flat := _smooth(.1, .03, _slope(x, z)) * _smooth(870, 790, base_masl + terrain.h0(x, z)) * _smooth(.45, .7, _vn(x / 60, z / 60, 4))
+	var flat := _smooth(.1, .03, _slope(x, z)) * _smooth(870, 790, base_masl + terrain.h0(x, z)) * _smooth(.45, .7, _vn((x + origin.x) / 60, (z + origin.y) / 60, 4))
 	return maxf(wet, flat)
 
 
@@ -409,7 +481,7 @@ func _boards(R: Array) -> void:
 			var s := 0.0
 			while s <= l:
 				var q := p[i].lerp(p[i + 1], s / maxf(l, .01))
-				if absf(q.x) < near - 10 and absf(q.y) < near - 10 and _wetness(q.x, q.y) > .55: run.append(q)
+				if absf(q.x) < near and absf(q.y) < near and _wetness(q.x, q.y) > .55: run.append(q)
 				else:
 					made += _board_run(run)
 					run = []
@@ -513,11 +585,11 @@ func _scrub() -> void:
 		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * r, .12 + prng.randf() * .15, sin(a) * r, k, k * .55, k, prng.randf())])
 	var dwarf := []  # dwarf birch and juniper on the heath
 	var willow := []  # willow thickets along the water, taller
-	for i in 30000:
-		var x := (prng.randf() - .5) * 2 * 1100
-		var z := (prng.randf() - .5) * 2 * 1100
+	for i in roundi(30000 * near * near / 1100.0 / 1100.0):  # the whole tile (out to its seams), as thick as it was in the inner 2.2 km
+		var x := (prng.randf() - .5) * 2 * near
+		var z := (prng.randf() - .5) * 2 * near
 		var alt := base_masl + terrain.h0(x, z)
-		var keep := _smooth(1150, 950, alt) * _smooth(.7, .3, _slope(x, z)) * (.35 + .65 * _vn(x / 30, z / 30, 6)) * _scrub_share(cover_at(x, z))
+		var keep := _smooth(1150, 950, alt) * _smooth(.7, .3, _slope(x, z)) * (.35 + .65 * _vn((x + origin.x) / 30, (z + origin.y) / 30, 6)) * _scrub_share(cover_at(x, z))
 		if prng.randf() > keep or near_road(x, z, 1.0) or near_building(x, z, 2.0): continue
 		var w := terrain.near_water(Vector2(x, z))
 		if w.size() and w[0] < 1.0: continue
@@ -530,14 +602,27 @@ func _scrub() -> void:
 		func(_it) -> Color: return _offset_l(Color(["#5e7438", "#6a7a40"][prng.randi() % 2]), (prng.randf() - .5) * .1), LEAF).far = 360.0
 
 
+const TRAIL_BAND := 200.0  # loose stones, cottongrass and flowers (seen within 45-90 m) only about this near the paths, where one walks
+var band := {}  # 50 m cells within about TRAIL_BAND of a way (the segment's box, grown)
+
+
+func _band(R: Array) -> void:
+	for e in R:
+		var p := pts(e[1])
+		for i in p.size() - 1:
+			var r := Rect2(p[i], Vector2.ZERO).expand(p[i + 1]).grow(TRAIL_BAND)
+			for cx in range(floori(r.position.x / 50), floori(r.end.x / 50) + 1):
+				for cz in range(floori(r.position.y / 50), floori(r.end.y / 50) + 1): band[Vector2i(cx, cz)] = true
+
+
 func _boulders() -> void:  # glacial till: boulder fields in patches, a few big erratics, loose stones everywhere near
 	var rocks := []
 	var stones := []
-	for i in 30000:
-		var x := (prng.randf() - .5) * 2 * (near - 50)
-		var z := (prng.randf() - .5) * 2 * (near - 50)
+	for i in roundi(30000 * near * near / 1150.0 / 1150.0):
+		var x := (prng.randf() - .5) * 2 * near
+		var z := (prng.randf() - .5) * 2 * near
 		var alt := base_masl + terrain.h0(x, z)
-		var field := _smooth(.56, .7, _vn(x / 38, z / 38, 7))
+		var field := _smooth(.56, .7, _vn((x + origin.x) / 38, (z + origin.y) / 38, 7))
 		var keep := .05 + _smooth(.15, .6, _slope(x, z)) * .6 + _smooth(1000, 1200, alt) * .3 + field * 1.2 + (1.0 if cover_at(x, z) == 411 else 0.0)  # NMD's bare ground: boulder fields
 		if prng.randf() > keep or near_road(x, z, 1.2) or near_building(x, z, 2.5): continue
 		var w := terrain.near_water(Vector2(x, z))
@@ -545,10 +630,11 @@ func _boulders() -> void:  # glacial till: boulder fields in patches, a few big 
 		var s := .3 + pow(prng.randf(), 3) * 1.8 + (2.0 + prng.randf() * 2.5 if prng.randf() < .008 else 0.0)
 		rocks.append([x, z, s])
 		if s > .6: block(Vector2(x, z), Vector2(x, z), s * 1.1)  # smaller ones are stepped over
-	for i in 24000:
-		var x := (prng.randf() - .5) * 2 * 450
-		var z := (prng.randf() - .5) * 2 * 450
-		var field := _smooth(.45, .65, _vn(x / 25, z / 25, 8))
+	for i in roundi(24000 * near * near / 450.0 / 450.0):  # over the tile as thick as round the huts before, kept within TRAIL_BAND of a way
+		var x := (prng.randf() - .5) * 2 * near
+		var z := (prng.randf() - .5) * 2 * near
+		if not band.has(Vector2i(floori(x / 50), floori(z / 50))): continue
+		var field := _smooth(.45, .65, _vn((x + origin.x) / 25, (z + origin.y) / 25, 8))
 		if prng.randf() > .12 + field * .7 or near_road(x, z, .8) or near_building(x, z, 2.0): continue
 		var w := terrain.near_water(Vector2(x, z))
 		if w.size() and w[0] < .3: continue
@@ -566,7 +652,7 @@ func _boulders() -> void:  # glacial till: boulder fields in patches, a few big 
 				t += .8
 				if maxf(absf(c.x), absf(c.y)) > near - 50 or prng.randf() > .2 + _smooth(.4, .7, _vn(c.x / 14, c.y / 14, 12)) * .8: continue
 				var side := 1.0 if prng.randf() < .5 else -1.0
-				var q := c + nrm * side * (hw * Terrain.wobble(c, side) + prng.randf_range(-.7, .9))
+				var q := c + nrm * side * (hw * Terrain.wobble(c + terrain.org, side) + prng.randf_range(-.7, .9))
 				if near_road(q.x, q.y, .8) or near_building(q.x, q.y, 2.0): continue
 				var sz := .15 + pow(prng.randf(), 2.5) * .7
 				(rocks if sz > .45 else stones).append([q.x, q.y, sz])
@@ -615,14 +701,15 @@ func _life() -> void:
 		func(it) -> Color: return Color(["#7a6a58", "#6a5c4c", "#8a7c68", "#a49a88"][int(it[4] * 4) % 4])).far = 700.0
 	var cotton := []  # fjällull where it is wet: white tufts on thin stems
 	var flowers := []
-	for i in 40000:
-		var x := (prng.randf() - .5) * 2 * 400
-		var z := (prng.randf() - .5) * 2 * 400
+	for i in roundi(40000 * near * near / 400.0 / 400.0):
+		var x := (prng.randf() - .5) * 2 * near
+		var z := (prng.randf() - .5) * 2 * near
+		if not band.has(Vector2i(floori(x / 50), floori(z / 50))): continue
 		var wet := _wetness(x, z)
 		var alt := base_masl + terrain.h0(x, z)
 		if near_road(x, z, .5) or near_building(x, z, 2.0): continue
 		if wet > .3 and prng.randf() < wet * .5: cotton.append([x, z, .7 + prng.randf() * .6])
-		elif alt < 1250 and _slope(x, z) < .6 and prng.randf() < .05 * _smooth(.4, .7, _vn(x / 14, z / 14, 12)) * 4: flowers.append([x, z, prng.randf()])
+		elif alt < 1250 and _slope(x, z) < .6 and prng.randf() < .05 * _smooth(.4, .7, _vn((x + origin.x) / 14, (z + origin.y) / 14, 12)) * 4: flowers.append([x, z, prng.randf()])
 	var tuft := MeshKit.xf(MeshKit.icosphere(true), _m4(0, .28, 0, .05, .06, .05, 0))
 	inst(tuft, cotton, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis.from_scale(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#eeeadc")).far = 70.0
 	var bloom := MeshKit.xf(MeshKit.icosphere(true), _m4(0, .08, 0, .05, .035, .05, 0))

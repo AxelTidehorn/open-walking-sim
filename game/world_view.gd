@@ -11,7 +11,9 @@ const NW := 32  # lit windows lighting the ground near the camera (world.gdshade
 var parent: Node
 var root: Node3D  # everything this world adds: freeing it removes the world (choosing another place)
 var post: ShaderMaterial
-var gen: WorldGenerator  # kept for its terrain height lookup
+var gen: WorldGenerator  # the first tile's generator (Moheda's only one; traffic and leaves read it)
+var tiles := []  # {gen, o: Vector2 its centre, half}: the place's loaded squares, each built in its own metres (Areas tiles); the first is the place's own
+var into: Node3D  # the layer the tile being added draws into: moved to the tile's centre
 var spawn := Vector3.ZERO
 var solids := {}  # 4 m cell -> [PackedVector2Array, Rect2] of the houses that reach into it, grown by the walker's radius
 var obstacles: Array = []  # boxes {x, z, r, hl, hw}: parked cars, benches and the like (traffic.gd reads them too)
@@ -74,18 +76,37 @@ func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
 
 func build(area := "moheda") -> void:  # world data from the generator -> nodes; the generator itself knows nothing about rendering
 	var A: Dictionary = Areas.ALL[area]
-	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % area))
-	gen = FjallGenerator.new() if A.fjall else WorldGenerator.new()
-	var W: Dictionary = gen.build(D)
+	var loaded := {}
+	for t in A.get("tiles", [[0, 0]]): loaded[Vector2i(t[0], t[1])] = true
+	var water := PackedVector3Array()
+	for k: Vector2i in loaded:  # shortcut: every tile is built at the start, one after the other; loading them while walking is the next step (D-007)
+		var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % (area if k == Vector2i.ZERO else "%s_%d_%d" % [area, k.x, k.y])))
+		var g: WorldGenerator = FjallGenerator.new() if A.fjall else WorldGenerator.new()
+		var W: Dictionary = g.build(D)
+		var oa: Array = D.area.get("origin", [0, 0])
+		var o := Vector2(oa[0], oa[1])
+		tiles.append({gen = g, o = o, half = float(D.height.get("half", -float(D.height.x0)))})
+		into = Node3D.new()
+		into.position = Vector3(o.x, 0, o.y)
+		root.add_child(into)
+		_add(W, o, loaded)
+		for m in W.meshes:
+			if m.cls == WorldGenerator.WATER:
+				for q in m.verts: water.append(q + into.position)
+	gen = tiles[0].gen
+	_water_map(water)
+	post.set_shader_parameter("water_mirror", gen.water_mirror)
+
+
+func _add(W: Dictionary, o: Vector2, loaded: Dictionary) -> void:  # one tile's data, centred at o
+	var o3 := Vector3(o.x, 0, o.y)
 	var mats := {}
 	for m in W.meshes:
-		if m.verts.is_empty(): continue
+		if m.verts.is_empty() or loaded.has(m.get("chunk", Vector2i(1 << 20, 0))): continue  # a piece of the far ring under a loaded tile
 		if not mats.has(m.cls): mats[m.cls] = material(m.cls, false, false)  # one per class, shared by its tiles
 		if m.get("near", 0.0) > 0.0: add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols), mats[m.cls], m.near)  # already a small tile (generator near_geo), drawn only near
 		else:
 			for am in _tiles(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols): add_mesh(am, mats[m.cls])
-	_water_map(W.meshes)
-	post.set_shader_parameter("water_mirror", gen.water_mirror)
 	for m in W.lines:
 		if m.verts.is_empty(): continue
 		var c := PackedColorArray()
@@ -99,8 +120,8 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
 		var tiles := {}
 		for i in g.xforms.size():
-			var o: Vector3 = g.xforms[i].origin
-			var k := Vector2i(floori(o.x / TILE), floori(o.z / TILE))
+			var io: Vector3 = g.xforms[i].origin
+			var k := Vector2i(floori(io.x / TILE), floori(io.z / TILE))
 			if not tiles.has(k): tiles[k] = []
 			tiles[k].append(i)
 		for k in tiles:
@@ -109,7 +130,7 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 			var mi := _tile(mm, mat, 0.0, LOD_NEAR, 0.0) if coarse else _tile(mm, mat, 0.0, g.far, 20.0)
 			if coarse: _tile(_multimesh(coarse, g, idx), mat, LOD_NEAR, g.far, 20.0).custom_aabb = mi.custom_aabb  # the same box, so both measure the same distance and swap at once
 	for p in W.lamps:
-		heads.append(p)
+		heads.append(p + o3)
 		if shader_lamps: continue
 		var s := SpotLight3D.new()  # Forward+ only: engine lamp light, no limit on how many light surfaces
 		s.position = p
@@ -122,35 +143,72 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 		s.distance_fade_enabled = true
 		s.distance_fade_begin = 140
 		s.distance_fade_length = 30
-		root.add_child(s)
+		into.add_child(s)
 		lamp_lights.append(s)
-	windows = W.windows
+	for w in W.windows: windows.append([w[0] + o3] + w.slice(1))
 	for p in W.tails:
-		tails.append(p)
+		tails.append(p + o3)
 		if shader_lamps: continue
-		var o := OmniLight3D.new()
-		o.position = p
-		o.light_color = Color(1, .2, .14).linear_to_srgb()
-		o.omni_range = 2.5
-		o.omni_attenuation = 1.6
-		root.add_child(o)
-		tail_lights.append(o)
-	for pv in W.solids:
+		var ol := OmniLight3D.new()
+		ol.position = p
+		ol.light_color = Color(1, .2, .14).linear_to_srgb()
+		ol.omni_range = 2.5
+		ol.omni_attenuation = 1.6
+		into.add_child(ol)
+		tail_lights.append(ol)
+	for pv0 in W.solids:
+		var pv := PackedVector2Array()
+		for q in pv0: pv.append(q + o)
 		var r := Rect2(pv[0], Vector2.ZERO)
 		for q in pv: r = r.expand(q)
 		_bin(solids, r.grow(.5), WALL_CELL, [pv, r.grow(.5)])
-	obstacles = W.obstacles
-	for o in obstacles:  # a box turned any way stays inside the circle round its grown corners
-		var rad := Vector2(float(o.hw) + BODY, float(o.hl) + BODY).length()
-		_bin(obstacle_cells, Rect2(float(o.x) - rad, float(o.z) - rad, 2 * rad, 2 * rad), WALL_CELL, o)
-	for w in W.walls: _bin(walls, Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + BODY), WALL_CELL, w)
-	spawn = W.spawn
+	for b0 in W.obstacles:  # a box turned any way stays inside the circle round its grown corners
+		var b: Dictionary = b0.duplicate()
+		b.x = float(b.x) + o.x
+		b.z = float(b.z) + o.y
+		obstacles.append(b)
+		var rad := Vector2(float(b.hw) + BODY, float(b.hl) + BODY).length()
+		_bin(obstacle_cells, Rect2(float(b.x) - rad, float(b.z) - rad, 2 * rad, 2 * rad), WALL_CELL, b)
+	for w0 in W.walls:
+		var w := [w0[0] + o, w0[1] + o, w0[2]]
+		_bin(walls, Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + BODY), WALL_CELL, w)
+	if tiles.size() == 1: spawn = W.spawn + o3
 
 
-func _water_map(meshes: Array) -> void:  # the water surface's height on a grid, so the post pass knows which pixels mirror the scene (post.gdshader)
-	var v := PackedVector3Array()
-	for m in meshes:
-		if m.cls == WorldGenerator.WATER: v.append_array(m.verts)
+# the tile a place is on, or the nearest: its generator answers in its own metres
+func _at(x: float, z: float) -> Dictionary:
+	var best: Dictionary = tiles[0]
+	var bd := INF
+	for t in tiles:
+		var d := maxf(absf(x - t.o.x), absf(z - t.o.y)) - float(t.half)
+		if d <= 0: return t
+		if d < bd:
+			bd = d
+			best = t
+	return best
+
+
+func walk_height(x: float, z: float) -> float:
+	var t := _at(x, z)
+	return t.gen.walk_height(x - t.o.x, z - t.o.y)
+
+
+func height(x: float, z: float) -> float:
+	var t := _at(x, z)
+	return t.gen.height(x - t.o.x, z - t.o.y)
+
+
+func ground_kind(x: float, z: float) -> String:
+	var t := _at(x, z)
+	return t.gen.ground_kind(x - t.o.x, z - t.o.y)
+
+
+func near_water(q: Vector2) -> Array:  # [distance to the water's edge (< 0 in it), its surface height], or [] if none near
+	var t := _at(q.x, q.y)
+	return t.gen.terrain.near_water(q - t.o)
+
+
+func _water_map(v: PackedVector3Array) -> void:  # the water surface's height on a grid, so the post pass knows which pixels mirror the scene (post.gdshader)
 	if v.is_empty():
 		post.set_shader_parameter("water_rect", Vector4.ZERO)
 		return
@@ -228,7 +286,7 @@ func _tile(mm: MultiMesh, mat: ShaderMaterial, begin: float, end: float, end_mar
 	mi.visibility_range_end = end
 	mi.visibility_range_end_margin = end_margin
 	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-	root.add_child(mi)
+	into.add_child(mi)
 	return mi
 
 
@@ -330,7 +388,7 @@ func add_mesh(am: ArrayMesh, mat: ShaderMaterial, far := 0.0) -> void:
 		mi.visibility_range_end = far
 		mi.visibility_range_end_margin = 10.0
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-	root.add_child(mi)
+	into.add_child(mi)
 
 
 func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights and lit windows follow the look; true when the lit windows were refiltered

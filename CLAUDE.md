@@ -35,7 +35,7 @@ Details in docs/WORKFLOW.md.
 - **Explicit architecture decision by the user** (recorded in docs/DECISIONS.md) for larger changes to the world model, the permanent representation of creator edits and regeneration, streaming and delivery of large worlds, and shared formats and systems that several future features will build on.
 
 ## Keep it simple
-No general architecture without a concrete need: no managers or abstraction layers for their own sake, no universal WorldObject hierarchy, no general creator command system, no streaming infrastructure, no community platform or backend yet. Prefer concrete, readable code.
+No general architecture without a concrete need: no managers or abstraction layers for their own sake, no universal WorldObject hierarchy, no general creator command system, no general streaming infrastructure (a place's tiles loaded as one walks are in scope, D-007), no community platform or backend yet. Prefer concrete, readable code.
 
 Still deferred until there is a concrete need and a scoped plan: a full creator editor, a community library of places, accounts/publishing/online infrastructure, full-scale streaming and geographic packaging, general content and modding systems. Existing GitHub issues keep their scope.
 
