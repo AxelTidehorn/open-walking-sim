@@ -4,9 +4,8 @@ extends Node
 
 const R := 22050
 const DIR := "res://assets/audio/"
-const STEP_DB := {grass = -9.0, road = -9.0}  # per surface, on top of the speed curve
-const STEP_LP := {grass = 1500.0, road = 2200.0, boards = 3000.0, gravel = 4000.0, rock = 3200.0, snow = 3500.0, leaves = 9000.0}  # soft ground is a dull thud, not a crisp click
-const COUNTS := {grass = 6, gravel = 2, boards = 3, snow = 10, rock = 7, road = 1, leaves = 2, kick = 2}  # recorded steps per surface
+const STEP_DB := {grass = -7.0, road = -9.0}  # per surface, on top of the speed curve
+const COUNTS := {grass = 6, gravel = 10, boards = 3, snow = 10, rock = 7, road = 1, leaves = 2, kick = 2}  # recorded steps per surface
 const BIRDS := 11
 
 var rng := RandomNumberGenerator.new()
@@ -35,19 +34,11 @@ var bird_t := 6.0
 var ring_t := 0.0
 var pool_i := 0
 var last_clip := -1
-var foot := 1.0  # left and right foot land a little differently
-var step_lp := AudioEffectLowPassFilter.new()
 
 
 func _ready() -> void:
 	rng.seed = 4242
-	AudioServer.add_bus()
-	var sb := AudioServer.bus_count - 1
-	AudioServer.set_bus_name(sb, "Steps")
-	AudioServer.add_bus_effect(sb, step_lp)
-	for i in 6:
-		pool.append(_player(-6.0))
-		pool[-1].bus = "Steps"
+	for i in 6: pool.append(_player(-6.0))
 	for i in 3: one_shots.append(_player(-8.0))
 	for k in COUNTS:
 		steps[k] = []
@@ -131,16 +122,14 @@ func _footstep(p: Dictionary) -> void:
 	if kind in ["grass", "gravel"] and rng.randf() < .2 * p.litter: kind = "leaves"  # a crunch of dry leaves now and then in the autumn
 	var v: float = clampf(p.speed / 2.2, .3, 2.2)
 	var db: float = -18.0 + 6.0 * log(v) / log(2.0) + STEP_DB.get(kind, 0.0)  # grass, asphalt and loose stuff are quiet: they were distracting
-	foot = -foot
-	db += rng.randf_range(-1.5, 1.5) + .7 * foot
-	var pitch := 1.0 + .015 * foot + rng.randf_range(-.03, .03)  # a fixed clip at a fixed pitch is what made it sound like a game
+	db += rng.randf_range(-1.5, 1.5)
+	var pitch := 1.0 + rng.randf_range(-.03, .03)  # a fixed clip at a fixed pitch is what made it sound like a game
 	if p.stance == 1: db -= 5.0; pitch *= .95
 	elif p.stance == 2: db -= 14.0; pitch *= .85  # crawling: slow and soft
 	var list: Array = steps[kind]
 	var i := rng.randi() % list.size()
 	if list.size() > 1 and i == last_clip: i = (i + 1 + rng.randi() % (list.size() - 1)) % list.size()  # never the same clip twice running
 	last_clip = i
-	step_lp.cutoff_hz = STEP_LP.get(kind, 6000.0) * (.6 if p.stance == 2 else 1.0)
 	get_tree().create_timer(rng.randf() * .03).timeout.connect(func(): _play(pool, list[i], db, pitch))  # feet do not land on the beat
 	if p.fjall and kind in ["gravel", "grass"] and rng.randf() < .09:  # heavy boots now and then kick a stone aside
 		get_tree().create_timer(.07 + rng.randf() * .08).timeout.connect(func(): _play(one_shots, steps.kick[rng.randi() % 2], db + 3.0, .9 + rng.randf() * .3))
