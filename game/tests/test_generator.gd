@@ -2,7 +2,7 @@
 # Counts pin the world built from data/moheda.json (rebuild the data with tools/build_world.py, then update them on purpose).
 extends SceneTree
 
-const CORNERS := 234  # pins the junction pass (_junctions) on moheda.json
+const CORNERS := 248  # pins the junction pass (_junctions) on moheda.json
 
 
 func _init() -> void:
@@ -19,10 +19,10 @@ func _init() -> void:
 		ms, W.meshes.size(), tris, W.inst.size(), inst, W.lamps.size(), W.tails.size(), W.solids.size(), W.obstacles.size()])
 	print("spawn ", W.spawn)
 	var ok := true
-	ok = _check("street lamps", W.lamps.size(), 623) and ok
+	ok = _check("street lamps", W.lamps.size(), 621) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
-	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 477) and ok
+	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 479) and ok
 	# bridges carry the walker: mid-span the feet are on the deck, not down in the water
 	var sunk := 0.0
 	for b in G.decks:
@@ -85,7 +85,9 @@ func _init() -> void:
 	var in_way := 0
 	for w in W.walls: if w[0] == w[1] and G.in_street(w[0], -.3): in_way += 1
 	ok = _check("posts, props and plants standing in a street", in_way, 0) and ok
-	ok = _check("rounded junction corners", G.street_area.size(), CORNERS) and ok
+	ok = _check("rounded junction corners and turning circles", G.street_area.size(), CORNERS) and ok
+	ok = _check("zebra crossings over side streets", G.zebras, 22) and ok
+	ok = _check("turning circles at dead ends", G.turning_circles, 14) and ok
 	# where a plot's driveway crosses a sidewalk, the kerb is lowered (2 cm over the carriageway, 6 cm over the ground)
 	var walk_top := {}  # metre cell -> sidewalk vertices there
 	var rv: PackedVector3Array = G.geo[WorldGenerator.ROAD][0]

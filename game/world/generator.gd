@@ -87,6 +87,9 @@ var roads := []  # D.r, to look a way up from seg_grid
 var stops := {}  # way index -> [[node, direction away from it, toward the corner, distance, wrapped]]: its sidewalk on that corner's side stops short of the node (_junctions)
 var street_area := []  # polygons of the junction corners: fillets of carriageway and the sidewalks round them
 var corner_grid := {}  # Vector2i cell -> the street_area polygons there
+const TURN_R := {residential = 6.5, living_street = 5.5, unclassified = 6.0}  # turning circle radius at a dead end, where houses allow
+var zebras := 0
+var turning_circles := 0
 var walk_later := []  # [way index, line, width, class, colour]: roads whose sidewalks _walks() builds once the driveways exist
 var drive_grid := {}  # Vector2i cell -> [a, b, half width] of the plots' driveways (_plots)
 const CARS := {"storgata": true, "tertiary": true, "secondary": true, "residential": true, "unclassified": true, "living_street": true, "service": true}
@@ -1111,6 +1114,11 @@ func _junctions(R: Array) -> void:
 			var key := Vector2i(roundi(e[1][i][0] * 10), roundi(e[1][i][1] * 10))
 			if not at.has(key): at[key] = []
 			at[key].append([wi, i])
+	var used := {}  # how many ways of any kind (paths, bridges and tunnels too) touch each node: a dead end has one
+	for e in R:
+		for q in e[1]:
+			var k := Vector2i(roundi(q[0] * 10), roundi(q[1] * 10))
+			used[k] = used.get(k, 0) + 1
 	for key in at:
 		var node := Vector2(key) / 10.0
 		var arms := []  # [angle, direction, way index, length of its first segment]
@@ -1120,11 +1128,16 @@ func _junctions(R: Array) -> void:
 				if nb < 0 or nb >= p.size(): continue
 				var d := p[nb] - p[h[1]]
 				if d.length() > .5: arms.append([d.angle(), d.normalized(), h[0], d.length()])
+		if arms.size() == 1 and used[key] == 1: _turning_circle(node, arms[0])
 		if arms.size() == 2: _bend(node, arms[0], arms[1])
 		if arms.size() < 3: continue
 		arms.sort_custom(func(a, b): return a[0] < b[0])
+		var ends := []
 		for i in arms.size():
-			_corner(node, arms[i], arms[(i + 1) % arms.size()])
+			ends += _corner(node, arms[i], arms[(i + 1) % arms.size()])
+		for i in ends.size():  # two sidewalks ending either side of the same side street: a zebra crossing between them
+			for j in range(i + 1, ends.size()):
+				if ends[i][0] == ends[j][0] and ends[i][1].dot(ends[j][1]) > .99: _zebra(ends[i], ends[j])
 	for poly in street_area:
 		var r := Rect2(poly[0], Vector2.ZERO)
 		for q in poly: r = r.expand(q)
@@ -1133,9 +1146,10 @@ func _junctions(R: Array) -> void:
 			corner_grid[c].append(poly)
 
 
-func _corner(node: Vector2, A: Array, B: Array) -> void:
+# returns the crossings its sidewalk ends at: [way index, direction of the arm, distance along it, end point]
+func _corner(node: Vector2, A: Array, B: Array) -> Array:
 	var gap := fposmod(B[0] - A[0], TAU)
-	if gap < deg_to_rad(20) or gap > deg_to_rad(150): return  # a sharp wedge, or the far side of a road running straight on
+	if gap < deg_to_rad(20) or gap > deg_to_rad(150): return []  # a sharp wedge, or the far side of a road running straight on
 	var ea: Array = roads[A[2]]
 	var eb: Array = roads[B[2]]
 	var dA: Vector2 = A[1]
@@ -1145,11 +1159,11 @@ func _corner(node: Vector2, A: Array, B: Array) -> void:
 	var wA: float = RW.get(ea[0], 3.0)
 	var wB: float = RW.get(eb[0], 3.0)
 	var X = Geometry2D.line_intersects_line(node + nA * wA / 2, dA, node + nB * wB / 2, dB)
-	if X == null: return
+	if X == null: return []
 	var r: float = minf(CORNER_R.get(ea[0], 3.0), CORNER_R.get(eb[0], 3.0))
 	var L := r / tan(gap / 2)
 	L = minf(L, minf(A[3] * .9 - (X - node).dot(dA), B[3] * .9 - (X - node).dot(dB)))  # the fillet stays on the arms' first segments
-	if L < .3: return
+	if L < .3: return []
 	r = L * tan(gap / 2)
 	var TA: Vector2 = X + dA * L
 	var TB: Vector2 = X + dB * L
@@ -1164,7 +1178,7 @@ func _corner(node: Vector2, A: Array, B: Array) -> void:
 	var fill: PackedVector2Array = PackedVector2Array([X]) + arc.call(r)
 	var paved := _paved(ea) and _paved(eb)
 	_drape(fill, ROAD if paved else GRAVEL, Color("#4a4c50") if paved else Color("#8a8070"), .04)
-	if ea[0] == "service" or eb[0] == "service": street_area.append(fill); return
+	if ea[0] == "service" or eb[0] == "service": street_area.append(fill); return []
 	# the sidewalks: where does each arm have one on this corner's side, and is the corner free of houses?
 	var walkA := _walk_at(A[2], node + dA * (TA - node).dot(dA), nA)
 	var walkB := _walk_at(B[2], node + dB * (TB - node).dot(dB), nB)
@@ -1174,7 +1188,7 @@ func _corner(node: Vector2, A: Array, B: Array) -> void:
 	for st in [[A, dA, nA, TA], [B, dB, nB, TB]]:
 		if not stops.has(st[0][2]): stops[st[0][2]] = []
 		stops[st[0][2]].append([node, st[1], st[2], (st[3] - node).dot(st[1]), wrap])
-	if not wrap: street_area.append(fill); return
+	if not wrap: street_area.append(fill); return []
 	var inner: PackedVector2Array = arc.call(r)
 	var outer: PackedVector2Array = arc.call(r - WALK)
 	street_area.append(PackedVector2Array([X]) + outer)
@@ -1191,6 +1205,39 @@ func _corner(node: Vector2, A: Array, B: Array) -> void:
 		_drape(sw, ROAD, PAVE, 0, Callable(), func(q: Vector2) -> float: return lerpf(h0, h1, clampf(absf(wrapf((q - C).angle() - a0, -PI, PI)) / absf(da) * nseg - s, 0, 1)))
 		quad(SOLID, KERB, _on(inner[s], .02), _on(inner[s + 1], .02), _on(inner[s + 1], h1), _on(inner[s], h0))
 		quad(SOLID, KERB, _on(outer[s], -.05), _on(outer[s + 1], -.05), _on(outer[s + 1], h1), _on(outer[s], h0))
+	var ends := []
+	if not walkA: ends.append([A[2], dA, (TA - node).dot(dA), TA])
+	if not walkB: ends.append([B[2], dB, (TB - node).dot(dB), TB])
+	return ends
+
+
+func _zebra(e0: Array, e1: Array) -> void:  # stripes along the side street, 0.5 m wide and apart, 2.5 m long, at the sidewalks' ends
+	var e: Array = roads[e0[0]]
+	if not _paved(e): return
+	var d: Vector2 = e0[1]
+	var n := d.rotated(PI / 2)
+	var c: Vector2 = (e0[3] + e1[3]) / 2 + d * .5  # where the lowered kerbs are
+	var hw: float = (e1[3] - e0[3]).dot(n) / 2
+	var k := floori((absf(hw) * 2 - .6) / 1.0)
+	for s in k + 1:
+		var x := (s - k / 2.0) * 1.0
+		_ribbon(PackedVector2Array([c + n * x - d * 1.25, c + n * x + d * 1.25]), .5, .05, ROAD, Color("#d0d0c8"))
+	zebras += 1
+
+
+# a dead end in the village gets a round turning space, as big as the houses round it allow
+func _turning_circle(node: Vector2, A: Array) -> void:
+	var e: Array = roads[A[2]]
+	if not TURN_R.has(e[0]) or absf(node.x) > -terrain.x0 - 60 or absf(node.y) > -terrain.x0 - 60 or not _built_up(node) or _wet(node.x, node.y): return
+	var hw: float = RW.get(e[0], 4.0) / 2
+	var r: float = TURN_R[e[0]]
+	while r > hw + 1.0 and near_building(node.x, node.y, r + 1.5): r -= .5
+	if r <= hw + 1.0: return
+	var disc := PackedVector2Array()
+	for s in 24: disc.append(node + Vector2.from_angle(TAU * s / 24) * r)
+	_drape(disc, ROAD if _paved(e) else GRAVEL, Color("#4a4c50") if _paved(e) else Color("#8a8070"), .04)
+	street_area.append(disc)
+	turning_circles += 1
 
 
 func _walk_at(wi: int, c: Vector2, side: Vector2) -> bool:  # whether way wi has a sidewalk at c on the given side
