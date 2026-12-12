@@ -10,14 +10,19 @@ var base_masl := 0.0
 var far := []  # the coarse rings, inner first: x0, step, n, dm
 
 
+var force_f := 4
+
 func build(D: Dictionary) -> Dictionary:
 	_lap("")
 	base_masl = D.height.base_masl
 	far = D.get("far", [])
 	terrain = Terrain.new(D.height)
 	near = -terrain.x0
-	water_col = Color("#3a5a7c")
-	terrain.F = 2  # 3 m round water: the 6 m cells are already fine
+	water_col = Color("#3e6670")  # clear fjäll water: muted blue-green, greener and lighter over the stones of the shallows
+	water_shallow = Color("#5e8072")
+	water_edge = Color("#9aa284")
+	water_mirror = .12  # clear: you see into it at your feet, the sky toward the far bank
+	terrain.F = force_f  # 1.5 m round water: a 2-3 m stream needs cells narrower than itself, or a cell's corners on both banks lift its middle out of the water
 	if D.height.get("src", "") != "lm": _sharpen()  # measured 1 m ground has its own crags; the rings still get them
 	terrain.shape(D)
 	_lap("shape terrain")

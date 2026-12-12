@@ -10,8 +10,9 @@ const WATER_DROP := .5  # water surface below the ground along the river's line
 const MAX_CUT := 1.0  # the water level may undercut the measured ground by at most this (the ~30 m model is noisy)
 const RIVER_HW := 3.8  # half width of the drawn river and stream (generator.gd draws them this wide)
 const STREAM_HW := 1.3
-const SHELF_DEPTH := .15  # the ground just under the surface beside the water, out to one fine-cell diagonal past its edge
-const WATER_BLUR := 4.0  # banks and water levels follow the ground averaged over this radius, not every bump of the 1 m model
+const TUCK := .9  # the water's mesh reaches this far past its edge, under the bank (generator.gd): the ground draws the shore line
+const BED := .5  # the bed's depth below the surface 2.5 m in from the edge; it rises to just under the waterline at the edge
+const BANK_RISE := .5  # the bank climbs from the waterline at about this per metre (its steepness wanders 30 % either way)
 const RAIL_HALF := 2.6  # flat formation each side of the track centre
 const RAIL_REACH := 22.0  # embankment and cutting slopes end within this of the track centre
 const RAIL_LIFT := 1.2  # railway formation above the measured ground at an underpass: a low bank; the road dips the rest
@@ -223,7 +224,7 @@ func shape(D: Dictionary) -> void:
 				var cc := Vector2(x0 + (i + .5) * step, x0 + (j + .5) * step)
 				if Geometry2D.get_closest_point_to_segment(cc, a, b).distance_to(cc) < reach + step: cells[Vector2i(i, j)] = true
 	for list in water.values():
-		for s in list: mark.call(s[0], s[1], s[2] + shelf() + BANK)
+		for s in list: mark.call(s[0], s[1], s[2] * 1.3 + BANK + 1)
 	for wp in wpolys:
 		var r: Rect2 = wp[1]
 		for j in range(maxi(floori((r.position.y - x0) / step), 0), mini(floori((r.end.y - x0) / step), n - 2) + 1):
@@ -266,14 +267,17 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 		elif h0(q.x, q.y) - lv <= WALL_MIN: g = minf(g, lv + maxf(out, 0) / BANK_SLOPE)  # shallow: grass banks
 		# deep: walls at the verge hold the ground beside (split_tri)
 	var w := near_water(p)
-	if w.size():  # under the water, then a shelf just below its surface out to one fine-cell diagonal past the edge, so no ground
-		# triangle that reaches the water can rise through it and the edge reads as the water mesh's own clean line; then the bank
-		# climbs over BANK to the averaged ground (the raw 1 m bumps poked through and broke the bank up)
+	if w.size():  # a channel: the bed rises to just under the waterline at the edge and the bank climbs from it, cutting high ground
+		# and raising low ground so it holds the water. The water's mesh reaches TUCK under the bank, so the shore is wherever the
+		# ground meets the surface (its bumps and knolls make it irregular), not a drawn line
 		var d: float = w[0]
-		var m := shelf()
-		if (rd.size() or r.size()) and d >= 0: g = minf(g, lerpf(w[1] + .15, g, smoothstep(0, BANK, d)))  # a road or the railway beside the water keeps its level: the short bank of old
-		elif d < m: g = minf(g, w[1] - lerpf(SHELF_DEPTH, 1.2, smoothstep(0, -3, d)))
-		else: g = lerpf(w[1] - SHELF_DEPTH, lerpf(blurred(p, WATER_BLUR), g, smoothstep(m + BANK * .5, m + BANK, d)), smoothstep(m, m + BANK, d)) + knoll(p) * smoothstep(m + .3, m + 2.0, d) * smoothstep(m + BANK * 3, m + BANK * 1.5, d)
+		var lv: float = w[1]
+		if (rd.size() or r.size()) and d >= 0: g = minf(g, lerpf(lv + .15, g, smoothstep(0, BANK, d)))  # a road or the railway beside the water keeps its level
+		elif d < 0: g = minf(g, lv - .04 - BED * smoothstep(0, -2.5, d))
+		else:
+			var bank := lv + .04 + d * BANK_RISE * (1 + .3 * (wobble(p * .25, 9.0) - 1) / .3)
+			g = bank if g > bank else maxf(g, lerpf(lv + .06, g, smoothstep(TUCK + .5, BANK, d)))  # low ground is raised only to hold the water, never into a levee
+			g += knoll(p) * smoothstep(.5, 2.0, d) * smoothstep(BANK + 1, BANK * .6, d)
 	return g
 
 
@@ -281,7 +285,7 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 # otherwise make dead-straight banks. Three incommensurate waves read as irregular; generator.gd draws the water with the same
 static func wobble(c: Vector2, side: float) -> float:
 	var k := side * 3.7
-	return 1.0 + .45 * (sin(c.x * .21 + c.y * .13 + k) * .45 + sin(c.x * -.087 + c.y * .19 + k * 1.9) * .35 + sin(c.x * .051 - c.y * .043 + k * .7) * .2)
+	return 1.0 + .3 * (sin(c.x * .21 + c.y * .13 + k) * .45 + sin(c.x * -.087 + c.y * .19 + k * 1.9) * .35 + sin(c.x * .051 - c.y * .043 + k * .7) * .2)
 
 
 # OSM's waterways are straight between nodes tens of metres apart: bend each run sideways, most mid-run and not at all at the
@@ -305,18 +309,15 @@ static func meander(raw: Array, most: float) -> Array:
 		for s in k:
 			var t := float(s) / k
 			var c := a.lerp(b, t)
-			var q := c + nrm * minf(l * .1, most) * sin(PI * t) * (wobble(c, 0) - 1) / .45
+			var q := c + nrm * minf(l * .1, most) * sin(PI * t) * (wobble(c, 0) - 1) / .3
 			out.append([q.x, q.y])
 	out.append([r[-1].x, r[-1].y])
 	return out
 
 
-static func knoll(p: Vector2) -> float:  # knolls on the banks, 0..1 m in 5-12 m patches
-	var v := (wobble(p * 1.6, 5.0) - 1) / .45
-	return pow(maxf(v + .1, 0) / 1.1, 1.3)
-
-
-func shelf() -> float: return step / F * 1.42  # the diagonal of a fine ground cell
+static func knoll(p: Vector2) -> float:  # knolls on the banks, up to 0.5 m, 5-12 m across, here and there
+	var v := (wobble(p * 1.6, 5.0) - 1) / .3
+	return pow(maxf(v - .4, 0) / .6, 1.5) * .5  # single hummocks, not a levee along the bank
 
 
 func blurred(p: Vector2, r: float) -> float:  # the measured ground averaged over a disc
@@ -400,12 +401,16 @@ func _water(D: Dictionary) -> void:
 		var p: PackedVector2Array = L[0]
 		var lev := INF
 		var levs := PackedFloat32Array()
-		for q in p:
-			var g := blurred(q, L[1] * .5)  # one low pixel would otherwise drop the whole river below it
+		for i in p.size():
+			var q := p[i]
+			var hw: float = L[1]
+			var nrm := (p[mini(i + 1, p.size() - 1)] - p[maxi(i - 1, 0)]).normalized().orthogonal() * (hw * 1.3 + 1.5)
+			var g := minf(blurred(q, hw * .5), minf(blurred(q + nrm, 1.0), blurred(q - nrm, 1.0)))  # the lower bank too: along a slope the
+			# downhill bank would otherwise have to be raised into a levee to hold the water; blurred, as one low pixel would drop the river
 			lev = minf(lev, g)
 			levs.append(maxf(lev, g - MAX_CUT) - WATER_DROP)
 		L.append(levs)
-		for i in p.size() - 1: _add(water, p[i], p[i + 1], [p[i], p[i + 1], L[1], levs[i], levs[i + 1]], L[1] * 1.5 + shelf() + BANK)
+		for i in p.size() - 1: _add(water, p[i], p[i + 1], [p[i], p[i + 1], L[1], levs[i], levs[i + 1]], L[1] * 1.3 + BANK + 1)
 	for wi in D.water.size():
 		var poly := WorldGenerator.pts(D.water[wi])
 		poly.remove_at(poly.size() - 1)
@@ -436,7 +441,7 @@ func _water(D: Dictionary) -> void:
 			for s in k:
 				var t := float(s) / k
 				var c := a.lerp(b, t)
-				bent.append(c + nrm * minf(l * .06, 1.5) * sin(PI * t) * (wobble(c, 0) - 1) / .45)
+				bent.append(c + nrm * minf(l * .06, 1.5) * sin(PI * t) * (wobble(c, 0) - 1) / .3)
 				blev.append(lerpf(levs[i], levs[(i + 1) % poly.size()], t))
 		poly = bent
 		levs = blev

@@ -85,6 +85,7 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 		else:
 			for am in _tiles(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols): add_mesh(am, mats[m.cls])
 	_water_map(W.meshes)
+	post.set_shader_parameter("water_mirror", gen.water_mirror)
 	for m in W.lines:
 		if m.verts.is_empty(): continue
 		var c := PackedColorArray()

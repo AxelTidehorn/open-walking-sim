@@ -49,7 +49,10 @@ const BAY_AISLE := 6.0
 const GOLDEN_SUN_AZ := 250.0  # the spawn faces the golden-hour sun, as in 04
 
 var seed := 4242421
-var water_col := Color("#3a3430")  # peat-brown in Moheda; FjallGenerator makes it clear blue
+var water_col := Color("#3a3430")  # open water: peat-brown in Moheda; FjallGenerator makes it a muted blue-green
+var water_shallow := Color("#4a4236")  # the shallows, out to ~6 m from the shore
+var water_edge := Color("#6e6650")  # the line where the ground meets the water
+var water_mirror := .72  # how much still water mirrors looking straight down (post.gdshader): dark peat-brown water nearly all
 var park_polys := []  # OSM parking areas as polygons (amenity=parking)
 var drive_ways := []  # [class, polyline, width] of the roads cars can use (traffic.gd)
 var leafy_at := PackedVector2Array()  # where the broadleaf trees stand: falling leaves follow them (leaves.gd)
@@ -1237,7 +1240,7 @@ func _industrial_fences() -> void:
 
 # ---------- roads, rail, water ----------
 # a strip along a line; it follows the ground in short pieces, or base(point) where given (bridge decks, water)
-func _ribbon(p: PackedVector2Array, w: float, y: float, cls: int, col: Color, base := Callable(), wavy := false) -> void:  # wavy: water's banks (Terrain.wobble)
+func _ribbon(p: PackedVector2Array, w: float, y: float, cls: int, col: Color, base := Callable()) -> void:
 	var at := func(q: Vector2) -> Vector3: return Vector3(q.x, (base.call(q) if base.is_valid() else height(q.x, q.y)) + y, q.y)
 	for i in p.size() - 1:
 		var a := p[i]
@@ -1251,9 +1254,39 @@ func _ribbon(p: PackedVector2Array, w: float, y: float, cls: int, col: Color, ba
 			var c0 := (a - e).lerp(b + e, float(s) / k)
 			var c1 := (a - e).lerp(b + e, float(s + 1) / k)
 			var q := PackedVector2Array([c0 + n, c1 + n, c1 - n, c0 - n])
-			if wavy: q = PackedVector2Array([c0 + n * Terrain.wobble(c0, 1), c1 + n * Terrain.wobble(c1, 1), c1 - n * Terrain.wobble(c1, -1), c0 - n * Terrain.wobble(c0, -1)])
 			if not base.is_valid() and _bulges(q): _drape(q, cls, col, y)  # the ground would show through a flat quad
 			else: quad(cls, col, at.call(q[0]), at.call(q[1]), at.call(q[2]), at.call(q[3]))
+
+
+# a river or stream: rows across at the edges past the water (under the bank, terrain.gd), the waterline, just inside it and the
+# middle; each side's width wanders (Terrain.wobble). Shaded by the distance to the shore: the edge's line, the shallows, open water
+func _course(p: PackedVector2Array, hw: float, surface: Callable) -> void:
+	var rows := []
+	for i in p.size():
+		var nrm := (p[mini(i + 1, p.size() - 1)] - p[maxi(i - 1, 0)]).normalized().orthogonal()
+		var row := []
+		for side in [1.0, -1.0]:
+			var e := hw * Terrain.wobble(p[i], side)
+			for off in [e + Terrain.TUCK, e, maxf(e - .6, e * .5)]: row.append(p[i] + nrm * side * off)
+		var at := func(q: Vector2) -> Vector3: return Vector3(q.x, surface.call(q), q.y)
+		rows.append([at.call(row[0]), at.call(row[1]), at.call(row[2]), at.call(p[i]), at.call(row[5]), at.call(row[4]), at.call(row[3])])
+	var shade := [water_edge, water_edge, water_shallow, water_shallow.lerp(water_col, smoothstep(.6, 6.0, hw)), water_shallow, water_edge, water_edge]
+	if not geo.has(WATER): geo[WATER] = [PackedVector3Array(), PackedColorArray()]
+	for i in p.size() - 1:
+		for k in 6:
+			for e in [[i, k], [i + 1, k], [i + 1, k + 1], [i, k], [i + 1, k + 1], [i, k + 1]]:
+				geo[WATER][0].append(rows[e[0]][e[1]])
+				geo[WATER][1].append(shade[e[1]])
+
+
+func _water_colour(from: int) -> void:  # the lakes' vertices (from this one on) by their distance to the shore, as _course shades by row
+	var v: PackedVector3Array = geo[WATER][0]
+	var c: PackedColorArray = geo[WATER][1]
+	for i in range(from, v.size()):
+		var w := terrain.near_water(Vector2(v[i].x, v[i].z))
+		var d: float = w[0] if w.size() else 0.0
+		c[i] = water_edge if d >= 0 else water_edge.lerp(water_shallow, -d / .6) if d > -.6 else water_shallow.lerp(water_col, smoothstep(-.6, -6.0, d))
+	geo[WATER][1] = c
 
 
 func _roads(D: Dictionary) -> void:
@@ -1284,23 +1317,28 @@ func _roads(D: Dictionary) -> void:
 	var surface := func(q: Vector2) -> float:
 		var w := terrain.near_water(q)
 		return w[1] if w.size() else height(q.x, q.y)
-	for raw in D.river: _ribbon(pts(raw), Terrain.RIVER_HW * 2, 0, WATER, water_col, surface, true)  # the ground stays just under it out past its edge (terrain.gd)
-	for raw in D.stream: _ribbon(pts(raw), Terrain.STREAM_HW * 2, 0, WATER, water_col, surface, true)
+	for raw in D.river: _course(pts(raw), Terrain.RIVER_HW, surface)
+	for raw in D.stream: _course(pts(raw), Terrain.STREAM_HW, surface)
 	var flat := {"industrial": [GRAVEL, "#7a7468"], "parking": [ROAD, "#4a4c50"]}  # areas with their own surface; grassy ones tint the ground instead
 	var polys := []
 	for raw in D.water: polys.append([raw, WATER, water_col, 0.0])
 	for e in D.areas: if flat.has(e[0]): polys.append([e[1], flat[e[0]][0], Color(flat[e[0]][1]), .015])
 	for raw in D.platform: polys.append([raw, SOLID, Color("#8a8680"), .55])
+	var lakes_from: int = geo[WATER][0].size() if geo.has(WATER) else 0
 	for q in polys:
 		var poly := pts(q[0])
 		poly.remove_at(poly.size() - 1)
 		if poly.size() < 3: continue
-		_drape(poly, q[1], q[2], q[3], surface if q[1] == WATER else Callable())
+		if q[1] == WATER:  # the lake reaches under its banks; the ground draws its shore (terrain.gd)
+			for grown in Geometry2D.offset_polygon(poly, Terrain.TUCK): if not Geometry2D.is_polygon_clockwise(grown): _drape(grown, WATER, water_col, 0.0, surface)
+			continue
+		_drape(poly, q[1], q[2], q[3])
 		if q[3] > .1:  # raised platform: an edge down to the ground
 			for i in poly.size():
 				var a := poly[i]
 				var b := poly[(i + 1) % poly.size()]
 				quad(SOLID, Color("#6a6660"), _on(a, 0), _on(b, 0), _on(b, q[3]), _on(a, q[3]))
+	if geo.has(WATER): _water_colour(lakes_from)
 
 
 	var drawn := {}  # bay lines, once each

@@ -37,6 +37,7 @@ uniform vec3 pal2[NP];  // the next look's palette while the light changes: pixe
 uniform float pal_w = 0.;
 uniform bool gl_depth = false;
 uniform sampler2D water : filter_nearest;  // the water surface's height on a grid (world_view.gd), -1000 where there is none
+uniform float water_mirror=.72;  // the mirror's share looking straight down (world_view.gd from the generator)
 uniform vec4 water_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no water
 global uniform float g_snow;
 // photo mode (main.gd): depth of field from focal length, f-number and focus; exposure; sensor noise; sun ghosts
@@ -90,8 +91,8 @@ vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,floa
     float dq=texture(dep,qu).x;
     if(!sky(dq)){float ls=length(WPOS(qu,dq)-cam),lq=length(q-cam);if(lq>ls&&lq-ls<s*.4+.3){rc=texture(scr,qu).rgb;break;}}
     s*=24./float(steps)*.3+1.;}  // 24 steps reach ~150 m; fewer steps stride further
-  float F=(.72+.26*pow(1.-clamp(-V.y,0.,1.),2.))*(1.-.8*step(.6,g_snow));  // frozen and snowed over in deep winter (world.gdshader)
-  return mix(c,rc*vec3(.9,.87,.8),F);}  // dark peat-brown water is nearly a mirror; it browns what it mirrors a little
+  float F=mix(water_mirror,.98,pow(1.-clamp(-V.y,0.,1.),4.))*(1.-.8*step(.6,g_snow));  // Fresnel: more mirror toward the far bank; frozen and snowed over in deep winter (world.gdshader)
+  return mix(c,rc*vec3(.9,.87,.8),F);}  // it browns what it mirrors a little
 
 vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,float zk,float zo,float t,int steps,out float dist){
   vec3 rd=normalize(WPOS(uv,.5)-cam);
