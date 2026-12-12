@@ -155,10 +155,11 @@ void fragment(){
     a*=.8+.35*wv;a=mix(a,a*1.5+.03,rl*.6);}
   bool cur=m==1&&dot(col.rgb,vec3(1.))>.02;  // glass with curtains drawn behind it (their colour; generator.gd CURTAINS), black: see-through into a room
   if(m==1){vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float fo=.85+.15*cos(dot(P.xz,tg)*44.9)*fd(.14,dist*g_pxk);  // vertical folds, every 14 cm
-    a=col.a<g_win?vec3(.949,.831,.580)*(cur?(.55+.45*col.rgb)*fo:vec3(1.)):cur?col.rgb*fo*.6:vec3(.118,.141,.173);}  // lit share per preset; a lit curtain glows in its own colour
+    a=col.a<g_win?vec3(.949,.831,.580)*(cur?(.55+.45*col.rgb)*fo:vec3(1.)):cur?col.rgb*fo*.75:vec3(.118,.141,.173);}  // lit share per preset; a lit curtain glows in its own colour
   if(m==17)a=col.a>.5&&g_tail_on>.5?vec3(1.,.98,.9):vec3(.84,.83,.78);  // headlamps
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk,col.a);
+  if(cls==18&&col.a<.75){vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);a*=.8+.2*cos(dot(P.xz,tg)*44.9)*fd(.14,dist*g_pxk);}  // curtain folds (alpha .5, generator.gd)
   float cgl=0.;
   if(m==15)a=cabin(lp,normalize(lp-lc),col.rgb,cgl);
   if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(lu/.3),g_lm);

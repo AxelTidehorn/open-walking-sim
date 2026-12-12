@@ -462,7 +462,7 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 				if rnd() < .15: continue
 				var sw := (i + .5) * len / n
 				var c0 := at.call(sw, 0, 0) as Vector3
-				var open := f == 0 and _hash(c0.x, c0.z, 35) > .35  # upper floors and some downstairs have curtains drawn: no hole and no room to draw
+				var open := f == 0 and _hash(c0.x, c0.z, 35) > .25  # upper floors and some downstairs have curtains drawn: no hole and no room to draw
 				holes.append([f, sw, f * FH + .9, f * FH + 2.15, rnd(), open, _hash(c0.x, c0.z, 36)])
 	var inner := Color("#e6e2d8")
 	var fcol: Color = fc.col
@@ -505,6 +505,12 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 		else: panel.call(SOLID, trim, s, .6, y0 - .08, y1 + .08, .03)  # curtains drawn: the frame is one panel behind the glass
 		var hk: float = h[6]
 		panel.call(WIN, Color(0, 0, 0, lit) if h[5] else Color(CURTAINS[int(hk * CURTAINS.size())], lit), s, .5, y0, y1, .05)  # glass, see-through (black) or with curtains (their colour); alpha decides lit/dark per preset
+		if h[5] and fposmod(hk * 13.0, 1.0) < .9:  # side curtains drawn back, on some a valance (gardinkappa): almost every Swedish window has curtains
+			var cc := Color(CURTAINS[int(fposmod(hk * 29.0, 1.0) * CURTAINS.size())], .5)  # alpha .5: folds (world.gdshader)
+			var cw := .16 + .1 * fposmod(hk * 17.0, 1.0)
+			rect.call(INTERIOR, cc, s - .5, s - .5 + cw, y0 - .02, y1, -.07)
+			rect.call(INTERIOR, cc, s + .5 - cw, s + .5, y0 - .02, y1, -.07)
+			if fposmod(hk * 41.0, 1.0) < .4: rect.call(INTERIOR, cc, s - .5, s + .5, y1 - .24, y1, -.06)  # a valance on some
 		if h[5]: _furnish(Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), at.call(s, 0, 0)), hk)
 		if h[0] == 0: out.windows.append([at.call(s, 0, y0 + .6), atan2(nrm.y, nrm.x), roundf(lit * 255) / 255])  # ground floor: lit ones light the ground (world.gdshader); 8-bit like the glass alpha
 		panel.call(SOLID, trim, s, .035, y0, y1, .07)  # cross bars
