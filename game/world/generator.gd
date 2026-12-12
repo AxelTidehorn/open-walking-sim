@@ -451,7 +451,7 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 	var panel := func(cls: int, col: Color, s: float, hw: float, y0: float, y1: float, o: float) -> void:
 		quad(cls, col, at.call(s - hw, o, y0), at.call(s + hw, o, y0), at.call(s + hw, o, y1), at.call(s - hw, o, y1))
 	var door_bay := n / 2 if door else -1
-	var trim: Color = fc.trim
+	var trim: Color = fc.get("frame", fc.trim)  # the windows and door may have their own colour
 	for f in floors:
 		for i in n:
 			var s := (i + .5) * len / n
@@ -555,6 +555,20 @@ func _buildings(B: Array) -> void:
 				fc.found = fc.col.lerp(Color(.36, .36, .36), .75)
 				fc.trim = Color("#e2d8c0")
 				fc.door = Color("#2e3a48")
+			# the older wooden house, by place: horizontal boards on some (rarely on the red ones), window frames in green, blue or
+			# brown on some, its roof red tile, black tile or sheet metal, and on some a gabled porch roof (farstukvist) over the door
+			var trad: bool = not mexi and not box70 and not radhus and not church and fh[1] == "wood" and fh[0] != "#78a6dc"
+			var kvist: bool = trad and _hash(cx, cz, 26) < .45
+			if trad:
+				if _hash(cx, cz, 27) < (.1 if fh[0] == "#8a3a30" else .45): fc.col.a = .5  # world.gdshader: horizontal boards
+				if fh[0] != "#8a3a30" and _hash(cx, cz, 28) < .35: fc.frame = Color(["#3e5a46", "#3a4e66", "#6a3a2a"][int(_hash(cx, cz, 29) * 3)])
+				var rk := _hash(cx, cz, 30)
+				var rl := (_hash(cx, cz, 31) - .5) * .08
+				if rk < .35: roof = _offset_l(Color("#8a3c2c"), rl)  # red tile
+				elif rk < .6: roof = _offset_l(Color("#2e3034"), rl)  # black tile
+				elif rk < .85:  # sheet metal (alpha .5, world.gdshader): black, red or grey
+					roof = _offset_l(Color(["#2a2d32", "#7a2e28", "#70757a"][int(_hash(cx, cz, 32) * 3)]), rl)
+					roof.a = .5
 			var o := .45
 			var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(cx + u.x * s + v.x * t, y + by, cz + u.y * s + v.y * t)
 			var G2 := func(s: float, t: float) -> Vector2: return Vector2(cx + u.x * s + v.x * t, cz + u.y * s + v.y * t)
@@ -630,6 +644,11 @@ func _buildings(B: Array) -> void:
 				var dt := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(-v.x, 0, -v.y)), Vector3(G2.call(s0, -hw).x, by, G2.call(s0, -hw).y))
 				_box(SOLID, fc.trim, dt, [-.95, .95, 2.5, 2.6, 0, 1.2])
 				for px in [-.88, .88]: _box(SOLID, fc.trim, dt, [px - .04, px + .04, 0, 2.5, 1.12, 1.2])
+				if kvist:  # its own little gable roof on the canopy, the ridge out from the wall, running into the main roof's eave
+					var Q := func(x: float, y: float, z: float) -> Vector3: return dt * Vector3(x, y, z)
+					for sx in [-1.0, 1.0]: quad(ROOF, roof, Q.call(sx * 1.12, 2.56, -.1), Q.call(sx * 1.12, 2.56, 1.32), Q.call(0, 3.25, 1.32), Q.call(0, 3.25, -.1))
+					tri(CLS[fc.cls], fc.col, [Q.call(-.95, 2.6, 1.2), Q.call(.95, 2.6, 1.2), Q.call(0, 3.18, 1.2)])
+					for sx in [-1.0, 1.0]: quad(SOLID, fc.trim, Q.call(sx * 1.12, 2.5, 1.33), Q.call(0, 3.2, 1.33), Q.call(0, 3.3, 1.33), Q.call(sx * 1.12, 2.6, 1.33))
 				_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .16, 0, .45])
 				_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .08, .45, .85])
 				if radhus:
