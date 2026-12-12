@@ -34,7 +34,7 @@ const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a 
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
 const FH := 2.8  # floor height
-const CURTAINS := ["#e8e2d0", "#e0d4b0", "#f0ece4", "#a8463a", "#5a6a80", "#c8b890", "#7a8a6a"]  # drawn curtains and blinds: glass with these colours behind it (world.gdshader)
+const CURTAINS := ["#f2eee4", "#ece6d6", "#f4f2ee", "#e4dccb", "#dcdcd6", "#cdbfac", "#9eabb6", "#c0a6a2", "#a9b29c"]  # drawn curtains and blinds: glass with these colours behind it (world.gdshader)
 const FAC := [["#8a3a30", "wood"], ["#8a3a30", "wood"], ["#b58a4c", "wood"], ["#d6d2c6", "wood"], ["#cbb882", "wood"], ["#7c8c98", "wood"], ["#8c5040", "brick"], ["#a8a49a", "plaster"]]
 const RW := {storgata = 7.5, tertiary = 7.0, secondary = 8.0, residential = 5.5, unclassified = 5.0, living_street = 4.5, service = 3.5, footway = 2.0, cycleway = 2.5, path = 1.4, track = 3.0, bridleway = 1.6}
 const PAINT := {sedan240 = ["#2a3a5c", "#c8b48a", "#8a2a24", "#e0ddd2", "#2e4a3a", "#6a7078", "#3a2e2a"],
@@ -519,16 +519,25 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 		var hk: float = h[6]
 		panel.call(WIN, Color(0, 0, 0, lit) if h[5] else Color(CURTAINS[int(hk * CURTAINS.size())], lit), s, .5, y0, y1, .05)  # glass, see-through (black) or with curtains (their colour); alpha decides lit/dark per preset
 		if h[5] and fposmod(hk * 13.0, 1.0) < .9:  # side curtains drawn back, on some a valance (gardinkappa): almost every Swedish window has curtains
-			var cc := Color(CURTAINS[int(fposmod(hk * 29.0, 1.0) * CURTAINS.size())], .5)  # alpha .5: folds (world.gdshader)
+			var cc := Color(CURTAINS[int(fposmod(hk * 29.0, 1.0) * CURTAINS.size())], .5) * Color(.88, .88, .88, 1)  # alpha .5: folds (world.gdshader); a shade darker, or white fabric in the sun burns out
 			var cw := .16 + .1 * fposmod(hk * 17.0, 1.0)
-			rect.call(INTERIOR, cc, s - .5, s - .5 + cw, y0 - .02, y1, -.07)
-			rect.call(INTERIOR, cc, s + .5 - cw, s + .5, y0 - .02, y1, -.07)
-			if fposmod(hk * 41.0, 1.0) < .4: rect.call(INTERIOR, cc, s - .5, s + .5, y1 - .24, y1, -.06)  # a valance on some
+			var pleat := func(s0: float, s1: float, ya: float, yb: float, o: float, k: int) -> void:  # gathered fabric: a zigzag in and out, so the light itself draws the folds
+				for j in k:
+					var sa := s0 + (s1 - s0) * j / k
+					var sb := s0 + (s1 - s0) * (j + 1) / k
+					var oa := o - (.035 if j % 2 == 1 else 0.0)
+					var ob := o - (.035 if j % 2 == 0 else 0.0)
+					quad(INTERIOR, cc, at.call(sa, oa, ya), at.call(sb, ob, ya), at.call(sb, ob, yb), at.call(sa, oa, yb))
+			to_near = true  # near only: far off a window is a few pixels
+			pleat.call(s - .5, s - .5 + cw, y0 - .02, y1, -.06, 4)
+			pleat.call(s + .5 - cw, s + .5, y0 - .02, y1, -.06, 4)
+			if fposmod(hk * 41.0, 1.0) < .4: pleat.call(s - .5, s + .5, y1 - .24, y1, -.05, 10)  # a valance on some
+			to_near = false
 		if h[5]:
 			to_near = true
-			_sill(Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), at.call(s, 0, 0)), hk)
+			_sill(Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), at.call(s, 0, 0)), hk, lit)
 			to_near = false
-			open_wins.append(Vector2(at.call(s, 0, 0).x, at.call(s, 0, 0).z))
+			open_wins.append(Vector3(at.call(s, 0, 0).x, at.call(s, 0, 0).z, lit))  # where, and its lit share: the room's lamps go on with it
 		if h[0] == 0: out.windows.append([at.call(s, 0, y0 + .6), atan2(nrm.y, nrm.x), roundf(lit * 255) / 255])  # ground floor: lit ones light the ground (world.gdshader); 8-bit like the glass alpha
 		panel.call(SOLID, trim, s, .035, y0, y1, .07)  # cross bars
 		panel.call(SOLID, trim, s, .5, y0 + .72, y0 + .78, .07)
@@ -540,17 +549,22 @@ func _near_meshes() -> void:
 	for c in near_geo: out.meshes.append({cls = INTERIOR, verts = near_geo[c][0], cols = near_geo[c][1], near = NEAR_RANGE})
 
 
-func _sill(t: Transform3D, k: float) -> void:  # on the inside sill of an open window: a pot plant, a window lamp, or nothing; x along the wall, z out of the house
+static func _lamp(c: Color, lit: float, shade := false) -> Color:  # a room's colour with its lamps' switch in alpha: .76+ surfaces, .87+ lamp shades, then the window's lit share (world.gdshader)
+	c.a = (.87 if shade else .76) + .1 * clampf(lit, 0.0, .99)
+	return c
+
+
+func _sill(t: Transform3D, k: float, lit: float) -> void:  # on the inside sill of an open window: a pot plant, a window lamp, or nothing; x along the wall, z out of the house
 	var v := fposmod(k * 7.0, 1.0)
 	if k < .35:
 		_box(INTERIOR, Color("#a0583a"), t, [-.09, .09, .9, 1.04, -.24, -.08])
 		_box(INTERIOR, Color("#3e6a34").lerp(Color("#5a7a3a"), v), t, [-.16, .16, 1.04, 1.36, -.3, -.02])
 	elif k < .6:  # fönsterlampa
 		_box(INTERIOR, Color("#d8d0c0"), t, [-.05, .05, .9, 1.12, -.2, -.1])
-		_box(INTERIOR, Color(["#f0e6d0", "#e8d8b0", "#c8b8a0", "#e0c8a8"][int(v * 4)]), t, [-.13, .13, 1.12, 1.32, -.28, -.02])
+		_box(INTERIOR, _lamp(Color(["#f0e6d0", "#e8d8b0", "#c8b8a0", "#e0c8a8"][int(v * 4)]), lit, true), t, [-.13, .13, 1.12, 1.32, -.28, -.02])
 
 
-const PAINTS := ["#eeeae0", "#f2ecd8", "#e8eee2", "#e2e8ee", "#f0e2da", "#e6dcc8", "#d8e2da", "#f2f0ec"]  # room walls: light, as Swedish rooms are
+const PAINTS := ["#e8e4da", "#cdb56c", "#93a873", "#8199b6", "#c98f7e", "#d8c79a", "#6f8c79", "#b8c4cc", "#e0d2b0", "#5f7896"]  # room walls: white, ochre, sage, dove blue, rose, straw, dark green, pale grey-blue, linen, a deeper blue; saturated enough to stay apart in the palette
 
 
 func _pwall(p: Vector2, q: Vector2, by: float, ca: Color, cb: Color, door: float) -> void:  # an inner wall p->q, 10 cm thick, side a on the left; door: where along it (0..1), < 0 none
@@ -610,7 +624,7 @@ func _rooms(poly: Array, by: float, cx: float, cz: float) -> void:  # the ground
 		b = mini(b, nb)
 		var c := s0 + b * L / nb
 		for w in open_wins:  # odd footprints: their windows do not sit on this grid, so step a cut off a window
-			var ws: float = (w - o).dot(u)
+			var ws: float = (Vector2(w.x, w.y) - o).dot(u)
 			if absf(ws - c) < .65 and b < nb: c = ws + (.7 if c > ws else -.7)
 		cuts.append(c)
 	var rows := [[t0, (t0 + t1) / 2], [(t0 + t1) / 2, t1]] if t1 - t0 > 7.5 else [[t0, t1]]
@@ -620,15 +634,18 @@ func _rooms(poly: Array, by: float, cx: float, cz: float) -> void:  # the ground
 		room.append([])
 		for i in n:
 			var seen := false
+			var lit := 1.0
 			for w in open_wins:
-				var d: Vector2 = w - o
+				var d: Vector2 = Vector2(w.x, w.y) - o
 				var ws := d.dot(u)
 				var wt := d.dot(v)
-				if ws > cuts[i] - (.5 if i == 0 else 0.0) and ws < cuts[i + 1] + (.5 if i == n - 1 else 0.0) and wt > rows[r][0] - .5 and wt < rows[r][1] + .5: seen = true
+				if ws > cuts[i] - (.5 if i == 0 else 0.0) and ws < cuts[i + 1] + (.5 if i == n - 1 else 0.0) and wt > rows[r][0] - .5 and wt < rows[r][1] + .5:
+					seen = true
+					lit = minf(lit, w.z)
 			var ok := true  # the room's corners inside the footprint: odd shapes get walls but no furniture where they would poke out
 			for cs in [cuts[i] + .3, cuts[i + 1] - .3]:
 				for ct in [rows[r][0] + .3, rows[r][1] - .3]: ok = ok and Geometry2D.is_point_in_polygon(G.call(cs, ct), PackedVector2Array(poly))
-			room[r].append([Color(PAINTS[int(_hash(cx + i, cz + r, 41) * PAINTS.size())]), seen, ok])
+			room[r].append([_lamp(Color(PAINTS[int(_hash(cx + i, cz + r, 41) * PAINTS.size())]), lit), seen, ok, lit])
 	var pp := PackedVector2Array(poly)
 	to_near = true
 	for r in rows.size():  # cross walls, clipped to the footprint
@@ -636,6 +653,16 @@ func _rooms(poly: Array, by: float, cx: float, cz: float) -> void:  # the ground
 			if not (room[r][i - 1][1] or room[r][i][1]): continue
 			for seg in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([G.call(cuts[i], rows[r][0]), G.call(cuts[i], rows[r][1])]), pp):
 				_pwall(seg[0], seg[seg.size() - 1], by, room[r][i - 1][0], room[r][i][0], _hash(cx + i, cz + r, 43))
+	if absf(area(poly)) > .97 * L * (t1 - t0):  # a rectangle: line the outer walls of the rooms in view in their paint, with holes for the open windows
+		for r in rows.size():
+			for i in n:
+				if not room[r][i][1]: continue
+				var sides := []  # [p, q] along an outer wall, inside the 15 cm reveals
+				if r == 0: sides.append([G.call(cuts[i + 1], t0 + .16), G.call(cuts[i], t0 + .16)])
+				if r == rows.size() - 1: sides.append([G.call(cuts[i], t1 - .16), G.call(cuts[i + 1], t1 - .16)])
+				if i == 0: sides.append([G.call(s0 + .16, rows[r][0]), G.call(s0 + .16, rows[r][1])])
+				if i == n - 1: sides.append([G.call(s1 - .16, rows[r][1]), G.call(s1 - .16, rows[r][0])])
+				for sd in sides: _lining(sd[0], sd[1], by, room[r][i][0])
 	if rows.size() == 2:  # the wall down the middle, a door into each room
 		for i in n:
 			if not (room[0][i][1] or room[1][i][1]): continue
@@ -669,18 +696,43 @@ func _rooms(poly: Array, by: float, cx: float, cz: float) -> void:  # the ground
 				tall = n > 1
 				m = G.call(xa if left else xb, (ta + tb) / 2); zd = u if left else -u; w = tb - ta; dd = xb - xa
 			var xd := Vector2(zd.y, -zd.x)
-			_fit(Transform3D(Basis(Vector3(xd.x, 0, xd.y), Vector3.UP, Vector3(zd.x, 0, zd.y)), Vector3(m.x, by, m.y) + Vector3(zd.x, 0, zd.y) * .05), w - .1, dd - .25, kind, _hash(cx + i, cz + r, 47), tall)
+			_fit(Transform3D(Basis(Vector3(xd.x, 0, xd.y), Vector3.UP, Vector3(zd.x, 0, zd.y)), Vector3(m.x, by, m.y) + Vector3(zd.x, 0, zd.y) * .05), w - .1, dd - .25, kind, _hash(cx + i, cz + r, 47), tall, room[r][i][3])
 	to_near = false
 
 
-func _fit(t: Transform3D, w: float, d: float, kind: String, k: float, tall: bool) -> void:  # furnish a room from its back wall: x along the wall (-w/2..w/2), z into the room (0..d), y up from the floor
+func _lining(p: Vector2, q: Vector2, by: float, col: Color) -> void:  # an outer wall's inside in the room's paint, cut round the open windows on it (holes .9-2.15 m, 1 m wide, as _wall makes them)
+	var d := q - p
+	var len := d.length()
+	if len < .2: return
+	var u := d / len
+	var W := func(s: float, y: float) -> Vector3: return Vector3(p.x + u.x * s, by + y, p.y + u.y * s)
+	var holes := []
+	for w in open_wins:
+		var e := Vector2(w.x, w.y) - p
+		if absf(e.dot(Vector2(-u.y, u.x))) < .3 and e.dot(u) > -.5 and e.dot(u) < len + .5: holes.append(e.dot(u))
+	holes.sort()
+	quad(INTERIOR, col, W.call(0, .01), W.call(len, .01), W.call(len, .9), W.call(0, .9))
+	quad(INTERIOR, col, W.call(0, 2.15), W.call(len, 2.15), W.call(len, FH - .01), W.call(0, FH - .01))
+	var s := 0.0
+	for hs in holes + [len + .5]:
+		var e := minf(hs - .5, len)
+		if e > s: quad(INTERIOR, col, W.call(s, .9), W.call(e, .9), W.call(e, 2.15), W.call(s, 2.15))
+		s = maxf(s, hs + .5)
+
+
+func _fit(t: Transform3D, w: float, d: float, kind: String, k: float, tall: bool, lit: float) -> void:  # furnish a room from its back wall: x along the wall (-w/2..w/2), z into the room (0..d), y up from the floor
 	var B := func(col: Color, b: Array) -> void:  # no bottom on the floor and no back against the wall: they are never seen
+		if col.a > .99: col = _lamp(col, lit)
 		var f := []
 		for i in 6: if not (i == 0 and b[2] < .02 or i == 2 and b[4] < .001): f.append(MeshKit.BOX_FACES[i])
 		var c := [Vector3(b[0], b[2], b[4]), Vector3(b[1], b[2], b[4]), Vector3(b[1], b[2], b[5]), Vector3(b[0], b[2], b[5]),
 			Vector3(b[0], b[3], b[4]), Vector3(b[1], b[3], b[4]), Vector3(b[1], b[3], b[5]), Vector3(b[0], b[3], b[5])]
 		tri(INTERIOR, col, Array(MeshKit.xf(MeshKit.quads(c, f), t)))
 	var h := func(j: int) -> float: return fposmod(k * (7.0 + j * 3.1), 1.0)
+	var S := func(col: Color, b: Array) -> void: B.call(_lamp(col, lit, true), b)  # a lamp shade: it glows when the lamps are on
+	var ceiling := func(pendant: bool) -> void:  # a ceiling lamp in the middle of the room
+		if pendant: B.call(Color("#2a2a2a"), [-.005, .005, FH - .5, FH - .02, d / 2 - .005, d / 2 + .005])
+		S.call(Color(["#f0ece4", "#e8dcc0", "#d8c8a8", "#f4f0e8"][int(h.call(20) * 4)]), [-.22, .22, FH - (.7 if pendant else .12), FH - (.5 if pendant else .02), d / 2 - .22, d / 2 + .22])
 	var wood := Color(["#b08a60", "#8a6440", "#d8c8a8", "#5a4030"][int(h.call(1) * 4)])
 	var art := func(x: float, y: float) -> void:  # a framed picture on the back wall
 		B.call(Color(["#6a8aa0", "#c89a5a", "#7a9a6a", "#b86a5a", "#2a2622"][int(h.call(10) * 5)]), [x - .35, x + .35, y, y + .5, 0, .03])
@@ -701,12 +753,13 @@ func _fit(t: Transform3D, w: float, d: float, kind: String, k: float, tall: bool
 			B.call(wood, [tx - .6, tx + .6, .72, .76, tz - .4, tz + .4])
 			B.call(wood * Color(.85, .85, .85), [tx - .06, tx + .06, .01, .72, tz - .06, tz + .06])  # one pedestal: four legs cost four boxes
 			var ch := wood.lightened(.15) if h.call(4) < .5 else Color("#e8e4da")
-			for cs in [[0.0, 1], [0.0, -1]] if tz - .9 > .7 else [[-.3, 1], [.3, 1]]:  # two chairs: across the table, or side by side when the counter is too close
-				var cz: float = tz + cs[1] * .62
-				B.call(ch, [tx + cs[0] - .2, tx + cs[0] + .2, .44, .48, cz - .2, cz + .2])
-				B.call(ch, [tx + cs[0] - .2, tx + cs[0] + .2, .01, .92, cz + cs[1] * .18 - .02, cz + cs[1] * .18 + .02])  # back and back legs in one
+			for sd in ([-1.0, 1.0] if w > 2.5 else [-1.0]):  # at the table's ends, side-on to the window, not their backs to it
+				var chx: float = tx + sd * .82
+				B.call(ch, [chx - .2, chx + .2, .44, .48, tz - .2, tz + .2])
+				B.call(ch, [chx + sd * .18 - .02, chx + sd * .18 + .02, .01, .92, tz - .2, tz + .2])  # back and back legs in one
 			B.call(Color("#2a2a2a"), [tx - .005, tx + .005, 1.95, FH - .02, tz - .005, tz + .005])  # pendant over the table
-			B.call(Color(["#e8e0c8", "#3a4a3a", "#c84a3a", "#f0ece4"][int(h.call(5) * 4)]), [tx - .2, tx + .2, 1.78, 1.95, tz - .2, tz + .2])
+			S.call(Color(["#e8e0c8", "#3a4a3a", "#c84a3a", "#f0ece4"][int(h.call(5) * 4)]), [tx - .2, tx + .2, 1.78, 1.95, tz - .2, tz + .2])
+		else: ceiling.call(false)
 	elif kind == "living":
 		var sc := Color(["#5a6a7a", "#7a4a3a", "#6a7a5a", "#8a8070", "#3e4a5a", "#b0a08a"][int(h.call(2) * 6)])
 		var sw := minf(2.2, w - .8)
@@ -726,7 +779,8 @@ func _fit(t: Transform3D, w: float, d: float, kind: String, k: float, tall: bool
 		if sw > 1.2:  # floor lamp by the sofa
 			var lx := -sw / 2 - .3
 			B.call(Color("#2a2a2a"), [lx - .015, lx + .015, .01, 1.45, .25, .28])
-			B.call(Color("#ece2c8"), [lx - .2, lx + .2, 1.4, 1.7, .07, .47])
+			S.call(Color("#ece2c8"), [lx - .2, lx + .2, 1.4, 1.7, .07, .47])
+		ceiling.call(true)
 		if tall and w - sw > 2.0:  # bookcase on the back wall
 			var bx := sw / 2 + .15
 			var bc := Color("#e8e4da") if h.call(6) < .5 else wood
@@ -745,8 +799,9 @@ func _fit(t: Transform3D, w: float, d: float, kind: String, k: float, tall: bool
 			var nx: float = bx + sd * (bw / 2 + .28)
 			if absf(nx) + .25 > w / 2: continue
 			B.call(wood, [nx - .23, nx + .23, .01, .5, 0, .4])
-			B.call(Color(["#f0e6d0", "#e8d8b0", "#c8b8a0"][int(h.call(3) * 3)]), [nx - .12, nx + .12, .5, .78, .08, .32])  # a lamp
+			S.call(Color(["#f0e6d0", "#e8d8b0", "#c8b8a0"][int(h.call(3) * 3)]), [nx - .12, nx + .12, .5, .78, .08, .32])  # a lamp
 		art.call(bx, 1.2)
+		ceiling.call(false)
 		var free := w / 2 - (absf(bx) + bw / 2 + .6)
 		if tall and free > 1.0:  # wardrobe
 			var wx := w / 2 - 1.0 if bx <= 0 else -w / 2
