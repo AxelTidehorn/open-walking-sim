@@ -63,7 +63,11 @@ float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 float fd(float per,float px){return smoothstep(per*.75,per*.35,px);}
 vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
   bool wallS=abs(N.y)<.35;vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
-  if(m==6){  // vertical board cladding
+  if(m==6&&al<.75){  // horizontal boards (vertex alpha .5, generator.gd): each board's lower edge laps over the next and shades it
+    float bd=floor(P.y/.16);a*=1.+(h1(vec2(bd,2.))-.5)*.1*fd(.16,px);
+    a*=1.-step(fract(P.y/.16),.16)*.24*fd(.16,px);
+  }
+  else if(m==6){  // vertical board cladding
     float bd=floor(s/.2);a*=1.+(h1(vec2(bd,1.))-.5)*.12*fd(.2,px);
     a*=1.-step(fract(s/.2),.18)*.22*fd(.2,px);
   }
@@ -74,6 +78,7 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
   else if(m==8){a*=1.+(vn3(P*.7)-.5)*.18+(vn3(P*3.)-.5)*.1*fd(.35,px);}  // plinths are geometry now (generator.gd): the ground is no longer at y = 0
   else if(m==9){  // roof rows; flat roofs get speckle
     if(N.y>.9)a*=1.+(h1(floor(P.xz*4.))-.5)*.2*fd(.25,px);
+    else if(al<.75){a*=1.-step(fract(s/.55),.1)*.45*fd(.55,px);a*=.95+.1*fract(s/.55);}  // sheet metal (alpha .5): standing seams down the slope
     else{a*=1.-step(fract(P.y/.2),.3)*.25*fd(.2,px);a*=1.+(h1(vec2(floor(s/.3),floor(P.y/.2)))-.5)*.1*fd(.3,px);}}
   else if(m==10&&al<.99){  // ground with its own colour (alpha < 1, Sälka): scree, rock and gravel instead of grass tufts
     float rk=1.-clamp(al*1.4-.2,0.,1.);

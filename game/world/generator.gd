@@ -66,7 +66,7 @@ var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk 
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
 var cover := {}  # NMD land cover on a 10 m grid (data "cover"): x0, step, n, c (class codes); empty where the data has none
 const TREES_PER_CELL := .5  # forest trees per 10 m land cover cell (OSM forests had one per 40 m²; leafy crowns are 560 triangles)
-# NMD forest classes -> the spruce share of their trees (pine, spruce and mixed conifer are all drawn as spruce: there is no pine yet)
+# NMD forest classes -> the conifer share of their trees (pine or spruce by PINE_OF)
 const CONIFER := {111: .9, 112: .95, 113: .9, 114: .6, 115: .1, 116: .05, 117: .1, 121: .9, 122: .95, 123: .9, 124: .6, 125: .1, 126: .05, 127: .1}
 var tunnel_heads := []  # ceiling lamps in the underpasses
 var terrain: Terrain
@@ -90,6 +90,9 @@ var corner_grid := {}  # Vector2i cell -> the street_area polygons there
 const TURN_R := {residential = 6.5, living_street = 5.5, unclassified = 6.0}  # turning circle radius at a dead end, where houses allow
 var zebras := 0
 var turning_circles := 0
+const SIGHT := 10.0  # a sight triangle at each street corner: this far along both streets from where their edges meet
+var sight := []  # the triangles, kept clear of hedges, fences, bushes and spruce (anything over ~80 cm that hides traffic)
+var sight_grid := {}
 var walk_later := []  # [way index, line, width, class, colour]: roads whose sidewalks _walks() builds once the driveways exist
 var drive_grid := {}  # Vector2i cell -> [a, b, half width] of the plots' driveways (_plots)
 const CARS := {"storgata": true, "tertiary": true, "secondary": true, "residential": true, "unclassified": true, "living_street": true, "service": true}
@@ -412,6 +415,7 @@ func build(D: Dictionary) -> Dictionary:
 	for t in lamp_groups[0].xforms: block(Vector2(t.origin.x, t.origin.z), Vector2(t.origin.x, t.origin.z), .1)
 	_industrial_fences()
 	_vegetation(D)
+	_stone_walls()
 	_snowbanks(D)
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
 	_name_signs(D)
@@ -447,7 +451,7 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 	var panel := func(cls: int, col: Color, s: float, hw: float, y0: float, y1: float, o: float) -> void:
 		quad(cls, col, at.call(s - hw, o, y0), at.call(s + hw, o, y0), at.call(s + hw, o, y1), at.call(s - hw, o, y1))
 	var door_bay := n / 2 if door else -1
-	var trim: Color = fc.trim
+	var trim: Color = fc.get("frame", fc.trim)  # the windows and door may have their own colour
 	for f in floors:
 		for i in n:
 			var s := (i + .5) * len / n
@@ -551,6 +555,20 @@ func _buildings(B: Array) -> void:
 				fc.found = fc.col.lerp(Color(.36, .36, .36), .75)
 				fc.trim = Color("#e2d8c0")
 				fc.door = Color("#2e3a48")
+			# the older wooden house, by place: horizontal boards on some (rarely on the red ones), window frames in green, blue or
+			# brown on some, its roof red tile, black tile or sheet metal, and on some a gabled porch roof (farstukvist) over the door
+			var trad: bool = not mexi and not box70 and not radhus and not church and fh[1] == "wood" and fh[0] != "#78a6dc"
+			var kvist: bool = trad and _hash(cx, cz, 26) < .45
+			if trad:
+				if _hash(cx, cz, 27) < (.1 if fh[0] == "#8a3a30" else .45): fc.col.a = .5  # world.gdshader: horizontal boards
+				if fh[0] != "#8a3a30" and _hash(cx, cz, 28) < .35: fc.frame = Color(["#3e5a46", "#3a4e66", "#6a3a2a"][int(_hash(cx, cz, 29) * 3)])
+				var rk := _hash(cx, cz, 30)
+				var rl := (_hash(cx, cz, 31) - .5) * .08
+				if rk < .35: roof = _offset_l(Color("#8a3c2c"), rl)  # red tile
+				elif rk < .6: roof = _offset_l(Color("#2e3034"), rl)  # black tile
+				elif rk < .85:  # sheet metal (alpha .5, world.gdshader): black, red or grey
+					roof = _offset_l(Color(["#2a2d32", "#7a2e28", "#70757a"][int(_hash(cx, cz, 32) * 3)]), rl)
+					roof.a = .5
 			var o := .45
 			var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(cx + u.x * s + v.x * t, y + by, cz + u.y * s + v.y * t)
 			var G2 := func(s: float, t: float) -> Vector2: return Vector2(cx + u.x * s + v.x * t, cz + u.y * s + v.y * t)
@@ -626,6 +644,11 @@ func _buildings(B: Array) -> void:
 				var dt := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(-v.x, 0, -v.y)), Vector3(G2.call(s0, -hw).x, by, G2.call(s0, -hw).y))
 				_box(SOLID, fc.trim, dt, [-.95, .95, 2.5, 2.6, 0, 1.2])
 				for px in [-.88, .88]: _box(SOLID, fc.trim, dt, [px - .04, px + .04, 0, 2.5, 1.12, 1.2])
+				if kvist:  # its own little gable roof on the canopy, the ridge out from the wall, running into the main roof's eave
+					var Q := func(x: float, y: float, z: float) -> Vector3: return dt * Vector3(x, y, z)
+					for sx in [-1.0, 1.0]: quad(ROOF, roof, Q.call(sx * 1.12, 2.56, -.1), Q.call(sx * 1.12, 2.56, 1.32), Q.call(0, 3.25, 1.32), Q.call(0, 3.25, -.1))
+					tri(CLS[fc.cls], fc.col, [Q.call(-.95, 2.6, 1.2), Q.call(.95, 2.6, 1.2), Q.call(0, 3.18, 1.2)])
+					for sx in [-1.0, 1.0]: quad(SOLID, fc.trim, Q.call(sx * 1.12, 2.5, 1.33), Q.call(0, 3.2, 1.33), Q.call(0, 3.3, 1.33), Q.call(sx * 1.12, 2.6, 1.33))
 				_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .16, 0, .45])
 				_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .08, .45, .85])
 				if radhus:
@@ -740,7 +763,7 @@ func _plots() -> void:
 				var mid := (e0 + e1) / 2
 				var open := false
 				for gp in gap: open = open or seg_dist(mid, gp[0], gp[1]) < gp[2]
-				if open or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1): continue
+				if open or _in_sight(mid) or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1): continue
 				var key := Vector2i(roundi(mid.x), roundi(mid.y))
 				var dup := false
 				for dx in [-1, 0, 1]:
@@ -765,7 +788,7 @@ func _plots() -> void:
 		if not works:
 			for k in 1 + int(rnd() * 3):  # bushes in the garden
 				var b := c + Vector2.from_angle(rnd() * TAU) * (6 + rnd() * 3)
-				if Geometry2D.is_point_in_polygon(b, plot) and not near_building(b.x, b.y, .8): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
+				if Geometry2D.is_point_in_polygon(b, plot) and not near_building(b.x, b.y, .8) and not _in_sight(b): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, 1, 1)), Vector3(it[0], 0, it[1]))
 	var colour := func(it: Array) -> Color: return it[4]
 	inst(picket, fences, place, colour, WOOD).far = 220.0
@@ -847,7 +870,7 @@ func _industrial_fences() -> void:
 				var p1 := a.lerp(b, float(j + 1) / k)
 				var m := (p0 + p1) / 2
 				var rl := terrain.near_rail(m)
-				if absf(m.x) > -terrain.x0 or absf(m.y) > -terrain.x0 or in_street(m, .3) or near_building(m.x, m.y, .6) or _wet(m.x, m.y) or terrain.in_underpass(m) or (rl.size() and rl[0] < 4): continue
+				if absf(m.x) > -terrain.x0 or absf(m.y) > -terrain.x0 or in_street(m, .3) or _in_sight(m) or near_building(m.x, m.y, .6) or _wet(m.x, m.y) or terrain.in_underpass(m) or (rl.size() and rl[0] < 4): continue
 				_panel(p0, p1)
 
 
@@ -1058,6 +1081,12 @@ func _walks() -> void:
 	for r in walk_later: _road(r[0], r[1], r[2], r[3], r[4], Callable(), true, 2)
 
 
+func _in_sight(q: Vector2) -> bool:
+	for t in sight_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
+		if Geometry2D.point_is_inside_triangle(q, t[0], t[1], t[2]): return true
+	return false
+
+
 func _on_drive(q: Vector2, m: float) -> bool:  # on a plot's driveway, or within m of it
 	for d in drive_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
 		if seg_dist(q, d[0], d[1]) < d[2] + m: return true
@@ -1138,6 +1167,11 @@ func _junctions(R: Array) -> void:
 		for i in ends.size():  # two sidewalks ending either side of the same side street: a zebra crossing between them
 			for j in range(i + 1, ends.size()):
 				if ends[i][0] == ends[j][0] and ends[i][1].dot(ends[j][1]) > .99: _zebra(ends[i], ends[j])
+	for tri_ in sight:
+		var r := Rect2(tri_[0], Vector2.ZERO).expand(tri_[1]).expand(tri_[2])
+		for c in _cells(r):
+			if not sight_grid.has(c): sight_grid[c] = []
+			sight_grid[c].append(tri_)
 	for poly in street_area:
 		var r := Rect2(poly[0], Vector2.ZERO)
 		for q in poly: r = r.expand(q)
@@ -1160,6 +1194,7 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 	var wB: float = RW.get(eb[0], 3.0)
 	var X = Geometry2D.line_intersects_line(node + nA * wA / 2, dA, node + nB * wB / 2, dB)
 	if X == null: return []
+	if ea[0] != "service" and eb[0] != "service": sight.append(PackedVector2Array([X, X + dA * SIGHT, X + dB * SIGHT]))
 	var r: float = minf(CORNER_R.get(ea[0], 3.0), CORNER_R.get(eb[0], 3.0))
 	var L := r / tan(gap / 2)
 	L = minf(L, minf(A[3] * .9 - (X - node).dot(dA), B[3] * .9 - (X - node).dot(dB)))  # the fillet stays on the arms' first segments
@@ -1520,6 +1555,12 @@ func _street_furniture(R: Array) -> Array:
 	var lamps := []
 	var poles := []
 	var spans := []
+	var chain := {}  # where a street's OSM way ends: the lamp rhythm carries on into the way that starts there
+	var lamp_cells := {}
+	var lamp_free := func(q: Vector2) -> bool:  # no other lamp within 12 m
+		for c in _cells(Rect2(q, Vector2.ZERO).grow(12)):
+			for o in lamp_cells.get(c, []): if o.distance_to(q) < 12: return false
+		return true
 	for e in R:
 		var cls: String = e[0]
 		if _is_bridge(e): continue  # nothing stands on a bridge deck
@@ -1530,6 +1571,8 @@ func _street_furniture(R: Array) -> Array:
 		var step := 30.0 if lamp else 42.0
 		var off: float = _verge(cls, .4) if lamp and SIDEWALK.has(cls) else RW.get(cls, 4.0) / 2 + (1.2 if lamp else 2.2)  # a lamp stands behind a sidewalk, not on it
 		var carry := step * (.5 if cls == "storgata" else rnd())  # not rnd(): a new road class must not move what the stream places after it
+		var key := [cls, e[4] if e.size() > 4 else "", Vector2i(roundi(p[0].x * 10), roundi(p[0].y * 10))]
+		if lamp and chain.has(key): carry = chain[key]
 		var prev = null
 		for i in p.size() - 1:
 			var a := p[i]
@@ -1541,8 +1584,20 @@ func _street_furniture(R: Array) -> Array:
 			while s < l:
 				var side := 1.0 if lamp else -1.0
 				var q := a + (b - a) * s / l + n * off * side
-				if near_building(q.x, q.y, .8) or terrain.in_underpass(q) or in_street(q, .2): prev = null; s += step; continue
-				if lamp: lamps.append([q.x, q.y, atan2(-n.x * side, -n.y * side)])
+				var bad := func(q2: Vector2) -> bool: return near_building(q2.x, q2.y, .8) or terrain.in_underpass(q2) or in_street(q2, .2)
+				if lamp:  # a lamp in the way moves up to 6 m along the street before it is left out
+					var found := false
+					for sh in [0.0, 3.0, -3.0, 6.0, -6.0]:
+						if s + sh < 0 or s + sh > l: continue
+						var q2: Vector2 = a + (b - a) * (s + sh) / l + n * off * side
+						if not bad.call(q2) and lamp_free.call(q2): q = q2; found = true; break
+					if not found: s += step; continue
+				elif bad.call(q): prev = null; s += step; continue
+				if lamp:
+					lamps.append([q.x, q.y, atan2(-n.x * side, -n.y * side)])
+					var lc := Vector2i(floori(q.x / CELL), floori(q.y / CELL))
+					if not lamp_cells.has(lc): lamp_cells[lc] = []
+					lamp_cells[lc].append(q)
 				else:
 					var pp := [q.x, q.y, atan2(b.x - a.x, b.y - a.y)]
 					if prev != null: spans.append([prev, pp])
@@ -1552,6 +1607,7 @@ func _street_furniture(R: Array) -> Array:
 				s += step
 			carry = fmod(carry - l, step)
 			if carry < 0: carry += step
+		if lamp: chain[[cls, e[4] if e.size() > 4 else "", Vector2i(roundi(p[-1].x * 10), roundi(p[-1].y * 10))]] = carry
 	# the spawn: on the tertiary road nearest the centre, facing the golden-hour sun, an estate in the first view
 	var sp = null
 	for e in R:
@@ -1990,9 +2046,161 @@ func _m4(x: float, y: float, z: float, sx: float, sy: float, sz: float, r := 0.0
 	return Transform3D(Basis.from_euler(Vector3(r, r * 2, r * .5), EULER_ORDER_ZYX) * Basis.from_scale(Vector3(sx, sy, sz)), Vector3(x, y, z))  # T*R*S like three's compose; Godot ZYX = three XYZ (Rx*Ry*Rz)
 
 
+# a tree shrinks until its crown keeps out of the houses (10 % may reach in) and its trunk stands outside the inner half of
+# every crown near it; too small for that and it is not planted. Crown radius per unit of size: CROWN_R (measured from the meshes)
+enum { SPRUCE, LEAFY, BIRCH, PINE }
+const CROWN_R := [2.4, 4.1, 2.25, 2.6]  # per kind, measured from the meshes
+const MIN_TREE := .55
+var tree_grid := {}  # 8 m cell -> [position, crown radius] of the trees planted so far
+# birch and pine are picked by place (_hash), not by the random stream: the draws, and so everything placed after the
+# trees, stay as they were before there were birches and pines. Shares per NMD forest class: the leafy part of a stand
+# is mostly birch except in ädellövskog (116/126); the conifer part of tallskog is pine, of granskog spruce
+const BIRCH_OF := {116: .1, 126: .1}
+const PINE_OF := {111: .9, 121: .9, 112: .05, 122: .05, 113: .5, 123: .5, 114: .4, 124: .4}
+
+
+func _kind(conifer: bool, x: float, z: float, forest := 0) -> int:
+	if conifer: return PINE if _hash(x, z, 8) < float(PINE_OF.get(forest, .3)) else SPRUCE
+	return BIRCH if _hash(x, z, 7) < float(BIRCH_OF.get(forest, .6)) else LEAFY
+
+
+func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
+	var q := Vector2(x, z)
+	if kind == SPRUCE and _in_sight(q): return  # low branches hide the traffic
+	var ru: float = CROWN_R[kind]
+	size = minf(size, _house_dist(q, ru * size) / .9 / ru)
+	var g := Vector2i(floori(x / 8), floori(z / 8))
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			for t in tree_grid.get(g + Vector2i(dx, dz), []): size = minf(size, (2.0 * q.distance_to(t[0]) - t[1]) / ru)
+	if size < MIN_TREE: return
+	trees[kind].append([x, z, size])
+	if not tree_grid.has(g): tree_grid[g] = []
+	tree_grid[g].append([q, ru * size])
+
+
+# stone walls (gärdesgårdar) where an arable field meets forest or pasture, outside the village: marching squares on NMD's
+# arable class (3) over the 10 m grid, the corners wobbled by place so the walls meander, gaps in runs. A wall is a row of
+# field stones with a few on top, built by _hash alone: nothing the random stream placed moves
+var stone_wall_m := 0.0
+
+
+func _stone_walls() -> void:
+	if cover.is_empty(): return
+	var st: float = cover.step
+	var cls := func(i: int, j: int) -> int: return cover.c[j * cover.n + i]
+	var corner := func(i: int, j: int) -> Vector2:
+		var q := Vector2(cover.x0 + i * st, cover.x0 + j * st)
+		return q + Vector2(_hash(q.x, q.y, 13) - .5, _hash(q.x, q.y, 14) - .5) * st * .5
+	var stones := []
+	for j in cover.n - 1:
+		for i in cover.n - 1:
+			var ks := [cls.call(i, j), cls.call(i + 1, j), cls.call(i + 1, j + 1), cls.call(i, j + 1)]
+			var field := 0
+			var edge := false  # forest, clear-cut or pasture beside the field
+			var bad := false  # houses, roads, water, wetland
+			for b in 4:
+				var k: int = ks[b]
+				if k == 3: field |= 1 << b
+				elif (k >= 111 and k <= 118) or (k >= 4200 and k < 4300): edge = true
+				else: bad = true
+			if field == 0 or field == 15 or not edge or bad: continue
+			# corners 0 (i,j) 1 (i+1,j) 2 (i+1,j+1) 3 (i,j+1); edge midpoints between them, wobbled like the corners
+			var mids := [corner.call(i, j).lerp(corner.call(i + 1, j), .5), corner.call(i + 1, j).lerp(corner.call(i + 1, j + 1), .5),
+				corner.call(i + 1, j + 1).lerp(corner.call(i, j + 1), .5), corner.call(i, j + 1).lerp(corner.call(i, j), .5)]
+			var segs := []
+			for e in 4:  # every square edge with a field corner at one end only is crossed; pair the crossings in order
+				if ((field >> e) & 1) != ((field >> ((e + 1) % 4)) & 1): segs.append(mids[e])
+			for n in range(0, segs.size() - 1, 2): _stone_row(segs[n], segs[n + 1], stones)
+	inst(MeshKit.icosphere(true), stones, func(it: Array, _i: int) -> Transform3D:
+		var s: float = it[2]
+		var b := Basis(Vector3.UP, it[3]) * Basis(Vector3.RIGHT, (_hash(it[0], it[1], 17) - .5) * .4)
+		return Transform3D(b * Basis.from_scale(Vector3(s * 1.4, s * .8, s)), Vector3(it[0], it[4], it[1])),
+		func(it: Array) -> Color: return _offset_l(Color(["#77786f", "#6a6c64", "#80807a", "#5f6656"][int(_hash(it[0], it[1], 18) * 4)]), (_hash(it[0], it[1], 19) - .5) * .1)).far = 320.0
+
+
+func _stone_row(a: Vector2, b: Vector2, stones: Array) -> void:
+	var m := (a + b) / 2
+	if _hash(floorf(m.x / 60), floorf(m.y / 60), 15) > .75 or _hash(m.x, m.y, 16) < .12: return  # whole fields without, and gaps
+	if _house_dist(m, 25.0) < 25.0 or _wet(m.x, m.y) or in_street(m, 2.0): return
+	var l := a.distance_to(b)
+	var u := (b - a) / l
+	var yaw := atan2(-u.y, u.x)
+	var t := 0.0
+	while t < l:
+		var q := a + u * t
+		var s := .28 + _hash(q.x, q.y, 20) * .2
+		if not in_street(q, .6): 
+			var side := Vector2(-u.y, u.x) * (_hash(q.x, q.y, 24) - .5) * .25
+			stones.append([q.x + side.x, q.y + side.y, s, yaw + (_hash(q.x, q.y, 21) - .5) * .8, s * .5])
+			if _hash(q.x, q.y, 22) < .8:  # a smaller one on top, over the joint
+				var p := q + u * s * .9
+				var k := s * (.6 + _hash(q.x, q.y, 25) * .2)
+				stones.append([p.x, p.y, k, yaw + _hash(q.x, q.y, 23), s * 1.1 + k * .4])
+		t += s * 1.7
+	block(a, b, .45)
+	stone_wall_m += l
+
+
+# birch: a slim white trunk with dark bands and a dark foot, a tall, open crown of small clumps, lighter green. LEAF, so it
+# turns with the seasons and stands bare in winter. The shape comes from its own generator, the instances draw from rnd()
+# once each for place and colour, like the broadleaf trees they were split from
+func _birches(list: Array) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 71
+	var clumps := []
+	for i in 14:  # many small 20-face clumps: an open, uneven crown, and fewer vertices than a broadleaf crown
+		var a := r.randf() * 6.283
+		var h := (i + r.randf()) / 14.0
+		var rad := (.15 + .45 * sin((h * .8 + .1) * 3.14)) * (.5 + .5 * r.randf())
+		var k := .2 + r.randf() * .14
+		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5 - rad * .25, sin(a) * rad, k, k * 1.1, k, r.randf())])  # outer clumps hang lower
+	inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.4, 3.2) * it[2]), Vector3(it[0], 6.4 * it[2], it[1])),
+		func(_it) -> Color: return vary("#66843c", .12), LEAF)
+	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1]))
+	inst(MeshKit.xf(MeshKit.cylinder(.07, .14, 7.2, 6), Transform3D(Basis(), Vector3(0, 3.6, 0))), list, at, func(_it) -> Color: return Color("#d8d4c8"))
+	var marks := [[MeshKit.cylinder(.15, .17, 1.0, 6), Transform3D(Basis(), Vector3(0, .5, 0))]]  # the rough black foot
+	for i in 6:
+		var y := 1.4 + r.randf() * 4.5
+		var w := 1.0 - y / 7.2 * .5
+		marks.append([MeshKit.cylinder(.145 * w, .145 * w, .06 + r.randf() * .1, 6), Transform3D(Basis(Vector3.UP, r.randf() * 6), Vector3(0, y, 0))])
+	inst(_merge(marks), list, at, func(_it) -> Color: return Color("#2c2a26"))
+
+
+# pine: a long bare trunk, grey-brown at the foot and orange where the bark thins, a flat dark crown high up. VEG with
+# the spruce (no season tint)
+func _pines(list: Array) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 113
+	var clumps := []
+	for i in 11:  # flat cushions on the branches of the top half, uneven, the widest low down
+		var a := i * 2.4 + r.randf() * .6
+		var h := (i + r.randf()) / 11.0
+		var rad := (.1 + .55 * r.randf()) * (1.0 - h * .55)
+		var k := (.3 + r.randf() * .16) * (1.0 - h * .35)
+		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5, sin(a) * rad, k, k * .4, k, r.randf() * .3)])
+	inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.6, 3.2) * it[2]), Vector3(it[0], 7.4 * it[2], it[1])),
+		func(_it) -> Color: return vary("#33473a", .1), VEG)
+	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1]))
+	inst(MeshKit.xf(MeshKit.cylinder(.15, .22, 3.5, 6), Transform3D(Basis(), Vector3(0, 1.75, 0))), list, at, func(_it) -> Color: return Color("#4a3e34"))
+	inst(MeshKit.xf(MeshKit.cylinder(.08, .15, 6.0, 6), Transform3D(Basis(), Vector3(0, 6.5, 0))), list, at, func(_it) -> Color: return Color("#9a6440"))
+
+
+func _house_dist(q: Vector2, far: float) -> float:  # to the nearest building wall (0 inside one), up to far
+	var best := far
+	var seen := {}
+	for c in _cells(Rect2(q, Vector2.ZERO).grow(far)):
+		for i in solid_grid.get(c, []):
+			if seen.has(i): continue
+			seen[i] = true
+			var p: PackedVector2Array = out.solids[i]
+			if Geometry2D.is_point_in_polygon(q, p): return 0.0
+			for j in p.size(): best = minf(best, seg_dist(q, p[j], p[(j + 1) % p.size()]))
+	return best
+
+
 func _vegetation(D: Dictionary) -> void:
-	var spruce := []
-	var leafy := []
+	var trees := [[], [], [], []]  # SPRUCE, LEAFY, BIRCH, PINE
 	for p in out.solids:
 		if area(p) > 300: continue
 		var c := _centre(p)
@@ -2001,9 +2209,9 @@ func _vegetation(D: Dictionary) -> void:
 			var r := 7 + rnd() * 8
 			var x := c.x + cos(a) * r
 			var z := c.y + sin(a) * r
-			if not in_street(Vector2(x, z), 1.0) and not near_building(x, z, 2) and not _wet(x, z):
-				var is_spruce := rnd() < .35  # list first, then size: the order 04 draws them in
-				(spruce if is_spruce else leafy).append([x, z, .75 + rnd() * .6])
+			if not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
+				var kind := _kind(rnd() < .35, x, z)  # kind first, then size: the order 04 draws them in
+				_plant(trees, x, z, .75 + rnd() * .6, kind)
 	if not cover.is_empty():  # trees where the land cover has forest, the mix of its class
 		for j in cover.n:
 			for i in cover.n:
@@ -2011,9 +2219,9 @@ func _vegetation(D: Dictionary) -> void:
 				if not CONIFER.has(k) or rnd() >= TREES_PER_CELL: continue
 				var x: float = cover.x0 + (i + rnd() - .5) * cover.step
 				var z: float = cover.x0 + (j + rnd() - .5) * cover.step
-				if not in_street(Vector2(x, z), 1.0) and not near_building(x, z, 2) and not _wet(x, z):
-					var is_spruce: bool = rnd() < float(CONIFER[k])
-					(spruce if is_spruce else leafy).append([x, z, .8 + rnd() * .7])
+				if not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
+					var kind := _kind(rnd() < float(CONIFER[k]), x, z, k)
+					_plant(trees, x, z, .8 + rnd() * .7, kind)
 	for raw in (D.forest if cover.is_empty() else []):
 		var f := pts(raw)
 		var r := Rect2(f[0], Vector2.ZERO)
@@ -2024,15 +2232,20 @@ func _vegetation(D: Dictionary) -> void:
 			var x := r.position.x + rnd() * r.size.x
 			var z := r.position.y + rnd() * r.size.y
 			if Geometry2D.is_point_in_polygon(Vector2(x, z), f) and not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
-				var is_spruce := rnd() < .75
-				(spruce if is_spruce else leafy).append([x, z, .8 + rnd() * .7])
+				var kind := _kind(rnd() < .75, x, z)
+				_plant(trees, x, z, .8 + rnd() * .7, kind)
 	for i in 1800:  # a ring of forest on the horizon, just inside the edge of the data
 		var a := rnd() * 6.283
 		var r: float = -terrain.x0 - 150 + rnd() * 140
 		var sz := 1.2 + rnd() * 1.1
-		if not in_street(Vector2(cos(a) * r, sin(a) * r), 1.0): spruce.append([cos(a) * r, sin(a) * r, sz])
-	for t in leafy: leafy_at.append(Vector2(t[0], t[1]))
+		var q := Vector2(cos(a) * r, sin(a) * r)
+		if not in_street(q, 1.0) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[SPRUCE].append([q.x, q.y, sz])
+	var spruce: Array = trees[SPRUCE]
+	var leafy: Array = trees[LEAFY]
+	for t in leafy + trees[BIRCH]: leafy_at.append(Vector2(t[0], t[1]))
 	for t in leafy: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .2 * t[2])
+	for t in trees[BIRCH]: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .14 * t[2])
+	for t in trees[PINE]: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .18 * t[2])
 	for t in spruce: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .7 * t[2])  # the low branches, not just the trunk
 	var cone := MeshKit.cylinder(0, 1, 1, 8)
 	var tiers := []
@@ -2058,7 +2271,7 @@ func _vegetation(D: Dictionary) -> void:
 			var r := 5 + rnd() * 6
 			var x := c.x + cos(a) * r
 			var z := c.y + sin(a) * r
-			if not in_street(Vector2(x, z), .5) and not near_building(x, z, .6) and not _wet(x, z): bushes.append([x, z, .7 + rnd() * .6])
+			if not in_street(Vector2(x, z), .5) and not _in_sight(Vector2(x, z)) and not near_building(x, z, .6) and not _wet(x, z): bushes.append([x, z, .7 + rnd() * .6])
 	for b in plot_bushes: if not in_street(Vector2(b[0], b[1]), .4): bushes.append(b)
 	for b in bushes: block(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2])
 	var bparts := []
@@ -2069,6 +2282,8 @@ func _vegetation(D: Dictionary) -> void:
 	# some draws left a gap between them
 	inst(MeshKit.xf(MeshKit.cylinder(.13, .22, 4.2, 5), Transform3D(Basis(), Vector3(0, 2.1, 0))), leafy,
 		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26"))
+	_birches(trees[BIRCH])
+	_pines(trees[PINE])
 	# weeds where a mower doesn't reach: in clumps along the road edge, never on a carriageway or out on the lawn
 	var tuft := PackedVector3Array()
 	for k in 3:
