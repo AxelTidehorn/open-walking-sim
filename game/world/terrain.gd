@@ -34,6 +34,7 @@ var h: PackedFloat32Array  # measured heights
 var split := {}  # fine cells an underpass wall line may cross: their triangles are cut along it (split_tri)
 var fine := {}  # Vector2i cell -> PackedFloat32Array((F+1)^2) shaped heights
 var water := {}  # Vector2i lookup cell -> Array of [a, b, half_width, surface_a, surface_b]
+var water_lines := []  # [points, half width, levels] of each river and stream, as bent by meander()
 var wpolys := []  # [polygon, bounds] water areas
 var rail_segs := {}  # Vector2i lookup cell -> Array of [a, b, formation_a, formation_b]
 var tunnels := []  # [line, kind, half width, direction]: OSM tunnel ways, before they become underpasses
@@ -272,7 +273,7 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 		var m := shelf()
 		if (rd.size() or r.size()) and d >= 0: g = minf(g, lerpf(w[1] + .15, g, smoothstep(0, BANK, d)))  # a road or the railway beside the water keeps its level: the short bank of old
 		elif d < m: g = minf(g, w[1] - lerpf(SHELF_DEPTH, 1.2, smoothstep(0, -3, d)))
-		else: g = lerpf(w[1] - SHELF_DEPTH, lerpf(blurred(p, WATER_BLUR), g, smoothstep(m + BANK * .5, m + BANK, d)), smoothstep(m, m + BANK, d))
+		else: g = lerpf(w[1] - SHELF_DEPTH, lerpf(blurred(p, WATER_BLUR), g, smoothstep(m + BANK * .5, m + BANK, d)), smoothstep(m, m + BANK, d)) + knoll(p) * smoothstep(m + .3, m + 2.0, d) * smoothstep(m + BANK * 3, m + BANK * 1.5, d)
 	return g
 
 
@@ -286,10 +287,18 @@ static func wobble(c: Vector2, side: float) -> float:
 # OSM's waterways are straight between nodes tens of metres apart: bend each run sideways, most mid-run and not at all at the
 # nodes (so junctions and lakes still meet), on points 3 m apart. raw: [[x, z], ...] as in the data; returns the same form
 static func meander(raw: Array, most: float) -> Array:
+	var r := WorldGenerator.pts(raw)
+	for it in 2:  # Chaikin: round the corners at the nodes; the ends stay put
+		var sm := PackedVector2Array([r[0]])
+		for i in r.size() - 1:
+			if i > 0: sm.append(r[i].lerp(r[i + 1], .25))
+			if i < r.size() - 2: sm.append(r[i].lerp(r[i + 1], .75))
+		sm.append(r[-1])
+		r = sm
 	var out := []
-	for i in raw.size() - 1:
-		var a := Vector2(raw[i][0], raw[i][1])
-		var b := Vector2(raw[i + 1][0], raw[i + 1][1])
+	for i in r.size() - 1:
+		var a := r[i]
+		var b := r[i + 1]
 		var l := a.distance_to(b)
 		var nrm := (b - a).orthogonal() / maxf(l, .01)
 		var k := maxi(1, ceili(l / 3.0))
@@ -298,8 +307,13 @@ static func meander(raw: Array, most: float) -> Array:
 			var c := a.lerp(b, t)
 			var q := c + nrm * minf(l * .1, most) * sin(PI * t) * (wobble(c, 0) - 1) / .45
 			out.append([q.x, q.y])
-	if raw.size(): out.append(raw[-1])
+	out.append([r[-1].x, r[-1].y])
 	return out
+
+
+static func knoll(p: Vector2) -> float:  # knolls on the banks, 0..1 m in 5-12 m patches
+	var v := (wobble(p * 1.6, 5.0) - 1) / .45
+	return pow(maxf(v + .1, 0) / 1.1, 1.3)
 
 
 func shelf() -> float: return step / F * 1.42  # the diagonal of a fine ground cell
@@ -379,7 +393,7 @@ func _add(grid: Dictionary, a: Vector2, b: Vector2, item: Array, reach: float) -
 
 # ---------- water ----------
 func _water(D: Dictionary) -> void:
-	var lines := []  # [points, half width, levels]
+	var lines := water_lines  # [points, half width, levels]
 	for raw in D.river: lines.append([WorldGenerator.pts(raw), RIVER_HW])
 	for raw in D.stream: lines.append([WorldGenerator.pts(raw), STREAM_HW])
 	for L in lines:  # OSM draws waterways downstream, so the level only falls; it never undercuts the ground by more than MAX_CUT
@@ -392,8 +406,8 @@ func _water(D: Dictionary) -> void:
 			levs.append(maxf(lev, g - MAX_CUT) - WATER_DROP)
 		L.append(levs)
 		for i in p.size() - 1: _add(water, p[i], p[i + 1], [p[i], p[i + 1], L[1], levs[i], levs[i + 1]], L[1] * 1.5 + shelf() + BANK)
-	for raw in D.water:
-		var poly := WorldGenerator.pts(raw)
+	for wi in D.water.size():
+		var poly := WorldGenerator.pts(D.water[wi])
 		poly.remove_at(poly.size() - 1)
 		if poly.size() < 3: continue
 		var lo := INF
@@ -411,6 +425,22 @@ func _water(D: Dictionary) -> void:
 						var t := c.distance_to(p[i]) / maxf(p[i].distance_to(p[i + 1]), .01)
 						lev = lerpf(L[2][i], L[2][i + 1], t)
 			levs.append(lev)
+		var bent := PackedVector2Array()  # the shore bends a little between OSM's nodes, as the streams do (meander); generator.gd draws this one
+		var blev := PackedFloat32Array()
+		for i in poly.size():
+			var a := poly[i]
+			var b := poly[(i + 1) % poly.size()]
+			var l := a.distance_to(b)
+			var nrm := (b - a).orthogonal() / maxf(l, .01)
+			var k := maxi(1, ceili(l / 3.0))
+			for s in k:
+				var t := float(s) / k
+				var c := a.lerp(b, t)
+				bent.append(c + nrm * minf(l * .06, 1.5) * sin(PI * t) * (wobble(c, 0) - 1) / .45)
+				blev.append(lerpf(levs[i], levs[(i + 1) % poly.size()], t))
+		poly = bent
+		levs = blev
+		D.water[wi] = Array(poly).map(func(q: Vector2) -> Array: return [q.x, q.y]) + [[poly[0].x, poly[0].y]]
 		var r := Rect2(poly[0], Vector2.ZERO)
 		for q in poly: r = r.expand(q)
 		wpolys.append([poly, r])

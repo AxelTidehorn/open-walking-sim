@@ -548,6 +548,23 @@ func _boulders() -> void:  # glacial till: boulder fields in patches, a few big 
 		var w := terrain.near_water(Vector2(x, z))
 		if w.size() and w[0] < .3: continue
 		stones.append([x, z, .12 + prng.randf() * .25])
+	for L in terrain.water_lines:  # stones along the banks in clusters, some half in the water, washed darker
+		var p: PackedVector2Array = L[0]
+		var hw: float = L[1]
+		for i in p.size() - 1:
+			var d := p[i + 1] - p[i]
+			var l := d.length()
+			var nrm := d.orthogonal() / maxf(l, .01)
+			var t := 0.0
+			while t < l:
+				var c := p[i].lerp(p[i + 1], t / l)
+				t += .8
+				if maxf(absf(c.x), absf(c.y)) > near - 50 or prng.randf() > .2 + _smooth(.4, .7, _vn(c.x / 14, c.y / 14, 12)) * .8: continue
+				var side := 1.0 if prng.randf() < .5 else -1.0
+				var q := c + nrm * side * (hw * Terrain.wobble(c, side) + prng.randf_range(-.7, .9))
+				if near_road(q.x, q.y, .8) or near_building(q.x, q.y, 2.0): continue
+				var sz := .15 + pow(prng.randf(), 2.5) * .7
+				(rocks if sz > .45 else stones).append([q.x, q.y, sz])
 	var tilt := func(it: Array) -> Basis: return Basis(Vector3.UP, _hash(it[0], it[1], 9) * 6.283) * Basis(Vector3.RIGHT, (_hash(it[0], it[1], 10) - .5) * .5)
 	inst(MeshKit.icosphere(true), rocks, func(it: Array, _i: int) -> Transform3D:
 		var s: float = it[2]
