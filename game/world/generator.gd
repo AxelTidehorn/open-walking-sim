@@ -26,6 +26,7 @@ const GRASS := 10
 const GRAVEL := 11
 const LEAF := 12
 const TAIL := 13
+const INTERIOR := 18  # rooms behind the see-through windows: their own class so the shader dims daylight inside
 const SNOWBANK := 16  # plough ridges: always built, the shader sinks them under the ground until there is snow (world.gdshader); vertex alpha = height above the ground
 const CARGLASS := 15  # car windows: the shader draws a cabin behind them; the instance colour is the seat colour
 const SEATS := ["#3a3a3e", "#5a4a3a", "#2e3a52", "#6a6a66", "#4a2a2a"]
@@ -33,6 +34,7 @@ const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a 
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
 const FH := 2.8  # floor height
+const CURTAINS := ["#e8e2d0", "#e0d4b0", "#f0ece4", "#a8463a", "#5a6a80", "#c8b890", "#7a8a6a"]  # drawn curtains and blinds: glass with these colours behind it (world.gdshader)
 const FAC := [["#8a3a30", "wood"], ["#8a3a30", "wood"], ["#b58a4c", "wood"], ["#d6d2c6", "wood"], ["#cbb882", "wood"], ["#7c8c98", "wood"], ["#8c5040", "brick"], ["#a8a49a", "plaster"]]
 const RW := {storgata = 7.5, tertiary = 7.0, secondary = 8.0, residential = 5.5, unclassified = 5.0, living_street = 4.5, service = 3.5, footway = 2.0, cycleway = 2.5, path = 1.4, track = 3.0, bridleway = 1.6}
 const PAINT := {sedan240 = ["#2a3a5c", "#c8b48a", "#8a2a24", "#e0ddd2", "#2e4a3a", "#6a7078", "#3a2e2a"],
@@ -440,36 +442,105 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 	var len := d.length()
 	if len < .3: return
 	var by: float = fc.y  # floor level
-	for f in floors: quad(CLS[fc.cls], fc.col, Vector3(a.x, f * FH + by, a.y), Vector3(b.x, f * FH + by, b.y), Vector3(b.x, (f + 1) * FH + by, b.y), Vector3(a.x, (f + 1) * FH + by, a.y))
 	var nrm := Vector2(d.y, -d.x) / len
 	if ((a + b) / 2 - Vector2(cx, cz)).dot(nrm) < 0: nrm = -nrm
 	var u := d / len
 	var at := func(s: float, o: float, y: float) -> Vector3: return Vector3(a.x + u.x * s + nrm.x * o, y + by, a.y + u.y * s + nrm.y * o)
-	quad(SOLID, fc.found, at.call(0, .02, fc.low - by), at.call(len, .02, fc.low - by), at.call(len, .02, fc.plinth), at.call(0, .02, fc.plinth))  # foundation, down to the lowest ground under the house
-	if not win: return
-	var n := maxi(1, roundi(len / 3))
 	var panel := func(cls: int, col: Color, s: float, hw: float, y0: float, y1: float, o: float) -> void:
 		quad(cls, col, at.call(s - hw, o, y0), at.call(s + hw, o, y0), at.call(s + hw, o, y1), at.call(s - hw, o, y1))
+	var rect := func(cls: int, col: Color, s0: float, s1: float, y0: float, y1: float, o: float) -> void:
+		if s1 - s0 > .001 and y1 - y0 > .001: quad(cls, col, at.call(s0, o, y0), at.call(s1, o, y0), at.call(s1, o, y1), at.call(s0, o, y1))
+	quad(SOLID, fc.found, at.call(0, .02, fc.low - by), at.call(len, .02, fc.low - by), at.call(len, .02, fc.plinth), at.call(0, .02, fc.plinth))  # foundation, down to the lowest ground under the house
+	# the windows first, drawing the random numbers in the same order as before; each becomes a hole through the wall into a room (INTERIOR)
+	var holes := []  # [floor, s, y0, y1, lit]
+	var n := maxi(1, roundi(len / 3))
 	var door_bay := n / 2 if door else -1
-	var trim: Color = fc.get("frame", fc.trim)  # the windows and door may have their own colour
+	if win:
+		for f in floors:
+			for i in n:
+				if f == 0 and i == door_bay: continue
+				if rnd() < .15: continue
+				var sw := (i + .5) * len / n
+				var c0 := at.call(sw, 0, 0) as Vector3
+				var open := f == 0 and _hash(c0.x, c0.z, 35) > .35  # upper floors and some downstairs have curtains drawn: no hole and no room to draw
+				holes.append([f, sw, f * FH + .9, f * FH + 2.15, rnd(), open, _hash(c0.x, c0.z, 36)])
+	var inner := Color("#e6e2d8")
+	var fcol: Color = fc.col
+	fcol.a -= .02  # marks the façade: world.gdshader draws its back face as the room's wall
+	var out_ccw := nrm.dot(Vector2(u.y, -u.x)) > 0  # façade quads wound one way, so the shader knows inside from outside
+	var face := func(s0: float, s1: float, y0: float, y1: float) -> void:
+		if s1 - s0 < .001 or y1 - y0 < .001: return
+		if out_ccw: quad(CLS[fc.cls], fcol, at.call(s0, 0, y0), at.call(s1, 0, y0), at.call(s1, 0, y1), at.call(s0, 0, y1))
+		else: quad(CLS[fc.cls], fcol, at.call(s1, 0, y0), at.call(s0, 0, y0), at.call(s0, 0, y1), at.call(s1, 0, y1))
 	for f in floors:
-		for i in n:
-			var s := (i + .5) * len / n
-			if f == 0 and i == door_bay:
-				panel.call(SOLID, trim, s, .6, 0, 2.3, .03)
-				panel.call(SOLID, fc.door, s, .48, 0, 2.15, .05)
-				continue
-			if rnd() < .15: continue
-			var y0 := f * FH + .9
-			var y1 := y0 + 1.25
-			panel.call(SOLID, trim, s, .6, y0 - .08, y1 + .08, .03)  # frame
-			var lit := rnd()
-			panel.call(WIN, Color(0, 0, 0, lit), s, .5, y0, y1, .05)  # glass; alpha decides lit/dark per preset
-			if f == 0: out.windows.append([at.call(s, 0, y0 + .6), atan2(nrm.y, nrm.x), roundf(lit * 255) / 255])  # ground floor: lit ones light the ground (world.gdshader); 8-bit like the glass alpha
-			panel.call(SOLID, trim, s, .035, y0, y1, .07)  # cross bars
-			panel.call(SOLID, trim, s, .5, y0 + .72, y0 + .78, .07)
-			quad(SOLID, trim, at.call(s - .62, .03, y0 - .08), at.call(s + .62, .03, y0 - .08), at.call(s + .62, .16, y0 - .12), at.call(s - .62, .16, y0 - .12))  # sill
-			if fc.get("mexi", false): panel.call(WOOD, trim.lightened(.05), s, .6, y0 - .62, y0 - .13, .03)  # the brown panel under the window
+		var y0 := f * FH
+		var y1 := y0 + FH
+		var cur := 0.0
+		for h in holes:
+			if h[0] != f or not h[5]: continue
+			var s: float = h[1]
+			face.call(cur, s - .5, y0, y1)
+			face.call(s - .5, s + .5, y0, h[2])
+			face.call(s - .5, s + .5, h[3], y1)
+			for e in [s - .5, s + .5]: quad(INTERIOR, inner, at.call(e, 0, h[2]), at.call(e, -.15, h[2]), at.call(e, -.15, h[3]), at.call(e, 0, h[3]))  # reveals: the wall's thickness
+			for y in [h[2], h[3]]: quad(INTERIOR, inner if y == h[3] else fc.trim, at.call(s - .5, 0, y), at.call(s + .5, 0, y), at.call(s + .5, -.15, y), at.call(s - .5, -.15, y))
+			cur = s + .5
+		face.call(cur, len, y0, y1)
+	if not win: return
+	var trim: Color = fc.get("frame", fc.trim)  # the windows and door may have their own colour
+	if door_bay >= 0:
+		var s := (door_bay + .5) * len / n
+		panel.call(SOLID, trim, s, .6, 0, 2.3, .03)
+		panel.call(SOLID, fc.door, s, .48, 0, 2.15, .05)
+	for h in holes:
+		var s: float = h[1]
+		var y0: float = h[2]
+		var y1: float = h[3]
+		var lit: float = h[4]
+		if h[5]:  # frame round the hole
+			rect.call(SOLID, trim, s - .6, s - .5, y0 - .08, y1 + .08, .03)
+			rect.call(SOLID, trim, s + .5, s + .6, y0 - .08, y1 + .08, .03)
+			rect.call(SOLID, trim, s - .5, s + .5, y0 - .08, y0, .03)
+			rect.call(SOLID, trim, s - .5, s + .5, y1, y1 + .08, .03)
+		else: panel.call(SOLID, trim, s, .6, y0 - .08, y1 + .08, .03)  # curtains drawn: the frame is one panel behind the glass
+		var hk: float = h[6]
+		panel.call(WIN, Color(0, 0, 0, lit) if h[5] else Color(CURTAINS[int(hk * CURTAINS.size())], lit), s, .5, y0, y1, .05)  # glass, see-through (black) or with curtains (their colour); alpha decides lit/dark per preset
+		if h[5]: _furnish(Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), at.call(s, 0, 0)), hk)
+		if h[0] == 0: out.windows.append([at.call(s, 0, y0 + .6), atan2(nrm.y, nrm.x), roundf(lit * 255) / 255])  # ground floor: lit ones light the ground (world.gdshader); 8-bit like the glass alpha
+		panel.call(SOLID, trim, s, .035, y0, y1, .07)  # cross bars
+		panel.call(SOLID, trim, s, .5, y0 + .72, y0 + .78, .07)
+		quad(SOLID, trim, at.call(s - .62, .03, y0 - .08), at.call(s + .62, .03, y0 - .08), at.call(s + .62, .16, y0 - .12), at.call(s - .62, .16, y0 - .12))  # sill
+		if fc.get("mexi", false): panel.call(WOOD, trim.lightened(.05), s, .6, y0 - .62, y0 - .13, .03)  # the brown panel under the window
+
+
+func _furnish(t: Transform3D, k: float) -> void:  # one thing to see through an open window: x along the wall, z out of the house
+	var v := fposmod(k * 7.0, 1.0)  # a second number from the same hash, for the colour
+	if k < .3:  # pot plant on the inside sill
+		_box(INTERIOR, Color("#a0583a"), t, [-.09, .09, .9, 1.04, -.24, -.08])
+		_box(INTERIOR, Color("#3e6a34").lerp(Color("#5a7a3a"), v), t, [-.16, .16, 1.04, 1.36, -.3, -.02])
+	elif k < .55:  # sofa facing the window
+		var c := Color(["#5a6a7a", "#7a4a3a", "#6a7a5a", "#8a8070"][int(v * 4)])
+		_box(INTERIOR, c, t, [-.9, .9, 0, .44, -2.5, -1.7])
+		_box(INTERIOR, c * Color(.85, .85, .85), t, [-.9, .9, .44, .88, -2.5, -2.3])
+	elif k < .8:  # kitchen table
+		var w := Color(["#b09068", "#8a6440", "#d8d0c0"][int(v * 3)])
+		_box(INTERIOR, w, t, [-.45, .45, .71, .76, -1.8, -1.0])
+		_box(INTERIOR, w * Color(.7, .7, .7), t, [-.05, .05, 0, .71, -1.45, -1.35])
+	else:  # bookcase
+		_box(INTERIOR, Color("#5a4030") if v < .5 else Color("#e8e4da"), t, [-.45, .45, 0, 1.9, -2.6, -2.3])
+
+
+func _rooms(poly: Array, by: float, cx: float, cz: float) -> void:  # a floor and a ceiling on the ground floor, the only one with open windows
+	var ins := Geometry2D.offset_polygon(PackedVector2Array(poly), -.01)
+	if ins.is_empty(): return
+	var q: PackedVector2Array = ins[0]
+	var ix := Geometry2D.triangulate_polygon(q)
+	var fl := Color(["#8a6440", "#a07a50", "#6e5038", "#b09a78"][int(_hash(cx, cz, 34) * 4)])
+	for f in 1:
+		for k in range(0, ix.size(), 3):
+			var t := [q[ix[k]], q[ix[k + 1]], q[ix[k + 2]]]
+			tri(INTERIOR, fl, [Vector3(t[0].x, by + f * FH + .01, t[0].y), Vector3(t[1].x, by + f * FH + .01, t[1].y), Vector3(t[2].x, by + f * FH + .01, t[2].y)])
+			tri(INTERIOR, Color("#ecebe6"), [Vector3(t[0].x, by + (f + 1) * FH - .01, t[0].y), Vector3(t[1].x, by + (f + 1) * FH - .01, t[1].y), Vector3(t[2].x, by + (f + 1) * FH - .01, t[2].y)])
 
 
 func _buildings(B: Array) -> void:
@@ -579,6 +650,7 @@ func _buildings(B: Array) -> void:
 			_wall(G2.call(hl, hw), G2.call(-hl, hw), floors, fc, win, cx, cz)
 			_wall(G2.call(hl, -hw), G2.call(hl, hw), floors, fc, win and W > 5, cx, cz)
 			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), floors, fc, win and W > 5, cx, cz)
+			if win: _rooms([G2.call(-hl, -hw), G2.call(hl, -hw), G2.call(hl, hw), G2.call(-hl, hw)], by, cx, cz)
 			if box70:  # the gable ends of a mono-pitch roof are right triangles
 				for s in [-hl, hl]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, hw, h + rise)])
 				quad(CLS[fc.cls], fc.col, P.call(-hl, hw, h), P.call(hl, hw, h), P.call(hl, hw, h + rise), P.call(-hl, hw, h + rise))
@@ -619,7 +691,7 @@ func _buildings(B: Array) -> void:
 				tri(CLS[fc.cls], fc.col, [P.call(s0 - fw, -hw, h), P.call(s0 + fw, -hw, h), P.call(s0, -hw, ya)])
 				for sg in [-1.0, 1.0]: quad(ROOF, roof, P.call(s0 + sg * fw, -hw - .05, h), P.call(s0, -hw - .05, ya + .04), P.call(s0, -tm, ya + .04), P.call(s0 + sg * fw, -te, h))
 				quad(SOLID, fc.trim, P.call(s0 - .5, -hw - .03, h + .25), P.call(s0 + .5, -hw - .03, h + .25), P.call(s0 + .5, -hw - .03, h + 1.05), P.call(s0 - .5, -hw - .03, h + 1.05))
-				quad(WIN, Color(0, 0, 0, _hash(cx, cz, 8)), P.call(s0 - .4, -hw - .05, h + .33), P.call(s0 + .4, -hw - .05, h + .33), P.call(s0 + .4, -hw - .05, h + .97), P.call(s0 - .4, -hw - .05, h + .97))
+				quad(WIN, Color(CURTAINS[int(_hash(cx, cz, 37) * CURTAINS.size())], _hash(cx, cz, 8)), P.call(s0 - .4, -hw - .05, h + .33), P.call(s0 + .4, -hw - .05, h + .33), P.call(s0 + .4, -hw - .05, h + .97), P.call(s0 - .4, -hw - .05, h + .97))
 			var doors: Array = []
 			if win and not church:
 				var nb := maxi(1, roundi(L / 3))
@@ -673,6 +745,7 @@ func _buildings(B: Array) -> void:
 			if levels > 0: floors = levels
 			var h := floors * FH + by
 			for i in poly.size(): _wall(poly[i], poly[(i + 1) % poly.size()], floors, fc, not (big and works), cx, cz)  # sheet-metal halls: blank walls
+			if not (big and works): _rooms(poly, by, cx, cz)
 			var ix := Geometry2D.triangulate_polygon(poly)
 			for k in range(0, ix.size(), 3):
 				tri(ROOF, roof, [Vector3(poly[ix[k]].x, h, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, h, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, h, poly[ix[k + 2]].y)])
