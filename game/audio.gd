@@ -4,8 +4,8 @@ extends Node
 
 const R := 22050
 const DIR := "res://assets/audio/"
-const STEP_DB := {grass = -7.0, road = -3.0}  # per surface, on top of the speed curve
-const COUNTS := {grass = 6, gravel = 10, boards = 3, snow = 10, rock = 7, road = 14, leaves = 2, kick = 2}  # recorded steps per surface
+const STEP_DB := {grass = -7.0, road = -3.0, rock = 3.0, boards = 12.0}  # per surface, on top of the speed curve
+const COUNTS := {grass = 6, gravel = 10, boards = 12, snow = 10, rock = 12, road = 14, leaves = 2, kick = 2}  # recorded steps per surface
 const BIRDS := 11
 
 var rng := RandomNumberGenerator.new()
