@@ -66,7 +66,7 @@ var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk 
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
 var cover := {}  # NMD land cover on a 10 m grid (data "cover"): x0, step, n, c (class codes); empty where the data has none
 const TREES_PER_CELL := .5  # forest trees per 10 m land cover cell (OSM forests had one per 40 m²; leafy crowns are 560 triangles)
-# NMD forest classes -> the spruce share of their trees (pine, spruce and mixed conifer are all drawn as spruce: there is no pine yet)
+# NMD forest classes -> the conifer share of their trees (pine or spruce by PINE_OF)
 const CONIFER := {111: .9, 112: .95, 113: .9, 114: .6, 115: .1, 116: .05, 117: .1, 121: .9, 122: .95, 123: .9, 124: .6, 125: .1, 126: .05, 127: .1}
 var tunnel_heads := []  # ceiling lamps in the underpasses
 var terrain: Terrain
@@ -2028,24 +2028,79 @@ func _m4(x: float, y: float, z: float, sx: float, sy: float, sz: float, r := 0.0
 
 # a tree shrinks until its crown keeps out of the houses (10 % may reach in) and its trunk stands outside the inner half of
 # every crown near it; too small for that and it is not planted. Crown radius per unit of size: CROWN_R (measured from the meshes)
-const CROWN_R := {true: 2.4, false: 4.1}  # spruce, broadleaf
+enum { SPRUCE, LEAFY, BIRCH, PINE }
+const CROWN_R := [2.4, 4.1, 2.25, 2.6]  # per kind, measured from the meshes
 const MIN_TREE := .55
 var tree_grid := {}  # 8 m cell -> [position, crown radius] of the trees planted so far
+# birch and pine are picked by place (_hash), not by the random stream: the draws, and so everything placed after the
+# trees, stay as they were before there were birches and pines. Shares per NMD forest class: the leafy part of a stand
+# is mostly birch except in ädellövskog (116/126); the conifer part of tallskog is pine, of granskog spruce
+const BIRCH_OF := {116: .1, 126: .1}
+const PINE_OF := {111: .9, 121: .9, 112: .05, 122: .05, 113: .5, 123: .5, 114: .4, 124: .4}
 
 
-func _plant(list: Array, x: float, z: float, size: float, is_spruce: bool) -> void:
+func _kind(conifer: bool, x: float, z: float, forest := 0) -> int:
+	if conifer: return PINE if _hash(x, z, 8) < float(PINE_OF.get(forest, .3)) else SPRUCE
+	return BIRCH if _hash(x, z, 7) < float(BIRCH_OF.get(forest, .6)) else LEAFY
+
+
+func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
 	var q := Vector2(x, z)
-	if is_spruce and _in_sight(q): return  # low branches hide the traffic
-	var ru: float = CROWN_R[is_spruce]
+	if kind == SPRUCE and _in_sight(q): return  # low branches hide the traffic
+	var ru: float = CROWN_R[kind]
 	size = minf(size, _house_dist(q, ru * size) / .9 / ru)
 	var g := Vector2i(floori(x / 8), floori(z / 8))
 	for dx in [-1, 0, 1]:
 		for dz in [-1, 0, 1]:
 			for t in tree_grid.get(g + Vector2i(dx, dz), []): size = minf(size, (2.0 * q.distance_to(t[0]) - t[1]) / ru)
 	if size < MIN_TREE: return
-	list.append([x, z, size])
+	trees[kind].append([x, z, size])
 	if not tree_grid.has(g): tree_grid[g] = []
 	tree_grid[g].append([q, ru * size])
+
+
+# birch: a slim white trunk with dark bands and a dark foot, a tall, open crown of small clumps, lighter green. LEAF, so it
+# turns with the seasons and stands bare in winter. The shape comes from its own generator, the instances draw from rnd()
+# once each for place and colour, like the broadleaf trees they were split from
+func _birches(list: Array) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 71
+	var clumps := []
+	for i in 14:  # many small 20-face clumps: an open, uneven crown, and fewer vertices than a broadleaf crown
+		var a := r.randf() * 6.283
+		var h := (i + r.randf()) / 14.0
+		var rad := (.15 + .45 * sin((h * .8 + .1) * 3.14)) * (.5 + .5 * r.randf())
+		var k := .2 + r.randf() * .14
+		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5 - rad * .25, sin(a) * rad, k, k * 1.1, k, r.randf())])  # outer clumps hang lower
+	inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.4, 3.2) * it[2]), Vector3(it[0], 6.4 * it[2], it[1])),
+		func(_it) -> Color: return vary("#66843c", .12), LEAF)
+	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1]))
+	inst(MeshKit.xf(MeshKit.cylinder(.07, .14, 7.2, 6), Transform3D(Basis(), Vector3(0, 3.6, 0))), list, at, func(_it) -> Color: return Color("#d8d4c8"))
+	var marks := [[MeshKit.cylinder(.15, .17, 1.0, 6), Transform3D(Basis(), Vector3(0, .5, 0))]]  # the rough black foot
+	for i in 6:
+		var y := 1.4 + r.randf() * 4.5
+		var w := 1.0 - y / 7.2 * .5
+		marks.append([MeshKit.cylinder(.145 * w, .145 * w, .06 + r.randf() * .1, 6), Transform3D(Basis(Vector3.UP, r.randf() * 6), Vector3(0, y, 0))])
+	inst(_merge(marks), list, at, func(_it) -> Color: return Color("#2c2a26"))
+
+
+# pine: a long bare trunk, grey-brown at the foot and orange where the bark thins, a flat dark crown high up. VEG with
+# the spruce (no season tint)
+func _pines(list: Array) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 113
+	var clumps := []
+	for i in 11:  # flat cushions on the branches of the top half, uneven, the widest low down
+		var a := i * 2.4 + r.randf() * .6
+		var h := (i + r.randf()) / 11.0
+		var rad := (.1 + .55 * r.randf()) * (1.0 - h * .55)
+		var k := (.3 + r.randf() * .16) * (1.0 - h * .35)
+		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5, sin(a) * rad, k, k * .4, k, r.randf() * .3)])
+	inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.6, 3.2) * it[2]), Vector3(it[0], 7.4 * it[2], it[1])),
+		func(_it) -> Color: return vary("#33473a", .1), VEG)
+	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1]))
+	inst(MeshKit.xf(MeshKit.cylinder(.15, .22, 3.5, 6), Transform3D(Basis(), Vector3(0, 1.75, 0))), list, at, func(_it) -> Color: return Color("#4a3e34"))
+	inst(MeshKit.xf(MeshKit.cylinder(.08, .15, 6.0, 6), Transform3D(Basis(), Vector3(0, 6.5, 0))), list, at, func(_it) -> Color: return Color("#9a6440"))
 
 
 func _house_dist(q: Vector2, far: float) -> float:  # to the nearest building wall (0 inside one), up to far
@@ -2062,8 +2117,7 @@ func _house_dist(q: Vector2, far: float) -> float:  # to the nearest building wa
 
 
 func _vegetation(D: Dictionary) -> void:
-	var spruce := []
-	var leafy := []
+	var trees := [[], [], [], []]  # SPRUCE, LEAFY, BIRCH, PINE
 	for p in out.solids:
 		if area(p) > 300: continue
 		var c := _centre(p)
@@ -2073,8 +2127,8 @@ func _vegetation(D: Dictionary) -> void:
 			var x := c.x + cos(a) * r
 			var z := c.y + sin(a) * r
 			if not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
-				var is_spruce := rnd() < .35  # list first, then size: the order 04 draws them in
-				_plant(spruce if is_spruce else leafy, x, z, .75 + rnd() * .6, is_spruce)
+				var kind := _kind(rnd() < .35, x, z)  # kind first, then size: the order 04 draws them in
+				_plant(trees, x, z, .75 + rnd() * .6, kind)
 	if not cover.is_empty():  # trees where the land cover has forest, the mix of its class
 		for j in cover.n:
 			for i in cover.n:
@@ -2083,8 +2137,8 @@ func _vegetation(D: Dictionary) -> void:
 				var x: float = cover.x0 + (i + rnd() - .5) * cover.step
 				var z: float = cover.x0 + (j + rnd() - .5) * cover.step
 				if not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
-					var is_spruce: bool = rnd() < float(CONIFER[k])
-					_plant(spruce if is_spruce else leafy, x, z, .8 + rnd() * .7, is_spruce)
+					var kind := _kind(rnd() < float(CONIFER[k]), x, z, k)
+					_plant(trees, x, z, .8 + rnd() * .7, kind)
 	for raw in (D.forest if cover.is_empty() else []):
 		var f := pts(raw)
 		var r := Rect2(f[0], Vector2.ZERO)
@@ -2095,16 +2149,20 @@ func _vegetation(D: Dictionary) -> void:
 			var x := r.position.x + rnd() * r.size.x
 			var z := r.position.y + rnd() * r.size.y
 			if Geometry2D.is_point_in_polygon(Vector2(x, z), f) and not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
-				var is_spruce := rnd() < .75
-				_plant(spruce if is_spruce else leafy, x, z, .8 + rnd() * .7, is_spruce)
+				var kind := _kind(rnd() < .75, x, z)
+				_plant(trees, x, z, .8 + rnd() * .7, kind)
 	for i in 1800:  # a ring of forest on the horizon, just inside the edge of the data
 		var a := rnd() * 6.283
 		var r: float = -terrain.x0 - 150 + rnd() * 140
 		var sz := 1.2 + rnd() * 1.1
 		var q := Vector2(cos(a) * r, sin(a) * r)
-		if not in_street(q, 1.0) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: spruce.append([q.x, q.y, sz])
-	for t in leafy: leafy_at.append(Vector2(t[0], t[1]))
+		if not in_street(q, 1.0) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[SPRUCE].append([q.x, q.y, sz])
+	var spruce: Array = trees[SPRUCE]
+	var leafy: Array = trees[LEAFY]
+	for t in leafy + trees[BIRCH]: leafy_at.append(Vector2(t[0], t[1]))
 	for t in leafy: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .2 * t[2])
+	for t in trees[BIRCH]: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .14 * t[2])
+	for t in trees[PINE]: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .18 * t[2])
 	for t in spruce: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .7 * t[2])  # the low branches, not just the trunk
 	var cone := MeshKit.cylinder(0, 1, 1, 8)
 	var tiers := []
@@ -2141,6 +2199,8 @@ func _vegetation(D: Dictionary) -> void:
 	# some draws left a gap between them
 	inst(MeshKit.xf(MeshKit.cylinder(.13, .22, 4.2, 5), Transform3D(Basis(), Vector3(0, 2.1, 0))), leafy,
 		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26"))
+	_birches(trees[BIRCH])
+	_pines(trees[PINE])
 	# weeds where a mower doesn't reach: in clumps along the road edge, never on a carriageway or out on the lawn
 	var tuft := PackedVector3Array()
 	for k in 3:
