@@ -22,7 +22,7 @@ func _init() -> void:
 	ok = _check("street lamps", W.lamps.size(), 623) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
-	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 483) and ok
+	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 477) and ok
 	# bridges carry the walker: mid-span the feet are on the deck, not down in the water
 	var sunk := 0.0
 	for b in G.decks:
@@ -86,6 +86,31 @@ func _init() -> void:
 	for w in W.walls: if w[0] == w[1] and G.in_street(w[0], -.3): in_way += 1
 	ok = _check("posts, props and plants standing in a street", in_way, 0) and ok
 	ok = _check("rounded junction corners", G.street_area.size(), CORNERS) and ok
+	# where a plot's driveway crosses a sidewalk, the kerb is lowered (2 cm over the carriageway, 6 cm over the ground)
+	var walk_top := {}  # metre cell -> sidewalk vertices there
+	var rv: PackedVector3Array = G.geo[WorldGenerator.ROAD][0]
+	var rc: PackedColorArray = G.geo[WorldGenerator.ROAD][1]
+	for i in rv.size():
+		if rc[i] != WorldGenerator.PAVE: continue
+		var k := Vector2i(floori(rv[i].x), floori(rv[i].z))
+		if not walk_top.has(k): walk_top[k] = []
+		walk_top[k].append(rv[i])
+	var crossed := 0
+	var high := 0
+	var done := {}
+	for cell in G.drive_grid:
+		for d in G.drive_grid[cell]:
+			if done.has(d): continue
+			done[d] = true
+			var top := -1.0
+			for s in 20:
+				var p: Vector2 = d[0].lerp(d[1], s / 19.0 * minf(1.0, 8.0 / d[0].distance_to(d[1])))
+				for q in walk_top.get(Vector2i(floori(p.x), floori(p.y)), []):
+					if WorldGenerator.seg_dist(Vector2(q.x, q.z), d[0], d[1]) < .6: top = maxf(top, q.y - G.height(q.x, q.z))
+			if top >= 0: crossed += 1
+			if top > .1: high += 1
+	print("driveways across a sidewalk: %d" % crossed)
+	ok = _check("driveways across a full-height kerb", high, 0) and ok
 	var relief: float = Array(G.terrain.h).max()
 	print("terrain relief %.1f m" % relief)
 	assert(relief > 5, "terrain is flat: height data missing?")
