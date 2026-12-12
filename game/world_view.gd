@@ -29,6 +29,7 @@ var lit_windows: Array[Vector4] = []  # x, y, z, angle of those lit in the curre
 var win_key := -1.0  # the lit-window share last applied: recomputing the lit windows is not free
 var world_mats: Array[ShaderMaterial] = []
 var cutout: Shader
+var glass: Shader
 
 
 func _init(parent_: Node, post_: ShaderMaterial) -> void:
@@ -48,6 +49,11 @@ func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
 			cutout = Shader.new()
 			cutout.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define CUTOUT")
 		m.shader = cutout
+	elif cls == WorldGenerator.WIN:  # window glass you see into the rooms through: like the fence, only its own variant discards
+		if not glass:
+			glass = Shader.new()
+			glass.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define GLASS")
+		m.shader = glass
 	m.set_shader_parameter("cls", cls)
 	m.set_shader_parameter("instanced", instanced)
 	m.set_shader_parameter("is_line", line)
@@ -151,6 +157,8 @@ func add_mesh(am: ArrayMesh, mat: ShaderMaterial) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = am
 	mi.material_override = mat
+	if mat.get_shader_parameter("cls") == WorldGenerator.WIN: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # the sun shines in
+	if mat.get_shader_parameter("cls") == WorldGenerator.WIN: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # the sun shines in
 	root.add_child(mi)
 
 

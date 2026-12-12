@@ -141,6 +141,7 @@ void fragment(){
   if(is_line)N=vec3(0.,1.,0.);
   vec3 P=wp;float dist=length(P-CAMERA_POSITION_WORLD);
   vec3 a=col.rgb;
+  if(m>5&&m<9&&!FRONT_FACING&&(abs(col.a-.98)<.015||abs(col.a-.48)<.015)){m=18;a=vec3(.902,.886,.847);}  // a façade's back face (alpha 2 % down, generator.gd _wall) is the room's wall
 #ifdef CUTOUT  // only the fence's own shader variant (main.gd) carries a discard
   if(m==14){  // panel fence: vertical wires every 20 cm and paired horizontals; where finer than a pixel, an ordered dither of their coverage
     vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
@@ -152,26 +153,29 @@ void fragment(){
   if(m==3){float t=TIME*.25;wv=vn(P.xz*.35+vec2(t,t*.6))*.6+vn(P.xz*vec2(1.4,2.1)-vec2(t*1.6,t*.3))*.4;
     float rl=fd(.6,dist*g_pxk)*smoothstep(.55,.6,vn(vec2(P.x*.8+P.z*.3,P.z*3.)+vec2(0.,t*2.)));
     a*=.8+.35*wv;a=mix(a,a*1.5+.03,rl*.6);}
-  if(m==1)a=col.a<g_win?vec3(.949,.831,.580):vec3(.118,.141,.173);       // window glass, lit share per preset
+  bool cur=m==1&&dot(col.rgb,vec3(1.))>.02;  // glass with curtains drawn behind it (their colour; generator.gd CURTAINS), black: see-through into a room
+  if(m==1){vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float fo=.85+.15*cos(dot(P.xz,tg)*44.9)*fd(.14,dist*g_pxk);  // vertical folds, every 14 cm
+    a=col.a<g_win?vec3(.949,.831,.580)*(cur?(.55+.45*col.rgb)*fo:vec3(1.)):cur?col.rgb*fo*.75:vec3(.118,.141,.173);}  // lit share per preset; a lit curtain glows in its own colour
   if(m==17)a=col.a>.5&&g_tail_on>.5?vec3(1.,.98,.9):vec3(.84,.83,.78);  // headlamps
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk,col.a);
+  if(cls==18&&col.a<.75){vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);a*=.8+.2*cos(dot(P.xz,tg)*44.9)*fd(.14,dist*g_pxk);}  // curtain folds (alpha .5, generator.gd)
   float cgl=0.;
   if(m==15)a=cabin(lp,normalize(lp-lc),col.rgb,cgl);
   if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(lu/.3),g_lm);
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
   if(m==16)a=col.rgb*(.93+.07*h1(floor(P.xz*7.)));
-  if(g_snow>0.&&m!=1&&m!=13&&m!=15&&m!=16&&m!=17){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
+  if(g_snow>0.&&m!=1&&m!=18&&m!=13&&m!=15&&m!=16&&m!=17){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
     float cov=smoothstep(th-.05,th+.05,n)*(m==4||(m>5&&m<9)?smoothstep(.75,.92,N.y):smoothstep(.3,.7,N.y));
     if(m==5||m==12)cov*=step(.42,vn3(P*2.2));
     if(m==2)cov*=.8+.15*vn(P.xz*.15);  // packed snow on the road, a little greyer in soft patches; a hard-edged pattern showed the road polygons as lilac planes
     if(m==3)cov=step(.6,g_snow)*.8;
     a=mix(a,vec3(.92,.94,.98)*(.95+.05*h1(floor(P.xz*9.))),cov);}
-  bool emis=(m==1||m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45;
+  bool emis=m==1?col.a<g_win:(m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45;
   vec3 li=g_amb*(.62+.38*N.y)+g_gnd*(.5-.5*N.y);  // sky/ground ambient, as in 04
   vec3 ex=vec3(0.);
-  if(g_shader_lamps>.5&&!emis){  // Mobile: 04's lamp model in the shader; sodium is near-monochrome, so it lights brightness more than colour
+  if(g_shader_lamps>.5&&!emis&&m!=18){  // Mobile: 04's lamp model in the shader; sodium is near-monochrome, so it lights brightness more than colour
     vec3 lum=vec3(dot(a,vec3(.3,.59,.11)));vec3 am=mix(a,lum,.75);
     for(int i=0;i<24;i++){if(L[i].y<0.)continue;vec3 v=L[i]-P;float dl=length(v);
       float k=1.-length(v.xz)/(max(v.y,0.)*TANA+.4),at=1./(1.+dl*dl*.025);
@@ -180,12 +184,20 @@ void fragment(){
     for(int i=0;i<4;i++){if(HP[i].y<0.)continue;vec3 v=P-HP[i];float dl=length(v);vec3 u=v/dl;  // a white cone from the nose: the road in front lights up as a wedge
       float cone=smoothstep(.9,.985,dot(u,HD[i]));
       ex+=(a*2.4+.05)*vec3(1.,.97,.88)*g_lamp_i*g_fx*cone*(.3+.7*clamp(-dot(N,u)*5.,0.,1.))*1.6/(1.+dl*dl*.012)*smoothstep(45.,25.,dl);}}
-  if(g_lamp_i>0.&&!emis&&m!=1)for(int i=0;i<32;i++){if(WN[i].y<-999.)continue;  // light from lit windows: a fan on the ground in front, fading over ~4 m
+  if(g_lamp_i>0.&&!emis&&m!=1&&m!=18)for(int i=0;i<32;i++){if(WN[i].y<-999.)continue;  // light from lit windows: a fan on the ground in front, fading over ~4 m
     vec3 v=WN[i].xyz-P;vec2 n=vec2(cos(WN[i].w),sin(WN[i].w));float d=-dot(v.xz,n),lat=abs(dot(v.xz,vec2(-n.y,n.x)));
     if(d<-.05||d>6.)continue;float dl=length(v);
     ex+=a*win_col*g_lamp_i*g_fx*1.5*smoothstep(.1,.45,d)*exp(-d*.55)*smoothstep(.75+d*.5,.25+d*.3,lat)*(.35+.65*max(0.,dot(N,v/dl)))*step(-.3,v.y);}  // only what lies below the window
   float keep=1.;
-  if((m==1||m==13)&&!emis){keep=.65;ex=ex*keep+g_sky_hor*.55*.35;}  // dark glass mirrors the sky a little
+  if(m==18)li*=1.;  // a room gets no sun but where it falls through a window; this stands in for daylight bounced round it; the sun comes in through the engine's shadow map
+  float alpha=1.;
+  if(m==13&&!emis){keep=.65;ex=ex*keep+g_sky_hor*.55*.35;}  // dark tail lamp glass mirrors the sky a little
+  if(m==1&&!emis){  // window glass: see-through into the room (GLASS variant), mirroring the sky more at a grazing angle
+    vec3 V=normalize(CAMERA_POSITION_WORLD-P),R=reflect(-V,N);
+    vec3 sk=R.y>0.?mix(g_sky_hor,g_sky_top,clamp(R.y*1.5,0.,1.)):mix(g_sky_hor,g_gnd*1.5,clamp(-R.y*2.,0.,1.));
+    float F=.1+.75*pow(1.-abs(dot(N,V)),3.);
+    if(cur){keep=1.-F;ex=ex*keep+sk*F;}  // curtains behind the pane: they take the light, the glass mirrors the sky over them
+    else{keep=0.;ex=mix(sk,g_amb*.25,.35);alpha=clamp((F-.12)*1.6,0.,1.);}}  // straight on you mostly see into the room; the sky takes over toward a grazing angle
   if(m==15){  // the pane mirrors the sky, more at a grazing angle, in smeared diagonal streaks
     vec3 V=normalize(CAMERA_POSITION_WORLD-P),R=reflect(-V,N);
     vec3 sk=R.y>0.?mix(g_sky_hor,g_sky_top,clamp(R.y*1.5,0.,1.)):mix(g_sky_hor,g_gnd*1.5,clamp(-R.y*2.,0.,1.));
@@ -204,9 +216,13 @@ void fragment(){
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
       float w=clamp(30./M.w,1.,4.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
       ex+=tail_col*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*step(.3,h1(vec2(p.y,float(i)+40.)))*1.2;}}
+  if(m==18)keep*=smoothstep(145.,115.,dist);  // past the sun's shadow distance (main.gd) rooms would be sunlit through their walls
   ALBEDO=emis?vec3(0.):a*keep;  // engine lights (sun, Forward+ lamps) land on ALBEDO; keep scales them like 04's mix()
   EMISSION=emis?a:a*li*keep+ex;
   NORMAL=normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
+#ifdef GLASS
+  if(!emis){ivec2 f=ivec2(FRAGCOORD.xy)%4;if((float(BAYER[f.y*4+f.x])+.5)/16.>alpha)discard;}  // screen-door glass: a blended pane would vanish under main.gd's post quad, which is drawn from a copy taken before the transparent pass
+#endif
 }
 
 void light(){
