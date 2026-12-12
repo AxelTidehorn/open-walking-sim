@@ -415,6 +415,7 @@ func build(D: Dictionary) -> Dictionary:
 	for t in lamp_groups[0].xforms: block(Vector2(t.origin.x, t.origin.z), Vector2(t.origin.x, t.origin.z), .1)
 	_industrial_fences()
 	_vegetation(D)
+	_stone_walls()
 	_snowbanks(D)
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
 	_name_signs(D)
@@ -2057,6 +2058,69 @@ func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
 	trees[kind].append([x, z, size])
 	if not tree_grid.has(g): tree_grid[g] = []
 	tree_grid[g].append([q, ru * size])
+
+
+# stone walls (gärdesgårdar) where an arable field meets forest or pasture, outside the village: marching squares on NMD's
+# arable class (3) over the 10 m grid, the corners wobbled by place so the walls meander, gaps in runs. A wall is a row of
+# field stones with a few on top, built by _hash alone: nothing the random stream placed moves
+var stone_wall_m := 0.0
+
+
+func _stone_walls() -> void:
+	if cover.is_empty(): return
+	var st: float = cover.step
+	var cls := func(i: int, j: int) -> int: return cover.c[j * cover.n + i]
+	var corner := func(i: int, j: int) -> Vector2:
+		var q := Vector2(cover.x0 + i * st, cover.x0 + j * st)
+		return q + Vector2(_hash(q.x, q.y, 13) - .5, _hash(q.x, q.y, 14) - .5) * st * .5
+	var stones := []
+	for j in cover.n - 1:
+		for i in cover.n - 1:
+			var ks := [cls.call(i, j), cls.call(i + 1, j), cls.call(i + 1, j + 1), cls.call(i, j + 1)]
+			var field := 0
+			var edge := false  # forest, clear-cut or pasture beside the field
+			var bad := false  # houses, roads, water, wetland
+			for b in 4:
+				var k: int = ks[b]
+				if k == 3: field |= 1 << b
+				elif (k >= 111 and k <= 118) or (k >= 4200 and k < 4300): edge = true
+				else: bad = true
+			if field == 0 or field == 15 or not edge or bad: continue
+			# corners 0 (i,j) 1 (i+1,j) 2 (i+1,j+1) 3 (i,j+1); edge midpoints between them, wobbled like the corners
+			var mids := [corner.call(i, j).lerp(corner.call(i + 1, j), .5), corner.call(i + 1, j).lerp(corner.call(i + 1, j + 1), .5),
+				corner.call(i + 1, j + 1).lerp(corner.call(i, j + 1), .5), corner.call(i, j + 1).lerp(corner.call(i, j), .5)]
+			var segs := []
+			for e in 4:  # every square edge with a field corner at one end only is crossed; pair the crossings in order
+				if ((field >> e) & 1) != ((field >> ((e + 1) % 4)) & 1): segs.append(mids[e])
+			for n in range(0, segs.size() - 1, 2): _stone_row(segs[n], segs[n + 1], stones)
+	inst(MeshKit.icosphere(true), stones, func(it: Array, _i: int) -> Transform3D:
+		var s: float = it[2]
+		var b := Basis(Vector3.UP, it[3]) * Basis(Vector3.RIGHT, (_hash(it[0], it[1], 17) - .5) * .4)
+		return Transform3D(b * Basis.from_scale(Vector3(s * 1.4, s * .8, s)), Vector3(it[0], it[4], it[1])),
+		func(it: Array) -> Color: return _offset_l(Color(["#77786f", "#6a6c64", "#80807a", "#5f6656"][int(_hash(it[0], it[1], 18) * 4)]), (_hash(it[0], it[1], 19) - .5) * .1)).far = 320.0
+
+
+func _stone_row(a: Vector2, b: Vector2, stones: Array) -> void:
+	var m := (a + b) / 2
+	if _hash(floorf(m.x / 60), floorf(m.y / 60), 15) > .75 or _hash(m.x, m.y, 16) < .12: return  # whole fields without, and gaps
+	if _house_dist(m, 25.0) < 25.0 or _wet(m.x, m.y) or in_street(m, 2.0): return
+	var l := a.distance_to(b)
+	var u := (b - a) / l
+	var yaw := atan2(-u.y, u.x)
+	var t := 0.0
+	while t < l:
+		var q := a + u * t
+		var s := .28 + _hash(q.x, q.y, 20) * .2
+		if not in_street(q, .6): 
+			var side := Vector2(-u.y, u.x) * (_hash(q.x, q.y, 24) - .5) * .25
+			stones.append([q.x + side.x, q.y + side.y, s, yaw + (_hash(q.x, q.y, 21) - .5) * .8, s * .5])
+			if _hash(q.x, q.y, 22) < .8:  # a smaller one on top, over the joint
+				var p := q + u * s * .9
+				var k := s * (.6 + _hash(q.x, q.y, 25) * .2)
+				stones.append([p.x, p.y, k, yaw + _hash(q.x, q.y, 23), s * 1.1 + k * .4])
+		t += s * 1.7
+	block(a, b, .45)
+	stone_wall_m += l
 
 
 # birch: a slim white trunk with dark bands and a dark foot, a tall, open crown of small clumps, lighter green. LEAF, so it
