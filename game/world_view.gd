@@ -183,9 +183,19 @@ func _water_map(meshes: Array) -> void:  # the water surface's height on a grid,
 					if sg * d.cross(p - e[0]) / d.length() < -tol:
 						inside = false
 						break
-				if inside:  # the triangle's plane at the pixel centre (barycentric, also a little outside it)
+				if inside:  # the triangle's height at the pixel centre, or outside it at its nearest point (a tilted plane extrapolated sideways misses)
 					var wb := (p - a).cross(c - a) / area
 					var wc := (b - a).cross(p - a) / area
+					if wb < 0 or wc < 0 or wb + wc > 1:
+						var best := INF
+						for e in [[0, 1], [1, 2], [2, 0]]:
+							var ea := Vector2(v[i + e[0]].x, v[i + e[0]].z)
+							var eb := Vector2(v[i + e[1]].x, v[i + e[1]].z)
+							var q := Geometry2D.get_closest_point_to_segment(p, ea, eb)
+							if q.distance_to(p) < best:
+								best = q.distance_to(p)
+								wb = (q - a).cross(c - a) / area
+								wc = (b - a).cross(q - a) / area
 					img.set_pixel(px, pz, Color(v[i].y + (v[i + 1].y - v[i].y) * wb + (v[i + 2].y - v[i].y) * wc, 0, 0))
 	post.set_shader_parameter("water", ImageTexture.create_from_image(img))
 	post.set_shader_parameter("water_rect", Vector4(lo.x, lo.y, 1.0 / (w * cell), 1.0 / (h * cell)))

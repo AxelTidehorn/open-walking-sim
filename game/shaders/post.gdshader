@@ -109,7 +109,7 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
     vec3 P=WPOS(uv,d);dist=length(P-cam);
     c=texture(scr,uv).rgb;
     if(water_rect.z>0.&&dist<300.){vec2 wu=(P.xz-water_rect.xy)*water_rect.zw;
-      if(wu.x>0.&&wu.x<1.&&wu.y>0.&&wu.y<1.&&abs(textureLod(water,wu,0.).r-P.y)<.06)c=mirror(c,P,uv,IP,IV,VP,cam,zk,zo,t,steps);}
+      if(wu.x>0.&&wu.x<1.&&wu.y>0.&&wu.y<1.&&abs(textureLod(water,wu,0.).r-P.y+.01)<.03)c=mirror(c,P,uv,IP,IV,VP,cam,zk,zo,t,steps);}
     bool emis=dot(c,vec3(.3,.59,.11))>.7;  // lit windows (and lamp cores) keep more colour through the haze
     vec2 uu=uv+vec2(0.,UP/res.y);float du=texture(dep,uu).x;  // rim: the top edge of every silhouette catches the sky
     if(sky(du)||length(WPOS(uu,du)-cam)>dist*1.25+2.)c+=mix(sky_hor,sun_col,.5*sun_i)*.3*fx;
