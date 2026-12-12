@@ -40,6 +40,8 @@ When changing this prototype, prioritise features that improve being there, disc
 | `tests/test_photo_camera.gd` | Headless checks of lens aperture limits, auto/manual exposure and camera focus bodies |
 | `tests/test_generator.gd` | Headless self-check of Moheda |
 | `tests/test_fjall.gd` | The same for Sälka, plus the sun at 68° N (midnight sun in July, a low noon sun in January) |
+| `tests/test_tiles.gd` | Cutting static meshes into tiles keeps every triangle, in a tile as large as it needs |
+| `tests/bench.sh` | Frame cost (`main.gd --bench`): objects, draw calls and triangles per frame in both places, against a budget |
 
 
 ## Headless tests
@@ -123,7 +125,7 @@ Six lenses: 24, 50 and 135 mm clean; an old yellowed 35 mm (yellow cast, strong 
 
 **Menus and saving.** `menu.gd` draws a start screen (Continue, New walk, Gallery, Quit), a pause menu (Esc or the Menu button: Continue, Save, Gallery, To the start screen) and the gallery over the running world; on the start screen the camera turns slowly at the spawn. `main.gd` owns the one save, `user://save.json`: position, preset and camera settings, written on Save, on leaving for the start screen and when the app goes to the background (iPadOS may end it there). The gallery shows `user://photos` newest first; a photo opens large, with older/newer, Export and Delete (press twice). Export downloads on the web, uses the system's save dialog where Godot has one, else copies to the Pictures folder, or, run from the editor without one (Xogot on the iPad), to `photos/` in the project folder, with a `.gdignore` so the editor does not import them. An exported iOS build has none of these: Export then only says where the photos are; to reach them in the Files app, turn on `user_data/accessible_from_files_app` in the iOS export preset. The game starts at blue hour (D-002): 22:45 on the summer day, the sun about −5°; loading a save keeps its weather.
 
-**Performance.** Instances (trees, bushes, fences, weeds, cars) are drawn as one MultiMesh per 128 m tile and kind, so the camera and the sun's shadow map only draw the tiles they see; before this every kind covered the whole map and all ~10 M instance triangles went into every frame and every shadow pass. Bushes are 20-face blobs (80 triangles), picket fences flat boards (34), and the small things stop at a distance: weeds 160 m, pickets and bushes 220 m, hedges 320 m. Only the panel fence's shader variant contains a `discard` (`#define CUTOUT`, made in `main.gd`): a discard in a shader turns off hidden-surface removal on Apple GPUs for everything drawn with it.
+**Performance.** Instances (trees, bushes, fences, weeds, cars) are drawn as one MultiMesh per 128 m tile and kind, so the camera and the sun's shadow map only draw the tiles they see; before this every kind covered the whole map and all ~10 M instance triangles went into every frame and every shadow pass. The static meshes (ground, houses, roads, wires) are cut the same way (`WorldView._tiles`, 2026-12-12): one mesh per class per tile of 256 m, larger where the triangles are larger (a tile is at least ~16 of them across, so the fjäll's far rings get 512-4096 m tiles and not thousands); before, each class was one mesh over the whole map, and all of the ground went into every frame and the shadow pass wherever you looked. Measured with `tests/bench.sh` (largest of 8 headings at the spawn, midday): Moheda 6.30 M → 3.02 M triangles a frame (shadow pass 2.2 M → 0.3 M) for 1706 → 2063 draw calls; Sälka 1.33 M → 0.35 M triangles for 106 → 298 draw calls. lavapipe's frame time fell about 30 % (Moheda) and 35 % (Sälka); not yet measured on the iPad. The picture is the same: Sälka identical in the Mobile renderer, Moheda's 12 regression views identical but for 0-84 pixels where faces in one plane are now drawn in another order. Bushes are 20-face blobs (80 triangles), picket fences flat boards (34), and the small things stop at a distance: weeds 160 m, pickets and bushes 220 m, hedges 320 m. Only the panel fence's shader variant contains a `discard` (`#define CUTOUT`, made in `main.gd`): a discard in a shader turns off hidden-surface removal on Apple GPUs for everything drawn with it.
 
 **Collision.** Houses (`solids`) and parked cars, benches and the like (`obstacles`, boxes) block the walker, and so does everything in `walls`: lines with a radius for picket and panel fences, hedges and bridge railings, points with a radius for trees (spruce by their low branches), bushes, boulders over 0.6 m, lamps, poles, masts, signs, letter boxes, bins, bikes, garden sets, tents, cairns, bell towers and the chimney. `WorldView` sorts them into 4 m cells, so `blocked()` in `main.gd` only tests the few near the walker. `_clear_ways()` drops any wall within 0.3 m of a road or path centre line, so every way stays walkable (the tests check it); a bush that overhangs a path can be walked through. It is all 2D: nothing can be stepped over, ducked under or climbed. Moving traffic does not block.
 
@@ -160,6 +162,14 @@ game/tests/regression.sh godot /tmp/after /tmp/before
 ```
 
 It runs through OpenGL (Xvfb when there is no display), so the sky is not drawn; the sun, light, palettes, viewfinder, menus and photos are covered, the Mobile renderer is not.
+
+Frame cost, after a change that adds things to the world or changes how it is drawn:
+
+```bash
+game/tests/bench.sh godot
+```
+
+It looks round in 8 headings at each place's spawn in the Mobile renderer (on /opt/lavapipe's Vulkan driver in the container) and prints, per heading, the objects, draw calls and triangles of the view and of the sun's shadow, and the render times. The counts are the same on every machine and run, so they are what to compare; it fails when a place goes over its budget in the script (about 25 % over the 2026-12-12 build: an alarm to look and decide, not what the iPad can take, which is still unknown). The milliseconds compare only on one machine; lavapipe draws on the CPU, hundreds of times slower than the iPad. `--bench` also takes `--at=x,z,heading` and the other screenshot arguments. Whether it can be run on the iPad (Xogot passing `--bench`) has not been tried.
 
 ## Next
 

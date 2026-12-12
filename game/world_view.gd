@@ -17,6 +17,8 @@ var solids: Array = []  # [PackedVector2Array, Rect2]
 var obstacles: Array = []
 var walls := {}  # 4 m cell -> [a, b, r] from the generator's walls that reach into it, grown by the walker's radius
 const WALL_CELL := 4.0
+const TILE := 128.0  # instances are cut into tiles this size, static meshes into tiles twice it: the camera and the sun's shadow draw only those they see
+# (tests/bench.sh, 2026-12-12: 256 m for the ground and houses drew 20 % fewer draw calls than 128 m for 10 % more triangles)
 const BODY := .3  # the walker's radius, as blocked() in main.gd uses for houses and cars
 var shader_lamps := false  # Mobile/Compatibility: lamps lit in world.gdshader (8 spot lights per object is too few)
 var lamp_lights: Array[SpotLight3D] = []
@@ -67,21 +69,24 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 	gen = FjallGenerator.new() if A.fjall else WorldGenerator.new()
 	var W: Dictionary = gen.build(D)
 	for m in W.meshes:
-		if not m.verts.is_empty(): add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols), material(m.cls, false, false))
+		if m.verts.is_empty(): continue
+		var mat := material(m.cls, false, false)  # one per class, shared by its tiles
+		for am in _tiles(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols): add_mesh(am, mat)
 	_water_map(W.meshes)
 	for m in W.lines:
 		if m.verts.is_empty(): continue
 		var c := PackedColorArray()
 		c.resize(m.verts.size())
 		c.fill(Color("#26282c"))
-		add_mesh(_mesh(Mesh.PRIMITIVE_LINES, m.verts, c), material(m.cls, false, true))
-	for g in W.inst:  # one MultiMesh per 128 m tile, so the camera and the sun's shadow only draw the tiles they see
+		var mat := material(m.cls, false, true)
+		for am in _tiles(Mesh.PRIMITIVE_LINES, m.verts, c): add_mesh(am, mat)
+	for g in W.inst:  # one MultiMesh per tile and kind
 		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts, PackedColorArray())
 		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
 		var tiles := {}
 		for i in g.xforms.size():
 			var o: Vector3 = g.xforms[i].origin
-			var k := Vector2i(floori(o.x / 128.0), floori(o.z / 128.0))
+			var k := Vector2i(floori(o.x / TILE), floori(o.z / TILE))
 			if not tiles.has(k): tiles[k] = []
 			tiles[k].append(i)
 		for k in tiles:
@@ -211,11 +216,39 @@ func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray) -> ArrayMesh:
 	return am
 
 
+func _tiles(prim: int, v: PackedVector3Array, c: PackedColorArray) -> Array[ArrayMesh]:  # the mesh cut into tiles, each primitive by its first vertex
+	var n := 3 if prim == Mesh.PRIMITIVE_TRIANGLES else 2
+	var runs := {}  # tile -> [Vector2i(from, to)]: the generator writes ground and houses in place order, so runs are long and slicing is cheap
+	var key := Vector3i(0, 1 << 30, 0)
+	var from := 0
+	for i in range(0, v.size() + n, n):  # one step past the end closes the last run
+		var k := Vector3i(0, 1 << 30, 1)
+		if i < v.size():
+			var t := TILE * 2.0  # grown to at least ~16 primitives across: else the fjäll's far rings (30-200 m cells, out to 18 km) are thousands of tiles
+			var e := maxf(absf(v[i + 1].x - v[i].x), absf(v[i + 1].z - v[i].z))
+			while t < e * 16.0: t *= 2.0
+			k = Vector3i(int(t), floori(v[i].x / t), floori(v[i].z / t))
+		if k == key: continue
+		if i > 0:
+			if not runs.has(key): runs[key] = []
+			runs[key].append(Vector2i(from, i))
+		key = k
+		from = i
+	var out: Array[ArrayMesh] = []
+	for t in runs:
+		var tv := PackedVector3Array()
+		var tc := PackedColorArray()
+		for r: Vector2i in runs[t]:
+			tv.append_array(v.slice(r.x, r.y))
+			if c.size(): tc.append_array(c.slice(r.x, r.y))
+		out.append(_mesh(prim, tv, tc))
+	return out
+
+
 func add_mesh(am: ArrayMesh, mat: ShaderMaterial) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = am
 	mi.material_override = mat
-	if mat.get_shader_parameter("cls") == WorldGenerator.WIN: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # the sun shines in
 	if mat.get_shader_parameter("cls") == WorldGenerator.WIN: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # the sun shines in
 	root.add_child(mi)
 
