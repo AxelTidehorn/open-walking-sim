@@ -369,25 +369,6 @@ func resize() -> void:
 	RenderingServer.global_shader_parameter_set("g_pxk", 2 * tan(deg_to_rad(cam.fov) / 2) / th)  # metres per pixel per metre of distance
 
 
-func blocked(x: float, z: float) -> bool:
-	var q := Vector2(x, z)
-	for s in world.solids:
-		if not (s[1] as Rect2).has_point(q): continue
-		var pv: PackedVector2Array = s[0]
-		if Geometry2D.is_point_in_polygon(q, pv): return true
-		for i in pv.size():
-			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pv[i], pv[(i + 1) % pv.size()])) < .3: return true
-	for w in world.walls.get(Vector2i(floori(x / world.WALL_CELL), floori(z / world.WALL_CELL)), []):
-		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w[0], w[1])) < w[2] + world.BODY: return true
-	for o in world.obstacles:
-		var dx := x - float(o.x)
-		var dz := z - float(o.z)
-		var c := cos(float(o.r))
-		var s2 := sin(float(o.r))
-		if absf(dx * c - dz * s2) < float(o.hw) + .3 and absf(dx * s2 + dz * c) < float(o.hl) + .3: return true
-	return false
-
-
 func _unhandled_input(e: InputEvent) -> void:
 	if menu and menu.visible:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "pause": menu.close(); play()
@@ -562,9 +543,9 @@ func _process(dt: float) -> void:
 	var d := walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
 	var nx: float = player.x + d.x
 	var nz: float = player.z + d.y
-	if not blocked(nx, player.z): player.x = nx
+	if not world.blocked(nx, player.z): player.x = nx
 	else: walker.vel.x = 0.0
-	if not blocked(player.x, nz): player.z = nz
+	if not world.blocked(player.x, nz): player.z = nz
 	else: walker.vel.y = 0.0
 	var sw := walker.sway(photo.eye)
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))

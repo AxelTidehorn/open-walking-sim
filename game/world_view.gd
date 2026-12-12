@@ -13,14 +13,21 @@ var root: Node3D  # everything this world adds: freeing it removes the world (ch
 var post: ShaderMaterial
 var gen: WorldGenerator  # kept for its terrain height lookup
 var spawn := Vector3.ZERO
-var solids: Array = []  # [PackedVector2Array, Rect2]
-var obstacles: Array = []
+var solids := {}  # 4 m cell -> [PackedVector2Array, Rect2] of the houses that reach into it, grown by the walker's radius
+var obstacles: Array = []  # boxes {x, z, r, hl, hw}: parked cars, benches and the like (traffic.gd reads them too)
+var obstacle_cells := {}  # 4 m cell -> the obstacles that reach into it
 var walls := {}  # 4 m cell -> [a, b, r] from the generator's walls that reach into it, grown by the walker's radius
-const WALL_CELL := 4.0
+const WALL_CELL := 4.0  # blocked() looks only in the walker's own cell
+var lamps_near := []  # near_lamps(): the set last found, where, and how far the camera may move before it can change
+var lamps_at := Vector3.INF
+var lamps_slack := -1.0
+var lamps_sent := []
+var lit_cells := {}  # LIT_CELL cell -> lit windows in it (Vector4, as lit_windows)
+const LIT_CELL := 32.0
 const TILE := 128.0  # instances are cut into tiles this size, static meshes into tiles twice it: the camera and the sun's shadow draw only those they see
 # (tests/bench.sh, 2026-12-12: 256 m for the ground and houses drew 20 % fewer draw calls than 128 m for 10 % more triangles)
 const LOD_NEAR := 250.0  # trees with a lod (generator inst) are drawn coarse beyond this, measured to the middle of their 128 m tile
-const BODY := .3  # the walker's radius, as blocked() in main.gd uses for houses and cars
+const BODY := .3  # the walker's radius
 var shader_lamps := false  # Mobile/Compatibility: lamps lit in world.gdshader (8 spot lights per object is too few)
 var lamp_lights: Array[SpotLight3D] = []
 var tail_lights: Array[OmniLight3D] = []
@@ -61,6 +68,7 @@ func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
 	m.set_shader_parameter("instanced", instanced)
 	m.set_shader_parameter("is_line", line)
 	world_mats.append(m)
+	lamps_sent = []  # a new material gets the lamps next frame
 	return m
 
 
@@ -126,15 +134,12 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 	for pv in W.solids:
 		var r := Rect2(pv[0], Vector2.ZERO)
 		for q in pv: r = r.expand(q)
-		solids.append([pv, r.grow(.5)])
+		_bin(solids, r.grow(.5), WALL_CELL, [pv, r.grow(.5)])
 	obstacles = W.obstacles
-	for w in W.walls:
-		var r := Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + BODY)
-		for cx in range(floori(r.position.x / WALL_CELL), floori(r.end.x / WALL_CELL) + 1):
-			for cz in range(floori(r.position.y / WALL_CELL), floori(r.end.y / WALL_CELL) + 1):
-				var c := Vector2i(cx, cz)
-				if not walls.has(c): walls[c] = []
-				walls[c].append(w)
+	for o in obstacles:  # a box turned any way stays inside the circle round its grown corners
+		var rad := Vector2(float(o.hw) + BODY, float(o.hl) + BODY).length()
+		_bin(obstacle_cells, Rect2(float(o.x) - rad, float(o.z) - rad, 2 * rad, 2 * rad), WALL_CELL, o)
+	for w in W.walls: _bin(walls, Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + BODY), WALL_CELL, w)
 	spawn = W.spawn
 
 
@@ -221,6 +226,56 @@ func _tile(mm: MultiMesh, mat: ShaderMaterial, begin: float, end: float, end_mar
 	return mi
 
 
+static func _bin(grid: Dictionary, r: Rect2, cell: float, item: Variant) -> void:  # item into every cell r touches
+	for cx in range(floori(r.position.x / cell), floori(r.end.x / cell) + 1):
+		for cz in range(floori(r.position.y / cell), floori(r.end.y / cell) + 1):
+			var c := Vector2i(cx, cz)
+			if not grid.has(c): grid[c] = []
+			grid[c].append(item)
+
+
+func blocked(x: float, z: float) -> bool:  # would the walker's body at x, z touch a house, a wall, fence or hedge, or an obstacle
+	var q := Vector2(x, z)
+	var c := Vector2i(floori(x / WALL_CELL), floori(z / WALL_CELL))
+	for s in solids.get(c, []):
+		if not (s[1] as Rect2).has_point(q): continue
+		var pv: PackedVector2Array = s[0]
+		if Geometry2D.is_point_in_polygon(q, pv): return true
+		for i in pv.size():
+			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pv[i], pv[(i + 1) % pv.size()])) < BODY: return true
+	for w in walls.get(c, []):
+		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w[0], w[1])) < w[2] + BODY: return true
+	for o in obstacle_cells.get(c, []):
+		var dx := x - float(o.x)
+		var dz := z - float(o.z)
+		var co := cos(float(o.r))
+		var si := sin(float(o.r))
+		if absf(dx * co - dz * si) < float(o.hw) + BODY and absf(dx * si + dz * co) < float(o.hl) + BODY: return true
+	return false
+
+
+# the NL nearest lamp heads, in no particular order (the shaders sum over them). Lamps are sparse, the 24th ~200 m off in town, so a
+# grid would still search hundreds of metres; instead the set is kept while the camera stays within half the gap between the NL-th and
+# the next lamp's distance (no distance changes by more than the camera moved, so none can overtake), and is otherwise sorted afresh
+func near_lamps(me: Vector3) -> Array:
+	if me.distance_to(lamps_at) < lamps_slack: return lamps_near
+	var keyed: Array[Vector2] = []  # (distance², index), so the sort is the engine's own and not a GDScript comparison per pair
+	for i in heads.size(): keyed.append(Vector2(heads[i].distance_squared_to(me), i))
+	keyed.sort()
+	lamps_near = keyed.slice(0, NL).map(func(k: Vector2) -> Vector3: return heads[int(k.y)])
+	lamps_slack = (sqrt(keyed[NL].x) - sqrt(keyed[NL - 1].x)) / 2.0 - .01 if keyed.size() > NL else INF  # .01: the 32-bit distances round
+	lamps_at = me
+	return lamps_near
+
+
+func near_windows(me: Vector3) -> Array:  # the lit windows within 60 m of me on either axis
+	var out := []
+	for cx in range(floori((me.x - 60) / LIT_CELL), floori((me.x + 60) / LIT_CELL) + 1):
+		for cz in range(floori((me.z - 60) / LIT_CELL), floori((me.z + 60) / LIT_CELL) + 1):
+			for w: Vector4 in lit_cells.get(Vector2i(cx, cz), []): if absf(w.x - me.x) < 60 and absf(w.z - me.z) < 60: out.append(w)
+	return out
+
+
 func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
@@ -280,7 +335,9 @@ func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights an
 	if wk != win_key:  # windows light up as it gets dark: refilter only when the share has moved
 		win_key = wk
 		lit_windows.clear()
+		lit_cells.clear()
 		for w in windows: if w[2] < atm.win and atm.lit: lit_windows.append(Vector4(w[0].x, w[0].y, w[0].z, w[1]))
+		for w in lit_windows: _bin(lit_cells, Rect2(w.x, w.z, 0, 0), LIT_CELL, w)
 		refiltered = true
 	for m in world_mats: m.set_shader_parameter("TL", tl)
 	for o in tail_lights: o.visible = atm.lit and fx
@@ -288,11 +345,13 @@ func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights an
 
 
 func update_near(me: Vector3, frame_n: int) -> void:  # the nearest lamps and lit windows go to the shaders
-	heads.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(me) < b.distance_squared_to(me))
-	var near: Array[Vector3] = []
-	for i in NL: near.append(heads[i] if i < heads.size() else Vector3(0, -1, 0))
-	post.set_shader_parameter("L", near)
-	for m in world_mats: m.set_shader_parameter("L", near)
+	var nl := near_lamps(me)
+	if not is_same(nl, lamps_sent):  # the same lamps as last frame: the shaders have them
+		lamps_sent = nl
+		var near: Array[Vector3] = []
+		for i in NL: near.append(nl[i] if i < nl.size() else Vector3(0, -1, 0))
+		post.set_shader_parameter("L", near)
+		for m in world_mats: m.set_shader_parameter("L", near)
 	var hp: Array[Vector3] = []  # the two nearest cars, a cone from each headlamp
 	var hd: Array[Vector3] = []
 	for i in 4:
@@ -303,7 +362,7 @@ func update_near(me: Vector3, frame_n: int) -> void:  # the nearest lamps and li
 		m.set_shader_parameter("HP", hp)
 		m.set_shader_parameter("HD", hd)
 	if frame_n % 10 == 0:  # the nearest lit windows; thousands of them, so pre-filtered and not every frame
-		var cand := lit_windows.filter(func(w: Vector4) -> bool: return absf(w.x - me.x) < 60 and absf(w.z - me.z) < 60)
+		var cand := near_windows(me)
 		cand.sort_custom(func(a: Vector4, b: Vector4) -> bool: return Vector2(a.x - me.x, a.z - me.z).length_squared() < Vector2(b.x - me.x, b.z - me.z).length_squared())
 		var wn: Array[Vector4] = []
 		for i in NW: wn.append(cand[i] if i < cand.size() else Vector4(0, -1000, 0, 0))
