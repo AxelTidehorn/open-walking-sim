@@ -150,10 +150,11 @@ void fragment(){
   if(sun_i>0.){vec4 sc=VP*vec4(cam+sun_dir*1000.,1.);
     if(sc.w>0.){vec2 su=sc.xy/sc.w*.5+.5;float vis=0.;
       if(srays>0.){vec2 dl=(uv-su)/36.,q=uv;float acc=0.,w=1.;
-        vec2 asp=vec2(res.x/res.y,1.);for(int i=0;i<36;i++){q-=dl;acc+=(sky(texture(dep,clamp(q,0.,1.)).x)?1.:0.)*w*(1.-smoothstep(.0,.22,length((q-su)*asp)));w*=.96;}
-        float r0=length((uv-su)*asp),on=1.-smoothstep(.5,1.,length(su-.5));
-        float sh=floor(acc/10.*(1.-smoothstep(0.,.6,r0))*srays*1.6*on*fx*5.+.5)/5.;  // clean bands; x1.6 stands in for the missing volumetric part
-        c+=sun_col*sh*.4;}
+        vec2 asp=vec2(res.x/res.y,1.);for(int i=0;i<36;i++){q-=dl;acc+=(sky(texture(dep,clamp(q,0.,1.)).x)?1.:0.)*w*(1.-smoothstep(.0,.32,length((q-su)*asp)));w*=.97;}
+        // long shafts, also with the sun a little off the frame (it shines in past a house or through the trees); thicker in haze and mist
+        float r0=length((uv-su)*asp),on=1.-smoothstep(.75,1.5,length(su-.5)),hz=clamp(380./fog_d,1.,2.5);
+        float sh=floor(acc/10.*(1.-smoothstep(0.,1.3,r0))*srays*1.6*hz*on*fx*5.+.5)/5.;  // clean bands; x1.6 stands in for the missing volumetric part
+        c+=sun_col*sh*.5;}
       for(int i=0;i<5;i++)vis+=sky(texture(dep,clamp(su+vec2(float(i-2)*.006,0.),0.,1.)).x)?1.:0.;vis/=5.;
       float r=length(p-su*res)/res.y;c+=sun_col*halo*fx*vis*(pow(max(0.,1.-r/.2),2.4)*.5+step(r,.035)*.8);
       if(cam_on>.5&&flare>0.){vec2 asp=vec2(res.x/res.y,1.);float on2=1.-smoothstep(.45,.9,length(su-.5));  // ghosts mirrored through the centre
