@@ -351,23 +351,33 @@ func _add(grid: Dictionary, a: Vector2, b: Vector2, item: Array, reach: float) -
 
 # ---------- water ----------
 func _water(D: Dictionary) -> void:
-	var lines := []  # [points, half width, levels]
-	for raw in D.river: lines.append([WorldGenerator.pts(raw), RIVER_HW])
-	for raw in D.stream: lines.append([WorldGenerator.pts(raw), STREAM_HW])
+	var lines := []  # [points, half width, levels: given by the data or worked out here]
+	var LV: Dictionary = D.get("levels", {})  # worked out by tools/build_world.py over whole waterways (m a.s.l.), so tiles agree at their seams
+	var base: float = D.height.get("base_masl", 0.0)
+	for k in D.river.size(): lines.append([WorldGenerator.pts(D.river[k]), RIVER_HW, LV.river[k] if LV else []])
+	for k in D.stream.size(): lines.append([WorldGenerator.pts(D.stream[k]), STREAM_HW, LV.stream[k] if LV else []])
 	for L in lines:  # OSM draws waterways downstream, so the level only falls; it never undercuts the ground by more than MAX_CUT
 		var p: PackedVector2Array = L[0]
 		var lev := INF
 		var levs := PackedFloat32Array()
-		for q in p:
-			var g := blurred(q, L[1] * .5)  # one low pixel would otherwise drop the whole river below it
+		for i in p.size():
+			if L[2]:
+				levs.append(L[2][i] - base)
+				continue
+			var g := blurred(p[i], L[1] * .5)  # one low pixel would otherwise drop the whole river below it
 			lev = minf(lev, g)
 			levs.append(maxf(lev, g - MAX_CUT) - WATER_DROP)
-		L.append(levs)
+		L[2] = levs
 		for i in p.size() - 1: _add(water, p[i], p[i + 1], [p[i], p[i + 1], L[1], levs[i], levs[i + 1]], L[1] + shelf() + BANK)
-	for raw in D.water:
-		var poly := WorldGenerator.pts(raw)
+	for wk in D.water.size():
+		var poly := WorldGenerator.pts(D.water[wk])
 		poly.remove_at(poly.size() - 1)
 		if poly.size() < 3: continue
+		if LV:
+			var given := PackedFloat32Array()
+			for v in LV.water[wk]: given.append(v - base)
+			_lake(poly, given)
+			continue
 		var lo := INF
 		for q in poly: lo = minf(lo, h0(q.x, q.y))
 		var levs := PackedFloat32Array()  # a river area takes the river's level where it runs nearby, a lake its lowest shore
@@ -383,12 +393,16 @@ func _water(D: Dictionary) -> void:
 						var t := c.distance_to(p[i]) / maxf(p[i].distance_to(p[i + 1]), .01)
 						lev = lerpf(L[2][i], L[2][i + 1], t)
 			levs.append(lev)
-		var r := Rect2(poly[0], Vector2.ZERO)
-		for q in poly: r = r.expand(q)
-		wpolys.append([poly, r])
-		for i in poly.size():
-			var k := (i + 1) % poly.size()
-			_add(water, poly[i], poly[k], [poly[i], poly[k], 0.0, levs[i], levs[k]], 30.0)  # wide reach: inside a river area the nearest edge may be far
+		_lake(poly, levs)
+
+
+func _lake(poly: PackedVector2Array, levs: PackedFloat32Array) -> void:
+	var r := Rect2(poly[0], Vector2.ZERO)
+	for q in poly: r = r.expand(q)
+	wpolys.append([poly, r])
+	for i in poly.size():
+		var k := (i + 1) % poly.size()
+		_add(water, poly[i], poly[k], [poly[i], poly[k], 0.0, levs[i], levs[k]], 30.0)  # wide reach: inside a river area the nearest edge may be far
 
 
 # [signed distance to the water's edge (negative in the water), water surface there], or [] away from water

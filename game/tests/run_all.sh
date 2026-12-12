@@ -15,6 +15,7 @@ echo "Importing Somewhere with $GODOT_BIN..."
 tests=(
   test_audio.gd
   test_fjall.gd
+  test_fjall_tiles.gd
   test_generator.gd
   test_music.gd
   test_palette.gd

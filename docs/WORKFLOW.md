@@ -45,7 +45,7 @@ Even then, decide only what the current problem needs. Do not try to finish the 
 
 ## Not before there is a need
 
-- General architecture without a concrete need, managers and abstraction layers, a universal WorldObject hierarchy, a general creator command system, streaming infrastructure.
+- General architecture without a concrete need, managers and abstraction layers, a universal WorldObject hierarchy, a general creator command system, general streaming infrastructure (one place's tiles: D-007).
 - Deferred until a concrete need and a scoped plan: a full creator editor and advanced editing, a community library of places, accounts/publishing/online infrastructure, full-scale streaming and geographic packaging, general systems for future content and mods.
 
 Existing GitHub issues keep their scope and status.

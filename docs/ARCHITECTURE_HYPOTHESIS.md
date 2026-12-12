@@ -164,7 +164,7 @@ Do not build merely because they might be useful later:
 - custom user shaders/code
 - massive asset libraries
 - generic creator command frameworks
-- streaming infrastructure
+- general streaming infrastructure (loading one place's tiles as one walks is in scope: D-007)
 - community platform or backend
 
 Issue #1's driving + hiking direction remains exploratory. It is not current scope.
@@ -201,7 +201,7 @@ Since D-005 these are not gates before building. Each is decided when a concrete
 
 1. Coordinate and spatial representation
 2. World data model
-3. Streaming strategy
+3. Streaming strategy (first answer for one place's tiles: D-007)
 4. Procedural generation pipeline
 5. Creator edit representation
 6. Asset/material pipeline
