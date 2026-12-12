@@ -64,6 +64,13 @@ static func xcyl(r: float, w: float, at: Vector3, n := 12) -> PackedVector3Array
 	return xf(cylinder(r, r, w, n), Transform3D(Basis(Vector3.BACK, PI / 2), at))
 
 
+static func octahedron() -> PackedVector3Array:  # 8 faces: the far stand-in for a 20-face clump
+	var v := [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]
+	var out := PackedVector3Array()
+	for f in [[2, 4, 0], [2, 0, 5], [2, 5, 1], [2, 1, 4], [3, 0, 4], [3, 5, 0], [3, 1, 5], [3, 4, 1]]: out.append_array([v[f[0]], v[f[1]], v[f[2]]])
+	return out
+
+
 static var _ico := PackedVector3Array()
 static var _ico20 := PackedVector3Array()
 

@@ -54,7 +54,7 @@ Existing GitHub issues keep their scope and status.
 
 - Run the relevant tests after a change (`game/tests/`, `game/tests/regression.sh`); check existing features do not break.
 - Check the Mobile renderer and iPad compatibility; later Compatibility (web export, D-003).
-- Watch performance and visual regressions.
+- Watch performance and visual regressions: `game/tests/bench.sh` counts what a frame draws and fails over budget (game/README.md).
 - Keep verified results, assumptions and open questions apart.
 - Document important technical findings in the relevant README or doc; decisions in docs/DECISIONS.md.
 

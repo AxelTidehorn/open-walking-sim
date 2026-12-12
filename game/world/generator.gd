@@ -401,9 +401,21 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 					for k in range(0, ix.size(), 3): tri(cls, col, [at.call(piece[ix[k]]), at.call(piece[ix[k + 1]]), at.call(piece[ix[k + 2]])])
 
 
+var timings := {}  # phase -> ms of the last build(), for the bench (tests/bench.sh) and tests/test_generator.gd
+var _lap_t := 0
+
+
+func _lap(phase: String) -> void:
+	var t := Time.get_ticks_usec()
+	if _lap_t: timings[phase] = (t - _lap_t) / 1000
+	_lap_t = t
+
+
 func build(D: Dictionary) -> Dictionary:
+	_lap("")
 	terrain = Terrain.new(D.height)
 	terrain.shape(D)
+	_lap("shape terrain")
 	cover = D.get("cover", {})
 	prng.seed = 20261207
 	D.r = _main_street(D.r)
@@ -417,23 +429,33 @@ func build(D: Dictionary) -> Dictionary:
 		var r := Rect2(poly[0], Vector2.ZERO)
 		for q in poly: r = r.expand(q)
 		industrial.append([poly, r])
+	_lap("index ways")
 	_buildings(D.b)
+	_lap("buildings")
 	_roads(D)
+	_lap("roads")
 	_ground(D)
+	_lap("ground")
 	var lamps := _street_furniture(D.r)
 	_landmarks(D)
 	_cars(D.r, lamps[1])
+	_lap("lamps, landmarks, cars")
 	_plots()  # after the cars: its random draws would move them
+	_lap("plots")
 	_walks()
+	_lap("walks")
 	_nudge_lamps()
 	for t in lamp_groups[0].xforms: block(Vector2(t.origin.x, t.origin.z), Vector2(t.origin.x, t.origin.z), .1)
 	_industrial_fences()
 	_vegetation(D)
+	_lap("fences, vegetation")
 	_stone_walls()
 	_snowbanks(D)
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
 	_name_signs(D)
+	_lap("walls, snow, props, signs")
 	_clear_ways()
+	_lap("clear ways")
 	for cls in geo:
 		var m := {cls = cls, verts = geo[cls][0], cols = geo[cls][1]}
 		out.meshes.append(m)
@@ -1830,17 +1852,23 @@ func _ground(D: Dictionary) -> void:
 			var x := -S / 2 + S * i / N
 			var z := -S / 2 + S * j / N
 			col.append(_ground_colour(x, z, tint))
+	var gp := PackedVector3Array()  # the coarse grid's points, each once: a point is a corner of six triangles
+	var gc := PackedColorArray(col)
+	for idx in (N + 1) * (N + 1): gp.append(Vector3(-S / 2 + S * (idx % (N + 1)) / N, terrain.h[idx], -S / 2 + S * (idx / (N + 1)) / N))
 	var v := PackedVector3Array()
 	var c := PackedColorArray()
 	var F := terrain.F
 	var mud := Color("#3a3a2c")
+	var fp := PackedVector3Array()  # a shaped cell's fine points and their colours, each once
+	var fc := PackedColorArray()
+	fp.resize((F + 1) * (F + 1))
+	fc.resize((F + 1) * (F + 1))
 	for j in N:
 		for i in N:
 			var k := j * (N + 1) + i
 			if not terrain.fine.has(Vector2i(i, j)):
-				for idx in [k, k + 1, k + N + 2, k, k + N + 2, k + N + 1]:
-					v.append(Vector3(-S / 2 + S * (idx % (N + 1)) / N, terrain.h[idx], -S / 2 + S * (idx / (N + 1)) / N))
-					c.append(col[idx])
+				v.append(gp[k]); v.append(gp[k + 1]); v.append(gp[k + N + 2]); v.append(gp[k]); v.append(gp[k + N + 2]); v.append(gp[k + N + 1])
+				c.append(gc[k]); c.append(gc[k + 1]); c.append(gc[k + N + 2]); c.append(gc[k]); c.append(gc[k + N + 2]); c.append(gc[k + N + 1])
 				continue
 			var f: PackedFloat32Array = terrain.fine[Vector2i(i, j)]  # a shaped cell on its fine grid; colour blends the coarse corners, mud below the water line
 			var shade := func(q: Vector3) -> Color:
@@ -1870,16 +1898,21 @@ func _ground(D: Dictionary) -> void:
 								var w: Array = cut.wall
 								quad(PLASTER, Color("#8c9094"), w[0] - Vector3(0, .3, 0), w[1] - Vector3(0, .3, 0), w[3] + Vector3(0, .3, 0), w[2] + Vector3(0, .3, 0))
 				continue
+			for b in F + 1:
+				for a in F + 1:
+					var fx := float(a) / F
+					var fz := float(b) / F
+					var y := f[b * (F + 1) + a]
+					var cc: Color = (col[k] as Color).lerp(col[k + 1], fx).lerp((col[k + N + 1] as Color).lerp(col[k + N + 2], fx), fz)
+					if y < terrain.h0(-S / 2 + (i + fx) * terrain.step, -S / 2 + (j + fz) * terrain.step) - .45: cc = cc.lerp(mud, .6)
+					fp[b * (F + 1) + a] = Vector3(-S / 2 + (i + fx) * terrain.step, y, -S / 2 + (j + fz) * terrain.step)
+					fc[b * (F + 1) + a] = cc
 			for b in F:
 				for a in F:
-					for o in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
-						var fx := float(a + o[0]) / F
-						var fz := float(b + o[1]) / F
-						var y := f[(b + o[1]) * (F + 1) + a + o[0]]
-						var cc: Color = (col[k] as Color).lerp(col[k + 1], fx).lerp((col[k + N + 1] as Color).lerp(col[k + N + 2], fx), fz)
-						if y < terrain.h0(-S / 2 + (i + fx) * terrain.step, -S / 2 + (j + fz) * terrain.step) - .45: cc = cc.lerp(mud, .6)
-						v.append(Vector3(-S / 2 + (i + fx) * terrain.step, y, -S / 2 + (j + fz) * terrain.step))
-						c.append(cc)
+					var q := b * (F + 1) + a
+					for idx in [q, q + 1, q + F + 2, q, q + F + 2, q + F + 1]:
+						v.append(fp[idx])
+						c.append(fc[idx])
 	out.meshes.append({cls = GRASS, verts = v, cols = c})
 
 
@@ -2032,6 +2065,7 @@ func _landmarks(D: Dictionary) -> void:
 				tri(ROOF, Color("#2e2a28"), [g + Vector3(c[0] * (w + .4), h * .62, c[1] * (w + .4)), g + Vector3(c[2] * (w + .4), h * .62, c[3] * (w + .4)), top])
 
 
+# far: drawn up to this distance (0: always). lod, when a group has one: a coarser mesh drawn in its place from WorldView.LOD_NEAR out
 func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Callable, cls := SOLID, on_ground := true) -> Dictionary:
 	if list.is_empty() or verts.is_empty(): return {}
 	var xs: Array[Transform3D] = []
@@ -2041,7 +2075,7 @@ func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Calla
 		if on_ground: t.origin.y += height(t.origin.x, t.origin.z)  # instances stand on the ground unless placed absolutely
 		xs.append(t)
 		cs.append(colour.call(list[i]))
-	var g := {cls = cls, verts = verts, xforms = xs, cols = cs, far = 0.0}  # far: drawn up to this distance (0: always)
+	var g := {cls = cls, verts = verts, xforms = xs, cols = cs, far = 0.0}
 	out.inst.append(g)
 	return g
 
@@ -2396,6 +2430,10 @@ func _merge(parts: Array) -> PackedVector3Array:
 	return o
 
 
+func _coarse(parts: Array, mesh: PackedVector3Array) -> PackedVector3Array:  # the same parts, each a cheaper mesh: a tree's far stand-in (inst's lod)
+	return _merge(parts.map(func(p: Array) -> Array: return [mesh, p[1]]))
+
+
 func _m4(x: float, y: float, z: float, sx: float, sy: float, sz: float, r := 0.0) -> Transform3D:
 	return Transform3D(Basis.from_euler(Vector3(r, r * 2, r * .5), EULER_ORDER_ZYX) * Basis.from_scale(Vector3(sx, sy, sz)), Vector3(x, y, z))  # T*R*S like three's compose; Godot ZYX = three XYZ (Rx*Ry*Rz)
 
@@ -2510,15 +2548,16 @@ func _birches(list: Array) -> void:
 		var k := .2 + r.randf() * .14
 		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5 - rad * .25, sin(a) * rad, k, k * 1.1, k, r.randf())])  # outer clumps hang lower
 	inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.4, 3.2) * it[2]), Vector3(it[0], 6.4 * it[2], it[1])),
-		func(_it) -> Color: return vary("#66843c", .12), LEAF)
+		func(_it) -> Color: return vary("#66843c", .12), LEAF).lod = _coarse(clumps, MeshKit.octahedron())
 	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1]))
-	inst(MeshKit.xf(MeshKit.cylinder(.07, .14, 7.2, 6), Transform3D(Basis(), Vector3(0, 3.6, 0))), list, at, func(_it) -> Color: return Color("#d8d4c8"))
+	inst(MeshKit.xf(MeshKit.cylinder(.07, .14, 7.2, 6), Transform3D(Basis(), Vector3(0, 3.6, 0))), list, at, func(_it) -> Color: return Color("#d8d4c8")).lod = \
+		MeshKit.xf(MeshKit.cylinder(.07, .14, 7.2, 3), Transform3D(Basis(), Vector3(0, 3.6, 0)))
 	var marks := [[MeshKit.cylinder(.15, .17, 1.0, 6), Transform3D(Basis(), Vector3(0, .5, 0))]]  # the rough black foot
 	for i in 6:
 		var y := 1.4 + r.randf() * 4.5
 		var w := 1.0 - y / 7.2 * .5
 		marks.append([MeshKit.cylinder(.145 * w, .145 * w, .06 + r.randf() * .1, 6), Transform3D(Basis(Vector3.UP, r.randf() * 6), Vector3(0, y, 0))])
-	inst(_merge(marks), list, at, func(_it) -> Color: return Color("#2c2a26"))
+	inst(_merge(marks), list, at, func(_it) -> Color: return Color("#2c2a26")).far = 150.0  # 252 triangles a tree, under a pixel this far off
 
 
 # pine: a long bare trunk, grey-brown at the foot and orange where the bark thins, a flat dark crown high up. VEG with
@@ -2534,10 +2573,11 @@ func _pines(list: Array) -> void:
 		var k := (.3 + r.randf() * .16) * (1.0 - h * .35)
 		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5, sin(a) * rad, k, k * .4, k, r.randf() * .3)])
 	inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.6, 3.2) * it[2]), Vector3(it[0], 7.4 * it[2], it[1])),
-		func(_it) -> Color: return vary("#33473a", .1), VEG)
+		func(_it) -> Color: return vary("#33473a", .1), VEG).lod = _coarse(clumps, MeshKit.octahedron())
 	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1]))
-	inst(MeshKit.xf(MeshKit.cylinder(.15, .22, 3.5, 6), Transform3D(Basis(), Vector3(0, 1.75, 0))), list, at, func(_it) -> Color: return Color("#4a3e34"))
-	inst(MeshKit.xf(MeshKit.cylinder(.08, .15, 6.0, 6), Transform3D(Basis(), Vector3(0, 6.5, 0))), list, at, func(_it) -> Color: return Color("#9a6440"))
+	for tr in [[.15, .22, 3.5, 1.75, "#4a3e34"], [.08, .15, 6.0, 6.5, "#9a6440"]]:
+		inst(MeshKit.xf(MeshKit.cylinder(tr[0], tr[1], tr[2], 6), Transform3D(Basis(), Vector3(0, tr[3], 0))), list, at, func(_it) -> Color: return Color(tr[4])).lod = \
+			MeshKit.xf(MeshKit.cylinder(tr[0], tr[1], tr[2], 3), Transform3D(Basis(), Vector3(0, tr[3], 0)))
 
 
 func _house_dist(q: Vector2, far: float) -> float:  # to the nearest building wall (0 inside one), up to far
@@ -2605,9 +2645,10 @@ func _vegetation(D: Dictionary) -> void:
 	var tiers := []
 	for i in 5: tiers.append([cone, _m4((rnd() - .5) * .08, .16 + i * .17, (rnd() - .5) * .08, 1 - i * .18, .34, 1 - i * .18, rnd() * .3)])
 	inst(_merge(tiers), spruce, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(2.3, 10, 2.3) * it[2]), Vector3(it[0], it[2], it[1])),
-		func(_it) -> Color: return vary("#2e4430", .1), VEG)
+		func(_it) -> Color: return vary("#2e4430", .1), VEG).lod = _coarse(tiers, MeshKit.cylinder(0, 1, 1, 5))
 	inst(MeshKit.xf(MeshKit.cylinder(.18, .22, 1.4, 5), Transform3D(Basis(), Vector3(0, .7, 0))), spruce,
-		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26"))
+		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26")).lod = \
+		MeshKit.xf(MeshKit.cylinder(.18, .22, 1.4, 3), Transform3D(Basis(), Vector3(0, .7, 0)))
 	var clumps := []
 	for i in 7:
 		var a := rnd() * 6.283
@@ -2615,7 +2656,7 @@ func _vegetation(D: Dictionary) -> void:
 		var k := .45 + rnd() * .3
 		clumps.append([MeshKit.icosphere(), _m4(cos(a) * r, (rnd() - .4) * .6, sin(a) * r, k, k * .85, k, rnd())])
 	inst(_merge(clumps), leafy, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.4, 3, 3.4) * it[2]), Vector3(it[0], 4.6 * it[2], it[1])),
-		func(_it) -> Color: return vary("#4e6634", .12), LEAF)
+		func(_it) -> Color: return vary("#4e6634", .12), LEAF).lod = _coarse(clumps, MeshKit.icosphere(true))
 	var bushes := []
 	for p in out.solids:
 		if area(p) > 300: continue
@@ -2635,7 +2676,8 @@ func _vegetation(D: Dictionary) -> void:
 	# the trunk reaches 4.2 m, well into the crown (centred at 4.6 m): the crown's clumps are random, and with a 3 m trunk
 	# some draws left a gap between them
 	inst(MeshKit.xf(MeshKit.cylinder(.13, .22, 4.2, 5), Transform3D(Basis(), Vector3(0, 2.1, 0))), leafy,
-		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26"))
+		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26")).lod = \
+		MeshKit.xf(MeshKit.cylinder(.13, .22, 4.2, 3), Transform3D(Basis(), Vector3(0, 2.1, 0)))
 	_birches(trees[BIRCH])
 	_pines(trees[PINE])
 	# weeds where a mower doesn't reach: in clumps along the road edge, never on a carriageway or out on the lawn

@@ -11,6 +11,7 @@ var far := []  # the coarse rings, inner first: x0, step, n, dm
 
 
 func build(D: Dictionary) -> Dictionary:
+	_lap("")
 	base_masl = D.height.base_masl
 	far = D.get("far", [])
 	terrain = Terrain.new(D.height)
@@ -19,25 +20,33 @@ func build(D: Dictionary) -> Dictionary:
 	terrain.F = 2  # 3 m round water: the 6 m cells are already fine
 	if D.height.get("src", "") != "lm": _sharpen()  # measured 1 m ground has its own crags; the rings still get them
 	terrain.shape(D)
+	_lap("shape terrain")
 	cover = D.get("cover", {})
 	prng.seed = 20261207
 	_index_roads(D.r)
 	_huts(D.b)
 	_trail(D.r)
+	_lap("huts, trail")
 	var R: Array = D.r
 	D.r = []  # the street code would draw the paths as roads; from it we only want the water
 	_roads(D)
 	D.r = R
+	_lap("water")
 	_ground(D)
+	_lap("ground")
 	_far_ground()
+	_lap("far rings")
 	_scrub()
 	_boulders()
+	_lap("scrub, boulders")
 	_cairns(R)
 	_boards(R)
 	_pois(D.poi)
 	_life()
 	_spawn(R)
+	_lap("cairns, boards, life")
 	_clear_ways()
+	_lap("clear ways")
 	for cls in geo: out.meshes.append({cls = cls, verts = geo[cls][0], cols = geo[cls][1]})
 	_near_meshes()
 	return out
@@ -164,6 +173,13 @@ func _far_ground() -> void:
 			var sz := (H[mini(j + 1, n - 1) * n + i] - H[maxi(j - 1, 0) * n + i]) / (2 * st)
 			var sl := Vector2(sx, sz).length()
 			return _alpine(p.x, p.z, base_masl + p.y, sl * 1.0, 0.0, clampf(sz / maxf(sl, .01), -1, 1))  # crags make it steeper than the smoothed grid says
+		var gp := PackedVector3Array()  # each grid point once: a point is a corner of up to six triangles
+		var gc := PackedColorArray()
+		for j in n:
+			for i in n:
+				var p: Vector3 = at.call(i, j)
+				gp.append(p)
+				gc.append(col.call(p, i, j))
 		var v := PackedVector3Array()
 		var c := PackedColorArray()
 		var k := int(edge / st)
@@ -172,10 +188,10 @@ func _far_ground() -> void:
 		for j in n - 1:
 			for i in n - 1:
 				if i >= c0 and i < c1 and j >= c0 and j < c1: continue
-				for o in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
-					var p: Vector3 = at.call(i + o[0], j + o[1])
-					v.append(p)
-					c.append(col.call(p, i + o[0], j + o[1]))
+				var q := j * n + i
+				for idx in [q, q + 1, q + n + 1, q, q + n + 1, q + n]:
+					v.append(gp[idx])
+					c.append(gc[idx])
 		out.meshes.append({cls = GRASS, verts = v, cols = c})
 		var sv := PackedVector3Array()  # the skirt round the inner edge
 		var sc := PackedColorArray()
@@ -197,8 +213,7 @@ func _far_ground() -> void:
 		out.meshes.append({cls = GRASS, verts = sv, cols = sc})
 		var Hc := PackedFloat32Array()  # the heights this ring's outer neighbour must meet: the ring as drawn, crags included
 		Hc.resize(H.size())
-		for j in n:
-			for i in n: Hc[j * n + i] = (at.call(i, j) as Vector3).y
+		for q in n * n: Hc[q] = gp[q].y
 		prev = {x0 = x0, st = st, n = n, H = Hc}
 		inner = -x0
 
@@ -566,7 +581,7 @@ func _life() -> void:
 		var alt := base_masl + terrain.h0(x, z)
 		if alt > 880 and alt < 1250 and _slope(x, z) < .45 and not _wet(x, z) and not near_road(x, z, 120.0) and not near_building(x, z, 150.0): seeds.append(Vector2(x, z))
 	var herd := []
-	seeds.shuffle()
+	seeds.sort_custom(func(a: Vector2, b: Vector2) -> bool: return _hash(a.x, a.y, 61) < _hash(b.x, b.y, 61))  # shuffled by place: shuffle() drew from the global random numbers, so the herds moved every start
 	for q in seeds.slice(0, 9):
 		var yaw := prng.randf() * 6.283
 		for k in 4 + prng.randi() % 6:

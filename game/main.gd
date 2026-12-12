@@ -325,6 +325,38 @@ func draw_hud() -> void:
 		"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]]
 
 
+var bench := {}  # --bench: what a frame costs, looking round from the spawn (or --at); tests/bench.sh
+
+
+func bench_step() -> void:  # 8 headings, HOLD frames each, the second half measured; prints one line per heading and a summary, then quits
+	const HOLD := 20
+	var rid := vp.get_viewport_rid()
+	if bench.is_empty():
+		RenderingServer.viewport_set_measure_render_time(rid, true)
+		bench = {yaw = player.yaw, startup = Time.get_ticks_msec(), n = 0, cpu = 0.0, gpu = 0.0, proc = 0.0, draws = 0, prims = 0, objs = 0, sdraws = 0}
+		print("BENCH area=%s  heading  objects  draws(view+shadow)  primitives(view+shadow)  cpu_ms  gpu_ms" % area)
+	var h := (frame_n - 1) / HOLD
+	var f := (frame_n - 1) % HOLD
+	if f == 0: player.yaw = bench.yaw + h * TAU / 8.0
+	if f < HOLD / 2: return
+	var cpu := RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(rid)
+	bench.cpu += cpu; bench.gpu += gpu; bench.proc += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0; bench.n += 1
+	if f < HOLD - 1: return
+	var info := func(t: int, i: int) -> int: return RenderingServer.viewport_get_render_info(rid, t, i)
+	var V := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE
+	var SH := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW
+	var objs: int = info.call(V, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME)
+	var d: Array[int] = [info.call(V, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), info.call(SH, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)]
+	var p: Array[int] = [info.call(V, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME), info.call(SH, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)]
+	bench.objs = maxi(bench.objs, objs); bench.draws = maxi(bench.draws, d[0] + d[1]); bench.prims = maxi(bench.prims, p[0] + p[1])
+	print("BENCH %7d %8d %8d+%-8d %9d+%-9d %7.2f %7.2f" % [h * 45, objs, d[0], d[1], p[0], p[1], cpu, gpu])
+	if h < 7: return
+	print("BENCH_SUMMARY area=%s startup_ms=%d max_objects=%d max_draws=%d max_primitives=%d cpu_ms=%.2f gpu_ms=%.2f process_ms=%.2f video_mb=%.0f" % [area, bench.startup, bench.objs, bench.draws, bench.prims,
+		bench.cpu / bench.n, bench.gpu / bench.n, bench.proc / bench.n, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+	get_tree().quit()
+
+
 func resize() -> void:
 	var ws := get_viewport().get_visible_rect().size
 	var th := mini(ROWS[state.rows], int(ws.y))
@@ -335,25 +367,6 @@ func resize() -> void:
 	cam.fov = rad_to_deg(2 * atan(12.0 / (PhotoCamera.CAM_LENSES[photo.lens].f if photo.on else LENS[state.lens])))  # 24 mm high frame
 	acc.size = vp.size
 	RenderingServer.global_shader_parameter_set("g_pxk", 2 * tan(deg_to_rad(cam.fov) / 2) / th)  # metres per pixel per metre of distance
-
-
-func blocked(x: float, z: float) -> bool:
-	var q := Vector2(x, z)
-	for s in world.solids:
-		if not (s[1] as Rect2).has_point(q): continue
-		var pv: PackedVector2Array = s[0]
-		if Geometry2D.is_point_in_polygon(q, pv): return true
-		for i in pv.size():
-			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pv[i], pv[(i + 1) % pv.size()])) < .3: return true
-	for w in world.walls.get(Vector2i(floori(x / world.WALL_CELL), floori(z / world.WALL_CELL)), []):
-		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w[0], w[1])) < w[2] + world.BODY: return true
-	for o in world.obstacles:
-		var dx := x - float(o.x)
-		var dz := z - float(o.z)
-		var c := cos(float(o.r))
-		var s2 := sin(float(o.r))
-		if absf(dx * c - dz * s2) < float(o.hw) + .3 and absf(dx * s2 + dz * c) < float(o.hl) + .3: return true
-	return false
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -530,9 +543,9 @@ func _process(dt: float) -> void:
 	var d := walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
 	var nx: float = player.x + d.x
 	var nz: float = player.z + d.y
-	if not blocked(nx, player.z): player.x = nx
+	if not world.blocked(nx, player.z): player.x = nx
 	else: walker.vel.x = 0.0
-	if not blocked(player.x, nz): player.z = nz
+	if not world.blocked(player.x, nz): player.z = nz
 	else: walker.vel.y = 0.0
 	var sw := walker.sway(photo.eye)
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
@@ -543,6 +556,7 @@ func _process(dt: float) -> void:
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0))
 	frame_n += 1
 	if frame_n % 30 == 0: draw_hud()
+	if shot.has("bench"): bench_step()
 	if shot.has("shoot") and frame_n == int(shot.get("frames", "8")): shoot()
 	elif shot.has("shot") and not shot.has("shoot") and frame_n == int(shot.get("frames", "8")):
 		await RenderingServer.frame_post_draw

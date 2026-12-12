@@ -19,6 +19,8 @@ tests=(
   test_music.gd
   test_palette.gd
   test_photo_camera.gd
+  test_tiles.gd
+  test_grids.gd
   test_traffic.gd
   test_walker.gd
   test_weather.gd
