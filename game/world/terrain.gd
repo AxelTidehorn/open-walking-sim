@@ -380,6 +380,7 @@ func near_water(p: Vector2) -> Array:
 
 
 # ---------- roads ----------
+const ROAD_RUN := 5  # samples (3 m) each side a road's level is averaged over along it
 const ROAD_SHOULDER := 3.0  # most the verge takes to blend back into the ground
 
 func _roads(D: Dictionary) -> void:
@@ -395,6 +396,13 @@ func _roads(D: Dictionary) -> void:
 			var sum := h0(q.x, q.y)
 			for a in 8: sum += h0(q.x + cos(a * TAU / 8) * ROAD_BLUR, q.y + sin(a * TAU / 8) * ROAD_BLUR)
 			f.append(sum / 9.0)
+		var g := f.duplicate()  # and smoothed along the road over up to ±15 m, the window shrinking to keep each end where the discs put it
+		for i in p.size():
+			var k := mini(ROAD_RUN, mini(i, p.size() - 1 - i))
+			var sum := 0.0
+			for j in range(i - k, i + k + 1): sum += f[j]
+			g[i] = sum / (2 * k + 1)
+		f = g
 		var hw: float = float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (2.0 if WorldGenerator.SIDEWALK.has(e[0]) else .4)
 		for i in p.size() - 1: _add(road_segs, p[i], p[i + 1], [p[i], p[i + 1], f[i], f[i + 1], hw], hw + ROAD_SHOULDER)
 
