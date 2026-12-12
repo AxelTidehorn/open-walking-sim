@@ -10,7 +10,7 @@ const WATER_DROP := .5  # water surface below the ground along the river's line
 const MAX_CUT := 1.0  # the water level may undercut the measured ground by at most this (the ~30 m model is noisy)
 const RIVER_HW := 3.8  # half width of the drawn river and stream (generator.gd draws them this wide)
 const STREAM_HW := 1.3
-const SHELF_DEPTH := .06  # the ground just under the surface beside the water, out to one fine-cell diagonal past its edge
+const SHELF_DEPTH := .15  # the ground just under the surface beside the water, out to one fine-cell diagonal past its edge
 const WATER_BLUR := 4.0  # banks and water levels follow the ground averaged over this radius, not every bump of the 1 m model
 const RAIL_HALF := 2.6  # flat formation each side of the track centre
 const RAIL_REACH := 22.0  # embankment and cutting slopes end within this of the track centre
@@ -167,6 +167,8 @@ func cell_tris(i: int, j: int, coarse := false) -> Array:
 
 
 func shape(D: Dictionary) -> void:
+	D.river = D.river.map(func(raw): return meander(raw, 6.0))  # everything after (water, banks, reeds, the drawn water) follows these lines
+	D.stream = D.stream.map(func(raw): return meander(raw, 2.5))
 	_water(D)
 	tunnels = []
 	for e in D.r:
@@ -274,6 +276,32 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 	return g
 
 
+# how far a river's or stream's edge strays from its drawn half width, by place and side (-1/+1): OSM's straight lines would
+# otherwise make dead-straight banks. Three incommensurate waves read as irregular; generator.gd draws the water with the same
+static func wobble(c: Vector2, side: float) -> float:
+	var k := side * 3.7
+	return 1.0 + .45 * (sin(c.x * .21 + c.y * .13 + k) * .45 + sin(c.x * -.087 + c.y * .19 + k * 1.9) * .35 + sin(c.x * .051 - c.y * .043 + k * .7) * .2)
+
+
+# OSM's waterways are straight between nodes tens of metres apart: bend each run sideways, most mid-run and not at all at the
+# nodes (so junctions and lakes still meet), on points 3 m apart. raw: [[x, z], ...] as in the data; returns the same form
+static func meander(raw: Array, most: float) -> Array:
+	var out := []
+	for i in raw.size() - 1:
+		var a := Vector2(raw[i][0], raw[i][1])
+		var b := Vector2(raw[i + 1][0], raw[i + 1][1])
+		var l := a.distance_to(b)
+		var nrm := (b - a).orthogonal() / maxf(l, .01)
+		var k := maxi(1, ceili(l / 3.0))
+		for s in k:
+			var t := float(s) / k
+			var c := a.lerp(b, t)
+			var q := c + nrm * minf(l * .1, most) * sin(PI * t) * (wobble(c, 0) - 1) / .45
+			out.append([q.x, q.y])
+	if raw.size(): out.append(raw[-1])
+	return out
+
+
 func shelf() -> float: return step / F * 1.42  # the diagonal of a fine ground cell
 
 
@@ -363,7 +391,7 @@ func _water(D: Dictionary) -> void:
 			lev = minf(lev, g)
 			levs.append(maxf(lev, g - MAX_CUT) - WATER_DROP)
 		L.append(levs)
-		for i in p.size() - 1: _add(water, p[i], p[i + 1], [p[i], p[i + 1], L[1], levs[i], levs[i + 1]], L[1] + shelf() + BANK)
+		for i in p.size() - 1: _add(water, p[i], p[i + 1], [p[i], p[i + 1], L[1], levs[i], levs[i + 1]], L[1] * 1.5 + shelf() + BANK)
 	for raw in D.water:
 		var poly := WorldGenerator.pts(raw)
 		poly.remove_at(poly.size() - 1)
@@ -397,7 +425,7 @@ func near_water(p: Vector2) -> Array:
 	var surf := 0.0
 	for s in water.get(_gc(p), []):
 		var c := Geometry2D.get_closest_point_to_segment(p, s[0], s[1])
-		var d: float = p.distance_to(c) - s[2]
+		var d: float = p.distance_to(c) - s[2] * (wobble(c, signf((s[1] - s[0]).cross(p - c))) if s[2] > 0 else 1.0)
 		if d < best:
 			best = d
 			surf = lerpf(s[3], s[4], c.distance_to(s[0]) / maxf(s[0].distance_to(s[1]), .01))

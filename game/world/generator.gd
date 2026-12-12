@@ -1237,7 +1237,7 @@ func _industrial_fences() -> void:
 
 # ---------- roads, rail, water ----------
 # a strip along a line; it follows the ground in short pieces, or base(point) where given (bridge decks, water)
-func _ribbon(p: PackedVector2Array, w: float, y: float, cls: int, col: Color, base := Callable()) -> void:
+func _ribbon(p: PackedVector2Array, w: float, y: float, cls: int, col: Color, base := Callable(), wavy := false) -> void:  # wavy: water's banks (Terrain.wobble)
 	var at := func(q: Vector2) -> Vector3: return Vector3(q.x, (base.call(q) if base.is_valid() else height(q.x, q.y)) + y, q.y)
 	for i in p.size() - 1:
 		var a := p[i]
@@ -1251,6 +1251,7 @@ func _ribbon(p: PackedVector2Array, w: float, y: float, cls: int, col: Color, ba
 			var c0 := (a - e).lerp(b + e, float(s) / k)
 			var c1 := (a - e).lerp(b + e, float(s + 1) / k)
 			var q := PackedVector2Array([c0 + n, c1 + n, c1 - n, c0 - n])
+			if wavy: q = PackedVector2Array([c0 + n * Terrain.wobble(c0, 1), c1 + n * Terrain.wobble(c1, 1), c1 - n * Terrain.wobble(c1, -1), c0 - n * Terrain.wobble(c0, -1)])
 			if not base.is_valid() and _bulges(q): _drape(q, cls, col, y)  # the ground would show through a flat quad
 			else: quad(cls, col, at.call(q[0]), at.call(q[1]), at.call(q[2]), at.call(q[3]))
 
@@ -1283,8 +1284,8 @@ func _roads(D: Dictionary) -> void:
 	var surface := func(q: Vector2) -> float:
 		var w := terrain.near_water(q)
 		return w[1] if w.size() else height(q.x, q.y)
-	for raw in D.river: _ribbon(pts(raw), Terrain.RIVER_HW * 2, 0, WATER, water_col, surface)  # the ground stays just under it out past its edge (terrain.gd)
-	for raw in D.stream: _ribbon(pts(raw), Terrain.STREAM_HW * 2, 0, WATER, water_col, surface)
+	for raw in D.river: _ribbon(pts(raw), Terrain.RIVER_HW * 2, 0, WATER, water_col, surface, true)  # the ground stays just under it out past its edge (terrain.gd)
+	for raw in D.stream: _ribbon(pts(raw), Terrain.STREAM_HW * 2, 0, WATER, water_col, surface, true)
 	var flat := {"industrial": [GRAVEL, "#7a7468"], "parking": [ROAD, "#4a4c50"]}  # areas with their own surface; grassy ones tint the ground instead
 	var polys := []
 	for raw in D.water: polys.append([raw, WATER, water_col, 0.0])
