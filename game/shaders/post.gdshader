@@ -37,6 +37,7 @@ uniform vec3 pal2[NP];  // the next look's palette while the light changes: pixe
 uniform float pal_w = 0.;
 uniform bool gl_depth = false;
 uniform sampler2D water : filter_nearest;  // the water surface's height on a grid (world_view.gd), -1000 where there is none
+uniform float water_mirror=.72;  // the mirror's share looking straight down (world_view.gd from the generator)
 uniform vec4 water_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no water
 global uniform float g_snow;
 // photo mode (main.gd): depth of field from focal length, f-number and focus; exposure; sensor noise; sun ghosts
@@ -90,8 +91,8 @@ vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,floa
     float dq=texture(dep,qu).x;
     if(!sky(dq)){float ls=length(WPOS(qu,dq)-cam),lq=length(q-cam);if(lq>ls&&lq-ls<s*.4+.3){rc=texture(scr,qu).rgb;break;}}
     s*=24./float(steps)*.3+1.;}  // 24 steps reach ~150 m; fewer steps stride further
-  float F=(.72+.26*pow(1.-clamp(-V.y,0.,1.),2.))*(1.-.8*step(.6,g_snow));  // frozen and snowed over in deep winter (world.gdshader)
-  return mix(c,rc*vec3(.9,.87,.8),F);}  // dark peat-brown water is nearly a mirror; it browns what it mirrors a little
+  float F=mix(water_mirror,.98,pow(1.-clamp(-V.y,0.,1.),4.))*(1.-.8*step(.6,g_snow));  // Fresnel: more mirror toward the far bank; frozen and snowed over in deep winter (world.gdshader)
+  return mix(c,rc*vec3(.9,.87,.8),F);}  // it browns what it mirrors a little
 
 vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,float zk,float zo,float t,int steps,out float dist){
   vec3 rd=normalize(WPOS(uv,.5)-cam);
@@ -109,7 +110,7 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
     vec3 P=WPOS(uv,d);dist=length(P-cam);
     c=texture(scr,uv).rgb;
     if(water_rect.z>0.&&dist<300.){vec2 wu=(P.xz-water_rect.xy)*water_rect.zw;
-      if(wu.x>0.&&wu.x<1.&&wu.y>0.&&wu.y<1.&&abs(textureLod(water,wu,0.).r-P.y+.01)<.03)c=mirror(c,P,uv,IP,IV,VP,cam,zk,zo,t,steps);}
+      if(wu.x>0.&&wu.x<1.&&wu.y>0.&&wu.y<1.&&abs(textureLod(water,wu,0.).r-P.y)<.1)c=mirror(c,P,uv,IP,IV,VP,cam,zk,zo,t,steps);}
     bool emis=dot(c,vec3(.3,.59,.11))>.7;  // lit windows (and lamp cores) keep more colour through the haze
     vec2 uu=uv+vec2(0.,UP/res.y);float du=texture(dep,uu).x;  // rim: the top edge of every silhouette catches the sky
     if(sky(du)||length(WPOS(uu,du)-cam)>dist*1.25+2.)c+=mix(sky_hor,sun_col,.5*sun_i)*.3*fx;

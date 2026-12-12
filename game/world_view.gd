@@ -95,6 +95,7 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 				for q in m.verts: water.append(q + into.position)
 	gen = tiles[0].gen
 	_water_map(water)
+	post.set_shader_parameter("water_mirror", gen.water_mirror)
 
 
 func _add(W: Dictionary, o: Vector2, loaded: Dictionary) -> void:  # one tile's data, centred at o
@@ -220,7 +221,7 @@ func _water_map(v: PackedVector3Array) -> void:  # the water surface's height on
 	var w := ceili((hi.x - lo.x) / cell) + 2
 	var h := ceili((hi.y - lo.y) / cell) + 2
 	lo -= Vector2(cell, cell)
-	var img := Image.create(w, h, false, Image.FORMAT_RH)
+	var img := Image.create(w, h, false, Image.FORMAT_RF)  # half floats step 3-6 cm at fjäll heights: too coarse for the mirror test
 	img.fill(Color(-1000, 0, 0))
 	var tol := cell * .75  # a pixel counts if the triangle comes within this of its centre, so narrow streams stay whole
 	for i in range(0, v.size(), 3):
@@ -257,6 +258,7 @@ func _water_map(v: PackedVector3Array) -> void:  # the water surface's height on
 							best = q.distance_to(p)
 							wb = (q - a).cross(c - a) / area
 							wc = (b - a).cross(q - a) / area
+					if best > tol: continue  # the edge test alone lets a sliver's tip reach far out (its offset edges meet far away)
 				img.set_pixel(px, pz, Color(v[i].y + (v[i + 1].y - v[i].y) * wb + (v[i + 2].y - v[i].y) * wc, 0, 0))
 	post.set_shader_parameter("water", ImageTexture.create_from_image(img))
 	post.set_shader_parameter("water_rect", Vector4(lo.x, lo.y, 1.0 / (w * cell), 1.0 / (h * cell)))
