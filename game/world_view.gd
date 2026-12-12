@@ -68,6 +68,7 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 	var W: Dictionary = gen.build(D)
 	for m in W.meshes:
 		if not m.verts.is_empty(): add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols), material(m.cls, false, false))
+	_water_map(W.meshes)
 	for m in W.lines:
 		if m.verts.is_empty(): continue
 		var c := PackedColorArray()
@@ -141,6 +142,53 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 				if not walls.has(c): walls[c] = []
 				walls[c].append(w)
 	spawn = W.spawn
+
+
+func _water_map(meshes: Array) -> void:  # the water surface's height on a grid, so the post pass knows which pixels mirror the scene (post.gdshader)
+	var v := PackedVector3Array()
+	for m in meshes:
+		if m.cls == WorldGenerator.WATER: v.append_array(m.verts)
+	if v.is_empty():
+		post.set_shader_parameter("water_rect", Vector4.ZERO)
+		return
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	for q in v:
+		lo = lo.min(Vector2(q.x, q.z))
+		hi = hi.max(Vector2(q.x, q.z))
+	var cell := maxf(1.25, maxf(hi.x - lo.x, hi.y - lo.y) / 2048.0)
+	var w := ceili((hi.x - lo.x) / cell) + 2
+	var h := ceili((hi.y - lo.y) / cell) + 2
+	lo -= Vector2(cell, cell)
+	var img := Image.create(w, h, false, Image.FORMAT_RH)
+	img.fill(Color(-1000, 0, 0))
+	var tol := cell * .75  # a pixel counts if the triangle comes within this of its centre, so narrow streams stay whole
+	for i in range(0, v.size(), 3):
+		var a := Vector2(v[i].x, v[i].z)
+		var b := Vector2(v[i + 1].x, v[i + 1].z)
+		var c := Vector2(v[i + 2].x, v[i + 2].z)
+		var area := (b - a).cross(c - a)
+		if area == 0: continue
+		var sg := signf(area)
+		var x0 := maxi(0, floori((minf(a.x, minf(b.x, c.x)) - tol - lo.x) / cell))
+		var x1 := mini(w - 1, floori((maxf(a.x, maxf(b.x, c.x)) + tol - lo.x) / cell))
+		var z0 := maxi(0, floori((minf(a.y, minf(b.y, c.y)) - tol - lo.y) / cell))
+		var z1 := mini(h - 1, floori((maxf(a.y, maxf(b.y, c.y)) + tol - lo.y) / cell))
+		for pz in range(z0, z1 + 1):
+			for px in range(x0, x1 + 1):
+				var p := lo + Vector2(px + .5, pz + .5) * cell
+				var inside := true
+				for e in [[a, b], [b, c], [c, a]]:
+					var d: Vector2 = e[1] - e[0]
+					if sg * d.cross(p - e[0]) / d.length() < -tol:
+						inside = false
+						break
+				if inside:  # the triangle's plane at the pixel centre (barycentric, also a little outside it)
+					var wb := (p - a).cross(c - a) / area
+					var wc := (b - a).cross(p - a) / area
+					img.set_pixel(px, pz, Color(v[i].y + (v[i + 1].y - v[i].y) * wb + (v[i + 2].y - v[i].y) * wc, 0, 0))
+	post.set_shader_parameter("water", ImageTexture.create_from_image(img))
+	post.set_shader_parameter("water_rect", Vector4(lo.x, lo.y, 1.0 / (w * cell), 1.0 / (h * cell)))
 
 
 func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray) -> ArrayMesh:
