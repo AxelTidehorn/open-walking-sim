@@ -19,10 +19,10 @@ func _init() -> void:
 		ms, W.meshes.size(), tris, W.inst.size(), inst, W.lamps.size(), W.tails.size(), W.solids.size(), W.obstacles.size()])
 	print("spawn ", W.spawn)
 	var ok := true
-	ok = _check("street lamps", W.lamps.size(), 621) and ok
+	ok = _check("street lamps", W.lamps.size(), 662) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
-	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 479) and ok
+	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 472) and ok
 	# bridges carry the walker: mid-span the feet are on the deck, not down in the water
 	var sunk := 0.0
 	for b in G.decks:
@@ -111,6 +111,21 @@ func _init() -> void:
 					if WorldGenerator.seg_dist(Vector2(q.x, q.z), d[0], d[1]) < .6: top = maxf(top, q.y - G.height(q.x, q.z))
 			if top >= 0: crossed += 1
 			if top > .1: high += 1
+	# trees: no crown reaches more than 10 % into a house; sight triangles at street corners free of hedges, fences, bushes and spruce
+	var into := 0
+	for cell in G.tree_grid:
+		for tr in G.tree_grid[cell]: if G._house_dist(tr[0], tr[1]) < tr[1] * .9 - .01: into += 1
+	ok = _check("tree crowns reaching into a house", into, 0) and ok
+	var hidden := 0
+	for w in W.walls:
+		var m: Vector2 = (w[0] + w[1]) / 2
+		if (w[0] != w[1] and w[2] > .07) or (w[2] > .35 and not is_equal_approx(w[2], .4)): if G._in_sight(m): hidden += 1  # .4: wheelie bins, low enough
+	ok = _check("hedges, fences, bushes and spruce in a corner's sight triangle", hidden, 0) and ok
+	var lamp_close := 0
+	for i in G.lamp_src.size():
+		for j in range(i + 1, G.lamp_src.size()):
+			if Vector2(G.lamp_src[i][0], G.lamp_src[i][1]).distance_to(Vector2(G.lamp_src[j][0], G.lamp_src[j][1])) < 12: lamp_close += 1
+	ok = _check("street lamps closer than 12 m", lamp_close, 0) and ok
 	print("driveways across a sidewalk: %d" % crossed)
 	ok = _check("driveways across a full-height kerb", high, 0) and ok
 	var relief: float = Array(G.terrain.h).max()
@@ -147,7 +162,7 @@ static func blocked_metres(W: Dictionary, R: Array, body := .3) -> int:
 			var a := Vector2(e[1][i][0], e[1][i][1])
 			var b := Vector2(e[1][i + 1][0], e[1][i + 1][1])
 			for k in ceili(a.distance_to(b)) + 1:
-				var q := a.lerp(b, k / maxf(a.distance_to(b), .01))
+				var q := a.lerp(b, minf(1.0, k / maxf(a.distance_to(b), .01)))  # not past the segment end: at a bend that lies beside the way
 				for w in grid.get(Vector2i(floori(q.x / 4), floori(q.y / 4)), []):
 					if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w[0], w[1])) < w[2] + body:
 						n += 1

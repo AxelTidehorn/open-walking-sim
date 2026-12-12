@@ -90,6 +90,9 @@ var corner_grid := {}  # Vector2i cell -> the street_area polygons there
 const TURN_R := {residential = 6.5, living_street = 5.5, unclassified = 6.0}  # turning circle radius at a dead end, where houses allow
 var zebras := 0
 var turning_circles := 0
+const SIGHT := 10.0  # a sight triangle at each street corner: this far along both streets from where their edges meet
+var sight := []  # the triangles, kept clear of hedges, fences, bushes and spruce (anything over ~80 cm that hides traffic)
+var sight_grid := {}
 var walk_later := []  # [way index, line, width, class, colour]: roads whose sidewalks _walks() builds once the driveways exist
 var drive_grid := {}  # Vector2i cell -> [a, b, half width] of the plots' driveways (_plots)
 const CARS := {"storgata": true, "tertiary": true, "secondary": true, "residential": true, "unclassified": true, "living_street": true, "service": true}
@@ -740,7 +743,7 @@ func _plots() -> void:
 				var mid := (e0 + e1) / 2
 				var open := false
 				for gp in gap: open = open or seg_dist(mid, gp[0], gp[1]) < gp[2]
-				if open or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1): continue
+				if open or _in_sight(mid) or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1): continue
 				var key := Vector2i(roundi(mid.x), roundi(mid.y))
 				var dup := false
 				for dx in [-1, 0, 1]:
@@ -765,7 +768,7 @@ func _plots() -> void:
 		if not works:
 			for k in 1 + int(rnd() * 3):  # bushes in the garden
 				var b := c + Vector2.from_angle(rnd() * TAU) * (6 + rnd() * 3)
-				if Geometry2D.is_point_in_polygon(b, plot) and not near_building(b.x, b.y, .8): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
+				if Geometry2D.is_point_in_polygon(b, plot) and not near_building(b.x, b.y, .8) and not _in_sight(b): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, 1, 1)), Vector3(it[0], 0, it[1]))
 	var colour := func(it: Array) -> Color: return it[4]
 	inst(picket, fences, place, colour, WOOD).far = 220.0
@@ -847,7 +850,7 @@ func _industrial_fences() -> void:
 				var p1 := a.lerp(b, float(j + 1) / k)
 				var m := (p0 + p1) / 2
 				var rl := terrain.near_rail(m)
-				if absf(m.x) > -terrain.x0 or absf(m.y) > -terrain.x0 or in_street(m, .3) or near_building(m.x, m.y, .6) or _wet(m.x, m.y) or terrain.in_underpass(m) or (rl.size() and rl[0] < 4): continue
+				if absf(m.x) > -terrain.x0 or absf(m.y) > -terrain.x0 or in_street(m, .3) or _in_sight(m) or near_building(m.x, m.y, .6) or _wet(m.x, m.y) or terrain.in_underpass(m) or (rl.size() and rl[0] < 4): continue
 				_panel(p0, p1)
 
 
@@ -1058,6 +1061,12 @@ func _walks() -> void:
 	for r in walk_later: _road(r[0], r[1], r[2], r[3], r[4], Callable(), true, 2)
 
 
+func _in_sight(q: Vector2) -> bool:
+	for t in sight_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
+		if Geometry2D.point_is_inside_triangle(q, t[0], t[1], t[2]): return true
+	return false
+
+
 func _on_drive(q: Vector2, m: float) -> bool:  # on a plot's driveway, or within m of it
 	for d in drive_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
 		if seg_dist(q, d[0], d[1]) < d[2] + m: return true
@@ -1138,6 +1147,11 @@ func _junctions(R: Array) -> void:
 		for i in ends.size():  # two sidewalks ending either side of the same side street: a zebra crossing between them
 			for j in range(i + 1, ends.size()):
 				if ends[i][0] == ends[j][0] and ends[i][1].dot(ends[j][1]) > .99: _zebra(ends[i], ends[j])
+	for tri_ in sight:
+		var r := Rect2(tri_[0], Vector2.ZERO).expand(tri_[1]).expand(tri_[2])
+		for c in _cells(r):
+			if not sight_grid.has(c): sight_grid[c] = []
+			sight_grid[c].append(tri_)
 	for poly in street_area:
 		var r := Rect2(poly[0], Vector2.ZERO)
 		for q in poly: r = r.expand(q)
@@ -1160,6 +1174,7 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 	var wB: float = RW.get(eb[0], 3.0)
 	var X = Geometry2D.line_intersects_line(node + nA * wA / 2, dA, node + nB * wB / 2, dB)
 	if X == null: return []
+	if ea[0] != "service" and eb[0] != "service": sight.append(PackedVector2Array([X, X + dA * SIGHT, X + dB * SIGHT]))
 	var r: float = minf(CORNER_R.get(ea[0], 3.0), CORNER_R.get(eb[0], 3.0))
 	var L := r / tan(gap / 2)
 	L = minf(L, minf(A[3] * .9 - (X - node).dot(dA), B[3] * .9 - (X - node).dot(dB)))  # the fillet stays on the arms' first segments
@@ -1520,6 +1535,12 @@ func _street_furniture(R: Array) -> Array:
 	var lamps := []
 	var poles := []
 	var spans := []
+	var chain := {}  # where a street's OSM way ends: the lamp rhythm carries on into the way that starts there
+	var lamp_cells := {}
+	var lamp_free := func(q: Vector2) -> bool:  # no other lamp within 12 m
+		for c in _cells(Rect2(q, Vector2.ZERO).grow(12)):
+			for o in lamp_cells.get(c, []): if o.distance_to(q) < 12: return false
+		return true
 	for e in R:
 		var cls: String = e[0]
 		if _is_bridge(e): continue  # nothing stands on a bridge deck
@@ -1530,6 +1551,8 @@ func _street_furniture(R: Array) -> Array:
 		var step := 30.0 if lamp else 42.0
 		var off: float = _verge(cls, .4) if lamp and SIDEWALK.has(cls) else RW.get(cls, 4.0) / 2 + (1.2 if lamp else 2.2)  # a lamp stands behind a sidewalk, not on it
 		var carry := step * (.5 if cls == "storgata" else rnd())  # not rnd(): a new road class must not move what the stream places after it
+		var key := [cls, e[4] if e.size() > 4 else "", Vector2i(roundi(p[0].x * 10), roundi(p[0].y * 10))]
+		if lamp and chain.has(key): carry = chain[key]
 		var prev = null
 		for i in p.size() - 1:
 			var a := p[i]
@@ -1541,8 +1564,20 @@ func _street_furniture(R: Array) -> Array:
 			while s < l:
 				var side := 1.0 if lamp else -1.0
 				var q := a + (b - a) * s / l + n * off * side
-				if near_building(q.x, q.y, .8) or terrain.in_underpass(q) or in_street(q, .2): prev = null; s += step; continue
-				if lamp: lamps.append([q.x, q.y, atan2(-n.x * side, -n.y * side)])
+				var bad := func(q2: Vector2) -> bool: return near_building(q2.x, q2.y, .8) or terrain.in_underpass(q2) or in_street(q2, .2)
+				if lamp:  # a lamp in the way moves up to 6 m along the street before it is left out
+					var found := false
+					for sh in [0.0, 3.0, -3.0, 6.0, -6.0]:
+						if s + sh < 0 or s + sh > l: continue
+						var q2: Vector2 = a + (b - a) * (s + sh) / l + n * off * side
+						if not bad.call(q2) and lamp_free.call(q2): q = q2; found = true; break
+					if not found: s += step; continue
+				elif bad.call(q): prev = null; s += step; continue
+				if lamp:
+					lamps.append([q.x, q.y, atan2(-n.x * side, -n.y * side)])
+					var lc := Vector2i(floori(q.x / CELL), floori(q.y / CELL))
+					if not lamp_cells.has(lc): lamp_cells[lc] = []
+					lamp_cells[lc].append(q)
 				else:
 					var pp := [q.x, q.y, atan2(b.x - a.x, b.y - a.y)]
 					if prev != null: spans.append([prev, pp])
@@ -1552,6 +1587,7 @@ func _street_furniture(R: Array) -> Array:
 				s += step
 			carry = fmod(carry - l, step)
 			if carry < 0: carry += step
+		if lamp: chain[[cls, e[4] if e.size() > 4 else "", Vector2i(roundi(p[-1].x * 10), roundi(p[-1].y * 10))]] = carry
 	# the spawn: on the tertiary road nearest the centre, facing the golden-hour sun, an estate in the first view
 	var sp = null
 	for e in R:
@@ -1990,6 +2026,41 @@ func _m4(x: float, y: float, z: float, sx: float, sy: float, sz: float, r := 0.0
 	return Transform3D(Basis.from_euler(Vector3(r, r * 2, r * .5), EULER_ORDER_ZYX) * Basis.from_scale(Vector3(sx, sy, sz)), Vector3(x, y, z))  # T*R*S like three's compose; Godot ZYX = three XYZ (Rx*Ry*Rz)
 
 
+# a tree shrinks until its crown keeps out of the houses (10 % may reach in) and its trunk stands outside the inner half of
+# every crown near it; too small for that and it is not planted. Crown radius per unit of size: CROWN_R (measured from the meshes)
+const CROWN_R := {true: 2.4, false: 4.1}  # spruce, broadleaf
+const MIN_TREE := .55
+var tree_grid := {}  # 8 m cell -> [position, crown radius] of the trees planted so far
+
+
+func _plant(list: Array, x: float, z: float, size: float, is_spruce: bool) -> void:
+	var q := Vector2(x, z)
+	if is_spruce and _in_sight(q): return  # low branches hide the traffic
+	var ru: float = CROWN_R[is_spruce]
+	size = minf(size, _house_dist(q, ru * size) / .9 / ru)
+	var g := Vector2i(floori(x / 8), floori(z / 8))
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			for t in tree_grid.get(g + Vector2i(dx, dz), []): size = minf(size, (2.0 * q.distance_to(t[0]) - t[1]) / ru)
+	if size < MIN_TREE: return
+	list.append([x, z, size])
+	if not tree_grid.has(g): tree_grid[g] = []
+	tree_grid[g].append([q, ru * size])
+
+
+func _house_dist(q: Vector2, far: float) -> float:  # to the nearest building wall (0 inside one), up to far
+	var best := far
+	var seen := {}
+	for c in _cells(Rect2(q, Vector2.ZERO).grow(far)):
+		for i in solid_grid.get(c, []):
+			if seen.has(i): continue
+			seen[i] = true
+			var p: PackedVector2Array = out.solids[i]
+			if Geometry2D.is_point_in_polygon(q, p): return 0.0
+			for j in p.size(): best = minf(best, seg_dist(q, p[j], p[(j + 1) % p.size()]))
+	return best
+
+
 func _vegetation(D: Dictionary) -> void:
 	var spruce := []
 	var leafy := []
@@ -2001,9 +2072,9 @@ func _vegetation(D: Dictionary) -> void:
 			var r := 7 + rnd() * 8
 			var x := c.x + cos(a) * r
 			var z := c.y + sin(a) * r
-			if not in_street(Vector2(x, z), 1.0) and not near_building(x, z, 2) and not _wet(x, z):
+			if not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
 				var is_spruce := rnd() < .35  # list first, then size: the order 04 draws them in
-				(spruce if is_spruce else leafy).append([x, z, .75 + rnd() * .6])
+				_plant(spruce if is_spruce else leafy, x, z, .75 + rnd() * .6, is_spruce)
 	if not cover.is_empty():  # trees where the land cover has forest, the mix of its class
 		for j in cover.n:
 			for i in cover.n:
@@ -2011,9 +2082,9 @@ func _vegetation(D: Dictionary) -> void:
 				if not CONIFER.has(k) or rnd() >= TREES_PER_CELL: continue
 				var x: float = cover.x0 + (i + rnd() - .5) * cover.step
 				var z: float = cover.x0 + (j + rnd() - .5) * cover.step
-				if not in_street(Vector2(x, z), 1.0) and not near_building(x, z, 2) and not _wet(x, z):
+				if not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
 					var is_spruce: bool = rnd() < float(CONIFER[k])
-					(spruce if is_spruce else leafy).append([x, z, .8 + rnd() * .7])
+					_plant(spruce if is_spruce else leafy, x, z, .8 + rnd() * .7, is_spruce)
 	for raw in (D.forest if cover.is_empty() else []):
 		var f := pts(raw)
 		var r := Rect2(f[0], Vector2.ZERO)
@@ -2025,12 +2096,13 @@ func _vegetation(D: Dictionary) -> void:
 			var z := r.position.y + rnd() * r.size.y
 			if Geometry2D.is_point_in_polygon(Vector2(x, z), f) and not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
 				var is_spruce := rnd() < .75
-				(spruce if is_spruce else leafy).append([x, z, .8 + rnd() * .7])
+				_plant(spruce if is_spruce else leafy, x, z, .8 + rnd() * .7, is_spruce)
 	for i in 1800:  # a ring of forest on the horizon, just inside the edge of the data
 		var a := rnd() * 6.283
 		var r: float = -terrain.x0 - 150 + rnd() * 140
 		var sz := 1.2 + rnd() * 1.1
-		if not in_street(Vector2(cos(a) * r, sin(a) * r), 1.0): spruce.append([cos(a) * r, sin(a) * r, sz])
+		var q := Vector2(cos(a) * r, sin(a) * r)
+		if not in_street(q, 1.0) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: spruce.append([q.x, q.y, sz])
 	for t in leafy: leafy_at.append(Vector2(t[0], t[1]))
 	for t in leafy: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .2 * t[2])
 	for t in spruce: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .7 * t[2])  # the low branches, not just the trunk
@@ -2058,7 +2130,7 @@ func _vegetation(D: Dictionary) -> void:
 			var r := 5 + rnd() * 6
 			var x := c.x + cos(a) * r
 			var z := c.y + sin(a) * r
-			if not in_street(Vector2(x, z), .5) and not near_building(x, z, .6) and not _wet(x, z): bushes.append([x, z, .7 + rnd() * .6])
+			if not in_street(Vector2(x, z), .5) and not _in_sight(Vector2(x, z)) and not near_building(x, z, .6) and not _wet(x, z): bushes.append([x, z, .7 + rnd() * .6])
 	for b in plot_bushes: if not in_street(Vector2(b[0], b[1]), .4): bushes.append(b)
 	for b in bushes: block(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2])
 	var bparts := []
