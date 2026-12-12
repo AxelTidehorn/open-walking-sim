@@ -19,10 +19,10 @@ func _init() -> void:
 		ms, W.meshes.size(), tris, W.inst.size(), inst, W.lamps.size(), W.tails.size(), W.solids.size(), W.obstacles.size()])
 	print("spawn ", W.spawn)
 	var ok := true
-	ok = _check("street lamps", W.lamps.size(), 662) and ok
+	ok = _check("street lamps", W.lamps.size(), 661) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
-	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 472) and ok
+	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 470) and ok
 	# bridges carry the walker: mid-span the feet are on the deck, not down in the water
 	var sunk := 0.0
 	for b in G.decks:
@@ -126,6 +126,21 @@ func _init() -> void:
 		for j in range(i + 1, G.lamp_src.size()):
 			if Vector2(G.lamp_src[i][0], G.lamp_src[i][1]).distance_to(Vector2(G.lamp_src[j][0], G.lamp_src[j][1])) < 12: lamp_close += 1
 	ok = _check("street lamps closer than 12 m", lamp_close, 0) and ok
+	# underpasses: standing headroom under every track's deck (2.4 m: the eye at 1.65 and the ceiling lamp well clear)
+	var low_deck := 0
+	for u in G.terrain.under:
+		for r in G.terrain.rails:
+			var rp: PackedVector2Array = r.p
+			for i in rp.size() - 1:
+				var c := Geometry2D.get_closest_points_between_segments(rp[i], rp[i + 1], u.a, u.b)
+				if c[0].distance_to(c[1]) > .01: continue
+				var fy: float = lerpf(r.f[i], r.f[i + 1], c[0].distance_to(rp[i]) / rp[i].distance_to(rp[i + 1]))
+				var dr := (rp[i + 1] - rp[i]).normalized()
+				for s in range(-2, 3):
+					for tt in range(-3, 4):
+						var q: Vector2 = c[1] + dr * s + (u.b - u.a).normalized() * tt
+						if fy - Terrain.DECK - G.walk_height(q.x, q.y) < 2.4: low_deck += 1
+	ok = _check("places under a rail deck with less than 2.4 m headroom", low_deck, 0) and ok
 	print("driveways across a sidewalk: %d" % crossed)
 	ok = _check("driveways across a full-height kerb", high, 0) and ok
 	var relief: float = Array(G.terrain.h).max()

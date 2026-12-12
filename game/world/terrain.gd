@@ -13,6 +13,7 @@ const RAIL_REACH := 22.0  # embankment and cutting slopes end within this of the
 const RAIL_LIFT := 1.2  # railway formation above the measured ground at an underpass: a low bank; the road dips the rest
 const GRADE := .015  # railway gradient up to an underpass
 const DECK := .9  # rail bridge depth under the formation
+const DECK_HALF := 3.5  # the flat bottom of an underpass reaches this far past the outermost track (the deck is ~3 m each side)
 const CLEAR := {"road": 3.8, "walk": 2.6}  # headroom under the deck; cycle and foot paths need less
 const RAMP := {"road": .045, "walk": .1}  # gradient of the road dipping into an underpass
 const BANK_SLOPE := 1.5  # grass banks of the cutting, 1:1.5
@@ -176,26 +177,35 @@ func shape(D: Dictionary) -> void:
 		var d: Vector2 = t[3]
 		var a := p[0] - d * (RAIL_REACH + 6)
 		var b := p[p.size() - 1] + d * (RAIL_REACH + 6)
-		var top := -INF
+		var top := INF  # the lowest track over the road sets the level: flat under every track, so there is headroom under each
 		var c := (a + b) / 2
+		var hits := []
 		for r in rails:
 			for i in r.p.size() - 1:
 				var q := Geometry2D.get_closest_points_between_segments(r.p[i], r.p[i + 1], a, b)
 				var f := lerpf(r.f[i], r.f[i + 1], q[0].distance_to(r.p[i]) / maxf(r.p[i].distance_to(r.p[i + 1]), .01))
-				if q[0].distance_to(q[1]) < .01 and f > top:
-					top = f
-					c = q[1]
+				if q[0].distance_to(q[1]) < .01:
+					hits.append(q[1])
+					if f < top:
+						top = f
+						c = q[1]
+		if top == INF: top = -INF
 		var kind: String = t[1]
 		var level: float = (top if top > -INF else h0(c.x, c.y) + RAIL_LIFT) - DECK - CLEAR[kind]
-		var reach: float = maxf(RAIL_REACH, (h0(c.x, c.y) - level) / RAMP[kind]) + 6
+		var spread := DECK_HALF
+		for q in hits: spread = maxf(spread, c.distance_to(q) + DECK_HALF)
+		var reach: float = maxf(RAIL_REACH, (h0(c.x, c.y) - level) / RAMP[kind]) + 6 + spread  # the ramp starts past the outermost track
 		var line := _follow(_follow(p, D.r, reach + c.distance_to(p[0])), D.r, reach + c.distance_to(p[p.size() - 1]), true)
 		var arc := PackedFloat32Array([0.0])
 		var rect := Rect2(line[0], Vector2.ZERO)
 		for i in range(1, line.size()):
 			arc.append(arc[i - 1] + line[i].distance_to(line[i - 1]))
 			rect = rect.expand(line[i])
-		var u := {p = line, arc = arc, hw = t[2], level = level, ramp = RAMP[kind], rect = rect.grow(t[2] + SIDE), a = a, b = b, sc = 0.0}
-		u.sc = _hit(u, c)[1]
+		var u := {p = line, arc = arc, hw = t[2], level = level, ramp = RAMP[kind], rect = rect.grow(t[2] + SIDE), a = a, b = b, s0 = INF, s1 = -INF}
+		for q in (hits if hits.size() else [c]):  # flat from the first track's deck to the last's (a deck reaches ~3 m either side)
+			var sq: float = _hit(u, q)[1]
+			u.s0 = minf(u.s0, sq - DECK_HALF)
+			u.s1 = maxf(u.s1, sq + DECK_HALF)
 		under.append(u)
 	# split every cell the shaping can reach (one cell of margin), then shape the fine grid
 	var cells := {}
@@ -243,7 +253,7 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 	var u := [] if ignore_under else under_at(p, SIDE)
 	if u.size():  # the road's dip: the natural ground lowered by the ramp's depth under the centre line (keeping its cross slope)
 		var q: Vector2 = u[3]
-		var lv: float = u[0].level + u[0].ramp * absf(u[1] - u[0].sc)
+		var lv: float = u[0].level + u[0].ramp * maxf(0.0, maxf(u[0].s0 - u[1], u[1] - u[0].s1))
 		var out: float = u[2] - u[0].hw
 		if side < 0 or (side == 0 and out < 0): g = minf(g, lv)  # flat across: the measured cross slope is noise at this scale
 		elif h0(q.x, q.y) - lv <= WALL_MIN: g = minf(g, lv + maxf(out, 0) / BANK_SLOPE)  # shallow: grass banks
