@@ -59,18 +59,20 @@ static func _vn(x: float, z: float, k: int) -> float:  # value noise on a 1-unit
 	return lerpf(lerpf(_hash(ix, iz, k), _hash(ix + 1, iz, k), fx), lerpf(_hash(ix, iz + 1, k), _hash(ix + 1, iz + 1, k), fx), fz)
 
 
-# Crags: what the 30 m height model smooths away. Ridged noise (1 - |2n - 1| makes crests, not hills) in octaves from 600 m down, scaled by altitude
-# so the valley floor stays as measured; a ring only takes the octaves its grid can show (two grid steps per wavelength)
+# Crags: what the 30 m height model smooths away. Mostly ridged noise (1 - |2n - 1| makes crests) blended with plain noise (rounded knolls): the
+# Scandinavian fjäll are worn-down massifs, not Alpine needles. Octaves from 600 m down, scaled by altitude so the valley floor stays as
+# measured; a ring only takes the octaves its grid can show (two grid steps per wavelength)
 static func _crag(x: float, z: float, alt: float, step: float, strength := 1.0) -> float:
 	var e := _smooth(930, 1400, alt)
 	if e <= 0: return 0.0
 	var sum := 0.0
 	var lam := 600.0
-	var amp := 300.0
+	var amp := 210.0
 	for k in 5:
 		if lam >= 2 * step:
-			var r := 1.0 - absf(2 * _vn(x / lam + k * 7.3, z / lam - k * 3.1, 20 + k) - 1)
-			sum += (r * r * r - .22) * amp
+			var nv := _vn(x / lam + k * 7.3, z / lam - k * 3.1, 20 + k)
+			var r := 1.0 - absf(2 * nv - 1)
+			sum += (.65 * r * r + .35 * nv - .39) * amp
 		lam *= .45
 		amp *= .5
 	return sum * e * strength
@@ -94,12 +96,12 @@ func _alpine(x: float, z: float, alt: float, slope: float, wet: float, facing :=
 	c = c.lerp(Color("#6e8654"), wet * .85)  # sedge and moss where it is wet
 	c = c.lerp(Color("#b4b09a"), _smooth(.55, .85, n1 * .5 + n3 * .5) * _smooth(950, 1150, alt) * .5 * (1 - wet))  # reindeer lichen on the drier high ground
 	var scree := _smooth(1.2, 2.2, slope) * _smooth(1100, 1300, alt)
-	c = c.lerp(Color("#9ea0a2").lerp(Color("#888a8c"), n3), scree * .7)
+	c = c.lerp(Color("#6c7270").lerp(Color("#5c6260"), n3), scree * .7)  # dark schist and amphibolite (Lantmäteriet's 2024 orthophoto of Sälka)
 	var rock := _smooth(1.7, 2.8, slope) * _smooth(1100, 1300, alt) + _smooth(1350, 1600, alt) * .6
 	rock = clampf(rock, 0, 1) * (.75 + .25 * n2)
-	c = c.lerp(Color("#707174").lerp(Color("#55585c"), n3), rock)
+	c = c.lerp(Color("#52595a").lerp(Color("#3e4446"), n3), rock)
 	c = c.lerp(Color("#a8a08a").lerp(Color("#8e8878"), n3), clampf(gravel, 0, 1) * (.55 + .45 * n2))  # bare gravel on knolls and river banks
-	var snow := _smooth(0, 1, (_smooth(1100, 1450, alt - 170 * facing + (n1 - .5) * 320) + _smooth(1550, 1800, alt) * .5) * _smooth(1.4, .6, slope) * (.6 + .7 * n2) - .25)  # summer snow: hollows facing north and the high ground
+	var snow := _smooth(0, 1, (_smooth(1200, 1550, alt - 200 * facing + (n1 - .5) * 320) + _smooth(1800, 2050, alt) * .5) * _smooth(1.1, .5, slope) * (.4 + 1.0 * n2 * n3) - .22)  # summer snow: scattered patches in north-facing hollows; the orthophoto of mid-July shows 1-2 % snow
 	c = c.lerp(Color("#eaf0f6"), snow)
 	c.a = clampf(1.0 - rock * .85 - scree * .4 - gravel * .5, .1, 1.0) * (1 - snow)
 	return c
