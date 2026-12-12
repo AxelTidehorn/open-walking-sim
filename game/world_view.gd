@@ -19,6 +19,7 @@ var walls := {}  # 4 m cell -> [a, b, r] from the generator's walls that reach i
 const WALL_CELL := 4.0
 const TILE := 128.0  # instances are cut into tiles this size, static meshes into tiles twice it: the camera and the sun's shadow draw only those they see
 # (tests/bench.sh, 2026-12-12: 256 m for the ground and houses drew 20 % fewer draw calls than 128 m for 10 % more triangles)
+const LOD_NEAR := 250.0  # trees with a lod (generator inst) are drawn coarse beyond this, measured to the middle of their 128 m tile
 const BODY := .3  # the walker's radius, as blocked() in main.gd uses for houses and cars
 var shader_lamps := false  # Mobile/Compatibility: lamps lit in world.gdshader (8 spot lights per object is too few)
 var lamp_lights: Array[SpotLight3D] = []
@@ -80,8 +81,9 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 		c.fill(Color("#26282c"))
 		var mat := material(m.cls, false, true)
 		for am in _tiles(Mesh.PRIMITIVE_LINES, m.verts, c): add_mesh(am, mat)
-	for g in W.inst:  # one MultiMesh per tile and kind
+	for g in W.inst:  # one MultiMesh per tile and kind; a kind with a lod is drawn twice per tile, full near and coarse from LOD_NEAR out
 		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts, PackedColorArray())
+		var coarse: ArrayMesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, g.lod, PackedColorArray()) if g.has("lod") and (g.far == 0 or g.far > LOD_NEAR) else null
 		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
 		var tiles := {}
 		for i in g.xforms.size():
@@ -91,22 +93,9 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 			tiles[k].append(i)
 		for k in tiles:
 			var idx: Array = tiles[k]
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_custom_data = true  # instance colour travels as custom data (see world.gdshader)
-			mm.mesh = mesh
-			mm.instance_count = idx.size()
-			for j in idx.size():
-				mm.set_instance_transform(j, g.xforms[idx[j]])
-				mm.set_instance_custom_data(j, g.cols[idx[j]])
-			var mi := MultiMeshInstance3D.new()
-			mi.multimesh = mm
-			mi.material_override = mat
-			if g.far > 0:
-				mi.visibility_range_end = g.far
-				mi.visibility_range_end_margin = 20.0
-				mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-			root.add_child(mi)
+			var mm := _multimesh(mesh, g, idx)
+			var mi := _tile(mm, mat, 0.0, LOD_NEAR, 0.0) if coarse else _tile(mm, mat, 0.0, g.far, 20.0)
+			if coarse: _tile(_multimesh(coarse, g, idx), mat, LOD_NEAR, g.far, 20.0).custom_aabb = mi.custom_aabb  # the same box, so both measure the same distance and swap at once
 	for p in W.lamps:
 		heads.append(p)
 		if shader_lamps: continue
@@ -204,6 +193,32 @@ func _water_map(meshes: Array) -> void:  # the water surface's height on a grid,
 					img.set_pixel(px, pz, Color(v[i].y + (v[i + 1].y - v[i].y) * wb + (v[i + 2].y - v[i].y) * wc, 0, 0))
 	post.set_shader_parameter("water", ImageTexture.create_from_image(img))
 	post.set_shader_parameter("water_rect", Vector4(lo.x, lo.y, 1.0 / (w * cell), 1.0 / (h * cell)))
+
+
+func _multimesh(mesh: ArrayMesh, g: Dictionary, idx: Array) -> MultiMesh:  # the instances idx of group g
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true  # instance colour travels as custom data (see world.gdshader)
+	mm.mesh = mesh
+	mm.instance_count = idx.size()
+	for j in idx.size():
+		mm.set_instance_transform(j, g.xforms[idx[j]])
+		mm.set_instance_custom_data(j, g.cols[idx[j]])
+	return mm
+
+
+# drawn from begin to end metres away (0: no limit). A swap between full and coarse has no margin: with one, both or neither would show in it
+func _tile(mm: MultiMesh, mat: ShaderMaterial, begin: float, end: float, end_margin: float) -> MultiMeshInstance3D:
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = mat
+	mi.custom_aabb = mm.get_aabb()
+	mi.visibility_range_begin = begin
+	mi.visibility_range_end = end
+	mi.visibility_range_end_margin = end_margin
+	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	root.add_child(mi)
+	return mi
 
 
 func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray) -> ArrayMesh:

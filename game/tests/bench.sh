@@ -15,10 +15,10 @@ if [ -z "${DISPLAY:-}" ]; then RUN=(xvfb-run -a -s "-screen 0 1280x720x24" "${RU
 "$GODOT" --headless --path "$PROJ" --import >/dev/null 2>&1
 
 # Budget per place: max draw calls and max primitives in one frame, view and shadow together. Not what the iPad can take (unknown,
-# docs/DECISIONS.md D-003), but an alarm: about 25 % over what the 2026-12-12 build draws, so a change that makes the world much
+# docs/DECISIONS.md D-003), but an alarm: about 25 % over what the 2026-12-12 build draws (lowered after each saving), so a change that makes the world much
 # heavier is seen and decided on, not found later on the iPad. Raise a budget on purpose, in the same commit as what needs it.
-declare -A DRAWS=([moheda]=2600 [salka]=380)  # measured 2063, 298
-declare -A PRIMS=([moheda]=3800000 [salka]=440000)  # measured 3 023 098, 351 337
+declare -A DRAWS=([moheda]=2450 [salka]=380)  # measured 1953, 298 (Moheda with coarse far trees)
+declare -A PRIMS=([moheda]=2350000 [salka]=440000)  # measured 1 862 879, 351 337
 
 bad=0
 for area in moheda salka; do
