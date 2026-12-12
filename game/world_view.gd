@@ -77,10 +77,13 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % area))
 	gen = FjallGenerator.new() if A.fjall else WorldGenerator.new()
 	var W: Dictionary = gen.build(D)
+	var mats := {}
 	for m in W.meshes:
 		if m.verts.is_empty(): continue
-		var mat := material(m.cls, false, false)  # one per class, shared by its tiles
-		for am in _tiles(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols): add_mesh(am, mat)
+		if not mats.has(m.cls): mats[m.cls] = material(m.cls, false, false)  # one per class, shared by its tiles
+		if m.get("near", 0.0) > 0.0: add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols), mats[m.cls], m.near)  # already a small tile (generator near_geo), drawn only near
+		else:
+			for am in _tiles(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols): add_mesh(am, mats[m.cls])
 	_water_map(W.meshes)
 	for m in W.lines:
 		if m.verts.is_empty(): continue
@@ -316,11 +319,15 @@ func _tiles(prim: int, v: PackedVector3Array, c: PackedColorArray) -> Array[Arra
 	return out
 
 
-func add_mesh(am: ArrayMesh, mat: ShaderMaterial) -> void:
+func add_mesh(am: ArrayMesh, mat: ShaderMaterial, far := 0.0) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = am
 	mi.material_override = mat
 	if mat.get_shader_parameter("cls") == WorldGenerator.WIN: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # the sun shines in
+	if far > 0.0:  # furniture and inner walls: only near
+		mi.visibility_range_end = far
+		mi.visibility_range_end_margin = 10.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	root.add_child(mi)
 
 
