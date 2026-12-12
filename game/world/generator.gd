@@ -1001,6 +1001,18 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 		var u := (b - a) / l
 		var n := Vector2(-u.y, u.x)
 		var e := u * w * .25  # overlap at joints
+		# a sidewalk ends on the bisector at each bend of its way (the mitre): run on past it, the inside of the bend would stick
+		# out into the next piece's carriageway. The outside's wedge is _bend's fan
+		var ma := Vector2.ZERO
+		var mb := Vector2.ZERO
+		if i > 0 and a.distance_to(p[i - 1]) > .01: ma = ((a - p[i - 1]).normalized() + u).normalized()
+		if i < p.size() - 2 and p[i + 2].distance_to(b) > .01: mb = (u + (p[i + 2] - b).normalized()).normalized()
+		if ma.dot(u) < .2: ma = Vector2.ZERO  # a hairpin: leave it
+		if mb.dot(u) < .2: mb = Vector2.ZERO
+		var mitre := func(q: Vector2) -> Vector2:
+			if ma != Vector2.ZERO and (q - a).dot(ma) < 0: q += u * (-(q - a).dot(ma) / u.dot(ma))
+			if mb != Vector2.ZERO and (q - b).dot(mb) > 0: q -= u * ((q - b).dot(mb) / u.dot(mb))
+			return q
 		var k := maxi(1, ceili((l + w * .5) / 2.5))
 		var a0 := a - e
 		var le := l + w * .5
@@ -1065,10 +1077,13 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 				var sd := 1.0 if j == 0 else -1.0
 				var h0: float = kh[s - 1][j]
 				var h1: float = kh[s][j]
-				var i0: Vector2 = c0 + n * sd * x0[j]
-				var i1: Vector2 = c + n * sd * x[j]
-				var o0: Vector2 = c0 + n * sd * x0[2 + j]
-				var o1: Vector2 = c + n * sd * x[2 + j]
+				var i0: Vector2 = mitre.call(c0 + n * sd * x0[j])
+				var i1: Vector2 = mitre.call(c + n * sd * x[j])
+				var o0: Vector2 = mitre.call(c0 + n * sd * x0[2 + j])
+				var o1: Vector2 = mitre.call(c + n * sd * x[2 + j])
+				if (i1 - i0).dot(u) < .01 and (o1 - o0).dot(u) < .01: continue  # wholly past the mitre
+				if (i1 - i0).dot(u) < 0: i1 = i0
+				if (o1 - o0).dot(u) < 0: o1 = o0
 				var sw := PackedVector2Array([i0, i1, o1, o0])
 				var span := maxf(c0.distance_to(c), .01)
 				if not deck.is_valid() and _bulges(sw): _drape(sw, ROAD, PAVE, 0, Callable(), func(q2: Vector2) -> float: return lerpf(h0, h1, clampf((q2 - c0).dot(u) / span, 0, 1)))
