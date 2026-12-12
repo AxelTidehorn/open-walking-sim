@@ -4,8 +4,8 @@ extends Node
 
 const R := 22050
 const DIR := "res://assets/audio/"
-const STEP_DB := {grass = -9.0, road = -9.0}  # per surface, on top of the speed curve
-const COUNTS := {grass = 6, gravel = 2, boards = 3, snow = 10, rock = 7, road = 1, leaves = 2, kick = 2}  # recorded steps per surface
+const STEP_DB := {grass = -7.0, road = -3.0, rock = 3.0, boards = 12.0}  # per surface, on top of the speed curve
+const COUNTS := {grass = 6, gravel = 10, boards = 12, snow = 10, rock = 12, road = 14, leaves = 2, kick = 2}  # recorded steps per surface
 const BIRDS := 11
 
 var rng := RandomNumberGenerator.new()
@@ -33,6 +33,7 @@ var last_step := -1
 var bird_t := 6.0
 var ring_t := 0.0
 var pool_i := 0
+var last_clip := -1
 
 
 func _ready() -> void:
@@ -121,12 +122,15 @@ func _footstep(p: Dictionary) -> void:
 	if kind in ["grass", "gravel"] and rng.randf() < .2 * p.litter: kind = "leaves"  # a crunch of dry leaves now and then in the autumn
 	var v: float = clampf(p.speed / 2.2, .3, 2.2)
 	var db: float = -18.0 + 6.0 * log(v) / log(2.0) + STEP_DB.get(kind, 0.0)  # grass, asphalt and loose stuff are quiet: they were distracting
-	db += rng.randf_range(-2.0, 2.0)  # the same few sounds, a little louder or softer: less like a different step each time
-	var pitch := .995 + rng.randf() * .01
+	db += rng.randf_range(-1.5, 1.5)
+	var pitch := 1.0 + rng.randf_range(-.03, .03)  # a fixed clip at a fixed pitch is what made it sound like a game
 	if p.stance == 1: db -= 5.0; pitch *= .95
 	elif p.stance == 2: db -= 14.0; pitch *= .85  # crawling: slow and soft
 	var list: Array = steps[kind]
-	_play(pool, list[rng.randi() % (1 if kind in ["road", "boards", "rock"] else mini(list.size(), 2))], db, pitch)
+	var i := rng.randi() % list.size()
+	if list.size() > 1 and i == last_clip: i = (i + 1 + rng.randi() % (list.size() - 1)) % list.size()  # never the same clip twice running
+	last_clip = i
+	get_tree().create_timer(rng.randf() * .03).timeout.connect(func(): _play(pool, list[i], db, pitch))  # feet do not land on the beat
 	if p.fjall and kind in ["gravel", "grass"] and rng.randf() < .09:  # heavy boots now and then kick a stone aside
 		get_tree().create_timer(.07 + rng.randf() * .08).timeout.connect(func(): _play(one_shots, steps.kick[rng.randi() % 2], db + 3.0, .9 + rng.randf() * .3))
 

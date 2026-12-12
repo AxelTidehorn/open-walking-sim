@@ -39,6 +39,7 @@ func build(D: Dictionary) -> Dictionary:
 	_spawn(R)
 	_clear_ways()
 	for cls in geo: out.meshes.append({cls = cls, verts = geo[cls][0], cols = geo[cls][1]})
+	_near_meshes()
 	return out
 
 
@@ -256,10 +257,12 @@ func _hut(c: Vector2, u: Vector2, v: Vector2, L: float, W: float, A: float, is_m
 	var hl := L / 2
 	var hw := W / 2
 	var h := FH  # _wall draws one storey of FH
+	open_wins.clear()
 	_wall(G2.call(-hl, -hw), G2.call(hl, -hw), 1, fc, win, c.x, c.y, win)
 	_wall(G2.call(hl, hw), G2.call(-hl, hw), 1, fc, win, c.x, c.y)
 	_wall(G2.call(hl, -hw), G2.call(hl, hw), 1, fc, win and W > 4, c.x, c.y)
 	_wall(G2.call(-hl, hw), G2.call(-hl, -hw), 1, fc, win and W > 4, c.x, c.y)
+	if win: _rooms([G2.call(-hl, -hw), G2.call(hl, -hw), G2.call(hl, hw), G2.call(-hl, hw)], high, c.x, c.y)
 	var rise := W / 2 * .42
 	var roof := Color("#3a3a3e") if tarred else Color("#2e3236")
 	for s in [-hl, hl]: tri(WOOD, col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, 0, h + rise)])
