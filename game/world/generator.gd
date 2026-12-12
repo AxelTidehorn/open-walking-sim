@@ -87,6 +87,8 @@ var roads := []  # D.r, to look a way up from seg_grid
 var stops := {}  # way index -> [[node, direction away from it, toward the corner, distance, wrapped]]: its sidewalk on that corner's side stops short of the node (_junctions)
 var street_area := []  # polygons of the junction corners: fillets of carriageway and the sidewalks round them
 var corner_grid := {}  # Vector2i cell -> the street_area polygons there
+var walk_later := []  # [way index, line, width, class, colour]: roads whose sidewalks _walks() builds once the driveways exist
+var drive_grid := {}  # Vector2i cell -> [a, b, half width] of the plots' driveways (_plots)
 const CARS := {"storgata": true, "tertiary": true, "secondary": true, "residential": true, "unclassified": true, "living_street": true, "service": true}
 
 
@@ -228,7 +230,7 @@ func in_street(q: Vector2, m: float) -> bool:
 		if seg_dist(q, s[0], s[1]) < float(RW.get(s[2], 3.0)) / 2 + s[4] + m: return true
 	for poly in corner_grid.get(g, []):
 		if Geometry2D.is_point_in_polygon(q, poly): return true
-	return false
+	return _on_drive(q, m)
 
 
 # the distance from a way's centre line to where street furniture stands: behind the sidewalk, if the road has one, plus x
@@ -402,6 +404,7 @@ func build(D: Dictionary) -> Dictionary:
 	_landmarks(D)
 	_cars(D.r, lamps[1])
 	_plots()  # after the cars: its random draws would move them
+	_walks()
 	_nudge_lamps()
 	for t in lamp_groups[0].xforms: block(Vector2(t.origin.x, t.origin.z), Vector2(t.origin.x, t.origin.z), .1)
 	_industrial_fences()
@@ -665,6 +668,11 @@ func _plots() -> void:
 	var fences := []  # [x, z, angle, length, colour]
 	var hedges := []
 	var drawn := {}  # Vector2i -> fence midpoints there, so a shared edge is drawn once
+	var lamp_grid := {}
+	for l in lamp_src:
+		for c in _cells(Rect2(l[0], l[1], 0, 0).grow(3)):
+			if not lamp_grid.has(c): lamp_grid[c] = []
+			lamp_grid[c].append(Vector2(l[0], l[1]))
 	for i in out.solids.size():
 		if solid_kind[i] == "": continue
 		var works: bool = solid_kind[i] == "industrial"
@@ -697,11 +705,18 @@ func _plots() -> void:
 			for s in ([a1 + 2.0, a0 - 2.0] if rnd() < .5 else [a0 - 2.0, a1 + 2.0]):
 				var p0: Vector2 = q + t * s + n * (RW[sg[2]] / 2 - .2)
 				var p1: Vector2 = q + t * s + n * (lo + 4)
-				var ok := true
+				var ok: bool = (p1 - p0).dot(n) > float(sg[4]) + 1.5  # long enough to cross the sidewalk
 				for k in 8: ok = ok and not near_building(p0.lerp(p1, k / 7.0).x, p0.lerp(p1, k / 7.0).y, 1.4)
+				for l in lamp_grid.get(Vector2i(floori(p0.x / CELL), floori(p0.y / CELL)), []): ok = ok and seg_dist(l, p0, p1) > 2.0  # no lamp in the way in
+				for k in 8:  # and not out of a junction corner
+					var pk := p0.lerp(p1, k / 7.0)
+					for corner in corner_grid.get(Vector2i(floori(pk.x / CELL), floori(pk.y / CELL)), []): ok = ok and not Geometry2D.is_point_in_polygon(pk, corner)
 				if ok:
 					_ribbon(PackedVector2Array([p0, p1]), 3, .03, GRAVEL if rnd() < .7 else ROAD, Color("#8a8070") if rnd() < .7 else Color("#4e5054"))
 					gap.append([p0, p1, 1.8])
+					for cell in _cells(Rect2(p0, Vector2.ZERO).expand(p1).grow(3)):
+						if not drive_grid.has(cell): drive_grid[cell] = []
+						drive_grid[cell].append([p0, p1, 1.5])
 					break
 		if gap.is_empty() and any[0] < 30:
 			var g := c
@@ -863,8 +878,10 @@ func _roads(D: Dictionary) -> void:
 		var w: float = RW.get(cls, 3.0)
 		var deck := _deck(p) if e.size() > 3 and e[3] == "bridge" else Callable()
 		var walk := SIDEWALK.has(cls)
-		if _paved(e): _road(wi, p, w, ROAD, Color("#4a4c50"), deck, walk)
-		else: _road(wi, p, w, GRAVEL, Color("#8a8070"), deck, walk)
+		var later := walk and not deck.is_valid()  # sidewalks wait for the driveways (_walks)
+		var c: Array = [ROAD, Color("#4a4c50")] if _paved(e) else [GRAVEL, Color("#8a8070")]
+		_road(wi, p, w, c[0], c[1], deck, walk, 1 if later else 0)
+		if later: walk_later.append([wi, p, w, c[0], c[1]])
 		if deck.is_valid(): _bridge(p, w + (2 * WALK if walk else 0.0), deck)
 		if cls == "tertiary" or cls == "storgata":  # dashed centre line
 			for i in p.size() - 1:
@@ -946,7 +963,8 @@ func _parking_slots() -> Array:
 # a road: the carriageway narrows on a side where a house stands too close; sidewalks with kerbs where there is room.
 # A sidewalk runs on across a path or a driveway with its kerb lowered, stops at a junction corner (where _junctions takes
 # it round), and ramps down to the carriageway where it ends for any other reason
-func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck: Callable, walk: bool) -> void:
+# part: 0 everything, 1 the carriageway only, 2 the sidewalks only (built after the plots, so they know the driveways)
+func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck: Callable, walk: bool, part := 0) -> void:
 	var at := func(q: Vector2, y: float) -> Vector3: return Vector3(q.x, (maxf(deck.call(q), height(q.x, q.y)) if deck.is_valid() else height(q.x, q.y)) + y, q.y)  # a deck end never under the bank
 	var kerbed := walk and not deck.is_valid()
 	for i in p.size() - 1:
@@ -966,7 +984,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 		if kerbed:
 			for j in 2:
 				var off := n * (1.0 if j == 0 else -1.0) * (w / 2 + WALK / 2)
-				for hit in _crossings(a0 + off, b + e + off, wi):
+				for hit in _crossings(a0 + off - u * 4, b + e + off + u * 4, wi):  # past the ends too: the next piece overlaps this one
 					var m: float = (hit[0] - a0 - off).dot(u)
 					low[j].append([m, hit[1]])
 					for dd in [-hit[1] - RAMP, -hit[1], hit[1], hit[1] + RAMP]: ts.append(clampf((m + dd) / le, 0, 1))
@@ -1005,7 +1023,8 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 			var x0: Array = xs[s - 1]
 			var x: Array = xs[s]
 			var q := PackedVector2Array([c0 + n * x0[0], c + n * x[0], c - n * x[1], c0 - n * x0[1]])
-			if not deck.is_valid() and _bulges(q): _drape(q, cls, col, .04)  # the ground would show through a flat quad (as grass)
+			if part == 2: pass
+			elif not deck.is_valid() and _bulges(q): _drape(q, cls, col, .04)  # the ground would show through a flat quad (as grass)
 			elif deck.is_valid():  # ~1 m pieces, so a deck end follows the bank it rests on
 				var g := ceili(q[0].distance_to(q[3]))
 				var h := ceili(q[0].distance_to(q[1]))
@@ -1016,7 +1035,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 							pt.call(float(i2 + 1) / h, float(j + 1) / g), pt.call(float(i2) / h, float(j + 1) / g))
 			else: quad(cls, col, at.call(q[0], .04), at.call(q[1], .04), at.call(q[2], .04), at.call(q[3], .04))
 			for j in 2:
-				if x0[2 + j] <= 0 or x[2 + j] <= 0: continue
+				if part == 1 or x0[2 + j] <= 0 or x[2 + j] <= 0: continue
 				var sd := 1.0 if j == 0 else -1.0
 				var h0: float = kh[s - 1][j]
 				var h1: float = kh[s][j]
@@ -1032,11 +1051,21 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 				quad(SOLID, KERB, at.call(o0, -.05), at.call(o1, -.05), at.call(o1, h1), at.call(o0, h0))
 
 
+func _walks() -> void:
+	for r in walk_later: _road(r[0], r[1], r[2], r[3], r[4], Callable(), true, 2)
+
+
+func _on_drive(q: Vector2, m: float) -> bool:  # on a plot's driveway, or within m of it
+	for d in drive_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
+		if seg_dist(q, d[0], d[1]) < d[2] + m: return true
+	return false
+
+
 # a sidewalk's top at distance d from the middle of a crossing of half width hw: lowered across it, then up a ramp
 static func _kerb(d: float, hw: float) -> float: return KERB_LOW if d <= hw else lerpf(KERB_LOW, KERB_H, minf((d - hw) / RAMP, 1.0))
 
 
-# the paths and driveways that cross the line q0-q1 (a sidewalk's middle): [point, half width along the line]
+# the paths, service roads and plot driveways that cross the line q0-q1 (a sidewalk's middle): [point, half width along the line]
 func _crossings(q0: Vector2, q1: Vector2, wi: int) -> Array:
 	var o := []
 	var seen := {}
@@ -1049,6 +1078,14 @@ func _crossings(q0: Vector2, q1: Vector2, wi: int) -> Array:
 			if hit == null or terrain.in_underpass(hit): continue
 			var sn := absf((s[1] - s[0]).normalized().cross((q1 - q0).normalized()))
 			o.append([hit, float(RW.get(s[2], 2.0)) / 2 / maxf(sn, .5) + (CORNER_R.service if s[2] == "service" else .2)])
+	for cell in _cells(Rect2(q0, Vector2.ZERO).expand(q1)):
+		for d in drive_grid.get(cell, []):
+			if seen.has(d): continue
+			seen[d] = true
+			var hit = Geometry2D.segment_intersects_segment(q0, q1, d[0], d[1])
+			if hit == null: continue
+			var sn := absf((d[1] - d[0]).normalized().cross((q1 - q0).normalized()))
+			o.append([hit, d[2] / maxf(sn, .5) + .3])
 	return o
 
 
@@ -1654,7 +1691,7 @@ func _bank_run(p: PackedVector2Array, half: float, side: float, wi: int, inside:
 			var s1 := minf(s0 + 6.0, l)
 			var m := a + t * (s0 + s1) / 2 + n * (half + .5)
 			var out_of := inside.is_empty() or not Geometry2D.is_point_in_polygon(m, inside)
-			if out_of and (wi < 0 or not _in_other_road(m, wi)) and not near_building(m.x, m.y, .8) and not terrain.in_underpass(m) and not _wet(m.x, m.y):
+			if out_of and (wi < 0 or not _in_other_road(m, wi)) and not _on_drive(m, 2.0) and not near_building(m.x, m.y, .8) and not terrain.in_underpass(m) and not _wet(m.x, m.y):
 				var ends := []
 				for s in [s0, s1]:
 					var c: Vector2 = a + t * s
@@ -2007,7 +2044,7 @@ func _vegetation(D: Dictionary) -> void:
 				var c := a + (b - a) * s / l + n * (w + .25) * side
 				for k in 3 + int(rnd() * 6):
 					var q := c + (b - a) / l * (rnd() - .5) * 1.6 + n * side * rnd() * .5
-					if not near_road(q.x, q.y, .15): weeds.append([q.x, q.y])
+					if not near_road(q.x, q.y, .15) and not _on_drive(q, .3): weeds.append([q.x, q.y])
 				s += 6 + rnd() * 12
 	inst(tuft, weeds, func(it: Array, _i: int) -> Transform3D:
 		var rot := rnd() * 6
