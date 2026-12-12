@@ -9,6 +9,7 @@ All recordings are CC0 (public domain), from OpenGameArt.org and freesound.org. 
 | `steps/boards_*`, `steps/rock_7` | "Different steps on wood, stone, leaves, gravel and mud" by tinyworlds |
 | `steps/grass_*` | "Footsteps Grass.wav" by HenKonen, freesound.org/s/682128 (CC0), sliced into single steps |
 | `steps/gravel_*` | "Footsteps_Mountain_Boots_Gravel_Mono.wav" by Nox_Sound, freesound.org/s/556002 (CC0), the first walking passage sliced into single steps |
+| `steps/road_*` | "footsteps shoes walk road asphalt hard" by kyles, freesound.org/s/637556 (CC0), sliced into single steps |
 | `wind_low.ogg` | "Mild Wind Background Noise" by bashar3a |
 | `wind_air.ogg` | "wind1" by lukerustltd |
 | `river.ogg` | "Park ambiences" (river) by thimras |
