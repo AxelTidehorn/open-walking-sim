@@ -1,6 +1,6 @@
 // Full-screen post pass on a quad in front of the camera: everything of 04's look that is not surface lighting.
 // Reads the lit scene (screen texture) and depth only, so it runs in Forward+ and Mobile alike.
-// Glass sky-mirror and wet reflections live in world.gdshader, which knows each surface's material.
+// Glass sky-mirror and wet reflections live in world.gdshader, which knows each surface's material; water mirroring the scene is here (mirror()).
 // Colour math is in 04's space (sRGB numbers, as three r128 used them); the output is linearised so Godot's sRGB output restores it.
 shader_type spatial;
 render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled;
@@ -36,6 +36,9 @@ uniform vec3 pal[NP];
 uniform vec3 pal2[NP];  // the next look's palette while the light changes: pixels go over to it in a Bayer pattern
 uniform float pal_w = 0.;
 uniform bool gl_depth = false;
+uniform sampler2D water : filter_nearest;  // the water surface's height on a grid (world_view.gd), -1000 where there is none
+uniform vec4 water_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no water
+global uniform float g_snow;
 // photo mode (main.gd): depth of field from focal length, f-number and focus; exposure; sensor noise; sun ghosts
 uniform float cam_on = 0.;
 uniform float f_m = .05;
@@ -74,7 +77,23 @@ vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)
 #define WPOS(uv,d) (IV*vec4((IP*vec4((uv)*2.-1.,(d)*zk+zo,1.)).xyz/(IP*vec4((uv)*2.-1.,(d)*zk+zo,1.)).w,1.)).xyz
 
 // the scene colour of one pixel: sky and clouds, or the lit surface with its rim and haze (dist: its distance)
-vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,vec3 cam,float UP,vec2 res,float zk,float zo,float t,out float dist){
+// still water mirrors the scene: the view ray bounced off a slightly rippled surface, marched through the depth buffer in growing steps;
+// what it misses (off screen or into the sky) is the sky's gradient. The river's own sky tint and lamp streaks stay in world.gdshader.
+vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,float zo,float t,int steps){
+  vec3 V=normalize(P-cam);
+  vec2 rp=vec2(vn(P.xz*vec2(.7,2.3)+vec2(0.,t*.7)),vn(P.xz*vec2(2.1,.8)-vec2(t*.5,0.)))-.5;
+  vec3 R=reflect(V,normalize(vec3(rp.x*.07,1.,rp.y*.07)));
+  vec3 rc=mix(sky_hor,sky_top,smoothstep(-.02,.5,R.y));
+  float s=.3;
+  for(int i=0;i<steps;i++){vec3 q=P+R*s;vec4 h=VP*vec4(q,1.);if(h.w<=0.)break;
+    vec2 qu=h.xy/h.w*.5+.5;if(qu.x<0.||qu.x>1.||qu.y<0.||qu.y>1.)break;
+    float dq=texture(dep,qu).x;
+    if(!sky(dq)){float ls=length(WPOS(qu,dq)-cam),lq=length(q-cam);if(lq>ls&&lq-ls<s*.4+.3){rc=texture(scr,qu).rgb;break;}}
+    s*=24./float(steps)*.3+1.;}  // 24 steps reach ~150 m; fewer steps stride further
+  float F=(.72+.26*pow(1.-clamp(-V.y,0.,1.),2.))*(1.-.8*step(.6,g_snow));  // frozen and snowed over in deep winter (world.gdshader)
+  return mix(c,rc*vec3(.9,.87,.8),F);}  // dark peat-brown water is nearly a mirror; it browns what it mirrors a little
+
+vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,float zk,float zo,float t,int steps,out float dist){
   vec3 rd=normalize(WPOS(uv,.5)-cam);
   float sun_up=max(dot(rd,sun_dir),0.);vec3 c;
   if(sky(d)){
@@ -89,6 +108,8 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,vec3 cam,float UP,vec2 res,float zk,f
   }else{
     vec3 P=WPOS(uv,d);dist=length(P-cam);
     c=texture(scr,uv).rgb;
+    if(water_rect.z>0.&&dist<300.){vec2 wu=(P.xz-water_rect.xy)*water_rect.zw;
+      if(wu.x>0.&&wu.x<1.&&wu.y>0.&&wu.y<1.&&abs(textureLod(water,wu,0.).r-P.y+.01)<.03)c=mirror(c,P,uv,IP,IV,VP,cam,zk,zo,t,steps);}
     bool emis=dot(c,vec3(.3,.59,.11))>.7;  // lit windows (and lamp cores) keep more colour through the haze
     vec2 uu=uv+vec2(0.,UP/res.y);float du=texture(dep,uu).x;  // rim: the top edge of every silhouette catches the sky
     if(sky(du)||length(WPOS(uu,du)-cam)>dist*1.25+2.)c+=mix(sky_hor,sun_col,.5*sun_i)*.3*fx;
@@ -127,7 +148,7 @@ void fragment(){
   float d=texture(dep,uv).x;
   vec3 rd=normalize(WPOS(uv,.5)-cam);
   float sun_up=max(dot(rd,sun_dir),0.),dist;
-  vec3 c=shade(uv,d,IP,IV,cam,UP,res,zk,zo,TIME,dist);
+  vec3 c=shade(uv,d,IP,IV,VP,cam,UP,res,zk,zo,TIME,24,dist);
   // photo mode: circle of confusion = f^2/(N(S-f)) |D-S|/D on a 24 mm high frame, gathered over a disc of pixels
   float S=focus_d;
   if(af){float da=texture(dep,af_uv).x;S=sky(da)?1e4:length(WPOS(af_uv,da)-cam);}
@@ -140,7 +161,7 @@ void fragment(){
     for(int i=1;i<20;i++){float r=sqrt(float(i)/19.)*cc,a=float(i)*2.39996;
       vec2 o=vec2(cos(a),sin(a))*r;o-=rn*dot(o,rn)*swirl*rr*.8;  // swirl: the disc flattens along the radius, more toward the edges
       vec2 su=clamp((p+.5+o)/res,0.,1.);float ds=texture(dep,su).x,Ds;
-      vec3 cs=shade(su,ds,IP,IV,cam,UP,res,zk,zo,TIME,Ds);
+      vec3 cs=shade(su,ds,IP,IV,VP,cam,UP,res,zk,zo,TIME,8,Ds);
       float cs_=COC(Ds);if(Ds>dist)cs_=min(cs_,cc);  // what lies behind may not blur over what is in front
       float w=clamp(cs_-r+1.,0.,1.)*mix(1.,.3+1.6*r/cc,bubble);acc+=cs*w;wsum+=w;}
     c=acc/wsum;}

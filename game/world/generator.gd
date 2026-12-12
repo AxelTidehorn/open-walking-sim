@@ -1001,8 +1001,8 @@ func _roads(D: Dictionary) -> void:
 	var surface := func(q: Vector2) -> float:
 		var w := terrain.near_water(q)
 		return w[1] if w.size() else height(q.x, q.y)
-	for raw in D.river: _ribbon(pts(raw), 7.6, 0, WATER, water_col, surface)  # a little wider than the cut, so its edge meets the bank
-	for raw in D.stream: _ribbon(pts(raw), 2.6, 0, WATER, water_col, surface)
+	for raw in D.river: _ribbon(pts(raw), Terrain.RIVER_HW * 2, 0, WATER, water_col, surface)  # the ground stays just under it out past its edge (terrain.gd)
+	for raw in D.stream: _ribbon(pts(raw), Terrain.STREAM_HW * 2, 0, WATER, water_col, surface)
 	var flat := {"industrial": [GRAVEL, "#7a7468"], "parking": [ROAD, "#4a4c50"]}  # areas with their own surface; grassy ones tint the ground instead
 	var polys := []
 	for raw in D.water: polys.append([raw, WATER, water_col, 0.0])
@@ -2415,7 +2415,7 @@ func _vegetation(D: Dictionary) -> void:
 	var reeds := []
 	for raw in D.river + D.stream:
 		var p := pts(raw)
-		var half := 3.8 if D.river.has(raw) else 1.3
+		var half := Terrain.RIVER_HW if D.river.has(raw) else Terrain.STREAM_HW
 		for i in p.size() - 1:
 			var a := p[i]
 			var b := p[i + 1]

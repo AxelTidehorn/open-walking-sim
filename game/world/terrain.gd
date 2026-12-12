@@ -8,6 +8,10 @@ var F := 4  # a shaped cell is split F x F; _init sets it from the grid step, th
 const BANK := 4.0  # from the water's edge to undisturbed ground
 const WATER_DROP := .5  # water surface below the ground along the river's line
 const MAX_CUT := 1.0  # the water level may undercut the measured ground by at most this (the ~30 m model is noisy)
+const RIVER_HW := 3.8  # half width of the drawn river and stream (generator.gd draws them this wide)
+const STREAM_HW := 1.3
+const SHELF_DEPTH := .06  # the ground just under the surface beside the water, out to one fine-cell diagonal past its edge
+const WATER_BLUR := 4.0  # banks and water levels follow the ground averaged over this radius, not every bump of the 1 m model
 const RAIL_HALF := 2.6  # flat formation each side of the track centre
 const RAIL_REACH := 22.0  # embankment and cutting slopes end within this of the track centre
 const RAIL_LIFT := 1.2  # railway formation above the measured ground at an underpass: a low bank; the road dips the rest
@@ -216,7 +220,7 @@ func shape(D: Dictionary) -> void:
 				var cc := Vector2(x0 + (i + .5) * step, x0 + (j + .5) * step)
 				if Geometry2D.get_closest_point_to_segment(cc, a, b).distance_to(cc) < reach + step: cells[Vector2i(i, j)] = true
 	for list in water.values():
-		for s in list: mark.call(s[0], s[1], s[2] + BANK)
+		for s in list: mark.call(s[0], s[1], s[2] + shelf() + BANK)
 	for wp in wpolys:
 		var r: Rect2 = wp[1]
 		for j in range(maxi(floori((r.position.y - x0) / step), 0), mini(floori((r.end.y - x0) / step), n - 2) + 1):
@@ -259,10 +263,24 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 		elif h0(q.x, q.y) - lv <= WALL_MIN: g = minf(g, lv + maxf(out, 0) / BANK_SLOPE)  # shallow: grass banks
 		# deep: walls at the verge hold the ground beside (split_tri)
 	var w := near_water(p)
-	if w.size():
-		var t: float = w[1] - lerpf(.3, 1.2, smoothstep(0, -3, w[0])) if w[0] < 0 else lerpf(w[1] + .15, g, smoothstep(0, BANK, w[0]))
-		g = minf(g, t)
+	if w.size():  # under the water, then a shelf just below its surface out to one fine-cell diagonal past the edge, so no ground
+		# triangle that reaches the water can rise through it and the edge reads as the water mesh's own clean line; then the bank
+		# climbs over BANK to the averaged ground (the raw 1 m bumps poked through and broke the bank up)
+		var d: float = w[0]
+		var m := shelf()
+		if (rd.size() or r.size()) and d >= 0: g = minf(g, lerpf(w[1] + .15, g, smoothstep(0, BANK, d)))  # a road or the railway beside the water keeps its level: the short bank of old
+		elif d < m: g = minf(g, w[1] - lerpf(SHELF_DEPTH, 1.2, smoothstep(0, -3, d)))
+		else: g = lerpf(w[1] - SHELF_DEPTH, lerpf(blurred(p, WATER_BLUR), g, smoothstep(m + BANK * .5, m + BANK, d)), smoothstep(m, m + BANK, d))
 	return g
+
+
+func shelf() -> float: return step / F * 1.42  # the diagonal of a fine ground cell
+
+
+func blurred(p: Vector2, r: float) -> float:  # the measured ground averaged over a disc
+	var sum := h0(p.x, p.y)
+	for a in 8: sum += h0(p.x + cos(a * TAU / 8) * r, p.y + sin(a * TAU / 8) * r)
+	return sum / 9.0
 
 
 func under_at(p: Vector2, side := 0.0) -> Array:  # [underpass, arc length along its road, distance from it] or []
@@ -334,18 +352,18 @@ func _add(grid: Dictionary, a: Vector2, b: Vector2, item: Array, reach: float) -
 # ---------- water ----------
 func _water(D: Dictionary) -> void:
 	var lines := []  # [points, half width, levels]
-	for raw in D.river: lines.append([WorldGenerator.pts(raw), 3.5])
-	for raw in D.stream: lines.append([WorldGenerator.pts(raw), 1.0])
+	for raw in D.river: lines.append([WorldGenerator.pts(raw), RIVER_HW])
+	for raw in D.stream: lines.append([WorldGenerator.pts(raw), STREAM_HW])
 	for L in lines:  # OSM draws waterways downstream, so the level only falls; it never undercuts the ground by more than MAX_CUT
 		var p: PackedVector2Array = L[0]
 		var lev := INF
 		var levs := PackedFloat32Array()
 		for q in p:
-			var g := h0(q.x, q.y)
+			var g := blurred(q, L[1] * .5)  # one low pixel would otherwise drop the whole river below it
 			lev = minf(lev, g)
 			levs.append(maxf(lev, g - MAX_CUT) - WATER_DROP)
 		L.append(levs)
-		for i in p.size() - 1: _add(water, p[i], p[i + 1], [p[i], p[i + 1], L[1], levs[i], levs[i + 1]], L[1] + BANK)
+		for i in p.size() - 1: _add(water, p[i], p[i + 1], [p[i], p[i + 1], L[1], levs[i], levs[i + 1]], L[1] + shelf() + BANK)
 	for raw in D.water:
 		var poly := WorldGenerator.pts(raw)
 		poly.remove_at(poly.size() - 1)
