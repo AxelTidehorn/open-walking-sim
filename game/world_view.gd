@@ -85,7 +85,8 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 		var W: Dictionary = g.build(D)
 		var oa: Array = D.area.get("origin", [0, 0])
 		var o := Vector2(oa[0], oa[1])
-		tiles.append({gen = g, o = o, half = float(D.height.get("half", -float(D.height.x0)))})
+		tiles.append({gen = g, o = o, half = float(D.height.get("half", -float(D.height.x0))),
+			map = {r = D.r, b = D.b, poi = D.poi, rail = D.rail, base = float(D.height.get("base_masl", 0.0))}})  # what the paper map draws (map.gd)
 		into = Node3D.new()
 		into.position = Vector3(o.x, 0, o.y)
 		root.add_child(into)

@@ -27,6 +27,7 @@ When changing this prototype, prioritise features that improve being there, disc
 | `world/car_models.gd` | Loads the four cars (sedan, estate, hatchback, coupe) from `assets/<type>.car`: Meshy models split into parts by `tools/bake_car.py`, see `docs/MESHY_CARS.md` |
 | `world/mesh_kit.gd` | Primitives: box, prism, cylinder, bar, icosphere |
 | `menu.gd` | Start screen, pause menu, photo gallery and export |
+| `map.gd` | `Map` (Experiment): the paper map you take out with M (or Karta), held in the hand: tilted, swaying with the steps, north up, a red dot where you are and which way you face; the paper moves to keep you on it. Drawn once when the place is built (~0.1 s) from its own data: NMD land cover, contours from the measured grid (marching squares, `Map.contours`, `tests/test_map.gd`), water, ways, buildings, huts' names. On the fjäll a mountain map (20 m brown contours, heavier every 100 m, bogs and bare ground, the trail dashed red); in Moheda a town and terrain map (5 m contours, forest green, fields yellow, roads by class, the railway). Hidden with the camera at the eye and in menus |
 | `atmosphere.gd` | `Atmosphere`: sun path, the five looks blended by sun height and cloud cover, seasons, the game clock and the weather. Pushes the result to the shader globals, the post pass and the sun light; knows nothing about lamps, windows, the camera or the HUD |
 | `viewfinder.gd` | `Viewfinder`: the eyepiece, focus points and the segmented LCD with the light meter. Draws the shared `photo` and `state` dictionaries |
 | `photo_camera.gd` | `PhotoCamera`: the lens, focus-point, aperture, shutter and ISO tables; the exposure and lens effects pushed to the shaders (`apply`), the shutter that averages the frames of an exposure (`expose`) and the hand's drift while it is open |
@@ -152,7 +153,7 @@ The rendering is experiment 08's: Mobile renderer by default, with shader lamps.
 - **PC:** open `game/project.godot` in Godot 4.5+ and press F5.
 - **iPad:** open the `game` folder in Xogot.
 
-The controls are as in 04, with touch on tablets: the left half walks, the right half looks, and buttons along the bottom replace the keys.
+The controls are as in 04, with touch on tablets: the left half walks, the right half looks, and buttons along the bottom replace the keys. M takes out the map and puts it away (in photo mode M stays the camera's A / M).
 
 Self-check:
 

@@ -43,6 +43,7 @@ var vf: Viewfinder  # viewfinder marks
 var review: TextureRect  # the last photo, shown a moment after the shutter
 var photo_bar: Control
 var touch_bar: Control
+var map: Map  # the paper map in the hand (M)
 var menu: Menu
 var playing := false  # false on the start screen: the camera turns slowly at the spawn
 const SAVE := "user://save.json"
@@ -114,12 +115,15 @@ func _ready() -> void:
 	hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .8))
 	hud.add_theme_font_size_override("font_size", 13)
 	add_child(hud)
+	map = Map.new()
+	map.open = shot.has("map")  # --map: a screenshot with the map out
+	add_child(map)
 	if DisplayServer.is_touchscreen_available():  # buttons for the keys a tablet lacks
 		var bar := HBoxContainer.new()
 		bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 		bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		for b in [["Meny", KEY_ESCAPE], ["Musik", KEY_PERIOD], ["Huka", KEY_CTRL], ["Ligg", KEY_ALT], ["Kamera", KEY_C], ["+1 h", KEY_T], ["Väder", KEY_U], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["HUD", KEY_H]]:
+		for b in [["Meny", KEY_ESCAPE], ["Musik", KEY_PERIOD], ["Huka", KEY_CTRL], ["Ligg", KEY_ALT], ["Kamera", KEY_C], ["Karta", KEY_M], ["+1 h", KEY_T], ["Väder", KEY_U], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["HUD", KEY_H]]:
 			var btn := Button.new()
 			btn.text = b[0]
 			btn.focus_mode = Control.FOCUS_NONE
@@ -187,6 +191,7 @@ func _ready() -> void:
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
 	world = WorldView.new(vp, post)
 	world.build(area)
+	map.setup(world, Atmosphere.fjall)
 	if not Atmosphere.fjall:
 		traffic = Traffic.new(world)
 		if shot.has("trafficnear"): traffic.near = float(shot.trafficnear)
@@ -256,6 +261,7 @@ func set_area(a: String) -> void:  # another place: the old world's nodes go and
 	traffic = null
 	world = WorldView.new(vp, post)
 	world.build(a)
+	map.setup(world, Atmosphere.fjall)
 	if not Atmosphere.fjall: traffic = Traffic.new(world)
 	apply_tod()
 
@@ -424,6 +430,8 @@ func act(key: int) -> void:
 		KEY_L: state.light = not state.light
 		KEY_G: state.grain = (state.grain + 1) % GRAIN.size()
 		KEY_H: state.hud = not state.hud
+		KEY_M:  # in photo mode M is the camera's A / M
+			if not photo.on: map.open = not map.open
 		KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			if playing: menu.show_pause()
@@ -548,6 +556,7 @@ func _process(dt: float) -> void:
 	else: walker.vel.x = 0.0
 	if not world.blocked(player.x, nz): player.z = nz
 	else: walker.vel.y = 0.0
+	map.tick(playing and not photo.on and not menu.visible, player.x, player.z, player.yaw, walker.phase, walker.vel.length())
 	var sw := walker.sway(photo.eye)
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
 	cam.position = Vector3(player.x, walker.eye + sw.y + world.walk_height(player.x, player.z), player.z) + rt * sw.x

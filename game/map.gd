@@ -1,0 +1,212 @@
+# The map you take out (M, or the Karta button): a sheet of paper held in the hand, drawn once from the place's own data when it is
+# built: land cover (NMD), contours from the measured ground, water, the ways, the buildings and the huts' names. On the fjäll it is
+# drawn like a mountain map (brown 20 m contours, red trail, the bare ground shown); elsewhere like an ordinary town and terrain map.
+# North is up; the dot is you, the paper moves to keep you on it. Status: Experiment.
+class_name Map
+extends Control
+
+const SPAN := 1600.0  # metres across the paper (about 1:50 000 on a tablet held at arm's length)
+var open := false
+var fjall := false
+var centre := Vector2.ZERO  # the world point at the paper's middle; it moves when you near the edge
+var you := Vector3.ZERO  # x, z, yaw
+var bob := 0.0
+var paper: Control
+var sheet: Node2D
+var top: Control
+var k := 1.0  # pixels per metre
+var covers := []  # [ImageTexture, Rect2]
+var minor := PackedVector2Array()  # contour segments, pairs of points
+var index := PackedVector2Array()  # every fifth contour, heavier
+var lakes := []  # PackedVector2Array
+var streams := []  # [PackedVector2Array, half width]
+var ways := []  # [class, PackedVector2Array]
+var houses := []  # PackedVector2Array, or an outline where it does not triangulate: [PackedVector2Array]
+var rails := []
+var names := []  # [text, Vector2]
+
+# NMD classes: fjäll paper white with the bare ground grey and the bogs blue; elsewhere the forest green, fields yellow, towns tan
+const FJALL_COVER := {200: "#d9e8e6", 411: "#e3e0d8", 61: "#a8d0e8"}
+const TOWN_COVER := {3: "#f3e6a6", 51: "#e7d8c8", 52: "#e7d8c8", 53: "#e7d8c8", 61: "#a8d0e8", 200: "#d4e6e2"}
+const PAPER := Color("#f6f3ea")
+
+
+func _init() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = false
+	paper = Control.new()
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	paper.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW  # the sheet is cut to the paper however the hand tilts it
+	paper.draw.connect(func() -> void: paper.draw_rect(Rect2(Vector2.ZERO, paper.size), PAPER))
+	add_child(paper)
+	sheet = Node2D.new()
+	sheet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # the land cover smooth, not in 10 m blocks (the project draws nearest)
+	sheet.draw.connect(_draw_sheet)
+	paper.add_child(sheet)
+	top = Control.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.set_anchors_preset(Control.PRESET_FULL_RECT)
+	top.draw.connect(_draw_top)
+	paper.add_child(top)
+	resized.connect(_layout)
+
+
+func setup(world: WorldView, is_fjall: bool) -> void:
+	fjall = is_fjall
+	for a in [covers, lakes, streams, ways, houses, rails, names]: a.clear()
+	minor = PackedVector2Array()
+	index = PackedVector2Array()
+	var every := 20.0 if fjall else 5.0
+	for t in world.tiles:
+		var o: Vector2 = t.o
+		var g: WorldGenerator = t.gen
+		var T: Terrain = g.terrain
+		var M: Dictionary = t.map
+		if not g.cover.is_empty(): covers.append(_cover(g.cover, o))
+		var c := contours(T.h, T.n, T.x0, T.step, M.base, every, t.half)
+		var segs: PackedVector2Array = c[0]
+		var lv: PackedFloat32Array = c[1]
+		for s in lv.size():
+			var into := index if is_zero_approx(fmod(lv[s], every * 5)) else minor
+			into.append(segs[s * 2] + o)
+			into.append(segs[s * 2 + 1] + o)
+		for wp in T.wpolys: lakes.append(_moved(wp[0], o))
+		for L in T.water_lines: streams.append([_moved(L[0], o), L[1]])
+		for e in M.r: ways.append([e[0], _moved(WorldGenerator.pts(e[1]), o)])
+		for e in M.b:
+			var p := _moved(WorldGenerator.pts(e[1]), o)
+			if p.size() > 1 and p[0] == p[p.size() - 1]: p.remove_at(p.size() - 1)
+			if p.size() >= 3: houses.append(p if Geometry2D.triangulate_polygon(p).size() else [p])
+		for raw in M.rail: rails.append(_moved(WorldGenerator.pts(raw), o))
+		for q in M.poi: if q[0] == "alpine_hut" and q[1] != "": names.append([q[1], Vector2(q[2], q[3]) + o])
+	_layout()
+
+
+static func _moved(p: PackedVector2Array, o: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for q in p: out.append(q + o)
+	return out
+
+
+func _cover(C: Dictionary, o: Vector2) -> Array:  # the NMD grid as a small picture, smoothed when drawn large
+	var cols := FJALL_COVER if fjall else TOWN_COVER
+	var img := Image.create(C.n, C.n, false, Image.FORMAT_RGBA8)
+	for j in C.n:
+		for i in C.n:
+			var v: int = C.c[j * C.n + i]
+			var col := Color(PAPER, 0)  # see-through, but paper-coloured so the smoothing below leaves no dark fringe
+			if cols.has(v): col = Color(cols[v])
+			elif not fjall and v >= 111 and v < 130: col = Color("#d3e5bc") if v < 120 else Color("#cde0c8")  # forest; on wet ground a little bluer
+			img.set_pixel(i, j, col)
+	img.resize(C.n * 4, C.n * 4, Image.INTERPOLATE_CUBIC)  # rounded patches, not 10 m blocks
+	var s: float = C.step
+	return [ImageTexture.create_from_image(img), Rect2(Vector2(C.x0, C.x0) - Vector2(s, s) / 2 + o, Vector2(C.n, C.n) * s)]
+
+
+# Contours by marching squares over the measured grid (heights h above base, row j = z), every `every` metres above sea level, within
+# `half` of the tile's centre so neighbouring tiles do not draw the seam twice. Returns [segment end points in pairs, each segment's level].
+static func contours(h: PackedFloat32Array, n: int, x0: float, step: float, base: float, every: float, half: float) -> Array:
+	var segs := PackedVector2Array()
+	var lv := PackedFloat32Array()
+	for j in n - 1:
+		var z := x0 + j * step
+		if absf(z + step / 2) > half: continue
+		for i in n - 1:
+			var x := x0 + i * step
+			if absf(x + step / 2) > half: continue
+			var k := j * n + i
+			var a := h[k] + base  # corners: a (x, z), b (x+1, z), c (x+1, z+1), d (x, z+1)
+			var b := h[k + 1] + base
+			var c := h[k + n + 1] + base
+			var d := h[k + n] + base
+			var lo := minf(minf(a, b), minf(c, d))
+			var hi := maxf(maxf(a, b), maxf(c, d))
+			for m in range(ceili(lo / every), floori(hi / every) + 1):
+				var L := m * every
+				var pts := PackedVector2Array()  # where the level crosses the edges ab, bc, cd, da, in that order
+				if (a >= L) != (b >= L): pts.append(Vector2(x + step * (L - a) / (b - a), z))
+				if (b >= L) != (c >= L): pts.append(Vector2(x + step, z + step * (L - b) / (c - b)))
+				if (c >= L) != (d >= L): pts.append(Vector2(x + step * (L - d) / (c - d), z + step))
+				if (d >= L) != (a >= L): pts.append(Vector2(x, z + step * (L - a) / (d - a)))
+				if pts.size() == 2:
+					segs.append_array(pts)
+					lv.append(L)
+				elif pts.size() == 4:  # a saddle: pair the crossings by the middle's side
+					var mid := (a + b + c + d) / 4 >= L
+					segs.append_array([pts[0], pts[1 if mid == (a >= L) else 3], pts[2], pts[3 if mid == (a >= L) else 1]])
+					lv.append(L)
+					lv.append(L)
+	return [segs, lv]
+
+
+func _layout() -> void:
+	var s := minf(size.y * .86, size.x * .62)
+	paper.size = Vector2(s * .8, s)
+	paper.pivot_offset = paper.size / 2
+	paper.rotation = deg_to_rad(-2.5)
+	k = paper.size.x / SPAN
+	sheet.scale = Vector2(k, k)
+	sheet.queue_redraw()
+
+
+func tick(show: bool, x: float, z: float, yaw: float, phase: float, speed: float) -> void:  # show: no camera to the eye, no menu
+	visible = open and show
+	if not visible: return
+	you = Vector3(x, z, yaw)
+	var half := paper.size / k / 2
+	if absf(x - centre.x) > half.x * .7 or absf(z - centre.y) > half.y * .7: centre = Vector2(x, z)  # refolded round where you are
+	bob = lerpf(bob, clampf(speed / 1.4, 0, 1), .1)
+	paper.position = (size - paper.size) / 2 + Vector2(sin(phase * PI) * 2.0, absf(sin(phase * TAU)) * 5.0) * bob  # it sways with the steps
+	sheet.position = paper.size / 2 - centre * k
+	top.queue_redraw()
+
+
+func _draw_sheet() -> void:  # in world metres; the node's scale makes them pixels. Widths under a pixel are given in pixels / k
+	var px := 1.0 / k
+	for c in covers: sheet.draw_texture_rect(c[0], c[1], false)
+	var brown := Color("#b8794a") if fjall else Color("#c89a6a")
+	if minor.size(): sheet.draw_multiline(minor, brown)
+	if index.size(): sheet.draw_multiline(index, brown.darkened(.15), 1.6 * px)
+	var blue := Color("#2b7cb8")
+	for p in lakes:
+		if Geometry2D.triangulate_polygon(p).size(): sheet.draw_colored_polygon(p, Color("#a8d0e8"))
+		sheet.draw_polyline(p + PackedVector2Array([p[0]]), blue, 1.0 * px)
+	for s in streams: sheet.draw_polyline(s[0], blue, maxf(s[1] * 2, (2.2 if s[1] > 2 else 1.3) * px), true)
+	for r in rails: _dashed(r, Color("#202020"), 2.0 * px, 0.0)
+	for w in ways:
+		var cls: String = w[0]
+		var p: PackedVector2Array = w[1]
+		if fjall: _dashed(p, Color("#d0322a"), 1.8 * px, 6.0 * px)  # the marked trail
+		elif cls in ["path", "footway", "track", "cycleway", "bridleway"]: _dashed(p, Color("#3a3a3a"), 1.0 * px, 4.0 * px)
+		else:
+			var wide := (4.0 if cls in ["secondary", "tertiary"] else 3.0) * px
+			sheet.draw_polyline(p, Color("#6a6a6a"), wide + 1.4 * px, true)
+			sheet.draw_polyline(p, Color("#f0a23a") if cls == "secondary" else Color("#f7e07a") if cls == "tertiary" else Color.WHITE, wide, true)
+	for hp in houses:
+		if hp is PackedVector2Array: sheet.draw_colored_polygon(hp, Color("#2a2622") if fjall else Color("#8a7a70"))
+		else: sheet.draw_polyline(hp[0] + PackedVector2Array([hp[0][0]]), Color("#8a7a70"), 1.0 * px)
+	var font := ThemeDB.fallback_font
+	for nm in names:
+		sheet.draw_set_transform(nm[1] + Vector2(8, -6) * px, 0, Vector2(px, px))
+		sheet.draw_string(font, Vector2.ZERO, nm[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#1e1a16"))
+	sheet.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+
+func _dashed(p: PackedVector2Array, col: Color, w: float, dash: float) -> void:
+	if dash <= 0.0: sheet.draw_polyline(p, col, w, true); return
+	for i in p.size() - 1: sheet.draw_dashed_line(p[i], p[i + 1], col, w, dash, false)
+
+
+func _draw_top() -> void:  # the folds, the paper's darker edge and the dot that is you
+	var S := paper.size
+	for f in [Vector2(S.x / 2, 0), Vector2(0, S.y / 3), Vector2(0, S.y * 2 / 3)]:
+		var along := Vector2(0, S.y) if f.y == 0 else Vector2(S.x, 0)
+		top.draw_line(f, f + along, Color(0, 0, 0, .07), 2.0)
+		top.draw_line(f + Vector2(1, 1), f + along + Vector2(1, 1), Color(1, 1, 1, .25), 1.0)
+	for i in 6: top.draw_rect(Rect2(Vector2(i, i), S - Vector2(i, i) * 2), Color(.35, .3, .2, .05), false, 1.0)
+	var p := S / 2 + (Vector2(you.x, you.y) - centre) * k
+	var f := Vector2(-sin(you.z), -cos(you.z))  # where you face: north is up
+	top.draw_colored_polygon(PackedVector2Array([p + f * 14, p + f.orthogonal() * 5, p - f.orthogonal() * 5]), Color("#c0201a"))
+	top.draw_circle(p, 5.5, Color("#c0201a"))
+	top.draw_circle(p, 2.5, Color.WHITE)
