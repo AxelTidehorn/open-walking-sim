@@ -62,6 +62,7 @@ func _init(world_: WorldView) -> void:
 			mi.multimesh = mm
 			mi.material_override = mats[part[1]]
 			mi.custom_aabb = AABB(Vector3(-1e5, -1e5, -1e5), Vector3(2e5, 2e5, 2e5))
+			if part[1] == WorldGenerator.CARGLASS: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # the sun shines through
 			add_child(mi)
 			groups[t][part[0]] = mm
 	world.root.add_child(self)

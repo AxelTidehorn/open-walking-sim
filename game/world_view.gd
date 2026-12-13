@@ -292,6 +292,7 @@ func _tile(mm: MultiMesh, mat: ShaderMaterial, begin: float, end: float, end_mar
 	mi.visibility_range_end = end
 	mi.visibility_range_end_margin = end_margin
 	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	if mat.get_shader_parameter("cls") == WorldGenerator.CARGLASS: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # the sun shines through a car
 	into.add_child(mi)
 	return mi
 
