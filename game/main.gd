@@ -534,7 +534,7 @@ func _process(dt: float) -> void:
 		snd.kind = world.ground_kind(player.x, player.z)
 		var wt: Array = world.near_water(Vector2(player.x, player.z))
 		var near := 0.0 if wt.is_empty() else pow(clampf(1.0 - maxf(wt[0], 0.0) / 70.0, 0.0, 1.0), 2.0)  # the midges keep close to the water
-		snd.water = pow(clampf(1.0 - world.water_dist(Vector2(player.x, player.z), 150.0) / 150.0, 0.0, 1.0), 2.0)  # heard from 150 m, swelling as you come
+		snd.water = world.water_sound(Vector2(player.x, player.z))  # by the width of the river or stream; a lake is still
 		midge = Swarm.amount(Atmosphere.day_of(state.season), state.hour, sky.wind.length(), sky.rain, Atmosphere.lat, near)
 		swarm.set_amount(midge)
 	var S: Dictionary = Atmosphere.SEASONS[state.season]

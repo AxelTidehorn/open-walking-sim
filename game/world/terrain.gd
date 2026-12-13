@@ -12,6 +12,7 @@ const DATA_DROP := .5  # tools/build_world.py's WATER_DROP: the data's levels st
 const MAX_CUT := 1.0  # the water level may undercut the measured ground by at most this (the ~30 m model is noisy)
 const RIVER_HW := 3.8  # half width of the drawn river and stream (generator.gd draws them this wide)
 const STREAM_HW := 1.3
+const SOUND_REACH := 40.0  # running water is heard this many of its half widths from its edge (water_sound)
 const TUCK := .9  # the water's mesh reaches this far past its edge, under the bank (generator.gd): the ground draws the shore line
 const BED := .5  # the bed's depth below the surface 2.5 m in from the edge; it rises to just under the waterline at the edge
 const BANK_RISE := .5  # the bank climbs from the waterline at about this per metre (its steepness wanders 30 % either way)
@@ -514,18 +515,20 @@ func near_water(p: Vector2) -> Array:
 	return [best, surf]
 
 
-# distance to the nearest water's edge within reach (0 in it, INF beyond): near_water only knows water within a bank's width, too
-# close for hearing a stream before you reach it (main.gd, the river's sound)
-func water_dist(p: Vector2, reach: float) -> float:
-	for wp in wpolys:
-		if wp[1].has_point(p) and Geometry2D.is_point_in_polygon(p, wp[0]): return 0.0
-	var best := INF
+# how loud running water is here, 0..1, for the river's sound (main.gd): rivers and streams by their width, louder and heard farther
+# the wider (a stream ~0.6 from 50 m, a river 1 from 150 m), swelling as the square of the nearness; lakes and pools are still.
+# near_water would not do: it only knows water within a bank's width
+func water_sound(p: Vector2) -> float:
+	var best := 0.0
 	var c := _gc(p)
-	var k := ceili(reach / GCELL)
+	var k := ceili(RIVER_HW * SOUND_REACH / GCELL)
 	for x in range(c.x - k, c.x + k + 1):
 		for y in range(c.y - k, c.y + k + 1):
-			for s in water.get(Vector2i(x, y), []): best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, s[0], s[1])) - s[2])
-	return maxf(best, 0.0) if best < reach else INF
+			for s in water.get(Vector2i(x, y), []):
+				if s[2] <= 0: continue  # a lake's shore
+				var d: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, s[0], s[1])) - s[2]
+				best = maxf(best, sqrt(s[2] / RIVER_HW) * pow(clampf(1 - maxf(d, 0) / (s[2] * SOUND_REACH), 0, 1), 2))
+	return best
 
 
 # ---------- roads ----------

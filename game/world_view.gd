@@ -208,9 +208,9 @@ func near_water(q: Vector2) -> Array:  # [distance to the water's edge (< 0 in i
 	return t.gen.terrain.near_water(q - t.o)
 
 
-func water_dist(q: Vector2, reach: float) -> float:  # metres to the nearest water's edge in any tile, INF beyond reach
-	var best := INF
-	for t in tiles: best = minf(best, t.gen.terrain.water_dist(q - t.o, reach))
+func water_sound(q: Vector2) -> float:  # how loud running water is here, 0..1, the loudest of any tile's (Terrain.water_sound)
+	var best := 0.0
+	for t in tiles: best = maxf(best, t.gen.terrain.water_sound(q - t.o))
 	return best
 
 
