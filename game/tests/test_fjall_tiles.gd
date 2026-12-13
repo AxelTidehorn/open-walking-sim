@@ -26,6 +26,28 @@ func _initialize() -> void:
 			at = x
 	print("worst step across the seam %.2f m at x %.0f" % [worst, at])
 	ok = _check("seam step under 0.1 m (1 = yes)", 1 if worst < .1 else 0, 1) and ok
+	# each tile's ground stops at its own edge: the grid reaches 30 m past it, and that strip drawn twice hid the neighbour's trail
+	for tl in w.tiles:
+		var past := 0
+		for p: Vector3 in tl.gen.out.meshes[0].verts: if maxf(absf(p.x), absf(p.z)) > float(tl.half) + .01: past += 1
+		ok = _check("ground points past the tile's edge (tile at %s)" % tl.o, past, 0) and ok
+	# where no tile is beyond, the ground meets the far ring as drawn: no step, no gap to the sky; walking out there follows the ring
+	var off := 0.0
+	var off_at := Vector2.ZERO
+	var on_edge := 0
+	for tl in w.tiles:
+		for p: Vector3 in tl.gen.out.meshes[0].verts:
+			var q := Vector2(p.x, p.z)
+			for s: Vector2 in tl.sides:
+				if absf(q.dot(s) - float(tl.half)) > .01: continue
+				on_edge += 1
+				var d := absf(p.y - w.far.far_height(q + tl.o, s))
+				if d > off:
+					off = d
+					off_at = q + tl.o
+	print("%d ground points on open sides, worst %.3f m off the ring at %s" % [on_edge, off, off_at])
+	ok = _check("open sides meet the ring within 2 cm (1 = yes)", 1 if off < .02 and on_edge > 1000 else 0, 1) and ok
+	ok = _check("walking past the tiles follows the ring", is_equal_approx(w.walk_height(2000, 500), w.far.far_height(Vector2(2000, 500))), true) and ok
 	ok = _check("the north tile answers north of the seam (height there is its own)", is_equal_approx(w.height(100, -2400), w.tiles[1].gen.height(100, 0)), true) and ok
 	# the north tile's walls stand where its data puts them, 2400 m north
 	var W2: Dictionary = w.tiles[1].gen.out

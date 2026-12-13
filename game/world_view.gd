@@ -79,14 +79,23 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 	var loaded := {}
 	for t in A.get("tiles", [[0, 0]]): loaded[Vector2i(t[0], t[1])] = true
 	var water := PackedVector3Array()
+	var built := []
 	for k: Vector2i in loaded:  # shortcut: every tile is built at the start, one after the other; loading them while walking is the next step (D-007)
 		var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % (area if k == Vector2i.ZERO else "%s_%d_%d" % [area, k.x, k.y])))
 		var g: WorldGenerator = FjallGenerator.new() if A.fjall else WorldGenerator.new()
-		var W: Dictionary = g.build(D)
+		built.append(g.build(D))
 		var oa: Array = D.area.get("origin", [0, 0])
-		var o := Vector2(oa[0], oa[1])
-		tiles.append({gen = g, o = o, half = float(D.height.get("half", -float(D.height.x0))),
+		tiles.append({gen = g, o = Vector2(oa[0], oa[1]), half = float(D.height.get("half", -float(D.height.x0))), sides = [],
 			map = {r = D.r, b = D.b, poi = D.poi, rail = D.rail, base = float(D.height.get("base_masl", 0.0))}})  # what the paper map draws (map.gd)
+		if A.fjall and not (g as FjallGenerator).rings.is_empty(): far = g
+	for n in tiles.size():
+		var t: Dictionary = tiles[n]
+		var W: Dictionary = built[n]
+		var o: Vector2 = t.o
+		if far:
+			for s in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if not loaded.has(Vector2i(roundi(o.x / (2 * t.half)), roundi(o.y / (2 * t.half))) + s): t.sides.append(Vector2(s))
+			_meet_far(W, t)
 		into = Node3D.new()
 		into.position = Vector3(o.x, 0, o.y)
 		root.add_child(into)
@@ -95,6 +104,7 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 			if m.cls == WorldGenerator.WATER:
 				for q in m.verts: water.append(q + into.position)
 	gen = tiles[0].gen
+	spawn = built[0].spawn + Vector3(tiles[0].o.x, 0, tiles[0].o.y)
 	_water_map(water)
 	post.set_shader_parameter("water_mirror", gen.water_mirror)
 
@@ -173,7 +183,6 @@ func _add(W: Dictionary, o: Vector2, loaded: Dictionary) -> void:  # one tile's 
 	for w0 in W.walls:
 		var w := [w0[0] + o, w0[1] + o, w0[2]]
 		_bin(walls, Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + BODY), WALL_CELL, w)
-	if tiles.size() == 1: spawn = W.spawn + o3
 
 
 # the tile a place is on, or the nearest: its generator answers in its own metres
@@ -189,14 +198,67 @@ func _at(x: float, z: float) -> Dictionary:
 	return best
 
 
+func _ring(t: Dictionary, x: float, z: float) -> float:  # past every tile the far rings carry the ground as drawn; NAN on a tile
+	if far == null or maxf(absf(x - t.o.x), absf(z - t.o.y)) <= float(t.half): return NAN
+	return far.far_height(Vector2(x, z))
+
+
 func walk_height(x: float, z: float) -> float:
 	var t := _at(x, z)
-	return t.gen.walk_height(x - t.o.x, z - t.o.y)
+	var r := _ring(t, x, z)
+	if not is_nan(r): return r
+	return t.gen.walk_height(x - t.o.x, z - t.o.y) + _lift(t, Vector2(x, z), t.sides.size())
 
 
 func height(x: float, z: float) -> float:
 	var t := _at(x, z)
-	return t.gen.height(x - t.o.x, z - t.o.y)
+	var r := _ring(t, x, z)
+	if not is_nan(r): return r
+	return t.gen.height(x - t.o.x, z - t.o.y) + _lift(t, Vector2(x, z), t.sides.size())
+
+
+# A tile's open sides (no loaded tile beyond) meet the far ring there: the ring is a coarser grid of the same model, 30 m or 100 m a point,
+# so along the side the two differ by up to metres, a step or a gap to the sky. Within EDGE_BAND of such a side the tile is lifted by the
+# difference, fading inward; each side is measured on the ground the sides before it have already lifted, so corners meet too
+const EDGE_BAND := 30.0
+var far: FjallGenerator  # the tile that carries the place's far rings, or null
+var _lifts := {}  # (point on a side, side, tile) -> lift there
+
+
+func _lift(t: Dictionary, p: Vector2, upto: int) -> float:
+	var off := 0.0
+	for i in upto:
+		var s: Vector2 = t.sides[i]
+		var d := maxf(float(t.half) - (p - t.o).dot(s), 0.0)
+		if d >= EDGE_BAND: continue
+		var e := p + s * d  # the nearest point on the side
+		var key := Vector4(e.x, e.y, i, t.o.x * 7.0 + t.o.y)  # the tile by its centre
+		if not _lifts.has(key): _lifts[key] = far.far_height(e, s) - t.gen.height(e.x - t.o.x, e.y - t.o.y) - _lift(t, e, i)
+		off += float(_lifts[key]) * (1.0 - smoothstep(0.0, EDGE_BAND, d))
+	return off
+
+
+func _meet_far(W: Dictionary, t: Dictionary) -> void:  # everything the tile draws near an open side follows the lifted ground
+	if t.sides.is_empty(): return
+	var o: Vector2 = t.o
+	var inner := float(t.half) - EDGE_BAND
+	var near_side := func(q: Vector3) -> bool: return maxf(absf(q.x), absf(q.z)) > inner
+	for m in W.meshes + W.lines:
+		if m.get("ring", false): continue
+		var v: PackedVector3Array = m.verts
+		for i in v.size():
+			if not near_side.call(v[i]): continue
+			var q := Vector2(v[i].x, v[i].z) + o
+			v[i].y += _lift(t, q, t.sides.size())
+			if m.get("ground", false):  # a shaped cell's corner can stand off height() there; on the side itself it takes the ring's
+				for s: Vector2 in t.sides: if absf((q - o).dot(s) - float(t.half)) < .01: v[i].y = far.far_height(q, s)
+		m.verts = v
+	for g in W.inst:
+		for i in g.xforms.size():
+			var x: Transform3D = g.xforms[i]
+			if near_side.call(x.origin):
+				x.origin.y += _lift(t, Vector2(x.origin.x, x.origin.z) + o, t.sides.size())
+				g.xforms[i] = x
 
 
 func ground_kind(x: float, z: float) -> String:
