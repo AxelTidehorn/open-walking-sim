@@ -8,6 +8,7 @@ extends WorldGenerator
 var near := 1200.0  # half width of the measured tile (tools/build_world.py)
 var base_masl := 0.0
 var far := []  # the coarse rings, inner first: x0, step, n, dm
+var rings := []  # the rings as drawn (crags and seams included), inner first: x0, st, n, H, outer half width, hole half width (-1: none)
 var origin := Vector2.ZERO  # this tile's centre in the place's metres (data area.origin): noise that runs across a seam reads place metres
 
 
@@ -42,6 +43,11 @@ func build(D: Dictionary) -> Dictionary:
 	D.r = R
 	_lap("water")
 	_ground(D)
+	var g: Dictionary = out.meshes.back()  # the grid reaches 30 m past the tile (MARGIN): that strip is the neighbour's or the far ring's, drawn twice it hides the trail
+	var kept := _clip_tris([g.verts, g.cols], func(q: Vector3) -> bool: return absf(q.x) <= near and absf(q.z) <= near)
+	g.verts = kept[0]
+	g.cols = kept[1]
+	g.ground = true
 	_lap("ground")
 	_far_ground()
 	_lap("far rings")
@@ -266,7 +272,7 @@ func _far_ground() -> void:
 					chunks[key][0].append(gp[idx])
 					chunks[key][1].append(gc[idx])
 		for key in chunks:
-			var mesh := {cls = GRASS, verts = chunks[key][0], cols = chunks[key][1]}
+			var mesh := {cls = GRASS, verts = chunks[key][0], cols = chunks[key][1], ring = true}  # ring: WorldView lifts the tiles, never these
 			if lm: mesh.chunk = key
 			out.meshes.append(mesh)
 		if not lm:  # a hole has an inner edge; the lm ring has none, the tiles hang their own skirts
@@ -287,12 +293,34 @@ func _far_ground() -> void:
 				for p in [Vector3(a2.x, ya, a2.y), Vector3(b2.x, yb, b2.y), Vector3(b2.x, yb - 80, b2.y), Vector3(a2.x, ya, a2.y), Vector3(b2.x, yb - 80, b2.y), Vector3(a2.x, ya - 80, a2.y)]:
 					sv.append(p)
 					sc.append(Color("#5e5c58"))
-			out.meshes.append({cls = GRASS, verts = sv, cols = sc})
+			out.meshes.append({cls = GRASS, verts = sv, cols = sc, ring = true})
 		var Hc := PackedFloat32Array()  # the heights this ring's outer neighbour must meet: the ring as drawn, crags included
 		Hc.resize(H.size())
 		for q in n * n: Hc[q] = gp[q].y
 		prev = {x0 = x0, st = st, n = n, H = Hc}
+		rings.append({x0 = x0, st = st, n = n, H = Hc, outer = -x0, hole = edge})
 		inner = -x0
+
+
+# the far rings' ground as drawn at p (place metres), NAN past them. On a ring's edge, out says which side is meant: a tile's open side
+# meets the ring beyond it (WorldView._lift)
+func far_height(p: Vector2, out := Vector2.ZERO) -> float:
+	var q := p - origin
+	var r := maxf(absf(q.x + out.x * .5), absf(q.y + out.y * .5))
+	for R in rings:
+		if r > R.outer or r < R.hole: continue
+		var n: int = R.n
+		var gx := clampf((q.x - R.x0) / R.st, 0, n - 1.001)
+		var gz := clampf((q.y - R.x0) / R.st, 0, n - 1.001)
+		var i := int(gx)
+		var j := int(gz)
+		var fx := gx - i
+		var fz := gz - j
+		var H: PackedFloat32Array = R.H
+		var k := j * n + i
+		if fx >= fz: return H[k] + fx * (H[k + 1] - H[k]) + fz * (H[k + n + 1] - H[k + 1])  # the ring's two triangles per cell, split corner to corner
+		return H[k] + fz * (H[k + n] - H[k]) + fx * (H[k + n + 1] - H[k + n])
+	return NAN
 
 
 # ---------- huts ----------
