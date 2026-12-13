@@ -6,7 +6,9 @@ extends RefCounted
 
 var F := 4  # a shaped cell is split F x F; _init sets it from the grid step, the fjäll tile overrides it before shape()
 const BANK := 4.0  # from the water's edge to undisturbed ground
-const WATER_DROP := .5  # water surface below the ground along the river's line
+const WATER_DROP := .05  # water surface below the ground along the river's line (and a lake's below its lowest shore): half a metre
+# down between 1:2 banks hid most streams behind their near bank from 20 m and more (2026-12-13)
+const DATA_DROP := .5  # tools/build_world.py's WATER_DROP: the data's levels stand this far under the ground; raised to WATER_DROP here
 const MAX_CUT := 1.0  # the water level may undercut the measured ground by at most this (the ~30 m model is noisy)
 const RIVER_HW := 3.8  # half width of the drawn river and stream (generator.gd draws them this wide)
 const STREAM_HW := 1.3
@@ -283,6 +285,8 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 			var bank := lv + .04 + d * BANK_RISE * (1 + .3 * (wobble((p + org) * .25, 9.0) - 1) / .3)
 			g = bank if g > bank else maxf(g, lerpf(lv + .06, g, smoothstep(TUCK + .5, BANK, d)))  # low ground is raised only to hold the water, never into a levee
 			g += knoll(p + org) * smoothstep(.5, 2.0, d) * smoothstep(BANK + 1, BANK * .6, d)
+		if d >= 0: g = maxf(g, lerpf(lv + .12, g, smoothstep(TUCK + 2, BANK + 1, d)))  # the shore clears the mirror's 10 cm (post.gdshader):
+		# with the water at the brim, flat ground beside it mirrored in stripes
 	return g
 
 
@@ -423,7 +427,7 @@ func _water(D: Dictionary) -> void:
 		return raw.map(func(q: Array) -> float:
 			var f: float = q[2] if q.size() > 2 else 0.0
 			var i := mini(floori(f), lv.size() - 1)
-			return lerpf(lv[i], lv[mini(i + 1, lv.size() - 1)], f - i) - base)
+			return lerpf(lv[i], lv[mini(i + 1, lv.size() - 1)], f - i) - base + DATA_DROP - WATER_DROP)
 	for k in D.river.size(): lines.append([WorldGenerator.pts(D.river[k]), RIVER_HW, given.call(D.river[k], LV.river[k] if LV else [])])
 	for k in D.stream.size(): lines.append([WorldGenerator.pts(D.stream[k]), STREAM_HW, given.call(D.stream[k], LV.stream[k] if LV else [])])
 	for L in lines:  # OSM draws waterways downstream, so the level only falls; it never undercuts the ground by more than MAX_CUT
@@ -450,7 +454,7 @@ func _water(D: Dictionary) -> void:
 		if poly.size() < 3: continue
 		if LV:
 			var glev := PackedFloat32Array()
-			for v in LV.water[wk]: glev.append(v - base)
+			for v in LV.water[wk]: glev.append(v - base + DATA_DROP - WATER_DROP)
 			_lake(poly, glev, D, wk)
 			continue
 		var lo := INF
@@ -508,6 +512,20 @@ func near_water(p: Vector2) -> Array:
 	for wp in wpolys:
 		if wp[1].has_point(p) and Geometry2D.is_point_in_polygon(p, wp[0]): best = -absf(best)
 	return [best, surf]
+
+
+# distance to the nearest water's edge within reach (0 in it, INF beyond): near_water only knows water within a bank's width, too
+# close for hearing a stream before you reach it (main.gd, the river's sound)
+func water_dist(p: Vector2, reach: float) -> float:
+	for wp in wpolys:
+		if wp[1].has_point(p) and Geometry2D.is_point_in_polygon(p, wp[0]): return 0.0
+	var best := INF
+	var c := _gc(p)
+	var k := ceili(reach / GCELL)
+	for x in range(c.x - k, c.x + k + 1):
+		for y in range(c.y - k, c.y + k + 1):
+			for s in water.get(Vector2i(x, y), []): best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, s[0], s[1])) - s[2])
+	return maxf(best, 0.0) if best < reach else INF
 
 
 # ---------- roads ----------

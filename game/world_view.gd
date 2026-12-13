@@ -208,6 +208,12 @@ func near_water(q: Vector2) -> Array:  # [distance to the water's edge (< 0 in i
 	return t.gen.terrain.near_water(q - t.o)
 
 
+func water_dist(q: Vector2, reach: float) -> float:  # metres to the nearest water's edge in any tile, INF beyond reach
+	var best := INF
+	for t in tiles: best = minf(best, t.gen.terrain.water_dist(q - t.o, reach))
+	return best
+
+
 func _water_map(v: PackedVector3Array) -> void:  # the water surface's height on a grid, so the post pass knows which pixels mirror the scene (post.gdshader)
 	if v.is_empty():
 		post.set_shader_parameter("water_rect", Vector4.ZERO)
