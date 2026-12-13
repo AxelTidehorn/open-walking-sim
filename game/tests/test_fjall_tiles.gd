@@ -52,6 +52,17 @@ func _initialize() -> void:
 					if w.blocked(q.x, q.y): stuck += 1
 	print("checked %d m of path round the seam" % walked)
 	ok = _check("metres of path blocked", stuck, 0) and ok
+	# the river's sound goes by the width of the water (water_sound): near_water only knows it within a bank's width, and a lake is still
+	var on := Vector2(147, -95)  # on the stream south of the huts
+	var nw: Array = w.near_water(on)
+	ok = _check("a stream at %s" % on, nw.size() > 0 and nw[0] < 2.0, true) and ok
+	var t0 := Time.get_ticks_usec()
+	var at_stream := w.water_sound(on)
+	print("water_sound on the stream %.2f in %d us, 30 m off %.2f, by the river %.2f" % [at_stream, Time.get_ticks_usec() - t0, w.water_sound(on + Vector2(30, 0)), w.water_sound(Vector2(-540, 565))])
+	ok = _check("a stream quieter than the river (1 = yes)", 1 if at_stream > .3 and at_stream < w.water_sound(Vector2(-540, 565)) else 0, 1) and ok
+	ok = _check("a stream fades with distance (1 = yes)", 1 if w.water_sound(on + Vector2(30, 0)) < at_stream * .5 else 0, 1) and ok
+	ok = _check("a lake's middle is silent", w.water_sound(Vector2(-386, -360)), 0.0) and ok
+	ok = _check("silence out on the far ring", w.water_sound(Vector2(5000, 5000)), 0.0) and ok
 	ok = _check("spawn is the first tile's", Vector2(w.spawn.x, w.spawn.y).distance_to(Vector2(w.tiles[0].gen.out.spawn.x, w.tiles[0].gen.out.spawn.y)) < .01, true) and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)

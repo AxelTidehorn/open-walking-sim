@@ -208,6 +208,12 @@ func near_water(q: Vector2) -> Array:  # [distance to the water's edge (< 0 in i
 	return t.gen.terrain.near_water(q - t.o)
 
 
+func water_sound(q: Vector2) -> float:  # how loud running water is here, 0..1, the loudest of any tile's (Terrain.water_sound)
+	var best := 0.0
+	for t in tiles: best = maxf(best, t.gen.terrain.water_sound(q - t.o))
+	return best
+
+
 func _water_map(v: PackedVector3Array) -> void:  # the water surface's height on a grid, so the post pass knows which pixels mirror the scene (post.gdshader)
 	if v.is_empty():
 		post.set_shader_parameter("water_rect", Vector4.ZERO)
@@ -286,6 +292,7 @@ func _tile(mm: MultiMesh, mat: ShaderMaterial, begin: float, end: float, end_mar
 	mi.visibility_range_end = end
 	mi.visibility_range_end_margin = end_margin
 	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	if mat.get_shader_parameter("cls") == WorldGenerator.CARGLASS: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # the sun shines through a car
 	into.add_child(mi)
 	return mi
 

@@ -48,6 +48,7 @@ varying vec3 wp;
 varying vec4 col;
 varying vec3 lp;  // car glass (cls 15): the vertex and the camera in car space, for the cabin seen through the pane
 varying vec3 lc;
+varying vec3 ls;  // the sun's direction in the same (stretched) car space
 
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
@@ -106,7 +107,9 @@ vec2 bx(vec3 o,vec3 id,vec3 lo,vec3 hi){vec3 a=(lo-o)*id,b=(hi-o)*id,mn=min(a,b)
 void cb(vec3 o,vec3 id,vec3 lo,vec3 hi,vec3 c,inout float t,inout vec3 res){
   vec2 r=bx(o,id,lo,hi);if(r.x>=r.y||r.x<=0.||r.x>=t)return;
   t=r.x;vec3 q=abs((o+r.x/id-(lo+hi)*.5)/(hi-lo));res=c*(q.y>=max(q.x,q.z)?(o.y+r.x/id.y>(lo.y+hi.y)*.5?1.:.4):.7);}
-vec3 cabin(vec3 o,vec3 d,vec3 seat,out float glow){
+// sun: how much the sun lights the cabin where the view ray ends, by whether the way from there to the sun leaves through glass (the
+// greenhouse above the belt line, under the roof) or through the body. Seats do not shade each other.
+vec3 cabin(vec3 o,vec3 d,vec3 l,vec3 seat,out float glow,out float sun){
   vec3 id=1./(d+vec3(1e-5));vec2 e=bx(o,id,vec3(-.8,.42,-1.45),vec3(.8,1.4,1.));
   float t=max(e.y,.01);vec3 pe=o+d*t;
   vec3 c=pe.y>.86&&(abs(pe.x)>.7||pe.z<-1.3||pe.z>.95)?g_sky_hor*.7:pe.y>1.3?vec3(.5,.5,.47):pe.y<.5?vec3(.06,.06,.07):vec3(.14,.15,.17)+seat*.25;  // glass, headliner, floor, door panel
@@ -121,6 +124,8 @@ vec3 cabin(vec3 o,vec3 d,vec3 seat,out float glow){
     cb(o,id,vec3(min(sx*.28,sx*.5),.98,-.01),vec3(max(sx*.28,sx*.5),1.2,.14),seat,t,c);}  // headrest
   cb(o,id,vec3(-.7,.45,-.78),vec3(.7,.98,-.6),seat,t,c);  // rear bench
   cb(o,id,vec3(-.7,.42,-.6),vec3(.7,.56,-.2),seat*.8,t,c);
+  vec3 ph=o+d*t;vec3 q=ph+l*max(bx(ph,1./(l+vec3(1e-5)),vec3(-.8,.42,-1.45),vec3(.8,1.4,1.)).y,0.);
+  sun=l.y>0.?smoothstep(.84,.9,q.y)*smoothstep(1.39,1.34,q.y):0.;
   return c*.6;}
 
 void vertex(){
@@ -129,7 +134,8 @@ void vertex(){
     const vec3 CT[4]=vec3[](vec3(-1.42,1.005,.692),vec3(-2.19,.619,.62),vec3(-1.35,1.201,.794),vec3(-1.49,.979,.794));  // sedan, estate, hatch, coupe: tail z, z scale, y scale
     vec3 k=CT[int(INSTANCE_CUSTOM.a*3.+.5)];
     lp=VERTEX;lc=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;
-    lp=vec3(lp.x,(lp.y-.73)*k.z+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-.73)*k.z+.86,-1.45+(lc.z-k.x)*k.y);}
+    lp=vec3(lp.x,(lp.y-.73)*k.z+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-.73)*k.z+.86,-1.45+(lc.z-k.x)*k.y);
+    ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.z,ls.z*k.y));}
   col=instanced?INSTANCE_CUSTOM:COLOR;
   if(cls==16){float k=smoothstep(.1,.8,g_snow);float dy=-(COLOR.a+.08)*(1.-k);wp.y+=dy;VERTEX.y+=dy;}  // plough ridges (alpha: height) sink under the ground until there is snow
 }
@@ -166,8 +172,8 @@ void fragment(){
   if(cls==18&&col.a<.75)a*=folds(P,N,dist);  // curtain folds (alpha .5, generator.gd)
   float lmp=0.;  // a room's lamps (generator.gd _lamp): on with its window's lit share; 1 lights the room, 2 a glowing shade
   if(cls==18&&col.a>.755&&col.a<.975){bool sh=col.a>.865;lmp=(col.a-(sh?.87:.76))*10.<g_win?(sh?2.:1.):0.;}
-  float cgl=0.;
-  if(m==15)a=cabin(lp,normalize(lp-lc),col.rgb,cgl);
+  float cgl=0.,csun=0.;
+  if(m==15)a=cabin(lp,normalize(lp-lc),ls,col.rgb,cgl,csun);
   if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(lu/.3),g_lm);
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
@@ -228,6 +234,7 @@ void fragment(){
   EMISSION=emis?a:a*li*keep+ex;
   if(lmp>1.5){ALBEDO=vec3(0.);EMISSION=a*vec3(1.25,1.05,.8);}else EMISSION+=a*vec3(.62,.48,.32)*lmp;
   NORMAL=normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
+  if(m==15){ALBEDO*=csun;NORMAL=normalize((VIEW_MATRIX*vec4(g_sun_dir,0.)).xyz);}  // the cabin is sunlit where the sun comes in through the glass (cabin()), not by the pane's own facing; the engine's shadow at the pane still counts
 #ifdef GLASS
   if(!emis){ivec2 f=ivec2(FRAGCOORD.xy)%4;if((float(BAYER[f.y*4+f.x])+.5)/16.>alpha)discard;}  // screen-door glass: a blended pane would vanish under main.gd's post quad, which is drawn from a copy taken before the transparent pass
 #endif
