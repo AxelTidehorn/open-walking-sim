@@ -398,14 +398,29 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 	var x0 := terrain.x0
 	var lim := terrain.n - 2
 	var at := func(q: Vector2) -> Vector3: return Vector3(q.x, (yf.call(q) if yf.is_valid() else height(q.x, q.y)) + dy + (dyf.call(q) if dyf.is_valid() else 0.0), q.y)
+	var edge := {}  # the cells the outline passes (and their neighbours): only there is it cut; the cells inside are taken whole, the ones outside skipped
+	for n in poly.size():
+		var p0 := poly[n]
+		var p1 := poly[(n + 1) % poly.size()]
+		for m in ceili(p0.distance_to(p1) / (s * .5)) + 1:
+			var q := p0.lerp(p1, float(m) / maxf(ceilf(p0.distance_to(p1) / (s * .5)), 1.0))
+			var ci := floori((q.x - x0) / s)
+			var cj := floori((q.y - x0) / s)
+			for dj in 3: for di in 3: edge[Vector2i(ci + di - 1, cj + dj - 1)] = true
 	for j in range(clampi(floori((r.position.y - x0) / s), 0, lim), clampi(floori((r.end.y - x0) / s), 0, lim) + 1):
 		for i in range(clampi(floori((r.position.x - x0) / s), 0, lim), clampi(floori((r.end.x - x0) / s), 0, lim) + 1):
 			var c0 := Vector2(x0 + i * s, x0 + j * s)
-			var cell := PackedVector2Array([c0 - Vector2(.01, .01), c0 + Vector2(s + .01, -.01), c0 + Vector2(s + .01, s + .01), c0 + Vector2(-.01, s + .01)])
 			var tris: Array = terrain.cell_tris(i, j) if not yf.is_valid() else terrain.cell_tris(i, j, true)  # a set height needn't follow the fine ground
-			for part in Geometry2D.intersect_polygons(poly, cell):  # the outline cut to this cell first: a lake's thousand corners are not tested against every triangle
+			var parts: Array
+			if edge.has(Vector2i(i, j)):
+				var cell := PackedVector2Array([c0 - Vector2(.01, .01), c0 + Vector2(s + .01, -.01), c0 + Vector2(s + .01, s + .01), c0 + Vector2(-.01, s + .01)])
+				parts = Geometry2D.intersect_polygons(poly, cell)
+			elif Geometry2D.is_point_in_polygon(c0 + Vector2(s, s) / 2, poly):
+				parts = [null]
+			else: continue
+			for part in parts:
 				for t in tris:
-					for piece in Geometry2D.intersect_polygons(part, t):
+					for piece in ([t] if part == null else Geometry2D.intersect_polygons(part, t)):
 						var ix := Geometry2D.triangulate_polygon(piece)
 						for k in range(0, ix.size(), 3): tri(cls, col, [at.call(piece[ix[k]]), at.call(piece[ix[k + 1]]), at.call(piece[ix[k + 2]])])
 
