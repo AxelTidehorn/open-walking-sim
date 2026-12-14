@@ -506,8 +506,8 @@ func ui_refresh() -> void:  # a menu covers the HUD, the viewfinder marks and th
 func save_game() -> bool:
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	if f == null: return false
-	var ph := photo.duplicate()
-	for k in ["on", "busy", "t0", "eye", "af_uv", "expo", "slow"]: ph.erase(k)
+	var ph := {}
+	for k in PhotoCamera.SAVED: ph[k] = photo[k]
 	f.store_string(JSON.stringify({area = area, player = player, state = state, photo = ph}))
 	return true
 
@@ -516,8 +516,16 @@ func load_game() -> void:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
 	if not d is Dictionary: return
 	if Areas.ALL.has(d.get("area", "moheda")): set_area(d.get("area", "moheda"))
-	for pair in [[player, d.get("player", {})], [state, d.get("state", {})], [photo, d.get("photo", {})]]:
-		for k in pair[1]: if pair[0].has(k): pair[0][k] = int(pair[1][k]) if pair[0][k] is int else pair[1][k]  # JSON numbers come back as floats
+	for pair in [[player, d.get("player", {}), player.keys()], [state, d.get("state", {}), state.keys()], [photo, d.get("photo", {}), PhotoCamera.SAVED]]:
+		if not pair[1] is Dictionary: continue
+		for k in pair[1]:
+			var v = pair[1][k]
+			if k in pair[2] and typeof(v) in [TYPE_FLOAT, TYPE_INT, TYPE_BOOL] and is_finite(float(v)): pair[0][k] = int(v) if pair[0][k] is int else v  # JSON numbers come back as floats
+	PhotoCamera.sane(photo)
+	state.season = clampi(state.season, 0, Atmosphere.SEASONS.size() - 1)
+	state.rows = clampi(state.rows, 0, ROWS.size() - 1)
+	state.grain = clampi(state.grain, 0, GRAIN.size() - 1)
+	state.lens = clampi(state.lens, 0, LENS.size() - 1)
 	sky.target = state.cover  # the weather carries on from the saved sky instead of drifting back to the default
 	sky.precip_to = state.precip
 	sky.fog_to = state.fog

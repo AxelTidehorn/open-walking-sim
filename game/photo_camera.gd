@@ -23,6 +23,8 @@ const APERTURES := [1.4, 1.8, 2.0, 2.8, 4.0, 5.6, 8.0, 11.0, 16.0, 22.0]
 const SHUTTERS := [1 / 4000.0, 1 / 2000.0, 1 / 1000.0, 1 / 500.0, 1 / 250.0, 1 / 125.0, 1 / 60.0, 1 / 30.0, 1 / 15.0, 1 / 8.0, 1 / 4.0, 1 / 2.0, 1.0, 2.0, 4.0]
 const ISOS := [100, 200, 400, 800, 1600, 3200]
 
+const SAVED := ["body", "lens", "ap", "sh", "iso", "auto", "af", "focus", "afp"]  # what a save keeps; the rest is the moment's state
+
 var photo: Dictionary
 var post: ShaderMaterial
 var view_mat: ShaderMaterial  # the screen's grain and lens-effect pass
@@ -38,6 +40,18 @@ func _init(photo_: Dictionary, post_: ShaderMaterial, view_mat_: ShaderMaterial,
 	view_mat = view_mat_
 	acc = acc_
 	acc_rect = acc_rect_
+
+
+static func sane(p: Dictionary) -> void:  # settings from an old or damaged save: every index inside its table, MF-7 without autofocus
+	p.body = clampi(int(p.body), 0, BODIES.size() - 1)
+	p.lens = clampi(int(p.lens), 0, CAM_LENSES.size() - 1)
+	p.ap = clampi(int(p.ap), 0, APERTURES.size() - 1)
+	p.sh = clampi(int(p.sh), 0, SHUTTERS.size() - 1)
+	p.iso = clampi(int(p.iso), 0, ISOS.size() - 1)
+	p.afp = clampi(int(p.afp), 0, AF_POINTS.size() - 1)
+	p.auto = bool(p.auto)
+	p.af = bool(p.af) and p.body == 0
+	p.focus = clampf(float(p.focus), .4, 1000.0) if is_finite(float(p.focus)) else 5.0
 
 
 # exposure: the scene is graded as correctly exposed at the look's EV `ev` (ISO 100); settings away from it brighten or darken the photo
