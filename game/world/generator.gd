@@ -541,15 +541,26 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 	var trim: Color = fc.get("frame", fc.trim)  # the windows and door may have their own colour
 	if shop and len >= 4.0:  # shop front: a long glass band with mullions, and a glazed double door in the middle
 		var mid := len / 2
+		var bays := []  # glass bays about 5 m wide with a .9 m pier of the facade between them
 		for part in [[.5, mid - 1.0], [mid + 1.0, len - .5]]:
-			if part[1] - part[0] < .8: continue
+			var nb := maxi(1, roundi((part[1] - part[0]) / 5.5))
+			for k in nb:
+				var b0: float = part[0] + (part[1] - part[0]) * k / nb + (.45 if k > 0 else 0.0)
+				var b1: float = part[0] + (part[1] - part[0]) * (k + 1) / nb - (.45 if k < nb - 1 else 0.0)
+				if b1 - b0 >= .8: bays.append([b0, b1])
+		for part in bays:
 			panel.call(SOLID, Color("#8fa8b6"), (part[0] + part[1]) / 2, (part[1] - part[0]) / 2, .35, 2.7, .05)  # solid dark glass: a WIN quad only shows the wall behind it where there is no hole
-			rect.call(SOLID, trim, part[0], part[1], .25, .35, .06)
-			rect.call(SOLID, trim, part[0], part[1], 2.7, 2.8, .06)
-			for m in range(1, int((part[1] - part[0]) / 3.2) + 1): rect.call(SOLID, trim, part[0] + m * 3.2 - .04, part[0] + m * 3.2 + .04, .3, 2.75, .06)
-		panel.call(SOLID, trim, mid, 1.05, 0, 2.5, .03)
+			var fr := Color("#3a3e44")  # dark aluminium frame: sill, head and jambs stand .04 proud of the glass, which sits .05 out
+			rect.call(SOLID, fr, part[0] - .05, part[1] + .05, .2, .38, .09)
+			rect.call(SOLID, fr, part[0] - .05, part[1] + .05, 2.68, 2.85, .09)
+			rect.call(SOLID, fr, part[0] - .05, part[0] + .08, .2, 2.85, .09)
+			rect.call(SOLID, fr, part[1] - .08, part[1] + .05, .2, 2.85, .09)
+			for m in range(1, int((part[1] - part[0]) / 2.6) + 1): rect.call(SOLID, fr, part[0] + (part[1] - part[0]) * m / (int((part[1] - part[0]) / 2.6) + 1) - .05, part[0] + (part[1] - part[0]) * m / (int((part[1] - part[0]) / 2.6) + 1) + .05, .3, 2.75, .09)
+		panel.call(SOLID, Color("#3a3e44"), mid, 1.05, 0, 2.5, .03)  # the door's frame
 		panel.call(SOLID, Color("#6f8896"), mid, .95, 0, 2.4, .06)
-		rect.call(SOLID, trim, mid - .04, mid + .04, 0, 2.4, .07)
+		rect.call(SOLID, Color("#3a3e44"), mid - .05, mid + .05, 0, 2.4, .09)
+		rect.call(SOLID, Color("#3a3e44"), mid - .95, mid + .95, 2.3, 2.42, .09)
+		for hx in [-.95, .9]: rect.call(SOLID, Color("#9aa0a4"), mid + hx - .02, mid + hx + .02, .9, 1.2, .1)  # handles
 	elif door_bay >= 0:
 		var s := (door_bay + .5) * len / n
 		panel.call(SOLID, trim, s, .6, 0, 2.3, .03)
