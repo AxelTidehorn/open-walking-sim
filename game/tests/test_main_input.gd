@@ -1,5 +1,5 @@
 extends SceneTree
-# the real main.gd driven by synthetic input, headless (builds Moheda once, ~20 s): touch focus (#35).
+# the real main.gd driven by synthetic input, headless (builds Moheda once, ~20 s): touch focus (#35), a frozen camera during exposure (#37).
 # Run: godot --headless --path game --script res://tests/test_main_input.gd
 
 var m
@@ -20,6 +20,11 @@ func _tap(p: Vector2) -> void: _touch(0, p, true); _touch(0, p, false)
 func _at(k: int) -> Vector2:  # the screen position of AF point k
 	var fr: Rect2 = m.vf.frame_rect()
 	return fr.position + PhotoCamera.AF_POINTS[k] * fr.size
+
+func _idle() -> void:  # until the shutter has closed (at most ~10 s)
+	for i in 2000:
+		if not m.photo.busy: return
+		await process_frame
 
 func _check(ok: bool, what: String) -> void:
 	if not ok: print("FAIL ", what); fail += 1
@@ -83,6 +88,52 @@ func _init() -> void:
 	await process_frame
 	m.menu.close()
 	_check(m.touch.mz == 0.0 and m.touch.move == -1, "still walking after a menu")
+
+	# a long exposure: camera settings, AF point and picture size hold until it ends; the world keeps going
+	m.photo.auto = true
+	await process_frame
+	m.photo.auto = false
+	m.photo.sh = PhotoCamera.SHUTTERS.find(1.0)
+	var before := {lens = m.photo.lens, ap = m.photo.ap, iso = m.photo.iso, sh = m.photo.sh, body = m.photo.body, afp = m.photo.afp, auto = m.photo.auto, on = m.photo.on}
+	var size: Vector2i = m.vp.size
+	var rows: int = m.state.rows
+	process_frame.connect(func() -> void: RenderingServer.frame_post_draw.emit())  # headless draws nothing, so the shutter's frames are faked
+	m.camera.expose()  # not awaited: the keys come while it is open
+	await process_frame
+	_check(m.photo.busy, "shutter not open")
+	for k in [KEY_O, KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_TAB, KEY_F, KEY_N, KEY_C, KEY_P]: m.act(k)
+	_tap(_at(0))
+	m.resize()  # as the window changing under the shutter
+	var during := {lens = m.photo.lens, ap = m.photo.ap, iso = m.photo.iso, sh = m.photo.sh, body = m.photo.body, afp = m.photo.afp, auto = m.photo.auto, on = m.photo.on}
+	_check(during == before, "settings changed under an open shutter: %s -> %s" % [before, during])
+	_check(m.vp.size == size and m.state.rows == rows, "picture size changed under an open shutter")
+	var hour: float = m.state.hour
+	m.act(KEY_T)  # the world is not frozen
+	_check(m.state.hour != hour, "the clock key was blocked")
+	m.state.hour = hour
+	await _idle()
+	_check(not m.photo.busy and m.camera.hand_drift() == Vector3.ZERO, "camera still busy after the exposure")
+	m.act(KEY_I)
+	_check(m.photo.iso != before.iso, "keys still blocked after the exposure")
+
+	# leaving the walk or changing place with the shutter open: no picture, the camera is free, a new picture can start
+	m.photo.sh = PhotoCamera.SHUTTERS.find(4.0)
+	var shots_before: int = m.shots
+	m.shoot()
+	await process_frame
+	m.camera.cancel()
+	for i in 3: await process_frame
+	_check(not m.photo.busy and m.shots == shots_before, "cancelled exposure: busy %s, shots %d" % [m.photo.busy, m.shots])
+	var res := ["pending"]
+	var run := func() -> void: res[0] = await m.camera.expose()
+	run.call()
+	await process_frame
+	_check(m.photo.busy, "no new exposure after a cancel")
+	m.camera.cancel()
+	for i in 20:
+		if typeof(res[0]) != TYPE_STRING: break
+		await process_frame  # the coroutine notices the cancel at its next frame
+	_check(res[0] == null, "a cancelled exposure returned a picture")
 
 	print("PASS" if fail == 0 else "FAILED: %d" % fail)
 	quit(1 if fail else 0)

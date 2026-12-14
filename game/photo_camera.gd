@@ -28,6 +28,8 @@ var post: ShaderMaterial
 var view_mat: ShaderMaterial  # the screen's grain and lens-effect pass
 var acc: SubViewport  # the photo: frames of the exposure averaged here, lens effects included
 var acc_rect: TextureRect
+var gen := 0  # exposures started or cancelled; a shutter coroutine that is no longer the latest gives up
+var t_exp := 0.0  # the open exposure's length, fixed when the shutter opens
 
 
 func _init(photo_: Dictionary, post_: ShaderMaterial, view_mat_: ShaderMaterial, acc_: SubViewport, acc_rect_: TextureRect) -> void:
@@ -45,7 +47,7 @@ func apply(ev: float) -> void:
 	photo.ap = clampi(photo.ap, 0, APERTURES.size() - 1)
 	var N: float = APERTURES[photo.ap]
 	var iso: float = ISOS[photo.iso]
-	if photo.auto:  # aperture priority: the shutter follows the meter
+	if photo.auto and not photo.busy:  # aperture priority: the shutter follows the meter, and holds once it is open
 		var t := N * N / pow(2.0, ev) * 100.0 / iso
 		var best := 0
 		for i in SHUTTERS.size(): if absf(log(SHUTTERS[i] / t)) < absf(log(SHUTTERS[best] / t)): best = i
@@ -81,29 +83,45 @@ func apply(ev: float) -> void:
 	acc_rect.material.set_shader_parameter("grain", 0.0)
 
 
-# the shutter: frames over the exposure time averaged (a slow shutter blurs walking and the hand's sway)
+# the shutter: frames over the exposure time averaged (a slow shutter blurs walking and the hand's sway). null if cancel() came first
 func expose() -> Image:
 	photo.busy = true
+	gen += 1
+	var me := gen
 	post.set_shader_parameter("prism", 0.0)  # the prism is in the finder, not in the picture
 	photo.t0 = Time.get_ticks_msec()
 	var tree := Engine.get_main_loop() as SceneTree
-	var t: float = SHUTTERS[photo.sh]
+	t_exp = SHUTTERS[photo.sh]
+	var t := t_exp
 	var n := clampi(ceili(t * 60.0), 1, 16)  # shortcut: 8-bit averaging, so at most 16 frames; use_hdr_2d would allow more
 	var am: ShaderMaterial = acc_rect.material
 	for k in n:
-		while (Time.get_ticks_msec() - photo.t0) / 1000.0 < t * k / n: await tree.process_frame
+		while (Time.get_ticks_msec() - photo.t0) / 1000.0 < t * k / n:
+			await tree.process_frame
+			if me != gen: return null
 		am.set_shader_parameter("alpha", 1.0 / (k + 1))
 		acc.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS if k == 0 else SubViewport.CLEAR_MODE_NEVER
 		acc.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
-	var img := acc.get_texture().get_image()
-	img.resize(img.get_width() * 3, img.get_height() * 3, Image.INTERPOLATE_NEAREST)
+		if me != gen: return null
+	var img := acc.get_texture().get_image()  # null without a renderer (headless): no picture, as when cancelled
+	if img: img.resize(img.get_width() * 3, img.get_height() * 3, Image.INTERPOLATE_NEAREST)
+	_close()
+	return img
+
+
+func cancel() -> void:  # the walk ends or the place changes with the shutter open: no picture, the camera is free again
+	if not photo.busy: return
+	gen += 1
+	_close()
+
+
+func _close() -> void:
 	photo.busy = false
 	post.set_shader_parameter("prism", 1.0 if photo.body == 1 and photo.on else 0.0)
-	return img
 
 
 func hand_drift() -> Vector3:  # the hand drifts while the shutter is open, ~8 mrad a second
 	if not photo.busy: return Vector3.ZERO
-	var el: float = minf((Time.get_ticks_msec() - photo.t0) / 1000.0, SHUTTERS[photo.sh])  # never more than the exposure, however slow the frames
+	var el: float = minf((Time.get_ticks_msec() - photo.t0) / 1000.0, t_exp)  # never more than the exposure, however slow the frames
 	return Vector3(sin(el * 2.3 + 1.0), sin(el * 3.1), 0) * .008 * el

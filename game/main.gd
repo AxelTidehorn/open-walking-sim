@@ -34,10 +34,12 @@ var sky: Atmosphere  # the look: sun, seasons, clock, weather
 var clock_rate := Atmosphere.RATE  # 0 in screenshot mode
 var tick := 0.0
 var note := ""  # the last photo's save result, shown under the HUD for a moment
+var resize_pending := false  # the window changed while the shutter was open
 var shots := 0  # pictures taken; a review timer only hides its own picture
 var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --season=n --frames=n --turn=deg --walk=m]
 var frame_n := 0
 var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO, far = {}}  # far: finger index -> has moved beyond TAP
+const BUSY_KEYS := [KEY_O, KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_TAB, KEY_F, KEY_N, KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_C, KEY_P]
 const TAP := 12.0  # px a finger may wander and still be a tap
 var photo := {body = 0, on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, t0 = 0, expo = 1.0, slow = false}
 var acc: SubViewport  # the photo: frames of the exposure averaged here, lens effects included
@@ -228,6 +230,7 @@ func _ready() -> void:
 	menu.to_start.connect(func() -> void:
 		save_game()
 		playing = false
+		camera.cancel()
 		if photo.on: act(KEY_C)
 		menu.has_save = true
 		menu.show_start())
@@ -259,6 +262,7 @@ func use_area(a: String) -> void:
 
 func set_area(a: String) -> void:  # another place: the old world's nodes go and the new one is built
 	if a == area and world: return
+	camera.cancel()
 	use_area(a)
 	if world: world.root.queue_free()
 	traffic = null
@@ -307,6 +311,8 @@ func shoot() -> void:  # the picture is saved and shown for a moment
 	if photo.busy: return
 	audio.shutter(PhotoCamera.SHUTTERS[photo.sh])
 	var img: Image = await camera.expose()
+	if resize_pending: resize_pending = false; resize()
+	if img == null: return  # cancelled: the walk ended or the place changed
 	if shot.has("shoot"): img.save_png(shot.shot); get_tree().quit(); return
 	var path := Menu.save_photo(img, Menu.PHOTOS, Time.get_datetime_string_from_system().replace(":", "-"))
 	shots += 1
@@ -372,6 +378,7 @@ func bench_step() -> void:  # 8 headings, HOLD frames each, the second half meas
 
 
 func resize() -> void:
+	if photo.busy: resize_pending = true; return  # the picture keeps the size it was started at
 	var ws := get_viewport().get_visible_rect().size
 	var th := mini(ROWS[state.rows], int(ws.y))
 	vp.size = Vector2i(roundi(th * 1.5), th) if photo.on else Vector2i(roundi(ws.x * th / ws.y), th)  # photos are 3:2
@@ -422,7 +429,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func focus_tap(p: Vector2) -> void:  # the A1's focus point nearest a tap inside the picture (not the LCD strip or the black surround)
 	var fr := vf.frame_rect()
-	if photo.body != 0 or not fr.has_point(p): return
+	if photo.body != 0 or photo.busy or not fr.has_point(p): return
 	var uv := (p - fr.position) / fr.size
 	var best := 0
 	for i in PhotoCamera.AF_POINTS.size(): if uv.distance_squared_to(PhotoCamera.AF_POINTS[i]) < uv.distance_squared_to(PhotoCamera.AF_POINTS[best]): best = i
@@ -432,6 +439,7 @@ func focus_tap(p: Vector2) -> void:  # the A1's focus point nearest a tap inside
 
 
 func act(key: int) -> void:
+	if photo.busy and key in BUSY_KEYS: return  # the shutter is open: one picture, one camera setting
 	if photo.on and key in [KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_O, KEY_TAB, KEY_F]: audio.click()
 	match key:
 		KEY_T: state.hour = fposmod(state.hour + 1, 24)
