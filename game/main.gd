@@ -37,7 +37,8 @@ var note := ""  # the last photo's save result, shown under the HUD for a moment
 var shots := 0  # pictures taken; a review timer only hides its own picture
 var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --season=n --frames=n --turn=deg --walk=m]
 var frame_n := 0
-var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO}
+var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO, far = {}}  # far: finger index -> has moved beyond TAP
+const TAP := 12.0  # px a finger may wander and still be a tap
 var photo := {body = 0, on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, t0 = 0, expo = 1.0, slow = false}
 var acc: SubViewport  # the photo: frames of the exposure averaged here, lens effects included
 var acc_rect: TextureRect
@@ -395,23 +396,20 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		player.yaw -= e.relative.x * .0025
 		player.pitch = clampf(player.pitch - e.relative.y * .0025, -1.4, 1.4)
-	elif e is InputEventScreenTouch:  # touch, as in 04: left half moves, right half looks
+	elif e is InputEventScreenTouch:  # touch, as in 04: left half moves, right half looks; in the finder a tap on either half picks the focus point
 		if e.pressed:
 			if e.position.x < get_viewport().get_visible_rect().size.x / 2 and touch.move < 0:
 				touch.move = e.index; touch.mo = e.position
 			elif touch.look < 0: touch.look = e.index; touch.lo = e.position
+			touch.far[e.index] = false
 		else:
-			if e.index == touch.look and photo.on and photo.body == 0 and e.position.distance_to(touch.lo) < 12:  # a tap, not a look: focus there
-				var fr := vf.frame_rect()
-				var uv: Vector2 = (e.position - fr.position) / fr.size
-				var best := 0
-				for i in PhotoCamera.AF_POINTS.size(): if uv.distance_to(PhotoCamera.AF_POINTS[i]) < uv.distance_to(PhotoCamera.AF_POINTS[best]): best = i
-				photo.afp = best
-				photo.af = true
-				apply_tod()
+			if photo.on and not touch.far.get(e.index, true) and (e.index == touch.move or e.index == touch.look) and not e.canceled: focus_tap(e.position)
 			if e.index == touch.move: touch.move = -1; touch.mx = 0.0; touch.mz = 0.0
 			if e.index == touch.look: touch.look = -1
+			touch.far.erase(e.index)
 	elif e is InputEventScreenDrag:
+		if not touch.far.get(e.index, true) and e.position.distance_to(touch.mo if e.index == touch.move else touch.lo) >= TAP: touch.far[e.index] = true  # once dragged, never a tap
+		if photo.on and not touch.far.get(e.index, true): return  # in the finder a finger that has not left its spot may still be a tap: no walking or turning yet
 		if e.index == touch.move:
 			touch.mx = clampf((e.position.x - touch.mo.x) / 60.0, -1, 1)
 			touch.mz = clampf((e.position.y - touch.mo.y) / 60.0, -1, 1)
@@ -420,6 +418,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			player.pitch = clampf(player.pitch - e.relative.y * .005, -1.4, 1.4)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if not (photo.on and e.keycode in [KEY_R, KEY_V]): act(e.keycode)  # the keyboard turns the focus ring smoothly in _process; the wheel and the touch buttons step it
+
+
+func focus_tap(p: Vector2) -> void:  # the A1's focus point nearest a tap inside the picture (not the LCD strip or the black surround)
+	var fr := vf.frame_rect()
+	if photo.body != 0 or not fr.has_point(p): return
+	var uv := (p - fr.position) / fr.size
+	var best := 0
+	for i in PhotoCamera.AF_POINTS.size(): if uv.distance_squared_to(PhotoCamera.AF_POINTS[i]) < uv.distance_squared_to(PhotoCamera.AF_POINTS[best]): best = i
+	photo.afp = best
+	photo.af = true
+	apply_tod()
 
 
 func act(key: int) -> void:
@@ -525,6 +534,7 @@ func _process(dt: float) -> void:
 		if tick > .25: tick = 0.0; apply_tod()  # the light follows the clock four times a second
 	if not playing or menu.visible:
 		f = 0.0; s = 0.0
+		touch.move = -1; touch.look = -1; touch.mx = 0.0; touch.mz = 0.0; touch.far.clear()  # a menu may take a finger's release: never walk on by itself after it
 		if not playing: player.yaw += dt * .04  # start screen: a slow look round
 	if frame_n == 0 and shot.has("at"):  # --at=x,z,heading_deg (heading 0 looks north, 90 east)
 		var a: PackedStringArray = shot.at.split(",")
