@@ -20,7 +20,7 @@ Trailer as video: [art/promo/trailer.mp4](art/promo/trailer.mp4). Everything is 
 
 The goal is not photorealism. It is **believability through structure, detail, atmosphere, scale, lighting, material variation and environmental response**.
 
-The current core loop is **walk → notice → position → observe → compose → photograph → continue or return**. The game does not currently require missions, scoring, collectibles, progression, narrative or other conventional reward systems.
+The current core loop is **walk → notice → position → observe → compose → photograph → continue or return**. Optional goals and progression (journeys, a living calendar, a field journal, route awards, equipment) are the direction since D-009 (#72), built phase by phase; photo scoring, XP and conventional reward loops stay out.
 
 Moheda is the main showcase/test location. Sälka is a secondary prototype location used to test whether the experience carries to a radically different landscape.
 

@@ -5,7 +5,7 @@ Phase: **Active Prototype Development** (D-005, 2026-12-09). The game is develop
 ## Product
 The current product direction is in docs/PRODUCT_DIRECTION.md (D-006). Read it before making scope or feature decisions.
 
-Walking and photography are the game. The core activity is to inhabit a believable real place, notice something, observe it through the camera, compose and photograph it, and continue or return. Creator tooling is a separate authoring path, not gameplay. Do not invent missions, scoring, collectibles or progression merely to make the project resemble a conventional game.
+Walking and photography are the game. The core activity is to inhabit a believable real place, notice something, observe it through the camera, compose and photograph it, and continue or return. Creator tooling is a separate authoring path, not gameplay. Optional goals and progression are in the direction since D-009 (issue #72: journeys, a living calendar, discovery, route awards, optional activities, equipment), but only in that form and phase by phase after the foundation work: no photo scoring, XP or levels, and plain exploration must stay enjoyable. Do not invent other game systems merely to make the project resemble a conventional game.
 
 ## Read first
 1. README.md
