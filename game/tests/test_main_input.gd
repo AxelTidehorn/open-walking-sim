@@ -1,5 +1,6 @@
 extends SceneTree
-# the real main.gd driven by synthetic input, headless (builds Moheda once, ~20 s): touch focus (#35), a frozen camera during exposure (#37).
+# the real main.gd driven by synthetic input, headless (builds Moheda once, ~20 s): no world before a place is chosen (#47), touch focus (#35),
+# a frozen camera during exposure (#37).
 # Run: godot --headless --path game --script res://tests/test_main_input.gd
 
 var m
@@ -36,6 +37,19 @@ func _init() -> void:
 	m = load("res://main.gd").new()
 	sv.add_child(m)
 	for i in 3: await process_frame
+	# #47: the start screen comes up with no world built; the gallery works; a new walk builds exactly the place chosen
+	_check(m.world == null and m.menu.screen == "start" and not m.playing, "a world was built before a place was chosen")
+	m.menu.show_gallery()
+	await process_frame
+	_check(m.menu.screen == "gallery", "gallery before a world")
+	m.menu.show_start()
+	_check(m.saved_area(null) == m.area and m.saved_area({area = "salka"}) == "salka" and m.saved_area({area = "nowhere"}) == m.area and m.saved_area({area = 5}) == m.area, "saved_area")
+	m.menu.new_walk.emit("moheda")
+	for i in 600:
+		if m.playing: break
+		await process_frame
+	_check(m.playing and m.world != null and m.area == "moheda" and not m.menu.visible and not m.backdrop.visible, "new walk did not start in Moheda")
+	_check(Vector2(m.player.x, m.player.z) == Vector2(m.world.spawn.x, m.world.spawn.y), "not at the spawn")
 	m.menu.close()
 	m.playing = true
 	m.photo.on = true

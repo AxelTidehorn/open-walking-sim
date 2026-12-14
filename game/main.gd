@@ -34,6 +34,9 @@ var sky: Atmosphere  # the look: sun, seasons, clock, weather
 var clock_rate := Atmosphere.RATE  # 0 in screenshot mode
 var tick := 0.0
 var note := ""  # the last photo's save result, shown under the HUD for a moment
+const START_VIDEO := "res://assets/start.ogv"
+var reel: VideoStreamPlayer
+var backdrop: TextureRect
 var resize_pending := false  # the window changed while the shutter was open
 var shots := 0  # pictures taken; a review timer only hides its own picture
 var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --season=n --frames=n --turn=deg --walk=m]
@@ -194,37 +197,52 @@ func _ready() -> void:
 	camera = PhotoCamera.new(photo, post, view.material, acc, acc_rect)
 
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
-	world = WorldView.new(vp, post)
-	world.build(area)
-	map.setup(world, Atmosphere.fjall)
-	if not Atmosphere.fjall:
-		traffic = Traffic.new(world)
-		if shot.has("trafficnear"): traffic.near = float(shot.trafficnear)
 	audio = SoundScape.new()
 	add_child(audio)
 	music = MusicNode.new()
 	add_child(music)
-	player.x = world.spawn.x
-	player.z = world.spawn.y
-	player.yaw = world.spawn.z
 	get_viewport().size_changed.connect(resize)
 	resize()
+	if not shot.is_empty() and shot.get("menu", "") != "start":  # automation starts in its place; a player chooses one first and only that is built (#47)
+		set_area(area)
+		if traffic and shot.has("trafficnear"): traffic.near = float(shot.trafficnear)
+		to_spawn()
 	apply_tod()
+	reel = VideoStreamPlayer.new()  # the start screen's moving picture, made by tools/start_video.sh; drawn through backdrop
+	reel.stream = load(START_VIDEO) if ResourceLoader.exists(START_VIDEO) else null
+	reel.loop = true
+	reel.visible = false
+	add_child(reel)
+	backdrop = TextureRect.new()  # covers the screen without stretching, in the game's own pixels and grain
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	backdrop.material = view.material
+	backdrop.visible = false
+	add_child(backdrop)
+	move_child(backdrop, view.get_index() + 1)
+	if reel.stream:
+		reel.play()
+		backdrop.texture = reel.get_video_texture()
 	menu = Menu.new()
 	add_child(menu)
 	menu.new_walk.connect(func(a: String) -> void:
-		if a != area:
+		if a != area or world == null:
 			await get_tree().process_frame  # the loading text gets drawn before the world is built
 			await get_tree().process_frame
 			set_area(a)
-		player.x = world.spawn.x
-		player.z = world.spawn.y
-		player.yaw = world.spawn.z
-		player.pitch = 0.0
+		to_spawn()
 		menu.close()
 		play())
 	menu.resume.connect(func() -> void:
-		if not playing: load_game()
+		if not playing:
+			var a := saved_area(JSON.parse_string(FileAccess.get_file_as_string(SAVE)))
+			if world == null or a != area:
+				menu.loading(Areas.ALL[a].name)
+				await get_tree().process_frame
+				await get_tree().process_frame
+			load_game()
 		play())
 	menu.save.connect(func() -> void: menu.say("Sparat" if save_game() else "Kunde inte spara"))
 	menu.to_start.connect(func() -> void:
@@ -241,14 +259,24 @@ func _ready() -> void:
 	else: playing = true
 	if shot.has("switch"):  # --switch=area: build another area after the first (verifies choosing a place from the menu)
 		set_area(shot.switch)
-		player.x = world.spawn.x
-		player.z = world.spawn.y
-		player.yaw = world.spawn.z
+		to_spawn()
 	if shot.has("menu"):  # --menu=start|pause|gallery: a menu screen for verification
 		match shot.menu:
 			"start": playing = false; menu.show_start()
 			"pause": menu.show_pause()
 			"gallery": menu.show_gallery()
+
+
+func to_spawn() -> void:
+	player.x = world.spawn.x
+	player.z = world.spawn.y
+	player.yaw = world.spawn.z
+	player.pitch = 0.0
+
+
+func saved_area(d) -> String:  # the place a save was made in, or the current one if the save says nothing usable
+	var a = d.get("area") if d is Dictionary else null
+	return a if a is String and Areas.ALL.has(a) else area
 
 
 func use_area(a: String) -> void:
@@ -291,7 +319,7 @@ func apply_tod() -> void:
 	var LS: Dictionary = Atmosphere.SEASONS[state.season]
 	var lk := .3 if Atmosphere.fjall else 1.0  # the fjäll has dwarf birch only
 	leaves.set_amounts(0.0 if Atmosphere.fjall else LS.get("leaf", 0.0), LS.get("litter", 0.0) * lk)  # no falling leaves above the tree line
-	if world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
+	if world and world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
 	camera.apply(sky.scene_ev)
 	if photo_bar: photo_bar.visible = photo.on
@@ -496,6 +524,8 @@ func play() -> void:
 
 func ui_refresh() -> void:  # a menu covers the HUD, the viewfinder marks and the touch buttons
 	var free: bool = not menu.visible
+	backdrop.visible = not playing and reel.stream != null  # the start screen: the film, not a world (none may be built yet)
+	reel.paused = not backdrop.visible
 	if touch_bar: touch_bar.visible = free
 	if photo_bar: photo_bar.visible = free and photo.on
 	vf.visible = free
@@ -514,8 +544,8 @@ func save_game() -> bool:
 
 func load_game() -> void:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	set_area(saved_area(d))  # there is a world to walk in even if the save is unreadable
 	if not d is Dictionary: return
-	if Areas.ALL.has(d.get("area", "moheda")): set_area(d.get("area", "moheda"))
 	for pair in [[player, d.get("player", {}), player.keys()], [state, d.get("state", {}), state.keys()], [photo, d.get("photo", {}), PhotoCamera.SAVED]]:
 		if not pair[1] is Dictionary: continue
 		for k in pair[1]:
@@ -566,6 +596,10 @@ func _process(dt: float) -> void:
 		if ring != 0.0:
 			if photo.body == 0: photo.af = false
 			photo.focus = clampf(photo.focus * exp(ring * dt * (2.4 if Input.is_key_pressed(KEY_SHIFT) else .9)), .4, 1000.0)
+	music.tick(dt, {on = music_on, fjall = Atmosphere.fjall, duck = photo.on, night = state.hour < 5.0 or state.hour > 21.5})
+	if world == null:  # the start screen before a place is chosen: nothing to walk in yet
+		end_frame()
+		return
 	var dir := Vector2(-sin(player.yaw) * f + cos(player.yaw) * s, -cos(player.yaw) * f - sin(player.yaw) * s)
 	var slope := 0.0
 	if dir.length() > .01:
@@ -579,7 +613,6 @@ func _process(dt: float) -> void:
 		midge = Swarm.amount(Atmosphere.day_of(state.season), state.hour, sky.wind.length(), sky.rain, Atmosphere.lat, near)
 		swarm.set_amount(midge)
 	var S: Dictionary = Atmosphere.SEASONS[state.season]
-	music.tick(dt, {on = music_on, fjall = Atmosphere.fjall, duck = photo.on, night = state.hour < 5.0 or state.hour > 21.5})
 	audio.tick(dt, {summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
 		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
 	var d := walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
@@ -597,6 +630,10 @@ func _process(dt: float) -> void:
 	if traffic: traffic.tick(dt, cam.position, sky.lit and state.light, menu.visible or not playing)
 	world.update_near(cam.position, frame_n)
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0))
+	end_frame()
+
+
+func end_frame() -> void:  # the frame counter and the automation's screenshot, benchmark and exposure
 	frame_n += 1
 	if frame_n % 30 == 0: draw_hud()
 	if shot.has("bench"): bench_step()

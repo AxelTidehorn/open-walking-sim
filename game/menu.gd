@@ -112,13 +112,13 @@ func show_start() -> void:
 	if has_save: _button("Fortsätt", func() -> void: close(); resume.emit(), v)
 	for a in Areas.ORDER:
 		var A: Dictionary = Areas.ALL[a]
-		_button("Ny promenad · %s" % A.name, func() -> void: _loading(A.name); new_walk.emit(a), v)
+		_button("Ny promenad · %s" % A.name, func() -> void: loading(A.name); new_walk.emit(a), v)
 	_button("Galleri", func() -> void: back_to = "start"; show_gallery(), v)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"): _button("Avsluta", func() -> void: get_tree().quit(), v)
 	_show("start")
 
 
-func _loading(place: String) -> void:  # shown while main builds the world: the menu is not closed until it is done
+func loading(place: String) -> void:  # shown while main builds the world: the menu is not closed until it is done
 	_clear()
 	_shade(.6)
 	var v := _column("Bygger %s …" % place, "")
