@@ -376,6 +376,11 @@ static func _bin(grid: Dictionary, r: Rect2, cell: float, item: Variant) -> void
 			grid[c].append(item)
 
 
+func inside(x: float, z: float) -> bool:  # on one of the place's loaded tiles
+	for t in tiles: if maxf(absf(x - t.o.x), absf(z - t.o.y)) <= float(t.half): return true
+	return false
+
+
 func blocked(x: float, z: float) -> bool:  # would the walker's body at x, z touch a house, a wall, fence or hedge, or an obstacle
 	var q := Vector2(x, z)
 	var c := Vector2i(floori(x / WALL_CELL), floori(z / WALL_CELL))

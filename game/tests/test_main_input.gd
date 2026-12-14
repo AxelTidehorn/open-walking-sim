@@ -1,5 +1,5 @@
 extends SceneTree
-# the real main.gd driven by synthetic input, headless (builds Moheda once, ~20 s): no world before a place is chosen (#47), touch focus (#35),
+# the real main.gd driven by synthetic input, headless (builds Moheda once, ~20 s): no world before a place is chosen (#47), touch focus (#35), returning to a photo's spot (#41),
 # a frozen camera during exposure (#37).
 # Run: godot --headless --path game --script res://tests/test_main_input.gd
 
@@ -153,6 +153,28 @@ func _init() -> void:
 		if typeof(res[0]) != TYPE_STRING: break
 		await process_frame  # the coroutine notices the cancel at its next frame
 	_check(res[0] == null, "a cancelled exposure returned a picture")
+
+	# #41: back to a photo's spot. Same place with its aim and camera; a spot now inside a house moves aside; bad or unreachable notes change nothing
+	var w0 = m.world
+	var sp := Vector2(w0.spawn.x, w0.spawn.y)
+	m.photo.on = false; m.photo.eye = 0.0; m.walker.stance = 0
+	await m.revisit({v = 1, area = "moheda", x = sp.x + 3.0, z = sp.y - 2.0, yaw = 1.25, pitch = -.2, stance = 2, lens = "135 mm f/2.8", body = "MF-7 · manuell fokus, prismaskärm", af = false, focus_m = 9.0}, true)
+	_check(m.world == w0 and m.player.x == sp.x + 3.0 and m.player.yaw == 1.25 and m.player.pitch == -.2 and m.walker.stance == 2 and m.photo.lens == 2 and m.photo.body == 1 and not m.photo.af and m.photo.focus == 9.0 and m.photo.on and m.playing, "compose did not restore the shot")
+	var inside := Vector2.INF  # a point in a house near the spawn
+	for i in 4000:
+		var c := sp + Vector2(i % 80 - 40, i / 80 - 25) * 4.0
+		if w0.blocked(c.x, c.y): inside = c; break
+	_check(inside.is_finite(), "no house found near the spawn")
+	await m.revisit({v = 1, area = "moheda", x = inside.x, z = inside.y, yaw = 0.0}, false)
+	var at := Vector2(m.player.x, m.player.z)
+	_check(not w0.blocked(at.x, at.y) and at.distance_to(inside) <= 5.0 and at != inside and m.note.contains("bredvid"), "blocked spot: at %s from %s, note %s" % [at, inside, m.note])
+	_check(m.player.yaw == 1.25, "a plain return changed the aim")
+	for bad in [{area = "nowhere", x = 0.0, z = 0.0}, {area = "moheda", x = "1", z = 0.0}, {area = "moheda", x = 1e7, z = 0.0}, {}]:
+		await m.revisit(bad, false)
+		_check(m.world == w0 and Vector2(m.player.x, m.player.z) == at, "bad note moved the walk: %s" % bad)
+	# another place: Sälka's northern tile
+	await m.revisit({v = 1, area = "salka", x = 20.0, z = -2400.0, yaw = 0.0}, false)
+	_check(m.area == "salka" and m.world != w0 and m.world.inside(m.player.x, m.player.z) and Vector2(m.player.x, m.player.z).distance_to(Vector2(20, -2400)) <= 5.0 and m.playing, "Sälka north tile: %s at %s" % [m.area, Vector2(m.player.x, m.player.z)])
 
 	print("PASS" if fail == 0 else "FAILED: %d" % fail)
 	quit(1 if fail else 0)

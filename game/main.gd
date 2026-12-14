@@ -244,6 +244,7 @@ func _ready() -> void:
 				await get_tree().process_frame
 			load_game()
 		play())
+	menu.revisit.connect(revisit)
 	menu.save.connect(func() -> void: menu.say("Sparat" if save_game() else "Kunde inte spara"))
 	menu.to_start.connect(func() -> void:
 		save_game()
@@ -265,6 +266,64 @@ func _ready() -> void:
 			"start": playing = false; menu.show_start()
 			"pause": menu.show_pause()
 			"gallery": menu.show_gallery()
+
+
+func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was taken (#41): same place or another; today's light and weather stay
+	var a = r.get("area")
+	var num := func(k: String, or_else: float) -> float:
+		var v = r.get(k)
+		return float(v) if (v is float or v is int) and is_finite(float(v)) else or_else
+	var p := Vector2(num.call("x", NAN), num.call("z", NAN))
+	if not (a is String and Areas.ALL.has(a)) or not p.is_finite(): menu.say("Bilden säger inte var den togs"); return
+	camera.cancel()
+	var moved_place: bool = a != area or world == null
+	if moved_place:
+		menu.loading(Areas.ALL[a].name)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		set_area(a)
+	var q := free_spot(p)
+	var lost := not q.is_finite()
+	if lost:  # the spot is inside something now (the world changed) or off the map
+		if not moved_place: menu.say("Platsen går inte att nå"); return
+		to_spawn()
+		q = Vector2(player.x, player.z)
+	player.x = q.x
+	player.z = q.y
+	walker.vel = Vector2.ZERO
+	if compose:
+		player.yaw = num.call("yaw", player.yaw)
+		player.pitch = clampf(num.call("pitch", 0.0), -1.4, 1.4)
+		walker.stance = clampi(int(num.call("stance", 0.0)), 0, 2)
+		walker.eye = Walker.EYE[walker.stance]
+		var b := PhotoCamera.BODIES.find(r.get("body"))
+		if b >= 0: photo.body = b
+		var l := PhotoCamera.CAM_LENSES.map(func(L: Dictionary) -> String: return L.name).find(r.get("lens"))
+		if l < 0: l = PhotoCamera.CAM_LENSES.map(func(L: Dictionary) -> float: return L.f).find(num.call("mm", 0.0))  # renamed lens: the same focal length
+		if l >= 0: photo.lens = l
+		if r.get("af") is bool: photo.af = r.af
+		if not photo.af: photo.focus = num.call("focus_m", photo.focus)
+		PhotoCamera.sane(photo)
+		if not photo.on: act(KEY_C)
+	menu.close()
+	play()
+	var off := q.distance_to(p)
+	flash("Platsen gick inte att nå: vid starten" if lost else "Där bilden togs" + (" (%.1f m bredvid)" % off if off > .05 else ""))
+
+
+func flash(t: String) -> void:  # a line on the HUD for a few seconds, even with the HUD hidden
+	note = t
+	draw_hud()
+	await get_tree().create_timer(4.0).timeout
+	if note == t: note = ""; draw_hud()
+
+
+func free_spot(p: Vector2) -> Vector2:  # p, or the nearest free point within 5 m (rings of .5 m, 16 bearings); NAN if there is none
+	for ring in 11:
+		for k in (1 if ring == 0 else 16):
+			var q := p + Vector2.from_angle(k * TAU / 16.0) * ring * .5
+			if world.inside(q.x, q.y) and not world.blocked(q.x, q.y): return q
+	return Vector2(NAN, NAN)
 
 
 func to_spawn() -> void:

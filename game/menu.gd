@@ -6,6 +6,7 @@ signal new_walk(area: String)  # the place to start in (areas.gd)
 signal resume
 signal save
 signal to_start
+signal revisit(rec: Dictionary, compose: bool)  # back to where a photo was taken (#41); compose: its aim and camera too
 signal changed  # shown or hidden: main hides its HUD and buttons behind a menu
 
 const PHOTOS := "user://photos"
@@ -266,6 +267,10 @@ func show_viewer(i: int) -> void:
 	root.add_child(row)
 	_button("◀", func() -> void: show_viewer((at + 1) % files.size()), row).custom_minimum_size.x = 70  # older
 	_button("▶", func() -> void: show_viewer((at + files.size() - 1) % files.size()), row).custom_minimum_size.x = 70
+	var rec := read_record(files[i])
+	if rec.get("area") is String and Areas.ALL.has(rec.area):
+		_button("Gå dit", func() -> void: revisit.emit(rec, false), row)
+		_button("Ta om bilden", func() -> void: revisit.emit(rec, true), row)
 	_button("Exportera", func() -> void: export_files([files[at]]), row)
 	var del := _button("Ta bort", Callable(), row)
 	del.pressed.connect(func() -> void:
@@ -274,7 +279,7 @@ func show_viewer(i: int) -> void:
 		show_gallery())
 	_button("Galleriet", show_gallery, row)
 	_status(root)
-	var cap := caption(read_record(files[i]))
+	var cap := caption(rec)
 	say(files[i].get_file() + ("\n" + cap if cap else ""))
 	_show("viewer")
 
