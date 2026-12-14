@@ -11,6 +11,6 @@ if [ -z "${DISPLAY:-}" ]; then RUN=(xvfb-run -a -s "-screen 0 1280x720x24" "${RU
 [ -f /opt/lavapipe/lvp_icd.json ] && export VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json
 "$GODOT" --headless --path "$PROJ" --import >/dev/null 2>&1
 { echo "spawn"; (cd "$PROJ" && python3 tools/review_views.py "$AREA" | while read -r n x z h; do echo "$n --at=$x,$z,$h"; done); } | while read -r name at; do
-	"${RUN[@]}" -- --area=$AREA --shot="$OUT/$name.png" --grain=0 --nohud --hour=13 --cover=0.3 --frames=8 $at "$@" >/dev/null 2>&1
+	"${RUN[@]}" -- --area=$AREA --shot="$OUT/$name.png" --grain=0 --nohud --hour=13 --cover=0.3 --frames=8 $at "$@" </dev/null >/dev/null 2>&1
 	[ -f "$OUT/$name.png" ] && echo "$name ok" || echo "$name FAILED"
 done
