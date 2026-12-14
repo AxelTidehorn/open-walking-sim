@@ -15,6 +15,7 @@ var gen: WorldGenerator  # the first tile's generator (Moheda's only one; traffi
 var tiles := []  # {gen, o: Vector2 its centre, half}: the place's loaded squares, each built in its own metres (Areas tiles); the first is the place's own
 var into: Node3D  # the layer the tile being added draws into: moved to the tile's centre
 var spawn := Vector3.ZERO
+var keep_build := false  # true: the generators keep their mesh arrays after build() (tests that inspect them)
 var solids := {}  # 4 m cell -> [PackedVector2Array, Rect2] of the houses that reach into it, grown by the walker's radius
 var obstacles: Array = []  # boxes {x, z, r, hl, hw}: parked cars, benches and the like (traffic.gd reads them too)
 var obstacle_cells := {}  # 4 m cell -> the obstacles that reach into it
@@ -107,6 +108,8 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 	spawn = built[0].spawn + Vector3(tiles[0].o.x, 0, tiles[0].o.y)
 	_water_map(water)
 	post.set_shader_parameter("water_mirror", gen.water_mirror)
+	if not keep_build:
+		for t in tiles: t.gen.release_build_buffers()  # the walk asks the generators about ground, water and walls, never about these
 
 
 func _add(W: Dictionary, o: Vector2, loaded: Dictionary) -> void:  # one tile's data, centred at o

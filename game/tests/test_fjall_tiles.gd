@@ -10,6 +10,7 @@ func _initialize() -> void:
 	await process_frame
 	var t := Time.get_ticks_msec()
 	var w := WorldView.new(holder, ShaderMaterial.new())
+	w.keep_build = true  # the checks below read the ground mesh the generator made
 	w.build("salka")
 	print("built in %d ms" % (Time.get_ticks_msec() - t))
 	var ok := true
