@@ -15,6 +15,7 @@ var gen: WorldGenerator  # the first tile's generator (Moheda's only one; traffi
 var tiles := []  # {gen, o: Vector2 its centre, half}: the place's loaded squares, each built in its own metres (Areas tiles); the first is the place's own
 var into: Node3D  # the layer the tile being added draws into: moved to the tile's centre
 var spawn := Vector3.ZERO
+var keep_build := false  # true: the generators keep their mesh arrays after build() (tests that inspect them)
 var solids := {}  # 4 m cell -> [PackedVector2Array, Rect2] of the houses that reach into it, grown by the walker's radius
 var obstacles: Array = []  # boxes {x, z, r, hl, hw}: parked cars, benches and the like (traffic.gd reads them too)
 var obstacle_cells := {}  # 4 m cell -> the obstacles that reach into it
@@ -107,6 +108,9 @@ func build(area := "moheda") -> void:  # world data from the generator -> nodes;
 	spawn = built[0].spawn + Vector3(tiles[0].o.x, 0, tiles[0].o.y)
 	_water_map(water)
 	post.set_shader_parameter("water_mirror", gen.water_mirror)
+	_lifts.clear()  # the build's corners are done; the walk computes its own
+	if not keep_build:
+		for t in tiles: t.gen.release_build_buffers()  # the walk asks the generators about ground, water and walls, never about these
 
 
 func _add(W: Dictionary, o: Vector2, loaded: Dictionary) -> void:  # one tile's data, centred at o
@@ -225,7 +229,7 @@ var far: FjallGenerator  # the tile that carries the place's far rings, or null
 var _lifts := {}  # (point on a side, side, tile) -> lift there
 
 
-func _lift(t: Dictionary, p: Vector2, upto: int) -> float:
+func _lift(t: Dictionary, p: Vector2, upto: int, memo := false) -> float:  # memo: the build's many shared corners; a walk asks ever new points, so it computes (#61)
 	var off := 0.0
 	for i in upto:
 		var s: Vector2 = t.sides[i]
@@ -233,8 +237,12 @@ func _lift(t: Dictionary, p: Vector2, upto: int) -> float:
 		if d >= EDGE_BAND: continue
 		var e := p + s * d  # the nearest point on the side
 		var key := Vector4(e.x, e.y, i, t.o.x * 7.0 + t.o.y)  # the tile by its centre
-		if not _lifts.has(key): _lifts[key] = far.far_height(e, s) - t.gen.height(e.x - t.o.x, e.y - t.o.y) - _lift(t, e, i)
-		off += float(_lifts[key]) * (1.0 - smoothstep(0.0, EDGE_BAND, d))
+		var lift: float
+		if memo and _lifts.has(key): lift = _lifts[key]
+		else:
+			lift = far.far_height(e, s) - t.gen.height(e.x - t.o.x, e.y - t.o.y) - _lift(t, e, i, memo)
+			if memo: _lifts[key] = lift
+		off += lift * (1.0 - smoothstep(0.0, EDGE_BAND, d))
 	return off
 
 
@@ -249,7 +257,7 @@ func _meet_far(W: Dictionary, t: Dictionary) -> void:  # everything the tile dra
 		for i in v.size():
 			if not near_side.call(v[i]): continue
 			var q := Vector2(v[i].x, v[i].z) + o
-			v[i].y += _lift(t, q, t.sides.size())
+			v[i].y += _lift(t, q, t.sides.size(), true)
 			if m.get("ground", false):  # a shaped cell's corner can stand off height() there; on the side itself it takes the ring's
 				for s: Vector2 in t.sides: if absf((q - o).dot(s) - float(t.half)) < .01: v[i].y = far.far_height(q, s)
 		m.verts = v
@@ -257,7 +265,7 @@ func _meet_far(W: Dictionary, t: Dictionary) -> void:  # everything the tile dra
 		for i in g.xforms.size():
 			var x: Transform3D = g.xforms[i]
 			if near_side.call(x.origin):
-				x.origin.y += _lift(t, Vector2(x.origin.x, x.origin.z) + o, t.sides.size())
+				x.origin.y += _lift(t, Vector2(x.origin.x, x.origin.z) + o, t.sides.size(), true)
 				g.xforms[i] = x
 
 
@@ -366,6 +374,11 @@ static func _bin(grid: Dictionary, r: Rect2, cell: float, item: Variant) -> void
 			var c := Vector2i(cx, cz)
 			if not grid.has(c): grid[c] = []
 			grid[c].append(item)
+
+
+func inside(x: float, z: float) -> bool:  # on one of the place's loaded tiles
+	for t in tiles: if maxf(absf(x - t.o.x), absf(z - t.o.y)) <= float(t.half): return true
+	return false
 
 
 func blocked(x: float, z: float) -> bool:  # would the walker's body at x, z touch a house, a wall, fence or hedge, or an obstacle

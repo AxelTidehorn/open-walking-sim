@@ -205,14 +205,14 @@ En bra gräns mellan system märks när du ändrar ett av dem. Du ska kunna sän
 
 | Ordning | Avgränsad förändring | Krav för att behålla den |
 |---|---|---|
-| 1 | Utöka #11 och #15 med alla orter, ett ortsbyte och en fotografering. | Samma promenad kan köras igen med samma väder, seed, input och kameravinkel. |
-| 2 | Släpp byggdata efter överföringen. Gör en separat korrigering av kantcachen i #48. | Minne sjunker även med grafik. Samma höjder, kartor, foton och kollisioner. Ingen växande cache på kantpromenaden. |
-| 3 | Testa sommarvallarna separat från shaderändringar i #46. | Ingen synlig förlust och mätbar vinst på riktig enhet. Årstidsbyten fungerar. |
+| 1 | Utöka #11 och #15 med alla orter, ett ortsbyte och en fotografering. Promenaderna i #63. | Samma promenad kan köras igen med samma väder, seed, input och kameravinkel. |
+| 2 | Släpp byggdata efter överföringen (#60). Gör en separat korrigering av kantcachen (#61) innan #48. | Minne sjunker även med grafik. Samma höjder, kartor, foton och kollisioner. Ingen växande cache på kantpromenaden. |
+| 3 | Testa sommarvallarna (#62) separat från shaderändringar i #46. | Ingen synlig förlust och mätbar vinst på riktig enhet. Årstidsbyten fungerar. |
 | 4 | Prova projektionsstyrda detaljer i #45 och #53. | En filmad panorering i 24 och 135 mm håller ihop, även vid gränser och under pågående exponering. |
-| 5 | Optimera genereringen med befintliga resultat låsta, därefter nya lokala slumptalsföljder i #49. | Oförändrade hashvärden för första steget. Avsiktliga förändringar kan avgränsas och förklaras i andra steget. |
+| 5 | Optimera genereringen med befintliga resultat låsta (#64), därefter nya lokala slumptalsföljder i #49. | Oförändrade hashvärden för första steget. Avsiktliga förändringar kan avgränsas och förklaras i andra steget. |
 | 6 | Utvärdera #40 och #41 med samma fotoplats i två årstider. | Spelaren kan återvända, hitta samma utsnitt och välja dagens ljus. |
 
-Se [projektets färdplan #59](https://github.com/AxelTidehorn/open-walking-sim/issues/59). Numren pekar på befintliga ärenden. Minnesförsöket och kantmätningen är kompletterande förslag. Om ni levererar en spelbar version nu kvarstår prioriteten på säker fotosparning och fungerande touchfokus.
+Se [projektets färdplan #59](https://github.com/AxelTidehorn/open-walking-sim/issues/59). Numren pekar på ärenden i GitHub. Varje avsnitt i handboken har ett eget ärende, se [README](README.md#ärenden). Om ni levererar en spelbar version nu kvarstår prioriteten på säker fotosparning och fungerande touchfokus.
 
 ### Ett kort testprotokoll för iPad
 

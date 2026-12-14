@@ -6,6 +6,7 @@ signal new_walk(area: String)  # the place to start in (areas.gd)
 signal resume
 signal save
 signal to_start
+signal revisit(rec: Dictionary, compose: bool)  # back to where a photo was taken (#41); compose: its aim and camera too
 signal changed  # shown or hidden: main hides its HUD and buttons behind a menu
 
 const PHOTOS := "user://photos"
@@ -13,7 +14,7 @@ const PHOTOS := "user://photos"
 var screen := ""  # "", "start", "pause", "gallery", "viewer"
 var has_save := false
 var box: VBoxContainer
-const VERSION := "5"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "6"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []
@@ -112,13 +113,13 @@ func show_start() -> void:
 	if has_save: _button("Fortsätt", func() -> void: close(); resume.emit(), v)
 	for a in Areas.ORDER:
 		var A: Dictionary = Areas.ALL[a]
-		_button("Ny promenad · %s" % A.name, func() -> void: _loading(A.name); new_walk.emit(a), v)
+		_button("Ny promenad · %s" % A.name, func() -> void: loading(A.name); new_walk.emit(a), v)
 	_button("Galleri", func() -> void: back_to = "start"; show_gallery(), v)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"): _button("Avsluta", func() -> void: get_tree().quit(), v)
 	_show("start")
 
 
-func _loading(place: String) -> void:  # shown while main builds the world: the menu is not closed until it is done
+func loading(place: String) -> void:  # shown while main builds the world: the menu is not closed until it is done
 	_clear()
 	_shade(.6)
 	var v := _column("Bygger %s …" % place, "")
@@ -140,6 +141,64 @@ func show_pause() -> void:
 func _back() -> void:
 	if back_to == "pause": show_pause()
 	else: show_start()
+
+
+# a photograph is irreplaceable: never write over one, and never leave half a file under a photo's name. Returns the path, or "" on failure
+static func save_photo(img: Image, dir: String, stamp: String) -> String:
+	if not DirAccess.dir_exists_absolute(dir) and DirAccess.make_dir_recursive_absolute(dir) != OK: return ""
+	var path := "%s/%s.png" % [dir, stamp]
+	var n := 1
+	while FileAccess.file_exists(path):  # two shots in one second: _02, _03 ... sort after the first, so the gallery keeps them in order
+		n += 1
+		path = "%s/%s_%02d.png" % [dir, stamp, n]
+	var part := path + ".part"  # _list() shows only .png
+	if img.save_png(part) == OK and DirAccess.rename_absolute(part, path) == OK: return path
+	DirAccess.remove_absolute(part)
+	return ""
+
+
+static func save_record(png: String, rec: Dictionary) -> bool:  # the photo's note (#40): same name as the PNG, .json, written whole or not at all
+	var path := png.get_basename() + ".json"
+	var part := path + ".part"
+	var f := FileAccess.open(part, FileAccess.WRITE)
+	if f == null: return false
+	var ok := f.store_string(JSON.stringify(rec, " "))
+	f.close()
+	if ok and DirAccess.rename_absolute(part, path) == OK: return true
+	DirAccess.remove_absolute(part)
+	return false
+
+
+static func read_record(png: String) -> Dictionary:  # {} when missing, too big, unreadable or of a version this build does not know
+	var path := png.get_basename() + ".json"
+	if not FileAccess.file_exists(path): return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null or f.get_length() > 65536: return {}
+	var d = JSON.parse_string(f.get_as_text())
+	return d if d is Dictionary and d.get("v") is float and d.v == 1.0 else {}
+
+
+static func caption(r: Dictionary) -> String:  # "Moheda · 5 juli 22:41 · 50 mm f/1.8 · f/2.8 · 1/60 s · ISO 200"; a bad field is left out
+	var num := func(k: String) -> float:
+		var v = r.get(k)
+		return float(v) if (v is float or v is int) and is_finite(float(v)) else NAN
+	var t := PackedStringArray()
+	if r.get("area") is String and Areas.ALL.has(r.area): t.append(Areas.ALL[r.area].name)
+	var d: float = num.call("day")
+	var h: float = num.call("hour")
+	if d >= 1 and d <= 365 and h >= 0 and h < 24:
+		var m := 0
+		var days := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+		var dd := int(d)
+		while dd > days[m]: dd -= days[m]; m += 1
+		t.append("%d %s %02d:%02d" % [dd, Atmosphere.MONTHS[m], int(h), int(fmod(h, 1.0) * 60)])
+	if r.get("lens") is String: t.append(r.lens.left(40))
+	if num.call("f") > 0: t.append("f/" + ("%.1f" % num.call("f")).trim_suffix(".0"))
+	var s: float = num.call("s")
+	if s > 0: t.append("1/%d s" % roundi(1.0 / s) if s < .99 else ("%.1f" % s).trim_suffix(".0") + " s")
+	if num.call("iso") > 0: t.append("ISO %d" % int(num.call("iso")))
+	if num.call("focus_m") > 0: t.append("fokus %.1f m" % num.call("focus_m"))
+	return " · ".join(t)
 
 
 func _list() -> void:
@@ -208,15 +267,20 @@ func show_viewer(i: int) -> void:
 	root.add_child(row)
 	_button("◀", func() -> void: show_viewer((at + 1) % files.size()), row).custom_minimum_size.x = 70  # older
 	_button("▶", func() -> void: show_viewer((at + files.size() - 1) % files.size()), row).custom_minimum_size.x = 70
+	var rec := read_record(files[i])
+	if rec.get("area") is String and Areas.ALL.has(rec.area):
+		_button("Gå dit", func() -> void: revisit.emit(rec, false), row)
+		_button("Ta om bilden", func() -> void: revisit.emit(rec, true), row)
 	_button("Exportera", func() -> void: export_files([files[at]]), row)
 	var del := _button("Ta bort", Callable(), row)
 	del.pressed.connect(func() -> void:
 		if del.text != "Säker?": del.text = "Säker?"; return
-		DirAccess.remove_absolute(files[at])
+		if DirAccess.remove_absolute(files[at]) == OK: DirAccess.remove_absolute(files[at].get_basename() + ".json")  # the note goes only with its photo
 		show_gallery())
 	_button("Galleriet", show_gallery, row)
 	_status(root)
-	say(files[i].get_file())
+	var cap := caption(rec)
+	say(files[i].get_file() + ("\n" + cap if cap else ""))
 	_show("viewer")
 
 

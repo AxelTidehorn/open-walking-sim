@@ -33,9 +33,17 @@ var camera: PhotoCamera  # exposure, lens effects and the shutter (cam is the 3D
 var sky: Atmosphere  # the look: sun, seasons, clock, weather
 var clock_rate := Atmosphere.RATE  # 0 in screenshot mode
 var tick := 0.0
+var note := ""  # the last photo's save result, shown under the HUD for a moment
+const START_VIDEO := "res://assets/start.ogv"
+var reel: VideoStreamPlayer
+var backdrop: TextureRect
+var resize_pending := false  # the window changed while the shutter was open
+var shots := 0  # pictures taken; a review timer only hides its own picture
 var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --season=n --frames=n --turn=deg --walk=m]
 var frame_n := 0
-var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO}
+var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO, far = {}}  # far: finger index -> has moved beyond TAP
+const BUSY_KEYS := [KEY_O, KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_TAB, KEY_F, KEY_N, KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_C, KEY_P]
+const TAP := 12.0  # px a finger may wander and still be a tap
 var photo := {body = 0, on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, t0 = 0, expo = 1.0, slow = false}
 var acc: SubViewport  # the photo: frames of the exposure averaged here, lens effects included
 var acc_rect: TextureRect
@@ -189,42 +197,59 @@ func _ready() -> void:
 	camera = PhotoCamera.new(photo, post, view.material, acc, acc_rect)
 
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
-	world = WorldView.new(vp, post)
-	world.build(area)
-	map.setup(world, Atmosphere.fjall)
-	if not Atmosphere.fjall:
-		traffic = Traffic.new(world)
-		if shot.has("trafficnear"): traffic.near = float(shot.trafficnear)
 	audio = SoundScape.new()
 	add_child(audio)
 	music = MusicNode.new()
 	add_child(music)
-	player.x = world.spawn.x
-	player.z = world.spawn.y
-	player.yaw = world.spawn.z
 	get_viewport().size_changed.connect(resize)
 	resize()
+	if not shot.is_empty() and shot.get("menu", "") != "start":  # automation starts in its place; a player chooses one first and only that is built (#47)
+		set_area(area)
+		if traffic and shot.has("trafficnear"): traffic.near = float(shot.trafficnear)
+		to_spawn()
 	apply_tod()
+	reel = VideoStreamPlayer.new()  # the start screen's moving picture, made by tools/start_video.sh; drawn through backdrop
+	reel.stream = load(START_VIDEO) if ResourceLoader.exists(START_VIDEO) else null
+	reel.loop = true
+	reel.visible = false
+	add_child(reel)
+	backdrop = TextureRect.new()  # covers the screen without stretching, in the game's own pixels and grain
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	backdrop.material = view.material
+	backdrop.visible = false
+	add_child(backdrop)
+	move_child(backdrop, view.get_index() + 1)
+	if reel.stream:
+		reel.play()
+		backdrop.texture = reel.get_video_texture()
 	menu = Menu.new()
 	add_child(menu)
 	menu.new_walk.connect(func(a: String) -> void:
-		if a != area:
+		if a != area or world == null:
 			await get_tree().process_frame  # the loading text gets drawn before the world is built
 			await get_tree().process_frame
 			set_area(a)
-		player.x = world.spawn.x
-		player.z = world.spawn.y
-		player.yaw = world.spawn.z
-		player.pitch = 0.0
+		to_spawn()
 		menu.close()
 		play())
 	menu.resume.connect(func() -> void:
-		if not playing: load_game()
+		if not playing:
+			var a := saved_area(JSON.parse_string(FileAccess.get_file_as_string(SAVE)))
+			if world == null or a != area:
+				menu.loading(Areas.ALL[a].name)
+				await get_tree().process_frame
+				await get_tree().process_frame
+			load_game()
 		play())
+	menu.revisit.connect(revisit)
 	menu.save.connect(func() -> void: menu.say("Sparat" if save_game() else "Kunde inte spara"))
 	menu.to_start.connect(func() -> void:
 		save_game()
 		playing = false
+		camera.cancel()
 		if photo.on: act(KEY_C)
 		menu.has_save = true
 		menu.show_start())
@@ -235,14 +260,82 @@ func _ready() -> void:
 	else: playing = true
 	if shot.has("switch"):  # --switch=area: build another area after the first (verifies choosing a place from the menu)
 		set_area(shot.switch)
-		player.x = world.spawn.x
-		player.z = world.spawn.y
-		player.yaw = world.spawn.z
+		to_spawn()
 	if shot.has("menu"):  # --menu=start|pause|gallery: a menu screen for verification
 		match shot.menu:
 			"start": playing = false; menu.show_start()
 			"pause": menu.show_pause()
 			"gallery": menu.show_gallery()
+
+
+func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was taken (#41): same place or another; today's light and weather stay
+	var a = r.get("area")
+	var num := func(k: String, or_else: float) -> float:
+		var v = r.get(k)
+		return float(v) if (v is float or v is int) and is_finite(float(v)) else or_else
+	var p := Vector2(num.call("x", NAN), num.call("z", NAN))
+	if not (a is String and Areas.ALL.has(a)) or not p.is_finite(): menu.say("Bilden säger inte var den togs"); return
+	camera.cancel()
+	var moved_place: bool = a != area or world == null
+	if moved_place:
+		menu.loading(Areas.ALL[a].name)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		set_area(a)
+	var q := free_spot(p)
+	var lost := not q.is_finite()
+	if lost:  # the spot is inside something now (the world changed) or off the map
+		if not moved_place: menu.say("Platsen går inte att nå"); return
+		to_spawn()
+		q = Vector2(player.x, player.z)
+	player.x = q.x
+	player.z = q.y
+	walker.vel = Vector2.ZERO
+	if compose:
+		player.yaw = num.call("yaw", player.yaw)
+		player.pitch = clampf(num.call("pitch", 0.0), -1.4, 1.4)
+		walker.stance = clampi(int(num.call("stance", 0.0)), 0, 2)
+		walker.eye = Walker.EYE[walker.stance]
+		var b := PhotoCamera.BODIES.find(r.get("body"))
+		if b >= 0: photo.body = b
+		var l := PhotoCamera.CAM_LENSES.map(func(L: Dictionary) -> String: return L.name).find(r.get("lens"))
+		if l < 0: l = PhotoCamera.CAM_LENSES.map(func(L: Dictionary) -> float: return L.f).find(num.call("mm", 0.0))  # renamed lens: the same focal length
+		if l >= 0: photo.lens = l
+		if r.get("af") is bool: photo.af = r.af
+		if not photo.af: photo.focus = num.call("focus_m", photo.focus)
+		PhotoCamera.sane(photo)
+		if not photo.on: act(KEY_C)
+	menu.close()
+	play()
+	var off := q.distance_to(p)
+	flash("Platsen gick inte att nå: vid starten" if lost else "Där bilden togs" + (" (%.1f m bredvid)" % off if off > .05 else ""))
+
+
+func flash(t: String) -> void:  # a line on the HUD for a few seconds, even with the HUD hidden
+	note = t
+	draw_hud()
+	await get_tree().create_timer(4.0).timeout
+	if note == t: note = ""; draw_hud()
+
+
+func free_spot(p: Vector2) -> Vector2:  # p, or the nearest free point within 5 m (rings of .5 m, 16 bearings); NAN if there is none
+	for ring in 11:
+		for k in (1 if ring == 0 else 16):
+			var q := p + Vector2.from_angle(k * TAU / 16.0) * ring * .5
+			if world.inside(q.x, q.y) and not world.blocked(q.x, q.y): return q
+	return Vector2(NAN, NAN)
+
+
+func to_spawn() -> void:
+	player.x = world.spawn.x
+	player.z = world.spawn.y
+	player.yaw = world.spawn.z
+	player.pitch = 0.0
+
+
+func saved_area(d) -> String:  # the place a save was made in, or the current one if the save says nothing usable
+	var a = d.get("area") if d is Dictionary else null
+	return a if a is String and Areas.ALL.has(a) else area
 
 
 func use_area(a: String) -> void:
@@ -256,6 +349,7 @@ func use_area(a: String) -> void:
 
 func set_area(a: String) -> void:  # another place: the old world's nodes go and the new one is built
 	if a == area and world: return
+	camera.cancel()
 	use_area(a)
 	if world: world.root.queue_free()
 	traffic = null
@@ -284,7 +378,7 @@ func apply_tod() -> void:
 	var LS: Dictionary = Atmosphere.SEASONS[state.season]
 	var lk := .3 if Atmosphere.fjall else 1.0  # the fjäll has dwarf birch only
 	leaves.set_amounts(0.0 if Atmosphere.fjall else LS.get("leaf", 0.0), LS.get("litter", 0.0) * lk)  # no falling leaves above the tree line
-	if world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
+	if world and world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
 	camera.apply(sky.scene_ev)
 	if photo_bar: photo_bar.visible = photo.on
@@ -303,32 +397,49 @@ func eye_to(v: float) -> void:  # raise the camera to the eye (or lower it): the
 func shoot() -> void:  # the picture is saved and shown for a moment
 	if photo.busy: return
 	audio.shutter(PhotoCamera.SHUTTERS[photo.sh])
+	var rec := capture_record()  # as the shutter opens: walking on during a long exposure does not move it
 	var img: Image = await camera.expose()
-	var path: String = shot.get("shot", "")
-	if not shot.has("shoot"):
-		DirAccess.make_dir_recursive_absolute("user://photos")
-		path = "user://photos/%s.png" % Time.get_datetime_string_from_system().replace(":", "-")
-	img.save_png(path)
-	if shot.has("shoot"): get_tree().quit(); return
+	if resize_pending: resize_pending = false; resize()
+	if img == null: return  # cancelled: the walk ended or the place changed
+	if shot.has("shoot"): img.save_png(shot.shot); get_tree().quit(); return
+	var path := Menu.save_photo(img, Menu.PHOTOS, Time.get_datetime_string_from_system().replace(":", "-"))
+	var noted := path != "" and Menu.save_record(path, rec)
+	shots += 1
+	var me := shots
 	review.texture = ImageTexture.create_from_image(img)
 	review.visible = true
-	hud.text += "\nSparad: " + ProjectSettings.globalize_path(path)
-	await get_tree().create_timer(2.0).timeout
+	note = ("Sparad: " + ProjectSettings.globalize_path(path) + ("" if noted else " (utan anteckning)")) if path else "Kunde inte spara bilden"
+	draw_hud()
+	await get_tree().create_timer(2.0 if path else 5.0).timeout
+	if me != shots: return  # a newer picture is on show
 	review.visible = false
+	note = ""
+	draw_hud()
+
+
+func capture_record() -> Dictionary:  # where, when and how a photo is taken, kept beside it so the spot can be found again (#40)
+	var L: Dictionary = PhotoCamera.CAM_LENSES[photo.lens]
+	return {v = 1, area = area, x = player.x, z = player.z, eye_y = cam.position.y, yaw = player.yaw, pitch = player.pitch, stance = walker.stance,
+		season = state.season, day = Atmosphere.day_of(state.season), hour = state.hour, cover = state.cover, precip = state.precip, fog = state.fog,
+		lens = L.name, mm = L.f, body = PhotoCamera.BODIES[photo.body], f = PhotoCamera.APERTURES[photo.ap], s = PhotoCamera.SHUTTERS[photo.sh],
+		iso = PhotoCamera.ISOS[photo.iso], auto = photo.auto, af = photo.af, focus_m = null if photo.af else photo.focus}  # AF depth is measured in the shader: no distance to give
 
 
 func clock_text() -> String: return sky.clock_text() + (" · tiden 1:1" if photo.slow else "")
 
 
 func draw_hud() -> void:
-	hud.visible = state.hud and not (menu and menu.visible)
+	hud.visible = (state.hud or note != "") and not (menu and menu.visible)  # a save message shows even with the HUD hidden
 	vf.queue_redraw()
+	if not state.hud: hud.text = note; return
 	if photo.on:
 		hud.text = clock_text() + "   [%d fps]  C sänk kameran · mellanslag/klick ta bild · O objektiv · Q/E bländare · Z/X slutartid · I ISO · M auto/manuell · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus · J sakta tid" % Engine.get_frames_per_second()
+		if note: hud.text += "\n" + note
 		return
 	hud.text = "%s · %s   [Godot %s, %d fps]\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nWASD gå · Shift spring · Ctrl huka · Alt ligg · . musik · C kamera · T +1 timme · U väder · Y årstid · P upplösning · K palett · B dither · L ljus · G grain ·  · H dölj" % [
 		clock_text(), Atmosphere.SEASONS[state.season].name, Engine.get_version_info().string, Engine.get_frames_per_second(), ROWS[state.rows],
 		"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]]
+	if note: hud.text += "\n" + note
 
 
 var bench := {}  # --bench: what a frame costs, looking round from the spawn (or --at); tests/bench.sh
@@ -364,6 +475,7 @@ func bench_step() -> void:  # 8 headings, HOLD frames each, the second half meas
 
 
 func resize() -> void:
+	if photo.busy: resize_pending = true; return  # the picture keeps the size it was started at
 	var ws := get_viewport().get_visible_rect().size
 	var th := mini(ROWS[state.rows], int(ws.y))
 	vp.size = Vector2i(roundi(th * 1.5), th) if photo.on else Vector2i(roundi(ws.x * th / ws.y), th)  # photos are 3:2
@@ -388,23 +500,20 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		player.yaw -= e.relative.x * .0025
 		player.pitch = clampf(player.pitch - e.relative.y * .0025, -1.4, 1.4)
-	elif e is InputEventScreenTouch:  # touch, as in 04: left half moves, right half looks
+	elif e is InputEventScreenTouch:  # touch, as in 04: left half moves, right half looks; in the finder a tap on either half picks the focus point
 		if e.pressed:
 			if e.position.x < get_viewport().get_visible_rect().size.x / 2 and touch.move < 0:
 				touch.move = e.index; touch.mo = e.position
 			elif touch.look < 0: touch.look = e.index; touch.lo = e.position
+			touch.far[e.index] = false
 		else:
-			if e.index == touch.look and photo.on and photo.body == 0 and e.position.distance_to(touch.lo) < 12:  # a tap, not a look: focus there
-				var fr := vf.frame_rect()
-				var uv: Vector2 = (e.position - fr.position) / fr.size
-				var best := 0
-				for i in PhotoCamera.AF_POINTS.size(): if uv.distance_to(PhotoCamera.AF_POINTS[i]) < uv.distance_to(PhotoCamera.AF_POINTS[best]): best = i
-				photo.afp = best
-				photo.af = true
-				apply_tod()
+			if photo.on and not touch.far.get(e.index, true) and (e.index == touch.move or e.index == touch.look) and not e.canceled: focus_tap(e.position)
 			if e.index == touch.move: touch.move = -1; touch.mx = 0.0; touch.mz = 0.0
 			if e.index == touch.look: touch.look = -1
+			touch.far.erase(e.index)
 	elif e is InputEventScreenDrag:
+		if not touch.far.get(e.index, true) and e.position.distance_to(touch.mo if e.index == touch.move else touch.lo) >= TAP: touch.far[e.index] = true  # once dragged, never a tap
+		if photo.on and not touch.far.get(e.index, true): return  # in the finder a finger that has not left its spot may still be a tap: no walking or turning yet
 		if e.index == touch.move:
 			touch.mx = clampf((e.position.x - touch.mo.x) / 60.0, -1, 1)
 			touch.mz = clampf((e.position.y - touch.mo.y) / 60.0, -1, 1)
@@ -415,7 +524,19 @@ func _unhandled_input(e: InputEvent) -> void:
 		if not (photo.on and e.keycode in [KEY_R, KEY_V]): act(e.keycode)  # the keyboard turns the focus ring smoothly in _process; the wheel and the touch buttons step it
 
 
+func focus_tap(p: Vector2) -> void:  # the A1's focus point nearest a tap inside the picture (not the LCD strip or the black surround)
+	var fr := vf.frame_rect()
+	if photo.body != 0 or photo.busy or not fr.has_point(p): return
+	var uv := (p - fr.position) / fr.size
+	var best := 0
+	for i in PhotoCamera.AF_POINTS.size(): if uv.distance_squared_to(PhotoCamera.AF_POINTS[i]) < uv.distance_squared_to(PhotoCamera.AF_POINTS[best]): best = i
+	photo.afp = best
+	photo.af = true
+	apply_tod()
+
+
 func act(key: int) -> void:
+	if photo.busy and key in BUSY_KEYS: return  # the shutter is open: one picture, one camera setting
 	if photo.on and key in [KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_O, KEY_TAB, KEY_F]: audio.click()
 	match key:
 		KEY_T: state.hour = fposmod(state.hour + 1, 24)
@@ -434,7 +555,7 @@ func act(key: int) -> void:
 			if not photo.on: map.open = not map.open
 		KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-			if playing: menu.show_pause()
+			if playing: camera.cancel(); walker.stop(); menu.show_pause()  # a paused walk stands still: no picture, no glide on resume (#38)
 		KEY_C:
 			photo.on = not photo.on
 			photo.slow = photo.slow and photo.on
@@ -472,6 +593,8 @@ func play() -> void:
 
 func ui_refresh() -> void:  # a menu covers the HUD, the viewfinder marks and the touch buttons
 	var free: bool = not menu.visible
+	backdrop.visible = not playing and reel.stream != null  # the start screen: the film, not a world (none may be built yet)
+	reel.paused = not backdrop.visible
 	if touch_bar: touch_bar.visible = free
 	if photo_bar: photo_bar.visible = free and photo.on
 	vf.visible = free
@@ -482,18 +605,26 @@ func ui_refresh() -> void:  # a menu covers the HUD, the viewfinder marks and th
 func save_game() -> bool:
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	if f == null: return false
-	var ph := photo.duplicate()
-	for k in ["on", "busy", "t0", "eye", "af_uv", "expo", "slow"]: ph.erase(k)
+	var ph := {}
+	for k in PhotoCamera.SAVED: ph[k] = photo[k]
 	f.store_string(JSON.stringify({area = area, player = player, state = state, photo = ph}))
 	return true
 
 
 func load_game() -> void:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	set_area(saved_area(d))  # there is a world to walk in even if the save is unreadable
 	if not d is Dictionary: return
-	if Areas.ALL.has(d.get("area", "moheda")): set_area(d.get("area", "moheda"))
-	for pair in [[player, d.get("player", {})], [state, d.get("state", {})], [photo, d.get("photo", {})]]:
-		for k in pair[1]: if pair[0].has(k): pair[0][k] = int(pair[1][k]) if pair[0][k] is int else pair[1][k]  # JSON numbers come back as floats
+	for pair in [[player, d.get("player", {}), player.keys()], [state, d.get("state", {}), state.keys()], [photo, d.get("photo", {}), PhotoCamera.SAVED]]:
+		if not pair[1] is Dictionary: continue
+		for k in pair[1]:
+			var v = pair[1][k]
+			if k in pair[2] and typeof(v) in [TYPE_FLOAT, TYPE_INT, TYPE_BOOL] and is_finite(float(v)): pair[0][k] = int(v) if pair[0][k] is int else v  # JSON numbers come back as floats
+	PhotoCamera.sane(photo)
+	state.season = clampi(state.season, 0, Atmosphere.SEASONS.size() - 1)
+	state.rows = clampi(state.rows, 0, ROWS.size() - 1)
+	state.grain = clampi(state.grain, 0, GRAIN.size() - 1)
+	state.lens = clampi(state.lens, 0, LENS.size() - 1)
 	sky.target = state.cover  # the weather carries on from the saved sky instead of drifting back to the default
 	sky.precip_to = state.precip
 	sky.fog_to = state.fog
@@ -518,6 +649,7 @@ func _process(dt: float) -> void:
 		if tick > .25: tick = 0.0; apply_tod()  # the light follows the clock four times a second
 	if not playing or menu.visible:
 		f = 0.0; s = 0.0
+		touch.move = -1; touch.look = -1; touch.mx = 0.0; touch.mz = 0.0; touch.far.clear()  # a menu may take a finger's release: never walk on by itself after it
 		if not playing: player.yaw += dt * .04  # start screen: a slow look round
 	if frame_n == 0 and shot.has("at"):  # --at=x,z,heading_deg (heading 0 looks north, 90 east)
 		var a: PackedStringArray = shot.at.split(",")
@@ -533,6 +665,10 @@ func _process(dt: float) -> void:
 		if ring != 0.0:
 			if photo.body == 0: photo.af = false
 			photo.focus = clampf(photo.focus * exp(ring * dt * (2.4 if Input.is_key_pressed(KEY_SHIFT) else .9)), .4, 1000.0)
+	music.tick(dt, {on = music_on, fjall = Atmosphere.fjall, duck = photo.on, night = state.hour < 5.0 or state.hour > 21.5})
+	if world == null:  # the start screen before a place is chosen: nothing to walk in yet
+		end_frame()
+		return
 	var dir := Vector2(-sin(player.yaw) * f + cos(player.yaw) * s, -cos(player.yaw) * f - sin(player.yaw) * s)
 	var slope := 0.0
 	if dir.length() > .01:
@@ -546,10 +682,10 @@ func _process(dt: float) -> void:
 		midge = Swarm.amount(Atmosphere.day_of(state.season), state.hour, sky.wind.length(), sky.rain, Atmosphere.lat, near)
 		swarm.set_amount(midge)
 	var S: Dictionary = Atmosphere.SEASONS[state.season]
-	music.tick(dt, {on = music_on, fjall = Atmosphere.fjall, duck = photo.on, night = state.hour < 5.0 or state.hour > 21.5})
 	audio.tick(dt, {summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
 		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
-	var d := walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
+	var held := playing and menu.visible  # the pause menu or gallery over a walk: the walker and the cars wait (#38); the start screen lives on
+	var d := Vector2.ZERO if held else walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
 	var nx: float = player.x + d.x
 	var nz: float = player.z + d.y
 	if not world.blocked(nx, player.z): player.x = nx
@@ -561,9 +697,13 @@ func _process(dt: float) -> void:
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
 	cam.position = Vector3(player.x, walker.eye + sw.y + world.walk_height(player.x, player.z), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
-	if traffic: traffic.tick(dt, cam.position, sky.lit and state.light, menu.visible or not playing)
+	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing)  # dt 0: still mutes the engines
 	world.update_near(cam.position, frame_n)
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0))
+	end_frame()
+
+
+func end_frame() -> void:  # the frame counter and the automation's screenshot, benchmark and exposure
 	frame_n += 1
 	if frame_n % 30 == 0: draw_hud()
 	if shot.has("bench"): bench_step()

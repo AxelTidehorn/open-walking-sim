@@ -120,7 +120,7 @@ func _spawn(cam: Vector3) -> bool:
 func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
 	if nodes.is_empty(): return
 	spawn_t -= dt
-	if cars.size() < N and spawn_t <= 0.0:
+	if cars.size() < N and spawn_t <= 0.0 and dt > 0.0:  # dt 0: the walk is paused, nothing new arrives
 		spawn_t = 1.5 if _spawn(cam) else 3.0
 	var cam2 := Vector2(cam.x, cam.z)
 	for c in cars.duplicate():

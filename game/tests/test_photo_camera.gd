@@ -39,6 +39,7 @@ func _init() -> void:
 	ok = _test_automatic_exposure() and ok
 	ok = _test_manual_exposure_triangle() and ok
 	ok = _test_camera_bodies_and_focus() and ok
+	ok = _test_saved_settings() and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 
@@ -205,6 +206,26 @@ func _make_rig() -> Dictionary:
 		"accumulator": accumulator,
 		"accumulator_rect": accumulator_rect
 	}
+
+
+func _test_saved_settings() -> bool:  # #36: a save from an older or damaged game cannot index past a table
+	var ok := true
+	var bad := {body = 7, lens = -3, ap = 99, sh = 40.0, iso = -1, afp = 15, auto = 1.0, af = true, focus = 0.0}
+	PhotoCameraScript.sane(bad)
+	ok = _check("indices clamped into their tables", bad.body == 1 and bad.lens == 0 and bad.ap == PhotoCameraScript.APERTURES.size() - 1
+		and bad.sh == PhotoCameraScript.SHUTTERS.size() - 1 and bad.iso == 0 and bad.afp == PhotoCameraScript.AF_POINTS.size() - 1) and ok
+	ok = _check("MF-7 loads without autofocus, focus within the ring", bad.af == false and bad.focus == .4 and bad.auto == true) and ok
+	var good := {body = 0, lens = 2, ap = 4, sh = 6, iso = 1, afp = 3, auto = false, af = true, focus = 12.0}
+	var copy := good.duplicate()
+	PhotoCameraScript.sane(copy)
+	ok = _check("valid settings unchanged", copy == good) and ok
+	var rig := _make_rig()
+	rig.camera.apply(15.0)  # sets transient keys, which a save must not carry
+	var saved := {}
+	for k in PhotoCameraScript.SAVED: saved[k] = rig.photo[k]
+	ok = _check("a save holds only settings", not saved.has("busy") and not saved.has("on") and not saved.has("t0") and not saved.has("af_uv") and not saved.has("expo")) and ok
+	_dispose_rig(rig)
+	return ok
 
 
 func _dispose_rig(rig: Dictionary) -> void:

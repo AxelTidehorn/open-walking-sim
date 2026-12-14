@@ -441,6 +441,15 @@ func _lap(phase: String) -> void:
 const CLASS_AS := {primary = "secondary", trunk = "secondary", pedestrian = "footway", steps = "footway", raceway = "track"}
 
 
+func release_build_buffers() -> void:  # once WorldView has made its meshes and instances: the arrays they came from, about half a town's memory (#60)
+	out.meshes.clear()
+	out.lines.clear()
+	out.inst.clear()
+	geo.clear()
+	near_geo.clear()
+	lamp_groups.clear()
+
+
 func build(D: Dictionary) -> Dictionary:
 	_lap("")
 	for e in D.r: e[0] = CLASS_AS.get(e[0], e[0])

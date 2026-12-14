@@ -20,6 +20,9 @@ tests=(
   test_music.gd
   test_palette.gd
   test_photo_camera.gd
+  test_photos.gd
+  test_main_input.gd
+  test_release.gd
   test_tiles.gd
   test_grids.gd
   test_map.gd

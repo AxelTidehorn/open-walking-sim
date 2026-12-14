@@ -1,0 +1,194 @@
+extends SceneTree
+# the real main.gd driven by synthetic input, headless (builds Moheda once, ~20 s): no world before a place is chosen (#47), touch focus (#35), returning to a photo's spot (#41), pause (#38),
+# a frozen camera during exposure (#37).
+# Run: godot --headless --path game --script res://tests/test_main_input.gd
+
+var m
+var fail := 0
+
+func _touch(i: int, p: Vector2, down: bool, cancel := false) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i; e.position = p; e.pressed = down; e.canceled = cancel
+	m._unhandled_input(e)
+
+func _drag(i: int, p: Vector2, rel: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = i; e.position = p; e.relative = rel
+	m._unhandled_input(e)
+
+func _tap(p: Vector2) -> void: _touch(0, p, true); _touch(0, p, false)
+
+func _at(k: int) -> Vector2:  # the screen position of AF point k
+	var fr: Rect2 = m.vf.frame_rect()
+	return fr.position + PhotoCamera.AF_POINTS[k] * fr.size
+
+func _idle() -> void:  # until the shutter has closed (at most ~10 s)
+	for i in 2000:
+		if not m.photo.busy: return
+		await process_frame
+
+func _check(ok: bool, what: String) -> void:
+	if not ok: print("FAIL ", what); fail += 1
+
+func _init() -> void:
+	var sv := SubViewport.new()  # the headless window is 64 px: give the game a tablet-sized screen of its own
+	sv.size = Vector2i(1600, 900)
+	root.add_child(sv)
+	m = load("res://main.gd").new()
+	sv.add_child(m)
+	for i in 3: await process_frame
+	# #47: the start screen comes up with no world built; the gallery works; a new walk builds exactly the place chosen
+	_check(m.world == null and m.menu.screen == "start" and not m.playing, "a world was built before a place was chosen")
+	m.menu.show_gallery()
+	await process_frame
+	_check(m.menu.screen == "gallery", "gallery before a world")
+	m.menu.show_start()
+	_check(m.saved_area(null) == m.area and m.saved_area({area = "salka"}) == "salka" and m.saved_area({area = "nowhere"}) == m.area and m.saved_area({area = 5}) == m.area, "saved_area")
+	m.menu.new_walk.emit("moheda")
+	for i in 600:
+		if m.playing: break
+		await process_frame
+	_check(m.playing and m.world != null and m.area == "moheda" and not m.menu.visible and not m.backdrop.visible, "new walk did not start in Moheda")
+	_check(Vector2(m.player.x, m.player.z) == Vector2(m.world.spawn.x, m.world.spawn.y), "not at the spawn")
+	# #38: a paused walk stands still: cars, their spawn timer, the walker and the clock
+	for i in 600:
+		if m.traffic.cars.size() > 0: break
+		await process_frame
+	m.walker.vel = Vector2(1.2, 0.0)
+	m.act(KEY_ESCAPE)
+	_check(m.menu.screen == "pause" and m.walker.vel == Vector2.ZERO, "pause did not stop the walker")
+	var snap := func() -> Array: return [m.traffic.cars.map(func(c: Dictionary) -> Vector2: return c.pos), m.traffic.spawn_t, m.player.x, m.player.z, m.state.hour]
+	var paused: Array = snap.call()
+	for i in 300: await process_frame
+	_check(snap.call() == paused and m.traffic.cars.size() > 0, "the walk moved while paused: %s / %s" % [paused, snap.call()])
+	m.menu.close(); m.play()
+	for i in 30: await process_frame
+	_check(m.traffic.cars.map(func(c: Dictionary) -> Vector2: return c.pos) != paused[0] and Vector2(m.player.x, m.player.z) == Vector2(paused[2], paused[3]), "after resume: cars still or walker moved")
+	# #40: the note holds where and how, in units, not table indices
+	m.walker.stance = 1; m.photo.lens = 2; m.photo.sh = 14; m.photo.af = false; m.photo.focus = 12.0
+	var r: Dictionary = m.capture_record()
+	_check(r.area == "moheda" and r.x == m.player.x and r.stance == 1 and r.mm == 135.0 and r.s == 4.0 and r.focus_m == 12.0 and r.day == 186, "capture record %s" % r)
+	m.walker.stance = 0; m.photo.lens = 1; m.photo.sh = 6; m.photo.af = true
+	m.menu.close()
+	m.playing = true
+	m.photo.on = true
+	m.photo.eye = 1.0
+	m.photo.body = 0
+	await process_frame
+	print("viewport ", m.get_viewport().get_visible_rect().size, " finder ", m.vf.frame_rect())
+
+	# every point by a tap, on both halves of the screen; the sequence from the bug report first
+	m.photo.afp = 7
+	var got := []
+	for k in [5, 6, 7, 8, 9]: _tap(_at(k)); got.append(m.photo.afp)
+	_check(got == [5, 6, 7, 8, 9], "taps on 5..9 chose %s" % [got])
+	for k in PhotoCamera.AF_POINTS.size():
+		_tap(_at(k))
+		_check(m.photo.afp == k and m.photo.af, "tap on point %d chose %d" % [k, m.photo.afp])
+
+	# a tap with a little wobble still focuses and neither walks nor turns
+	var yaw: float = m.player.yaw
+	_touch(0, _at(3), true); _drag(0, _at(3) + Vector2(5, 3), Vector2(5, 3))
+	_check(m.touch.mx == 0.0 and m.touch.mz == 0.0 and m.player.yaw == yaw, "a wobbly tap moved or turned")
+	_touch(0, _at(3) + Vector2(5, 3), false)
+	_check(m.photo.afp == 3, "wobbly tap did not focus")
+
+	# dragged away and back: a look, not a tap
+	_touch(0, _at(11), true); _drag(0, _at(11) + Vector2(40, 0), Vector2(40, 0)); _drag(0, _at(11), Vector2(-40, 0)); _touch(0, _at(11), false)
+	_check(m.photo.afp == 3, "drag out and back counted as a tap")
+
+	# a cancelled touch, a tap on the LCD strip or outside the picture, and the MF-7 change nothing
+	_touch(0, _at(12), true); _touch(0, _at(12), false, true)
+	_check(m.photo.afp == 3, "cancelled touch focused")
+	var fr: Rect2 = m.vf.frame_rect()
+	_tap(Vector2(fr.get_center().x, fr.end.y + 10))
+	_tap(Vector2(fr.position.x - 20, fr.get_center().y))
+	_check(m.photo.afp == 3, "tap outside the picture focused")
+	m.photo.body = 1
+	_tap(_at(0))
+	_check(m.photo.afp == 3, "MF-7 took a focus tap")
+	m.photo.body = 0
+
+	# one finger walks, the other taps a point
+	var w := Vector2(100, 450)
+	_touch(0, w, true); _drag(0, w + Vector2(0, -50), Vector2(0, -50))
+	_check(m.touch.mz < 0.0, "walking finger did not walk")
+	_touch(1, _at(9), true); _touch(1, _at(9), false)
+	_check(m.photo.afp == 9 and m.touch.mz < 0.0, "second finger's tap: afp %d, walking %s" % [m.photo.afp, m.touch.mz < 0.0])
+
+	# a menu that swallows the release leaves no walking behind
+	m.menu.show_pause()
+	await process_frame
+	m.menu.close()
+	_check(m.touch.mz == 0.0 and m.touch.move == -1, "still walking after a menu")
+
+	# a long exposure: camera settings, AF point and picture size hold until it ends; the world keeps going
+	m.photo.auto = true
+	await process_frame
+	m.photo.auto = false
+	m.photo.sh = PhotoCamera.SHUTTERS.find(1.0)
+	var before := {lens = m.photo.lens, ap = m.photo.ap, iso = m.photo.iso, sh = m.photo.sh, body = m.photo.body, afp = m.photo.afp, auto = m.photo.auto, on = m.photo.on}
+	var size: Vector2i = m.vp.size
+	var rows: int = m.state.rows
+	process_frame.connect(func() -> void: RenderingServer.frame_post_draw.emit())  # headless draws nothing, so the shutter's frames are faked
+	m.camera.expose()  # not awaited: the keys come while it is open
+	await process_frame
+	_check(m.photo.busy, "shutter not open")
+	for k in [KEY_O, KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_TAB, KEY_F, KEY_N, KEY_C, KEY_P]: m.act(k)
+	_tap(_at(0))
+	m.resize()  # as the window changing under the shutter
+	var during := {lens = m.photo.lens, ap = m.photo.ap, iso = m.photo.iso, sh = m.photo.sh, body = m.photo.body, afp = m.photo.afp, auto = m.photo.auto, on = m.photo.on}
+	_check(during == before, "settings changed under an open shutter: %s -> %s" % [before, during])
+	_check(m.vp.size == size and m.state.rows == rows, "picture size changed under an open shutter")
+	var hour: float = m.state.hour
+	m.act(KEY_T)  # the world is not frozen
+	_check(m.state.hour != hour, "the clock key was blocked")
+	m.state.hour = hour
+	await _idle()
+	_check(not m.photo.busy and m.camera.hand_drift() == Vector3.ZERO, "camera still busy after the exposure")
+	m.act(KEY_I)
+	_check(m.photo.iso != before.iso, "keys still blocked after the exposure")
+
+	# leaving the walk or changing place with the shutter open: no picture, the camera is free, a new picture can start
+	m.photo.sh = PhotoCamera.SHUTTERS.find(4.0)
+	var shots_before: int = m.shots
+	m.shoot()
+	await process_frame
+	m.camera.cancel()
+	for i in 3: await process_frame
+	_check(not m.photo.busy and m.shots == shots_before, "cancelled exposure: busy %s, shots %d" % [m.photo.busy, m.shots])
+	var res := ["pending"]
+	var run := func() -> void: res[0] = await m.camera.expose()
+	run.call()
+	await process_frame
+	_check(m.photo.busy, "no new exposure after a cancel")
+	m.camera.cancel()
+	for i in 20:
+		if typeof(res[0]) != TYPE_STRING: break
+		await process_frame  # the coroutine notices the cancel at its next frame
+	_check(res[0] == null, "a cancelled exposure returned a picture")
+
+	# #41: back to a photo's spot. Same place with its aim and camera; a spot now inside a house moves aside; bad or unreachable notes change nothing
+	var w0 = m.world
+	var sp := Vector2(w0.spawn.x, w0.spawn.y)
+	m.photo.on = false; m.photo.eye = 0.0; m.walker.stance = 0
+	await m.revisit({v = 1, area = "moheda", x = sp.x + 3.0, z = sp.y - 2.0, yaw = 1.25, pitch = -.2, stance = 2, lens = "135 mm f/2.8", body = "MF-7 · manuell fokus, prismaskärm", af = false, focus_m = 9.0}, true)
+	_check(m.world == w0 and m.player.x == sp.x + 3.0 and m.player.yaw == 1.25 and m.player.pitch == -.2 and m.walker.stance == 2 and m.photo.lens == 2 and m.photo.body == 1 and not m.photo.af and m.photo.focus == 9.0 and m.photo.on and m.playing, "compose did not restore the shot")
+	var inside := Vector2.INF  # a point in a house near the spawn
+	for i in 4000:
+		var c := sp + Vector2(i % 80 - 40, i / 80 - 25) * 4.0
+		if w0.blocked(c.x, c.y): inside = c; break
+	_check(inside.is_finite(), "no house found near the spawn")
+	await m.revisit({v = 1, area = "moheda", x = inside.x, z = inside.y, yaw = 0.0}, false)
+	var at := Vector2(m.player.x, m.player.z)
+	_check(not w0.blocked(at.x, at.y) and at.distance_to(inside) <= 5.0 and at != inside and m.note.contains("bredvid"), "blocked spot: at %s from %s, note %s" % [at, inside, m.note])
+	_check(m.player.yaw == 1.25, "a plain return changed the aim")
+	for bad in [{area = "nowhere", x = 0.0, z = 0.0}, {area = "moheda", x = "1", z = 0.0}, {area = "moheda", x = 1e7, z = 0.0}, {}]:
+		await m.revisit(bad, false)
+		_check(m.world == w0 and Vector2(m.player.x, m.player.z) == at, "bad note moved the walk: %s" % bad)
+	# another place: Sälka's northern tile
+	await m.revisit({v = 1, area = "salka", x = 20.0, z = -2400.0, yaw = 0.0}, false)
+	_check(m.area == "salka" and m.world != w0 and m.world.inside(m.player.x, m.player.z) and Vector2(m.player.x, m.player.z).distance_to(Vector2(20, -2400)) <= 5.0 and m.playing, "Sälka north tile: %s at %s" % [m.area, Vector2(m.player.x, m.player.z)])
+
+	print("PASS" if fail == 0 else "FAILED: %d" % fail)
+	quit(1 if fail else 0)
