@@ -903,16 +903,27 @@ func _has_word(n: String, alts: String) -> bool:
 	return false
 
 
-# The archetype of the building whose footprint holds (or lies within 4 m of) a named place's point; "" if none.
-func _archetype(poly: PackedVector2Array) -> String:
+# Each named place's building: the one whose footprint holds its point, else the nearest within 4 m (a filling station's point, 12 m: it stands on the
+# forecourt). One building per place, so a house beside a petrol pump is not taken for the station. -> {index in B: archetype}
+func _match_pois(B: Array) -> Dictionary:
+	var res := {}
+	var polys := []
+	for e in B: polys.append(pts(e[1]))
 	for q in poi:
 		var k := _archetype_of(q[0], q[1])
 		if k == "": continue
 		var at := Vector2(q[2], q[3])
-		if Geometry2D.is_point_in_polygon(at, poly): return k
-		for i in poly.size():
-			if seg_dist(at, poly[i], poly[(i + 1) % poly.size()]) < 4.0: return k
-	return ""
+		var best := -1
+		var bd := 12.0 if k == "fuel" else 4.0
+		for i in polys.size():
+			var poly: PackedVector2Array = polys[i]
+			if poly.size() < 4: continue
+			if Geometry2D.is_point_in_polygon(at, poly): best = i; break
+			for j in poly.size():
+				var d := seg_dist(at, poly[j], poly[(j + 1) % poly.size()])
+				if d < bd: bd = d; best = i
+		if best >= 0 and not res.has(best): res[best] = k
+	return res
 
 
 func _out(poly: PackedVector2Array, i: int) -> Vector2:  # the outward normal of edge i
@@ -923,8 +934,10 @@ func _out(poly: PackedVector2Array, i: int) -> Vector2:  # the outward normal of
 
 
 func _buildings(B: Array) -> void:
+	var poi_of := _match_pois(B)
 	var big_re := RegEx.create_from_string("industrial|retail|supermarket|commercial|school")
-	for e in B:
+	for bi in B.size():
+		var e: Array = B[bi]
 		open_wins.clear()
 		var type: String = e[0]
 		var poly := pts(e[1])
@@ -964,7 +977,7 @@ func _buildings(B: Array) -> void:
 		for q in poly:
 			cx += q.x / poly.size()
 			cz += q.y / poly.size()
-		var arche := _archetype(poly) if not church and not works else ""
+		var arche: String = poi_of.get(bi, "") if not church and not works else ""
 		if arche == "grocery" and A > 700: arche = "grocery_big"
 		if arche != "":
 			var av: Array = ARCH[arche][int(_hash(cx, cz, 40) * ARCH[arche].size())]
@@ -988,6 +1001,9 @@ func _buildings(B: Array) -> void:
 			var W := ((L1 + L3) if along0 else (L0 + L2)) / 2
 			var floors := 3 if church else (1 if A < 30 else (2 if A > 140 or rnd() < .35 else 1))
 			if levels > 0: floors = levels
+			var drawnf := floors
+			var shop1g: bool = arche in ["fuel", "grocery", "food"] and levels == 0  # a kiosk or small shop is one storey; _wall still makes the draws of the floors above
+			if shop1g: floors = 1
 			var mexi := arche == "" and not church and A >= 60 and floors == 1 and _hash(cx, cz, 1) < .3  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
 			if mexi:
 				var yb := Color("#e2cf8e").lerp(Color("#cdb06a"), _hash(cx, cz, 2))
@@ -1034,12 +1050,12 @@ func _buildings(B: Array) -> void:
 			var hw := W / 2
 			var win := A >= 30
 			var shopfront := arche in ["fuel", "grocery_big", "grocery", "food", "pharmacy"]  # a shop's street-facing long walls get a shop front
-			var sf0 := shopfront and in_street(G2.call(0, -hw) - v * 6.0, 14.0)
-			var sf1 := shopfront and in_street(G2.call(0, hw) + v * 6.0, 14.0)
-			_wall(G2.call(-hl, -hw), G2.call(hl, -hw), floors, fc, win, cx, cz, win, sf0)  # the door bay draws no window and no random number, so a terrace keeps it and covers it below
-			_wall(G2.call(hl, hw), G2.call(-hl, hw), floors, fc, win, cx, cz, false, sf1)
-			_wall(G2.call(hl, -hw), G2.call(hl, hw), floors, fc, win and W > 5, cx, cz)
-			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), floors, fc, win and W > 5, cx, cz)
+			var sf0 := shopfront and (arche == "fuel" or in_street(G2.call(0, -hw) - v * 6.0, 14.0))
+			var sf1 := shopfront and (arche == "fuel" or in_street(G2.call(0, hw) + v * 6.0, 14.0))
+			_wall(G2.call(-hl, -hw), G2.call(hl, -hw), drawnf, fc, win, cx, cz, win, sf0, shop1g)  # the door bay draws no window and no random number, so a terrace keeps it and covers it below
+			_wall(G2.call(hl, hw), G2.call(-hl, hw), drawnf, fc, win, cx, cz, false, sf1, shop1g)
+			_wall(G2.call(hl, -hw), G2.call(hl, hw), drawnf, fc, win and W > 5, cx, cz, false, false, shop1g)
+			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), drawnf, fc, win and W > 5, cx, cz, false, false, shop1g)
 			if win: _rooms([G2.call(-hl, -hw), G2.call(hl, -hw), G2.call(hl, hw), G2.call(-hl, hw)], by, cx, cz)
 			if box70:  # the gable ends of a mono-pitch roof are right triangles
 				for s in [-hl, hl]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, hw, h + rise)])
