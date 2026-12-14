@@ -31,6 +31,10 @@ tests=(
   test_weather.gd
 )
 
+echo
+echo "===== test_review_views.py ====="
+python3 "$TEST_DIR/test_review_views.py"
+
 for test in "${tests[@]}"; do
   echo
   echo "===== $test ====="
