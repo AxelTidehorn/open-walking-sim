@@ -468,6 +468,7 @@ func build(D: Dictionary) -> Dictionary:
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
 	_name_signs(D)
 	_fuel_canopies()
+	_school_yards()
 	_lap("walls, snow, props, signs")
 	_clear_ways()
 	_lap("clear ways")
@@ -3056,6 +3057,93 @@ static func _centre(p: PackedVector2Array) -> Vector2:
 	return c / p.size()
 
 
+# A tall sign on a post: the board in the chain's colour with a white stripe and a dark price panel (Experiment). Faces along x or z by place.
+func _pylon(at: Vector2, col: Color, h: float) -> void:
+	var T := Transform3D(Basis(Vector3.UP, _hash(at.x, at.y, 50) * PI), Vector3(at.x, height(at.x, at.y), at.y))
+	_box(SOLID, Color("#8a9094"), T, [-.12, .12, 0, h, -.12, .12])
+	_box(SOLID, col, T, [-.9, .9, h - 1.7, h + .1, -.14, .14])
+	_box(SOLID, Color("#ece8dc"), T, [-.75, .75, h - .75, h - .55, -.16, .16])
+	_box(SOLID, Color("#1c1e20"), T, [-.75, .75, h - 1.55, h - .85, -.16, .16])
+	block(at, at, .3)
+
+
+# A playground and a bike shed by each school and kindergarten OSM names (Experiment): sand with a swing, a slide and a sandbox, 8-18 m from the building at the
+# first clear spot round it. shortcut: the items stand level on the ground at the spot's middle, so on a slope they float or sink a little; upgrade with a levelled pad.
+func _school_yards() -> void:
+	for q in poi:
+		if q[0] != "school" and q[0] != "kindergarten": continue
+		var at := Vector2(q[2], q[3])
+		var poly := PackedVector2Array()
+		var bd := 14.0
+		for p in out.solids:
+			var pp: PackedVector2Array = p
+			if pp.size() < 3: continue
+			if Geometry2D.is_point_in_polygon(at, pp): poly = pp; break
+			for i in pp.size():
+				var d := seg_dist(at, pp[i], pp[(i + 1) % pp.size()])
+				if d < bd: bd = d; poly = pp
+		if poly.is_empty(): continue
+		var c := _centre(poly)
+		var r := 0.0
+		for p in poly: r = maxf(r, p.distance_to(c))
+		var rot := _hash(c.x, c.y, 51) * PI
+		var u := Vector2.from_angle(rot)
+		var v := Vector2(-u.y, u.x)
+		var placed := 0
+		for k in 48:  # rings of r+10, r+16, r+22, then r+6 for the shed; sixteen spots each
+			var rings := [r + 10.0, r + 16.0, r + 22.0]
+			var spot: Vector2 = c + Vector2.from_angle((k % 16) * TAU / 16 + .3) * float(rings[k / 16])
+			var clear := not _wet(spot.x, spot.y)
+			for sx in [-1, 0, 1]:
+				for sz in [-1, 0, 1]:
+					var e: Vector2 = spot + u * sx * 6.5 + v * sz * 5.0
+					clear = clear and not near_building(e.x, e.y, 1.5) and not in_street(e, 1.5)
+			if not clear: continue
+			_playground(spot, u, v)
+			print("playground: ", q[1], " at ", spot)
+			placed += 1
+			break
+		for k in 16:  # the bike shed, 3-6 m off the building
+			var spot: Vector2 = c + Vector2.from_angle(k * TAU / 16 + 1.1) * (r + 5.0)
+			var clear := not _wet(spot.x, spot.y)
+			for sx in [-1, 1]:
+				for sz in [-1, 1]:
+					var e: Vector2 = spot + u * sx * 3.2 + v * sz * 1.2
+					clear = clear and not near_building(e.x, e.y, 1.0) and not in_street(e, 1.0)
+			if clear and placed > 0:
+				var T := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(spot.x, height(spot.x, spot.y), spot.y))
+				for sx in [-1, 1]: for sz in [-1, 1]: _box(SOLID, Color("#6a6e72"), T, [sx * 3.0 - .05, sx * 3.0 + .05, 0, 2.2, sz * 1.0 - .05, sz * 1.0 + .05])
+				_box(ROOF, Color("#3a3e44"), T, [-3.2, 3.2, 2.2, 2.3, -1.3, 1.3])
+				for i in 7: _box(SOLID, Color("#8a9094"), T, [-2.7 + i * .9 - .02, -2.7 + i * .9 + .02, 0, .9, -.8, .8])  # bike racks
+				block(spot, spot, 1.0)
+				break
+
+
+func _playground(spot: Vector2, u: Vector2, v: Vector2) -> void:
+	var T := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(spot.x, height(spot.x, spot.y), spot.y))
+	var sand := Color("#c9b27a")
+	var gq := [spot - u * 6.5 - v * 5.0, spot + u * 6.5 - v * 5.0, spot + u * 6.5 + v * 5.0, spot - u * 6.5 + v * 5.0]
+	quad(GRAVEL, sand, _on(gq[0], .05), _on(gq[1], .05), _on(gq[2], .05), _on(gq[3], .05))
+	var red := Color("#b8261f")
+	var blue := Color("#2a5aa0")
+	for sz in [-1, 1]:  # swing frame: two A-frames, a beam, two seats on chains
+		for sx in [-1, 1]: _box(SOLID, red, T, [-4.5 + sx * 1.4 - .06, -4.5 + sx * 1.4 + .06, 0, 2.4, sz * 1.0 - .06, sz * 1.0 + .06])
+	_box(SOLID, red, T, [-5.95, -3.05, 2.3, 2.45, -1.1, 1.1])
+	for sx in [-.6, .6]:
+		_box(SOLID, Color("#3a3e44"), T, [-4.5 + sx - .01, -4.5 + sx + .01, .6, 2.3, -.02, .02])
+		_box(SOLID, Color("#2a2e32"), T, [-4.5 + sx - .2, -4.5 + sx + .2, .55, .6, -.12, .12])
+	block(spot - u * 4.5, spot - u * 4.5, 1.6)
+	_box(SOLID, blue, T, [1.5, 2.5, 0, 1.6, -1.0, -.4])  # slide: a tower, a ramp and a ladder
+	_box(SOLID, blue, T, [1.5, 2.5, 1.6, 1.7, -1.0, -.4])
+	quad(SOLID, Color("#c8c4b8"), T * Vector3(2.5, 1.65, -.9), T * Vector3(2.5, 1.65, -.5), T * Vector3(4.9, .1, -.5), T * Vector3(4.9, .1, -.9))
+	block(spot + u * 2.0 - v * .7, spot + u * 2.0 - v * .7, 1.0)
+	for sx in [-1, 1]:  # sandbox: a wooden frame of four boards
+		_box(SOLID, Color("#8a6a44"), T, [-.9, .9, 0, .25, sx * 1.0 - .05, sx * 1.0 + .05])
+		_box(SOLID, Color("#8a6a44"), T, [sx * .9 - .05, sx * .9 + .05, 0, .25, -1.0, 1.0])
+	_box(SOLID, Color("#8a6a44"), T, [-2.0, -1.0, .4, .5, 3.8, 4.4])  # a bench
+	_box(SOLID, Color("#8a6a44"), T, [-2.0, -1.0, .4, 1.0, 4.35, 4.4])
+
+
 # A filling station's canopy: a flat roof on four posts over a concrete forecourt, beside the building the place's point lies on or in front of, with
 # two pump islands. Placed at the first of eight spots 9 m round the point that is clear of buildings and the street, its long side along the nearest street.
 func _fuel_canopies() -> void:
@@ -3099,6 +3187,9 @@ func _fuel_canopies() -> void:
 				block(pp, pp, .25)
 		for sz in [-1, 1]: _box(SOLID, cc, T, [-1.2, 1.2, .1, 1.6, sz * 1.4 - .3, sz * 1.4 + .3])  # pump islands: a pump each side
 		for sz in [-1, 1]: block(spot + v * sz * 1.4, spot + v * sz * 1.4, .6)
+		for k in 4:  # a price pylon at the first free corner of the forecourt
+			var pp: Vector2 = spot + u * (7.5 if k % 2 == 0 else -7.5) + v * (4.8 if k < 2 else -4.8)
+			if not near_building(pp.x, pp.y, 1.5) and not in_street(pp, 1.0) and not _wet(pp.x, pp.y): _pylon(pp, cc, 7.0); break
 
 
 # ---------- name signs: OSM's shops and services get their name on the front that faces the street ----------
@@ -3159,8 +3250,11 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 		var m := (a + b) / 2
 		var t := Transform3D(Basis(Vector3((b - a).normalized().x, 0, (b - a).normalized().y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(m.x, floor_y + SIGN_Y, m.y) + Vector3(nrm.x, 0, nrm.y) * .03)
 		if t.basis.determinant() < 0: t.basis.x = -t.basis.x  # keep the text reading left to right from the street
-		tri(SOLID, Color(SIGN_COLS[q[0]][0]), Array(MeshKit.xf(S.Board, t)))
-		tri(SOLID, Color(SIGN_COLS[q[0]][1]), Array(MeshKit.xf(S.Text, t)))
+		var chc := _chain_col(q[1])  # a chain's board in its colour, its letters light (dark on a yellow board)
+		var bcol := Color(chc) if chc != "" else Color(SIGN_COLS[q[0]][0])
+		var tcol := Color(SIGN_COLS[q[0]][1]) if chc == "" else (Color("#1c1e20") if bcol.get_luminance() > .45 else Color("#f4f0e4"))
+		tri(SOLID, bcol, Array(MeshKit.xf(S.Board, t)))
+		tri(SOLID, tcol, Array(MeshKit.xf(S.Text, t)))
 		var ak := _archetype_of(q[0], q[1])
 		if ak != "" and a.distance_to(b) > 5.0:  # a projecting blade sign over the entrance's corner, and a board on the wall's other end: what a shop front has beside its name
 			var bc := Color(ARCH[ak if ak != "grocery" or area(poly) <= 700 else "grocery_big"][0][3])
@@ -3172,6 +3266,7 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 			_box(SOLID, Color("#3a3a3c"), tb, [-.03, .03, 1.15, 1.2, .02, 1.0])  # the bracket
 			_box(SOLID, bc, tb, [-.05, .05, .3, 1.15, .9, 1.0])  # the board: its colour, a white inset (a logo, as on every chain's)
 			_box(SOLID, Color("#ece8dc"), tb, [-.06, .06, .5, .95, .91, .99])
+			if ak == "grocery" and area(poly) > 700: _pylon(m + nrm * 7.0 - sg2 * (a.distance_to(b) / 2 - 4.0), bc, 6.0)
 			var far := m - sg2 * (a.distance_to(b) / 2 - 1.2)  # a flat sign board on the wall, lit-box style
 			var tw := Transform3D(Basis(Vector3(dir.x, 0, dir.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(far.x, floor_y + 2.9, far.y) + Vector3(nrm.x, 0, nrm.y) * .03)
 			_box(SOLID, bc, tw, [-.7, .7, 0, .5, 0, .08])
