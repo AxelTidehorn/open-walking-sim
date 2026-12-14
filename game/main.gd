@@ -338,22 +338,32 @@ func eye_to(v: float) -> void:  # raise the camera to the eye (or lower it): the
 func shoot() -> void:  # the picture is saved and shown for a moment
 	if photo.busy: return
 	audio.shutter(PhotoCamera.SHUTTERS[photo.sh])
+	var rec := capture_record()  # as the shutter opens: walking on during a long exposure does not move it
 	var img: Image = await camera.expose()
 	if resize_pending: resize_pending = false; resize()
 	if img == null: return  # cancelled: the walk ended or the place changed
 	if shot.has("shoot"): img.save_png(shot.shot); get_tree().quit(); return
 	var path := Menu.save_photo(img, Menu.PHOTOS, Time.get_datetime_string_from_system().replace(":", "-"))
+	var noted := path != "" and Menu.save_record(path, rec)
 	shots += 1
 	var me := shots
 	review.texture = ImageTexture.create_from_image(img)
 	review.visible = true
-	note = "Sparad: " + ProjectSettings.globalize_path(path) if path else "Kunde inte spara bilden"
+	note = ("Sparad: " + ProjectSettings.globalize_path(path) + ("" if noted else " (utan anteckning)")) if path else "Kunde inte spara bilden"
 	draw_hud()
 	await get_tree().create_timer(2.0 if path else 5.0).timeout
 	if me != shots: return  # a newer picture is on show
 	review.visible = false
 	note = ""
 	draw_hud()
+
+
+func capture_record() -> Dictionary:  # where, when and how a photo is taken, kept beside it so the spot can be found again (#40)
+	var L: Dictionary = PhotoCamera.CAM_LENSES[photo.lens]
+	return {v = 1, area = area, x = player.x, z = player.z, eye_y = cam.position.y, yaw = player.yaw, pitch = player.pitch, stance = walker.stance,
+		season = state.season, day = Atmosphere.day_of(state.season), hour = state.hour, cover = state.cover, precip = state.precip, fog = state.fog,
+		lens = L.name, mm = L.f, body = PhotoCamera.BODIES[photo.body], f = PhotoCamera.APERTURES[photo.ap], s = PhotoCamera.SHUTTERS[photo.sh],
+		iso = PhotoCamera.ISOS[photo.iso], auto = photo.auto, af = photo.af, focus_m = null if photo.af else photo.focus}  # AF depth is measured in the shader: no distance to give
 
 
 func clock_text() -> String: return sky.clock_text() + (" · tiden 1:1" if photo.slow else "")

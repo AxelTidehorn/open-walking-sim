@@ -156,6 +156,50 @@ static func save_photo(img: Image, dir: String, stamp: String) -> String:
 	return ""
 
 
+static func save_record(png: String, rec: Dictionary) -> bool:  # the photo's note (#40): same name as the PNG, .json, written whole or not at all
+	var path := png.get_basename() + ".json"
+	var part := path + ".part"
+	var f := FileAccess.open(part, FileAccess.WRITE)
+	if f == null: return false
+	var ok := f.store_string(JSON.stringify(rec, " "))
+	f.close()
+	if ok and DirAccess.rename_absolute(part, path) == OK: return true
+	DirAccess.remove_absolute(part)
+	return false
+
+
+static func read_record(png: String) -> Dictionary:  # {} when missing, too big, unreadable or of a version this build does not know
+	var path := png.get_basename() + ".json"
+	if not FileAccess.file_exists(path): return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null or f.get_length() > 65536: return {}
+	var d = JSON.parse_string(f.get_as_text())
+	return d if d is Dictionary and d.get("v") is float and d.v == 1.0 else {}
+
+
+static func caption(r: Dictionary) -> String:  # "Moheda · 5 juli 22:41 · 50 mm f/1.8 · f/2.8 · 1/60 s · ISO 200"; a bad field is left out
+	var num := func(k: String) -> float:
+		var v = r.get(k)
+		return float(v) if (v is float or v is int) and is_finite(float(v)) else NAN
+	var t := PackedStringArray()
+	if r.get("area") is String and Areas.ALL.has(r.area): t.append(Areas.ALL[r.area].name)
+	var d: float = num.call("day")
+	var h: float = num.call("hour")
+	if d >= 1 and d <= 365 and h >= 0 and h < 24:
+		var m := 0
+		var days := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+		var dd := int(d)
+		while dd > days[m]: dd -= days[m]; m += 1
+		t.append("%d %s %02d:%02d" % [dd, Atmosphere.MONTHS[m], int(h), int(fmod(h, 1.0) * 60)])
+	if r.get("lens") is String: t.append(r.lens.left(40))
+	if num.call("f") > 0: t.append("f/" + ("%.1f" % num.call("f")).trim_suffix(".0"))
+	var s: float = num.call("s")
+	if s > 0: t.append("1/%d s" % roundi(1.0 / s) if s < .99 else ("%.1f" % s).trim_suffix(".0") + " s")
+	if num.call("iso") > 0: t.append("ISO %d" % int(num.call("iso")))
+	if num.call("focus_m") > 0: t.append("fokus %.1f m" % num.call("focus_m"))
+	return " · ".join(t)
+
+
 func _list() -> void:
 	files = PackedStringArray()
 	if not DirAccess.dir_exists_absolute(PHOTOS): return
@@ -226,11 +270,12 @@ func show_viewer(i: int) -> void:
 	var del := _button("Ta bort", Callable(), row)
 	del.pressed.connect(func() -> void:
 		if del.text != "Säker?": del.text = "Säker?"; return
-		DirAccess.remove_absolute(files[at])
+		if DirAccess.remove_absolute(files[at]) == OK: DirAccess.remove_absolute(files[at].get_basename() + ".json")  # the note goes only with its photo
 		show_gallery())
 	_button("Galleriet", show_gallery, row)
 	_status(root)
-	say(files[i].get_file())
+	var cap := caption(read_record(files[i]))
+	say(files[i].get_file() + ("\n" + cap if cap else ""))
 	_show("viewer")
 
 

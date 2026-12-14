@@ -50,6 +50,11 @@ func _init() -> void:
 		await process_frame
 	_check(m.playing and m.world != null and m.area == "moheda" and not m.menu.visible and not m.backdrop.visible, "new walk did not start in Moheda")
 	_check(Vector2(m.player.x, m.player.z) == Vector2(m.world.spawn.x, m.world.spawn.y), "not at the spawn")
+	# #40: the note holds where and how, in units, not table indices
+	m.walker.stance = 1; m.photo.lens = 2; m.photo.sh = 14; m.photo.af = false; m.photo.focus = 12.0
+	var r: Dictionary = m.capture_record()
+	_check(r.area == "moheda" and r.x == m.player.x and r.stance == 1 and r.mm == 135.0 and r.s == 4.0 and r.focus_m == 12.0 and r.day == 186, "capture record %s" % r)
+	m.walker.stance = 0; m.photo.lens = 1; m.photo.sh = 6; m.photo.af = true
 	m.menu.close()
 	m.playing = true
 	m.photo.on = true
