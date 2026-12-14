@@ -3,8 +3,10 @@
 class_name Areas
 extends RefCounted
 
-const ORDER := ["moheda", "salka"]
+const ORDER := ["moheda", "vrigstad", "jokkmokk", "salka"]
 const ALL := {
 	moheda = {name = "Moheda", sub = "Småland · småstad", lat = 57.00436, lon = 14.57281, haze = 1.0, fjall = false},
+	vrigstad = {name = "Vrigstad", sub = "Småland · by", lat = 57.35462, lon = 14.47413, haze = 1.0, fjall = false},
+	jokkmokk = {name = "Jokkmokk", sub = "Norrbotten · småstad", lat = 66.60585, lon = 19.83793, haze = 1.0, fjall = false},
 	salka = {name = "Sälka", sub = "Kungsleden · fjället", lat = 67.9462, lon = 18.2820, haze = 6.0, fjall = true, tiles = [[0, 0], [0, -1]]},  # tiles: data/salka.json, then salka_0_-1.json (2.4 km north, towards Tjäktjapasset)
 }

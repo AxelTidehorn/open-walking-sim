@@ -128,3 +128,19 @@ Do not rewrite history to make an old decision look inevitable.
 - Alternatives considered: shortening the fjäll along the trail (rejected by the user); one larger single map without tiles (too large to build at once on the iPad).
 - Consequences: streaming of one place's tiles is now in scope (it was a non-goal in D-006's list); continent-scale streaming, packaging and a place library stay deferred. Shortened roads between towns are not built yet.
 - What remains uncertain: building a tile while walking without a visible hitch (GDScript does not scale across threads in this build, README); the iPad's memory and frame cost with several measured tiles in view (two tiles draw up to ~0.64 M triangles at Sälka's spawn, against ~0.35 M for one); how the shortened roads between towns are made.
+
+
+---
+
+## D-008 — Generated places: a new place should need hand work on only ~10–20 %
+
+- Date: 2026-12-14
+- Status: Accepted (the goal, by the user). The method is an Experiment.
+- Decision: The generator is judged by how a place it builds from map data alone (OSM, Lantmäteriet's ground model, NMD land cover) looks and feels with no hand edits. The target is that the author then has to fix only about 10–20 % of a town to make it feel real and free of major misses. The last test is to build places the generator was never tuned for in one shot: small ones like Vrigstad and Jokkmokk, and later somewhat larger towns.
+- How: (1) a new place is one line in `tools/build_world.py` and `world/areas.gd`; (2) `tests/review.sh` renders the same standard viewpoints in every place (`tools/review_views.py`) and each miss is classed as missing or wrong map data (hand work, by design), a wrong generator rule, or a kind of thing that is missing; (3) rules are fixed by frequency and visibility, in general form only, with no place-specific code in the generator; (4) every benchmark place is rebuilt after a change and checked with `tests/world_hash.gd`, the invariant tests and a new review sheet. Measurements are kept in docs/ (BASELINE_01 onward).
+- Context: Until now every rule was tuned on Moheda alone, so nothing could show whether the rules generalise. Vrigstad and Jokkmokk, built with no edits, showed it quickly: the generator had no road class for a primary road and gave a church the shape of any building.
+- Alternatives considered: tuning further on Moheda only (rejected: it only measures overfitting); hand-building each new place (this is what the 10–20 % is for, but not 100 %).
+- Evidence: docs/BASELINE_01_VRIGSTAD_JOKKMOKK.md and docs/BASELINE_02_AFTER_FIRST_FIXES.md.
+- Consequences: Vrigstad and Jokkmokk have been seen and tuned on, so they are now development places; the exam needs places nobody has looked at yet (to be named by the user). Hand edits stay out of the generator: their representation (a file of corrections per place that survives regeneration) is an explicit architecture decision and is not made here. Larger towns need tiling and LODs for towns (an extension of D-007): not started.
+- What remains uncertain: the 10–20 % cannot be measured without someone who knows the place marking the misses; whether open data (laser, orthophoto, NVDB) can replace the generator's guesses of building height, roof and kind; how large a town the iPad can carry.
+

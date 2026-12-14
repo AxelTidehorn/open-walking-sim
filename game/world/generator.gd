@@ -27,6 +27,7 @@ const GRAVEL := 11
 const LEAF := 12
 const TAIL := 13
 const INTERIOR := 18  # rooms behind the see-through windows: their own class so the shader dims daylight inside
+const SHOPGLASS := 19  # shop windows: the shader draws a lit shop behind the pane (interior mapping); vertex alpha = the floor's height mod 8 m, / 8
 const SNOWBANK := 16  # plough ridges: always built, the shader sinks them under the ground until there is snow (world.gdshader); vertex alpha = height above the ground
 const CARGLASS := 15  # car windows: the shader draws a cabin behind them; the instance colour is the seat colour
 const SEATS := ["#3a3a3e", "#5a4a3a", "#2e3a52", "#6a6a66", "#4a2a2a"]
@@ -68,6 +69,7 @@ var lamp_src := []  # [x, z, yaw] per street lamp, and the instance groups and h
 var lamp_groups := []
 var lamp_heads := []
 var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keeping lamps out of them
+var poi := []  # OSM's named places, [kind, name, x, z]: _archetype reads them before the buildings are drawn
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
 var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO}
@@ -396,14 +398,34 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 	var x0 := terrain.x0
 	var lim := terrain.n - 2
 	var at := func(q: Vector2) -> Vector3: return Vector3(q.x, (yf.call(q) if yf.is_valid() else height(q.x, q.y)) + dy + (dyf.call(q) if dyf.is_valid() else 0.0), q.y)
+	var edge := {}  # the cells the outline passes (and their neighbours): only there is it cut; the cells inside are taken whole, the ones outside skipped
+	for n in poly.size():
+		var p0 := poly[n]
+		var p1 := poly[(n + 1) % poly.size()]
+		for m in ceili(p0.distance_to(p1) / (s * .5)) + 1:
+			var q := p0.lerp(p1, float(m) / maxf(ceilf(p0.distance_to(p1) / (s * .5)), 1.0))
+			var ci := floori((q.x - x0) / s)
+			var cj := floori((q.y - x0) / s)
+			for dj in 3: for di in 3: edge[Vector2i(ci + di - 1, cj + dj - 1)] = true
 	for j in range(clampi(floori((r.position.y - x0) / s), 0, lim), clampi(floori((r.end.y - x0) / s), 0, lim) + 1):
 		for i in range(clampi(floori((r.position.x - x0) / s), 0, lim), clampi(floori((r.end.x - x0) / s), 0, lim) + 1):
-			for t in (terrain.cell_tris(i, j) if not yf.is_valid() else terrain.cell_tris(i, j, true)):  # a set height needn't follow the fine ground
-				for piece in Geometry2D.intersect_polygons(poly, t):
-					var ix := Geometry2D.triangulate_polygon(piece)
-					for k in range(0, ix.size(), 3): tri(cls, col, [at.call(piece[ix[k]]), at.call(piece[ix[k + 1]]), at.call(piece[ix[k + 2]])])
+			var c0 := Vector2(x0 + i * s, x0 + j * s)
+			var tris: Array = terrain.cell_tris(i, j) if not yf.is_valid() else terrain.cell_tris(i, j, true)  # a set height needn't follow the fine ground
+			var parts: Array
+			if edge.has(Vector2i(i, j)):
+				var cell := PackedVector2Array([c0 - Vector2(.01, .01), c0 + Vector2(s + .01, -.01), c0 + Vector2(s + .01, s + .01), c0 + Vector2(-.01, s + .01)])
+				parts = Geometry2D.intersect_polygons(poly, cell)
+			elif Geometry2D.is_point_in_polygon(c0 + Vector2(s, s) / 2, poly):
+				parts = [null]
+			else: continue
+			for part in parts:
+				for t in tris:
+					for piece in ([t] if part == null else Geometry2D.intersect_polygons(part, t)):
+						var ix := Geometry2D.triangulate_polygon(piece)
+						for k in range(0, ix.size(), 3): tri(cls, col, [at.call(piece[ix[k]]), at.call(piece[ix[k + 1]]), at.call(piece[ix[k + 2]])])
 
 
+var bell_nodes := []  # D.towers: a church with one of these near it keeps it and gets no tower of its own (_church_tower)
 var timings := {}  # phase -> ms of the last build(), for the bench (tests/bench.sh) and tests/test_generator.gd
 var _lap_t := 0
 
@@ -414,13 +436,20 @@ func _lap(phase: String) -> void:
 	_lap_t = t
 
 
+# OSM road classes Moheda has none of, drawn as the nearest class the rules know (Experiment, D-008): a through road is a secondary, a pedestrian street
+# or steps a footway, a race track a track. Without it every rule that looks a class up (RW, plots, sidewalks) fails on a town with a primary road.
+const CLASS_AS := {primary = "secondary", trunk = "secondary", pedestrian = "footway", steps = "footway", raceway = "track"}
+
+
 func build(D: Dictionary) -> Dictionary:
 	_lap("")
+	for e in D.r: e[0] = CLASS_AS.get(e[0], e[0])
 	terrain = Terrain.new(D.height)
 	terrain.shape(D)
 	_lap("shape terrain")
 	cover = D.get("cover", {})
 	prng.seed = 20261207
+	bell_nodes = D.towers
 	D.r = _main_street(D.r)
 	for e in D.r:
 		if CARS.has(e[0]) and not _is_bridge(e): drive_ways.append([e[0], pts(e[1]), float(RW.get(e[0], 4.0))])
@@ -433,6 +462,7 @@ func build(D: Dictionary) -> Dictionary:
 		for q in poly: r = r.expand(q)
 		industrial.append([poly, r])
 	_lap("index ways")
+	poi = D.poi
 	_buildings(D.b)
 	_lap("buildings")
 	_roads(D)
@@ -456,6 +486,8 @@ func build(D: Dictionary) -> Dictionary:
 	_snowbanks(D)
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
 	_name_signs(D)
+	_fuel_canopies()
+	_school_yards()
 	_lap("walls, snow, props, signs")
 	_clear_ways()
 	_lap("clear ways")
@@ -475,7 +507,7 @@ func _box(cls: int, col: Color, t: Transform3D, b: Array) -> void:  # b: x0, x1,
 	tri(cls, col, Array(MeshKit.xf(MeshKit.box(b[0], b[1], b[2], b[3], b[4], b[5]), t)))
 
 
-func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: float, cz: float, door := false) -> void:
+func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: float, cz: float, door := false, shop := false, one := false, bigdoors := false) -> void:
 	var d := b - a
 	var len := d.length()
 	if len < .3: return
@@ -502,6 +534,8 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 				var c0 := at.call(sw, 0, 0) as Vector3
 				var open := f == 0 and _hash(c0.x, c0.z, 35) > .25  # upper floors and some downstairs have curtains drawn: no hole and no room to draw
 				holes.append([f, sw, f * FH + .9, f * FH + 2.15, rnd(), open, _hash(c0.x, c0.z, 36)])
+	if one: holes.clear()  # a one-storey shop: one floor of wall, no window rows (the draws above are still made, so the random stream is as before)
+	elif shop or bigdoors: holes = holes.filter(func(h: Array) -> bool: return h[0] > 0)  # a shop front: windows only above the ground floor
 	var inner := Color("#e6e2d8")
 	var fcol: Color = fc.col
 	fcol.a -= .02  # marks the façade: world.gdshader draws its back face as the room's wall
@@ -510,7 +544,7 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 		if s1 - s0 < .001 or y1 - y0 < .001: return
 		if out_ccw: quad(CLS[fc.cls], fcol, at.call(s0, 0, y0), at.call(s1, 0, y0), at.call(s1, 0, y1), at.call(s0, 0, y1))
 		else: quad(CLS[fc.cls], fcol, at.call(s1, 0, y0), at.call(s0, 0, y0), at.call(s0, 0, y1), at.call(s1, 0, y1))
-	for f in floors:
+	for f in (1 if one else floors):
 		var y0 := f * FH
 		var y1 := y0 + FH
 		var cur := 0.0
@@ -526,7 +560,37 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 		face.call(cur, len, y0, y1)
 	if not win: return
 	var trim: Color = fc.get("frame", fc.trim)  # the windows and door may have their own colour
-	if door_bay >= 0:
+	if bigdoors and len >= 6.0:  # big doors in a row: slatted, in the building's door colour, in a dark frame
+		var nd := clampi(int(len / 5.0), 1, 4)
+		var dc: Color = fc.get("doorc", Color("#b8261f"))
+		for k in nd:
+			var sd := (k + .5) * len / nd
+			panel.call(SOLID, Color("#3a3e44"), sd, 1.85, 0, 3.6, .03)
+			panel.call(SOLID, dc, sd, 1.7, 0, 3.45, .05)
+			for j in 8: rect.call(SOLID, dc * Color(.8, .8, .8), sd - 1.7, sd + 1.7, .42 + j * .42, .46 + j * .42, .06)
+	if shop and len >= 4.0:  # shop front: a long glass band with mullions, and a glazed double door in the middle
+		var mid := len / 2
+		var bays := []  # glass bays about 5 m wide with a .9 m pier of the facade between them
+		for part in [[.5, mid - 1.0], [mid + 1.0, len - .5]]:
+			var nb := maxi(1, roundi((part[1] - part[0]) / 5.5))
+			for k in nb:
+				var b0: float = part[0] + (part[1] - part[0]) * k / nb + (.45 if k > 0 else 0.0)
+				var b1: float = part[0] + (part[1] - part[0]) * (k + 1) / nb - (.45 if k < nb - 1 else 0.0)
+				if b1 - b0 >= .8: bays.append([b0, b1])
+		for part in bays:
+			panel.call(SHOPGLASS, Color(float(fc.get("gk", 0)) / 16.0, .36, .4, fposmod(by / 8.0, 1.0)), (part[0] + part[1]) / 2, (part[1] - part[0]) / 2, .35, 2.7, .05)  # shop glass (shader): a WIN quad only shows the wall behind it where there is no hole
+			var fr := Color("#3a3e44")  # dark aluminium frame: sill, head and jambs stand .04 proud of the glass, which sits .05 out
+			rect.call(SOLID, fr, part[0] - .05, part[1] + .05, .2, .38, .09)
+			rect.call(SOLID, fr, part[0] - .05, part[1] + .05, 2.68, 2.85, .09)
+			rect.call(SOLID, fr, part[0] - .05, part[0] + .08, .2, 2.85, .09)
+			rect.call(SOLID, fr, part[1] - .08, part[1] + .05, .2, 2.85, .09)
+			for m in range(1, int((part[1] - part[0]) / 2.6) + 1): rect.call(SOLID, fr, part[0] + (part[1] - part[0]) * m / (int((part[1] - part[0]) / 2.6) + 1) - .05, part[0] + (part[1] - part[0]) * m / (int((part[1] - part[0]) / 2.6) + 1) + .05, .3, 2.75, .09)
+		panel.call(SOLID, Color("#3a3e44"), mid, 1.05, 0, 2.5, .03)  # the door's frame
+		panel.call(SHOPGLASS, Color(float(fc.get("gk", 0)) / 16.0, .36, .4, fposmod(by / 8.0, 1.0)), mid, .95, 0, 2.4, .06)
+		rect.call(SOLID, Color("#3a3e44"), mid - .05, mid + .05, 0, 2.4, .09)
+		rect.call(SOLID, Color("#3a3e44"), mid - .95, mid + .95, 2.3, 2.42, .09)
+		for hx in [-.95, .9]: rect.call(SOLID, Color("#9aa0a4"), mid + hx - .02, mid + hx + .02, .9, 1.2, .1)  # handles
+	elif door_bay >= 0 and not bigdoors:
 		var s := (door_bay + .5) * len / n
 		panel.call(SOLID, trim, s, .6, 0, 2.3, .03)
 		panel.call(SOLID, fc.door, s, .48, 0, 2.15, .05)
@@ -833,9 +897,102 @@ func _fit(t: Transform3D, w: float, d: float, kind: String, k: float, tall: bool
 			B.call(Color("#ecebe6") if h.call(4) < .6 else wood, [wx, wx + 1.0, .01, 2.1, 0, .6])
 
 
+# ---------- building archetypes for named places (Experiment, D-008) ----------
+# A shop, pharmacy, filling station, pizzeria or school that OSM names gets the look such a building has in a Swedish town, picked from a few variants by
+# place (_hash, never the random stream), so the generator needs no hand-modelled building: a big supermarket is concrete panels or corrugated sheet,
+# a small-town pharmacy or corner shop is brick, a school brick or yellow plaster. Only facade, roof colour and a parapet band: the shape stays the
+# footprint's own. [facade colour, facade class, roof colour, parapet band colour (flat roofs)]
+const ARCH := {
+	grocery_big = [["#b9b7ae", "plaster", "#55585c", "#c8202a"], ["#8e969c", "wood", "#4a4e52", "#2a5aa0"], ["#a8a498", "plaster", "#5a5c5e", "#2e7a44"]],
+	grocery = [["#8c4a3a", "brick", "#3a3a40", "#e8e4da"], ["#9a6048", "brick", "#4a2e2c", "#e8e4da"], ["#7a4034", "brick", "#2e3236", "#d8c070"]],
+	pharmacy = [["#8c4a3a", "brick", "#3a3a40", "#2e5a3e"], ["#a06a4c", "brick", "#56443a", "#2e5a3e"]],
+	fuel = [["#e4e0d4", "plaster", "#6a6e72", "#c8202a"], ["#d8d8d4", "plaster", "#4a4e52", "#2a5aa0"], ["#c8c4b8", "plaster", "#6a3a30", "#d8a020"]],
+	food = [["#d6b24e", "plaster", "#4a2e2c", "#c8202a"], ["#8c4a3a", "brick", "#3a3a40", "#e8e4da"], ["#a83a30", "wood", "#2e3236", "#e8e4da"]],
+	school = [["#8c4a3a", "brick", "#4a4e52", "#e8e4da"], ["#d8bc6a", "plaster", "#6a3a30", "#e8e4da"], ["#a8523c", "brick", "#3a3a40", "#d8d4c8"]],
+	kindergarten = [["#a83a30", "wood", "#2e3236", "#e8e4da"], ["#d8bc6a", "wood", "#4a2e2c", "#e8e4da"]],
+	fire = [["#9a3a2e", "brick", "#3a3a40", "#e8e4da", "#b8261f"], ["#c8c0a8", "plaster", "#6a3a30", "#b8261f", "#b8261f"]],
+	care = [["#d8d4c8", "plaster", "#5a5c5e", "#2e5a3e"], ["#a8603f", "brick", "#3a3a40", "#e8e4da"], ["#c9b88a", "plaster", "#6a3a30", "#3a5a8a"]],
+	civic = [["#c8b48a", "plaster", "#5a3a30", "#e8e4da"], ["#8c4a3a", "brick", "#3a3a40", "#e8e4da"], ["#d8d4c8", "plaster", "#4a4e52", "#3a5a8a"]],
+	library = [["#8c4a3a", "brick", "#3a3a40", "#e8e4da"], ["#d8d4c8", "plaster", "#5a5c5e", "#6a3a30"]],
+	hotel = [["#d8d4c8", "plaster", "#6a3a30", "#e8e4da"], ["#8c4a3a", "brick", "#3a3a40", "#e8e4da"], ["#c8b080", "wood", "#4a2e2c", "#e8e4da"]],
+	carwash = [["#b8b8b4", "plaster", "#55585c", "#2a5aa0", "#2a2e32"], ["#a8a498", "plaster", "#4a4e52", "#c8202a", "#2a2e32"]],
+	sports = [["#8e969c", "wood", "#4a4e52", "#2a5aa0"], ["#b9b7ae", "plaster", "#55585c", "#2e7a44"]],
+}
+const GLASS_KIND := {food = 1, pharmacy = 2, grocery = 3, grocery_big = 3, fuel = 4, library = 6}  # the shop glass shader's interior (world.gdshader); 0 is a general shop
+const ONE_STOREY := ["fuel", "grocery_big", "grocery", "food", "carwash", "sports"]
+const SHOPFRONT := ["fuel", "grocery_big", "grocery", "food", "pharmacy", "library"]
+# a chain's colour by the first letters of a word in its name (the parapet, blade sign and canopy fascia)
+const CHAIN := {ica = "#c8202a", coop = "#1a7a3c", hemk = "#d8222a", willys = "#d8222a", lidl = "#1a4a9a", circle = "#c8202a", okq8 = "#1a4a9a", preem = "#1a8a3a",
+	qstar = "#d8a020", st1 = "#e8c020", shell = "#d8b020", systembolaget = "#1a5a38", pressbyr = "#1a4a9a", kronans = "#1a4a9a", apoteket = "#2e7a5e", apotek = "#c8202a"}
+
+
+func _chain_col(name: String) -> String:
+	var n := " " + name.to_lower() + " "
+	for k in CHAIN: if n.contains(" " + k): return CHAIN[k]
+	return ""
+const CHAIN_FUEL := "circle k|okq8|preem|shell|st1|qstar|ingo|tanka|oil"
+const CHAIN_FOOD := "ica|coop|hemk|willys|city gross|lidl|netto|maxi|konsum|livs|mataffär|matbutik|supermarket"
+
+
+func _archetype_of(kind: String, name: String) -> String:
+	var n := name.to_lower()
+	if kind == "fuel" or (kind == "shop" and _has_word(n, CHAIN_FUEL)): return "fuel"
+	if kind == "pharmacy" or n.begins_with("apotek"): return "pharmacy"
+	if kind == "school": return "school"
+	if kind == "kindergarten": return "kindergarten"
+	if kind == "fire_station": return "fire"
+	if kind == "clinic" or kind == "doctors" or kind == "dentist" or kind == "hospital": return "care"
+	if kind == "library": return "library"
+	if kind in ["community_centre", "bank", "post_office", "police", "townhall", "courthouse"] or (kind == "information" and n.contains("kommun")): return "civic"
+	if kind == "hotel" or kind == "hostel" or kind == "guest_house": return "hotel"
+	if kind == "car_wash": return "carwash"
+	if kind != "shop" and _has_word(n, "simhall|idrottshall|sporthall|badhus|sportcentrum"): return "sports"
+	if kind == "shop" and _has_word(n, "systembolaget|pressbyr|posten|sportringen|intersport"): return "grocery"
+	if kind == "fast_food" or kind == "restaurant" or kind == "cafe" or n.contains("pizz"): return "food"
+	if kind == "shop" and _has_word(n, CHAIN_FOOD): return "grocery"
+	return ""
+
+
+func _has_word(n: String, alts: String) -> bool:
+	for a in alts.split("|"): if n.contains(a): return true
+	return false
+
+
+# Each named place's building: the one whose footprint holds its point, else the nearest within 4 m (a filling station's point, 12 m: it stands on the
+# forecourt). One building per place, so a house beside a petrol pump is not taken for the station. -> {index in B: archetype}
+func _match_pois(B: Array) -> Dictionary:
+	var res := {}
+	var polys := []
+	for e in B: polys.append(pts(e[1]))
+	for q in poi:
+		var k := _archetype_of(q[0], q[1])
+		if k == "": continue
+		var at := Vector2(q[2], q[3])
+		var best := -1
+		var bd := 12.0 if k == "fuel" else 4.0
+		for i in polys.size():
+			var poly: PackedVector2Array = polys[i]
+			if poly.size() < 4: continue
+			if Geometry2D.is_point_in_polygon(at, poly): best = i; break
+			for j in poly.size():
+				var d := seg_dist(at, poly[j], poly[(j + 1) % poly.size()])
+				if d < bd: bd = d; best = i
+		if best >= 0 and not res.has(best): res[best] = [k, q[1]]
+	return res
+
+
+func _out(poly: PackedVector2Array, i: int) -> Vector2:  # the outward normal of edge i
+	var a := poly[i]
+	var b := poly[(i + 1) % poly.size()]
+	var n := Vector2(b.y - a.y, a.x - b.x).normalized()
+	return -n if Geometry2D.is_point_in_polygon((a + b) / 2 + n * .5, poly) else n
+
+
 func _buildings(B: Array) -> void:
+	var poi_of := _match_pois(B)
 	var big_re := RegEx.create_from_string("industrial|retail|supermarket|commercial|school")
-	for e in B:
+	for bi in B.size():
+		var e: Array = B[bi]
 		open_wins.clear()
 		var type: String = e[0]
 		var poly := pts(e[1])
@@ -875,6 +1032,19 @@ func _buildings(B: Array) -> void:
 		for q in poly:
 			cx += q.x / poly.size()
 			cz += q.y / poly.size()
+		var pm: Array = poi_of.get(bi, ["", ""])
+		var arche: String = pm[0] if not church and not works else ""
+		if arche == "grocery" and A > 700: arche = "grocery_big"
+		if arche != "":
+			var av: Array = ARCH[arche][int(_hash(cx, cz, 40) * ARCH[arche].size())]
+			fc.col = _offset_l(Color(av[0]), (_hash(cx, cz, 41) - .5) * .06); fc.cls = av[1]; fc.plinth = .2 if av[1] != "wood" else .45
+			var bandc := Color(av[3])
+			var chain := _chain_col(pm[1])
+			if chain != "" and arche in ["fuel", "grocery", "grocery_big", "pharmacy", "food"]: bandc = Color(chain)
+			fc.found = fc.col * Color(.7, .7, .7); fc.trim = bandc if A > 380 else Color("#e8e4da"); fc.band = bandc; fc.mexi = false
+			fc.gk = GLASS_KIND.get(arche, 0)
+			fc.doorc = Color(av[4]) if av.size() > 4 else Color("#b8261f")
+			roof = Color(av[2])
 		if poly.size() == 4 and not big:  # gabled house on the footprint's long axis
 			var p0 := poly[0]
 			var p1 := poly[1]
@@ -892,7 +1062,10 @@ func _buildings(B: Array) -> void:
 			var W := ((L1 + L3) if along0 else (L0 + L2)) / 2
 			var floors := 3 if church else (1 if A < 30 else (2 if A > 140 or rnd() < .35 else 1))
 			if levels > 0: floors = levels
-			var mexi := not church and A >= 60 and floors == 1 and _hash(cx, cz, 1) < .3  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
+			var drawnf := floors
+			var shop1g: bool = arche in ["fuel", "grocery", "food", "carwash"] and levels == 0  # a kiosk or small shop is one storey; _wall still makes the draws of the floors above
+			if shop1g: floors = 1
+			var mexi := arche == "" and not church and A >= 60 and floors == 1 and _hash(cx, cz, 1) < .3  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
 			if mexi:
 				var yb := Color("#e2cf8e").lerp(Color("#cdb06a"), _hash(cx, cz, 2))
 				fc.col = yb
@@ -906,9 +1079,9 @@ func _buildings(B: Array) -> void:
 			var h := floors * FH
 			var rise := W / 2 * (1.25 if church else (.45 if A < 30 else .72))
 			# more Swedish types, all from the position hash: a long terrace of units, the brown 70s box with a mono-pitch roof, a 1.5-storey with a gable dormer
-			var radhus := not mexi and not church and A >= 110 and L >= 2.2 * W
-			var box70 := not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and _hash(cx, cz, 5) < .25
-			var fronte := not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and _hash(cx, cz, 6) < .2
+			var radhus := arche == "" and not mexi and not church and A >= 110 and L >= 2.2 * W
+			var box70 := arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and _hash(cx, cz, 5) < .25
+			var fronte := arche == "" and not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and _hash(cx, cz, 6) < .2
 			if box70:
 				rise = 1.3
 				fc.col = Color("#6a4a34").lerp(Color("#7e5c40"), _hash(cx, cz, 2))
@@ -919,7 +1092,7 @@ func _buildings(B: Array) -> void:
 				fc.door = Color("#2e3a48")
 			# the older wooden house, by place: horizontal boards on some (rarely on the red ones), window frames in green, blue or
 			# brown on some, its roof red tile, black tile or sheet metal, and on some a gabled porch roof (farstukvist) over the door
-			var trad: bool = not mexi and not box70 and not radhus and not church and fh[1] == "wood" and fh[0] != "#78a6dc"
+			var trad: bool = arche == "" and not mexi and not box70 and not radhus and not church and fh[1] == "wood" and fh[0] != "#78a6dc"
 			var kvist: bool = trad and _hash(cx, cz, 26) < .45
 			if trad:
 				if _hash(cx, cz, 27) < (.1 if fh[0] == "#8a3a30" else .45): fc.col.a = .5  # world.gdshader: horizontal boards
@@ -937,10 +1110,16 @@ func _buildings(B: Array) -> void:
 			var hl := L / 2
 			var hw := W / 2
 			var win := A >= 30
-			_wall(G2.call(-hl, -hw), G2.call(hl, -hw), floors, fc, win, cx, cz, win)  # the door bay draws no window and no random number, so a terrace keeps it and covers it below
-			_wall(G2.call(hl, hw), G2.call(-hl, hw), floors, fc, win, cx, cz)
-			_wall(G2.call(hl, -hw), G2.call(hl, hw), floors, fc, win and W > 5, cx, cz)
-			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), floors, fc, win and W > 5, cx, cz)
+			var shopfront := arche in SHOPFRONT  # a shop's street-facing long walls get a shop front
+			var bd := arche in ["fire", "carwash"]  # big doors on the street-facing long walls
+			var sf0 := shopfront and (arche == "fuel" or in_street(G2.call(0, -hw) - v * 6.0, 14.0))
+			var bd0 := bd and in_street(G2.call(0, -hw) - v * 6.0, 14.0)
+			var bd1 := bd and in_street(G2.call(0, hw) + v * 6.0, 14.0)
+			var sf1 := shopfront and (arche == "fuel" or in_street(G2.call(0, hw) + v * 6.0, 14.0))
+			_wall(G2.call(-hl, -hw), G2.call(hl, -hw), drawnf, fc, win, cx, cz, win, sf0, shop1g, bd0)  # the door bay draws no window and no random number, so a terrace keeps it and covers it below
+			_wall(G2.call(hl, hw), G2.call(-hl, hw), drawnf, fc, win, cx, cz, false, sf1, shop1g, bd1)
+			_wall(G2.call(hl, -hw), G2.call(hl, hw), drawnf, fc, win and W > 5, cx, cz, false, false, shop1g)
+			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), drawnf, fc, win and W > 5, cx, cz, false, false, shop1g)
 			if win: _rooms([G2.call(-hl, -hw), G2.call(hl, -hw), G2.call(hl, hw), G2.call(-hl, hw)], by, cx, cz)
 			if box70:  # the gable ends of a mono-pitch roof are right triangles
 				for s in [-hl, hl]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, hw, h + rise)])
@@ -1031,15 +1210,96 @@ func _buildings(B: Array) -> void:
 						for pz in [-hw + .35, hw - .35]: _box(SOLID, fc.trim, cp, [x1 - .06, x1 + .06, 0, 2.4, pz - .06, pz + .06])
 						var gq := [G2.call(sg * hl, -hw + .3), G2.call(sg * (hl + 3.4), -hw + .3), G2.call(sg * (hl + 3.4), hw - .3), G2.call(sg * hl, hw - .3)]
 						quad(GRAVEL, Color("#8a8478"), _on(gq[0], .04), _on(gq[1], .04), _on(gq[2], .04), _on(gq[3], .04))
-		else:  # flat-roofed block on the real footprint
+		else:  # flat-roofed block on the real footprint; a church on its real footprint gets a gable roof over its long axis (_church_roof)
 			var floors := (2 + (1 if rnd() < .4 else 0)) if big else 1
 			if levels > 0: floors = levels
+			var drawn := floors
+			var shop1: bool = arche in ONE_STOREY and levels == 0  # a shop is one storey; _wall still makes the draws of the floors above
+			if shop1: floors = 1
 			var h := floors * FH + by
-			for i in poly.size(): _wall(poly[i], poly[(i + 1) % poly.size()], floors, fc, not (big and works), cx, cz)  # sheet-metal halls: blank walls
+			for i in poly.size():  # sheet-metal halls: blank walls; a shop's street-facing walls get a shop front, a fire station's and car wash's big doors
+				var street_side := in_street(poly[i].lerp(poly[(i + 1) % poly.size()], .5) + _out(poly, i) * 6.0, 14.0)
+				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), cx, cz, false, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side)
 			if not (big and works): _rooms(poly, by, cx, cz)
-			var ix := Geometry2D.triangulate_polygon(poly)
-			for k in range(0, ix.size(), 3):
-				tri(ROOF, roof, [Vector3(poly[ix[k]].x, h, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, h, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, h, poly[ix[k + 2]].y)])
+			if church:  # (walls and rooms drawn as for any block, so the random stream is the same as before churches had roofs)
+				var hc := maxf(h, by + 6.5)
+				_church_band(poly, h, hc, fc, cx, cz)
+				_church_roof(poly, hc, fc, roof)
+			else:
+				if fc.has("band") and arche != "" and A > 150: _church_band(poly, h - .1, h + .55, {cls = "plaster", col = fc.band}, cx, cz)  # a coloured parapet
+				var ix := Geometry2D.triangulate_polygon(poly)
+				for k in range(0, ix.size(), 3):
+					tri(ROOF, roof, [Vector3(poly[ix[k]].x, h, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, h, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, h, poly[ix[k + 2]].y)])
+		if church: _church_tower(poly, by)
+
+
+# A blank wall band from y0 to y1 on the footprint's edges, so a church's walls are as tall as a nave's
+func _church_band(poly: PackedVector2Array, y0: float, y1: float, fc: Dictionary, cx: float, cz: float) -> void:
+	if y1 - y0 < .05: return
+	for i in poly.size():
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		var d := b - a
+		if d.length() < .3: continue
+		var nrm := Vector2(d.y, -d.x).normalized()
+		if ((a + b) / 2 - Vector2(cx, cz)).dot(nrm) < 0: nrm = -nrm
+		var va := Vector3(a.x, y0, a.y)
+		var vb := Vector3(b.x, y0, b.y)
+		var up := Vector3(0, y1 - y0, 0)
+		if nrm.dot(Vector2(d.normalized().y, -d.normalized().x)) > 0: quad(CLS[fc.cls], fc.col, va, vb, vb + up, va + up)
+		else: quad(CLS[fc.cls], fc.col, vb, va, va + up, vb + up)
+
+
+# A church's long axis and size: the longest edge's direction and the footprint's extent along and across it -> [centre, u, half length, half width]
+func _obb(poly: PackedVector2Array) -> Array:
+	var u := Vector2.RIGHT
+	var best := 0.0
+	for i in poly.size():
+		var e := poly[(i + 1) % poly.size()] - poly[i]
+		if e.length() > best: best = e.length(); u = e.normalized()
+	var v := Vector2(-u.y, u.x)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for q in poly:
+		lo = Vector2(minf(lo.x, q.dot(u)), minf(lo.y, q.dot(v)))
+		hi = Vector2(maxf(hi.x, q.dot(u)), maxf(hi.y, q.dot(v)))
+	return [u * (lo.x + hi.x) / 2 + v * (lo.y + hi.y) / 2, u, (hi.x - lo.x) / 2, (hi.y - lo.y) / 2]
+
+
+# Gable roof over the footprint's long axis, eaves at h (Experiment, D-008). shortcut: the roof covers the footprint's bounding box, so over an L-shaped
+# plan it overhangs the notch; a chancel or porch gets no roof of its own. Upgrade when a church needs its wings.
+func _church_roof(poly: PackedVector2Array, h: float, fc: Dictionary, roof: Color) -> void:
+	var o := _obb(poly)
+	var u: Vector2 = o[1]
+	var v := Vector2(-u.y, u.x)
+	var hl: float = o[2] + .4
+	var hw: float = o[3] + .5
+	var rise := minf(hw * 1.05, 7.0)
+	var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(o[0].x + u.x * s + v.x * t, y, o[0].y + u.y * s + v.y * t)
+	for sd in [-1, 1]: quad(ROOF, roof, P.call(-hl, sd * hw, h - .3), P.call(hl, sd * hw, h - .3), P.call(hl, 0, h + rise), P.call(-hl, 0, h + rise))
+	for s in [-hl + .4, hl - .4]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw + .5, h), P.call(s, hw - .5, h), P.call(s, 0, h + rise - .3)])
+
+
+# A west tower with a steep spire, for a church OSM has no bell tower beside: the village's skyline is its church (Experiment, D-008). At the end of the
+# long axis that lies furthest west, 5 m square, 17 m to the eaves of the spire and 10 m more to its tip.
+func _church_tower(poly: PackedVector2Array, by: float) -> void:
+	var o := _obb(poly)
+	for t in bell_nodes:
+		if t[0] == "bell_tower" and Vector2(t[1], t[2]).distance_to(o[0]) < 60.0: return
+	var u: Vector2 = o[1]
+	var c: Vector2 = o[0] + u * o[2]
+	if c.x > (o[0] - u * o[2]).x: c = o[0] - u * o[2]  # the end with the smaller x
+	var w := 2.5
+	var v := Vector2(-u.y, u.x)
+	var corner := func(a: float, b: float, y: float) -> Vector3: return Vector3(c.x + u.x * a + v.x * b, y, c.y + u.y * a + v.y * b)
+	var top := 17.0
+	var cs := [[-w, -w], [w, -w], [w, w], [-w, w]]
+	for i in 4:
+		var a: Array = cs[i]
+		var b: Array = cs[(i + 1) % 4]
+		quad(PLASTER, Color("#d8d4c8"), corner.call(a[0], a[1], by - .3), corner.call(b[0], b[1], by - .3), corner.call(b[0], b[1], by + top), corner.call(a[0], a[1], by + top))
+		tri(ROOF, Color("#2e2a28"), [corner.call(a[0] * 1.15, a[1] * 1.15, by + top), corner.call(b[0] * 1.15, b[1] * 1.15, by + top), corner.call(0, 0, by + top + 10.0)])
+	block(c, c, w * 1.3)
 
 
 # ---------- plots ----------
@@ -1291,7 +1551,9 @@ func _water_colour(from: int) -> void:  # the lakes' vertices (from this one on)
 
 func _roads(D: Dictionary) -> void:
 	roads = D.r
+	_lap("")
 	_junctions(D.r)
+	_lap("roads: junctions")
 	for wi in D.r.size():
 		var e: Array = D.r[wi]
 		var cls: String = e[0]
@@ -1313,12 +1575,15 @@ func _roads(D: Dictionary) -> void:
 				while s + 3 < l:
 					_ribbon(PackedVector2Array([a.lerp(b, s / l), a.lerp(b, (s + 3) / l)]), .15, .05, ROAD, Color("#b8b8b0"), deck)
 					s += 9
+	_lap("roads: ways")
 	_railway()
+	_lap("roads: railway")
 	var surface := func(q: Vector2) -> float:
 		var w := terrain.near_water(q)
 		return w[1] if w.size() else height(q.x, q.y)
 	for raw in D.river: _course(pts(raw), Terrain.RIVER_HW, surface)
 	for raw in D.stream: _course(pts(raw), Terrain.STREAM_HW, surface)
+	_lap("roads: rivers")
 	var flat := {"industrial": [GRAVEL, "#7a7468"], "parking": [ROAD, "#4a4c50"]}  # areas with their own surface; grassy ones tint the ground instead
 	var polys := []
 	for raw in D.water: polys.append([raw, WATER, water_col, 0.0])
@@ -1338,7 +1603,9 @@ func _roads(D: Dictionary) -> void:
 				var a := poly[i]
 				var b := poly[(i + 1) % poly.size()]
 				quad(SOLID, Color("#6a6660"), _on(a, 0), _on(b, 0), _on(b, q[3]), _on(a, q[3]))
+	_lap("roads: areas")
 	if geo.has(WATER): _water_colour(lakes_from)
+	_lap("roads: water colour")
 
 
 	var drawn := {}  # bay lines, once each
@@ -1754,13 +2021,16 @@ func _extents(c: Vector2, n: Vector2, w: float, walk: bool, wi: int, bridge: boo
 	return x
 
 
-# a bridge deck runs straight between the ground at its two ends
+# a bridge deck runs straight between its two ends, which are at the level of the roads that reach them (terrain.gd _bridges), and is never under the ground
 func _deck(p: PackedVector2Array) -> Callable:
 	var a := p[0]
 	var b := p[p.size() - 1]
-	var ha := height(a.x, a.y)
-	var hb := height(b.x, b.y)
-	return func(q: Vector2) -> float: return lerpf(ha, hb, clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), .01), 0, 1))
+	var ha := terrain.shaped(a)  # the exact level, not height(): the ground mesh's 2.5 m cells slope down into the valley between the bank and the end
+	var hb := terrain.shaped(b)
+	var rise := clampf(a.distance_to(b) * .04, .2, .8)  # camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
+	return func(q: Vector2) -> float:
+		var t := clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), .01), 0, 1)
+		return maxf(lerpf(ha, hb, t) + rise * 4 * t * (1 - t), height(q.x, q.y))  # never under the bank
 
 
 func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck edge, railings with posts
@@ -1770,13 +2040,15 @@ func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck e
 		var a := p[i]
 		var b := p[i + 1]
 		var nv := Vector2(-(b - a).y, (b - a).x).normalized() * (w / 2 + .1)
+		var sa := [a + nv, a - nv, b - nv, b + nv]  # the underside of the deck, so the road ribbon's back face is not what you see from the water
+		quad(PLASTER, Color("#6e6a62"), Vector3(sa[1].x, deck.call(sa[1]) - .9, sa[1].y), Vector3(sa[0].x, deck.call(sa[0]) - .9, sa[0].y), Vector3(sa[3].x, deck.call(sa[3]) - .9, sa[3].y), Vector3(sa[2].x, deck.call(sa[2]) - .9, sa[2].y))
 		for sd in [-1.0, 1.0]:
 			var a2: Vector2 = a + nv * sd
 			var b2: Vector2 = b + nv * sd
 			var A := Vector3(a2.x, deck.call(a2), a2.y)
 			var B := Vector3(b2.x, deck.call(b2), b2.y)
 			block(a2, b2, .06)
-			quad(PLASTER, col, A + Vector3(0, -.6, 0), B + Vector3(0, -.6, 0), B + Vector3(0, .1, 0), A + Vector3(0, .1, 0))  # deck edge
+			quad(PLASTER, col, A + Vector3(0, -.9, 0), B + Vector3(0, -.9, 0), B + Vector3(0, .1, 0), A + Vector3(0, .1, 0))  # deck edge
 			tri(SOLID, Color("#3c4046"), Array(MeshKit.bar(A + Vector3(0, 1.0, 0), B + Vector3(0, 1.0, 0), .06)))  # handrail
 			var l := a2.distance_to(b2)
 			var s := 0.0
@@ -2673,6 +2945,34 @@ func _vegetation(D: Dictionary) -> void:
 		var sz := 1.2 + rnd() * 1.1
 		var q := Vector2(cos(a) * r, sin(a) * r)
 		if not in_street(q, 1.0) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[SPRUCE].append([q.x, q.y, sz])
+	for sp in out.solids:  # flats, schools and halls (over 300 m²) had no garden trees at all: some along each long wall, by place (_hash, not the stream)
+		var p: PackedVector2Array = sp
+		if area(p) <= 300: continue
+		for i in p.size():
+			var a := p[i]
+			var b := p[(i + 1) % p.size()]
+			var l := a.distance_to(b)
+			if l < 12: continue
+			var n := Vector2(b.y - a.y, a.x - b.x) / l  # flipped below if it points into the building
+			if Geometry2D.is_point_in_polygon((a + b) / 2 + n * 2, p): n = -n
+			for k in int(l / 14):
+				var t := (k + .5) / int(l / 14)
+				var q := a + (b - a) * t
+				var h := _hash(q.x, q.y, 21)
+				if h > .45: continue
+				var o := q + n * (6 + _hash(q.x, q.y, 22) * 5)
+				if in_street(o, 1.5) or _wet(o.x, o.y): continue
+				if h < .2: _plant(trees, o.x, o.y, .8 + _hash(q.x, q.y, 23) * .6, _kind(_hash(q.x, q.y, 24) < .3, o.x, o.y))
+				else: plot_bushes.append([o.x, o.y, .7 + _hash(q.x, q.y, 25) * .6])
+	var lim := int(-terrain.x0 / 14.0) - 8  # open ground between the buildings: a tree on a tenth of the 14 m cells within 7-30 m of a wall (by place, not the stream)
+	for j in range(-lim, lim):
+		for i in range(-lim, lim):
+			var h := _hash(i * 14.0, j * 14.0, 31)
+			if h > .1: continue
+			var o := Vector2(i * 14.0 + _hash(i, j, 32) * 14.0, j * 14.0 + _hash(i, j, 33) * 14.0)
+			var d := _house_dist(o, 30.0)
+			if d < 7.0 or d >= 30.0 or in_street(o, 3.0) or _wet(o.x, o.y) or cover_at(o.x, o.y) in [3, 4, 61, 62] or CONIFER.has(cover_at(o.x, o.y)): continue
+			_plant(trees, o.x, o.y, .8 + _hash(i, j, 34) * .6, _kind(_hash(i, j, 35) < .25, o.x, o.y))
 	var spruce: Array = trees[SPRUCE]
 	var leafy: Array = trees[LEAFY]
 	for t in leafy + trees[BIRCH]: leafy_at.append(Vector2(t[0], t[1]))
@@ -2783,6 +3083,141 @@ static func _centre(p: PackedVector2Array) -> Vector2:
 	return c / p.size()
 
 
+# A tall sign on a post: the board in the chain's colour with a white stripe and a dark price panel (Experiment). Faces along x or z by place.
+func _pylon(at: Vector2, col: Color, h: float) -> void:
+	var T := Transform3D(Basis(Vector3.UP, _hash(at.x, at.y, 50) * PI), Vector3(at.x, height(at.x, at.y), at.y))
+	_box(SOLID, Color("#8a9094"), T, [-.12, .12, 0, h, -.12, .12])
+	_box(SOLID, col, T, [-.9, .9, h - 1.7, h + .1, -.14, .14])
+	_box(SOLID, Color("#ece8dc"), T, [-.75, .75, h - .75, h - .55, -.16, .16])
+	_box(SOLID, Color("#1c1e20"), T, [-.75, .75, h - 1.55, h - .85, -.16, .16])
+	block(at, at, .3)
+
+
+# A playground and a bike shed by each school and kindergarten OSM names (Experiment): sand with a swing, a slide and a sandbox, 8-18 m from the building at the
+# first clear spot round it. shortcut: the items stand level on the ground at the spot's middle, so on a slope they float or sink a little; upgrade with a levelled pad.
+func _school_yards() -> void:
+	for q in poi:
+		if q[0] != "school" and q[0] != "kindergarten": continue
+		var at := Vector2(q[2], q[3])
+		var poly := PackedVector2Array()
+		var bd := 14.0
+		for p in out.solids:
+			var pp: PackedVector2Array = p
+			if pp.size() < 3: continue
+			if Geometry2D.is_point_in_polygon(at, pp): poly = pp; break
+			for i in pp.size():
+				var d := seg_dist(at, pp[i], pp[(i + 1) % pp.size()])
+				if d < bd: bd = d; poly = pp
+		if poly.is_empty(): continue
+		var c := _centre(poly)
+		var r := 0.0
+		for p in poly: r = maxf(r, p.distance_to(c))
+		var rot := _hash(c.x, c.y, 51) * PI
+		var u := Vector2.from_angle(rot)
+		var v := Vector2(-u.y, u.x)
+		var placed := 0
+		for k in 48:  # rings of r+10, r+16, r+22, then r+6 for the shed; sixteen spots each
+			var rings := [r + 10.0, r + 16.0, r + 22.0]
+			var spot: Vector2 = c + Vector2.from_angle((k % 16) * TAU / 16 + .3) * float(rings[k / 16])
+			var clear := not _wet(spot.x, spot.y)
+			for sx in [-1, 0, 1]:
+				for sz in [-1, 0, 1]:
+					var e: Vector2 = spot + u * sx * 6.5 + v * sz * 5.0
+					clear = clear and not near_building(e.x, e.y, 1.5) and not in_street(e, 1.5)
+			if not clear: continue
+			_playground(spot, u, v)
+			print("playground: ", q[1], " at ", spot)
+			placed += 1
+			break
+		for k in 16:  # the bike shed, 3-6 m off the building
+			var spot: Vector2 = c + Vector2.from_angle(k * TAU / 16 + 1.1) * (r + 5.0)
+			var clear := not _wet(spot.x, spot.y)
+			for sx in [-1, 1]:
+				for sz in [-1, 1]:
+					var e: Vector2 = spot + u * sx * 3.2 + v * sz * 1.2
+					clear = clear and not near_building(e.x, e.y, 1.0) and not in_street(e, 1.0)
+			if clear and placed > 0:
+				var T := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(spot.x, height(spot.x, spot.y), spot.y))
+				for sx in [-1, 1]: for sz in [-1, 1]: _box(SOLID, Color("#6a6e72"), T, [sx * 3.0 - .05, sx * 3.0 + .05, 0, 2.2, sz * 1.0 - .05, sz * 1.0 + .05])
+				_box(ROOF, Color("#3a3e44"), T, [-3.2, 3.2, 2.2, 2.3, -1.3, 1.3])
+				for i in 7: _box(SOLID, Color("#8a9094"), T, [-2.7 + i * .9 - .02, -2.7 + i * .9 + .02, 0, .9, -.8, .8])  # bike racks
+				block(spot, spot, 1.0)
+				break
+
+
+func _playground(spot: Vector2, u: Vector2, v: Vector2) -> void:
+	var T := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(spot.x, height(spot.x, spot.y), spot.y))
+	var sand := Color("#c9b27a")
+	var gq := [spot - u * 6.5 - v * 5.0, spot + u * 6.5 - v * 5.0, spot + u * 6.5 + v * 5.0, spot - u * 6.5 + v * 5.0]
+	quad(GRAVEL, sand, _on(gq[0], .05), _on(gq[1], .05), _on(gq[2], .05), _on(gq[3], .05))
+	var red := Color("#b8261f")
+	var blue := Color("#2a5aa0")
+	for sz in [-1, 1]:  # swing frame: two A-frames, a beam, two seats on chains
+		for sx in [-1, 1]: _box(SOLID, red, T, [-4.5 + sx * 1.4 - .06, -4.5 + sx * 1.4 + .06, 0, 2.4, sz * 1.0 - .06, sz * 1.0 + .06])
+	_box(SOLID, red, T, [-5.95, -3.05, 2.3, 2.45, -1.1, 1.1])
+	for sx in [-.6, .6]:
+		_box(SOLID, Color("#3a3e44"), T, [-4.5 + sx - .01, -4.5 + sx + .01, .6, 2.3, -.02, .02])
+		_box(SOLID, Color("#2a2e32"), T, [-4.5 + sx - .2, -4.5 + sx + .2, .55, .6, -.12, .12])
+	block(spot - u * 4.5, spot - u * 4.5, 1.6)
+	_box(SOLID, blue, T, [1.5, 2.5, 0, 1.6, -1.0, -.4])  # slide: a tower, a ramp and a ladder
+	_box(SOLID, blue, T, [1.5, 2.5, 1.6, 1.7, -1.0, -.4])
+	quad(SOLID, Color("#c8c4b8"), T * Vector3(2.5, 1.65, -.9), T * Vector3(2.5, 1.65, -.5), T * Vector3(4.9, .1, -.5), T * Vector3(4.9, .1, -.9))
+	block(spot + u * 2.0 - v * .7, spot + u * 2.0 - v * .7, 1.0)
+	for sx in [-1, 1]:  # sandbox: a wooden frame of four boards
+		_box(SOLID, Color("#8a6a44"), T, [-.9, .9, 0, .25, sx * 1.0 - .05, sx * 1.0 + .05])
+		_box(SOLID, Color("#8a6a44"), T, [sx * .9 - .05, sx * .9 + .05, 0, .25, -1.0, 1.0])
+	_box(SOLID, Color("#8a6a44"), T, [-2.0, -1.0, .4, .5, 3.8, 4.4])  # a bench
+	_box(SOLID, Color("#8a6a44"), T, [-2.0, -1.0, .4, 1.0, 4.35, 4.4])
+
+
+# A filling station's canopy: a flat roof on four posts over a concrete forecourt, beside the building the place's point lies on or in front of, with
+# two pump islands. Placed at the first of eight spots 9 m round the point that is clear of buildings and the street, its long side along the nearest street.
+func _fuel_canopies() -> void:
+	for q in poi:
+		if _archetype_of(q[0], q[1]) != "fuel": continue
+		var at := Vector2(q[2], q[3])
+		var u := Vector2.RIGHT
+		var best := 80.0
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				for sg in seg_grid.get(Vector2i(floori(at.x / CELL) + dx, floori(at.y / CELL) + dz), []):
+					var d := seg_dist(at, sg[0], sg[1])
+					if d < best and sg[0] != sg[1]: best = d; u = (sg[1] - sg[0]).normalized()
+		var v := Vector2(-u.y, u.x)
+		var spot := Vector2.INF
+		for k in 48:  # rings of 9, 13, 17 and 22 m, twelve spots each
+			var rings := [9.0, 13.0, 17.0, 22.0]
+			var c: Vector2 = at + Vector2.from_angle((k % 12) * TAU / 12) * float(rings[k / 12])
+			var clear := not _wet(c.x, c.y)
+			for sx in [-1, 1]:
+				for sz in [-1, 1]:
+					var e: Vector2 = c + u * sx * 6.5 + v * sz * 4.0
+					clear = clear and not near_building(e.x, e.y, 1.0) and not in_street(e, .5)
+			if clear: spot = c; break
+		if spot == Vector2.INF:
+			print("fuel canopy: no clear spot for ", q[1])
+			continue
+		print("fuel canopy: ", q[1], " at ", spot)
+		var y := 0.0
+		for sx in [-1, 1]: for sz in [-1, 1]: y = maxf(y, height(spot.x + u.x * sx * 6 + v.x * sz * 3.5, spot.y + u.y * sx * 6 + v.y * sz * 3.5))
+		var T := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(spot.x, y, spot.y))
+		var cc := Color(ARCH.fuel[int(_hash(spot.x, spot.y, 40) * ARCH.fuel.size())][3])
+		if _chain_col(q[1]) != "": cc = Color(_chain_col(q[1]))
+		_box(GRAVEL, Color("#8a8a86"), T, [-6.5, 6.5, -.02, .1, -4.0, 4.0])  # forecourt
+		_box(SOLID, Color("#e8e4da"), T, [-6.0, 6.0, 4.7, 5.2, -3.5, 3.5])  # canopy roof
+		_box(SOLID, cc, T, [-6.05, 6.05, 4.75, 5.05, -3.55, 3.55])  # coloured fascia
+		for sx in [-1, 1]:
+			for sz in [-1, 1]:
+				var pp: Vector2 = spot + u * sx * 5.2 + v * sz * 2.8
+				_box(SOLID, Color("#b8b8b4"), T, [sx * 5.2 - .15, sx * 5.2 + .15, 0, 4.7, sz * 2.8 - .15, sz * 2.8 + .15])
+				block(pp, pp, .25)
+		for sz in [-1, 1]: _box(SOLID, cc, T, [-1.2, 1.2, .1, 1.6, sz * 1.4 - .3, sz * 1.4 + .3])  # pump islands: a pump each side
+		for sz in [-1, 1]: block(spot + v * sz * 1.4, spot + v * sz * 1.4, .6)
+		for k in 4:  # a price pylon at the first free corner of the forecourt
+			var pp: Vector2 = spot + u * (7.5 if k % 2 == 0 else -7.5) + v * (4.8 if k < 2 else -4.8)
+			if not near_building(pp.x, pp.y, 1.5) and not in_street(pp, 1.0) and not _wet(pp.x, pp.y): _pylon(pp, cc, 7.0); break
+
+
 # ---------- name signs: OSM's shops and services get their name on the front that faces the street ----------
 const SIGN_COLS := {shop = ["#2a3a5c", "#e8e4da"], pharmacy = ["#2e5a3e", "#e8e8e0"], cinema = ["#6a2a24", "#e8d8a0"], restaurant = ["#1c1e20", "#d8b870"],
 	fuel = ["#e8e4da", "#8a2a24"], dentist = ["#e8e8e0", "#2a3a5c"], clinic = ["#e8e8e0", "#2a3a5c"], museum = ["#5a3b27", "#e8e4da"], station = ["#e8e8e0", "#1c1e20"]}  # board, letters
@@ -2841,8 +3276,27 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 		var m := (a + b) / 2
 		var t := Transform3D(Basis(Vector3((b - a).normalized().x, 0, (b - a).normalized().y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(m.x, floor_y + SIGN_Y, m.y) + Vector3(nrm.x, 0, nrm.y) * .03)
 		if t.basis.determinant() < 0: t.basis.x = -t.basis.x  # keep the text reading left to right from the street
-		tri(SOLID, Color(SIGN_COLS[q[0]][0]), Array(MeshKit.xf(S.Board, t)))
-		tri(SOLID, Color(SIGN_COLS[q[0]][1]), Array(MeshKit.xf(S.Text, t)))
+		var chc := _chain_col(q[1])  # a chain's board in its colour, its letters light (dark on a yellow board)
+		var bcol := Color(chc) if chc != "" else Color(SIGN_COLS[q[0]][0])
+		var tcol := Color(SIGN_COLS[q[0]][1]) if chc == "" else (Color("#1c1e20") if bcol.get_luminance() > .45 else Color("#f4f0e4"))
+		tri(SOLID, bcol, Array(MeshKit.xf(S.Board, t)))
+		tri(SOLID, tcol, Array(MeshKit.xf(S.Text, t)))
+		var ak := _archetype_of(q[0], q[1])
+		if ak != "" and a.distance_to(b) > 5.0:  # a projecting blade sign over the entrance's corner, and a board on the wall's other end: what a shop front has beside its name
+			var bc := Color(ARCH[ak if ak != "grocery" or area(poly) <= 700 else "grocery_big"][0][3])
+			if _chain_col(q[1]) != "": bc = Color(_chain_col(q[1]))
+			var dir := (b - a).normalized()
+			var sg2 := dir if _hash(m.x, m.y, 42) < .5 else -dir
+			var corner := m + sg2 * (a.distance_to(b) / 2 - 1.1)
+			var tb := Transform3D(Basis(Vector3(sg2.x, 0, sg2.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(corner.x, floor_y + 2.6, corner.y))
+			_box(SOLID, Color("#3a3a3c"), tb, [-.03, .03, 1.15, 1.2, .02, 1.0])  # the bracket
+			_box(SOLID, bc, tb, [-.05, .05, .3, 1.15, .9, 1.0])  # the board: its colour, a white inset (a logo, as on every chain's)
+			_box(SOLID, Color("#ece8dc"), tb, [-.06, .06, .5, .95, .91, .99])
+			if ak == "grocery" and area(poly) > 700: _pylon(m + nrm * 7.0 - sg2 * (a.distance_to(b) / 2 - 4.0), bc, 6.0)
+			var far := m - sg2 * (a.distance_to(b) / 2 - 1.2)  # a flat sign board on the wall, lit-box style
+			var tw := Transform3D(Basis(Vector3(dir.x, 0, dir.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(far.x, floor_y + 2.9, far.y) + Vector3(nrm.x, 0, nrm.y) * .03)
+			_box(SOLID, bc, tw, [-.7, .7, 0, .5, 0, .08])
+			_box(SOLID, Color("#ece8dc"), tw, [-.6, .6, .08, .42, .08, .1])
 		signed.append(q[1])
 	print("signs: ", ", ".join(signed))
 
