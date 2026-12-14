@@ -184,6 +184,8 @@ It looks round in 8 headings at each place's spawn in the Mobile renderer (on /o
 
 Shape the style by changing rules here, and record what proves right in docs/ART_DIRECTION.md.
 
+- **Building archetypes for named places (Experiment, 2026-12-14, D-008).** A building holding an OSM-named place (or within 4 m of its point) gets a facade, roof colour and parapet from `ARCH` by place type and name (`_archetype_of`: fuel by kind or chain name, pharmacy, school, kindergarten, pizzeria/restaurant/cafe, and groceries by chain words such as ICA, Coop, Hemköp; over 700 m² a big supermarket: concrete panels or corrugated sheet), 2-3 variants picked by `_hash`. Shops (fuel, groceries, food) are one storey; street-facing walls of shops and pharmacies get a shop front (`_wall(.., shop)`: glass band, mullions, glazed double door) instead of rows of windows. A filling station gets a canopy with pump islands (`_fuel_canopies`, the first clear spot within 22 m of its point). All from `_hash` and no new random draws (`_wall` still makes the draws it made), so the stream is unchanged. Small shops keep the gabled house shape and its windows; no per-shop sign blades, no pumps' details, not seen in Moheda or Jokkmokk.
+
 Known gaps:
 
 - Open lawn is only partly filled (2026-12-14, D-008 miss 5): buildings over 300 m² get trees and bushes along their long walls (by `_hash`, 45 % of each 14 m of wall: a bush or a tree), and one tree in ten 14 m cells lies on open ground 7-30 m from a wall. Gardens, yards, paths and play areas do not exist yet. Experiment: seen in two views only, tree counts and frame cost not measured.
