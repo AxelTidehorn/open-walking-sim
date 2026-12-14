@@ -400,10 +400,14 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 	var at := func(q: Vector2) -> Vector3: return Vector3(q.x, (yf.call(q) if yf.is_valid() else height(q.x, q.y)) + dy + (dyf.call(q) if dyf.is_valid() else 0.0), q.y)
 	for j in range(clampi(floori((r.position.y - x0) / s), 0, lim), clampi(floori((r.end.y - x0) / s), 0, lim) + 1):
 		for i in range(clampi(floori((r.position.x - x0) / s), 0, lim), clampi(floori((r.end.x - x0) / s), 0, lim) + 1):
-			for t in (terrain.cell_tris(i, j) if not yf.is_valid() else terrain.cell_tris(i, j, true)):  # a set height needn't follow the fine ground
-				for piece in Geometry2D.intersect_polygons(poly, t):
-					var ix := Geometry2D.triangulate_polygon(piece)
-					for k in range(0, ix.size(), 3): tri(cls, col, [at.call(piece[ix[k]]), at.call(piece[ix[k + 1]]), at.call(piece[ix[k + 2]])])
+			var c0 := Vector2(x0 + i * s, x0 + j * s)
+			var cell := PackedVector2Array([c0 - Vector2(.01, .01), c0 + Vector2(s + .01, -.01), c0 + Vector2(s + .01, s + .01), c0 + Vector2(-.01, s + .01)])
+			var tris: Array = terrain.cell_tris(i, j) if not yf.is_valid() else terrain.cell_tris(i, j, true)  # a set height needn't follow the fine ground
+			for part in Geometry2D.intersect_polygons(poly, cell):  # the outline cut to this cell first: a lake's thousand corners are not tested against every triangle
+				for t in tris:
+					for piece in Geometry2D.intersect_polygons(part, t):
+						var ix := Geometry2D.triangulate_polygon(piece)
+						for k in range(0, ix.size(), 3): tri(cls, col, [at.call(piece[ix[k]]), at.call(piece[ix[k + 1]]), at.call(piece[ix[k + 2]])])
 
 
 var bell_nodes := []  # D.towers: a church with one of these near it keeps it and gets no tower of its own (_church_tower)
@@ -1532,7 +1536,9 @@ func _water_colour(from: int) -> void:  # the lakes' vertices (from this one on)
 
 func _roads(D: Dictionary) -> void:
 	roads = D.r
+	_lap("")
 	_junctions(D.r)
+	_lap("roads: junctions")
 	for wi in D.r.size():
 		var e: Array = D.r[wi]
 		var cls: String = e[0]
@@ -1554,12 +1560,15 @@ func _roads(D: Dictionary) -> void:
 				while s + 3 < l:
 					_ribbon(PackedVector2Array([a.lerp(b, s / l), a.lerp(b, (s + 3) / l)]), .15, .05, ROAD, Color("#b8b8b0"), deck)
 					s += 9
+	_lap("roads: ways")
 	_railway()
+	_lap("roads: railway")
 	var surface := func(q: Vector2) -> float:
 		var w := terrain.near_water(q)
 		return w[1] if w.size() else height(q.x, q.y)
 	for raw in D.river: _course(pts(raw), Terrain.RIVER_HW, surface)
 	for raw in D.stream: _course(pts(raw), Terrain.STREAM_HW, surface)
+	_lap("roads: rivers")
 	var flat := {"industrial": [GRAVEL, "#7a7468"], "parking": [ROAD, "#4a4c50"]}  # areas with their own surface; grassy ones tint the ground instead
 	var polys := []
 	for raw in D.water: polys.append([raw, WATER, water_col, 0.0])
@@ -1579,7 +1588,9 @@ func _roads(D: Dictionary) -> void:
 				var a := poly[i]
 				var b := poly[(i + 1) % poly.size()]
 				quad(SOLID, Color("#6a6660"), _on(a, 0), _on(b, 0), _on(b, q[3]), _on(a, q[3]))
+	_lap("roads: areas")
 	if geo.has(WATER): _water_colour(lakes_from)
+	_lap("roads: water colour")
 
 
 	var drawn := {}  # bay lines, once each
