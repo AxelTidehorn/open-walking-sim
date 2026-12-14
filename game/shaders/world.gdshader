@@ -169,22 +169,33 @@ void fragment(){
   if(m==17)a=col.a>.5&&g_tail_on>.5?vec3(1.,.98,.9):vec3(.84,.83,.78);  // headlamps
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk,col.a);
-  if(m==19){  // shop glass (generator.gd SHOPGLASS): a lit shop behind the pane by interior mapping, mirrored by the sky; col.a = the floor's height mod 8 m, /8
+  if(m==19){  // shop glass (generator.gd SHOPGLASS): a lit room behind the pane by interior mapping, mirrored by the sky; col.r = the kind of room /16, col.a = the floor's height mod 8 m, /8
     vec3 V=normalize(CAMERA_POSITION_WORLD-P),dd=-V;
+    int kind=int(col.r*16.+.5);  // 0 general shop, 1 pizzeria, 2 pharmacy, 3 grocery, 4 kiosk, 6 library
     vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);
     float dn=max(dot(dd,-N),.05),ds=dot(dd.xz,tg),s0=dot(P.xz,tg),y0=P.y;
     float fy=y0-mod(y0-8.*col.a,8.),cy=fy+3.5;  // floor and ceiling
-    float tb=6./dn,tc=dd.y>.001?(cy-y0)/dd.y:1e5,tf=dd.y<-.001?(fy-y0)/dd.y:1e5,t=min(tb,min(tc,tf));
+    float tb=6./dn,tc=dd.y>.001?(cy-y0)/dd.y:1e5,tf=dd.y<-.001?(fy-y0)/dd.y:1e5;
+    float tcn=kind==1||kind==4||kind==2?2.2/dn:1e5,tgd=kind==3?3./dn:1e5;  // a counter (pizzeria, kiosk, pharmacy), or a row of gondolas with aisles between (grocery)
+    float t=min(tb,min(tc,tf)),hcn=fy+(kind==2?1.0:1.05);
+    bool hitc=false,hitg=false;
+    if(tcn<t&&y0+dd.y*tcn<hcn&&y0+dd.y*tcn>fy){t=tcn;hitc=true;}
+    if(tgd<t&&y0+dd.y*tgd<fy+1.7&&y0+dd.y*tgd>fy+.1&&fract((s0+ds*tgd)/6.)>.2){t=tgd;hitg=true;}
     float sh=s0+ds*t,yh=y0+dd.y*t,dep=dn*t;
     vec3 ic;
-    if(t==tb){  // back wall: rows of shelves with goods in a few colours
-      float r=(yh-fy)*2.6,row=floor(r),cell=floor(sh*2.2);
-      float shelf=step(.3,yh-fy)*step(yh-fy,2.1)*smoothstep(.0,.1,fract(r))*(1.-smoothstep(.8,.95,fract(r)));
+    if(hitc){ic=kind==1?vec3(.55,.33,.2):vec3(.82,.8,.76);ic*=.8+.2*step(.5,fract(sh*1.7));}  // counter front: wood, or pale laminate
+    else if(hitg){float r=floor((yh-fy)*3.),c=floor(sh*2.5);ic=mix(vec3(.7,.3,.2),vec3(.25,.45,.7),h1(vec2(c,r)));ic=mix(ic,vec3(.9,.8,.3),step(.72,h1(vec2(c+3.,r))))*(.6+.4*h1(vec2(c,r+9.)));}
+    else if(t==tb){  // back wall
+      float r=(yh-fy)*(kind==6?5.:2.6),row=floor(r),cell=floor(sh*(kind==6?7.:2.2));
+      float shelf=step(.3,yh-fy)*step(yh-fy,kind==6?2.8:2.1)*smoothstep(.0,.1,fract(r))*(1.-smoothstep(.8,.95,fract(r)));
       vec3 g=mix(vec3(.75,.25,.2),vec3(.25,.4,.65),h1(vec2(cell,row)));g=mix(g,vec3(.9,.78,.3),step(.7,h1(vec2(cell+7.,row))));
-      ic=mix(vec3(.72,.7,.64),g*(.55+.45*h1(vec2(cell*3.,row))),shelf);}
-    else if(t==tf)ic=vec3(.6,.6,.56)*(.88+.12*abs(step(.5,fract(sh/.6))-step(.5,fract(dep/.6))));  // floor tiles
-    else{float fx=fract(sh/2.4);bool lamp=fx>.25&&fx<.75&&(abs(dep-2.)<.3||abs(dep-4.5)<.3);ic=lamp?vec3(1.,.98,.9)*1.5:vec3(.78,.78,.74);}  // ceiling with light panels
-    ic*=(.5+.5*clamp(g_lamp_i,0.,1.))*exp(-dep*.1)*mix(vec3(1.),col.rgb*3.,.3);
+      if(kind==6)g=mix(vec3(.4,.22,.14),mix(vec3(.2,.3,.45),vec3(.55,.2,.2),h1(vec2(cell,row))),step(.4,h1(vec2(cell+2.,row))));  // book spines
+      if(kind==2)g=mix(vec3(.9,.9,.88),mix(vec3(.2,.55,.4),vec3(.9,.3,.3),h1(vec2(cell,row))),step(.5,h1(vec2(cell+5.,row))));  // medicine boxes
+      if(kind==1){shelf=step(1.4,yh-fy)*step(yh-fy,2.5)*step(.18,abs(fract(sh*.5)-.5));g=mix(vec3(.12,.1,.09),vec3(.9,.85,.7),step(.82,h1(vec2(floor(sh*9.),floor((yh-fy)*7.)))));}  // menu boards: dark with rows of light text
+      ic=mix(kind==1?vec3(.62,.5,.38):vec3(.72,.7,.64),g*(.55+.45*h1(vec2(cell*3.,row))),shelf);}
+    else if(t==tf)ic=(kind==1?vec3(.5,.34,.24):vec3(.6,.6,.56))*(.88+.12*abs(step(.5,fract(sh/.6))-step(.5,fract(dep/.6))));  // floor tiles
+    else{float fx=fract(sh/2.4);bool lamp=fx>.25&&fx<.75&&(abs(dep-2.)<.3||abs(dep-4.5)<.3);ic=lamp?(kind==1?vec3(1.,.82,.55):vec3(1.,.98,.9))*1.5:vec3(.78,.78,.74);}  // ceiling with light panels
+    ic*=(.5+.5*clamp(g_lamp_i,0.,1.))*exp(-dep*.1);
     vec3 R=reflect(-V,N);
     vec3 sk=R.y>0.?mix(g_sky_hor,g_sky_top,clamp(R.y*1.5,0.,1.)):mix(g_sky_hor,g_gnd*1.5,clamp(-R.y*2.,0.,1.));
     sk*=.85+.35*smoothstep(.45,.55,fract(s0*.6-y0*1.1));  // diagonal streaks of the reflection
