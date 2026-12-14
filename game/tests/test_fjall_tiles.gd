@@ -87,6 +87,10 @@ func _initialize() -> void:
 	ok = _check("a lake's middle is silent", w.water_sound(Vector2(-386, -360)), 0.0) and ok
 	ok = _check("silence out on the far ring", w.water_sound(Vector2(5000, 5000)), 0.0) and ok
 	ok = _check("spawn is the first tile's", Vector2(w.spawn.x, w.spawn.y).distance_to(Vector2(w.tiles[0].gen.out.spawn.x, w.tiles[0].gen.out.spawn.y)) < .01, true) and ok
+	# five minutes' walk along the east edge, inside the band where the ground is lifted to the ring: the seam lookup does not grow (#61)
+	var n0: int = w._lifts.size()
+	for i in 18000: w.walk_height(1190.0, -330.0 + i * 2.2 / 60.0)
+	ok = _check("seam lookup entries added by walking the edge", w._lifts.size() - n0, 0) and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 
