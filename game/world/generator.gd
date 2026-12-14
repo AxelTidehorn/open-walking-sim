@@ -1837,13 +1837,16 @@ func _extents(c: Vector2, n: Vector2, w: float, walk: bool, wi: int, bridge: boo
 	return x
 
 
-# a bridge deck runs straight between the ground at its two ends
+# a bridge deck runs straight between its two ends, which are at the level of the roads that reach them (terrain.gd _bridges), and is never under the ground
 func _deck(p: PackedVector2Array) -> Callable:
 	var a := p[0]
 	var b := p[p.size() - 1]
-	var ha := height(a.x, a.y)
-	var hb := height(b.x, b.y)
-	return func(q: Vector2) -> float: return lerpf(ha, hb, clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), .01), 0, 1))
+	var ha := terrain.shaped(a)  # the exact level, not height(): the ground mesh's 2.5 m cells slope down into the valley between the bank and the end
+	var hb := terrain.shaped(b)
+	var rise := clampf(a.distance_to(b) * .04, .2, .8)  # camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
+	return func(q: Vector2) -> float:
+		var t := clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), .01), 0, 1)
+		return maxf(lerpf(ha, hb, t) + rise * 4 * t * (1 - t), height(q.x, q.y))  # never under the bank
 
 
 func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck edge, railings with posts
@@ -1853,13 +1856,15 @@ func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck e
 		var a := p[i]
 		var b := p[i + 1]
 		var nv := Vector2(-(b - a).y, (b - a).x).normalized() * (w / 2 + .1)
+		var sa := [a + nv, a - nv, b - nv, b + nv]  # the underside of the deck, so the road ribbon's back face is not what you see from the water
+		quad(PLASTER, Color("#6e6a62"), Vector3(sa[1].x, deck.call(sa[1]) - .9, sa[1].y), Vector3(sa[0].x, deck.call(sa[0]) - .9, sa[0].y), Vector3(sa[3].x, deck.call(sa[3]) - .9, sa[3].y), Vector3(sa[2].x, deck.call(sa[2]) - .9, sa[2].y))
 		for sd in [-1.0, 1.0]:
 			var a2: Vector2 = a + nv * sd
 			var b2: Vector2 = b + nv * sd
 			var A := Vector3(a2.x, deck.call(a2), a2.y)
 			var B := Vector3(b2.x, deck.call(b2), b2.y)
 			block(a2, b2, .06)
-			quad(PLASTER, col, A + Vector3(0, -.6, 0), B + Vector3(0, -.6, 0), B + Vector3(0, .1, 0), A + Vector3(0, .1, 0))  # deck edge
+			quad(PLASTER, col, A + Vector3(0, -.9, 0), B + Vector3(0, -.9, 0), B + Vector3(0, .1, 0), A + Vector3(0, .1, 0))  # deck edge
 			tri(SOLID, Color("#3c4046"), Array(MeshKit.bar(A + Vector3(0, 1.0, 0), B + Vector3(0, 1.0, 0), .06)))  # handrail
 			var l := a2.distance_to(b2)
 			var s := 0.0

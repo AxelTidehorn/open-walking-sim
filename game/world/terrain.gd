@@ -46,6 +46,7 @@ var rail_segs := {}  # Vector2i lookup cell -> Array of [a, b, formation_a, form
 var tunnels := []  # [line, kind, half width, direction]: OSM tunnel ways, before they become underpasses
 var under := []  # {p, arc, hw, level, sc, ramp, rect, a, b}: an underpass road along its own line (ramps follow the roads leading in), the gap
 # through the bank half-width hw, its level under the deck at arc length sc; a-b is the straight crossing line for the deck
+var bridge_ends := {}  # Vector2i lookup cell -> Array of [end, direction away from the bridge, level, half width]: where a road meets a bridge (_bridges)
 var road_segs := {}  # Vector2i lookup cell -> Array of [a, b, level_a, level_b, half width incl. verge]
 var rails := []  # {p: PackedVector2Array every ~4 m, f: PackedFloat32Array formation height}
 
@@ -187,6 +188,7 @@ func shape(D: Dictionary) -> void:
 		var d := (p[p.size() - 1] - p[0]).normalized()
 		tunnels.append([p, "walk" if e[0] in ["cycleway", "footway", "path"] else "road", float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + 2.6, d])  # room for sidewalks
 	_roads(D)
+	_bridges(D)
 	_rail(D)
 	for t in tunnels:  # the road under the highest track, dipping at RAMP from undisturbed ground
 		var p: PackedVector2Array = t[0]
@@ -288,6 +290,12 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 			g += knoll(p + org) * smoothstep(.5, 2.0, d) * smoothstep(BANK + 1, BANK * .6, d)
 		if d >= 0: g = maxf(g, lerpf(lv + .12, g, smoothstep(TUCK + 2, BANK + 1, d)))  # the shore clears the mirror's 10 cm (post.gdshader):
 		# with the water at the brim, flat ground beside it mirrored in stripes
+	for ab in bridge_ends.get(_gc(p), []):  # the road up to a bridge's end: its level climbs to the deck's
+		var rel: Vector2 = p - ab[0]
+		var along: float = rel.dot(ab[1])
+		var lat: float = absf(rel.cross(ab[1]))
+		if along < 0 or along > ABUT_LEN or lat > ab[3]: continue
+		g = lerpf(g, lerpf(ab[2], ab[4], smoothstep(0.0, 1.0, along / ABUT_LEN)), 1.0 - smoothstep(ab[3] - .8, ab[3], lat))
 	return g
 
 
@@ -557,6 +565,31 @@ func _roads(D: Dictionary) -> void:
 		f = g
 		var hw: float = float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (2.0 if WorldGenerator.SIDEWALK.has(e[0]) else .4)
 		for i in p.size() - 1: _add(road_segs, p[i], p[i + 1], [p[i], p[i + 1], f[i], f[i + 1], hw], hw + ROAD_SHOULDER)
+
+
+# A bridge stands on its roads, not in the valley (D-008). The water's channel and the banks lower the ground at a bridge's end, and the roads used to
+# follow the valley down to it and the deck with them. Now each end is held at the higher of the road's own level there and a straight line between the
+# two roads' levels ABUT_LEN further out, and the road climbs to it over ABUT_LEN on an embankment, so the deck stands level with the roads on both sides.
+const ABUT_LEN := 24.0
+func _bridges(D: Dictionary) -> void:
+	for e in D.r:
+		if e.size() < 4 or e[3] != "bridge": continue
+		var p := WorldGenerator.pts(e[1])
+		if p.size() < 2: continue
+		var hw: float = float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (2.0 if WorldGenerator.SIDEWALK.has(e[0]) else .4) + .5
+		var q := [p[0], p[p.size() - 1]]
+		var d := [(p[0] - p[1]).normalized(), (p[p.size() - 1] - p[p.size() - 2]).normalized()]
+		var far := []  # the road's level ABUT_LEN beyond each end
+		var own := []  # and at the end itself
+		for k in 2:
+			var rf := near_road(q[k] + d[k] * ABUT_LEN)
+			far.append(rf[1] if rf.size() and rf[0] <= 0 else blurred(q[k] + d[k] * ABUT_LEN, 2.0))
+			var ro := near_road(q[k])
+			own.append(ro[1] if ro.size() and ro[0] <= 0 else blurred(q[k] + d[k] * 6.0, 2.0))
+		var span: float = q[0].distance_to(q[1]) + 2 * ABUT_LEN
+		for k in 2:
+			var line := lerpf(far[0], far[1], (ABUT_LEN if k == 0 else span - ABUT_LEN) / span)
+			_add(bridge_ends, q[k], q[k], [q[k], d[k], maxf(own[k], line), hw, far[k]], ABUT_LEN + hw)
 
 
 # [distance beyond the road's verge (<= 0 on it), its level there], or [] away from roads. Where roads overlap, their levels average.
