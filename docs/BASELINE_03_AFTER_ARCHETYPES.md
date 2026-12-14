@@ -20,7 +20,7 @@ Status: **Experiment**. Samma standardvyer som BASELINE_01/02, renderade med mob
 
 ## Fortfarande fel
 
-1. Stora gråa byggnader utan känd typ (miss 3): kräver att användaren säger vad de är i Vrigstad.
+1. Stora gråa byggnader utan känd typ (miss 3): ~~kräver att användaren säger vad de är i Vrigstad~~ besvarat, se tillägget nedan. Kvar: industrihallarna på nära håll (#65, #70).
 2. Gräsmatteglapp i trädgårdar, gårdar, stigar.
 3. Trottoarslut med kantstensblock på Vrigstads huvudgata.
 4. Skyltfönster: emissivt (ingen solskugga), vertikal utsmetning på nära håll, samma interiör för likartade butiker.

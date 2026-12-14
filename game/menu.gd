@@ -142,6 +142,20 @@ func _back() -> void:
 	else: show_start()
 
 
+# a photograph is irreplaceable: never write over one, and never leave half a file under a photo's name. Returns the path, or "" on failure
+static func save_photo(img: Image, dir: String, stamp: String) -> String:
+	if not DirAccess.dir_exists_absolute(dir) and DirAccess.make_dir_recursive_absolute(dir) != OK: return ""
+	var path := "%s/%s.png" % [dir, stamp]
+	var n := 1
+	while FileAccess.file_exists(path):  # two shots in one second: _02, _03 ... sort after the first, so the gallery keeps them in order
+		n += 1
+		path = "%s/%s_%02d.png" % [dir, stamp, n]
+	var part := path + ".part"  # _list() shows only .png
+	if img.save_png(part) == OK and DirAccess.rename_absolute(part, path) == OK: return path
+	DirAccess.remove_absolute(part)
+	return ""
+
+
 func _list() -> void:
 	files = PackedStringArray()
 	if not DirAccess.dir_exists_absolute(PHOTOS): return

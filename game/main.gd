@@ -33,6 +33,8 @@ var camera: PhotoCamera  # exposure, lens effects and the shutter (cam is the 3D
 var sky: Atmosphere  # the look: sun, seasons, clock, weather
 var clock_rate := Atmosphere.RATE  # 0 in screenshot mode
 var tick := 0.0
+var note := ""  # the last photo's save result, shown under the HUD for a moment
+var shots := 0  # pictures taken; a review timer only hides its own picture
 var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --season=n --frames=n --turn=deg --walk=m]
 var frame_n := 0
 var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO}
@@ -304,31 +306,36 @@ func shoot() -> void:  # the picture is saved and shown for a moment
 	if photo.busy: return
 	audio.shutter(PhotoCamera.SHUTTERS[photo.sh])
 	var img: Image = await camera.expose()
-	var path: String = shot.get("shot", "")
-	if not shot.has("shoot"):
-		DirAccess.make_dir_recursive_absolute("user://photos")
-		path = "user://photos/%s.png" % Time.get_datetime_string_from_system().replace(":", "-")
-	img.save_png(path)
-	if shot.has("shoot"): get_tree().quit(); return
+	if shot.has("shoot"): img.save_png(shot.shot); get_tree().quit(); return
+	var path := Menu.save_photo(img, Menu.PHOTOS, Time.get_datetime_string_from_system().replace(":", "-"))
+	shots += 1
+	var me := shots
 	review.texture = ImageTexture.create_from_image(img)
 	review.visible = true
-	hud.text += "\nSparad: " + ProjectSettings.globalize_path(path)
-	await get_tree().create_timer(2.0).timeout
+	note = "Sparad: " + ProjectSettings.globalize_path(path) if path else "Kunde inte spara bilden"
+	draw_hud()
+	await get_tree().create_timer(2.0 if path else 5.0).timeout
+	if me != shots: return  # a newer picture is on show
 	review.visible = false
+	note = ""
+	draw_hud()
 
 
 func clock_text() -> String: return sky.clock_text() + (" · tiden 1:1" if photo.slow else "")
 
 
 func draw_hud() -> void:
-	hud.visible = state.hud and not (menu and menu.visible)
+	hud.visible = (state.hud or note != "") and not (menu and menu.visible)  # a save message shows even with the HUD hidden
 	vf.queue_redraw()
+	if not state.hud: hud.text = note; return
 	if photo.on:
 		hud.text = clock_text() + "   [%d fps]  C sänk kameran · mellanslag/klick ta bild · O objektiv · Q/E bländare · Z/X slutartid · I ISO · M auto/manuell · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus · J sakta tid" % Engine.get_frames_per_second()
+		if note: hud.text += "\n" + note
 		return
 	hud.text = "%s · %s   [Godot %s, %d fps]\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nWASD gå · Shift spring · Ctrl huka · Alt ligg · . musik · C kamera · T +1 timme · U väder · Y årstid · P upplösning · K palett · B dither · L ljus · G grain ·  · H dölj" % [
 		clock_text(), Atmosphere.SEASONS[state.season].name, Engine.get_version_info().string, Engine.get_frames_per_second(), ROWS[state.rows],
 		"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]]
+	if note: hud.text += "\n" + note
 
 
 var bench := {}  # --bench: what a frame costs, looking round from the spawn (or --at); tests/bench.sh
