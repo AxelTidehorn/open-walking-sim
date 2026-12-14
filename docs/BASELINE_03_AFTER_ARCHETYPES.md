@@ -35,3 +35,10 @@ Status: **Experiment**. Samma standardvyer som BASELINE_01/02, renderade med mob
 - Moheda/Jokkmokk: arketypmatchningar utöver bladen ovan.
 
 Tester: `tests/run_all.sh` → 13 PASS (på e3c3718).
+
+## Tillägg: lokal kunskap om Vrigstads stora byggnader (ägarens uppgifter, 2026-12)
+
+- Regel i `build_world.py` (alla orter): en otypad byggnad ≥ 250 m² vars mittpunkt ligger på `landuse=industrial` blir `industrial` (blå plåthall). Tillämpad på `data/vrigstad.json` (38 byggnader: Smålandsvillan, sågverk/gjuteri, mekanisk verkstad, timmerindustri, återvinningscentralen) och `data/jokkmokk.json` (13). Moheda och Sälka är inte ombyggda, eftersom regeln flyttar generatorns slumpström (Moheda-testerna pinnar den).
+- `LOCAL` för Vrigstad: enplans kedjehus (4), flerbostadshus 2–3 plan (4), särskilt boende (arketyp `care`).
+- Sportringen matchas som butiksarketyp. Hemköp matchades redan.
+- Kontrollerat i bild: enplans kedjehus och flerbostadshus. Ej kontrollerat: industrihallarna på nära håll (kameran hamnade inne i en hall), särskilt boendets fasad, Jokkmokk efter ändringen. Ändringen av `data/*.json` är handpåförd i JSON (OSM kan inte hämtas om här).

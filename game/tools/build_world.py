@@ -292,6 +292,7 @@ def osm(path):
         outer = [ways[m.get("ref")][1] for m in r.findall("member") if m.get("type") == "way" and m.get("role") == "outer" and m.get("ref") in ways]
         for ring in rings(outer): add_area(key, ring, area_kind(t) if key == "areas" else None)
 
+    polygon_area = lambda p: abs(sum(p[i][0] * p[i + 1][1] - p[i + 1][0] * p[i][1] for i in range(len(p) - 1))) / 2
     def in_poly(q, p):
         c = False
         for i in range(len(p) - 1):
@@ -312,10 +313,20 @@ def osm(path):
         if len(pts) > 3 and pts[0] == pts[-1] and t.get("name") and poi_kind(t) and inside(pts[0]):
             out["poi"].append([poi_kind(t), t["name"]] + [round(sum(q[k] for q in pts[:-1]) / (len(pts) - 1), 1) for k in (0, 1)])
     # local knowledge OSM lacks: a point inside a building, and what it is
-    LOCAL = [((125, -90), "industrial")] if AREA == "moheda" else []  # Svensk Målningsteknik on Storgatan, a blue sheet-metal hall (photo, May 2026)
-    for q, kind in LOCAL:
+    LOCAL = [((125, -90), "industrial", 0)] if AREA == "moheda" else []  # Svensk Målningsteknik on Storgatan, a blue sheet-metal hall (photo, May 2026)
+    if AREA == "vrigstad":  # told by the owner, who knows the town (2026-12): one-storey terraced houses, 2-3 storey flats, a care home
+        LOCAL = [((-429, 3), "yes", 1), ((-495, -16), "yes", 1), ((-433, -25), "yes", 1), ((-460, -5), "yes", 1),
+                 ((385, -123), "yes", 3), ((378, -193), "yes", 3), ((324, -121), "yes", 2), ((344, -162), "yes", 3)]
+        out["poi"].append(["clinic", "Särskilt boende", -387, -248])
+    for q, kind, lv in LOCAL:
         for b in out["b"]:
-            if in_poly(q, b[1]): b[0] = kind
+            if in_poly(q, b[1]):
+                b[0] = kind
+                if lv: b[2] = lv
+    for ia in out["areas"]:  # a big untyped building on industrial land is industry (the generator gives it the blue sheet-metal hall)
+        if ia[0] != "industrial": continue
+        for b in out["b"]:
+            if b[0] == "yes" and len(b[1]) > 3 and polygon_area(b[1]) >= 250 and in_poly([sum(q[0] for q in b[1]) / len(b[1]), sum(q[1] for q in b[1]) / len(b[1])], ia[1]): b[0] = "industrial"
     if NEAR_SRC == "lm": out["levels"]["water"] = [lake_levels(p, wlines) for p in out["water"]]
     out["r"] = bridge_untagged(out["r"], out["river"])
     return out

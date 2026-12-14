@@ -928,7 +928,7 @@ func _archetype_of(kind: String, name: String) -> String:
 	if kind == "hotel" or kind == "hostel" or kind == "guest_house": return "hotel"
 	if kind == "car_wash": return "carwash"
 	if kind != "shop" and _has_word(n, "simhall|idrottshall|sporthall|badhus|sportcentrum"): return "sports"
-	if kind == "shop" and _has_word(n, "systembolaget|pressbyr|posten"): return "grocery"
+	if kind == "shop" and _has_word(n, "systembolaget|pressbyr|posten|sportringen|intersport"): return "grocery"
 	if kind == "fast_food" or kind == "restaurant" or kind == "cafe" or n.contains("pizz"): return "food"
 	if kind == "shop" and _has_word(n, CHAIN_FOOD): return "grocery"
 	return ""
