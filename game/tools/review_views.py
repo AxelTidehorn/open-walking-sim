@@ -15,14 +15,15 @@ centroid = lambda poly: (sum(q[0] for q in poly[:-1]) / (len(poly) - 1), sum(q[1
 inside = lambda q: abs(q[0]) < 1200 and abs(q[1]) < 1200
 out = []
 
-def look_at(name, target, dist=30):  # stand on a way about `dist` m from the target and look at it
-    s = min((s for s in samples if inside(s)), key=lambda s: abs(math.dist(s[:2], target) - dist), default=None)
+def look_at(name, target, dist=30):  # stand on a way about `dist` m from the target and look at it, clear of buildings
+    s = min((s for s in samples if inside(s) and all(math.dist(s[:2], h) > 14 for h in houses)), key=lambda s: abs(math.dist(s[:2], target) - dist), default=None)
     if s: out.append((name, s[0], s[1], heading(s[:2], target)))
 
 def along(name, s):
     out.append((name, s[0], s[1], math.degrees(s[2]) % 360))
 
 houses = [centroid(b[1]) for b in d["b"] if len(b[1]) > 3]
+homes = [centroid(b[1]) for b in d["b"] if len(b[1]) > 3 and b[0] != "industrial"]  # the village, without its works
 cx, cz = (sum(h[0] for h in houses) / len(houses), sum(h[1] for h in houses) / len(houses)) if houses else (0, 0)
 core = sorted(houses, key=lambda h: math.dist(h, (cx, cz)))[:max(1, len(houses) // 4)]  # the densest quarter: the village itself
 mid = lambda pts: (sum(h[0] for h in pts) / len(pts), sum(h[1] for h in pts) / len(pts))
@@ -36,7 +37,7 @@ j = min((q for q, n in deg.items() if n >= 3), key=lambda q: math.dist(q, mid(co
 if j: look_at("junction", j, 15)
 # 3-4 churches and shops
 ch = [centroid(b[1]) for b in d["b"] if b[0] == "church" and len(b[1]) > 3]
-if ch: look_at("church", min(ch, key=lambda c: math.dist(c, mid(core))))
+if ch: look_at("church", min(ch, key=lambda c: math.dist(c, mid(core))), 70)
 shops = [p[2:4] for p in d["poi"]]
 if shops: look_at("shops", mid(sorted(shops, key=lambda s: math.dist(s, mid(core)))[:6]), 25)
 # 5 the residential street with most houses beside it
@@ -50,7 +51,7 @@ if wp:
     look_at("water", w, 14)
 # 7 the edge of the village, looking out
 if core:
-    far = max(houses, key=lambda h: math.dist(h, mid(core)) if math.dist(h, (cx, cz)) < 900 else 0)
+    far = max(homes, key=lambda h: math.dist(h, mid(core)) if math.dist(h, (cx, cz)) < 900 else 0)
     look_at("edge", far, 30)
 # 8 the railway, if any
 if d["rail"]: look_at("rail", d["rail"][0][len(d["rail"][0]) // 2], 20)

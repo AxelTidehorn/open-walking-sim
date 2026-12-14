@@ -93,6 +93,8 @@ Sälka is a useful second place for testing whether the experience and visual di
 
 **Growing the world (D-007, 2026-12-12).** Building out more real places to explore is the point of the game. Between towns, roads are shorter than in reality, as in a truck-driving game: the road and its landmarks recognisable, not every bend. The fjäll and Kungsleden stay at true scale and are built out in 2.4 km tiles that are loaded as one walks; the first step (Sälka plus one tile north towards Tjäktjapasset) is built. Shortened roads between towns and driving are not built yet; the driving part of issue #1 is still exploratory.
 
+**Generated places (D-008, 2026-12-14).** The generator should build a new town from map data alone so well that only about 10–20 % of it needs hand work to feel real. Vrigstad and Jokkmokk (built with no hand edits) are the first test places besides Moheda; the exam is one-shot builds of places no one has tuned for, later also larger towns (needs tiling, not built).
+
 ## How to judge a proposed feature
 
 Prefer a simple question:

@@ -404,6 +404,7 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 					for k in range(0, ix.size(), 3): tri(cls, col, [at.call(piece[ix[k]]), at.call(piece[ix[k + 1]]), at.call(piece[ix[k + 2]])])
 
 
+var bell_nodes := []  # D.towers: a church with one of these near it keeps it and gets no tower of its own (_church_tower)
 var timings := {}  # phase -> ms of the last build(), for the bench (tests/bench.sh) and tests/test_generator.gd
 var _lap_t := 0
 
@@ -414,13 +415,20 @@ func _lap(phase: String) -> void:
 	_lap_t = t
 
 
+# OSM road classes Moheda has none of, drawn as the nearest class the rules know (Experiment, D-008): a through road is a secondary, a pedestrian street
+# or steps a footway, a race track a track. Without it every rule that looks a class up (RW, plots, sidewalks) fails on a town with a primary road.
+const CLASS_AS := {primary = "secondary", trunk = "secondary", pedestrian = "footway", steps = "footway", raceway = "track"}
+
+
 func build(D: Dictionary) -> Dictionary:
 	_lap("")
+	for e in D.r: e[0] = CLASS_AS.get(e[0], e[0])
 	terrain = Terrain.new(D.height)
 	terrain.shape(D)
 	_lap("shape terrain")
 	cover = D.get("cover", {})
 	prng.seed = 20261207
+	bell_nodes = D.towers
 	D.r = _main_street(D.r)
 	for e in D.r:
 		if CARS.has(e[0]) and not _is_bridge(e): drive_ways.append([e[0], pts(e[1]), float(RW.get(e[0], 4.0))])
@@ -1031,15 +1039,90 @@ func _buildings(B: Array) -> void:
 						for pz in [-hw + .35, hw - .35]: _box(SOLID, fc.trim, cp, [x1 - .06, x1 + .06, 0, 2.4, pz - .06, pz + .06])
 						var gq := [G2.call(sg * hl, -hw + .3), G2.call(sg * (hl + 3.4), -hw + .3), G2.call(sg * (hl + 3.4), hw - .3), G2.call(sg * hl, hw - .3)]
 						quad(GRAVEL, Color("#8a8478"), _on(gq[0], .04), _on(gq[1], .04), _on(gq[2], .04), _on(gq[3], .04))
-		else:  # flat-roofed block on the real footprint
+		else:  # flat-roofed block on the real footprint; a church on its real footprint gets a gable roof over its long axis (_church_roof)
 			var floors := (2 + (1 if rnd() < .4 else 0)) if big else 1
 			if levels > 0: floors = levels
 			var h := floors * FH + by
 			for i in poly.size(): _wall(poly[i], poly[(i + 1) % poly.size()], floors, fc, not (big and works), cx, cz)  # sheet-metal halls: blank walls
 			if not (big and works): _rooms(poly, by, cx, cz)
-			var ix := Geometry2D.triangulate_polygon(poly)
-			for k in range(0, ix.size(), 3):
-				tri(ROOF, roof, [Vector3(poly[ix[k]].x, h, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, h, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, h, poly[ix[k + 2]].y)])
+			if church:  # (walls and rooms drawn as for any block, so the random stream is the same as before churches had roofs)
+				var hc := maxf(h, by + 6.5)
+				_church_band(poly, h, hc, fc, cx, cz)
+				_church_roof(poly, hc, fc, roof)
+			else:
+				var ix := Geometry2D.triangulate_polygon(poly)
+				for k in range(0, ix.size(), 3):
+					tri(ROOF, roof, [Vector3(poly[ix[k]].x, h, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, h, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, h, poly[ix[k + 2]].y)])
+		if church: _church_tower(poly, by)
+
+
+# A blank wall band from y0 to y1 on the footprint's edges, so a church's walls are as tall as a nave's
+func _church_band(poly: PackedVector2Array, y0: float, y1: float, fc: Dictionary, cx: float, cz: float) -> void:
+	if y1 - y0 < .05: return
+	for i in poly.size():
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		var d := b - a
+		if d.length() < .3: continue
+		var nrm := Vector2(d.y, -d.x).normalized()
+		if ((a + b) / 2 - Vector2(cx, cz)).dot(nrm) < 0: nrm = -nrm
+		var va := Vector3(a.x, y0, a.y)
+		var vb := Vector3(b.x, y0, b.y)
+		var up := Vector3(0, y1 - y0, 0)
+		if nrm.dot(Vector2(d.normalized().y, -d.normalized().x)) > 0: quad(CLS[fc.cls], fc.col, va, vb, vb + up, va + up)
+		else: quad(CLS[fc.cls], fc.col, vb, va, va + up, vb + up)
+
+
+# A church's long axis and size: the longest edge's direction and the footprint's extent along and across it -> [centre, u, half length, half width]
+func _obb(poly: PackedVector2Array) -> Array:
+	var u := Vector2.RIGHT
+	var best := 0.0
+	for i in poly.size():
+		var e := poly[(i + 1) % poly.size()] - poly[i]
+		if e.length() > best: best = e.length(); u = e.normalized()
+	var v := Vector2(-u.y, u.x)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for q in poly:
+		lo = Vector2(minf(lo.x, q.dot(u)), minf(lo.y, q.dot(v)))
+		hi = Vector2(maxf(hi.x, q.dot(u)), maxf(hi.y, q.dot(v)))
+	return [u * (lo.x + hi.x) / 2 + v * (lo.y + hi.y) / 2, u, (hi.x - lo.x) / 2, (hi.y - lo.y) / 2]
+
+
+# Gable roof over the footprint's long axis, eaves at h (Experiment, D-008). shortcut: the roof covers the footprint's bounding box, so over an L-shaped
+# plan it overhangs the notch; a chancel or porch gets no roof of its own. Upgrade when a church needs its wings.
+func _church_roof(poly: PackedVector2Array, h: float, fc: Dictionary, roof: Color) -> void:
+	var o := _obb(poly)
+	var u: Vector2 = o[1]
+	var v := Vector2(-u.y, u.x)
+	var hl: float = o[2] + .4
+	var hw: float = o[3] + .5
+	var rise := minf(hw * 1.05, 7.0)
+	var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(o[0].x + u.x * s + v.x * t, y, o[0].y + u.y * s + v.y * t)
+	for sd in [-1, 1]: quad(ROOF, roof, P.call(-hl, sd * hw, h - .3), P.call(hl, sd * hw, h - .3), P.call(hl, 0, h + rise), P.call(-hl, 0, h + rise))
+	for s in [-hl + .4, hl - .4]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw + .5, h), P.call(s, hw - .5, h), P.call(s, 0, h + rise - .3)])
+
+
+# A west tower with a steep spire, for a church OSM has no bell tower beside: the village's skyline is its church (Experiment, D-008). At the end of the
+# long axis that lies furthest west, 5 m square, 17 m to the eaves of the spire and 10 m more to its tip.
+func _church_tower(poly: PackedVector2Array, by: float) -> void:
+	var o := _obb(poly)
+	for t in bell_nodes:
+		if t[0] == "bell_tower" and Vector2(t[1], t[2]).distance_to(o[0]) < 60.0: return
+	var u: Vector2 = o[1]
+	var c: Vector2 = o[0] + u * o[2]
+	if c.x > (o[0] - u * o[2]).x: c = o[0] - u * o[2]  # the end with the smaller x
+	var w := 2.5
+	var v := Vector2(-u.y, u.x)
+	var corner := func(a: float, b: float, y: float) -> Vector3: return Vector3(c.x + u.x * a + v.x * b, y, c.y + u.y * a + v.y * b)
+	var top := 17.0
+	var cs := [[-w, -w], [w, -w], [w, w], [-w, w]]
+	for i in 4:
+		var a: Array = cs[i]
+		var b: Array = cs[(i + 1) % 4]
+		quad(PLASTER, Color("#d8d4c8"), corner.call(a[0], a[1], by - .3), corner.call(b[0], b[1], by - .3), corner.call(b[0], b[1], by + top), corner.call(a[0], a[1], by + top))
+		tri(ROOF, Color("#2e2a28"), [corner.call(a[0] * 1.15, a[1] * 1.15, by + top), corner.call(b[0] * 1.15, b[1] * 1.15, by + top), corner.call(0, 0, by + top + 10.0)])
+	block(c, c, w * 1.3)
 
 
 # ---------- plots ----------
