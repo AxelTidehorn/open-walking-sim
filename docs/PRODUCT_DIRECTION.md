@@ -1,6 +1,6 @@
 # Product Direction — Current
 
-Status: Accepted (D-006, 2026-12-10)
+Status: Accepted (D-006, 2026-12-10; extended by D-009, 2026-12-14)
 
 This document describes the **current product goal** for Somewhere. It is intentionally narrower than the project's long-term possibilities. It should be the first reference when deciding whether a feature belongs in the game right now.
 
@@ -8,7 +8,7 @@ This document describes the **current product goal** for Somewhere. It is intent
 
 Somewhere is a walking and photography experience set in believable places built from real geographic data.
 
-The player is not primarily trying to complete missions or optimise a score. The activity is to **be somewhere, notice something, and choose to look at it more closely**.
+The player is not primarily trying to complete missions or optimise a score. The activity is to **be somewhere, notice something, and choose to look at it more closely**. Curiosity is the main motivation; optional goals are on the way (D-009, below), but a player can always play without one.
 
 The core loop is:
 
@@ -59,23 +59,33 @@ For the current prototype, prioritise features that improve one or more of these
 
 A feature does not need to serve all four. It should have a clear relationship to at least one.
 
-## What is not required right now
+## Where it is heading (D-009, 2026-12-14)
 
-Do not invent additional gameplay systems merely to make Somewhere look more like a conventional game.
+The user has set the direction in issue #72: **journeys, a living calendar, discovery and optional goals**. In #72's order:
 
-The current scope does **not** require:
-- missions or quests;
+1. **Journeys** — choose a place and a date; several saved journeys and throwaway sessions; a player profile (gallery, field journal, awards, equipment) kept apart from journeys and photos.
+2. **Calendar and weather** — seasons that change continuously with date, latitude and height; weather that favours striking but plausible conditions in coherent sequences; no instant weather or season switch inside a journey.
+3. **Discovery and a field journal** — birds, cars, wildlife, natural phenomena and local events, found by being in the right place at the right time.
+4. **Journey awards** — badges, stamps and pins for real route coverage.
+5. **Optional activities** — photo bingo, themed series, assignments.
+6. **Equipment** (Candidate) — new gear opens real photographic possibilities through the camera model.
+
+Each part is a Hypothesis until it is prototyped and played, and #72 is split into focused issues one phase at a time, after the foundation work (prio:P0–P1).
+
+Guardrails: no algorithmic score of a photo's artistic quality; progression is optional and plain exploration must stay enjoyable; no intrusive pop-ups or a map marker for every encounter; no grind, locked classes or forced assignments; existing camera features are not locked behind progression before the equipment design is agreed.
+
+## What is not part of the direction
+
+Do not invent gameplay systems beyond D-009 merely to make Somewhere look more like a conventional game. Still out:
 - scoring or ratings of photographs;
-- collectibles;
-- achievements;
 - XP, levels or skill trees;
 - NPC populations or dialogue systems;
 - survival, hunger or resource management;
 - narrative progression;
 - a competitive leaderboard;
-- a generic reward loop.
+- a generic reward loop that is not tied to real exploration or photography.
 
-These are not forbidden forever. They are simply not part of the current goal unless the user explicitly changes the direction.
+Missions, collectibles and achievements are no longer excluded, but only in D-009's form: optional assignments, a field journal, and awards for routes actually walked.
 
 ## Creator tooling
 

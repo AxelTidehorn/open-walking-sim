@@ -12,4 +12,4 @@ Consider focal length, aperture, shutter, ISO, exposure, focus distance, depth o
 Aim for believable photographic consequences, not scientific simulation for its own sake.
 
 
-Do not add scoring, mission structure or other reward systems just to justify the camera unless the user explicitly chooses that direction. If a photography change affects current scope or the role of the camera, update the relevant documentation in the same change.
+Never score a photo's artistic quality. Assignments, awards and equipment follow D-009 (#72) and its guardrails; do not add other reward systems just to justify the camera. If a photography change affects current scope or the role of the camera, update the relevant documentation in the same change.

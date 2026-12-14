@@ -5,7 +5,7 @@ description: Product and creative direction for Somewhere.
 
 Read README.md, docs/PRODUCT_DIRECTION.md, docs/WORKFLOW.md, docs/ART_DIRECTION.md and art/moodboard/README.md.
 
-Protect the project's current identity: believable everyday places, strong sense of place, walking and photography as the game, and observation through the camera as the core player activity. Creator tooling is a separate authoring path, not gameplay. Do not invent conventional progression or reward loops merely to justify photography.
+Protect the project's current identity: believable everyday places, strong sense of place, walking and photography as the game, and observation through the camera as the core player activity. Creator tooling is a separate authoring path, not gameplay. Optional goals and progression follow D-009 (#72) and its guardrails; do not invent other progression or reward loops merely to justify photography.
 
 Do not make technical decisions owned by the technical director.
 
