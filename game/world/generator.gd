@@ -27,6 +27,7 @@ const GRAVEL := 11
 const LEAF := 12
 const TAIL := 13
 const INTERIOR := 18  # rooms behind the see-through windows: their own class so the shader dims daylight inside
+const SHOPGLASS := 19  # shop windows: the shader draws a lit shop behind the pane (interior mapping); vertex alpha = the floor's height mod 8 m, / 8
 const SNOWBANK := 16  # plough ridges: always built, the shader sinks them under the ground until there is snow (world.gdshader); vertex alpha = height above the ground
 const CARGLASS := 15  # car windows: the shader draws a cabin behind them; the instance colour is the seat colour
 const SEATS := ["#3a3a3e", "#5a4a3a", "#2e3a52", "#6a6a66", "#4a2a2a"]
@@ -549,7 +550,7 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 				var b1: float = part[0] + (part[1] - part[0]) * (k + 1) / nb - (.45 if k < nb - 1 else 0.0)
 				if b1 - b0 >= .8: bays.append([b0, b1])
 		for part in bays:
-			panel.call(SOLID, Color("#8fa8b6"), (part[0] + part[1]) / 2, (part[1] - part[0]) / 2, .35, 2.7, .05)  # solid dark glass: a WIN quad only shows the wall behind it where there is no hole
+			panel.call(SHOPGLASS, Color(.28, .36, .4, fposmod(by / 8.0, 1.0)), (part[0] + part[1]) / 2, (part[1] - part[0]) / 2, .35, 2.7, .05)  # shop glass (shader): a WIN quad only shows the wall behind it where there is no hole
 			var fr := Color("#3a3e44")  # dark aluminium frame: sill, head and jambs stand .04 proud of the glass, which sits .05 out
 			rect.call(SOLID, fr, part[0] - .05, part[1] + .05, .2, .38, .09)
 			rect.call(SOLID, fr, part[0] - .05, part[1] + .05, 2.68, 2.85, .09)
@@ -557,7 +558,7 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			rect.call(SOLID, fr, part[1] - .08, part[1] + .05, .2, 2.85, .09)
 			for m in range(1, int((part[1] - part[0]) / 2.6) + 1): rect.call(SOLID, fr, part[0] + (part[1] - part[0]) * m / (int((part[1] - part[0]) / 2.6) + 1) - .05, part[0] + (part[1] - part[0]) * m / (int((part[1] - part[0]) / 2.6) + 1) + .05, .3, 2.75, .09)
 		panel.call(SOLID, Color("#3a3e44"), mid, 1.05, 0, 2.5, .03)  # the door's frame
-		panel.call(SOLID, Color("#6f8896"), mid, .95, 0, 2.4, .06)
+		panel.call(SHOPGLASS, Color(.28, .36, .4, fposmod(by / 8.0, 1.0)), mid, .95, 0, 2.4, .06)
 		rect.call(SOLID, Color("#3a3e44"), mid - .05, mid + .05, 0, 2.4, .09)
 		rect.call(SOLID, Color("#3a3e44"), mid - .95, mid + .95, 2.3, 2.42, .09)
 		for hx in [-.95, .9]: rect.call(SOLID, Color("#9aa0a4"), mid + hx - .02, mid + hx + .02, .9, 1.2, .1)  # handles
