@@ -543,12 +543,12 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 		var mid := len / 2
 		for part in [[.5, mid - 1.0], [mid + 1.0, len - .5]]:
 			if part[1] - part[0] < .8: continue
-			panel.call(WIN, Color(0, 0, 0, .35), (part[0] + part[1]) / 2, (part[1] - part[0]) / 2, .35, 2.7, .05)
+			panel.call(SOLID, Color("#8fa8b6"), (part[0] + part[1]) / 2, (part[1] - part[0]) / 2, .35, 2.7, .05)  # solid dark glass: a WIN quad only shows the wall behind it where there is no hole
 			rect.call(SOLID, trim, part[0], part[1], .25, .35, .06)
 			rect.call(SOLID, trim, part[0], part[1], 2.7, 2.8, .06)
 			for m in range(1, int((part[1] - part[0]) / 3.2) + 1): rect.call(SOLID, trim, part[0] + m * 3.2 - .04, part[0] + m * 3.2 + .04, .3, 2.75, .06)
 		panel.call(SOLID, trim, mid, 1.05, 0, 2.5, .03)
-		panel.call(WIN, Color(0, 0, 0, .35), mid, .95, 0, 2.4, .06)
+		panel.call(SOLID, Color("#6f8896"), mid, .95, 0, 2.4, .06)
 		rect.call(SOLID, trim, mid - .04, mid + .04, 0, 2.4, .07)
 	elif door_bay >= 0:
 		var s := (door_bay + .5) * len / n
@@ -1021,8 +1021,11 @@ func _buildings(B: Array) -> void:
 			var hl := L / 2
 			var hw := W / 2
 			var win := A >= 30
-			_wall(G2.call(-hl, -hw), G2.call(hl, -hw), floors, fc, win, cx, cz, win)  # the door bay draws no window and no random number, so a terrace keeps it and covers it below
-			_wall(G2.call(hl, hw), G2.call(-hl, hw), floors, fc, win, cx, cz)
+			var shopfront := arche in ["fuel", "grocery_big", "grocery", "food", "pharmacy"]  # a shop's street-facing long walls get a shop front
+			var sf0 := shopfront and in_street(G2.call(0, -hw) - v * 6.0, 14.0)
+			var sf1 := shopfront and in_street(G2.call(0, hw) + v * 6.0, 14.0)
+			_wall(G2.call(-hl, -hw), G2.call(hl, -hw), floors, fc, win, cx, cz, win, sf0)  # the door bay draws no window and no random number, so a terrace keeps it and covers it below
+			_wall(G2.call(hl, hw), G2.call(-hl, hw), floors, fc, win, cx, cz, false, sf1)
 			_wall(G2.call(hl, -hw), G2.call(hl, hw), floors, fc, win and W > 5, cx, cz)
 			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), floors, fc, win and W > 5, cx, cz)
 			if win: _rooms([G2.call(-hl, -hw), G2.call(hl, -hw), G2.call(hl, hw), G2.call(-hl, hw)], by, cx, cz)
@@ -3083,6 +3086,20 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 		if t.basis.determinant() < 0: t.basis.x = -t.basis.x  # keep the text reading left to right from the street
 		tri(SOLID, Color(SIGN_COLS[q[0]][0]), Array(MeshKit.xf(S.Board, t)))
 		tri(SOLID, Color(SIGN_COLS[q[0]][1]), Array(MeshKit.xf(S.Text, t)))
+		var ak := _archetype_of(q[0], q[1])
+		if ak != "" and a.distance_to(b) > 5.0:  # a projecting blade sign over the entrance's corner, and a board on the wall's other end: what a shop front has beside its name
+			var bc := Color(ARCH[ak if ak != "grocery" or area(poly) <= 700 else "grocery_big"][0][3])
+			var dir := (b - a).normalized()
+			var sg2 := dir if _hash(m.x, m.y, 42) < .5 else -dir
+			var corner := m + sg2 * (a.distance_to(b) / 2 - 1.1)
+			var tb := Transform3D(Basis(Vector3(sg2.x, 0, sg2.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(corner.x, floor_y + 2.6, corner.y))
+			_box(SOLID, Color("#3a3a3c"), tb, [-.03, .03, 1.15, 1.2, .02, 1.0])  # the bracket
+			_box(SOLID, bc, tb, [-.05, .05, .3, 1.15, .9, 1.0])  # the board: its colour, a white inset (a logo, as on every chain's)
+			_box(SOLID, Color("#ece8dc"), tb, [-.06, .06, .5, .95, .91, .99])
+			var far := m - sg2 * (a.distance_to(b) / 2 - 1.2)  # a flat sign board on the wall, lit-box style
+			var tw := Transform3D(Basis(Vector3(dir.x, 0, dir.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(far.x, floor_y + 2.9, far.y) + Vector3(nrm.x, 0, nrm.y) * .03)
+			_box(SOLID, bc, tw, [-.7, .7, 0, .5, 0, .08])
+			_box(SOLID, Color("#ece8dc"), tw, [-.6, .6, .08, .42, .08, .1])
 		signed.append(q[1])
 	print("signs: ", ", ".join(signed))
 
