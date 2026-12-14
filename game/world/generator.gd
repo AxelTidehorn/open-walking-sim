@@ -2761,6 +2761,34 @@ func _vegetation(D: Dictionary) -> void:
 		var sz := 1.2 + rnd() * 1.1
 		var q := Vector2(cos(a) * r, sin(a) * r)
 		if not in_street(q, 1.0) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[SPRUCE].append([q.x, q.y, sz])
+	for sp in out.solids:  # flats, schools and halls (over 300 m²) had no garden trees at all: some along each long wall, by place (_hash, not the stream)
+		var p: PackedVector2Array = sp
+		if area(p) <= 300: continue
+		for i in p.size():
+			var a := p[i]
+			var b := p[(i + 1) % p.size()]
+			var l := a.distance_to(b)
+			if l < 12: continue
+			var n := Vector2(b.y - a.y, a.x - b.x) / l  # flipped below if it points into the building
+			if Geometry2D.is_point_in_polygon((a + b) / 2 + n * 2, p): n = -n
+			for k in int(l / 14):
+				var t := (k + .5) / int(l / 14)
+				var q := a + (b - a) * t
+				var h := _hash(q.x, q.y, 21)
+				if h > .45: continue
+				var o := q + n * (6 + _hash(q.x, q.y, 22) * 5)
+				if in_street(o, 1.5) or _wet(o.x, o.y): continue
+				if h < .2: _plant(trees, o.x, o.y, .8 + _hash(q.x, q.y, 23) * .6, _kind(_hash(q.x, q.y, 24) < .3, o.x, o.y))
+				else: plot_bushes.append([o.x, o.y, .7 + _hash(q.x, q.y, 25) * .6])
+	var lim := int(-terrain.x0 / 14.0) - 8  # open ground between the buildings: a tree on a tenth of the 14 m cells within 7-30 m of a wall (by place, not the stream)
+	for j in range(-lim, lim):
+		for i in range(-lim, lim):
+			var h := _hash(i * 14.0, j * 14.0, 31)
+			if h > .1: continue
+			var o := Vector2(i * 14.0 + _hash(i, j, 32) * 14.0, j * 14.0 + _hash(i, j, 33) * 14.0)
+			var d := _house_dist(o, 30.0)
+			if d < 7.0 or d >= 30.0 or in_street(o, 3.0) or _wet(o.x, o.y) or cover_at(o.x, o.y) in [3, 4, 61, 62] or CONIFER.has(cover_at(o.x, o.y)): continue
+			_plant(trees, o.x, o.y, .8 + _hash(i, j, 34) * .6, _kind(_hash(i, j, 35) < .25, o.x, o.y))
 	var spruce: Array = trees[SPRUCE]
 	var leafy: Array = trees[LEAFY]
 	for t in leafy + trees[BIRCH]: leafy_at.append(Vector2(t[0], t[1]))

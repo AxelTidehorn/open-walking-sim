@@ -186,6 +186,7 @@ Shape the style by changing rules here, and record what proves right in docs/ART
 
 Known gaps:
 
+- Open lawn is only partly filled (2026-12-14, D-008 miss 5): buildings over 300 m² get trees and bushes along their long walls (by `_hash`, 45 % of each 14 m of wall: a bush or a tree), and one tree in ten 14 m cells lies on open ground 7-30 m from a wall. Gardens, yards, paths and play areas do not exist yet. Experiment: seen in two views only, tree counts and frame cost not measured.
 - Generic surface patterns.
 - The rail and water shapes are still rules on top of the measured ground; with the 1 m model underneath they may no longer be needed.
 - Fields are a ground colour only: no crops, furrows or field edges yet.
