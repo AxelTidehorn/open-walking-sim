@@ -555,7 +555,7 @@ func act(key: int) -> void:
 			if not photo.on: map.open = not map.open
 		KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-			if playing: menu.show_pause()
+			if playing: camera.cancel(); walker.stop(); menu.show_pause()  # a paused walk stands still: no picture, no glide on resume (#38)
 		KEY_C:
 			photo.on = not photo.on
 			photo.slow = photo.slow and photo.on
@@ -684,7 +684,8 @@ func _process(dt: float) -> void:
 	var S: Dictionary = Atmosphere.SEASONS[state.season]
 	audio.tick(dt, {summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
 		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
-	var d := walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
+	var held := playing and menu.visible  # the pause menu or gallery over a walk: the walker and the cars wait (#38); the start screen lives on
+	var d := Vector2.ZERO if held else walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
 	var nx: float = player.x + d.x
 	var nz: float = player.z + d.y
 	if not world.blocked(nx, player.z): player.x = nx
@@ -696,7 +697,7 @@ func _process(dt: float) -> void:
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
 	cam.position = Vector3(player.x, walker.eye + sw.y + world.walk_height(player.x, player.z), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
-	if traffic: traffic.tick(dt, cam.position, sky.lit and state.light, menu.visible or not playing)
+	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing)  # dt 0: still mutes the engines
 	world.update_near(cam.position, frame_n)
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0))
 	end_frame()

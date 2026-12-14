@@ -1,5 +1,5 @@
 extends SceneTree
-# the real main.gd driven by synthetic input, headless (builds Moheda once, ~20 s): no world before a place is chosen (#47), touch focus (#35), returning to a photo's spot (#41),
+# the real main.gd driven by synthetic input, headless (builds Moheda once, ~20 s): no world before a place is chosen (#47), touch focus (#35), returning to a photo's spot (#41), pause (#38),
 # a frozen camera during exposure (#37).
 # Run: godot --headless --path game --script res://tests/test_main_input.gd
 
@@ -50,6 +50,20 @@ func _init() -> void:
 		await process_frame
 	_check(m.playing and m.world != null and m.area == "moheda" and not m.menu.visible and not m.backdrop.visible, "new walk did not start in Moheda")
 	_check(Vector2(m.player.x, m.player.z) == Vector2(m.world.spawn.x, m.world.spawn.y), "not at the spawn")
+	# #38: a paused walk stands still: cars, their spawn timer, the walker and the clock
+	for i in 600:
+		if m.traffic.cars.size() > 0: break
+		await process_frame
+	m.walker.vel = Vector2(1.2, 0.0)
+	m.act(KEY_ESCAPE)
+	_check(m.menu.screen == "pause" and m.walker.vel == Vector2.ZERO, "pause did not stop the walker")
+	var snap := func() -> Array: return [m.traffic.cars.map(func(c: Dictionary) -> Vector2: return c.pos), m.traffic.spawn_t, m.player.x, m.player.z, m.state.hour]
+	var paused: Array = snap.call()
+	for i in 300: await process_frame
+	_check(snap.call() == paused and m.traffic.cars.size() > 0, "the walk moved while paused: %s / %s" % [paused, snap.call()])
+	m.menu.close(); m.play()
+	for i in 30: await process_frame
+	_check(m.traffic.cars.map(func(c: Dictionary) -> Vector2: return c.pos) != paused[0] and Vector2(m.player.x, m.player.z) == Vector2(paused[2], paused[3]), "after resume: cars still or walker moved")
 	# #40: the note holds where and how, in units, not table indices
 	m.walker.stance = 1; m.photo.lens = 2; m.photo.sh = 14; m.photo.af = false; m.photo.focus = 12.0
 	var r: Dictionary = m.capture_record()
