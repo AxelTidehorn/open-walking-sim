@@ -12,6 +12,8 @@
 class_name WorldGenerator
 extends RefCounted
 
+const StreetWear := preload("res://world/street_wear.gd")
+
 # material classes (world.gdshader reads them as `cls`)
 const WIN := 1
 const ROAD := 2
@@ -2731,6 +2733,7 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		put.call(Sp.Red, "sp%d" % v, func(_it) -> Color: return Color("#b02a24"))
 		put.call(Sp.White, "sp%d" % v, func(_it) -> Color: return Color("#e8bc1c"))
 		put.call(Sp.Black, "sp%d" % v, dark)
+	out.meshes.append_array(StreetWear.new().build(items, height, _hash, SOLID))
 	var Cb := StreetProps.cabinet()
 	put.call(Cb.Base, "cab", func(_it) -> Color: return Color("#6a6a66"))
 	put.call(Cb.Body, "cab", func(_it) -> Color: return Color("#7e8a7c"))
