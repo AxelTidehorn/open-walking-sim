@@ -59,6 +59,7 @@ var menu: Menu
 var playing := false  # false on the start screen: the camera turns slowly at the spawn
 const SAVE := "user://save.json"
 const Traffic := preload("res://traffic.gd")
+const TrainTest := preload("res://train_test.gd")
 const Menu := preload("res://menu.gd")
 
 
@@ -395,6 +396,7 @@ func set_area(a: String) -> void:  # another place: the old world's nodes go and
 	world.build(a)
 	map.setup(world, Atmosphere.fjall)
 	if not Atmosphere.fjall: traffic = Traffic.new(world)
+	if a == "moheda": TrainTest.place(world)  # Experiment: the X2000 parked on the railway (train_test.gd)
 	apply_tod()
 
 
