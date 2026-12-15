@@ -43,7 +43,10 @@ const RW := {storgata = 7.5, tertiary = 7.0, secondary = 8.0, residential = 5.5,
 const PAINT := {sedan240 = ["#2a3a5c", "#c8b48a", "#8a2a24", "#e0ddd2", "#2e4a3a", "#6a7078", "#3a2e2a"],
 	estate90 = ["#9aa0a4", "#2a2e36", "#1e2a40", "#5a1e22", "#3e4a3e", "#d8d4ca"],
 	hatch00 = ["#a8adb0", "#20242a", "#2e4c78", "#9a2a24", "#c8c8c2"],
-	coupe = ["#8a2a24", "#1e2a40", "#c8c8c2", "#2a2e36", "#e0ddd2", "#2e4a3a"]}
+	coupe = ["#8a2a24", "#1e2a40", "#c8c8c2", "#2a2e36", "#e0ddd2", "#2e4a3a"],
+	estate00 = ["#a4a8aa", "#22262c", "#24304a", "#4a1c22", "#5a5e58", "#c6bea8"],
+	sedan90 = ["#2e4a3a", "#5a1e22", "#9aa0a4", "#1e2a40", "#d8d4ca"],
+	suv00 = ["#a8adb0", "#1c1e22", "#4a4e52", "#26324a", "#bcb4a0"]}
 # Storgatan in Moheda is wider (RW.storgata) from the junction with Prästkvarnsvägen down to Växjövägen
 const MAIN_FROM := Vector2(79.5, -172.6)
 const BAY_W := 2.5
@@ -2421,7 +2424,8 @@ func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Calla
 
 # ---------- cars ----------
 func _cars(R: Array, ctx: Dictionary) -> void:
-	var cars := {sedan240 = [], estate90 = [], hatch00 = [], coupe = []}
+	var cars := {}
+	for type in CarModels.TYPES: cars[type] = []
 	var car_at := func(type: String, x: float, z: float, r: float, paint = null, lit := false) -> bool:
 		if near_building(x, z, 1.6): return false
 		for o in out.obstacles:
@@ -2454,14 +2458,12 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 				var drive := rnd() < .45
 				var off: float = (RW.get(cls, 4.0) / 2 + 4) if drive else (RW.get(cls, 4.0) / 2 - 1.05)
 				var q := a + (b - a) * t / l + n * off * side
-				var r2 := rnd()
-				var type := "sedan240" if r2 < .3 else ("estate90" if r2 < .6 else ("hatch00" if r2 < .88 else "coupe"))
+				var type := CarModels.pick(rnd())
 				car_at.call(type, q.x, q.y, (ra + side * PI / 2 + (rnd() - .5) * .3) if drive else (ra + (0.0 if rnd() < .5 else PI)))
 				t += 9
 	for sl in _parking_slots():  # the OSM parking areas: about half the bays are taken
 		if prng.randf() > .55: continue
-		var r3 := prng.randf()
-		var type := "sedan240" if r3 < .3 else ("estate90" if r3 < .6 else ("hatch00" if r3 < .88 else "coupe"))
+		var type := CarModels.pick(prng.randf())
 		cars[type].append([sl[0].x, sl[0].y, sl[1] + (prng.randf() - .5) * .08, PAINT[type][prng.randi() % PAINT[type].size()], false])
 		out.obstacles.append({x = sl[0].x, z = sl[0].y, r = sl[1], hl = 2.4, hw = 1.0})
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
@@ -2485,7 +2487,7 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 
 func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by position so the random stream is untouched; a: the car type, which the glass shader reads its cabin size from
 	var c := Color(SEATS[int(absf(it[0] * 3.1 + it[1] * 1.7)) % SEATS.size()])
-	c.a = ["sedan240", "estate90", "hatch00", "coupe"].find(type) / 3.0
+	c.a = CarModels.TYPES.find(type) / float(CarModels.TYPES.size() - 1)
 	return c
 
 

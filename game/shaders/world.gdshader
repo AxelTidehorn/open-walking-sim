@@ -157,12 +157,13 @@ vec3 cabin(vec3 o,vec3 d,vec3 l,vec3 seat,out float glow,out float sun){
 
 void vertex(){
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-  if(cls==15){  // each car's greenhouse is stretched onto the reference cabin: z and y by a per-type table, indexed by the instance alpha (generator.gd)
-    const vec3 CT[4]=vec3[](vec3(-1.42,1.005,.692),vec3(-2.19,.619,.62),vec3(-1.35,1.201,.794),vec3(-1.49,.979,.794));  // sedan, estate, hatch, coupe: tail z, z scale, y scale
-    vec3 k=CT[int(INSTANCE_CUSTOM.a*3.+.5)];
+  if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
+    const vec4 CT[7]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
+      vec4(-2.13,.837,1.01,.839),vec4(-1.29,1.172,.90,1.266),vec4(-1.73,.944,1.15,1.202));  // tail z, z scale, belt y, y scale: printed by tools/bake_car.py
+    vec4 k=CT[int(INSTANCE_CUSTOM.a*6.+.5)];
     lp=VERTEX;lc=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;
-    lp=vec3(lp.x,(lp.y-.73)*k.z+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-.73)*k.z+.86,-1.45+(lc.z-k.x)*k.y);
-    ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.z,ls.z*k.y));}
+    lp=vec3(lp.x,(lp.y-k.z)*k.w+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-k.z)*k.w+.86,-1.45+(lc.z-k.x)*k.y);
+    ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.w,ls.z*k.y));}
   col=instanced?INSTANCE_CUSTOM:COLOR;
   if(instanced && cls==6 && col.a<.95){ // picket_colour: board centres at .185 + .2*i, rails sit behind them
     float centre=.185+.2*(round(col.a*10.)-1.);

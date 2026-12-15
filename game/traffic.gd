@@ -4,7 +4,6 @@
 # Shortcuts: no right of way at junctions (few cars, they rarely meet), streets are two-way, the cars spawn and vanish out of sight (70-230 m from you).
 extends Node3D
 
-const TYPES := ["sedan240", "estate90", "hatch00", "coupe"]
 const PARTS := [["B", 4], ["Gl", 15], ["K", 4], ["C", 4], ["Pl", 4], ["T", 13], ["H", 17]]  # model part, material class (generator.gd; 17 = headlamps)
 const N := 8
 const FAR := 230.0
@@ -46,7 +45,7 @@ func _init(world_: WorldView) -> void:
 	sound = load("res://assets/audio/car.ogg")
 	sound.loop = true
 	var mats := {}
-	for t in TYPES:
+	for t in CarModels.TYPES:
 		var model := CarModels.model(t)
 		groups[t] = {}
 		for part in PARTS:
@@ -90,7 +89,7 @@ func _spawn(cam: Vector3) -> bool:
 		for o in cars: if o.pos.distance_to(nodes[k].p) < 20.0: near_car = true
 		if near_car: continue
 		var nx := _pick(e.k, k)
-		var c := {type = TYPES[rng.randi() % TYPES.size()], from = k, to = e.k, next = nx, cls = e.cls, w = e.w, d = 0.0, speed = 0.0, off = e.w / 4.0, pos = nodes[k].p, yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)}
+		var c := {type = CarModels.pick(rng.randf()), from = k, to = e.k, next = nx, cls = e.cls, w = e.w, d = 0.0, speed = 0.0, off = e.w / 4.0, pos = nodes[k].p, yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)}
 		c.paint = WorldGenerator.PAINT[c.type][rng.randi() % WorldGenerator.PAINT[c.type].size()]
 		c.node = Node3D.new()
 		var pl := AudioStreamPlayer3D.new()
@@ -149,7 +148,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
 	var near_first := func(a, b) -> bool: return Vector2(a[0][0].x - cam.x, a[0][0].z - cam.z).length_squared() < Vector2(b[0][0].x - cam.x, b[0][0].z - cam.z).length_squared()
 	beams.sort_custom(near_first)
 	world.dyn_beams = beams
-	for t in TYPES:
+	for t in CarModels.TYPES:
 		var list: Array = by_type.get(t, [])
 		for part in PARTS:
 			if not groups[t].has(part[0]): continue
@@ -166,7 +165,7 @@ func _colour(part: String, c: Dictionary, lit: bool) -> Color:
 		"B": return Color(c.paint)
 		"Gl":
 			var s := Color(WorldGenerator.SEATS[int(absf(c.pos.x * 3.1 + c.pos.y * 1.7)) % WorldGenerator.SEATS.size()])
-			s.a = TYPES.find(c.type) / 3.0
+			s.a = CarModels.TYPES.find(c.type) / float(CarModels.TYPES.size() - 1)
 			return s
 		"K": return Color("#101114")
 		"C": return Color("#c4c8cc")
