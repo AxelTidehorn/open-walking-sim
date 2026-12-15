@@ -9,6 +9,18 @@ from PIL import Image
 
 src, dst, length = sys.argv[1], sys.argv[2], float(sys.argv[3])
 BADGE_W = .42  # widest patch taken for a badge
+# Drawn lamps, for cars whose Meshy texture gets a lamp's shape wrong: per part, outlines on the car's right (+x) in x, y metres, mirrored to the
+# left; H on the front, T on the back. A car or part not listed keeps the lamp read from the texture.
+LAMPS = {  # inside each end's flat face (it turns the corner about 0.75 m out) and above the bumper
+    "sedan240": {"H": [[(.46, .72), (.78, .72), (.78, .86), (.46, .86)]],  # upright rectangles, smaller than the texture's
+                 "T": [[(.48, .72), (.79, .72), (.79, .87), (.48, .87)]]},
+    "estate90": {"T": [[(.36, .74), (.74, .71), (.74, .90), (.36, .84)]]},  # a band under the tailgate glass, deeper at the corner
+    "coupe": {"H": [[(.34, .58), (.70, .56), (.70, .69), (.34, .67)]],  # one cover over both lamps, narrowing inward
+              "T": [[(.30, .68), (.70, .64), (.70, .80), (.30, .77)]]},  # quarter and boot lid as one wedge
+    "sedan90": {"H": [[(.30, .59), (.74, .59), (.74, .71), (.30, .71)]],  # wide, low rectangles
+                "T": [[(.20, .71), (.74, .70), (.74, .83), (.20, .82)]]},  # a band each side across the boot (the texture's was one curved bar)
+}
+DRAWN = LAMPS.get(dst.split("/")[-1].split(".")[0], {})
 b = open(src, "rb").read()
 jl = struct.unpack("<I", b[12:16])[0]
 j = json.loads(b[20:20 + jl]); o = 20 + jl + 8
@@ -158,8 +170,44 @@ def lens(sub, f):
     out = [[at(ring[0], top), at(ring[i], top), at(ring[i + 1], top)] for i in range(1, len(ring) - 1)]
     for r0, r1 in zip(ring, np.roll(ring, -1, 0)): out += [[at(r0, top), at(r1, top), at(r1, bot)], [at(r0, top), at(r1, bot), at(r0, bot)]]
     return out
+def drawn(poly, sgn):  # a lens on the body at a drawn outline (x, y): a plane a few mm in front of the surface inside it, walls back to the surface
+    poly = np.array(poly, float)
+    def surf(q):  # the outermost body surface at (x, y) seen from this end, or nan
+        a, b2, c2 = tri[:, 0, :2], tri[:, 1, :2], tri[:, 2, :2]
+        d = (b2[:, 1] - c2[:, 1]) * (a[:, 0] - c2[:, 0]) + (c2[:, 0] - b2[:, 0]) * (a[:, 1] - c2[:, 1])
+        ok = np.abs(d) > 1e-12
+        l1 = ((b2[:, 1] - c2[:, 1]) * (q[0] - c2[:, 0]) + (c2[:, 0] - b2[:, 0]) * (q[1] - c2[:, 1])) / np.where(ok, d, 1)
+        l2 = ((c2[:, 1] - a[:, 1]) * (q[0] - c2[:, 0]) + (a[:, 0] - c2[:, 0]) * (q[1] - c2[:, 1])) / np.where(ok, d, 1)
+        l3 = 1 - l1 - l2
+        hit = ok & (l1 >= 0) & (l2 >= 0) & (l3 >= 0) & (cls != GL)
+        if not hit.any(): return np.nan
+        z = l1[hit] * tri[hit, 0, 2] + l2[hit] * tri[hit, 1, 2] + l3[hit] * tri[hit, 2, 2]
+        return z.max() if sgn > 0 else z.min()
+    edge = [poly[i] + (poly[(i + 1) % len(poly)] - poly[i]) * k / 4 for i in range(len(poly)) for k in range(4)]  # the outline, every quarter side
+    lo2, hi2 = poly.min(0), poly.max(0)
+    inside = [q for q in (lo2 + (hi2 - lo2) * [u, v] for u in np.linspace(.1, .9, 6) for v in np.linspace(.1, .9, 4))
+              if all((poly[(i + 1) % len(poly)][0] - poly[i][0]) * (q[1] - poly[i][1]) - (poly[(i + 1) % len(poly)][1] - poly[i][1]) * (q[0] - poly[i][0]) >= 0 for i in range(len(poly)))]
+    P = np.array(edge + inside); Z = np.array([surf(q) for q in P]); ok = ~np.isnan(Z)
+    A = np.c_[P[ok], np.ones(ok.sum())]; pl = np.linalg.lstsq(A, Z[ok], rcond=None)[0]
+    pl[2] += sgn * ((sgn * (Z[ok] - A @ pl)).max() + .006)
+    E = np.array(edge); ze = np.array([surf(q) for q in E]); zp = np.c_[E, np.ones(len(E))] @ pl
+    ze = np.where(np.isnan(ze), zp - sgn * .03, ze - sgn * .005)
+    if np.abs(zp - ze).max() > .06: print("drawn lamp at x %.2f stands %.2f m out" % (E[:, 0].mean(), np.abs(zp - ze).max()))
+    top = [np.array([e[0], e[1], z]) for e, z in zip(E, zp)]; bot = [np.array([e[0], e[1], z]) for e, z in zip(E, ze)]
+    out = [[top[0], top[i], top[i + 1]] for i in range(1, len(top) - 1)]
+    for i in range(len(top)):
+        k = (i + 1) % len(top); out += [[top[i], top[k], bot[k]], [top[i], bot[k], bot[i]]]
+    return out
 lenses = {H: [], T: []}
+for Ln, polys in DRAWN.items():  # drawn lamps in place of the texture's
+    L = names.index(Ln)
+    cls[cls == L] = K  # what is left of the texture's lamp round the drawn one reads as the lamp's dark housing
+    for poly in polys:
+        for side_ in (1, -1):
+            q = [(side_ * x, y) for x, y in poly]
+            lenses[L] += drawn(q if side_ > 0 else q[::-1], 1 if Ln == "H" else -1)
 for L in (H, T):
+    if names[L] in DRAWN: continue
     for grp in comps(cls == L):
         face = np.argmax(np.abs(nu[grp]) * [1, .7, 1], 1)  # x side, y top, z end
         for f in (1, 2):  # not on a lamp's sides, where it wraps a corner: a lens there stands out past the body
