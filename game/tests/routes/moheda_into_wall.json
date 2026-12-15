@@ -1,0 +1,25 @@
+{
+ "name": "moheda_into_wall",
+ "note": "Deliberately blocked: from Storgatan into the house east of it; must report being stuck in this segment",
+ "area": "moheda",
+ "hour": 13,
+ "season": 0,
+ "cover": 0.3,
+ "at": [
+  83,
+  148,
+  90
+ ],
+ "segments": [
+  {
+   "name": "into the wall",
+   "secs": 8,
+   "f": 1
+  }
+ ],
+ "through": [],
+ "expect": {
+  "fail": "stuck",
+  "seg": "into the wall"
+ }
+}

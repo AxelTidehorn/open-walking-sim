@@ -48,6 +48,7 @@ When changing this prototype, prioritise features that improve being there, disc
 | `tests/test_tiles.gd` | Cutting static meshes into tiles keeps every triangle, in a tile as large as it needs |
 | `tests/world_hash.gd` | A fingerprint of each place as generated, and the time of each build phase: run before and after a change that must not alter the world |
 | `tests/test_grids.gd` | Collision, nearest lamps and lit windows give the same answers as a search through everything, and how much faster |
+| `route.gd`, `tests/routes/`, `tests/test_routes.gd` | Walk replays (#63): `--route=res://tests/routes/<file>.json` walks a fixture through the game's own input, slope and collision path and reports where it first sticks, steps too high or misses a waypoint, with frame times; fixtures and commands in `tests/routes/README.md` |
 | `tests/bench.sh` | Frame cost (`main.gd --bench`): objects, draw calls and triangles per frame in both places, against a budget |
 
 

@@ -22,6 +22,7 @@ tests=(
   test_photo_camera.gd
   test_photos.gd
   test_main_input.gd
+  test_routes.gd
   test_release.gd
   test_tiles.gd
   test_grids.gd
