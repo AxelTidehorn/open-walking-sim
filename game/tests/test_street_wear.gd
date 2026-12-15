@@ -41,6 +41,7 @@ func _init() -> void:
 	check(scraps == 6, "One folded receipt at the shelter and one by the bench")
 	check_details(wear, flat, clean, cab)
 	check_cabinet_chips(wear, flat, used)
+	check_tag_variety(wear, flat, used)
 	print("Street wear failures: ", failures)
 	quit(1 if failures else 0)
 
@@ -96,3 +97,20 @@ func _chips(batches: Array) -> Dictionary:
 			if batch.cols[i] in [Color("#acaba0"), Color("#98998e")]:
 				chips[batch.verts[i]] = batch.cols[i]
 	return chips
+
+func check_tag_variety(wear: Wear, flat: Callable, used: Callable) -> void:
+	for kind in ["cab", "shelter"]:
+		var shapes := {}
+		for area_index in 64:
+			var props := {cab = [], bench = [], shelter = []}
+			props[kind].append([1.0, 0.0, 0.0, ""])
+			var batches := wear.build(props, flat, used, WorldGenerator.SOLID, "fixture_%d" % area_index)
+			var points := PackedVector2Array()
+			for batch in batches:
+				for i in batch.cols.size():
+					if batch.cols[i] == Wear.INK:
+						var p: Vector3 = batch.verts[i]
+						points.append(Vector2(p.x, p.y))
+			check(not points.is_empty(), "Ink on tagged fixture")
+			shapes[points] = true
+		check(shapes.size() == Wear.TAG_PATHS.size(), "Every tag shape appears on the same panel of " + kind)
