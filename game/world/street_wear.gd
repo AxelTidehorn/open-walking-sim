@@ -2,6 +2,7 @@
 # Build one near-only solid mesh per occupied cell, with no collision or changes to the world's RNG.
 extends RefCounted
 
+const Choice := preload("res://world/local_choice.gd")
 const CELL := 32.0
 const RANGE := 48.0
 const RUST := Color("#884727")
@@ -13,7 +14,7 @@ var cols := PackedColorArray()
 var frame := Transform3D.IDENTITY
 
 
-func build(items: Dictionary, ground: Callable, roll: Callable, solid: int) -> Array:
+func build(items: Dictionary, ground: Callable, roll: Callable, solid: int, area: String) -> Array:
 	for kind in ["cab", "shelter", "bench"]:
 		for item in items[kind]:
 			var x: float = item[0]
@@ -25,7 +26,10 @@ func build(items: Dictionary, ground: Callable, roll: Callable, solid: int) -> A
 			if kind == "bench" and wear >= .28 and paper >= .16: continue
 			frame = Transform3D(Basis(Vector3.UP, item[2]), Vector3(x, ground.call(x, z), z))
 			match kind:
-				"cab": _cabinet(wear, mark)
+				"cab":
+						_cabinet(wear, mark)
+						if wear < .32:
+							_cabinet_chip(area, Vector2(x, z), item[2])
 				"shelter": _shelter(mark)
 				"bench":
 					if wear < .28:
@@ -148,6 +152,19 @@ func _cabinet(wear: float, mark: float) -> void:
 		var pos := Vector2(a.x, a.y)
 		_stripe(pos + Vector2(.012, .038), pos + Vector2(.139, .048), .028, .226,
 			Color("#98432e") if mark < .15 else Color("#356267"))
+
+
+# Flaked paint below the door seam on some weathered cabinets. Retain the sub-metre
+# position and facing as a geometry key for cabinets in the same place-space cell.
+func _cabinet_chip(area: String, place: Vector2, angle: float) -> void:
+	var source := "%d,%d,%d" % [roundi(place.x * 100), roundi(place.y * 100), roundi(rad_to_deg(angle))]
+	if Choice.sample(area, "cabinet_chip", place, source, "presence") % 3 != 0:
+		return
+	var side := 1.0 if Choice.sample(area, "cabinet_chip", place, source, "orientation") >= 0x80000000 else -1.0
+	var tint := Color("#acaba0") if Choice.sample(area, "cabinet_chip", place, source, "tint") >= 0x80000000 else Color("#98998e")
+	var centre := .26 * side
+	_tri(Vector3(centre - .042, .50, .224), Vector3(centre + .042, .50 + .016 * side, .224),
+		Vector3(centre, .514, .224), tint)
 
 
 func _shelter(mark: float) -> void:
