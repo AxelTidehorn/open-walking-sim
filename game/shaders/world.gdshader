@@ -62,6 +62,25 @@ float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
              mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+1.),f.x),f.y),f.z);}
 // each pattern fades out once its period is under ~1.5 pixels
 float fd(float per,float px){return smoothstep(per*.75,per*.35,px);}
+// Old utility cuts, anchored in world metres. Keep the seams out of the paint and pavement.
+// One candidate per 10 m cell. Jitter leaves room for the longest cut within its own cell.
+float repair(vec2 p,float px){
+  vec2 cell=floor(p*.1);
+  float pick=h1(cell+vec2(57.,19.));
+  if(pick>.30)return 1.;
+  vec2 q=p-(cell*10.+vec2(3.0,3.0)+4.*vec2(h1(cell+11.),h1(cell+29.)));
+  if(pick<.15)q=q.yx;
+  q.y+=q.x*(fract(pick*47.)-.5)*.44;
+  vec2 edge=abs(q)-vec2(.90+fract(pick*13.)*.90,.31+fract(pick*23.)*.40);
+  float d=max(edge.x,edge.y);
+  if(d>.15)return 1.;
+  d+=(vn(p*6.)-.5)*.065;
+  float aa=max(.009,px);
+  float fill=1.-smoothstep(-aa,aa,d);
+  float tar=(1.-smoothstep(.012,.024+aa,abs(d)))*fd(.052,px);
+  return 1.-(.16+.09*fract(pick*37.))*fill-.18*tar;
+}
+
 vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
   bool wallS=abs(N.y)<.35;vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
   if(m==6&&al<.75){  // horizontal boards (vertex alpha .5, generator.gd): each board's lower edge laps over the next and shades it
@@ -91,9 +110,17 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     float g=vn(P.xz*.35)*.45+vn(P.xz*1.7)*.35*fd(.6,px)+h1(floor(P.xz*7.))*.2*fd(.14,px);
     a*=g<.36?.74:g>.62?1.2:1.;
     float fl=h1(floor(P.xz*5.)+.3);if(fl>.994&&fd(.2,px)>.5)a=fl>.997?vec3(.95,.92,.8):vec3(.9,.78,.3);}
-  else if(m==2){  // asphalt: patches, sparse hairline cracks, grit
+  else if(m==2){  // existing ROAD class also includes white markings and raised pavements
+    bool asphalt=a.r<.34;
     a*=1.+step(.62,vn(P.xz*.22))*.12-step(vn(P.xz*.5+7.),.3)*.1;
-    a*=1.-step(abs(vn(P.xz*2.1+vec2(0.,vn(P.xz*.4)*3.))-.5),.008)*step(.55,vn(P.xz*.3+3.))*.18*fd(.25,px);
+    if(asphalt){
+      if(px<.12)a*=mix(1.,repair(P.xz,px),1.-smoothstep(.06,.12,px));
+      if(px<.025){
+        float crack=abs(vn(P.xz*2.1+vec2(0.,vn(P.xz*.4)*3.))-.5);
+        float line=1.-smoothstep(.005,.017+px,crack);
+        a*=1.-line*step(.59,vn(P.xz*.3+3.))*.32*fd(.033,px);
+      }
+    }
     a*=1.+(h1(floor(P.xz*7.))-.5)*.12*fd(.14,px);}
   else if(m==11)a*=1.+(h1(floor(P.xz*8.))-.5)*.3*fd(.12,px);
   else if(m==5||m==12){  // foliage in clumps: lit tops, dark pockets
@@ -137,6 +164,12 @@ void vertex(){
     lp=vec3(lp.x,(lp.y-.73)*k.z+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-.73)*k.z+.86,-1.45+(lc.z-k.x)*k.y);
     ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.z,ls.z*k.y));}
   col=instanced?INSTANCE_CUSTOM:COLOR;
+  if(instanced && cls==6 && col.a<.95){ // picket_colour: board centres at .185 + .2*i, rails sit behind them
+    float centre=.185+.2*(round(col.a*10.)-1.);
+    if(VERTEX.z>0. && abs(VERTEX.x-centre)<.045)
+      col.rgb=mix(col.rgb,vec3(.80,.64,.42),.72);
+    col.a=1.; // restore vertical wood detail
+  }
   if(cls==16){float k=smoothstep(.1,.8,g_snow);float dy=-(COLOR.a+.08)*(1.-k);wp.y+=dy;VERTEX.y+=dy;}  // plough ridges (alpha: height) sink under the ground until there is snow
 }
 

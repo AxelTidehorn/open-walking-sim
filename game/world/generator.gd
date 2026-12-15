@@ -12,6 +12,8 @@
 class_name WorldGenerator
 extends RefCounted
 
+const StreetWear := preload("res://world/street_wear.gd")
+
 # material classes (world.gdshader reads them as `cls`)
 const WIN := 1
 const ROAD := 2
@@ -60,6 +62,7 @@ var leafy_at := PackedVector2Array()  # where the broadleaf trees stand: falling
 var prng := RandomNumberGenerator.new()  # props and parking draw from this one, so adding them never moves the trees and cars the main stream placed
 var industrial := []  # [polygon, bounds] of landuse=industrial
 var open_wins := []
+var street_wear := StreetWear.new()
 var near_geo := {}  # Vector2i cell -> [verts, colours]: furniture and inner walls, in tiles that world_view stops drawing past NEAR_RANGE
 var to_near := false
 const NEAR_CELL := 24.0
@@ -614,6 +617,14 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			rect.call(SOLID, trim, s - .5, s + .5, y0 - .08, y0, .03)
 			rect.call(SOLID, trim, s - .5, s + .5, y1, y1 + .08, .03)
 		else: panel.call(SOLID, trim, s, .6, y0 - .08, y1 + .08, .03)  # curtains drawn: the frame is one panel behind the glass
+		# Only a few ground-floor windows. Leave the plinth and adjacent openings clear.
+		if h[0] == 0 and not shop and minf(s, len - s) > .68:
+			var corner: Vector3 = at.call(s, 0, 0)
+			var drip := _hash(corner.x, corner.z, 111)
+			if drip < .08:
+				var pos: Vector3 = at.call(s + (-.58 if drip < .04 else .50), 0, y0 - .084)
+				var axes := Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y))
+				street_wear.runoff(Transform3D(axes, pos), fc.col, minf(y0 - .12 - fc.plinth, .18 + 3.0 * drip))
 		var hk: float = h[6]
 		panel.call(WIN, Color(0, 0, 0, lit) if h[5] else Color(CURTAINS[int(hk * CURTAINS.size())], lit), s, .5, y0, y1, .05)  # glass, see-through (black) or with curtains (their colour); alpha decides lit/dark per preset
 		if h[5] and fposmod(hk * 13.0, 1.0) < .9:  # side curtains drawn back, on some a valance (gardinkappa): almost every Swedish window has curtains
@@ -1408,7 +1419,7 @@ func _plots() -> void:
 				var ang := atan2(-(e1 - e0).y, (e1 - e0).x)
 				match kind:
 					0:
-						fences.append([e0.x, e0.y, ang, e0.distance_to(e1), col])
+						fences.append([e0.x, e0.y, ang, e0.distance_to(e1), StreetWear.picket_colour(col, _hash(e0.x, e0.y, 112))])
 						block(e0, e1, .08)
 					1:
 						hedges.append([e0.x, e0.y, ang, e0.distance_to(e1), col])
@@ -1766,6 +1777,14 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 				else: quad(ROAD, PAVE, at.call(i0, h0), at.call(i1, h1), at.call(o1, h1), at.call(o0, h0))
 				quad(SOLID, KERB, at.call(i0, .02), at.call(i1, .02), at.call(i1, h1), at.call(i0, h0))
 				quad(SOLID, KERB, at.call(o0, -.05), at.call(o1, -.05), at.call(o1, h1), at.call(o0, h0))
+				if not deck.is_valid() and minf(h0, h1) >= KERB_H and o0.distance_to(o1) > .65:
+					var centre := (o0 + o1) * .5
+					var tuft := _hash(centre.x, centre.y, 113)
+					if tuft < .085:
+						var edge := (o1 - o0).normalized()
+						var origin: Vector3 = (at.call(o0, h0) + at.call(o1, h1)) * .5
+						var axes := Basis(Vector3(edge.x, 0, edge.y), Vector3.UP, Vector3(-edge.y, 0, edge.x))
+						street_wear.kerb_grass(Transform3D(axes, origin), tuft / .085)
 
 
 func _walks() -> void:
@@ -2731,6 +2750,7 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		put.call(Sp.Red, "sp%d" % v, func(_it) -> Color: return Color("#b02a24"))
 		put.call(Sp.White, "sp%d" % v, func(_it) -> Color: return Color("#e8bc1c"))
 		put.call(Sp.Black, "sp%d" % v, dark)
+	out.meshes.append_array(street_wear.build(items, height, _hash, SOLID))
 	var Cb := StreetProps.cabinet()
 	put.call(Cb.Base, "cab", func(_it) -> Color: return Color("#6a6a66"))
 	put.call(Cb.Body, "cab", func(_it) -> Color: return Color("#7e8a7c"))
@@ -3288,6 +3308,7 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 		var chc := _chain_col(q[1])  # a chain's board in its colour, its letters light (dark on a yellow board)
 		var bcol := Color(chc) if chc != "" else Color(SIGN_COLS[q[0]][0])
 		var tcol := Color(SIGN_COLS[q[0]][1]) if chc == "" else (Color("#1c1e20") if bcol.get_luminance() > .45 else Color("#f4f0e4"))
+		bcol = StreetWear.faded_board(bcol, tcol, _hash(m.x, m.y, 114))
 		tri(SOLID, bcol, Array(MeshKit.xf(S.Board, t)))
 		tri(SOLID, tcol, Array(MeshKit.xf(S.Text, t)))
 		var ak := _archetype_of(q[0], q[1])
