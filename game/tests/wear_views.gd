@@ -17,17 +17,25 @@ func _init() -> void:
 	var shelter: PackedVector3Array = StreetProps.shelter().Mt
 	var found := {}
 	for group in built.inst:
-		if group.cls != WorldGenerator.SOLID: continue
+		if group.cls not in [WorldGenerator.SOLID, WorldGenerator.WOOD]: continue
 		var kind := ""
-		if group.verts == cabinet: kind = "cab"
+		if group.cls == WorldGenerator.WOOD: kind = "picket"
+		elif group.verts == cabinet: kind = "cab"
 		elif group.verts == bench: kind = "bench"
 		elif group.verts == shelter: kind = "shelter"
 		else: continue
-		for t: Transform3D in group.xforms:
+		for i in group.xforms.size():
+			var t: Transform3D = group.xforms[i]
 			var p := t.origin
 			var label := kind
+			if kind == "picket":
+				var slot := roundi(group.cols[i].a * 10)
+				if slot < 1 or slot > 9: continue
+				p = t * Vector3(.185 + .2 * (slot - 1), 0, 0)
 			if kind == "cab":
-				if WorldGenerator._hash(p.x, p.z, 102) < .07: label = "tag"
+				var mark := WorldGenerator._hash(p.x, p.z, 102)
+				if mark < .07: label = "tag"
+				elif mark < .23: label = "sticker"
 				elif WorldGenerator._hash(p.x, p.z, 101) < .32: label = "rust"
 				else: continue
 			if kind == "bench" and WorldGenerator._hash(p.x, p.z, 103) >= .16: continue

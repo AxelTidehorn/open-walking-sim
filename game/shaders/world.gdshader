@@ -164,6 +164,12 @@ void vertex(){
     lp=vec3(lp.x,(lp.y-.73)*k.z+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-.73)*k.z+.86,-1.45+(lc.z-k.x)*k.y);
     ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.z,ls.z*k.y));}
   col=instanced?INSTANCE_CUSTOM:COLOR;
+  if(instanced && cls==6 && col.a<.95){ // picket_colour: board centres at .185 + .2*i, rails sit behind them
+    float centre=.185+.2*(round(col.a*10.)-1.);
+    if(VERTEX.z>0. && abs(VERTEX.x-centre)<.045)
+      col.rgb=mix(col.rgb,vec3(.80,.64,.42),.72);
+    col.a=1.; // restore vertical wood detail
+  }
   if(cls==16){float k=smoothstep(.1,.8,g_snow);float dy=-(COLOR.a+.08)*(1.-k);wp.y+=dy;VERTEX.y+=dy;}  // plough ridges (alpha: height) sink under the ground until there is snow
 }
 

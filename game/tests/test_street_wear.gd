@@ -39,5 +39,39 @@ func _init() -> void:
 				scraps += 1
 				check(m.verts[i].y > 7.0 and m.verts[i].y < 7.04, "Scrap follows ground")
 	check(scraps == 6, "One folded receipt at the shelter and one by the bench")
+	check_details(wear, flat, clean, cab)
 	print("Street wear failures: ", failures)
 	quit(1 if failures else 0)
+
+
+func check_details(wear: Wear, flat: Callable, clean: Callable, cab: Dictionary) -> void:
+	var sticker := func(_x: float, _z: float, k: int) -> float: return .14 if k == 102 else .9
+	var painted: Array = wear.build(cab, flat, sticker, WorldGenerator.SOLID)
+	check(painted.size() == 1, "Sticker fixture")
+	for m in painted:
+		check(m.cols.has(Color("#d7ca9f")) and not m.cols.has(Wear.INK), "Sticker and tag stay separate")
+		for p in m.verts:
+			check(p.x >= 10.223 and p.x < 10.24 and p.y > 8.0 and p.y < 8.49, "Peeling corner stays near cabinet")
+	var paint := Color("#e6d9bb")
+	var wall := Transform3D(Basis.IDENTITY, Vector3(7, 2, 6))
+	wear.runoff(wall, paint, .28)
+	wear.kerb_grass(Transform3D(Basis.IDENTITY, Vector3(12, 0, 6)), .44)
+	var details: Array = wear.build(cab, flat, clean, WorldGenerator.SOLID)
+	check(details.size() == 1, "Kerb and sill share a cell")
+	for m in details:
+		check(m.verts.size() == 33 and m.cols.size() == 33, "Two runs, nine blades")
+		for i in m.verts.size():
+			var p: Vector3 = m.verts[i]
+			if i < 6:
+				check(p.y <= 2 and p.y >= 1.719 and p.z > 6, "Run ends above plinth")
+			else:
+				check(p.y >= -.019 and p.y < .19, "Short grass")
+	check(wear.build(cab, flat, clean, WorldGenerator.SOLID).is_empty(), "No details retained between builds")
+	for i in 9:
+		var tint := Wear.picket_colour(paint, (i + .5) / 360.0)
+		check(roundi(tint.a * 10) == i + 1, "Replacement board index")
+	check(Wear.picket_colour(paint, .025) == paint, "Normal fence")
+	var sign := Color("#244474")
+	check(Wear.faded_board(sign, Color.WHITE, .2) != sign, "Faded background")
+	check(Wear.faded_board(sign, Color.WHITE, .6) == sign, "Other signs unchanged")
+	check(Wear.faded_board(sign, sign, .1) == sign, "Weak contrast protected")
