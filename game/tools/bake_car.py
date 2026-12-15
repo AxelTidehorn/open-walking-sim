@@ -1,7 +1,7 @@
 # Meshy car GLB with a flat-colour texture -> game/assets/<name>.car, the part lists world/car_models.gd draws (B Gl K C Pl T H).
 #   python3 tools/bake_car.py in.glb assets/estate90.car <length in metres>
 # The texture must be flat colours (docs/MESHY_CARS.md): magenta body, black glass, dark grey rubber, light grey rims, white lamps, red tail lamps.
-# Each triangle takes the class of the texture colour at its centre. Output (little endian): per part in B Gl K C Pl T H, u32 vertex count then f32 xyz.
+# Each triangle takes the class of the texture colour at its centre, then dark is sorted into windows and rubber by place (below). Output (little endian): per part in B Gl K C Pl T H, u32 vertex count then f32 xyz.
 # The car is turned to the game's frame (length along z, nose to +z, wheels on y = 0, centred) and scaled to the given length. Needs numpy and Pillow.
 import io, json, struct, sys
 import numpy as np
@@ -32,6 +32,25 @@ s = length / (hi[0] - lo[0])
 g = np.stack([pos[:, 2], pos[:, 1] - lo[1], -pos[:, 0]], 1) * s
 g[:, 0] -= (g[:, 0].min() + g[:, 0].max()) / 2; g[:, 2] -= (g[:, 2].min() + g[:, 2].max()) / 2
 tri = g[idx]
+# Meshy paints windows, tyres and underside in black or dark grey, in either order. Below 45 % of the height dark is rubber (K); above it the
+# windows are whichever dark covers more area there (the rest, roof rails and trim, is K). Red is a tail lamp only in the rear half.
+GL, K, ym = names.index("Gl"), names.index("K"), tri[:, :, 1].mean(1)
+n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+area = np.linalg.norm(n, axis=1) / 2
+dark, up = (cls == GL) | (cls == K), ym >= .45 * g[:, 1].max()
+win = GL if area[dark & up & (cls == GL)].sum() >= area[dark & up & (cls == K)].sum() else K
+cls[dark] = np.where(up[dark] & (cls[dark] == win), GL, K)
+cls[(cls == names.index("T")) & (tri[:, :, 2].mean(1) > 0)] = names.index("C")
+# The belt line is the bottom of the big side windows (glass facing across the car, > 0.04 m2). Dark bits below it (door handles, wheel arch
+# and lamp trim) are K, or the cabin shader would draw seats in them.
+side = (cls == GL) & (np.abs(n[:, 0]) > 1.4 * area)
+belt = tri[side & (area > .04)][:, :, 1].min()
+cls[(cls == GL) & (ym < belt - .03)] = K
+# the greenhouse for the cabin shader (world.gdshader CT): tail z, z scale onto the 2.45 m reference cabin, belt y, y scale onto its 0.54 m of glass;
+# its length from the side windows, so the sloped screens and thin dark trim along the hood do not stretch it
+sv = tri[side & (ym >= belt - .03)].reshape(-1, 3)
+z0, z1 = sv[:, 2].min(), sv[:, 2].max()
+print("cabin vec4(%.2f,%.3f,%.2f,%.3f)" % (z0, 2.45 / (z1 - z0), belt, .54 / (tri[cls == GL][:, :, 1].max() - belt)))
 with open(dst, "wb") as f:
     for n in ["B", "Gl", "K", "C", "Pl", "T", "H"]:
         t = tri[cls == names.index(n)] if n in names else np.zeros((0, 3, 3))

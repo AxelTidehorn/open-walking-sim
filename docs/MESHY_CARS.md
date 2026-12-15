@@ -1,6 +1,18 @@
 # Cars from Meshy
 
-Status: Experiment. All four cars (sedan, estate, hatchback, coupe) are made this way, one `game/assets/<type>.car` each; the hand-built models are gone.
+Status: Experiment. All seven cars are made this way, one `game/assets/<type>.car` each (the type list and how common each is: `CarModels.TYPES`/`SHARE`). Rebaked 2026-12-15 from new Meshy models:
+
+| type | model | length |
+|---|---|---|
+| sedan240 | Volvo 240-like sedan | 4.6 m |
+| estate90 | Passat B4-like estate | 4.5 m |
+| hatch00 | Golf-like hatchback | 4.0 m |
+| coupe | E46-like coupe | 4.4 m |
+| estate00 | V70-like estate | 4.6 m |
+| sedan90 | Mondeo-like sedan | 4.4 m |
+| suv00 | 2000s SUV | 4.6 m |
+
+A new type: bake it, add it to `CarModels.TYPES`/`SHARE` and `PAINT` (`world/generator.gd`), and its cabin line to `CT` in `world.gdshader`, in the same order.
 
 Flow: a Meshy model in two steps, then `game/tools/bake_car.py` splits it into the parts the game already draws (body, glass, rubber, chrome, plates, tail lamps, headlamps). The body is tinted per car from `PAINT` in `world/generator.gd`, like the hand-built cars.
 
@@ -14,6 +26,6 @@ Other bodies: change only the first sentence (sedan with a separate boot, small 
 
 > Flat unlit solid colours, no shading, no highlights, no reflections, no shadows, no dirt, no gradients, no wear. Paint colour on the whole body, roof, hood, doors, pillars and bumpers: pure saturated magenta #FF00FF. Windows and windshield: pure black #000000. Tyres: pure dark grey #303030. Wheel rims and chrome trim: pure light grey #C8C8C8. Headlights: pure white #FFFFFF. Tail lights: pure red #FF0000. Grille and underside: pure dark grey #303030.
 
-**3. Bake.** `python3 tools/bake_car.py in.glb assets/<name>.car <length in m>` (from `game/`; numpy and Pillow). It turns the car to the game's frame (nose to +z, wheels at y = 0) and scales it to the length. The source GLB is not kept in the repo.
+**3. Bake.** `python3 tools/bake_car.py in.glb assets/<name>.car <length in m>` (from `game/`; numpy and Pillow). It turns the car to the game's frame (nose to +z, wheels at y = 0) and scales it to the length, and prints the `cabin vec4(...)` line for `CT` in `world.gdshader` (where the side windows start and end, the belt line and the glass height: the cabin behind the glass is stretched onto them). The source GLB is not kept in the repo. Meshy's car proportions are stubby (wide and tall for their length): pick the length so the body, without mirrors, comes out about 1.8 m wide.
 
-Known: the part split is per triangle from the texture colour at its centre, so a wrong colour in Meshy's texture is a wrong part in the game. Meshy ignored the polygon target in step 1 (1.2 M triangles); step 2's remesh fixes it.
+Known: the part split is per triangle from the texture colour at its centre, so a wrong colour in Meshy's texture is a wrong part in the game. Meshy paints windows, tyres and underside black or dark grey in either order, so the bake sorts the dark by place: below 45 % of the height it is rubber; above, the windows are whichever dark covers more of the greenhouse; dark below the side windows' bottom edge (door handles, arch and lamp trim) is rubber too, or the cabin shader drew seats in the tyres (the first four Meshy cars did). Red in the front half (indicators) becomes chrome. A model with no white lamps (the V70-like estate) has no headlamp part: driving at dusk it still throws its beam, but no lamp glows on the car. Meshy ignored the polygon target in step 1 (1.2 M triangles); step 2's remesh fixes it.

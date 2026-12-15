@@ -1,7 +1,18 @@
-# Three low-poly period cars from boxes and tapered prisms (no badges, no copied models), ported from experiment 04.
+# The parked and driving cars: Meshy models split into parts by tools/bake_car.py (docs/MESHY_CARS.md), one assets/<type>.car each.
 # Each model is a dict of triangle lists by part: B body, Gl glass, K black, C chrome, Pl plates, T tail lamps, H headlamps.
 class_name CarModels
-# The cars are Meshy models split into parts by tools/bake_car.py (docs/MESHY_CARS.md): assets/<type>.car.
+
+# Volvo 240-like sedan, Passat-like estate, Golf-like hatch, E46-like coupe, V70-like estate, Mondeo-like sedan, 2000s SUV (shapes only, no badges).
+# The order is the cabin table in world.gdshader (CT), indexed by the glass's instance alpha (WorldGenerator._seat).
+const TYPES := ["sedan240", "estate90", "hatch00", "coupe", "estate00", "sedan90", "suv00"]
+const SHARE := [.2, .15, .2, .07, .16, .1, .12]  # how common each is in the street
+
+
+static func pick(r: float) -> String:  # r in [0, 1)
+	for i in TYPES.size():
+		r -= SHARE[i]
+		if r < 0: return TYPES[i]
+	return TYPES[-1]
 
 
 static func model(type: String) -> Dictionary:
