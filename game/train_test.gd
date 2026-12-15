@@ -9,7 +9,7 @@ const RAIL_HEAD := .57  # above the formation: generator.gd's rail bar is centre
 static func place(world: WorldView) -> Node3D:
 	var rails: Array = world.gen.terrain.rails
 	if rails.is_empty(): return null
-	var sp := Vector2(world.spawn.x, world.spawn.z)
+	var sp := Vector2(world.spawn.x, world.spawn.y)  # spawn: x, z, yaw
 	var best := [INF, 0, 0.0]  # distance to the spawn, rail, arc length there
 	for ri in rails.size():
 		var p: PackedVector2Array = rails[ri].p
