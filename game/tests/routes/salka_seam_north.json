@@ -1,0 +1,40 @@
+{
+ "name": "salka_seam_north",
+ "note": "North over the seam between Sälka's tile and the next one (z -1200), then a slow turn (#45, #53)",
+ "area": "salka",
+ "hour": 13,
+ "season": 0,
+ "cover": 0.3,
+ "at": [
+  20,
+  -1170,
+  0
+ ],
+ "segments": [
+  {
+   "name": "over the seam",
+   "secs": 30,
+   "f": 1
+  },
+  {
+   "name": "slow turn",
+   "secs": 6,
+   "turn": 10
+  }
+ ],
+ "through": [
+  [
+   20,
+   -1200,
+   3
+  ],
+  [
+   20,
+   -1230,
+   4
+  ]
+ ],
+ "expect": {
+  "max_dy": 0.25
+ }
+}

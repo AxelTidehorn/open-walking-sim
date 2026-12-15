@@ -1,0 +1,56 @@
+{
+ "name": "moheda_kerb_west",
+ "note": "The same crossing westwards",
+ "area": "moheda",
+ "hour": 13,
+ "season": 0,
+ "cover": 0.3,
+ "at": [
+  88,
+  148,
+  270
+ ],
+ "segments": [
+  {
+   "name": "to the kerb",
+   "secs": 4,
+   "f": 1
+  },
+  {
+   "name": "raise",
+   "secs": 1,
+   "keys": [
+    "C",
+    "O",
+    "O",
+    "O",
+    "O",
+    "O"
+   ]
+  },
+  {
+   "name": "zoom",
+   "secs": 1,
+   "keys": [
+    "O",
+    "O"
+   ]
+  },
+  {
+   "name": "lower",
+   "secs": 1,
+   "keys": [
+    "C"
+   ]
+  },
+  {
+   "name": "across",
+   "secs": 4,
+   "f": 1
+  }
+ ],
+ "through": [],
+ "expect": {
+  "max_dy": 0.25
+ }
+}

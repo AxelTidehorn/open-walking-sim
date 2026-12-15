@@ -1,0 +1,35 @@
+{
+ "name": "moheda_underpass_west",
+ "note": "The cycleway tunnel under the railway, east to west; starts and ends at the tunnel mouths, on the line of the cycleway (east of x 245 the cycleway turns north-east and a straight line walks into the embankment's fence)",
+ "area": "moheda",
+ "hour": 13,
+ "season": 0,
+ "cover": 0.3,
+ "at": [
+  241,
+  273.4,
+  270
+ ],
+ "segments": [
+  {
+   "name": "under the railway",
+   "secs": 20,
+   "f": 1
+  }
+ ],
+ "through": [
+  [
+   235.5,
+   273.4,
+   3
+  ],
+  [
+   211.0,
+   273.2,
+   3
+  ]
+ ],
+ "expect": {
+  "max_dy": 0.25
+ }
+}

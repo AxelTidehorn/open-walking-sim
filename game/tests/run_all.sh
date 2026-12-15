@@ -22,6 +22,7 @@ tests=(
   test_photo_camera.gd
   test_photos.gd
   test_main_input.gd
+  test_routes.gd
   test_release.gd
   test_tiles.gd
   test_grids.gd
@@ -30,6 +31,10 @@ tests=(
   test_walker.gd
   test_weather.gd
 )
+
+echo
+echo "===== test_review_views.py ====="
+python3 "$TEST_DIR/test_review_views.py"
 
 for test in "${tests[@]}"; do
   echo

@@ -37,6 +37,9 @@ var note := ""  # the last photo's save result, shown under the HUD for a moment
 const START_VIDEO := "res://assets/start.ogv"
 var reel: VideoStreamPlayer
 var backdrop: TextureRect
+const Route := preload("res://route.gd")
+var route = null  # a walk being replayed through the input path (#63): --route=<fixture>, or start_route() from a test
+var route_out := {}  # the last replay's result
 var resize_pending := false  # the window changed while the shutter was open
 var shots := 0  # pictures taken; a review timer only hides its own picture
 var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --season=n --frames=n --turn=deg --walk=m]
@@ -63,6 +66,12 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv: PackedStringArray = a.trim_prefix("--").split("=")
 		shot[kv[0]] = kv[1] if kv.size() > 1 else ""
+	var fixture := {}
+	if shot.has("route"):  # --route=res://tests/routes/x.json [--realtime] [--trace=path]: its place and moment, unless given on the command line
+		fixture = JSON.parse_string(FileAccess.get_file_as_string(shot.route)) if FileAccess.file_exists(shot.route) else {}
+		if fixture.is_empty(): printerr("ROUTE cannot read ", shot.route); get_tree().quit(2); return
+		fixture.file = shot.route
+		for k in ["area", "hour", "season", "cover"]: if fixture.has(k) and not shot.has(k): shot[k] = str(fixture[k])
 	if shot.size(): clock_rate = float(shot.get("rate", "0"))  # --rate=n: let the clock run in a screenshot
 	if shot.has("area") and Areas.ALL.has(shot.area): use_area(shot.area)  # first of all: the sun's place decides what --tod finds
 	if shot.has("stance"): walker.stance = int(shot.stance); walker.eye = Walker.EYE[walker.stance]  # --stance=0..2
@@ -207,6 +216,7 @@ func _ready() -> void:
 		set_area(area)
 		if traffic and shot.has("trafficnear"): traffic.near = float(shot.trafficnear)
 		to_spawn()
+		if fixture: start_route(fixture)
 	apply_tod()
 	reel = VideoStreamPlayer.new()  # the start screen's moving picture, made by tools/start_video.sh; drawn through backdrop
 	reel.stream = load(START_VIDEO) if ResourceLoader.exists(START_VIDEO) else null
@@ -324,6 +334,34 @@ func free_spot(p: Vector2) -> Vector2:  # p, or the nearest free point within 5 
 			var q := p + Vector2.from_angle(k * TAU / 16.0) * ring * .5
 			if world.inside(q.x, q.y) and not world.blocked(q.x, q.y): return q
 	return Vector2(NAN, NAN)
+
+
+func start_route(fx: Dictionary) -> void:  # stand at the fixture's start; _process then walks it frame by frame
+	route = Route.new(fx)
+	route.realtime = shot.has("realtime")
+	var a: Array = fx.at
+	player.x = float(a[0])
+	player.z = float(a[1])
+	player.yaw = -deg_to_rad(float(a[2]))
+	player.pitch = 0.0
+	walker.stop()
+	walker.stance = int(fx.get("stance", 0))
+	walker.eye = Walker.EYE[walker.stance]
+	if world.blocked(player.x, player.z): route._fail("start", {name = "start"}, Vector2(player.x, player.z), float(a[2]), "the start is inside something")
+
+
+func end_route() -> void:  # the result and the whole trace to a file; from the command line the exit code says pass or fail
+	var res: Dictionary = route.finish()
+	res.backend = RenderingServer.get_current_rendering_method() + (" (headless)" if DisplayServer.get_name() == "headless" else "")
+	res.build = "Godot %s, Somewhere v%s" % [Engine.get_version_info().string, Menu.VERSION]
+	res.repro = "godot --headless --path game -- --route=%s" % route.r.get("file", "<fixture>")
+	var path: String = shot.get("trace", "user://route_%s.json" % res.route)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify({result = res, events = route.events, trace = route.trace}))
+	print("ROUTE ", JSON.stringify(res))
+	route_out = res
+	route = null
+	if shot.has("route"): get_tree().quit(0 if res.ok else 1)
 
 
 func to_spawn() -> void:
@@ -636,13 +674,24 @@ func _notification(what: int) -> void:  # iPadOS may end a backgrounded app with
 
 
 func _process(dt: float) -> void:
+	var frame_ms := dt * 1000.0  # before clipping: what a replay's timing reports
 	dt = minf(dt, .05)
+	if route and not route.realtime: dt = 1.0 / 60.0  # the same walk every run, however fast the frames come
 	var f := (1.0 if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) else 0.0) - (1.0 if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) else 0.0)
 	var s := (1.0 if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) else 0.0)
 	f -= touch.mz
 	if shot.has("go"): f += float(shot.go)  # --go=1: walk forward by itself (--write-movie), --spin=deg/s turns
 	if shot.has("spin"): player.yaw += deg_to_rad(float(shot.spin)) * dt
 	s += touch.mx
+	if route:  # held keys, as a player would: through the same slope, step and collision below
+		var ri: Dictionary = route.step(dt)
+		f = ri.f
+		s = ri.s
+		player.yaw -= ri.turn
+		for k in ri.keys:
+			route.events.append([snappedf(route.t, .01), k, snappedf(player.x, .01), snappedf(player.z, .01)])
+			act(OS.find_keycode_from_string(k))
+		if route.done: end_route()
 	if playing and not menu.visible and clock_rate > 0:
 		sky.step(dt * (1.0 if photo.slow else clock_rate))
 		tick += dt
@@ -692,6 +741,7 @@ func _process(dt: float) -> void:
 	else: walker.vel.x = 0.0
 	if not world.blocked(player.x, nz): player.z = nz
 	else: walker.vel.y = 0.0
+	if route: route.record(frame_ms, Vector2(player.x, player.z), world.walk_height(player.x, player.z), fposmod(-rad_to_deg(player.yaw), 360.0))
 	map.tick(playing and not photo.on and not menu.visible, player.x, player.z, player.yaw, walker.phase, walker.vel.length())
 	var sw := walker.sway(photo.eye)
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
