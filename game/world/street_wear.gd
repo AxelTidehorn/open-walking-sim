@@ -2,6 +2,31 @@
 # Build one near-only solid mesh per occupied cell, with no collision or changes to the world's RNG.
 extends RefCounted
 
+const Choice := preload("res://world/local_choice.gd")
+const TAG_PATHS := [
+	[Vector2(0.00, 0.13), Vector2(0.12, 0.17), Vector2(0.03, 0.00), Vector2(0.20, 0.09),
+		Vector2(0.17, 0.01), Vector2(0.27, 0.15), Vector2(0.23, 0.02), Vector2(0.32, 0.09)],
+	[Vector2(0.02, 0.00), Vector2(0.08, 0.18), Vector2(0.14, 0.04), Vector2(0.02, 0.10),
+		Vector2(0.25, 0.17), Vector2(0.19, 0.02), Vector2(0.32, 0.10)],
+	[Vector2(0.01, 0.12), Vector2(0.05, 0.17), Vector2(0.12, 0.16), Vector2(0.15, 0.12),
+		Vector2(0.11, 0.09), Vector2(0.04, 0.09), Vector2(0.08, 0.05), Vector2(0.21, 0.04),
+		Vector2(0.27, 0.08), Vector2(0.25, 0.14), Vector2(0.18, 0.13), Vector2(0.17, 0.08),
+		Vector2(0.31, 0.03)],
+	[Vector2(0.00, 0.06), Vector2(0.04, 0.16), Vector2(0.09, 0.09), Vector2(0.14, 0.18),
+		Vector2(0.17, 0.08), Vector2(0.25, 0.17), Vector2(0.23, 0.04), Vector2(0.31, 0.09)],
+	[Vector2(0.02, 0.02), Vector2(0.06, 0.15), Vector2(0.14, 0.18), Vector2(0.19, 0.15),
+		Vector2(0.16, 0.11), Vector2(0.05, 0.08), Vector2(0.20, 0.06), Vector2(0.28, 0.01),
+		Vector2(0.24, 0.09), Vector2(0.31, 0.13)],
+	[Vector2(0.01, 0.11), Vector2(0.07, 0.16), Vector2(0.14, 0.14), Vector2(0.11, 0.06),
+		Vector2(0.05, 0.05), Vector2(0.04, 0.09), Vector2(0.16, 0.11), Vector2(0.22, 0.18),
+		Vector2(0.18, 0.03), Vector2(0.31, 0.09)],
+	[Vector2(0.01, 0.15), Vector2(0.08, 0.18), Vector2(0.05, 0.04), Vector2(0.12, 0.08),
+		Vector2(0.18, 0.17), Vector2(0.15, 0.02), Vector2(0.24, 0.06), Vector2(0.30, 0.14),
+		Vector2(0.23, 0.11)],
+	[Vector2(0.00, 0.07), Vector2(0.08, 0.13), Vector2(0.12, 0.18), Vector2(0.15, 0.14),
+		Vector2(0.08, 0.04), Vector2(0.16, 0.03), Vector2(0.21, 0.08), Vector2(0.24, 0.14),
+		Vector2(0.29, 0.12), Vector2(0.27, 0.06), Vector2(0.32, 0.08)],
+]
 const CELL := 32.0
 const RANGE := 48.0
 const RUST := Color("#884727")
@@ -13,7 +38,7 @@ var cols := PackedColorArray()
 var frame := Transform3D.IDENTITY
 
 
-func build(items: Dictionary, ground: Callable, roll: Callable, solid: int) -> Array:
+func build(items: Dictionary, ground: Callable, roll: Callable, solid: int, area: String) -> Array:
 	for kind in ["cab", "shelter", "bench"]:
 		for item in items[kind]:
 			var x: float = item[0]
@@ -24,9 +49,15 @@ func build(items: Dictionary, ground: Callable, roll: Callable, solid: int) -> A
 			if kind == "cab" and wear >= .32 and mark >= .23: continue
 			if kind == "bench" and wear >= .28 and paper >= .16: continue
 			frame = Transform3D(Basis(Vector3.UP, item[2]), Vector3(x, ground.call(x, z), z))
+			var motif := 0
+			if (kind == "cab" and mark < .07) or (kind == "shelter" and mark < .55):
+				motif = Choice.sample(area, kind, Vector2(x, z), str(roundi(rad_to_deg(item[2]))), "tag_motif") % TAG_PATHS.size()
 			match kind:
-				"cab": _cabinet(wear, mark)
-				"shelter": _shelter(mark)
+				"cab":
+						_cabinet(wear, mark, motif)
+						if wear < .32:
+							_cabinet_chip(area, Vector2(x, z), item[2])
+				"shelter": _shelter(mark, motif)
 				"bench":
 					if wear < .28:
 						var side := -.72 if wear < .14 else .72
@@ -112,26 +143,21 @@ func _streak(x: float, top: float, z: float, width: float, length: float) -> voi
 		Vector3(x + width * .18, top - length, z), RUST)
 
 
-func _tag(at: Vector2, z: float, scale: float, alternate: bool) -> void:
-	# Two small, hand-drawn marker signatures. Each stays on one panel.
-	var path := [Vector2(0, .13), Vector2(.12, .17), Vector2(.03, 0), Vector2(.20, .09),
-		Vector2(.17, .01), Vector2(.27, .15), Vector2(.23, .02), Vector2(.32, .09)]
-	if alternate:
-		path = [Vector2(.02, 0), Vector2(.08, .18), Vector2(.14, .04), Vector2(.02, .10),
-			Vector2(.25, .17), Vector2(.19, .02), Vector2(.32, .10)]
+func _tag(at: Vector2, z: float, scale: float, motif: int) -> void:
+	var path: Array = TAG_PATHS[motif]
 	for i in path.size() - 1:
 		_stripe(at + path[i] * scale, at + path[i + 1] * scale, .016 * scale, z, INK)
 	_stripe(at + Vector2(.03, -.045) * scale, at + Vector2(.30, -.01) * scale, .011 * scale, z, INK)
 
 
-func _cabinet(wear: float, mark: float) -> void:
+func _cabinet(wear: float, mark: float, motif: int) -> void:
 	if wear < .32:
 		var x := -.43 if wear < .16 else .43
 		_streak(x, .745, .224, .035, .06 + .30 * wear)
 		_streak(x + .026, .74, .224, .012, .038)
 		_stripe(Vector2(x - .06, .171), Vector2(x + .05, .176), .029, .224, DUST)
 	if mark < .07:
-		_tag(Vector2(-.43 if mark < .035 else .07, .97 + mark * 3.0), .224, 1.0, mark < .035)
+		_tag(Vector2(-.43 if mark < .035 else .07, .97 + mark * 3.0), .224, 1.0, motif)
 	elif mark < .23:
 		# Old paper sticker, one corner peeled. Keep it off the door seam and handle.
 		var a := Vector3(-.34 if mark < .15 else .13, 1.04 + wear * .2, .224)
@@ -150,7 +176,20 @@ func _cabinet(wear: float, mark: float) -> void:
 			Color("#98432e") if mark < .15 else Color("#356267"))
 
 
-func _shelter(mark: float) -> void:
+# Flaked paint below the door seam on some weathered cabinets. Retain the sub-metre
+# position and facing as a geometry key for cabinets in the same place-space cell.
+func _cabinet_chip(area: String, place: Vector2, angle: float) -> void:
+	var source := "%d,%d,%d" % [roundi(place.x * 100), roundi(place.y * 100), roundi(rad_to_deg(angle))]
+	if Choice.sample(area, "cabinet_chip", place, source, "presence") % 3 != 0:
+		return
+	var side := 1.0 if Choice.sample(area, "cabinet_chip", place, source, "orientation") >= 0x80000000 else -1.0
+	var tint := Color("#acaba0") if Choice.sample(area, "cabinet_chip", place, source, "tint") >= 0x80000000 else Color("#98998e")
+	var centre := .26 * side
+	_tri(Vector3(centre - .042, .50, .224), Vector3(centre + .042, .50 + .016 * side, .224),
+		Vector3(centre, .514, .224), tint)
+
+
+func _shelter(mark: float, motif: int) -> void:
 	# Dirt kicked up against the back panel, under the seat. Leave the view out clear.
 	for i in 12:
 		var x := -1.32 + .22 * i
@@ -160,7 +199,7 @@ func _shelter(mark: float) -> void:
 		_tri(bottom, left, right, DUST)
 		_tri(bottom, right, bottom + Vector3(.22, 0, 0), DUST)
 	_streak(1.45, .21, .745, .061, .19)
-	if mark < .55: _tag(Vector2(-1.28, .83), -.674, 1.24, mark < .25)
+	if mark < .55: _tag(Vector2(-1.28, .83), -.674, 1.24, motif)
 
 
 func _receipt(ground: Callable, center: Vector2) -> void:

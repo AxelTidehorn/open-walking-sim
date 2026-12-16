@@ -17,17 +17,17 @@ func _init() -> void:
 	var clean := func(_x: float, _z: float, _k: int) -> float: return .9
 	var used := func(_x: float, _z: float, _k: int) -> float: return .01
 	var props := {cab = [[10.0, 4.0, PI / 2.0, ""]], bench = [[7.0, 8.0, 0.0, ""]], shelter = []}
-	check(wear.build(props, flat, clean, WorldGenerator.SOLID).is_empty(), "Clean props should add no geometry")
+	check(wear.build(props, flat, clean, WorldGenerator.SOLID, "moheda").is_empty(), "Clean props should add no geometry")
 	var cab := {cab = props.cab, bench = [], shelter = []}
-	var single := wear.build(cab, flat, used, WorldGenerator.SOLID)
+	var single := wear.build(cab, flat, used, WorldGenerator.SOLID, "moheda")
 	check(single.size() == 1, "One painted cabinet")
 	for m in single:
 		check(m.cols.has(Wear.INK) and m.cols.has(Wear.RUST), "Marker and rust on the fixture")
 		for p in m.verts:
 			check(absf(p.x - 10.224) < .001 and absf(p.z - 4.0) <= .5 and p.y > 7.15 and p.y < 8.5, "Marks follow the rotated cabinet face")
 	props.shelter.append([-5.0, 4.0, 0.0, ""])
-	var first := wear.build(props, flat, used, WorldGenerator.SOLID)
-	var second := wear.build(props, flat, used, WorldGenerator.SOLID)
+	var first := wear.build(props, flat, used, WorldGenerator.SOLID, "moheda")
+	var second := wear.build(props, flat, used, WorldGenerator.SOLID, "moheda")
 	check(first.size() == 2, "Two occupied cells, bench and cabinet share one")
 	check(first == second, "Repeatable geometry and colour")
 	var scraps := 0
@@ -40,13 +40,15 @@ func _init() -> void:
 				check(m.verts[i].y > 7.0 and m.verts[i].y < 7.04, "Scrap follows ground")
 	check(scraps == 6, "One folded receipt at the shelter and one by the bench")
 	check_details(wear, flat, clean, cab)
+	check_cabinet_chips(wear, flat, used)
+	check_tag_variety(wear, flat, used)
 	print("Street wear failures: ", failures)
 	quit(1 if failures else 0)
 
 
 func check_details(wear: Wear, flat: Callable, clean: Callable, cab: Dictionary) -> void:
 	var sticker := func(_x: float, _z: float, k: int) -> float: return .14 if k == 102 else .9
-	var painted: Array = wear.build(cab, flat, sticker, WorldGenerator.SOLID)
+	var painted: Array = wear.build(cab, flat, sticker, WorldGenerator.SOLID, "moheda")
 	check(painted.size() == 1, "Sticker fixture")
 	for m in painted:
 		check(m.cols.has(Color("#d7ca9f")) and not m.cols.has(Wear.INK), "Sticker and tag stay separate")
@@ -56,7 +58,7 @@ func check_details(wear: Wear, flat: Callable, clean: Callable, cab: Dictionary)
 	var wall := Transform3D(Basis.IDENTITY, Vector3(7, 2, 6))
 	wear.runoff(wall, paint, .28)
 	wear.kerb_grass(Transform3D(Basis.IDENTITY, Vector3(12, 0, 6)), .44)
-	var details: Array = wear.build(cab, flat, clean, WorldGenerator.SOLID)
+	var details: Array = wear.build(cab, flat, clean, WorldGenerator.SOLID, "moheda")
 	check(details.size() == 1, "Kerb and sill share a cell")
 	for m in details:
 		check(m.verts.size() == 33 and m.cols.size() == 33, "Two runs, nine blades")
@@ -66,7 +68,7 @@ func check_details(wear: Wear, flat: Callable, clean: Callable, cab: Dictionary)
 				check(p.y <= 2 and p.y >= 1.719 and p.z > 6, "Run ends above plinth")
 			else:
 				check(p.y >= -.019 and p.y < .19, "Short grass")
-	check(wear.build(cab, flat, clean, WorldGenerator.SOLID).is_empty(), "No details retained between builds")
+	check(wear.build(cab, flat, clean, WorldGenerator.SOLID, "moheda").is_empty(), "No details retained between builds")
 	for i in 9:
 		var tint := Wear.picket_colour(paint, (i + .5) / 360.0)
 		check(roundi(tint.a * 10) == i + 1, "Replacement board index")
@@ -75,3 +77,40 @@ func check_details(wear: Wear, flat: Callable, clean: Callable, cab: Dictionary)
 	check(Wear.faded_board(sign, Color.WHITE, .2) != sign, "Faded background")
 	check(Wear.faded_board(sign, Color.WHITE, .6) == sign, "Other signs unchanged")
 	check(Wear.faded_board(sign, sign, .1) == sign, "Weak contrast protected")
+
+# Cabinets at 10 and 11 m exercise absent and present choices in one mesh cell.
+func check_cabinet_chips(wear: Wear, flat: Callable, used: Callable) -> void:
+	var pair := {cab = [[10.0, 4.0, PI / 2.0, ""], [11.0, 4.0, PI / 2.0, ""]], bench = [], shelter = []}
+	var original := _chips(wear.build(pair, flat, used, WorldGenerator.SOLID, "moheda"))
+	check(original.size() == 3, "Exactly one chip in the fixture")
+	for vertex in original:
+		check(absf(vertex.x - 11.224) < .001 and absf(vertex.y - 7.5) < .02, "Chip follows the selected cabinet door")
+	pair.cab.reverse()
+	pair.cab.push_front([16.0, 4.0, PI / 2.0, ""])
+	check(_chips(wear.build(pair, flat, used, WorldGenerator.SOLID, "moheda")) == original,
+		"Reordering and adding a neighbour preserves chip position and tint")
+
+func _chips(batches: Array) -> Dictionary:
+	var chips := {}
+	for batch in batches:
+		for i in batch.cols.size():
+			if batch.cols[i] in [Color("#acaba0"), Color("#98998e")]:
+				chips[batch.verts[i]] = batch.cols[i]
+	return chips
+
+func check_tag_variety(wear: Wear, flat: Callable, used: Callable) -> void:
+	for kind in ["cab", "shelter"]:
+		var shapes := {}
+		for area_index in 64:
+			var props := {cab = [], bench = [], shelter = []}
+			props[kind].append([1.0, 0.0, 0.0, ""])
+			var batches := wear.build(props, flat, used, WorldGenerator.SOLID, "fixture_%d" % area_index)
+			var points := PackedVector2Array()
+			for batch in batches:
+				for i in batch.cols.size():
+					if batch.cols[i] == Wear.INK:
+						var p: Vector3 = batch.verts[i]
+						points.append(Vector2(p.x, p.y))
+			check(not points.is_empty(), "Ink on tagged fixture")
+			shapes[points] = true
+		check(shapes.size() == Wear.TAG_PATHS.size(), "Every tag shape appears on the same panel of " + kind)
