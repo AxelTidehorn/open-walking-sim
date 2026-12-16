@@ -2527,12 +2527,31 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 				var lz: float = T.tl - .12
 				out.tails.append(Vector3(it[0] + sx * cos(it[2]) + lz * sin(it[2]), TAIL_H + height(it[0], it[1]), it[1] - sx * sin(it[2]) + lz * cos(it[2])))
 		inst(T.H, list, place, func(_it) -> Color: return Color("#d8d6cc"))
+		for it in list: _car_contact(it[0], it[1], it[2])
 
 
 func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by position so the random stream is untouched; a: the car type, which the glass shader reads its cabin size from
 	var c := Color(SEATS[int(absf(it[0] * 3.1 + it[1] * 1.7)) % SEATS.size()])
 	c.a = CarModels.TYPES.find(type) / float(CarModels.TYPES.size() - 1)
 	return c
+
+
+# A small grounding cue under a parked car (#52): two muted tonal steps on a rounded footprint inside the chassis, laid on the ground like a road
+# marking. Its class follows the surface, so the shader's snow and wet logic treats it as that surface. No random numbers.
+func _car_contact(x: float, z: float, yaw: float) -> void:
+	var q := Vector2(x, z)
+	var paved := ground_kind(x, z) == "road" or park_polys.any(func(pp: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(q, pp))
+	var f := Vector2(sin(yaw), cos(yaw))  # the car's length axis, as the instance transform turns it
+	var w := Vector2(cos(yaw), -sin(yaw))
+	var steps := [[2.1, .95, Color("#3e4044") if paved else Color("#445232")], [1.7, .75, Color("#34363a") if paved else Color("#35402a")]]
+	for k in steps.size():
+		var hl: float = steps[k][0]
+		var hw: float = steps[k][1]
+		var c := .45
+		var corners := [[-hl, -(hw - c)], [-(hl - c), -hw], [hl - c, -hw], [hl, -(hw - c)], [hl, hw - c], [hl - c, hw], [-(hl - c), hw], [-hl, hw - c]]
+		var poly := PackedVector2Array()
+		for a in corners: poly.append(q + f * a[0] + w * a[1])
+		_drape(poly, ROAD if paved else GRASS, steps[k][2], (.075 if paved else .05) + k * .01)
 
 
 # ---------- snow banks ----------
