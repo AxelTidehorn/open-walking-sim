@@ -118,7 +118,7 @@ FITTINGS = {
     "hatch00":  ((.510, 2.009), (.815, -1.908), (.854, .888, -.294)),
     "sedan240": ((.506, 2.276), (.770, -2.239), (.869, .951, -.008, -.748)),
     "sedan90":  ((.466, 2.209), (.515, -2.209), (.825, .799, -.04, -.83)),
-    "suv00":    ((.661, 2.309), (.881, -2.239), (.818, 1.02, .087, -.85)),
+    "suv00":    ((.661, 2.309), (.887, -2.169), (.818, 1.02, .087, -.85)),
 }
 
 
@@ -256,16 +256,17 @@ PILLAR_EDGES = {
     "suv00": [(.635, .821, -2.175), (.760, .816, -2.137),
               (.644, .991, -2.165), (.668, 1.109, -2.149), (.739, 1.109, -2.111),
               (.666, 1.185, -2.125), (.720, 1.173, -2.104),
-              (.590, 1.431, -1.971), (.618, 1.428, -1.964)],
+              (.590, 1.431, -1.971), (.618, 1.428, -1.964),
+              (.524, 1.575, -1.818), (.521, 1.588, -1.790)],
 }
 
 # Height, inner and outer X, rear depth. Use the same planes on both sides.
 PILLAR_ROWS = {
     "estate00": [(.705, .746, .897, -2.181), (1.003, .746, .884, -2.154),
                  (1.06, .735, .875, -2.136), (1.537, .65, .744, -1.995)],
-    "suv00": [(.819, .637, .764, -2.157), (.964, .637, .7545, -2.1395),
-              (1.109, .654, .745, -2.122), (1.181, .666, .727, -2.106),
-              (1.429, .590, .637, -1.965)],
+    "suv00": [(.819, .584, .767, -2.157), (.964, .584, .756, -2.143),
+              (1.109, .598, .745, -2.129), (1.188, .613, .717, -2.114),
+              (1.428, .517, .603, -1.94), (1.568, .461, .5365, -1.8385)],
 }
 
 
@@ -310,8 +311,40 @@ def pillar_lights(parts, model):
                 for i, dst in enumerate((seals, lamps, seals)):
                     band(dst, previous[i:i+2][::-side], edge[i:i+2][::-side])
             previous = edge
+    if model == "suv00":
+        suv_tailgate(parts, rows)
     parts[2] = np.concatenate([parts[2], seals])
     parts[5] = np.array(lamps)
+
+
+def suv_tailgate(parts, rows):
+    # The glass and the two uprights share a straight rake. Level the
+    # inner rows too, including the vertices shared with the roof and lid.
+    for tris in parts[:2]:
+        x, y, z = tris.transpose(2, 0, 1)
+        for height, _, _, depth in rows[-3:]:
+            row = (abs(x) < .41) & (abs(y-height) < .032) & (z < -1.82)
+            y[row] = height
+            z[row] = depth
+    # Bring the old plate recess up to the plane of the tailgate.
+    x, y, z = parts[0].transpose(2, 0, 1)
+    panel = (abs(x) < .5) & (y > .69) & (y < 1.18) & (z < -2.1)
+    heights, _, _, depths = zip(*rows)
+    z[panel] = np.interp(y[panel], heights, depths)
+    # Continue the hatch down to the bumper without raised corner wedges.
+    ledge = (abs(x) < .8) & (y > .69) & (y < .815) & (z < -2.14)
+    z[ledge] = -2.157
+    y[ledge] = .695
+    lip = (abs(y-.686) < .004) & (z < -2.24)
+    z[lip] = -2.268
+    corner = (ledge | lip) & (abs(abs(x)-.663) < .034)
+    x[corner] = np.sign(x[corner])*.66
+    # Dark handle above the plate.
+    recolour(parts, 0, 2, [([0, 0, 1], -2.1), ([0, 1, 0], 1.028),
+                           ([0, -1, 0], -.999), ([1, 0, 0], .186),
+                           ([-1, 0, 0], .186)])
+    # The lower glass seal follows the full width of the window.
+    recolour(parts, 1, 2, [([0, 0, 1], -2.05), ([0, 1, 0], 1.207)])
 
 
 def sedan_rear(parts):
@@ -409,8 +442,8 @@ def tail_lights(parts, model):
         recolour(parts, 5, 3, [([0, -1, 0], -1.17), ([0, 1, 0], 1.26)])
     elif model == "suv00":
         for side in (-1, 1):
-            recolour(parts, 5, 3, [([0, -1, 0], -.88), ([0, 1, 0], 1.014),
-                                   ([-side, 0, 0], 0), ([side, 0, 0], .697)])
+            recolour(parts, 5, 3, [([0, -1, 0], -.882), ([0, 1, 0], .978),
+                                   ([-side, 0, 0], 0), ([side, 0, 0], .666)])
     elif model == "coupe":
         # High clear shoulder on the wing, lower reversing light on the lid.
         recolour(parts, 5, 3, [([0, -1, 0], -.785)])
@@ -491,7 +524,7 @@ def tidy(parts, model):
         x, y, z = parts[1].mean(1).T
         move(1, 0, (abs(x) > .64) & (z < -2) & (y > 1.3))
     elif model == "suv00":  # blot in the rear window
-        move(2, 1, (z < -2) & (y > 1.28) & (abs(x) < .24))
+        parts[2] = parts[2][~((z < -2) & (y > 1.28) & (abs(x) < .24))]
     elif model == "estate90":
         # Two bright patches on the lower valance belong to the bumper.
         x, y, z = parts[3].mean(1).T

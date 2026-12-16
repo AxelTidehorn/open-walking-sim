@@ -25,13 +25,13 @@ class CarGeometry(unittest.TestCase):
         self.assertAlmostEqual(projected_area(outside), .5)
         self.assertAlmostEqual(projected_area(inside), .5)
 
-    def rear_parts(self, model):
+    def rear_parts(self, model, limit=-1.89):
         with (GAME / "assets" / (model + ".car")).open("rb") as f:
             parts = []
             for _ in range(6):
                 count, = struct.unpack("<I", f.read(4))
                 tris = np.fromfile(f, "<f4", count*3).reshape(-1, 3, 3)
-                parts.append(tris[(tris[:, :, 2] < -1.89).all(axis=1)])
+                parts.append(tris[(tris[:, :, 2] < limit).all(axis=1)])
             return parts
 
     def test_tail_light_coverage(self):
@@ -52,7 +52,7 @@ class CarGeometry(unittest.TestCase):
 
     def test_pillar_seams(self):
         for model, rows in PILLAR_ROWS.items():
-            body, glass, trim, clear, _, red = self.rear_parts(model)
+            body, glass, trim, clear, _, red = self.rear_parts(model, -1.7)
             skin = np.vstack([body, glass]).reshape(-1, 3)
             seals = trim.reshape(-1, 3)
             for side in (-1, 1):
@@ -69,6 +69,14 @@ class CarGeometry(unittest.TestCase):
                 heights, inner, outer, _ = zip(*rows)
                 self.assertTrue((side*x > np.interp(y, heights, inner)).all(), model)
                 self.assertTrue((side*x < np.interp(y, heights, outer)).all(), model)
+
+    def test_suv_rear_glass(self):
+        # The whole pane should fill the trapezoid between the lamps.
+        glass = self.rear_parts("suv00", -1.7)[1]
+        x, y, z = glass.transpose(2, 0, 1)
+        np.testing.assert_allclose(z, -2.114 + .725*(y-1.188), atol=1e-6)
+        self.assertTrue((abs(x) <= .613 - .4*(y-1.188) + 1e-6).all())
+        self.assertAlmostEqual(-projected_area(glass), (.6054+.461)*(1.568-1.207), places=6)
 
     def test_sedan_rear(self):
         parts = self.rear_parts("sedan240")

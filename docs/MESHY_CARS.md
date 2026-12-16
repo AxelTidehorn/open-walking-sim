@@ -20,6 +20,8 @@ For a new type, measure the axles in metres and add an entry in `AXLES` in `game
 
 ![Rear lights on the sedan240, estate00 and suv00](car-tail-lights.png)
 
+![SUV tailgate and full-height rear lights from three angles](car-suv-rear.png)
+
 ![Split rear lights on the estate90 and coupe](car-split-lamps.png)
 
 ## Body details
