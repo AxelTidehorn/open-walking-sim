@@ -230,14 +230,88 @@ BUMPERS = {
 }
 
 
-# Rear lamp sections (height, inner X, outer X). Follow the rear glass
-# above the belt line and flare out onto the tailgate below it.
-TAIL_LIGHTS = {
-    "estate00": [(.708, .688, .881), (.973, .688, .881), (1.061, .718, .86),
-                 (1.464, .636, .751), (1.505, .649, .726)],
-    "suv00":    [(.84, .554, .756), (1.021, .554, .756), (1.083, .591, .742),
-                 (1.164, .644, .726), (1.405, .572, .645), (1.43, .585, .624)],
+# Rear lamp sections (height, inner X, outer X). The coupe and estate90
+# have a separate inboard lens on the boot lid across a narrow panel gap.
+INNER_LIGHTS = {
+    "coupe":    [(.658, .332, .458), (.748, .312, .458), (.769, .332, .458)],
+    "estate90": [(.69, .321, .53), (.888, .321, .53)],
 }
+
+TAIL_LIGHTS = {
+    "coupe":    [(.658, .47, .683), (.68, .47, .708), (.756, .47, .692),
+                 (.837, .47, .624), (.851, .47, .575)],
+    "estate90": [(.69, .546, .739), (.713, .546, .757), (.866, .546, .757),
+                 (.888, .546, .741)],
+}
+
+
+# Existing corner vertices in the source meshes, from bumper to roof.
+# At each level the first point belongs to the tailgate or rear window,
+# the second to the quarter panel. The SUV has an extra point on the lid.
+PILLAR_EDGES = {
+    "estate00": [(.746, .705, -2.178), (.894, .705, -2.183),
+                 (.748, 1.003, -2.161), (.882, 1.003, -2.154),
+                 (.744, 1.057, -2.136), (.875, 1.06, -2.136),
+                 (.664, 1.548, -1.995), (.741, 1.536, -1.995)],
+    "suv00": [(.635, .821, -2.175), (.760, .816, -2.137),
+              (.644, .991, -2.165), (.668, 1.109, -2.149), (.739, 1.109, -2.111),
+              (.666, 1.185, -2.125), (.720, 1.173, -2.104),
+              (.590, 1.431, -1.971), (.618, 1.428, -1.964)],
+}
+
+# Height, inner and outer X, rear depth. Use the same planes on both sides.
+PILLAR_ROWS = {
+    "estate00": [(.705, .746, .897, -2.181), (1.003, .746, .884, -2.154),
+                 (1.06, .735, .875, -2.136), (1.537, .65, .744, -1.995)],
+    "suv00": [(.819, .637, .764, -2.157), (.964, .637, .7545, -2.1395),
+              (1.109, .654, .745, -2.122), (1.181, .666, .727, -2.106),
+              (1.429, .590, .637, -1.965)],
+}
+
+
+def pillar_lights(parts, model):
+    # Replace the corner itself. Move shared vertices in the surrounding
+    # panels as well, so the lens stops exactly at the glass and wing seams.
+    vertices = np.unique(parts[0].reshape(-1, 3), axis=0)
+    rows = PILLAR_ROWS[model]
+    lamps, seals = [], []
+    for side in (-1, 1):
+        source = np.array(PILLAR_EDGES[model])*[side, 1, 1]
+        # The original left cluster is offset outwards by 19 mm.
+        if model == "estate00" and side < 0:
+            source[:6, 0] -= .019
+        distance = np.linalg.norm(vertices[:, None]-source, axis=2)
+        old = vertices[distance.argmin(axis=0)]
+        if distance.min(axis=0).max() > .028 or len(np.unique(old, axis=0)) != len(old):
+            raise ValueError(f"Unexpected {model} rear corner")
+        new = [(side*x, y, z) for y, a, b, z in rows for x in (a, b)]
+        if model == "suv00":
+            del new[3]  # outer midpoint lies on the straight quarter-panel edge
+        patch = np.zeros(parts[0].shape[:2], dtype=bool)
+        for before, after in zip(old, new):
+            patch |= (parts[0] == before).all(axis=2)
+            for tris in parts[:4]:
+                tris[(tris == before).all(axis=2)] = after
+        remove = patch.all(axis=1)
+        if remove.sum() != len(old)-2:
+            raise ValueError(f"Unexpected {model} lamp topology")
+        parts[0] = parts[0][~remove]
+
+        # A narrow dark bevel sits between the sheet metal and the lens.
+        previous = None
+        for j, (y, a, b, z) in enumerate(rows):
+            inset = .008 if j == 0 else -.008 if j == len(rows)-1 else 0
+            edge = [(side*a, y, z), (side*(a+.008), y+inset, z+.005),
+                    (side*(b-.008), y+inset, z+.005), (side*b, y, z)]
+            if inset:
+                rim = edge[::side if j == 0 else -side]
+                seals.extend([rim[:3], [rim[0], rim[2], rim[3]]])
+            if previous:
+                for i, dst in enumerate((seals, lamps, seals)):
+                    band(dst, previous[i:i+2][::-side], edge[i:i+2][::-side])
+            previous = edge
+    parts[2] = np.concatenate([parts[2], seals])
+    parts[5] = np.array(lamps)
 
 
 def sedan_rear(parts):
@@ -293,6 +367,17 @@ def sedan_rear(parts):
         parts[i] = np.concatenate([parts[i], faces])
 
 
+def split_lights(parts, model):
+    for sections in (TAIL_LIGHTS[model], INNER_LIGHTS[model]):
+        for side in (-1, 1):
+            for (low, a, b), (high, c, d) in zip(sections, sections[1:]):
+                left = (c-a)/(high-low)
+                right = (d-b)/(high-low)
+                planes = [([0, 0, 1], -1.90), ([0, 1, 0], high), ([0, -1, 0], -low),
+                          ([-side, left, 0], left*low-a), ([side, -right, 0], b-right*low)]
+                recolour(parts, 0, 5, planes)
+
+
 def tail_lights(parts, model):
     # The baked lamp part mixes original body triangles with freestanding
     # lens covers. Restore only the connected skin before cutting flush lights.
@@ -313,25 +398,32 @@ def tail_lights(parts, model):
     if model == "sedan240":
         sedan_rear(parts)
         return
-    sections = TAIL_LIGHTS[model]
-    for side in (-1, 1):
-        for (low, a, b), (high, c, d) in zip(sections, sections[1:]):
-            left = (c-a)/(high-low)
-            right = (d-b)/(high-low)
-            planes = [([0, 0, 1], -1.90), ([0, 1, 0], high), ([0, -1, 0], -low),
-                      ([-side, left, 0], left*low-a), ([side, -right, 0], b-right*low)]
-            recolour(parts, 0, 5, planes)
-            if model == "suv00":  # trim back the lower corners of the rear glass
-                recolour(parts, 1, 5, planes)
+    if model in PILLAR_ROWS:
+        pillar_lights(parts, model)
+    else:
+        split_lights(parts, model)
 
     # Clear inserts use the existing silver trim material and stay unlit.
     if model == "estate00":
         recolour(parts, 5, 3, [([0, 1, 0], .775)])
         recolour(parts, 5, 3, [([0, -1, 0], -1.17), ([0, 1, 0], 1.26)])
-    else:
+    elif model == "suv00":
         for side in (-1, 1):
             recolour(parts, 5, 3, [([0, -1, 0], -.88), ([0, 1, 0], 1.014),
-                                   ([-side, 0, 0], 0), ([side, 0, 0], .646)])
+                                   ([-side, 0, 0], 0), ([side, 0, 0], .697)])
+    elif model == "coupe":
+        # High clear shoulder on the wing, lower reversing light on the lid.
+        recolour(parts, 5, 3, [([0, -1, 0], -.785)])
+        for side in (-1, 1):
+            recolour(parts, 5, 3, [([0, -1, 0], -.723), ([-side, 0, 0], 0),
+                                   ([side, 0, 0], .458)])
+    elif model == "estate90":
+        # Dark dividers across both halves, with a clear inboard lens.
+        for h in (.757, .823):
+            recolour(parts, 5, 2, [([0, -1, 0], .005-h), ([0, 1, 0], h+.005)])
+        for side in (-1, 1):
+            recolour(parts, 5, 3, [([0, -1, 0], -.762), ([0, 1, 0], .818),
+                                   ([-side, 0, 0], -.338), ([side, 0, 0], .506)])
 
 
 # Sill and moulding heights, then the door skin profile (height, half-width).
@@ -394,12 +486,16 @@ def tidy(parts, model):
         move(2, 0, (abs(x) > .40) & (z < -1.78) & (y > .665) & (y < .94))
         x, y, z = parts[2].mean(1).T
     if model == "estate00":  # roof rails
+        move(2, 0, (abs(x) > .6) & (y > 1.54) & (z < -1.94))
         move(1, 2, parts[1][:, :, 1].min(axis=1) > 1.54)
         x, y, z = parts[1].mean(1).T
         move(1, 0, (abs(x) > .64) & (z < -2) & (y > 1.3))
     elif model == "suv00":  # blot in the rear window
         move(2, 1, (z < -2) & (y > 1.28) & (abs(x) < .24))
     elif model == "estate90":
+        # Two bright patches on the lower valance belong to the bumper.
+        x, y, z = parts[3].mean(1).T
+        move(3, 2, (z < -1.9) & (y < .5))
         # Flatten the dimple left by the old badge above the number plate.
         body = parts[0]
         x, y, z = body.transpose(2, 0, 1)
@@ -454,7 +550,7 @@ def finish(path):
     tidy(parts, path.stem)
     if path.stem == "estate00":
         estate_centre_posts(parts)
-    if path.stem in TAIL_LIGHTS or path.stem == "sedan240":
+    if path.stem in TAIL_LIGHTS or path.stem in PILLAR_ROWS or path.stem == "sedan240":
         tail_lights(parts, path.stem)
     if path.stem in DOORS:
         straighten(parts, path.stem)

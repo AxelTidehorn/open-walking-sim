@@ -8,7 +8,7 @@ import numpy as np
 
 GAME = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GAME / "tools"))
-from car_wheels import TAIL_LIGHTS, partition
+from car_wheels import INNER_LIGHTS, PILLAR_ROWS, TAIL_LIGHTS, partition
 
 
 def projected_area(tris):
@@ -35,10 +35,13 @@ class CarGeometry(unittest.TestCase):
             return parts
 
     def test_tail_light_coverage(self):
-        for model, sections in TAIL_LIGHTS.items():
+        for model in TAIL_LIGHTS:
             parts = self.rear_parts(model)
             expected = sum((b-a+d-c)*(high-low)/2
+                           for sections in (TAIL_LIGHTS[model], INNER_LIGHTS.get(model, []))
                            for (low, a, b), (high, c, d) in zip(sections, sections[1:]))
+            if model == "estate90":
+                expected -= 2*.010*((.53-.321) + (.757-.546))  # dark row dividers
             for side in (-1, 1):
                 areas = []
                 for tris in (parts[3], parts[5]):  # clear and red lenses
@@ -46,6 +49,26 @@ class CarGeometry(unittest.TestCase):
                     areas.append(-projected_area(lamp))
                 self.assertGreater(min(areas), 0, model)
                 self.assertAlmostEqual(sum(areas), expected, places=6, msg=model)
+
+    def test_pillar_seams(self):
+        for model, rows in PILLAR_ROWS.items():
+            body, glass, trim, clear, _, red = self.rear_parts(model)
+            skin = np.vstack([body, glass]).reshape(-1, 3)
+            seals = trim.reshape(-1, 3)
+            for side in (-1, 1):
+                for i, (y, a, b, z) in enumerate(rows):
+                    for x in (a, b):
+                        point = (side*x, y, z)
+                        self.assertTrue(np.isclose(seals, point).all(axis=1).any(), point)
+                        if model == "suv00" and i == 1 and x == b:
+                            continue  # midpoint of a continuous edge
+                        self.assertTrue(np.isclose(skin, point).all(axis=1).any(), point)
+                lenses = np.vstack([clear, red])
+                lens = lenses[(side*lenses[:, :, 0] > 0).all(axis=1)]
+                x, y, _ = lens.reshape(-1, 3).T
+                heights, inner, outer, _ = zip(*rows)
+                self.assertTrue((side*x > np.interp(y, heights, inner)).all(), model)
+                self.assertTrue((side*x < np.interp(y, heights, outer)).all(), model)
 
     def test_sedan_rear(self):
         parts = self.rear_parts("sedan240")
