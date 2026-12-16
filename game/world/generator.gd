@@ -100,6 +100,8 @@ const CORNER_R := {service = 2.0, living_street = 3.0, residential = 4.0, unclas
 const CROSS := {"service": true, "footway": true, "path": true, "cycleway": true, "track": true, "bridleway": true}  # ways a sidewalk runs on across, its kerb lowered
 const PAVE := Color("#6a6a66")
 const KERB := Color("#8a8a84")
+const RAIL_PAINT := Color("#5c636a")
+const WALK_MIN := 1.2  # a narrower strip of sidewalk is left out
 var PAVED := RegEx.create_from_string("storgata|tertiary|secondary|residential|unclassified|living_street|service|cycleway")
 var roads := []  # D.r, to look a way up from seg_grid
 var stops := {}  # way index -> [[node, direction away from it, toward the corner, distance, wrapped]]: its sidewalk on that corner's side stops short of the node (_junctions)
@@ -2048,7 +2050,7 @@ func _extents(c: Vector2, n: Vector2, w: float, walk: bool, wi: int, bridge: boo
 		x[j] = clampf(room - .3, minf(hw, .5), hw)
 		if not built: continue
 		var o := minf(x[j] + WALK, room - .2)
-		if o - x[j] >= .6 and not _in_other_road(c + n * sd * (x[j] + WALK / 2), wi, true): x[2 + j] = o
+		if o - x[j] >= WALK_MIN and not _in_other_road(c + n * sd * (x[j] + WALK / 2), wi, true): x[2 + j] = o
 	return x
 
 
@@ -2071,22 +2073,24 @@ func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck e
 		var a := p[i]
 		var b := p[i + 1]
 		var nv := Vector2(-(b - a).y, (b - a).x).normalized() * (w / 2 + .1)
-		var sa := [a + nv, a - nv, b - nv, b + nv]  # the underside of the deck, so the road ribbon's back face is not what you see from the water
-		quad(PLASTER, Color("#6e6a62"), Vector3(sa[1].x, deck.call(sa[1]) - .9, sa[1].y), Vector3(sa[0].x, deck.call(sa[0]) - .9, sa[0].y), Vector3(sa[3].x, deck.call(sa[3]) - .9, sa[3].y), Vector3(sa[2].x, deck.call(sa[2]) - .9, sa[2].y))
+		var k := maxi(1, ceili(a.distance_to(b) / 2.0))
+		for n in k:
+			var p0 := a.lerp(b, float(n) / k)
+			var p1 := a.lerp(b, float(n + 1) / k)
+			var at := func(q: Vector2, y: float) -> Vector3: return Vector3(q.x, deck.call(q) + y, q.y)
+			quad(PLASTER, Color("#6e6a62"), at.call(p0 - nv, -.6), at.call(p0 + nv, -.6), at.call(p1 + nv, -.6), at.call(p1 - nv, -.6))  # underside
+			for sd in [-1.0, 1.0]:
+				var a2: Vector2 = p0 + nv * sd
+				var b2: Vector2 = p1 + nv * sd
+				quad(PLASTER, col, at.call(a2, -.6), at.call(b2, -.6), at.call(b2, .2), at.call(a2, .2))  # edge beam
+				for y in [.32, 1.15]: tri(SOLID, RAIL_PAINT, Array(MeshKit.bar(at.call(a2, y), at.call(b2, y), .06)))
+				tri(SOLID, RAIL_PAINT, Array(MeshKit.cbox(.09, 1.05, .09, at.call(a2, .65))))  # post
+				var pickets := floori(a2.distance_to(b2) / .2)
+				for s in range(1, pickets):
+					tri(SOLID, RAIL_PAINT, Array(MeshKit.cbox(.025, .83, .025, at.call(a2.lerp(b2, float(s) / pickets), .73))))
 		for sd in [-1.0, 1.0]:
-			var a2: Vector2 = a + nv * sd
-			var b2: Vector2 = b + nv * sd
-			var A := Vector3(a2.x, deck.call(a2), a2.y)
-			var B := Vector3(b2.x, deck.call(b2), b2.y)
-			block(a2, b2, .06)
-			quad(PLASTER, col, A + Vector3(0, -.9, 0), B + Vector3(0, -.9, 0), B + Vector3(0, .1, 0), A + Vector3(0, .1, 0))  # deck edge
-			tri(SOLID, Color("#3c4046"), Array(MeshKit.bar(A + Vector3(0, 1.0, 0), B + Vector3(0, 1.0, 0), .06)))  # handrail
-			var l := a2.distance_to(b2)
-			var s := 0.0
-			while s <= l:
-				var q: Vector2 = a2.lerp(b2, s / maxf(l, .01))
-				tri(SOLID, Color("#3c4046"), Array(MeshKit.cbox(.06, 1.0, .06, Vector3(q.x, deck.call(q) + .5, q.y))))
-				s += 2.0
+			block(a + nv * sd, b + nv * sd, .06)
+			tri(SOLID, RAIL_PAINT, Array(MeshKit.cbox(.09, 1.05, .09, Vector3(b.x + nv.x * sd, deck.call(b + nv * sd) + .65, b.y + nv.y * sd))))  # end post
 
 
 # the railway on its formation (terrain.gd): ballast bed, two rails, sleepers; a bridge and wing walls at each underpass
@@ -2152,28 +2156,39 @@ func _railway() -> void:
 	inst(top, sleepers, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[3]), Vector3(it[0], it[1], it[2])),
 		func(_it) -> Color: return Color("#3a3028"), SOLID, false)
 	var concrete := Color("#8c9094")
-	for u in terrain.under:  # a deck carries the track between the walls (the walls come with the ground, _ground)
+	for u in terrain.under:  # one deck under all the tracks, so no gap between them (the walls come with the ground, _ground)
 		var a: Vector2 = u.a
 		var b: Vector2 = u.b
-		var nv := Vector2(-(b - a).normalized().y, (b - a).normalized().x)
+		var ax := (b - a).normalized()
+		var nv := Vector2(-ax.y, ax.x)
+		var lo := INF
+		var hi := -INF
+		var fy := INF
+		var skew := 1.0
+		var mid := a
 		for r in terrain.rails:
 			var p: PackedVector2Array = r.p
 			for i in p.size() - 1:
 				var c := Geometry2D.get_closest_points_between_segments(p[i], p[i + 1], a, b)
 				if c[0].distance_to(c[1]) > .01: continue
 				var t := c[0].distance_to(p[i]) / maxf(p[i].distance_to(p[i + 1]), .01)
-				var fy := lerpf(r.f[i], r.f[i + 1], t)
-				var dr := (p[i + 1] - p[i]).normalized()
-				var span: float = u.hw / maxf(absf(dr.dot(nv)), .3) + 1.0  # half length along the track: between the walls
-				var e0: Vector2 = c[0] - dr * span
-				var e1: Vector2 = c[0] + dr * span
-				var side := Vector2(-dr.y, dr.x) * 2.8
-				var lamp_at: Vector2 = c[1]  # a ceiling lamp over the road under each deck
-				tri(SOLID, Color("#c8c6bc"), Array(MeshKit.cbox(.7, .1, .25, Vector3(lamp_at.x, fy - .95, lamp_at.y))))
-				tunnel_heads.append(Vector3(lamp_at.x, fy - 1.0, lamp_at.y))  # shortcut: the shaders take a lamp's ground as 5.95 m below it; here it is 2.5-3.7 m
-				for q in [[e0 - side, e1 - side], [e0 + side, e1 + side]]:
-					quad(PLASTER, concrete, Vector3(q[0].x, fy - .9, q[0].y), Vector3(q[1].x, fy - .9, q[1].y), Vector3(q[1].x, fy + .45, q[1].y), Vector3(q[0].x, fy + .45, q[0].y))
-				quad(PLASTER, concrete, Vector3((e0 - side).x, fy - .9, (e0 - side).y), Vector3((e1 - side).x, fy - .9, (e1 - side).y), Vector3((e1 + side).x, fy - .9, (e1 + side).y), Vector3((e0 + side).x, fy - .9, (e0 + side).y))
+				var y := lerpf(r.f[i], r.f[i + 1], t)
+				fy = minf(fy, y)
+				lo = minf(lo, (c[1] - a).dot(ax))
+				hi = maxf(hi, (c[1] - a).dot(ax))
+				skew = minf(skew, maxf(absf((p[i + 1] - p[i]).normalized().dot(nv)), .3))
+				mid = c[1]
+				tri(SOLID, Color("#c8c6bc"), Array(MeshKit.cbox(.7, .1, .25, Vector3(c[1].x, y - .95, c[1].y))))  # a ceiling lamp under each track
+				tunnel_heads.append(Vector3(c[1].x, y - 1.0, c[1].y))  # shortcut: the shaders take a lamp's ground as 5.95 m below it; here it is 2.5-3.7 m
+		if fy == INF: continue
+		var m := a + ax * ((lo + hi) / 2)
+		var along := ax * ((hi - lo) / 2 + 2.8)
+		var across: Vector2 = nv * (u.hw / skew + 1.0)
+		var P := [m - along - across, m + along - across, m + along + across, m - along + across]
+		var at := func(k: int, y: float) -> Vector3: return Vector3(P[k].x, fy + y, P[k].y)
+		quad(PLASTER, concrete, at.call(0, -.9), at.call(1, -.9), at.call(2, -.9), at.call(3, -.9))  # soffit
+		quad(GRAVEL, Color("#6a6258"), at.call(0, -.02), at.call(3, -.02), at.call(2, -.02), at.call(1, -.02))  # ballast between the tracks
+		for k in 4: quad(PLASTER, concrete, at.call(k, -.9), at.call((k + 1) % 4, -.9), at.call((k + 1) % 4, .45), at.call(k, .45))
 
 
 # ground: one big grid with mottled colour; the stroke pass turns the mottling into paint
