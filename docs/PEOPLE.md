@@ -1,5 +1,7 @@
 # Procedural pedestrian preview
 
+![Eight low-poly clothing silhouettes](npc-cuts.png)
+
 ![Five outfits in motion](npc-motion.gif)
 
 Open `game/people/preview.tscn` in Godot 4 or run these commands from the repository root.
@@ -21,7 +23,7 @@ godot --path game res://people/preview.tscn
 
 ![Twenty walkers](npc-lineup.png)
 
-Each identity seeds the proportions, colours, hair, facial hair and movement of one character. The eight cuts include a tee, sweater, jacket, button-down shirt, suit, coat and two dresses. The generated sleeves, trouser legs and hems have their own volume. The coat and dresses blend both thigh transforms along the hem. A single skinned surface carries the original body and added geometry. The shader uses rest coordinates to keep details such as lapels, buttons and belts attached to the fabric.
+Each identity seeds the proportions, colours, hair, facial hair and movement of one character. The eight cuts include a tee, sweater, jacket, button-down shirt, suit, coat and two dresses. The generated sleeves, trouser legs and hems have their own volume. The coat and dresses blend both thigh transforms along the hem. A single skinned surface carries the original body and added geometry. The shader uses rest coordinates to keep details such as lapels, collars and hems attached to the fabric.
 
 The supplied Meshy model provides the face, skeleton and Walking and Running clips. Four gait profiles vary posture, pace and arm movement. The idle pose adds breathing, weight shifts and head turns. The wardrobe and motion code depend on this specific bind pose and joint order.
 

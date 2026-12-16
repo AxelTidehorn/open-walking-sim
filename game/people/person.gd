@@ -56,11 +56,16 @@ func animate(delta: float) -> void:
 		var breath := sin(t*1.86)
 		var shift := sin(t*.91)*.025
 		for side in [1,-1]:
+			var leg := 16 if side == 1 else 20
+			var hip := skeleton.get_bone_global_rest(0).basis
+			var inward := hip.inverse()*Vector3.FORWARD
+			var thigh := Basis(inward.normalized(),side*(.092+.015*side))*skeleton.get_bone_rest(leg).basis
+			skeleton.set_bone_pose_rotation(leg,thigh.get_rotation_quaternion())
 			var arm := 9 if side == 1 else 13
 			var pose := skeleton.get_bone_rest(arm).basis
 			var parent := skeleton.get_bone_global_rest(arm-1).basis
 			var axis := parent.inverse()*Vector3.FORWARD
-			pose = Basis(axis.normalized(), side*(.402+.022*breath+.031*sin(phase*TAU)))*pose
+			pose = Basis(axis.normalized(), side*(.379+.015*breath+.031*sin(phase*TAU)))*pose
 			skeleton.set_bone_pose_rotation(arm, pose.get_rotation_quaternion())
 			var elbow := skeleton.get_bone_rest(arm+1).basis
 			var bend := skeleton.get_bone_global_rest(arm).basis.inverse()*Vector3.LEFT
