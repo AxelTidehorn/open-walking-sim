@@ -168,16 +168,27 @@ func _sharpen() -> void:  # the tile's own heights get the crags too, so the rin
 
 # the ground colour from altitude (m a.s.l.), slope (rise over run) and wetness (0..1); alpha is how much the season's grass tint may take over
 # (world.gdshader): rock keeps its own colour all year
-func _alpine(x: float, z: float, alt: float, slope: float, wet: float, facing := 0.0, gravel := 0.0) -> Color:
+func _alpine(x: float, z: float, alt: float, slope: float, wet: float, facing := 0.0, gravel := 0.0, step := 0.0) -> Color:
 	x += origin.x  # place metres: the patches run on across a seam
 	z += origin.y
-	var n1 := _vn(x / 45, z / 45, 1)
-	var n2 := _vn(x / 17, z / 17, 2)
-	var n3 := _vn(x / 9, z / 9, 3)
+	# step: the ground grid's spacing, for the far rings (#53). An octave whose period is under twice the step cannot be sampled, only aliased
+	# into a different colour per triangle, which shimmers as the view moves: it settles at its mean instead (0 = the near tiles, untouched).
+	var r1 := 1.0 - _smooth(22.0, 45.0, step)
+	var r2 := 1.0 - _smooth(8.5, 17.0, step)
+	var r3 := 1.0 - _smooth(4.5, 9.0, step)
+	var n1r := _vn(x / 45, z / 45, 1)
+	var n2r := _vn(x / 17, z / 17, 2)
+	var n3r := _vn(x / 9, z / 9, 3)
+	var n1 := n1r if r1 >= 1.0 else lerpf(.5, n1r, r1)
+	var n2 := n2r if r2 >= 1.0 else lerpf(.5, n2r, r2)
+	var n3 := n3r if r3 >= 1.0 else lerpf(.5, n3r, r3)
+	# the two thresholded terms keep their average strength rather than their value at the mean (.57 and .62 give smooth()'s expectation over value noise)
+	var brown_n := n2r if r2 >= 1.0 else lerpf(.57, n2r, r2)
+	var lichen_n := n1r * .5 + n3r * .5 if minf(r1, r3) >= 1.0 else lerpf(.62, n1r * .5 + n3r * .5, minf(r1, r3))
 	var c := Color("#947e56").lerp(Color("#7e8452"), clampf(n1 + .25 * _smooth(850, 1150, alt), 0, 1))  # heath and dwarf birch
-	c = c.lerp(Color("#a08648"), _smooth(.45, .75, n2) * .8)  # dry brown patches
+	c = c.lerp(Color("#a08648"), _smooth(.45, .75, brown_n) * .8)  # dry brown patches
 	c = c.lerp(Color("#6e8654"), wet * .85)  # sedge and moss where it is wet
-	c = c.lerp(Color("#b4b09a"), _smooth(.55, .85, n1 * .5 + n3 * .5) * _smooth(950, 1150, alt) * .5 * (1 - wet))  # reindeer lichen on the drier high ground
+	c = c.lerp(Color("#b4b09a"), _smooth(.55, .85, lichen_n) * _smooth(950, 1150, alt) * .5 * (1 - wet))  # reindeer lichen on the drier high ground
 	var scree := _smooth(1.2, 2.2, slope) * _smooth(1100, 1300, alt)
 	c = c.lerp(Color("#6c7270").lerp(Color("#5c6260"), n3), scree * .7)  # dark schist and amphibolite (Lantmäteriet's 2024 orthophoto of Sälka)
 	var rock := _smooth(1.7, 2.8, slope) * _smooth(1100, 1300, alt) + _smooth(1350, 1600, alt) * .6
@@ -250,7 +261,7 @@ func _far_ground() -> void:
 			var sx := (H[j * n + mini(i + 1, n - 1)] - H[j * n + maxi(i - 1, 0)]) / (2 * st)
 			var sz := (H[mini(j + 1, n - 1) * n + i] - H[maxi(j - 1, 0) * n + i]) / (2 * st)
 			var sl := Vector2(sx, sz).length()
-			return _alpine(p.x, p.z, base_masl + p.y, sl * 1.0, 0.0, clampf(sz / maxf(sl, .01), -1, 1))  # crags make it steeper than the smoothed grid says
+			return _alpine(p.x, p.z, base_masl + p.y, sl * 1.0, 0.0, clampf(sz / maxf(sl, .01), -1, 1), 0.0, st)  # crags make it steeper than the smoothed grid says
 		var gp := PackedVector3Array()  # each grid point once: a point is a corner of up to six triangles
 		var gc := PackedColorArray()
 		for j in n:
