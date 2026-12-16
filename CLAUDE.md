@@ -41,7 +41,7 @@ Still deferred until there is a concrete need and a scoped plan: a full creator 
 
 ## Quality
 - Run the relevant tests after changes (`game/tests/`, `game/tests/regression.sh`) and check existing features still work.
-- Rendering must keep working in Godot's Mobile renderer (the user's iPad) and later in Compatibility (web export). Watch performance and visual regressions.
+- Rendering must keep working in Godot's Mobile renderer and later in Compatibility (web export). PC is the main platform (D-010); the iPad is only the user's test device, not a target. Watch performance and visual regressions.
 - Keep verified results, assumptions and open questions apart.
 - Mark features and systems that are still unverified as Experiment.
 

@@ -158,3 +158,16 @@ Do not rewrite history to make an old decision look inevitable.
 - Consequences: this extends D-006, it does not replace it: the core loop, the camera as a core interaction and the judging question in docs/PRODUCT_DIRECTION.md stand. The non-goals list there is updated. Foundation work comes first (prio:P0 and P1: device baselines #11, D-008, test safety); #72 is prio:P3 and is split into focused issues phase by phase, starting with journeys and the calendar. The Y key's instant season switch becomes a development and free-mode tool once journeys exist. Photo scoring, XP and levels, NPC dialogue, survival, narrative progression and leaderboards stay out.
 - Answered by the user, 2026-12-14 (in #72): the **profile** keeps everything the player has done; a **journey** keeps where the player has been and what they did since it started. Every walk starts as a session, and the player decides whether to keep it as a journey. Instant switches of season (the Y key), weather and time are a development tool and belong to a **free mode**, never to a journey. Everything done in a session or a journey counts in the profile, also when the session is discarded (that only drops its place, time and weather). In free mode photos are kept, but nothing counts towards the field journal or awards.
 - What remains uncertain: how a journey's date runs; the time scale of a multi-day hike; how an observation is recognised and what counts as evidence; route definitions and award criteria; the equipment catalogue, the starting camera and whether unlocking uses rewards or something else; whether free mode has all equipment.
+
+
+---
+
+## D-010 — Platform: PC is the main platform; the iPad is only the user's test device
+
+- Date: 2026-12-16
+- Status: Accepted (by the user)
+- Decision: The game's main platform is PC. The iPad (and mobile in general) is not a target platform; it is the device the user happens to have at hand. D-003's wording "runs on the user's iPad and on PC" was read as making the iPad a target, which was a misunderstanding. The Mobile renderer stays the baseline renderer (D-003) and web export (Compatibility) stays a later requirement; neither depends on the iPad.
+- Context: Asked whether device baselines (#11) were needed, the user said they have noticed no problem on the iPad, will not spend effort on iPad measurement, and that PC would have been a different matter.
+- Consequences: Do not build iPad-specific work, device tiers or minimum-device budgets. Optimise what is cheap and does not worsen the look; do not trade visual quality for mobile performance. #11 is deferred; its iPad measurements (and the dependent "guesses" in #45, #14, #19, #16, #12, #13, #46, #67) wait for a PC-based measurement or a reason to measure. `tests/bench.sh` budgets stay as alarms, not device limits.
+- What remains uncertain: the actual performance on a typical PC; whether anyone else's hardware will matter once the game is shared (web export).
+
