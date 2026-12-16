@@ -2,6 +2,54 @@ extends SceneTree
 const TR = preload("res://traffic.gd")
 # Moheda's traffic: cars appear, stay on the roads, move, and keep apart. godot --headless --script tests/test_traffic.gd (project imported once)
 
+func _check_wheels() -> int:
+	for type in CarModels.TYPES:
+		var model := CarModels.model(type, true)
+		var parked := CarModels.model(type)
+		var hubs: PackedVector3Array = model.hubs
+		if hubs.size() != 4 or model.W.is_empty() or model.R.is_empty(): return 1
+		if parked.K.size() != model.K.size() + 4 * model.W.size(): return 1
+		if parked.C.size() != model.C.size() + 4 * model.R.size(): return 1
+		var radius := hubs[0].y
+		var low := INF
+		for v in model.W: low = minf(low, v.y + radius)
+		if not is_zero_approx(low): return 1
+		# A quarter turn forward, then the same distance backwards.
+		var c := {pos = Vector2(0, radius * PI / 2), yaw = 0.0, curvature = 0.0, spin = PackedFloat32Array([0, 0, 0, 0])}
+		TR._roll(c, hubs, Vector2.ZERO, 0.0, .1)
+		for a in c.spin:
+			if not is_equal_approx(a, PI / 2): return 1
+		TR._roll(c, hubs, c.pos * 2, 0.0, .1)
+		for a in c.spin:
+			if not is_zero_approx(a): return 1
+		# Cross the yaw wrap. The inside front wheel turns more and rolls less.
+		c.pos = Vector2(0, -1)
+		c.yaw = -PI + .05
+		TR._roll(c, hubs, Vector2.ZERO, PI - .05, .1)
+		var outer := TR._turn(c.curvature, hubs[2], hubs[0].z)
+		var inner := TR._turn(c.curvature, hubs[3], hubs[0].z)
+		if not (inner > outer and outer > 0 and c.spin[2] > c.spin[3]): return 1
+		if TR._turn(c.curvature, hubs[1], hubs[0].z) != 0.0: return 1
+	return 0
+
+
+func _check_ride() -> int:
+	for type in CarModels.TYPES:
+		var hubs: PackedVector3Array = CarModels.model(type, true).hubs
+		var c := {type = type, ride = Vector3.ZERO, ride_rate = Vector3.ZERO}
+		for i in 12: TR._spring(c, hubs, .05, 2.4, 0)
+		if c.ride.x >= 0: return 1  # nose rises on launch
+		for i in 12: TR._spring(c, hubs, .05, -6, 0)
+		if c.ride.x <= 0: return 1
+		for i in 12: TR._spring(c, hubs, .05, 0, 5)
+		if c.ride.z <= 0: return 1
+		for i in 12: TR._spring(c, hubs, .05, 0, -5)
+		if c.ride.z >= 0: return 1
+		for i in 40: TR._spring(c, hubs, .05, 0, 0)
+		if c.ride.length() > .0001: return 1
+	return 0
+
+
 func _initialize() -> void:
 	var holder := Node3D.new()
 	root.add_child(holder)
@@ -10,7 +58,13 @@ func _initialize() -> void:
 	w.build("moheda")
 	var t = TR.new(w)
 	var cam := w.spawn
-	var bad := 0
+	var bad := _check_wheels()
+	if bad: print("FAIL wheel rig")
+	if _check_ride(): bad += 1; print("FAIL suspension response")
+	var previous := {}
+	var sideways := 0.0
+	var tilted := false
+	var turned := false
 	var moved := 0.0
 	var closest := 1e9
 	var off_road := 0
@@ -19,11 +73,29 @@ func _initialize() -> void:
 		t.tick(.05, cam, i > 900, false)
 		for c in t.cars:
 			seen += 1
+			var id: int = c.node.get_instance_id()
+			if previous.has(id):
+				var velocity: Vector2 = (c.pos - previous[id]) / .05
+				sideways = maxf(sideways, absf(velocity.dot(Vector2(cos(c.yaw), -sin(c.yaw)))))
+			previous[id] = c.pos
+			if absf(c.ride.z) > .01 and absf(c.curvature) > .02: tilted = true
+			if absf(c.curvature) > .05 and absf(c.spin[0]) > .1: turned = true
 			moved = maxf(moved, c.speed)
 			if not w.gen.near_road(c.pos.x, c.pos.y, 6.0): off_road += 1
 			for o in t.cars:
 				if o != c: closest = minf(closest, c.pos.distance_to(o.pos))
 	print("ways ", w.gen.drive_ways.size(), " nodes ", t.nodes.size(), " cars ", t.cars.size(), " max speed ", moved, " off-road samples ", off_road, "/", seen, " closest ", closest)
+	if sideways > 1.5: bad += 1; print("FAIL sideways slide (m/s) ", sideways)
+	if not tilted: bad += 1; print("FAIL body never rolls in a bend")
+	if not turned: bad += 1; print("FAIL traffic never steers and rolls")
+	if not t.cars.is_empty():
+		var car: Dictionary = t.cars[0]
+		var spin: PackedFloat32Array = car.spin.duplicate()
+		var curvature: float = car.curvature
+		var body: Transform3D = car.node.transform
+		t.tick(0.0, cam, false, true)
+		if body != car.node.transform: bad += 1; print("FAIL body moves on pause")
+		if spin != car.spin or curvature != car.curvature: bad += 1; print("FAIL wheels move on pause")
 	if t.cars.size() < 3: bad += 1; print("FAIL few cars")
 	if moved < 3.0: bad += 1; print("FAIL cars do not move")
 	if off_road > seen / 50: bad += 1; print("FAIL off the road")

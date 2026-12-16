@@ -1,11 +1,12 @@
 # Meshy car GLB with a flat-colour texture -> game/assets/<name>.car, the part lists world/car_models.gd draws (B Gl K C Pl T H).
 #   python3 tools/bake_car.py in.glb assets/estate90.car <length in metres>
 # The texture must be flat colours (docs/MESHY_CARS.md): magenta body, black glass, dark grey rubber, light grey rims, white lamps, red tail lamps.
-# Each triangle takes the class of the texture colour at its centre, then dark is sorted into windows and rubber by place (below). Output (little endian): per part in B Gl K C Pl T H, u32 vertex count then f32 xyz.
+# Each triangle takes the class of the texture colour at its centre, then dark is sorted into windows and rubber by place (below). Output (little endian): per part in B Gl K C Pl T H, u32 vertex count then f32 xyz. car_wheels.finish adds separate wheels for known models.
 # The car is turned to the game's frame (length along z, nose to +z, wheels on y = 0, centred) and scaled to the given length. Needs numpy and Pillow.
 import io, json, struct, sys
 import numpy as np
 from PIL import Image
+from car_wheels import finish
 
 src, dst, length = sys.argv[1], sys.argv[2], float(sys.argv[3])
 BADGE_W = .42  # widest patch taken for a badge
@@ -228,3 +229,5 @@ with open(dst, "wb") as f:
         f.write(struct.pack("<I", t.size // 3)); f.write(t.astype("<f4").tobytes())
         print(n, len(t), "triangles")
 print("length", g[:, 2].max() - g[:, 2].min(), "width", g[:, 0].max() - g[:, 0].min(), "height", g[:, 1].max())
+
+finish(dst)

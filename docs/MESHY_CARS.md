@@ -12,7 +12,37 @@ Status: Experiment. All seven cars are made this way, one `game/assets/<type>.ca
 | sedan90 | Mondeo-like sedan | 4.4 m |
 | suv00 | 2000s SUV | 4.6 m |
 
-A new type: bake it, add it to `CarModels.TYPES`/`SHARE` and `PAINT` (`world/generator.gd`), and its cabin line to `CT` in `world.gdshader`, in the same order.
+For a new type, measure the axles in metres and add an entry in `AXLES` in `game/tools/car_wheels.py`, bake it, add it to `CarModels.TYPES`/`SHARE` and `PAINT` (`world/generator.gd`), and its cabin line to `CT` in `world.gdshader`, in the same order.
+
+![Seven traffic models with separate wheels in the Godot Mobile renderer](car-lineup.png)
+
+![Rear view of the same seven models](car-rear.png)
+
+![Rear lights on the sedan240, estate00 and suv00](car-tail-lights.png)
+
+## Body details
+
+The final pass in `game/tools/car_wheels.py` fits blank plates to the existing front and rear panels and pairs the handles on both sides. Each entry in `FITTINGS` specifies two plate centres (height, signed Z) and the handles (distance from the centreline, height, one Z per door), in metres. Only add an entry after measuring the new body. The coupe and sedan90 have narrow centre posts cut directly into their side glass. The estate00 uses matched solid centre posts with shared vertices along both window edges. The hatchback's lower door seam is welded and the estate90's tailgate is flattened where the old badge was.
+
+The finishing pass aligns door skins and trim along the measured profiles in `DOORS`. The bumper strips extend to the wheel openings. For the sedan240, estate00 and suv00, `TAIL_LIGHTS` replaces the original lenses with mirrored outlines cut into the rear surface. Each row gives the height and the inner and outer distances from the centreline in metres. Run `python3 game/tests/test_car_wheels.py` to check the cuts and the coverage of both lamps after baking.
+
+## Wheels
+
+![Coupe wheel rig with a fixed camera, rolling and steering both ways](car-wheels.gif)
+
+The previews use the traffic meshes and Mobile shader with studio lighting. The coupe stays in place to show the wheel motion without camera movement.
+
+`bake_car.py` calls `car_wheels.finish` on a fresh bake. The seven checked-in cars were converted from their existing seven-part files, as the original GLBs are not in the repository. The finishing pass repairs local material errors, cuts out the fixed wheels, lines the arches and builds one tyre and rim per model. The first seven parts retain their order. Two more triangle lists (W tyre, R rim) are centred on the X axle, followed by four little-endian floats for rear Z, front Z, half-track and radius. Unlisted types retain their fixed wheels.
+
+`CarModels.model` folds four copies into the black and chrome parts for parked cars. Traffic instances the tyre and rim separately at each hub. Signed travel and heading change determine wheel rotation and steering, with a tighter arc for the inside wheels. Check all seven rigs and the traffic simulation with `godot --headless --path game --script tests/test_traffic.gd` after importing the project.
+
+## Body motion
+
+![Estate accelerating, turning and braking](car-motion.gif)
+
+The preview uses a scripted manoeuvre on a flat test surface in Godot Mobile. The cars in Moheda follow curved lane connections through junctions and steer towards their direction of travel. Four terrain samples plus the road mesh offset approximate the tyre contacts. A damped spring moves the body relative to the axles when the car accelerates, brakes, turns or crosses a change in grade. Travel is limited to 5 cm. The SUV has a softer response and the coupe a firmer one. The headlights move with the body.
+
+## Source models
 
 Flow: a Meshy model in two steps, then `game/tools/bake_car.py` splits it into the parts the game already draws (body, glass, rubber, chrome, plates, tail lamps, headlamps). The body is tinted per car from `PAINT` in `world/generator.gd`, like the hand-built cars.
 
