@@ -46,6 +46,8 @@ var rail_segs := {}  # Vector2i lookup cell -> Array of [a, b, formation_a, form
 var tunnels := []  # [line, kind, half width, direction]: OSM tunnel ways, before they become underpasses
 var under := []  # {p, arc, hw, level, sc, ramp, rect, a, b}: an underpass road along its own line (ramps follow the roads leading in), the gap
 # through the bank half-width hw, its level under the deck at arc length sc; a-b is the straight crossing line for the deck
+const BRIDGE_OPEN := 7.0
+var bridge_lines := []  # the line of each OSM bridge
 var bridge_ends := {}  # Vector2i lookup cell -> Array of [end, direction away from the bridge, level, half width]: where a road meets a bridge (_bridges)
 var road_segs := {}  # Vector2i lookup cell -> Array of [a, b, level_a, level_b, half width incl. verge]
 var rails := []  # {p: PackedVector2Array every ~4 m, f: PackedFloat32Array formation height}
@@ -259,6 +261,13 @@ func shape(D: Dictionary) -> void:
 			if u.rect.intersects(Rect2(x0 + c.x * step, x0 + c.y * step, step, step)): split[c] = true
 
 
+func _at_bridge(p: Vector2) -> bool:  # under or beside a bridge, where the water stays open
+	for l in bridge_lines:
+		for i in l.size() - 1:
+			if Geometry2D.get_closest_point_to_segment(p, l[i], l[i + 1]).distance_to(p) < BRIDGE_OPEN: return true
+	return false
+
+
 func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 / 1 takes a point on a wall line as inside / outside
 	var g := h0(p.x, p.y)
 	var rd := near_road(p)
@@ -274,9 +283,10 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 		var lv: float = u[0].level + u[0].ramp * maxf(0.0, maxf(u[0].s0 - u[1], u[1] - u[0].s1))
 		var out: float = u[2] - u[0].hw
 		if side < 0 or (side == 0 and out < 0): g = minf(g, lv)  # flat across: the measured cross slope is noise at this scale
-		elif h0(q.x, q.y) - lv <= WALL_MIN: g = minf(g, lv + maxf(out, 0) / BANK_SLOPE)  # shallow: grass banks
+		elif h0(q.x, q.y) - lv <= WALL_MIN and (u[1] < u[0].s0 or u[1] > u[0].s1): g = minf(g, lv + maxf(out, 0) / BANK_SLOPE)  # shallow: grass banks, never under the deck
 		# deep: walls at the verge hold the ground beside (split_tri)
-	var w := near_water(p)
+	var culvert: bool = ((rd.size() > 0 and rd[0] <= 0) or (r.size() > 0 and r[0] <= RAIL_HALF)) and not _at_bridge(p)
+	var w: Array = [] if culvert else near_water(p)
 	if w.size():  # a channel: the bed rises to just under the waterline at the edge and the bank climbs from it, cutting high ground
 		# and raising low ground so it holds the water. The water's mesh reaches TUCK under the bank, so the shore is wherever the
 		# ground meets the surface (its bumps and knolls make it irregular), not a drawn line
@@ -294,8 +304,11 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 		var rel: Vector2 = p - ab[0]
 		var along: float = rel.dot(ab[1])
 		var lat: float = absf(rel.cross(ab[1]))
-		if along < 0 or along > ABUT_LEN or lat > ab[3]: continue
-		g = lerpf(g, lerpf(ab[2], ab[4], smoothstep(0.0, 1.0, along / ABUT_LEN)), 1.0 - smoothstep(ab[3] - .8, ab[3], lat))
+		if along < 0 or along > ABUT_LEN: continue
+		var top := lerpf(ab[2], ab[4], smoothstep(0.0, 1.0, along / ABUT_LEN))
+		var slope := maxf(.8, absf(top - g) * BANK_SLOPE)
+		if lat > ab[3] + slope: continue
+		g = lerpf(g, top, 1.0 - smoothstep(ab[3] - .4, ab[3] + slope, lat))
 	return g
 
 
@@ -571,11 +584,13 @@ func _roads(D: Dictionary) -> void:
 # follow the valley down to it and the deck with them. Now each end is held at the higher of the road's own level there and a straight line between the
 # two roads' levels ABUT_LEN further out, and the road climbs to it over ABUT_LEN on an embankment, so the deck stands level with the roads on both sides.
 const ABUT_LEN := 24.0
+const ABUT_SIDE := 4.0  # lookup reach for the embankment's side slopes
 func _bridges(D: Dictionary) -> void:
 	for e in D.r:
 		if e.size() < 4 or e[3] != "bridge": continue
 		var p := WorldGenerator.pts(e[1])
 		if p.size() < 2: continue
+		bridge_lines.append(p)
 		var hw: float = float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (2.0 if WorldGenerator.SIDEWALK.has(e[0]) else .4) + .5
 		var q := [p[0], p[p.size() - 1]]
 		var d := [(p[0] - p[1]).normalized(), (p[p.size() - 1] - p[p.size() - 2]).normalized()]
@@ -589,7 +604,7 @@ func _bridges(D: Dictionary) -> void:
 		var span: float = q[0].distance_to(q[1]) + 2 * ABUT_LEN
 		for k in 2:
 			var line := lerpf(far[0], far[1], (ABUT_LEN if k == 0 else span - ABUT_LEN) / span)
-			_add(bridge_ends, q[k], q[k], [q[k], d[k], maxf(own[k], line), hw, far[k]], ABUT_LEN + hw)
+			_add(bridge_ends, q[k], q[k], [q[k], d[k], maxf(own[k], line), hw, far[k]], ABUT_LEN + hw + ABUT_SIDE)
 
 
 # [distance beyond the road's verge (<= 0 on it), its level there], or [] away from roads. Where roads overlap, their levels average.

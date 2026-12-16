@@ -77,7 +77,7 @@ What OSM has here, and what the generator does with it (2026-12-06):
 | OSM | Used for |
 |---|---|
 | 916 building footprints; type (church, school, industrial…); `building:levels` (3 buildings) | Houses. A shop or service node inside an untyped building makes it `retail`, `pharmacy` etc., which the size rules read as a big building |
-| 166 road runs; class; `surface` (48 ways); 4 bridges, 2 tunnels | Road ribbons; surface decides asphalt or gravel, the class decides where it is missing. Bridges get a straight deck with railings. The two tunnels are underpasses below the railway (Växjövägen and a cycle path), lit by ceiling lamps |
+| 166 road runs; class; `surface` (48 ways); 4 bridges, 2 tunnels | Road ribbons; surface decides asphalt or gravel, the class decides where it is missing. Bridges get a cambered deck with picket railings. The two tunnels are underpasses below the railway (Växjövägen and a cycle path): one deck under all tracks, concrete walls under it, ceiling lamps. Streams pass under roads and the railway where OSM has no bridge |
 | River, stream; water areas | Water sunk below its banks, with a muddy bed |
 | Railway; 2 platforms; 12 signals | Railway on its own bank: ballast, rails, sleepers; raised platforms; signal masts beside the track |
 | 12 forests | Only used when there is no land cover: NMD decides where the forest is (below) |
