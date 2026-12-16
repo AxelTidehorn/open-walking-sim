@@ -26,6 +26,7 @@ var music: Node
 var music_on := true
 var snd := {kind = "grass", water = 0.0}  # what the ears ask the world, a few times a second
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
+var pedestrians: Pedestrians
 var traffic  # Traffic: cars on the roads of Moheda (none on the fjäll: no roads)
 var world: WorldView  # the generator's data as nodes, lamps and window light
 var area := "moheda"  # which map (areas.gd)
@@ -60,7 +61,7 @@ var playing := false  # false on the start screen: the camera turns slowly at th
 const SAVE := "user://save.json"
 const Traffic := preload("res://traffic.gd")
 const TrainTest := preload("res://train_test.gd")
-const PeopleTest := preload("res://people_test.gd")
+const Pedestrians := preload("res://people/pedestrians.gd")
 const Menu := preload("res://menu.gd")
 
 
@@ -393,13 +394,14 @@ func set_area(a: String) -> void:  # another place: the old world's nodes go and
 	use_area(a)
 	if world: world.root.queue_free()
 	traffic = null
+	pedestrians = null
 	world = WorldView.new(vp, post)
 	world.build(a)
 	map.setup(world, Atmosphere.fjall)
 	if not Atmosphere.fjall: traffic = Traffic.new(world)
-	if a == "moheda":  # Experiments: the X2000 parked on the railway, a figure walking near the spawn
+	if a == "moheda":
 		TrainTest.place(world)
-		PeopleTest.place(world)
+		pedestrians = Pedestrians.new(world)
 	apply_tod()
 
 
@@ -752,6 +754,7 @@ func _process(dt: float) -> void:
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
 	cam.position = Vector3(player.x, walker.eye + sw.y + world.walk_height(player.x, player.z), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
+	if pedestrians: pedestrians.tick(0.0 if held else dt, cam.position)
 	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing)  # dt 0: still mutes the engines
 	world.update_near(cam.position, frame_n)
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0))

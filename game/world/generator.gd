@@ -109,6 +109,7 @@ var street_area := []  # polygons of the junction corners: fillets of carriagewa
 var corner_grid := {}  # Vector2i cell -> the street_area polygons there
 const TURN_R := {residential = 6.5, living_street = 5.5, unclassified = 6.0}  # turning circle radius at a dead end, where houses allow
 var zebras := 0
+var pedestrian_edges := []  # [centre, centre, surface offsets, marked crossing]
 var turning_circles := 0
 const SIGHT := 10.0  # a sight triangle at each street corner: this far along both streets from where their edges meet
 var sight := []  # the triangles, kept clear of hedges, fences, bushes and spruce (anything over ~80 cm that hides traffic)
@@ -1806,6 +1807,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 				if (i1 - i0).dot(u) < 0: i1 = i0
 				if (o1 - o0).dot(u) < 0: o1 = o0
 				var sw := PackedVector2Array([i0, i1, o1, o0])
+				pedestrian_edges.append([(i0 + o0) * .5, (i1 + o1) * .5, h0, h1, false])
 				var span := maxf(c0.distance_to(c), .01)
 				if not deck.is_valid() and _bulges(sw): _drape(sw, ROAD, PAVE, 0, Callable(), func(q2: Vector2) -> float: return lerpf(h0, h1, clampf((q2 - c0).dot(u) / span, 0, 1)))
 				else: quad(ROAD, PAVE, at.call(i0, h0), at.call(i1, h1), at.call(o1, h1), at.call(o0, h0))
@@ -1981,12 +1983,13 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 		var h0: float = top.call(float(s) / nseg)
 		var h1: float = top.call(float(s + 1) / nseg)
 		var sw := PackedVector2Array([inner[s], inner[s + 1], outer[s + 1], outer[s]])
+		pedestrian_edges.append([(inner[s] + outer[s]) * .5, (inner[s+1] + outer[s+1]) * .5, h0, h1, false])
 		_drape(sw, ROAD, PAVE, 0, Callable(), func(q: Vector2) -> float: return lerpf(h0, h1, clampf(absf(wrapf((q - C).angle() - a0, -PI, PI)) / absf(da) * nseg - s, 0, 1)))
 		quad(SOLID, KERB, _on(inner[s], .02), _on(inner[s + 1], .02), _on(inner[s + 1], h1), _on(inner[s], h0))
 		quad(SOLID, KERB, _on(outer[s], -.05), _on(outer[s + 1], -.05), _on(outer[s + 1], h1), _on(outer[s], h0))
 	var ends := []
-	if not walkA: ends.append([A[2], dA, (TA - node).dot(dA), TA])
-	if not walkB: ends.append([B[2], dB, (TB - node).dot(dB), TB])
+	if not walkA: ends.append([A[2], dA, (TA - node).dot(dA), TA, (TA + outer[0]) * .5])
+	if not walkB: ends.append([B[2], dB, (TB - node).dot(dB), TB, (TB + outer[-1]) * .5])
 	return ends
 
 
@@ -2001,6 +2004,9 @@ func _zebra(e0: Array, e1: Array) -> void:  # stripes along the side street, 0.5
 	for s in k + 1:
 		var x := (s - k / 2.0) * 1.0
 		_ribbon(PackedVector2Array([c + n * x - d * 1.25, c + n * x + d * 1.25]), .5, .05, ROAD, Color("#d0d0c8"))
+	# Only join lowered corners when the whole crossing stays within the stripes.
+	if k >= 0 and maxf(absf((e0[4] - c).dot(d)), absf((e1[4] - c).dot(d))) <= 1.25:
+		pedestrian_edges.append([e0[4], e1[4], .05, .05, true])
 	zebras += 1
 
 
@@ -2045,6 +2051,7 @@ func _bend(node: Vector2, A: Array, B: Array) -> void:  # the outside of a bend:
 	for s in nseg:
 		var d0 := Vector2.from_angle(a0 + da * s / nseg)
 		var d1 := Vector2.from_angle(a0 + da * (s + 1) / nseg)
+		pedestrian_edges.append([node + d0 * (hw + WALK*.5), node + d1 * (hw + WALK*.5), KERB_H, KERB_H, false])
 		_drape(PackedVector2Array([node + d0 * hw, node + d1 * hw, node + d1 * ro, node + d0 * ro]), ROAD, PAVE, KERB_H)
 		quad(SOLID, KERB, _on(node + d0 * hw, .02), _on(node + d1 * hw, .02), _on(node + d1 * hw, KERB_H), _on(node + d0 * hw, KERB_H))
 		quad(SOLID, KERB, _on(node + d0 * ro, -.05), _on(node + d1 * ro, -.05), _on(node + d1 * ro, KERB_H), _on(node + d0 * ro, KERB_H))
