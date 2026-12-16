@@ -116,7 +116,7 @@ FITTINGS = {
     "estate00": ((.577, 2.309), (.794, -2.224), (.976, .916, -.014, -.892)),
     "estate90": ((.504, 2.258), (.776, -2.195), (.857, .846, .065, -.837)),
     "hatch00":  ((.510, 2.009), (.815, -1.908), (.854, .888, -.294)),
-    "sedan240": ((.506, 2.276), (.769, -2.249), (.869, .951, -.008, -.748)),
+    "sedan240": ((.506, 2.276), (.770, -2.239), (.869, .951, -.008, -.748)),
     "sedan90":  ((.466, 2.209), (.515, -2.209), (.825, .799, -.04, -.83)),
     "suv00":    ((.661, 2.309), (.881, -2.239), (.818, 1.02, .087, -.85)),
 }
@@ -224,7 +224,7 @@ BUMPERS = {
     "estate00": ((.510, .648), (0, .651)),
     "estate90": ((0, .582), (0, .634)),
     "hatch00":  ((0, .583), (0, .631)),
-    "sedan240": ((0, .632), (0, .637)),
+    "sedan240": ((0, .632), (0, .646)),
     "sedan90":  ((0, .548), (0, .596)),
     "suv00":    ((0, .498), (0, .539)),
 }
@@ -233,13 +233,64 @@ BUMPERS = {
 # Rear lamp sections (height, inner X, outer X). Follow the rear glass
 # above the belt line and flare out onto the tailgate below it.
 TAIL_LIGHTS = {
-    "sedan240": [(.696, .437, .72), (.722, .399, .755), (.84, .399, .755),
-                 (.872, .434, .726)],
-    "estate00": [(.714, .688, .859), (.753, .644, .889), (.965, .675, .88),
-                 (1.066, .721, .867), (1.465, .638, .757), (1.501, .647, .723)],
-    "suv00":    [(.844, .594, .728), (.88, .554, .762), (1.07, .596, .748),
-                 (1.18, .647, .728), (1.399, .574, .647), (1.424, .583, .627)],
+    "estate00": [(.708, .688, .881), (.973, .688, .881), (1.061, .718, .86),
+                 (1.464, .636, .751), (1.505, .649, .726)],
+    "suv00":    [(.84, .554, .756), (1.021, .554, .756), (1.083, .591, .742),
+                 (1.164, .644, .726), (1.405, .572, .645), (1.43, .585, .624)],
 }
+
+
+def sedan_rear(parts):
+    # The original plate recess and bumper lip share skewed triangles.
+    # Level both edges of the bumper and replace the panel between them
+    # and the boot lid, retaining the shared vertices on the wings.
+    for i in (0, 2):
+        x, y, z = parts[i].transpose(2, 0, 1)
+        end = z < -2.1
+        panel = end & (y > .63) & (y < .91)
+        corners = panel & (abs(x) > .75)
+        x[corners] = np.sign(x[corners])*.792
+        y[panel & (y < .66)] = .646
+        y[panel & (y > .88)] = .895
+        z[panel] = -2.23
+        bumper = end & (y < .63)
+        z[bumper] = -2.297
+        # Bring the side returns in line with the rear face.
+        edge = (z < -1.8) & (abs(x) > .835) & (y < .63)
+        x[edge] = np.sign(x[edge])*.87
+        y[edge | bumper] = np.where(y[edge | bumper] > .55, .646, .434)
+        apron = (abs(z+1.94) < .02) & (y < .4)
+        outer = apron & (abs(x) > .7)
+        x[outer] = np.sign(x[outer])*.823
+        y[apron] = .376
+        z[apron] = -2.245
+        y[(z < -1.8) & (abs(x) > .8) & (abs(y-.637) < .01)] = .646
+        parts[i] = parts[i][~panel.all(axis=1)]
+
+    # Two rows of three lenses with a clear reverse lens in the top row.
+    # Draw the dividers as part of the panel so no faces overlap.
+    cells = {0: [], 2: [], 3: [], 5: []}
+
+    def strip(material, left, right, low, high):
+        band(cells[material], [(left, low, -2.23), (left, high, -2.23)],
+             [(right, low, -2.23), (right, high, -2.23)])
+
+    strip(0, -.792, .792, .646, .662)
+    strip(2, -.792, .792, .662, .679)
+    strip(2, -.792, .792, .866, .895)
+    strip(0, -.324, .324, .679, .866)
+    edges = [.324, .346, .478, .49, .622, .634, .774, .792]
+    for side in (-1, 1):
+        for j, (a, b) in enumerate(zip(edges, edges[1:])):
+            left, right = sorted((side*a, side*b))
+            if j % 2 == 0:
+                strip(2, left, right, .679, .866)
+            else:
+                strip(5, left, right, .679, .767)
+                strip(2, left, right, .767, .779)
+                strip(3 if j == 3 else 5, left, right, .779, .866)
+    for i, faces in cells.items():
+        parts[i] = np.concatenate([parts[i], faces])
 
 
 def tail_lights(parts, model):
@@ -257,10 +308,11 @@ def tail_lights(parts, model):
     parts[5] = lamps[:0]
     x, y, z = parts[2].mean(1).T
     housing = (abs(x) > .39) & (z < -1.90) & (y > .67) & (y < 1.55)
-    if model == "sedan240":
-        housing |= (z < -2.1) & (y > .67)
     parts[0] = np.concatenate([parts[0], parts[2][housing]])
     parts[2] = parts[2][~housing]
+    if model == "sedan240":
+        sedan_rear(parts)
+        return
     sections = TAIL_LIGHTS[model]
     for side in (-1, 1):
         for (low, a, b), (high, c, d) in zip(sections, sections[1:]):
@@ -271,6 +323,15 @@ def tail_lights(parts, model):
             recolour(parts, 0, 5, planes)
             if model == "suv00":  # trim back the lower corners of the rear glass
                 recolour(parts, 1, 5, planes)
+
+    # Clear inserts use the existing silver trim material and stay unlit.
+    if model == "estate00":
+        recolour(parts, 5, 3, [([0, 1, 0], .775)])
+        recolour(parts, 5, 3, [([0, -1, 0], -1.17), ([0, 1, 0], 1.26)])
+    else:
+        for side in (-1, 1):
+            recolour(parts, 5, 3, [([0, -1, 0], -.88), ([0, 1, 0], 1.014),
+                                   ([-side, 0, 0], 0), ([side, 0, 0], .646)])
 
 
 # Sill and moulding heights, then the door skin profile (height, half-width).
@@ -393,7 +454,7 @@ def finish(path):
     tidy(parts, path.stem)
     if path.stem == "estate00":
         estate_centre_posts(parts)
-    if path.stem in TAIL_LIGHTS:
+    if path.stem in TAIL_LIGHTS or path.stem == "sedan240":
         tail_lights(parts, path.stem)
     if path.stem in DOORS:
         straighten(parts, path.stem)
@@ -413,6 +474,10 @@ def finish(path):
             liner(wells, side, z, inner, track+width/2-.022, radius, opening)
     if path.stem in BUMPERS:
         bumpers(parts, path.stem)
+    if path.stem == "sedan240":
+        # Narrow bright strip across the top of the rear bumper.
+        recolour(parts, 2, 3, [([0, 0, 1], -2.29), ([0, -1, 0], -.628),
+                               ([0, 1, 0], .647)])
     parts[2] = np.concatenate([parts[2], wells])
     with path.open("wb") as f:
         for tris in [*parts, *wheel(radius, width, spokes)]:

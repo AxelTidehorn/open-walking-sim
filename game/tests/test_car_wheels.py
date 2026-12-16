@@ -25,18 +25,41 @@ class CarGeometry(unittest.TestCase):
         self.assertAlmostEqual(projected_area(outside), .5)
         self.assertAlmostEqual(projected_area(inside), .5)
 
+    def rear_parts(self, model):
+        with (GAME / "assets" / (model + ".car")).open("rb") as f:
+            parts = []
+            for _ in range(6):
+                count, = struct.unpack("<I", f.read(4))
+                tris = np.fromfile(f, "<f4", count*3).reshape(-1, 3, 3)
+                parts.append(tris[(tris[:, :, 2] < -1.89).all(axis=1)])
+            return parts
+
     def test_tail_light_coverage(self):
         for model, sections in TAIL_LIGHTS.items():
-            with (GAME / "assets" / (model + ".car")).open("rb") as f:
-                for _ in range(6):  # sixth material is the rear lights
-                    count, = struct.unpack("<I", f.read(4))
-                    tris = np.fromfile(f, "<f4", count*3).reshape(-1, 3, 3)
+            parts = self.rear_parts(model)
             expected = sum((b-a+d-c)*(high-low)/2
                            for (low, a, b), (high, c, d) in zip(sections, sections[1:]))
-            self.assertLessEqual(tris[:, :, 2].max(), -1.90, model)
             for side in (-1, 1):
-                lamp = tris[(side*tris[:, :, 0] > 0).all(axis=1)]
-                self.assertAlmostEqual(-projected_area(lamp), expected, places=6, msg=model)
+                areas = []
+                for tris in (parts[3], parts[5]):  # clear and red lenses
+                    lamp = tris[(side*tris[:, :, 0] > 0).all(axis=1)]
+                    areas.append(-projected_area(lamp))
+                self.assertGreater(min(areas), 0, model)
+                self.assertAlmostEqual(sum(areas), expected, places=6, msg=model)
+
+    def test_sedan_rear(self):
+        parts = self.rear_parts("sedan240")
+        # Six lens cells per side. Check that the entire panel is covered
+        # exactly once, including the dividers and the area behind the plate.
+        panel = np.concatenate([parts[i] for i in (0, 2, 3, 5)])
+        panel = panel[np.isclose(panel[:, :, 2], -2.23).all(axis=1)]
+        self.assertAlmostEqual(-projected_area(panel), 1.584*(.895-.646), places=6)
+        for side in (-1, 1):
+            red = parts[5][(side*parts[5][:, :, 0] > 0).all(axis=1)]
+            self.assertEqual(len(red), 10)
+        bumper = np.concatenate([parts[2], parts[3]])
+        face = bumper[np.isclose(bumper[:, :, 2], -2.297).all(axis=1)]
+        self.assertAlmostEqual(-projected_area(face), 1.74*(.646-.434), places=6)
 
 
 if __name__ == "__main__":
