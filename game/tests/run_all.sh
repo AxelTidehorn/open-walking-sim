@@ -21,6 +21,7 @@ tests=(
   test_street_wear.gd
   test_music.gd
   test_palette.gd
+  test_people.gd
   test_photo_camera.gd
   test_photos.gd
   test_main_input.gd
