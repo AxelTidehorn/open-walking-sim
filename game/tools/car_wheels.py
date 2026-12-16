@@ -174,6 +174,40 @@ def pillar(parts, z, width):
     parts[2] = np.concatenate([parts[2], posts])
 
 
+def estate_centre_posts(parts):
+    # The original B-pillars contain both glass and trim, with a folded sliver
+    # inside the right window. Replace the patch on each side as a single skin.
+    def patch(tris):
+        x, y, z = tris.transpose(2, 0, 1)
+        return ((abs(x) > .70) & (y > 1) & (y < 1.54) & (z > -.60) & (z < 0)).all(axis=1)
+
+    glass, trim = parts[1], parts[2]
+    window, post = patch(glass), patch(trim)
+    faces = np.concatenate([glass[window], trim[post]])
+    if len(faces) != 10:  # a different source mesh needs its own boundary
+        return
+    parts[1] = glass[~window]
+    parts[2] = trim[~post]
+    posts = []
+    for side in (-1, 1):
+        vertices = np.unique(faces[faces[:, 0, 0]*side > 0].reshape(-1, 3), axis=0)
+        # Keep the shared roof and sill vertices, dropping the interior fold.
+        edge = vertices[vertices[:, 2] > -.40]
+        lower = sorted(edge[edge[:, 1] < 1.25], key=lambda v: v[2])
+        upper = sorted(edge[edge[:, 1] > 1.25], key=lambda v: v[2])
+        if len(lower) != 3 or len(upper) != 3:
+            raise ValueError("Unexpected estate00 pillar boundary")
+        for row, x, y, z in [(lower, .914, 1.030, -.244), (upper, .778, 1.494, -.386)]:
+            for i, old in enumerate(row):
+                new = (side*x, y, z + .076*i)
+                for tris in parts[:3]:
+                    tris[(tris == old).all(axis=2)] = new
+                row[i] = new
+        # Keep the same outward winding as the surrounding glass.
+        band(posts, lower[:: -side], upper[:: -side])
+    parts[2] = np.concatenate([parts[2], posts])
+
+
 def tidy(parts, model):
     # Local corrections to misclassified surfaces in the seven source bakes.
     def move(src, dst, mask):
@@ -241,6 +275,8 @@ def finish(path):
         if f.read(1):
             raise ValueError("Expected a fresh seven-part bake")
     tidy(parts, path.stem)
+    if path.stem == "estate00":
+        estate_centre_posts(parts)
     if path.stem == "sedan90":
         pillar(parts, -.195, .085)
     if path.stem == "coupe":
