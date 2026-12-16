@@ -10,6 +10,10 @@ uniform vec4 accent : source_color;
 uniform int style;
 uniform bool shorts;
 uniform bool beard;
+uniform bool outdoors = false;
+global uniform vec3 g_amb;
+global uniform vec3 g_gnd;
+global uniform vec3 g_sun;
 uniform sampler2D face : source_color, filter_linear_mipmap;
 
 // UV2 stores the undistorted rest position so seams move with the rig.
@@ -95,6 +99,17 @@ void fragment() {
 		if (dot(facet, NORMAL) < 0.) facet = -facet;
 		NORMAL = normalize(mix(NORMAL, facet, .66));
 	}
+	// World materials use the palette values directly as vertex colours.
+	if (outdoors) c = sqrt(c);
 	ALBEDO = c;
+	if (outdoors) {
+		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.)).y;
+		EMISSION = c * (g_amb*(.62+.38*up) + g_gnd*(.5-.5*up));
+	}
 	ROUGHNESS = 1.;
+}
+
+void light() {
+	vec3 light_color = outdoors && LIGHT_IS_DIRECTIONAL ? g_sun : LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += light_color * max(dot(NORMAL, LIGHT), 0.) * ATTENUATION;
 }
