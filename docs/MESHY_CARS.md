@@ -20,11 +20,15 @@ For a new type, measure the axles in metres and add an entry in `AXLES` in `game
 
 ![Rear lights on the sedan240, estate00 and suv00](car-tail-lights.png)
 
+![SUV tailgate and full-height rear lights from three angles](car-suv-rear.png)
+
+![Split rear lights on the estate90 and coupe](car-split-lamps.png)
+
 ## Body details
 
 The final pass in `game/tools/car_wheels.py` fits blank plates to the existing front and rear panels and pairs the handles on both sides. Each entry in `FITTINGS` specifies two plate centres (height, signed Z) and the handles (distance from the centreline, height, one Z per door), in metres. Only add an entry after measuring the new body. The coupe and sedan90 have narrow centre posts cut directly into their side glass. The estate00 uses matched solid centre posts with shared vertices along both window edges. The hatchback's lower door seam is welded and the estate90's tailgate is flattened where the old badge was.
 
-The finishing pass aligns door skins and trim along the measured profiles in `DOORS`. The bumper strips extend to the wheel openings. For the sedan240, estate00 and suv00, `TAIL_LIGHTS` replaces the original lenses with mirrored outlines cut into the rear surface. Each row gives the height and the inner and outer distances from the centreline in metres. Run `python3 game/tests/test_car_wheels.py` to check the cuts and the coverage of both lamps after baking.
+The finishing pass aligns door skins and trim along the measured profiles in `DOORS`. The bumper strips extend to the wheel openings. For the estate00 and suv00, `PILLAR_EDGES` locates the original vertices shared with the rear glass, tailgate and quarter panels. `PILLAR_ROWS` sets the new height, inner and outer distances from the centreline and depth in metres. The new corner has a narrow bevel around a recessed lens. The estate90 and coupe use separate outer and inner lenses across the tailgate or boot seam. The sedan240 uses a flat rear panel with two rows of three lenses per side and a straight bumper lip. All five models use the silver trim material for clear lenses so only the red sections light up. Run `python3 game/tests/test_car_wheels.py` to check the cuts and the coverage of both lamps after baking.
 
 ## Wheels
 
