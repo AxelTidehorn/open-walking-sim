@@ -4,7 +4,8 @@
 # Shortcuts: no right of way at junctions (few cars, they rarely meet), streets are two-way, the cars spawn and vanish out of sight (70-230 m from you).
 extends Node3D
 
-const PARTS := [["B", 4], ["Gl", 15], ["K", 4], ["C", 4], ["Pl", 4], ["T", 13], ["H", 17]]  # model part, material class (generator.gd; 17 = headlamps)
+const PARTS := [["B", 4], ["Gl", 15], ["K", 4], ["C", 4], ["Pl", 4], ["T", 13], ["H", 17], ["W", 4], ["R", 4]]  # model part, material class (generator.gd; 17 = headlamps)
+const WHEEL_PARTS := ["W", "R"]
 const N := 8
 const FAR := 230.0
 const SPEED := {storgata = 12.0, tertiary = 12.0, secondary = 13.0, residential = 8.0, unclassified = 8.0, living_street = 4.5, service = 4.5}
@@ -16,6 +17,7 @@ var nodes := {}  # Vector2i -> {p: Vector2, to: [{k: Vector2i, cls: String, w: f
 var keys: Array = []
 var cars: Array = []
 var groups := {}  # type -> {part -> MultiMesh}
+var hubs := {}  # type -> rear pair then front pair, local +Z forward
 var obst := {}  # 16 m cell -> obstacles (parked cars)
 var rng := RandomNumberGenerator.new()
 var sound: AudioStream
@@ -46,7 +48,8 @@ func _init(world_: WorldView) -> void:
 	sound.loop = true
 	var mats := {}
 	for t in CarModels.TYPES:
-		var model := CarModels.model(t)
+		var model := CarModels.model(t, true)
+		hubs[t] = model.hubs
 		groups[t] = {}
 		for part in PARTS:
 			if model[part[0]].is_empty(): continue  # a model without that part (no plates, say)
@@ -55,7 +58,7 @@ func _init(world_: WorldView) -> void:
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_custom_data = true
 			mm.mesh = world._mesh(Mesh.PRIMITIVE_TRIANGLES, model[part[0]], PackedColorArray())
-			mm.instance_count = N
+			mm.instance_count = N * (4 if part[0] in WHEEL_PARTS else 1)
 			mm.visible_instance_count = 0
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
@@ -90,6 +93,8 @@ func _spawn(cam: Vector3) -> bool:
 		if near_car: continue
 		var nx := _pick(e.k, k)
 		var c := {type = CarModels.pick(rng.randf()), from = k, to = e.k, next = nx, cls = e.cls, w = e.w, d = 0.0, speed = 0.0, off = e.w / 4.0, pos = nodes[k].p, yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)}
+		c.spin = PackedFloat32Array([0, 0, 0, 0])
+		c.curvature = 0.0
 		c.paint = WorldGenerator.PAINT[c.type][rng.randi() % WorldGenerator.PAINT[c.type].size()]
 		c.node = Node3D.new()
 		var pl := AudioStreamPlayer3D.new()
@@ -127,7 +132,11 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
 			c.node.queue_free()
 			cars.erase(c)
 			continue
-		_drive(c, dt)
+		if dt > 0.0:
+			var start: Vector2 = c.pos
+			var heading: float = c.yaw
+			_drive(c, dt)
+			_roll(c, hubs[c.type], start, heading, dt)
 	var by_type := {}
 	var beams: Array = []  # per lit car: [[place, direction] of the left lamp, of the right lamp]
 	for c in cars:
@@ -153,11 +162,47 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
 		for part in PARTS:
 			if not groups[t].has(part[0]): continue
 			var mm: MultiMesh = groups[t][part[0]]
+			if part[0] in WHEEL_PARTS:
+				mm.visible_instance_count = 4 * list.size()
+				continue
 			mm.visible_instance_count = list.size()
 			for i in list.size():
 				var c: Dictionary = list[i]
 				mm.set_instance_transform(i, c.node.transform)
 				mm.set_instance_custom_data(i, _colour(part[0], c, lit))
+
+		for i in list.size():
+			var c: Dictionary = list[i]
+			for j in hubs[t].size():
+				var hub: Vector3 = hubs[t][j]
+				var turn := _turn(c.curvature, hub, hubs[t][0].z)
+				var basis := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, c.spin[j])
+				var at: Transform3D = c.node.transform * Transform3D(basis, hub)
+				for part in WHEEL_PARTS:
+					var mm: MultiMesh = groups[t][part]
+					mm.set_instance_transform(4*i+j, at)
+					mm.set_instance_custom_data(4*i+j, _colour(part, c, lit))
+
+
+# Curvature in inverse metres. The inside front wheel follows the tighter arc.
+static func _turn(curvature: float, hub: Vector3, rear: float) -> float:
+	return atan2((hub.z - rear) * curvature, 1.0 - hub.x * curvature)
+
+
+static func _roll(c: Dictionary, wheels: PackedVector3Array, start: Vector2, heading: float, dt: float) -> void:
+	if wheels.is_empty(): return
+	var yaw := angle_difference(heading, c.yaw)
+	var mid := heading + yaw * .5
+	var distance: float = (c.pos - start).dot(Vector2(sin(mid), cos(mid)))
+	var base := wheels[2].z - wheels[0].z
+	var limit := tan(deg_to_rad(27.0)) / base  # max steering at the axle centre
+	var target := clampf(yaw / distance, -limit, limit) if absf(distance) > .001 else 0.0
+	c.curvature = lerpf(c.curvature, target, 1.0 - exp(-dt * 12.0))
+	for j in wheels.size():
+		var hub := wheels[j]
+		var turn := _turn(c.curvature, hub, wheels[0].z)
+		var travel := (distance - hub.x * yaw) / cos(turn)
+		c.spin[j] = fmod(c.spin[j] + travel / hub.y, TAU)
 
 
 func _colour(part: String, c: Dictionary, lit: bool) -> Color:
@@ -167,8 +212,8 @@ func _colour(part: String, c: Dictionary, lit: bool) -> Color:
 			var s := Color(WorldGenerator.SEATS[int(absf(c.pos.x * 3.1 + c.pos.y * 1.7)) % WorldGenerator.SEATS.size()])
 			s.a = CarModels.TYPES.find(c.type) / float(CarModels.TYPES.size() - 1)
 			return s
-		"K": return Color("#101114")
-		"C": return Color("#c4c8cc")
+		"K", "W": return Color("#101114")
+		"C", "R": return Color("#c4c8cc")
 		"Pl": return Color("#e4e2d8")
 		"T": return Color(.541, .149, .149, 1.0 if lit else 0.0)
 	return Color(.84, .83, .78, 1.0 if lit else 0.0)

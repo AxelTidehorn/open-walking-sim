@@ -12,7 +12,21 @@ Status: Experiment. All seven cars are made this way, one `game/assets/<type>.ca
 | sedan90 | Mondeo-like sedan | 4.4 m |
 | suv00 | 2000s SUV | 4.6 m |
 
-A new type: bake it, add it to `CarModels.TYPES`/`SHARE` and `PAINT` (`world/generator.gd`), and its cabin line to `CT` in `world.gdshader`, in the same order.
+For a new type, measure the axles in metres and add an entry in `AXLES` in `game/tools/car_wheels.py`, bake it, add it to `CarModels.TYPES`/`SHARE` and `PAINT` (`world/generator.gd`), and its cabin line to `CT` in `world.gdshader`, in the same order.
+
+![Seven traffic models with separate wheels in the Godot Mobile renderer](car-lineup.png)
+
+## Wheels
+
+![Coupe wheel rig with a fixed camera, rolling and steering both ways](car-wheels.gif)
+
+The previews use the traffic meshes and Mobile shader with studio lighting. The coupe stays in place to show the wheel motion without camera movement.
+
+`bake_car.py` calls `car_wheels.finish` on a fresh bake. The seven checked-in cars were converted from their existing seven-part files, as the original GLBs are not in the repository. The finishing pass repairs local material errors, cuts out the fixed wheels, lines the arches and builds one tyre and rim per model. The first seven parts retain their order. Two more triangle lists (W tyre, R rim) are centred on the X axle, followed by four little-endian floats for rear Z, front Z, half-track and radius. Unlisted types retain their fixed wheels.
+
+`CarModels.model` folds four copies into the black and chrome parts for parked cars. Traffic instances the tyre and rim separately at each hub. Signed travel and heading change determine wheel rotation and steering, with a tighter arc for the inside wheels. The road-following simulation is unchanged. Check all seven rigs and the traffic simulation with `godot --headless --path game --script tests/test_traffic.gd` after importing the project.
+
+## Source models
 
 Flow: a Meshy model in two steps, then `game/tools/bake_car.py` splits it into the parts the game already draws (body, glass, rubber, chrome, plates, tail lamps, headlamps). The body is tinted per car from `PAINT` in `world/generator.gd`, like the hand-built cars.
 
