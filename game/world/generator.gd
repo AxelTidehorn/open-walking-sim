@@ -524,7 +524,7 @@ func _box(cls: int, col: Color, t: Transform3D, b: Array) -> void:  # b: x0, x1,
 	tri(cls, col, Array(MeshKit.xf(MeshKit.box(b[0], b[1], b[2], b[3], b[4], b[5]), t)))
 
 
-func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: float, cz: float, door := false, shop := false, one := false, bigdoors := false) -> void:
+func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: float, cz: float, door := false, shop := false, one := false, bigdoors := false, works := false) -> void:
 	var d := b - a
 	var len := d.length()
 	if len < .3: return
@@ -575,6 +575,7 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			for y in [h[2], h[3]]: quad(INTERIOR, inner if y == h[3] else fc.trim, at.call(s - .5, 0, y), at.call(s + .5, 0, y), at.call(s + .5, -.15, y), at.call(s - .5, -.15, y))
 			cur = s + .5
 		face.call(cur, len, y0, y1)
+	if works and len >= 5.0: _works_front(a, u, nrm, len, by, fc)
 	if not win: return
 	var trim: Color = fc.get("frame", fc.trim)  # the windows and door may have their own colour
 	if bigdoors and len >= 6.0:  # big doors in a row: slatted, in the building's door colour, in a dark frame
@@ -679,6 +680,34 @@ func _sill(t: Transform3D, k: float, lit: float) -> void:  # on the inside sill 
 
 
 const PAINTS := ["#e8e4da", "#cdb56c", "#93a873", "#8199b6", "#c98f7e", "#d8c79a", "#6f8c79", "#b8c4cc", "#e0d2b0", "#5f7896"]  # room walls: white, ochre, sage, dove blue, rose, straw, dark green, pale grey-blue, linen, a deeper blue; saturated enough to stay apart in the palette
+
+
+# What a blank sheet-metal hall wall gets (#70): a darker plinth, a staff door at one end, loading doors on a long wall with a worn
+# apron in front. Rules only, drawn from the position hash (no rnd()), so nothing else in the world moves.
+func _works_front(a: Vector2, u: Vector2, nrm: Vector2, len: float, by: float, fc: Dictionary) -> void:
+	var at := func(s: float, o: float, y: float) -> Vector3: return Vector3(a.x + u.x * s + nrm.x * o, y + by, a.y + u.y * s + nrm.y * o)
+	var rect := func(col: Color, s0: float, s1: float, y0: float, y1: float, o: float) -> void:
+		quad(SOLID, col, at.call(s0, o, y0), at.call(s1, o, y0), at.call(s1, o, y1), at.call(s0, o, y1))
+	var k := _hash(a.x, a.y, 120)
+	var steel := Color("#3a3e44")
+	rect.call(fc.col.lerp(Color(.28, .29, .31), .6), 0, len, 0, .6, .04)  # plinth, a darker tone
+	var sd := 1.8 if k < .5 else len - 1.8  # staff door, near a corner
+	rect.call(steel, sd - .6, sd + .6, 0, 2.2, .05)
+	rect.call(Color("#8a8e92") if k < .25 or k >= .75 else Color("#5a3a2a"), sd - .5, sd + .5, 0, 2.1, .07)
+	if len < 14.0: return
+	var nd := 1 if len < 26.0 else 2
+	var dcol: Color = [Color("#d8d6cf"), Color("#6c7a86"), Color("#4a5a4a"), Color("#a8a49a")][int(_hash(a.x, a.y, 121) * 4)]
+	for j in nd:
+		var sc := len * (.5 if nd == 1 else .3 + .4 * j) + (_hash(a.x, a.y, 122 + j) - .5) * len * .1
+		rect.call(steel, sc - 2.25, sc + 2.25, 0, 4.2, .05)
+		rect.call(dcol, sc - 2.1, sc + 2.1, 0, 4.05, .07)
+		for r in 9: rect.call(dcol * Color(.82, .82, .82), sc - 2.1, sc + 2.1, .4 + r * .44, .44 + r * .44, .09)  # sectional door: panel joints
+		var pts := []
+		for c in [Vector2(sc - 3.2, 0), Vector2(sc + 3.2, 0), Vector2(sc + 3.2, 5.0), Vector2(sc - 3.2, 5.0)]:
+			var w: Vector3 = at.call(c.x, c.y, 0)
+			pts.append(Vector2(w.x, w.z))
+		if pts.any(func(q: Vector2) -> bool: return in_street(q, .5)): continue  # an apron never lies over a road
+		quad(GRAVEL, Color("#9a9588").lerp(Color("#6e6a60"), _hash(a.x, a.y, 124 + j) * .4), _on(pts[0], .04), _on(pts[1], .04), _on(pts[2], .04), _on(pts[3], .04))
 
 
 func _pwall(p: Vector2, q: Vector2, by: float, ca: Color, cb: Color, door: float) -> void:  # an inner wall p->q, 10 cm thick, side a on the left; door: where along it (0..1), < 0 none
@@ -1244,7 +1273,7 @@ func _buildings(B: Array) -> void:
 			var h := floors * FH + by
 			for i in poly.size():  # sheet-metal halls: blank walls; a shop's street-facing walls get a shop front, a fire station's and car wash's big doors
 				var street_side := in_street(poly[i].lerp(poly[(i + 1) % poly.size()], .5) + _out(poly, i) * 6.0, 14.0)
-				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), cx, cz, false, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side)
+				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), cx, cz, false, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side, big and works)
 			if not (big and works): _rooms(poly, by, cx, cz)
 			if church:  # (walls and rooms drawn as for any block, so the random stream is the same as before churches had roofs)
 				var hc := maxf(h, by + 6.5)
