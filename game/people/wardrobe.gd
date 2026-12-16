@@ -24,14 +24,18 @@ func pick(options: Array, rng: RandomNumberGenerator) -> Color:
 	return Color(options[rng.randi_range(0, options.size()-1)])
 
 
+static func style_for(identity: int) -> int:
+	return posmod(identity, Style.size())
+
+
 func dress(mi: MeshInstance3D, identity: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = identity
 	var mat := ShaderMaterial.new()
 	mat.shader = OUTFIT
-	var style := posmod(identity, Style.size())
+	var style := style_for(identity)
 	var cut := rng.randi_range(0, 7)
-	if style >= Style.DRESS and cut >= 6: cut -= 2
+	if style >= Style.DRESS: cut = 4 + (floori(identity / 8.) + identity) % 2
 	var shorts := style == Style.TEE
 	mat.set_shader_parameter("style", style)
 	mat.set_shader_parameter("shorts", shorts)
@@ -88,8 +92,8 @@ func dress(mi: MeshInstance3D, identity: int) -> void:
 	for i in mi.skin.get_bind_count():
 		if mi.skin.get_bind_name(i) == &"mixamorig_Head":
 			head = i
-		if mi.skin.get_bind_name(i) == &"mixamorig_LeftFoot": sneaker(i, 1)
-		if mi.skin.get_bind_name(i) == &"mixamorig_RightFoot": sneaker(i, -1)
+		if mi.skin.get_bind_name(i) == &"mixamorig_LeftFoot": sneaker(i, 1, style >= Style.DRESS)
+		if mi.skin.get_bind_name(i) == &"mixamorig_RightFoot": sneaker(i, -1, style >= Style.DRESS)
 	assert(head >= 0)
 	if style == Style.SUIT:
 		mat.set_shader_parameter("shirt", mat.get_shader_parameter("trousers"))
@@ -97,6 +101,10 @@ func dress(mi: MeshInstance3D, identity: int) -> void:
 		mat.set_shader_parameter("shirt",pick(["94715a","53625c","394354"],rng))
 	if style == Style.SHIRT: mat.set_shader_parameter("shirt",pick(["dde4df","b3c9dc","e9d8c6"],rng))
 	outfit(style,shorts,waist*.086,shoulders*.065,hips*.061,rng.randf_range(.067,.080))
+	if style >= Style.DRESS:
+		var palette := ["88374c","356264","405a85","a05240"]
+		mat.set_shader_parameter("shirt",Color(palette[(floori(identity / 8.) + style) % 4]))
+		refine_proportions(rng.randf_range(.80,.88))
 	haircut(cut)
 	data[Mesh.ARRAY_VERTEX] = vertices
 	data[Mesh.ARRAY_NORMAL] = normals
@@ -169,18 +177,26 @@ const OUTLINE := [Vector2(-.051,-.14), Vector2(.051,-.14), Vector2(.065,-.095),
 	Vector2(-.042,.172), Vector2(-.066,.143), Vector2(-.071,.058), Vector2(-.06,-.095)]
 
 
+static func shoe_outline(q: Vector2, narrow: bool) -> Vector2:
+	if narrow:
+		return Vector2(q.x*.80,(q.y+.056)*.84-.056)
+	return q
+
+
 static func sole_point(q: Vector2, side: int) -> Vector3:
 	return Vector3(side*(.2+.145*q.y+q.x), .002, q.y)
 
 
-func sneaker(foot: int, side: int) -> void:
+func sneaker(foot: int, side: int, narrow: bool) -> void:
 	var start := vertices.size()
 	var count := OUTLINE.size()
 	for j in 5:
 		for i in count:
-			var q: Vector2 = OUTLINE[i]
+			var q := shoe_outline(OUTLINE[i],narrow)
 			var t := smoothstep(-.068,.131,q.y)
 			var y: float = [.002,.029,.054,lerpf(.134,.066,t),.144][j]
+			if narrow:
+				y = [.002,.016,.029,lerpf(.106,.044,t),.125][j]
 			var z: float = q.y if j < 4 else -.06 + .36*q.y
 			var x: float = .2 + .145*z + q.x*[1.,1.,.98,.87,.71][j]
 			vertices.append(sole_point(q,side) if j == 0 else Vector3(side*x,y,z))
@@ -213,10 +229,11 @@ const SLEEVE := .6
 
 
 func ring(center: Vector3, width: float, depth: float, piece: float, joint: int,
-		other: int, blend: float, shade := 1., tilt := 0., first := false, skirt := false) -> void:
+		other: int, blend: float, shade := 1., tilt := 0., first := false, skirt := false, folds := 0.) -> void:
 	var start := vertices.size()
-	for i in N:
-		var angle := TAU*(i+.5)/N
+	var count := N if folds == 0. else 2*N
+	for i in count:
+		var angle := TAU*(i+.5)/count
 		var u := sin(angle)
 		var v := cos(angle)
 		var radial := Vector3(u*cos(tilt), u*sin(tilt), v)
@@ -224,6 +241,9 @@ func ring(center: Vector3, width: float, depth: float, piece: float, joint: int,
 		if piece == BODY:
 			radial.z = signf(v)*pow(absf(v),.72)
 		var p := center + radial*Vector3(width,width,depth)
+		if folds > 0. and i % 2 == 0:
+			p += radial*folds
+			p.y -= folds*.45
 		vertices.append(p)
 		normals.append(radial)
 		coords.append(Vector2(p.x,center.y))
@@ -240,8 +260,8 @@ func ring(center: Vector3, width: float, depth: float, piece: float, joint: int,
 			weights.append_array([1.-blend,blend,0.,0.])
 		if not first:
 			var a := start+i
-			var b := start+(i+1)%N
-			indices.append_array([a-N,a,b-N,b-N,a,b])
+			var b := start+(i+1)%count
+			indices.append_array([a-count,a,b-count,b-count,a,b])
 
 
 func pants(side: int, shorts: bool, ease: float, under_coat: bool) -> void:
@@ -286,6 +306,54 @@ func sleeve(side: int, short: bool, loose: float) -> void:
 	ring(Vector3(side*.113,1.451,-.04),.020,.036,SLEEVE,upper-1,3,.75,1.,tilt)
 
 
+# Shape the original mesh and its sleeves together. Keep the elbow and
+# wrist close to the animation pivots, and leave the head and hair aligned.
+func refine_proportions(frame: float) -> void:
+	for i in vertices.size():
+		var p := vertices[i]
+		var y := p.y
+		var x := absf(p.x)
+		if y > 1.53:
+			p.x *= .84 + .16*smoothstep(1.54,1.64,y)
+		elif colors[i].r > .5 and x > .26 and y < 1.19:
+			var axis := signf(p.x)*(.19+(1.40-maxf(y,.90))*.61)
+			p.x = lerpf(axis,p.x,.79)
+			p.z = lerpf(-.04,p.z,.86)
+		elif y > 1.16:
+			var strength := smoothstep(1.16,1.37,y)
+			p.x *= lerpf(1.,frame,strength)
+			p.z = lerpf(-.035,p.z,1.-.09*strength)
+		elif y < .78 and y > .145 and colors[i].r > .8:
+			var axis := Vector3(signf(p.x)*(.19-(y-.12)*.11),y,-.04)
+			p = axis.lerp(p,.83)
+		vertices[i] = p
+
+
+func dress_panels(wrap: bool, waist: float, hips: float) -> void:
+	var middle := (.120 if wrap else .140) + waist*.42
+	var hip := .184 + hips*.56
+	var hem := .465 if wrap else .649
+	var width := hip + (.068 if wrap else .015)
+	var depth := .192 if wrap else .161
+	# Separate skirt and bodice at the waist so pleats can fade into the belt.
+	var fold := .029 if wrap else .006
+	ring(Vector3(0,hem,0),width-.017,depth-.018,BODY,0,0,.79,.53,0.,true,true,fold)
+	ring(Vector3(0,hem,0),width,depth,BODY,0,0,.79,1.,0.,false,true,fold)
+	ring(Vector3(0,.775,0),hip+.017,.152,BODY,0,0,.40,1.,0.,false,true,fold*.46)
+	ring(Vector3(0,.901,0),hip,.141,BODY,0,0,.08,1.,0.,false,true,.003)
+	ring(Vector3(0,1.032,0),middle+.01,.116,BODY,0,1,.65,1.,0.,false,false,.002)
+	ring(Vector3(0,1.104,0),middle,.111,BODY,1,0,.13,1.,0.,false,false,.001)
+	ring(Vector3(0,1.058,0),middle+.013,.122,BODY,1,0,.24,1.,0.,true)
+	ring(Vector3(0,1.105,0),middle+.006,.117,BODY,1,0,.13)
+	ring(Vector3(0,1.19,0),middle+.021,.124,BODY,1,2,.56)
+	ring(Vector3(0,1.305,.004),.182,.149,BODY,2,3,.42)
+	ring(Vector3(0,1.397,-.019),.199,.126,BODY,3,2,.09)
+	ring(Vector3(0,1.456,-.029),.139,.103,BODY,3,4,.34)
+	ring(Vector3(0,1.49,-.035),.083,.076,BODY,3,4,.72)
+	if not wrap:
+		ring(Vector3(0,1.527,-.035),.086,.078,BODY,3,4,.92,.78)
+
+
 func outfit(style: int, shorts: bool, waist: float, shoulders: float, hips: float, ease: float) -> void:
 	var dress := style >= Style.DRESS
 	var long_coat := style == Style.COAT
@@ -293,16 +361,19 @@ func outfit(style: int, shorts: bool, waist: float, shoulders: float, hips: floa
 	for side in [-1,1]:
 		if not dress: pants(side,shorts,ease,long_coat)
 		sleeve(side,style in [Style.TEE, Style.DRESS],loose)
-	if not dress and not long_coat:
+	if dress:
+		dress_panels(style == Style.DRESS,waist,hips)
+		return
+	if not long_coat:
 		ring(Vector3(0,.808,.0),.184+hips,.119,LEG,0,0,0.,.88,0.,true)
 		ring(Vector3(0,.906,.0),.185+hips,.126,LEG,0,0,0.)
 		ring(Vector3(0,1.032,.0),.151+hips,.109,LEG,0,1,.21)
-	var hem: float = [.936,.967,.921,.991,.843,.545,.51,.685][style]
+	var hem: float = [.936,.967,.921,.991,.843,.545][style]
 	var width := .202+hips+loose
 	var depth := .147+loose
-	if dress or long_coat:
-		width += .109 if style == Style.DRESS else (.074 if long_coat else .044)
-		depth += .081 if long_coat else .058
+	if long_coat:
+		width += .074
+		depth += .081
 	if style in [Style.SWEATER, Style.JACKET]:
 		width -= .009
 	if style == Style.SHIRT:
@@ -314,13 +385,12 @@ func outfit(style: int, shorts: bool, waist: float, shoulders: float, hips: floa
 	ring(Vector3(0,hem+.026,.0),width,depth,BODY,0,0,follow,1.,0.,false,true)
 	if style in [Style.SWEATER, Style.JACKET]:
 		ring(Vector3(0,hem+.063,0),width+.018,depth+.008,BODY,0,1,.29)
-	if dress or long_coat:
-		ring(Vector3(0,.833,.0),.221+hips,.178 if long_coat else .157,BODY,0,0,.28,1.,0.,false,true)
+	if long_coat:
+		ring(Vector3(0,.833,.0),.221+hips,.178,BODY,0,0,.28,1.,0.,false,true)
 		ring(Vector3(0,.943,.0),.194+hips,.144,BODY,0,0,0.)
 	var middle := .17+waist+loose
 	if style == Style.SWEATER: middle += .022
 	if style == Style.SHIRT: middle -= .007
-	if dress: middle -= .032
 	if style in [Style.TEE, Style.JACKET]: middle += .019
 	ring(Vector3(0,1.107,-.004),middle,.128+waist*.5+loose,BODY,1,0,.13)
 	ring(Vector3(0,1.304,-.009),.194+shoulders+loose,.146+loose,BODY,2,3,.42)

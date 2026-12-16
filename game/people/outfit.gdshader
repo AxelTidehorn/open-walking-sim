@@ -50,8 +50,15 @@ void fragment() {
 			if (y > 1.165 && abs(UV2.x-edge) < .052) c *= .64;
 			if (x < (y-1.32)*.56) c = trim;
 		}
-		if (style == 6 && y < 1.10) c *= .80;
-		if (style == 7 && abs(y-1.093) < .019) c *= .47;
+		if (style == 6) {
+			if (front && y > 1.105) {
+				float edge = (y-1.326)*.62;
+				if (UV2.x < edge) c *= .78;
+				if (x < edge || (y > 1.448 && x < .083)) c = skin.rgb;
+			}
+			if (y > 1.057 && y < 1.105) c *= .48;
+		}
+		if (style == 7 && (y < .682 || y > 1.48)) c *= .69;
 	} else if (COLOR.r < .8) {
 		c = cloth * shade;
 	} else if (y < 0.) {
@@ -70,14 +77,16 @@ void fragment() {
 		c = cloth;
 	} else if (y < .138) {
 		c = y < .033 ? vec3(.73,.71,.64) : shoes.rgb;
-		if (style >= 6) c = vec3(.068,.048,.045);
+		if (style >= 6) c = vec3(.043,.031,.029) * (y < .017 ? .48 : 1.);
 		if (style == 4 || style == 5) c = vec3(.045,.033,.031) * (y < .033 ? .38 : 1.);
+	} else if (style == 7 && y < .83 && x < .29) {
+		c = vec3(.047,.042,.054);
 	} else if (style == 5 && y > .556 && x < .29) {
 		c = cloth;
 	} else if (style < 6 && (!shorts || y > .605) && x < .31) {
 		c = trousers.rgb;
 		if (y < .183 || (shorts && y < .636) || y > .974) c *= .68;
-	} else if (y < .185) {
+	} else if (style < 6 && y < .185) {
 		c = trim;
 	}
 	// Give the cloth broad planar facets while keeping skin and hair smooth.

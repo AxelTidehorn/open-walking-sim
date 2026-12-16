@@ -13,6 +13,7 @@ var lean: float
 var gait: int
 var clock := 0.
 var actor: Node3D
+var narrow_shoes: bool
 
 
 func build(identity: int) -> void:
@@ -28,6 +29,7 @@ func build(identity: int) -> void:
 	cadence = clampf(cadence*[.94,1.,1.09,1.04][gait],.82,1.19)
 	swing *= [.8,1.,1.15,.88][gait]
 	lean += [-.02,0.,.04,.015][gait]
+	narrow_shoes = Wardrobe.style_for(identity) >= Wardrobe.Style.DRESS
 	actor = BASE.instantiate()
 	add_child(actor)
 	skeleton = actor.find_children("*", "Skeleton3D", true, false)[0]
@@ -99,6 +101,6 @@ func ground_feet() -> void:
 		var pose := skeleton.get_bone_global_pose(foot)
 		var transform_to_pose := pose*skeleton.get_bone_global_rest(foot).affine_inverse()
 		for q in Wardrobe.OUTLINE:
-			var shoe := Wardrobe.sole_point(q, 1 if foot == 18 else -1)
+			var shoe := Wardrobe.sole_point(Wardrobe.shoe_outline(q,narrow_shoes), 1 if foot == 18 else -1)
 			lowest = minf(lowest, (transform_to_pose*(100.*shoe)).y*.01)
 	actor.position.y = -minf(lowest, 0.) if motion == Motion.RUN else -lowest
