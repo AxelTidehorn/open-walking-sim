@@ -100,6 +100,80 @@ def wheel(radius, width, spokes):
     return tyre, alloy
 
 
+# Plate centres (height, signed depth), then door handles (half-width, height, Z positions).
+# Place each fitting on the measured skin, including the recessed tailgate panels.
+FITTINGS = {
+    "coupe":    ((.433, 2.198), (.747, -2.093), (.824, .797, -.32)),
+    "estate00": ((.577, 2.309), (.794, -2.224), (.976, .916, -.014, -.892)),
+    "estate90": ((.504, 2.258), (.776, -2.195), (.857, .846, .065, -.837)),
+    "hatch00":  ((.510, 2.009), (.815, -1.908), (.854, .888, -.294)),
+    "sedan240": ((.506, 2.276), (.769, -2.249), (.869, .951, -.008, -.748)),
+    "sedan90":  ((.466, 2.209), (.515, -2.209), (.825, .799, -.04, -.83)),
+    "suv00":    ((.661, 2.309), (.881, -2.239), (.818, 1.02, .087, -.85)),
+}
+
+
+def trim(parts, model):
+    front, rear, (x, y, *doors) = FITTINGS[model]
+    black, plates = [], []
+    for h, z in (front, rear):
+        def frame(w, r, depth):
+            return [(u, h+v, z+math.copysign(1, z)*depth)
+                    for u, v in [(-w, -r), (w, -r), (w, r), (-w, r), (-w, -r)]]
+        rim = frame(.258, .064, 0)
+        face = frame(.244, .051, .003)
+        band(black, frame(.258, .064, -.075), rim)
+        band(black, rim, face)
+        plates.extend([face[:3], [face[0], face[2], face[3]]])
+
+    # Replace patchy bits of old handles with matched, chamfered pulls.
+    a, b, c = parts[2].mean(1).T
+    old = (abs(a) > x-.07) & (abs(b-y) < .053) & (np.min(abs(c[:, None]-doors), axis=1) < .124)
+    parts[0] = np.concatenate([parts[0], parts[2][old]])
+    for side in (-1, 1):
+        for z in doors:
+            def pull(inset, length, height):
+                return [(side*(x-inset), y+v, z+u) for u, v in
+                        [(-length, -height), (length, -height), (length, height),
+                         (-length, height), (-length, -height)]]
+            face = pull(0, .076, .015)
+            band(black, pull(.047, .102, .028), face)
+            black.extend([face[:3], [face[0], face[2], face[3]]])
+
+    if model == "coupe":
+        # Follow the shallow crown of the nose between the headlamps.
+        def lip(h, w, depth):
+            return [(w*t, h, 2.118 - .27*(h-.55) - abs(t)*.016 + depth)
+                    for t in (-1, 0, 1)]
+        lower, upper = lip(.556, .265, 0), lip(.676, .305, 0)
+        band(black, lower, upper)
+        bottom, top = lip(.556, .265, -.022), lip(.676, .305, -.022)
+        band(black, lower, bottom)
+        band(black, upper, top)
+        for i in (0, 2):
+            band(black, [lower[i], upper[i]], [bottom[i], top[i]])
+    parts[2] = np.concatenate([parts[2][~old], black])
+    parts[4] = np.asarray(plates)
+
+
+def pillar(parts, z, width):
+    # Split the side glass itself so the post follows its slope without z-fighting.
+    glass, posts = [], []
+    for tri in parts[1]:
+        if abs(tri[:, 0].mean()) < .50:
+            glass.append(tri)
+            continue
+        poly = tri
+        for sign in (-1, 1):
+            out, poly = split(poly, np.array([0, 0, sign]), z*sign+width/2)
+            glass.extend([out[0], out[i-1], out[i]] for i in range(2, len(out)))
+            if len(poly) < 3:
+                break
+        posts.extend([poly[0], poly[i-1], poly[i]] for i in range(2, len(poly)))
+    parts[1] = np.asarray(glass)
+    parts[2] = np.concatenate([parts[2], posts])
+
+
 def tidy(parts, model):
     # Local corrections to misclassified surfaces in the seven source bakes.
     def move(src, dst, mask):
@@ -107,24 +181,42 @@ def tidy(parts, model):
         parts[src] = parts[src][~mask]
 
     x, y, z = parts[2].mean(1).T
+    if model in ("sedan90", "estate90", "coupe"):
+        # The drawn rear lenses already cover the end face. Remove the dark
+        # triangular leftovers where the old lamp texture wrapped onto paint.
+        move(2, 0, (abs(x) > .40) & (z < -1.78) & (y > .665) & (y < .94))
+        x, y, z = parts[2].mean(1).T
     if model == "suv00":  # blot in the rear window
         move(2, 1, (z < -2) & (y > 1.28) & (abs(x) < .24))
+    elif model == "estate90":
+        # Flatten the dimple left by the old badge above the number plate.
+        body = parts[0]
+        x, y, z = body.transpose(2, 0, 1)
+        patch = (abs(x) < .14) & (y > .72) & (y < .97) & (z < -2.13)
+        z[patch] = -2.17 + .13*(y[patch]-.80)
     elif model == "sedan90":  # fragmented strip on the rear doors
         move(2, 0, (abs(x) > .77) & (y > .54) & (y < .85) & (z > -1.32) & (z < 0))
     elif model == "coupe":  # mismatched vent and flecks by the windscreen
+        # Match the narrow strip between the two side panes to the new post.
+        x, y, z = parts[0].mean(1).T
+        move(0, 2, (abs(x) > .56) & (y > .94) & (abs(z+.48) < .036))
+        x, y, z = parts[2].mean(1).T
         vent = (abs(x) > .76) & (y > .62) & (y < .78) & (z > .65) & (z < 1)
         corner = (abs(x) > .71) & (z > 1.82) & (y > .51) & (y < .74)
         move(2, 0, vent | corner)
         x, y, z = parts[3].mean(1).T
         move(3, 0, ((z > .65) & (z < 1.07)) | ((abs(x) > .71) & (z > 1.82)))
-    elif model == "estate00":  # restore the front door pull on the right
-        pull = parts[2][(x < -.95) & (abs(z) < .14) & (abs(y-.91) < .04)]
-        parts[2] = np.concatenate([parts[2], pull[:, ::-1] * [-1, 1, 1]])
     elif model == "sedan240":  # chrome triangles extending down the wings
         x, y, z = parts[3].mean(1).T
         move(3, 0, (abs(x) > .76) & (z > 1.85))
     elif model == "hatch00":  # replace the broken lenses with paired round lamps
         move(2, 0, (abs(x) > .79) & (y > .17) & (y < .45) & (abs(z) < .79))
+        # Collapse the uneven double edge running along the bottom of the door.
+        for surfaces in (parts[0], parts[2]):
+            x, y, z = surfaces.transpose(2, 0, 1)
+            seam = (abs(x) > .78) & (abs(y-.367) < .01) & (abs(z) < .78)
+            x[seam] = np.sign(x[seam])*.815
+            y[seam] = .367
         parts[2] = np.concatenate([parts[2], parts[6]])
         lenses = []
         for side in (-1, 1):
@@ -149,6 +241,12 @@ def finish(path):
         if f.read(1):
             raise ValueError("Expected a fresh seven-part bake")
     tidy(parts, path.stem)
+    if path.stem == "sedan90":
+        pillar(parts, -.195, .085)
+    if path.stem == "coupe":
+        pillar(parts, -.48, .083)
+    if path.stem in FITTINGS:
+        trim(parts, path.stem)
     inner = track - width/2 - radius*.56  # clearance at full steering lock
     opening = radius + .056
     wells = []
@@ -160,6 +258,9 @@ def finish(path):
     parts[2] = np.concatenate([parts[2], wells])
     with path.open("wb") as f:
         for tris in [*parts, *wheel(radius, width, spokes)]:
+            triangles = np.asarray(tris, dtype="<f4").reshape(-1, 3, 3)
+            a, b, c = triangles.transpose(1, 0, 2)
+            tris = triangles[np.linalg.norm(np.cross(b-a, c-a), axis=1) > 1e-8]
             f.write(struct.pack("<I", len(tris)*3))
-            f.write(np.asarray(tris, dtype="<f4").tobytes())
+            f.write(tris.tobytes())
         f.write(struct.pack("<4f", rear, front, track, radius))

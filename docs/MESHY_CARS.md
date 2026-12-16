@@ -16,6 +16,12 @@ For a new type, measure the axles in metres and add an entry in `AXLES` in `game
 
 ![Seven traffic models with separate wheels in the Godot Mobile renderer](car-lineup.png)
 
+![Rear view of the same seven models](car-rear.png)
+
+## Body details
+
+The final pass in `game/tools/car_wheels.py` fits blank plates to the existing front and rear panels and pairs the handles on both sides. Each entry in `FITTINGS` specifies two plate centres (height, signed Z) and the handles (distance from the centreline, height, one Z per door), in metres. Only add an entry after measuring the new body. The coupe and sedan90 have narrow centre posts cut directly into their side glass. The hatchback's lower door seam is welded and the estate90's tailgate is flattened where the old badge was.
+
 ## Wheels
 
 ![Coupe wheel rig with a fixed camera, rolling and steering both ways](car-wheels.gif)
