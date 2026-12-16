@@ -83,7 +83,7 @@ void fragment() {
 		c = vec3(.047,.042,.054);
 	} else if (style == 5 && y > .556 && x < .29) {
 		c = cloth;
-	} else if (style < 6 && (!shorts || y > .605) && x < .31) {
+	} else if (style < 6 && (!shorts || y > .605) && x < .26 && y < 1.01) {
 		c = trousers.rgb;
 		if (y < .183 || (shorts && y < .636) || y > .974) c *= .68;
 	} else if (style < 6 && y < .185) {

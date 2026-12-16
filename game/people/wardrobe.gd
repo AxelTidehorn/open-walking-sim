@@ -1,4 +1,4 @@
-# Specific to the rest pose of npc_base.glb. Keep clothes and hair on one skinned surface.
+# Both Meshy rigs use the same joint order. Keep clothes and hair on one skinned surface.
 extends RefCounted
 
 enum Style { TEE, SWEATER, JACKET, SHIRT, SUIT, COAT, DRESS, LONG_SLEEVE_DRESS }
@@ -28,18 +28,23 @@ static func style_for(identity: int) -> int:
 	return posmod(identity, Style.size())
 
 
+static func uses_female_base(identity: int) -> bool:
+	return style_for(identity) >= Style.DRESS or (floori(identity / 8.) + style_for(identity)) % 2 == 0
+
+
 func dress(mi: MeshInstance3D, identity: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = identity
 	var mat := ShaderMaterial.new()
 	mat.shader = OUTFIT
 	var style := style_for(identity)
+	var female := uses_female_base(identity)
 	var cut := rng.randi_range(0, 7)
-	if style >= Style.DRESS: cut = 4 + (floori(identity / 8.) + identity) % 2
+	if female: cut = [4,5,4,2,5,4,3,1][(floori(identity / 8.) + identity) % 8]
 	var shorts := style == Style.TEE
 	mat.set_shader_parameter("style", style)
 	mat.set_shader_parameter("shorts", shorts)
-	mat.set_shader_parameter("beard", style < Style.DRESS and cut != 4 and cut != 5 and rng.randf() < .36)
+	mat.set_shader_parameter("beard", not female and cut != 4 and cut != 5 and rng.randf() < .36)
 	var palettes := {"skin": SKIN, "shirt": TOPS, "trousers": PANTS, "hair": HAIR, "shoes": PANTS, "accent": ACCENTS}
 	for key in palettes:
 		mat.set_shader_parameter(key, pick(palettes[key], rng))
@@ -67,6 +72,22 @@ func dress(mi: MeshInstance3D, identity: int) -> void:
 		var p := vertices[i]
 		var y := p.y
 		var x := absf(p.x)
+		if female:
+			# Preserve the new face and limbs, expressing the material masks
+			# in the original wardrobe coordinates.
+			var level := y + .075*smoothstep(.35,1.48,y)
+			coords.append(Vector2(p.x,level))
+			colors.append(Color(1,1,p.z+.5))
+			if y < .13:
+				var ankle := Vector3(signf(p.x)*.153,.086,-.054)
+				p = ankle.lerp(p,smoothstep(.052,.13,y))
+			elif y < .75 and not shorts and style < Style.DRESS:
+				p = Vector3(signf(p.x)*(.16-y*.078),y,-.045).lerp(p,.66)
+			elif y > .74 and y < 1.38 and x < .20:
+				p.x *= .79
+				p.z *= .71
+			vertices[i] = p
+			continue
 		coords.append(Vector2(p.x, y))
 		colors.append(Color(1, 1, p.z+.5))
 		var arm := smoothstep(.17, .245, x - (1.25-y)*.34) * smoothstep(.79, .9, y)
@@ -92,20 +113,26 @@ func dress(mi: MeshInstance3D, identity: int) -> void:
 	for i in mi.skin.get_bind_count():
 		if mi.skin.get_bind_name(i) == &"mixamorig_Head":
 			head = i
-		if mi.skin.get_bind_name(i) == &"mixamorig_LeftFoot": sneaker(i, 1, style >= Style.DRESS)
-		if mi.skin.get_bind_name(i) == &"mixamorig_RightFoot": sneaker(i, -1, style >= Style.DRESS)
+		if mi.skin.get_bind_name(i) == &"mixamorig_LeftFoot": sneaker(i, 1, female)
+		if mi.skin.get_bind_name(i) == &"mixamorig_RightFoot": sneaker(i, -1, female)
 	assert(head >= 0)
 	if style == Style.SUIT:
 		mat.set_shader_parameter("shirt", mat.get_shader_parameter("trousers"))
 	if style == Style.COAT:
 		mat.set_shader_parameter("shirt",pick(["94715a","53625c","394354"],rng))
 	if style == Style.SHIRT: mat.set_shader_parameter("shirt",pick(["dde4df","b3c9dc","e9d8c6"],rng))
+	var cloth_start := vertices.size()
 	outfit(style,shorts,waist*.086,shoulders*.065,hips*.061,rng.randf_range(.067,.080))
 	if style >= Style.DRESS:
 		var palette := ["88374c","356264","405a85","a05240"]
 		mat.set_shader_parameter("shirt",Color(palette[(floori(identity / 8.) + style) % 4]))
-		refine_proportions(rng.randf_range(.80,.88))
+	if female:
+		fit_female(cloth_start,style,rng.randf_range(.86,.95))
+	var hair_start := vertices.size()
 	haircut(cut)
+	if female:
+		for i in range(hair_start,vertices.size()):
+			vertices[i].y -= .073
 	data[Mesh.ARRAY_VERTEX] = vertices
 	data[Mesh.ARRAY_NORMAL] = normals
 	data[Mesh.ARRAY_INDEX] = indices
@@ -123,12 +150,13 @@ func dress(mi: MeshInstance3D, identity: int) -> void:
 
 # An elliptical stack of rings, skinned to the head in bind space.
 func locks(center: Vector3, size: Vector3, slot := 1, fringe := false) -> void:
-	const N := 10
+	# Small curls need fewer facets than the full hair cap.
+	var segments := 4 if size.x < .05 else 10
 	var start := vertices.size()
 	for j in 6:
 		var lat := PI*(j/5.0-.5)
-		for i in N:
-			var a := TAU*i/N
+		for i in segments:
+			var a := TAU*i/segments
 			var n := Vector3(sin(a)*cos(lat), sin(lat), cos(a)*cos(lat))
 			var p := center + size*n
 			if fringe and j < 3:
@@ -141,10 +169,10 @@ func locks(center: Vector3, size: Vector3, slot := 1, fringe := false) -> void:
 			coords.append(Vector2(0,-slot))
 			uv.append(Vector2.ZERO)
 			if j == 0: continue
-			var k := start+(j-1)*N+i
-			var l := start+(j-1)*N+(i+1)%N
-			if j > 1: indices.append_array([k,k+N,l])
-			if j < 5: indices.append_array([l,k+N,l+N])
+			var k := start+(j-1)*segments+i
+			var l := start+(j-1)*segments+(i+1)%segments
+			if j > 1: indices.append_array([k,k+segments,l])
+			if j < 5: indices.append_array([l,k+segments,l+segments])
 
 
 func haircut(cut: int) -> void:
@@ -183,8 +211,8 @@ static func shoe_outline(q: Vector2, narrow: bool) -> Vector2:
 	return q
 
 
-static func sole_point(q: Vector2, side: int) -> Vector3:
-	return Vector3(side*(.2+.145*q.y+q.x), .002, q.y)
+static func sole_point(q: Vector2, side: int, narrow: bool) -> Vector3:
+	return Vector3(side*((.161 if narrow else .2)+.145*q.y+q.x), .002, q.y)
 
 
 func sneaker(foot: int, side: int, narrow: bool) -> void:
@@ -198,8 +226,8 @@ func sneaker(foot: int, side: int, narrow: bool) -> void:
 			if narrow:
 				y = [.002,.016,.029,lerpf(.106,.044,t),.125][j]
 			var z: float = q.y if j < 4 else -.06 + .36*q.y
-			var x: float = .2 + .145*z + q.x*[1.,1.,.98,.87,.71][j]
-			vertices.append(sole_point(q,side) if j == 0 else Vector3(side*x,y,z))
+			var x: float = (.161 if narrow else .2) + .145*z + q.x*[1.,1.,.98,.87,.71][j]
+			vertices.append(sole_point(q,side,narrow) if j == 0 else Vector3(side*x,y,z))
 			normals.append(Vector3(side*q.x*2.,.01 if j<3 else .15,q.y).normalized())
 			bones.append_array([foot,0,0,0])
 			weights.append_array([1.,0.,0.,0.])
@@ -306,26 +334,34 @@ func sleeve(side: int, short: bool, loose: float) -> void:
 	ring(Vector3(side*.113,1.451,-.04),.020,.036,SLEEVE,upper-1,3,.75,1.,tilt)
 
 
-# Shape the original mesh and its sleeves together. Keep the elbow and
-# wrist close to the animation pivots, and leave the head and hair aligned.
-func refine_proportions(frame: float) -> void:
-	for i in vertices.size():
+# Rest-space offsets in metres between the two supplied rigs. The sleeve
+# follows shoulder, elbow and wrist rather than scaling the whole figure.
+func fit_female(start: int, style: int, frame: float) -> void:
+	for i in range(start,vertices.size()):
 		var p := vertices[i]
 		var y := p.y
-		var x := absf(p.x)
-		if y > 1.53:
-			p.x *= .84 + .16*smoothstep(1.54,1.64,y)
-		elif colors[i].r > .5 and x > .26 and y < 1.19:
-			var axis := signf(p.x)*(.19+(1.40-maxf(y,.90))*.61)
-			p.x = lerpf(axis,p.x,.79)
-			p.z = lerpf(-.04,p.z,.86)
-		elif y > 1.16:
-			var strength := smoothstep(1.16,1.37,y)
-			p.x *= lerpf(1.,frame,strength)
-			p.z = lerpf(-.035,p.z,1.-.09*strength)
-		elif y < .78 and y > .145 and colors[i].r > .8:
-			var axis := Vector3(signf(p.x)*(.19-(y-.12)*.11),y,-.04)
-			p = axis.lerp(p,.83)
+		var piece := colors[i].r
+		if is_equal_approx(piece,SLEEVE):
+			var elbow := smoothstep(1.0,1.19,y)
+			var shoulder := smoothstep(1.19,1.42,y)
+			p.x -= signf(p.x)*lerpf(.055,.036,shoulder)
+			p.y -= .046 + .012*elbow + .009*shoulder
+			p.z += .039 - .033*elbow + .009*shoulder
+		elif is_equal_approx(piece,LEG) and y < .95:
+			var joint := bones[4*i]
+			if joint >= 16:
+				var side := 1. if joint < 20 else -1.
+				p.x -= side*lerpf(.04,.023,smoothstep(.50,.82,y))
+				p.y -= .012*(1.-smoothstep(.12,.3,y))
+				p.z -= .028*smoothstep(.12,.48,y)*(1.-smoothstep(.55,.9,y))
+			else:
+				p.x *= .93
+			p.y -= .034*smoothstep(.5,.95,y)
+		else:
+			var upper := smoothstep(1.10,1.38,y)
+			p.x *= lerpf(1. if style >= Style.DRESS else .94,frame,upper)
+			p.z *= .94
+			p.y -= .036*smoothstep(.55,.96,y) + .038*smoothstep(.96,1.48,y)
 		vertices[i] = p
 
 

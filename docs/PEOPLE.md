@@ -23,10 +23,10 @@ godot --path game res://people/preview.tscn
 
 ![Twenty walkers](npc-lineup.png)
 
-Each identity seeds the proportions, colours, hair, facial hair and movement of one character. The eight cuts include a tee, sweater, jacket, button-down shirt, suit, coat and two dresses (a pleated wrap dress and a shorter high-neck knit). The two dresses use a narrower shoulder profile, reshaped arms and smaller shoes on the same skeleton. The generated sleeves, trouser legs and hems have their own volume. The coat and dresses blend both thigh transforms along the hem. A single skinned surface carries the original body and added geometry. The shader uses rest coordinates to keep details such as lapels, collars and hems attached to the fabric.
+Each identity seeds the proportions, colours, hair, facial hair and movement of one character. The eight cuts include a tee, sweater, jacket, button-down shirt, suit, coat and two dresses (a pleated wrap dress and a shorter high-neck knit). The female base wears all eight styles, including both dresses. Sleeves, shoes, hair and torso panels are fitted to each rig in its rest pose. The generated sleeves, trouser legs and hems have their own volume. The coat and dresses blend both thigh transforms along the hem. A single skinned surface carries the original body and added geometry. The shader uses rest coordinates to keep details such as lapels, collars and hems attached to the fabric.
 
-The supplied Meshy model provides the face, skeleton and Walking and Running clips. Four gait profiles vary posture, pace and arm movement. The idle pose adds breathing, weight shifts and head turns. The wardrobe and motion code depend on this specific bind pose and joint order.
+Each of the two supplied Meshy models provides its own face, skeleton and Walking and Running clips. Four gait profiles vary posture, pace and arm movement. The idle pose adds breathing, weight shifts and head turns. The wardrobe and motion code depend on the two bind poses and their shared 24-joint order.
 
-This is a standalone visual prototype. All characters share the same underlying face and rig. The hems use bone weights, so limbs may intersect fabric during extreme strides. Street mode has no navigation or collision avoidance. The game crowd is unchanged.
+This is a standalone visual prototype. The hems use bone weights, so limbs may intersect fabric during extreme strides. Street mode has no navigation or collision avoidance. The game crowd is unchanged.
 
 Run `godot --headless --path game --script tests/test_people.gd` to check generation and motion.

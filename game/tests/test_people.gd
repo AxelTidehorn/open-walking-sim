@@ -19,6 +19,8 @@ func _initialize() -> void:
 	var signatures := {}
 	var first: PackedVector3Array
 	var styles := {}
+	var female_styles := {}
+	var bases := {}
 	for p in demo.people:
 		var mi: MeshInstance3D = p.actor.find_children("*","MeshInstance3D",true,false)[0]
 		var data := mi.mesh.surface_get_arrays(0)
@@ -35,7 +37,14 @@ func _initialize() -> void:
 			for j in 4: total += weights[4*i+j]
 			check(absf(total - 1.) < .001, "Unnormalized skin weights")
 		signatures[hash(data[Mesh.ARRAY_VERTEX])] = true
-		styles[mi.material_override.get_shader_parameter("style")] = true
+		var style: int = mi.material_override.get_shader_parameter("style")
+		styles[style] = true
+		bases[p.actor.scene_file_path] = true
+		if p.female:
+			female_styles[style] = true
+			check(p.actor.scene_file_path == "res://assets/people/npc_female.glb", "Wrong base model")
+		check(p.skeleton.get_bone_count() == 24, "Unexpected Meshy rig")
+		check(p.player.has_animation("Walking") and p.player.has_animation("Running"), "Missing motion clips")
 		if first.is_empty(): first = data[Mesh.ARRAY_VERTEX]
 		for mode in 3:
 			p.set_motion(mode)
@@ -45,6 +54,7 @@ func _initialize() -> void:
 				check(absf(p.actor.position.y) < .15, "Excessive ground correction")
 			check(not before.is_equal_approx(p.skeleton.get_bone_global_pose(5)), "Static head")
 	check(signatures.size() == 20 and styles.size() == 8, "Expected varied models and outfits")
+	check(bases.size() == 2 and female_styles.size() == 8, "Missing base or outfit")
 	demo.regenerate()
 	var repeat: MeshInstance3D = demo.people[0].actor.find_children("*","MeshInstance3D",true,false)[0]
 	check(first == repeat.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX], "Unstable identity")
