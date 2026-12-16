@@ -30,7 +30,13 @@ The previews use the traffic meshes and Mobile shader with studio lighting. The 
 
 `bake_car.py` calls `car_wheels.finish` on a fresh bake. The seven checked-in cars were converted from their existing seven-part files, as the original GLBs are not in the repository. The finishing pass repairs local material errors, cuts out the fixed wheels, lines the arches and builds one tyre and rim per model. The first seven parts retain their order. Two more triangle lists (W tyre, R rim) are centred on the X axle, followed by four little-endian floats for rear Z, front Z, half-track and radius. Unlisted types retain their fixed wheels.
 
-`CarModels.model` folds four copies into the black and chrome parts for parked cars. Traffic instances the tyre and rim separately at each hub. Signed travel and heading change determine wheel rotation and steering, with a tighter arc for the inside wheels. The road-following simulation is unchanged. Check all seven rigs and the traffic simulation with `godot --headless --path game --script tests/test_traffic.gd` after importing the project.
+`CarModels.model` folds four copies into the black and chrome parts for parked cars. Traffic instances the tyre and rim separately at each hub. Signed travel and heading change determine wheel rotation and steering, with a tighter arc for the inside wheels. Check all seven rigs and the traffic simulation with `godot --headless --path game --script tests/test_traffic.gd` after importing the project.
+
+## Body motion
+
+![Estate accelerating, turning and braking](car-motion.gif)
+
+The preview uses a scripted manoeuvre on a flat test surface in Godot Mobile. The cars in Moheda follow curved lane connections through junctions and steer towards their direction of travel. Four terrain samples plus the road mesh offset approximate the tyre contacts. A damped spring moves the body relative to the axles when the car accelerates, brakes, turns or crosses a change in grade. Travel is limited to 5 cm. The SUV has a softer response and the coupe a firmer one. The headlights move with the body.
 
 ## Source models
 

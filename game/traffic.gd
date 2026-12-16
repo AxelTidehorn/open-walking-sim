@@ -11,6 +11,12 @@ const FAR := 230.0
 const SPEED := {storgata = 12.0, tertiary = 12.0, secondary = 13.0, residential = 8.0, unclassified = 8.0, living_street = 4.5, service = 4.5}
 const NOSE := 1.9  # from the middle of the car to the headlamps
 
+# The road mesh is raised 4 cm above the terrain (WorldGenerator._road).
+const ROAD_HEIGHT := .04
+const PIVOT := Vector3(0, .46, 0)
+const TRAVEL := .05  # suspension travel in metres, within the baked arch clearance
+const CORNER_M := 4.5
+
 var world: WorldView
 var gen: WorldGenerator
 var nodes := {}  # Vector2i -> {p: Vector2, to: [{k: Vector2i, cls: String, w: float}]}
@@ -93,6 +99,7 @@ func _spawn(cam: Vector3) -> bool:
 		if near_car: continue
 		var nx := _pick(e.k, k)
 		var c := {type = CarModels.pick(rng.randf()), from = k, to = e.k, next = nx, cls = e.cls, w = e.w, d = 0.0, speed = 0.0, off = e.w / 4.0, pos = nodes[k].p, yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)}
+		c.pos += Vector2(-cos(c.yaw), sin(c.yaw)) * c.off
 		c.spin = PackedFloat32Array([0, 0, 0, 0])
 		c.curvature = 0.0
 		c.paint = WorldGenerator.PAINT[c.type][rng.randi() % WorldGenerator.PAINT[c.type].size()]
@@ -133,27 +140,28 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
 			cars.erase(c)
 			continue
 		if dt > 0.0:
+			var speed: float = c.speed
 			var start: Vector2 = c.pos
 			var heading: float = c.yaw
 			_drive(c, dt)
 			_roll(c, hubs[c.type], start, heading, dt)
+			_pose(c, hubs[c.type], dt, (c.speed - speed) / dt, angle_difference(heading, c.yaw) / dt)
+		elif not c.has("ride"):
+			_pose(c, hubs[c.type], 0, 0, 0)
 	var by_type := {}
 	var beams: Array = []  # per lit car: [[place, direction] of the left lamp, of the right lamp]
 	for c in cars:
 		if not by_type.has(c.type): by_type[c.type] = []
 		by_type[c.type].append(c)
-		var y := gen.height(c.pos.x, c.pos.y)
-		var fwd := Vector2(sin(c.yaw), cos(c.yaw))
-		c.node.transform = Transform3D(Basis(Vector3.UP, c.yaw), Vector3(c.pos.x, y, c.pos.y))
 		var v: float = c.speed
 		c.player.pitch_scale = .75 + v * .04
 		c.player.volume_db = -14.0 + 7.0 * clampf(v / 12.0, 0.0, 1.0)
 		c.player.stream_paused = mute
 		if c.has("spot"): c.spot.visible = lit
 		if lit and c.pos.distance_to(cam2) < 90.0:
-			var nose: Vector2 = c.pos + fwd * NOSE
-			var side := Vector2(-fwd.y, fwd.x) * .62  # one cone from each headlamp
-			beams.append([[Vector3(nose.x + side.x, y + .75, nose.y + side.y), Vector3(fwd.x, -.05, fwd.y).normalized()], [Vector3(nose.x - side.x, y + .75, nose.y - side.y), Vector3(fwd.x, -.05, fwd.y).normalized()]])
+			var body: Transform3D = c.node.transform
+			var beam := body.basis * Vector3(0, -.05, 1).normalized()
+			beams.append([[body * Vector3(.62, .75, NOSE), beam], [body * Vector3(-.62, .75, NOSE), beam]])
 	var near_first := func(a, b) -> bool: return Vector2(a[0][0].x - cam.x, a[0][0].z - cam.z).length_squared() < Vector2(b[0][0].x - cam.x, b[0][0].z - cam.z).length_squared()
 	beams.sort_custom(near_first)
 	world.dyn_beams = beams
@@ -177,11 +185,73 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
 				var hub: Vector3 = hubs[t][j]
 				var turn := _turn(c.curvature, hub, hubs[t][0].z)
 				var basis := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, c.spin[j])
-				var at: Transform3D = c.node.transform * Transform3D(basis, hub)
+				var at: Transform3D = c.road * Transform3D(basis, hub)
+				at.origin.y = c.heights[j] + hub.y
 				for part in WHEEL_PARTS:
 					var mm: MultiMesh = groups[t][part]
 					mm.set_instance_transform(4*i+j, at)
 					mm.set_instance_custom_data(4*i+j, _colour(part, c, lit))
+
+
+func _pose(c: Dictionary, wheels: PackedVector3Array, dt: float, acceleration: float, yaw_rate: float) -> void:
+	var heading := Basis(Vector3.UP, c.yaw)
+	var origin := Vector3(c.pos.x, 0, c.pos.y)
+	if wheels.is_empty():
+		origin.y = gen.height(origin.x, origin.z) + ROAD_HEIGHT
+		c.node.transform = Transform3D(heading, origin)
+		return
+
+	# A plane through the axle averages carries the chassis. Keep the four
+	# individual heights for the tyres, including when a single wheel rises.
+	var heights := Vector4.ZERO
+	for i in 4:
+		var p := origin + heading * wheels[i]
+		heights[i] = gen.height(p.x, p.z) + ROAD_HEIGHT
+	var rear := .5 * (heights.x + heights.y)
+	var front := .5 * (heights.z + heights.w)
+	var grade := (front - rear) / (wheels[2].z - wheels[0].z)
+	var bank := (heights.y + heights.w - heights.x - heights.z) / (4.0 * wheels[1].x)
+	origin.y = rear - grade * wheels[0].z
+	var up := Vector3(-bank, 1, -grade).normalized()
+	var forward := Vector3(0, grade, 1).normalized()
+	c.road = Transform3D(heading * Basis(up.cross(forward), up, forward), origin)
+	c.heights = heights
+
+	# Pitch, heave and roll relative to the road. A change of vertical road
+	# speed compresses the springs, but a steady climb doesn't pull the body down.
+	if not c.has("ride"):
+		c.ride = Vector3.ZERO
+		c.ride_rate = Vector3.ZERO
+		c.last_height = origin.y
+		c.climb = 0.0
+	if dt > 0.0:
+		var climb := clampf((origin.y - c.last_height) / dt, -2.0, 2.0)
+		c.ride_rate.y += c.climb - climb
+		c.climb = climb
+		c.last_height = origin.y
+		_spring(c, wheels, dt, acceleration, c.speed * yaw_rate)
+	var tilt := Basis(Vector3.RIGHT, c.ride.x) * Basis(Vector3.BACK, c.ride.z)
+	c.node.transform = c.road * Transform3D(tilt, PIVOT - tilt * PIVOT + Vector3.UP * c.ride.y)
+
+
+static func _spring(c: Dictionary, wheels: PackedVector3Array, dt: float, acceleration: float, lateral: float) -> void:
+	# Positive pitch lowers the nose (+Z), positive roll loads the -X side.
+	var softness := 1.18 if c.type == "suv00" else (.82 if c.type == "coupe" else 1.0)
+	var target := Vector3(-.0045 * acceleration, 0, .0065 * clampf(lateral, -6, 6)) * softness
+	var frequency := 9.0 / softness  # angular frequency in rad/s
+	var steps := maxi(1, ceili(dt * 120.0))
+	var h := dt / steps
+	var pose: Vector3 = c.ride
+	var rate: Vector3 = c.ride_rate
+	for i in steps:
+		rate += ((target - pose) * frequency * frequency - rate * (1.36 * frequency)) * h
+		pose += rate * h
+	# Limit combined compression under braking in a bend.
+	var reach := maxf(-wheels[0].z, wheels[2].z)
+	var travel := absf(pose.x) * reach + absf(pose.z) * wheels[1].x + absf(pose.y)
+	if travel > TRAVEL: pose *= TRAVEL / travel
+	c.ride = pose
+	c.ride_rate = rate
 
 
 # Curvature in inverse metres. The inside front wheel follows the tighter arc.
@@ -259,6 +329,7 @@ func _drive(c: Dictionary, dt: float) -> void:
 		var nk: Dictionary = c.next
 		c.d -= L
 		var back: Vector2i = c.from
+		c.previous = back
 		c.from = c.to
 		c.to = nk.k
 		c.cls = nk.cls
@@ -267,7 +338,34 @@ func _drive(c: Dictionary, dt: float) -> void:
 		if c.d >= nodes[c.from].p.distance_to(nodes[c.to].p): c.d = 0.0
 		a = nodes[c.from].p
 		b = nodes[c.to].p
-		dir = (b - a) / a.distance_to(b)
+		L = a.distance_to(b)
+		dir = (b - a) / L
+	# Round the lane itself across the junction. Interpolating two unrelated
+	# lane offsets after the turn makes the car slide sideways into the exit.
 	var target: Vector2 = a + dir * c.d + Vector2(-dir.y, dir.x) * c.off
-	c.pos = c.pos.lerp(target, 1.0 - exp(-dt * 9.0))
-	c.yaw = lerp_angle(c.yaw, atan2(dir.x, dir.y), 1.0 - exp(-dt * 5.0))
+	if c.has("previous") and c.d < minf(CORNER_M, L * .5):
+		target = _corner(nodes[c.previous].p, a, b, c.d, c.off)
+	elif L - c.d < minf(CORNER_M, L * .5):
+		target = _corner(a, b, nodes[c.next.k].p, c.d - L, c.off)
+	var motion: Vector2 = (target - c.pos) * (1.0 - exp(-dt * 9.0))
+	c.pos += motion
+	if motion.length_squared() > .000001 and c.speed > .2:
+		var turn_to := angle_difference(c.yaw, atan2(motion.x, motion.y))
+		var max_turn := dt * clampf(c.speed * .5, .65, 1.8)
+		c.yaw = wrapf(c.yaw + clampf(turn_to * (1.0 - exp(-dt * 10.0)), -max_turn, max_turn), -PI, PI)
+
+
+# A cubic with end tangents parallel to both streets. Each bend uses at most
+# half of each segment so two close junctions still meet on the straight.
+static func _corner(a: Vector2, b: Vector2, d: Vector2, distance: float, offset: float) -> Vector2:
+	var incoming := a.direction_to(b)
+	var outgoing := b.direction_to(d)
+	var before := minf(CORNER_M, a.distance_to(b) * .5)
+	var after := minf(CORNER_M, b.distance_to(d) * .5)
+	var entry := b + Vector2(-incoming.y, incoming.x) * offset
+	var exit := b + Vector2(-outgoing.y, outgoing.x) * offset
+	var t := (distance + before) / (before + after)
+	# Match the speed of the straights even on unequal segments.
+	var tangent := (before + after) / 3.0
+	return (entry - incoming * before).bezier_interpolate(entry - incoming * tangent,
+		exit + outgoing * tangent, exit + outgoing * after, t)
