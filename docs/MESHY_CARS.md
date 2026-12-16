@@ -18,9 +18,13 @@ For a new type, measure the axles in metres and add an entry in `AXLES` in `game
 
 ![Rear view of the same seven models](car-rear.png)
 
+![Rear lights on the sedan240, estate00 and suv00](car-tail-lights.png)
+
 ## Body details
 
 The final pass in `game/tools/car_wheels.py` fits blank plates to the existing front and rear panels and pairs the handles on both sides. Each entry in `FITTINGS` specifies two plate centres (height, signed Z) and the handles (distance from the centreline, height, one Z per door), in metres. Only add an entry after measuring the new body. The coupe and sedan90 have narrow centre posts cut directly into their side glass. The estate00 uses matched solid centre posts with shared vertices along both window edges. The hatchback's lower door seam is welded and the estate90's tailgate is flattened where the old badge was.
+
+The finishing pass aligns door skins and trim along the measured profiles in `DOORS`. The bumper strips extend to the wheel openings. For the sedan240, estate00 and suv00, `TAIL_LIGHTS` replaces the original lenses with mirrored outlines cut into the rear surface. Each row gives the height and the inner and outer distances from the centreline in metres. Run `python3 game/tests/test_car_wheels.py` to check the cuts and the coverage of both lamps after baking.
 
 ## Wheels
 

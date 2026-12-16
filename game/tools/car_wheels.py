@@ -24,7 +24,8 @@ def split(poly, normal, offset):
     da = a @ normal - offset
     for b in poly:
         db = b @ normal - offset
-        if da * db < 0:
+        # A vertex on the plane must also close the outside polygon.
+        if (da > 0) != (db > 0):
             cross = a + (b - a) * (da / (da - db))
             outside.append(cross)
             inside.append(cross)
@@ -41,20 +42,28 @@ def cut(tris, side, z, inner, radius, opening):
     for a in (arc[:-1] + arc[1:]) / 2:
         y, u = math.sin(a), math.cos(a)
         planes.append(([0, y, u], radius*y + z*u + opening*math.cos(arc[1]/2)))
-    normals, offsets = map(np.array, zip(*planes))
-    keep = ((tris @ normals.T > offsets).all(axis=1)).any(axis=1)
-    pieces = []
+    return partition(tris, planes)[0]
+
+
+def partition(tris, planes):
+    """Split at the trim boundary so no whole triangle straddles two materials."""
+    normals, limits = map(np.array, zip(*planes))
+    keep = (tris @ normals.T > limits).all(axis=1).any(axis=1)
+    left, inside = [], []
     for poly in tris[~keep]:
-        for normal, offset in zip(normals, offsets):
-            out, poly = split(poly, normal, offset)
-            pieces.extend([out[0], out[i-1], out[i]] for i in range(2, len(out)))
+        for normal, limit in zip(normals, limits):
+            out, poly = split(poly, normal, limit)
+            left.extend([out[0], out[i-1], out[i]] for i in range(2, len(out)))
             if len(poly) < 3:
                 break
-    if not pieces:
-        return tris[keep]
-    a, b, c = np.array(pieces).transpose(1, 0, 2)
-    good = np.linalg.norm(np.cross(b-a, c-a), axis=1) > 1e-8
-    return np.concatenate([tris[keep], np.array(pieces)[good]])
+        inside.extend([poly[0], poly[i-1], poly[i]] for i in range(2, len(poly)))
+    outside = np.concatenate([tris[keep], np.asarray(left).reshape(-1, 3, 3)])
+    return outside, np.asarray(inside).reshape(-1, 3, 3)
+
+
+def recolour(parts, src, dst, planes):
+    parts[src], patch = partition(parts[src], planes)
+    parts[dst] = np.concatenate([parts[dst], patch])
 
 
 def band(dst, a, b):
@@ -208,6 +217,109 @@ def estate_centre_posts(parts):
     parts[2] = np.concatenate([parts[2], posts])
 
 
+# Height limits for the black bumper returns, from the end of the car to
+# the wheel opening. Front and rear differ on the same body.
+BUMPERS = {
+    "coupe":    ((0, .195), (0, .343)),
+    "estate00": ((.510, .648), (0, .651)),
+    "estate90": ((0, .582), (0, .634)),
+    "hatch00":  ((0, .583), (0, .631)),
+    "sedan240": ((0, .632), (0, .637)),
+    "sedan90":  ((0, .548), (0, .596)),
+    "suv00":    ((0, .498), (0, .539)),
+}
+
+
+# Rear lamp sections (height, inner X, outer X). Follow the rear glass
+# above the belt line and flare out onto the tailgate below it.
+TAIL_LIGHTS = {
+    "sedan240": [(.696, .437, .72), (.722, .399, .755), (.84, .399, .755),
+                 (.872, .434, .726)],
+    "estate00": [(.714, .688, .859), (.753, .644, .889), (.965, .675, .88),
+                 (1.066, .721, .867), (1.465, .638, .757), (1.501, .647, .723)],
+    "suv00":    [(.844, .594, .728), (.88, .554, .762), (1.07, .596, .748),
+                 (1.18, .647, .728), (1.399, .574, .647), (1.424, .583, .627)],
+}
+
+
+def tail_lights(parts, model):
+    # The baked lamp part mixes original body triangles with freestanding
+    # lens covers. Restore only the connected skin before cutting flush lights.
+    skin = set(map(tuple, np.vstack(parts[:4]).reshape(-1, 3)))
+    lamps = parts[5]
+    while len(lamps):
+        joined = np.array([any(tuple(v) in skin for v in tri) for tri in lamps])
+        if not joined.any():
+            break
+        parts[0] = np.concatenate([parts[0], lamps[joined]])
+        skin.update(map(tuple, lamps[joined].reshape(-1, 3)))
+        lamps = lamps[~joined]
+    parts[5] = lamps[:0]
+    x, y, z = parts[2].mean(1).T
+    housing = (abs(x) > .39) & (z < -1.90) & (y > .67) & (y < 1.55)
+    if model == "sedan240":
+        housing |= (z < -2.1) & (y > .67)
+    parts[0] = np.concatenate([parts[0], parts[2][housing]])
+    parts[2] = parts[2][~housing]
+    sections = TAIL_LIGHTS[model]
+    for side in (-1, 1):
+        for (low, a, b), (high, c, d) in zip(sections, sections[1:]):
+            left = (c-a)/(high-low)
+            right = (d-b)/(high-low)
+            planes = [([0, 0, 1], -1.90), ([0, 1, 0], high), ([0, -1, 0], -low),
+                      ([-side, left, 0], left*low-a), ([side, -right, 0], b-right*low)]
+            recolour(parts, 0, 5, planes)
+            if model == "suv00":  # trim back the lower corners of the rear glass
+                recolour(parts, 1, 5, planes)
+
+
+# Sill and moulding heights, then the door skin profile (height, half-width).
+DOORS = {
+    "coupe":    ((.275,), ((.57, .798), (.79, .796))),
+    "estate00": ((.258, .58, .657), ((.58, .955), (.66, .955), (.93, .936))),
+    "estate90": ((.235, .363, .533, .60), ((.53, .837), (.8, .835), (.86, .825))),
+    "hatch00":  ((.534, .613), ((.53, .84), (.76, .843))),
+    "sedan240": ((.595, .655), ((.59, .872), (.88, .872))),
+    "sedan90":  ((.217, .329), ((.577, .818), (.726, .818))),
+    "suv00":    ((.375, .52), ((.52, .811), (.81, .812), (1.05, .805))),
+}
+
+
+def straighten(parts, model):
+    rear, front, track, radius, _, _ = AXLES[model]
+    levels, profile = DOORS[model]
+    heights, widths = zip(*profile)
+    # Apply the same displacement on both sides of each material seam.
+    for tris in parts[:4]:
+        x, y, z = tris.transpose(2, 0, 1)
+        door = (abs(x) > track-.02) & (z > rear+radius*.8) & (z < front-radius*.8)
+        for h in levels:
+            y[door & (abs(y-h) < .021)] = h
+        target = np.sign(x)*np.interp(y, heights, widths)
+        flat = door & (y >= heights[0]) & (y <= heights[-1]) & (abs(x-target) < .015)
+        x[flat] = target[flat]
+        # Lower the spikes where the posts meet the window headers.
+        if model == "estate00":
+            post = (abs(z+1.013) < .105) & (abs(abs(x)-.774) < .02) & (abs(y-1.496) < .04)
+            x[post], y[post] = np.sign(x[post])*.774, 1.496
+        elif model == "suv00":
+            # Level the remnants of the old tyres with the rocker panel.
+            y[(abs(x) > .58) & (abs(z+.9) < .04) & (y < .375)] = .375
+            post = ((abs(z+.18) < .09) | (abs(z+.93) < .09)) & (abs(abs(x)-.55) < .018) & (abs(y-1.59) < .048)
+            x[post], y[post] = np.sign(x[post])*.556, 1.587
+            pane = np.sign(x)*(.746 - .435*(y-1.15))
+            window = (z > -1.12) & (z < .35) & (y > 1.13) & (y < 1.6) & (abs(x-pane) < .03)
+            x[window] = pane[window]
+
+
+def bumpers(parts, model):
+    rear, front, _, radius, _, _ = AXLES[model]
+    for sign, axle, (bottom, top) in zip((1, -1), (front, rear), BUMPERS[model]):
+        # Start inside the opening so the strip reaches the curved edge.
+        recolour(parts, 0, 2, [([0, 0, -sign], -abs(axle)-radius*.7),
+                               ([0, 1, 0], top), ([0, -1, 0], -bottom)])
+
+
 def tidy(parts, model):
     # Local corrections to misclassified surfaces in the seven source bakes.
     def move(src, dst, mask):
@@ -220,7 +332,11 @@ def tidy(parts, model):
         # triangular leftovers where the old lamp texture wrapped onto paint.
         move(2, 0, (abs(x) > .40) & (z < -1.78) & (y > .665) & (y < .94))
         x, y, z = parts[2].mean(1).T
-    if model == "suv00":  # blot in the rear window
+    if model == "estate00":  # roof rails
+        move(1, 2, parts[1][:, :, 1].min(axis=1) > 1.54)
+        x, y, z = parts[1].mean(1).T
+        move(1, 0, (abs(x) > .64) & (z < -2) & (y > 1.3))
+    elif model == "suv00":  # blot in the rear window
         move(2, 1, (z < -2) & (y > 1.28) & (abs(x) < .24))
     elif model == "estate90":
         # Flatten the dimple left by the old badge above the number plate.
@@ -277,6 +393,10 @@ def finish(path):
     tidy(parts, path.stem)
     if path.stem == "estate00":
         estate_centre_posts(parts)
+    if path.stem in TAIL_LIGHTS:
+        tail_lights(parts, path.stem)
+    if path.stem in DOORS:
+        straighten(parts, path.stem)
     if path.stem == "sedan90":
         pillar(parts, -.195, .085)
     if path.stem == "coupe":
@@ -291,6 +411,8 @@ def finish(path):
             for i in (0, 2, 3):
                 parts[i] = cut(parts[i], side, z, inner, radius, opening)
             liner(wells, side, z, inner, track+width/2-.022, radius, opening)
+    if path.stem in BUMPERS:
+        bumpers(parts, path.stem)
     parts[2] = np.concatenate([parts[2], wells])
     with path.open("wb") as f:
         for tris in [*parts, *wheel(radius, width, spokes)]:
