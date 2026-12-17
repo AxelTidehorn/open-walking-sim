@@ -1,8 +1,6 @@
-# Pedestrians in Moheda
+# Pedestrian prototype
 
-Choose Moheda from the game menu to see the walkers. Routes follow the generated sidewalks and marked crossings. Characters turn back at the ends. They do not yield to cars or avoid one another.
-
-![A pedestrian crossing in Moheda](npc-moheda.png)
+Pedestrians are disabled in the game. The standalone preview and Moheda route test remain available for development.
 
 ## Wardrobe preview
 
@@ -33,7 +31,7 @@ Each identity seeds the proportions, colours, hair, facial hair and movement of 
 
 Each of the two supplied Meshy models provides its own face, skeleton and Walking and Running clips. Four gait profiles vary posture, pace and arm movement. The idle pose adds breathing, weight shifts and head turns. The wardrobe and motion code depend on the two bind poses and their shared 24-joint order.
 
-This is a standalone visual prototype. The hems use bone weights, so limbs may intersect fabric during extreme strides. Street mode has no navigation or collision avoidance. Only Moheda uses pedestrians in the game.
+This is a standalone visual prototype. The hems use bone weights, so limbs may intersect fabric during extreme strides. Street mode has no navigation or collision avoidance.
 
 Run `godot --headless --path game --script tests/test_people.gd` to check generation and motion.
 
