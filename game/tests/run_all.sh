@@ -16,6 +16,7 @@ tests=(
   test_audio.gd
   test_fjall.gd
   test_fjall_tiles.gd
+  test_tile_stream.gd
   test_generator.gd
   test_local_choice.gd
   test_street_wear.gd

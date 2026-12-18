@@ -11,6 +11,7 @@ func _initialize() -> void:
 	var t := Time.get_ticks_msec()
 	var w := WorldView.new(holder, ShaderMaterial.new())
 	w.keep_build = true  # the checks below read the ground mesh the generator made
+	w.stream = false  # both tiles at the start, as if you stood at the seam (tests/test_tile_stream.gd loads them walking)
 	w.build("salka")
 	print("built in %d ms" % (Time.get_ticks_msec() - t))
 	var ok := true

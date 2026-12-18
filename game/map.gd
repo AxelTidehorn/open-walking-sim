@@ -57,30 +57,40 @@ func setup(world: WorldView, is_fjall: bool) -> void:
 	for a in [covers, lakes, streams, ways, houses, rails, names]: a.clear()
 	minor = PackedVector2Array()
 	index = PackedVector2Array()
-	var every := 20.0 if fjall else 5.0
-	for t in world.tiles:
-		var o: Vector2 = t.o
-		var g: WorldGenerator = t.gen
-		var T: Terrain = g.terrain
-		var M: Dictionary = t.map
-		if not g.cover.is_empty(): covers.append(_cover(g.cover, o))
-		var c := contours(T.h, T.n, T.x0, T.step, M.base, every, t.half)
-		var segs: PackedVector2Array = c[0]
-		var lv: PackedFloat32Array = c[1]
-		for s in lv.size():
-			var into := index if is_zero_approx(fmod(lv[s], every * 5)) else minor
-			into.append(segs[s * 2] + o)
-			into.append(segs[s * 2 + 1] + o)
-		for wp in T.wpolys: lakes.append(_moved(wp[0], o))
-		for L in T.water_lines: streams.append([_moved(L[0], o), L[1]])
-		for e in M.r: ways.append([e[0], _moved(WorldGenerator.pts(e[1]), o)])
-		for e in M.b:
-			var p := _moved(WorldGenerator.pts(e[1]), o)
-			if p.size() > 1 and p[0] == p[p.size() - 1]: p.remove_at(p.size() - 1)
-			if p.size() >= 3: houses.append(p if Geometry2D.triangulate_polygon(p).size() else [p])
-		for raw in M.rail: rails.append(_moved(WorldGenerator.pts(raw), o))
-		for q in M.poi: if q[0] == "alpine_hut" and q[1] != "": names.append([q[1], Vector2(q[2], q[3]) + o])
+	drawn.clear()
+	for t in world.tiles: add_tile(t)
 	_layout()
+
+
+var drawn := {}  # the tiles on the paper, by centre: a tile loaded while walking is added, and stays on it when it is dropped
+
+
+func add_tile(t: Dictionary) -> void:
+	if drawn.has(t.o): return
+	drawn[t.o] = true
+	var every := 20.0 if fjall else 5.0
+	var o: Vector2 = t.o
+	var g: WorldGenerator = t.gen
+	var T: Terrain = g.terrain
+	var M: Dictionary = t.map
+	if not g.cover.is_empty(): covers.append(_cover(g.cover, o))
+	var c := contours(T.h, T.n, T.x0, T.step, M.base, every, t.half)
+	var segs: PackedVector2Array = c[0]
+	var lv: PackedFloat32Array = c[1]
+	for s in lv.size():
+		var into := index if is_zero_approx(fmod(lv[s], every * 5)) else minor
+		into.append(segs[s * 2] + o)
+		into.append(segs[s * 2 + 1] + o)
+	for wp in T.wpolys: lakes.append(_moved(wp[0], o))
+	for L in T.water_lines: streams.append([_moved(L[0], o), L[1]])
+	for e in M.r: ways.append([e[0], _moved(WorldGenerator.pts(e[1]), o)])
+	for e in M.b:
+		var p := _moved(WorldGenerator.pts(e[1]), o)
+		if p.size() > 1 and p[0] == p[p.size() - 1]: p.remove_at(p.size() - 1)
+		if p.size() >= 3: houses.append(p if Geometry2D.triangulate_polygon(p).size() else [p])
+	for raw in M.rail: rails.append(_moved(WorldGenerator.pts(raw), o))
+	for q in M.poi: if q[0] == "alpine_hut" and q[1] != "": names.append([q[1], Vector2(q[2], q[3]) + o])
+	sheet.queue_redraw()
 
 
 static func _moved(p: PackedVector2Array, o: Vector2) -> PackedVector2Array:
