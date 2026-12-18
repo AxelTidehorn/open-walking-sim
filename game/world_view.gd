@@ -293,11 +293,12 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 		var coarse: ArrayMesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, g.lod, PackedColorArray()) if g.has("lod") and (g.far == 0 or g.far > LOD_NEAR) else null
 		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
 		var tiles := {}
+		var ts: float = g.get("tile", TILE)  # short-range kinds (the fjäll's ground plants, flowers) in smaller tiles: the range is measured to a tile's middle, 90 m from a 128 m tile's corner
 		await _pace()
 		if closed: return
 		for i in g.xforms.size():
 			var io: Vector3 = g.xforms[i].origin
-			var k := Vector2i(floori(io.x / TILE), floori(io.z / TILE))
+			var k := Vector2i(floori(io.x / ts), floori(io.z / ts))
 			if not tiles.has(k): tiles[k] = []
 			tiles[k].append(i)
 		for k in tiles:

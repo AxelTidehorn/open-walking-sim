@@ -42,6 +42,7 @@ func build(D: Dictionary) -> Dictionary:
 	_roads(D)
 	D.r = R
 	_lap("water")
+	_mat_grid()
 	_ground(D)
 	var g: Dictionary = out.meshes.back()  # the grid reaches 30 m past the tile (MARGIN): that strip is the neighbour's or the far ring's, drawn twice it hides the trail
 	var kept := _clip_tris([g.verts, g.cols], func(q: Vector3) -> bool: return absf(q.x) <= near and absf(q.z) <= near)
@@ -52,8 +53,9 @@ func build(D: Dictionary) -> Dictionary:
 	_far_ground()
 	_lap("far rings")
 	_scrub()
+	_lap("scrub")
 	_boulders()
-	_lap("scrub, boulders")
+	_lap("boulders")
 	_cairns(R)
 	_boards(R)
 	_pois(D.poi)
@@ -65,6 +67,7 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("clear ways, clip")
 	for cls in geo: out.meshes.append({cls = cls, verts = geo[cls][0], cols = geo[cls][1]})
 	_near_meshes()
+	out.meshes.append_array(mat_meshes)
 	_skirt()
 	return out
 
@@ -221,7 +224,7 @@ func _ground_colour(x: float, z: float, _tint: Array) -> Color:
 	if k == 412 or k == 413: return Color("#eaf0f6", 0.0)  # glacier, lasting snowfield
 	if k >= 4231 and k <= 4233: c = Color(c.lerp(Color("#868a4e"), .45), c.a)  # grass heath
 	elif (k >= 4211 and k <= 4213) or k == 23 or k == 43 or k == 230: c = Color(c.lerp(Color("#5e6a3a"), .4), c.a)  # willow and birch scrub, low mountain birch
-	return c
+	return Color(c.lerp(Color("#56602f"), _smooth(.1, .5, _mat_at(x, z)) * .55), c.a)  # under and beyond the dwarf birch carpet (_scrub): its colour far off
 
 
 # the rings beyond the measured tile: each its own coarse grid with the cells inside the previous one left out, the seam taking the inner
@@ -615,30 +618,124 @@ static func _scrub_share(k: int) -> float:  # how much more or less scrub an NMD
 	return 1.0
 
 
+# What grows where on a low-alpine valley floor (Tjäktjavagge, 800-950 m): dwarf birch and willow grow as low, continuous mats that follow the
+# ground, knee-high, with ragged edges: in patches on sheltered ground (hollows, lee slopes, the foot of slopes), thinning out on wind-blown
+# knolls and ridges where crowberry and lichen keep low; grey willow taller in belts along the streams. Drawn as a draped, lumpy carpet, not
+# as bushes standing on the ground (Experiment, 2026-12-18; before: round clumps every ~17 m, nearly at random, which read as generic
+# bushes). Past the carpet's range the ground carries its colour (`_ground_colour`). NMD 2018 calls nearly the whole tile "vegetated open
+# ground", so the ground's shape decides. No random numbers: by place (_vn, _hash), so nothing else moves when it changes.
+const MAT_CELL := 12.0  # the thicket field's grid; the carpet is drawn on a MAT_STEP grid inside the cells it reaches
+const MAT_STEP := 3.0
+const MAT_H := .55  # dwarf birch, metres at its thickest
+const MAT_FROM := .5  # the field (times the ragged edge's noise) where a mat begins
+const WILLOW_H := 1.1
+const MAT_RANGE := 260.0  # drawn within this of a 64 m tile's middle
+const BIRCH_A := Color(.30, .345, .19, .9)  # alpha .9: the shader draws it as a carpet, red in autumn (willow .92: yellow)
+const BIRCH_B := Color(.37, .39, .2, .9)
+const WILLOW_A := Color(.35, .4, .28, .92)  # about as bright as the birch: the season's leaf tint scales by brightness
+const WILLOW_B := Color(.4, .44, .32, .92)
+const MAT_EDGE := Color(.4, .4, .25, .9)
+var mat_field := PackedFloat32Array()  # _thicket on the MAT_CELL grid from -near
+var mat_n := 0
+var mat_meshes := []
+
+
+func _shelter(x: float, z: float) -> float:  # -1 on a knoll or ridge .. +1 in a hollow: the ground's curvature over 15 m (Sälka: 5-95 % -.015..+.013)
+	var d := 15.0
+	var c := (terrain.h0(x + d, z) + terrain.h0(x - d, z) + terrain.h0(x, z + d) + terrain.h0(x, z - d) - 4 * terrain.h0(x, z)) / (d * d)
+	return clampf(c / .012, -1, 1)
+
+
+func _thicket(x: float, z: float) -> float:  # 0..1: how thick the dwarf birch stands here, before its ragged edge
+	var alt := base_masl + terrain.h0(x, z)
+	var k := cover_at(x, z)
+	var hab := _smooth(1150, 950, alt) * _smooth(.65, .3, _slope(x, z)) * _scrub_share(k) * (.1 + .9 * _smooth(-.6, .6, _shelter(x, z)))
+	if hab <= 0: return 0.0
+	if not cover.is_empty() and k >= 200 and k < 300: hab *= .3  # open mire: sedge and cottongrass
+	var px := x + origin.x
+	var pz := z + origin.y
+	return hab * _smooth(.5, .72, _vn(px / 60, pz / 60, 31) * .6 + _vn(px / 20, pz / 20, 37) * .4)
+
+
+func _mat_grid() -> void:  # before the ground: its colour reads the field
+	mat_n = ceili(2 * near / MAT_CELL) + 1
+	mat_field.resize(mat_n * mat_n)
+	for j in mat_n:
+		for i in mat_n: mat_field[j * mat_n + i] = _thicket(-near + i * MAT_CELL, -near + j * MAT_CELL)
+
+
+func _mat_at(x: float, z: float) -> float:  # the field between its grid points
+	if mat_n == 0: return 0.0
+	var fx := clampf((x + near) / MAT_CELL, 0, mat_n - 1.001)
+	var fz := clampf((z + near) / MAT_CELL, 0, mat_n - 1.001)
+	var i := floori(fx)
+	var j := floori(fz)
+	fx -= i
+	fz -= j
+	var k := j * mat_n + i
+	return lerpf(lerpf(mat_field[k], mat_field[k + 1], fx), lerpf(mat_field[k + mat_n], mat_field[k + mat_n + 1], fx), fz)
+
+
 func _scrub() -> void:
-	var clumps := []
-	for i in 5:
-		var a := prng.randf() * 6.283
-		var r := prng.randf() * .5
-		var k := .4 + prng.randf() * .3
-		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * r, .12 + prng.randf() * .15, sin(a) * r, k, k * .55, k, prng.randf())])
-	var dwarf := []  # dwarf birch and juniper on the heath
-	var willow := []  # willow thickets along the water, taller
-	for i in roundi(30000 * near * near / 1100.0 / 1100.0):  # the whole tile (out to its seams), as thick as it was in the inner 2.2 km
-		var x := (prng.randf() - .5) * 2 * near
-		var z := (prng.randf() - .5) * 2 * near
-		var alt := base_masl + terrain.h0(x, z)
-		var keep := _smooth(1150, 950, alt) * _smooth(.7, .3, _slope(x, z)) * (.35 + .65 * _vn((x + origin.x) / 30, (z + origin.y) / 30, 6)) * _scrub_share(cover_at(x, z))
-		if prng.randf() > keep or near_road(x, z, 1.0) or near_building(x, z, 2.0): continue
-		var w := terrain.near_water(Vector2(x, z))
-		if w.size() and w[0] < 1.0: continue
-		if w.size() and w[0] < 25 and prng.randf() < .5: willow.append([x, z, .9 + prng.randf() * .9])
-		else: dwarf.append([x, z, .5 + prng.randf() * .6])
-	var shape := _merge(clumps)
-	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, prng.randf() * 6).scaled(Vector3(.5, .45, .5) * it[2]), Vector3(it[0], 0, it[1]))
-	inst(shape, dwarf, place, func(_it) -> Color: return _offset_l(Color(["#5a6a38", "#6a6a3a", "#4e6234"][prng.randi() % 3]), (prng.randf() - .5) * .1), LEAF).far = 260.0
-	inst(shape, willow, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, prng.randf() * 6).scaled(Vector3(.65, .6, .65) * it[2]), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return _offset_l(Color(["#5e7438", "#6a7a40"][prng.randi() % 2]), (prng.randf() - .5) * .1), LEAF).far = 360.0
+	var sub := roundi(MAT_CELL / MAT_STEP)
+	var tiles := {}  # 64 m tile -> [verts, colours]
+	for j in mat_n - 1:
+		for i in mat_n - 1:
+			var k := j * mat_n + i
+			var x0 := -near + i * MAT_CELL
+			var z0 := -near + j * MAT_CELL
+			var c := Vector2(x0, z0) + Vector2.ONE * MAT_CELL / 2
+			var wc := terrain.near_water(c)
+			var wet_near: bool = wc.size() > 0 and wc[0] < 13.0 and base_masl + terrain.h0(c.x, c.y) < 1050
+			if maxf(maxf(mat_field[k], mat_field[k + 1]), maxf(mat_field[k + mat_n], mat_field[k + mat_n + 1])) < MAT_FROM / 1.25 and not wet_near: continue  # (.5 + rag): value noise seldom passes .75
+			var tight := near_road(c.x, c.y, MAT_CELL) or near_building(c.x, c.y, MAT_CELL)  # the trail and the huts stay clear
+			var vs := PackedVector3Array()
+			var cs := PackedColorArray()
+			var hs := PackedFloat32Array()
+			for b in sub + 1:
+				for a in sub + 1:
+					var x := x0 + a * MAT_STEP
+					var z := z0 + b * MAT_STEP
+					var px := x + origin.x
+					var pz := z + origin.y
+					var t := lerpf(lerpf(mat_field[k], mat_field[k + 1], float(a) / sub), lerpf(mat_field[k + mat_n], mat_field[k + mat_n + 1], float(a) / sub), float(b) / sub)
+					var h := 0.0
+					var wl := 0.0
+					var rag := .5
+					var lump := .8
+					if t * 1.25 >= MAT_FROM or wet_near:
+						rag = _vn(px / 5, pz / 5, 38)
+						lump = .3 + .7 * _hash(px, pz, 39)  # uneven at the grid's scale: hummocks, not a smooth quilt
+						h = MAT_H * _smooth(MAT_FROM, MAT_FROM + .2, t * (.5 + rag)) * lump
+					if wet_near:
+						var w := terrain.near_water(Vector2(x, z))
+						if w.size() and w[0] < .8: h = 0.0
+						elif w.size(): wl = WILLOW_H * _smooth(.8, 2.0, w[0]) * _smooth(9.0, 3.0, w[0]) * _smooth(.35, .55, _vn(px / 25, pz / 25, 40) * (.6 + .8 * rag)) * lump
+					if tight and (near_road(x, z, 1.2) or near_building(x, z, 2.0)):
+						h = 0.0
+						wl = 0.0
+					var top := maxf(h, wl)
+					hs.append(top)
+					vs.append(Vector3(x, height(x, z) + (top if top > 0 else -.08), z))  # the edge sinks under the ground
+					if top <= 0:
+						cs.append(MAT_EDGE)
+						continue
+					var col := WILLOW_A.lerp(WILLOW_B, lump) if wl > h else BIRCH_A.lerp(BIRCH_B, rag)  # grey willow; dwarf birch
+					cs.append(col.lerp(MAT_EDGE, _smooth(.25, 0.0, top)))  # lighter towards the edge, into the heath
+			for b in sub:
+				for a in sub:
+					var q0 := b * (sub + 1) + a
+					var q1 := q0 + 1
+					var q3 := q0 + sub + 1
+					var q2 := q3 + 1
+					if hs[q0] <= 0 and hs[q1] <= 0 and hs[q2] <= 0 and hs[q3] <= 0: continue
+					var tk := Vector2i(floori((x0 + a * MAT_STEP) / 64.0), floori((z0 + b * MAT_STEP) / 64.0))
+					if not tiles.has(tk): tiles[tk] = [PackedVector3Array(), PackedColorArray()]
+					var tl: Array = tiles[tk]
+					for e in [q0, q1, q2, q0, q2, q3]:
+						tl[0].append(vs[e])
+						tl[1].append(cs[e])
+	for tk in tiles: mat_meshes.append({cls = LEAF, verts = tiles[tk][0], cols = tiles[tk][1], near = MAT_RANGE})
 
 
 const TRAIL_BAND := 200.0  # loose stones, cottongrass and flowers (seen within 45-90 m) only about this near the paths, where one walks
@@ -750,10 +847,14 @@ func _life() -> void:
 		if wet > .3 and prng.randf() < wet * .5: cotton.append([x, z, .7 + prng.randf() * .6])
 		elif alt < 1250 and _slope(x, z) < .6 and prng.randf() < .05 * _smooth(.4, .7, _vn((x + origin.x) / 14, (z + origin.y) / 14, 12)) * 4: flowers.append([x, z, prng.randf()])
 	var tuft := MeshKit.xf(MeshKit.icosphere(true), _m4(0, .28, 0, .05, .06, .05, 0))
-	inst(tuft, cotton, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis.from_scale(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#eeeadc")).far = 70.0
+	var gc := inst(tuft, cotton, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis.from_scale(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#eeeadc"))
+	gc.far = 70.0
+	gc.tile = 32.0  # in 128 m tiles a short range is measured to a middle up to 90 m off: you stood among flowers that were not drawn
 	var bloom := MeshKit.xf(MeshKit.icosphere(true), _m4(0, .08, 0, .05, .035, .05, 0))
-	inst(bloom, flowers, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis.from_scale(Vector3.ONE * (.8 + it[2] * .6)), Vector3(it[0], 0, it[1])),
-		func(it) -> Color: return Color(["#e0c030", "#e8e4da", "#9a6ab8", "#d8d040", "#c86a8a"][int(it[2] * 5) % 5])).far = 45.0
+	var gf := inst(bloom, flowers, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis.from_scale(Vector3.ONE * (.8 + it[2] * .6)), Vector3(it[0], 0, it[1])),
+		func(it) -> Color: return Color(["#e0c030", "#e8e4da", "#9a6ab8", "#d8d040", "#c86a8a"][int(it[2] * 5) % 5]))
+	gf.far = 45.0
+	gf.tile = 32.0
 
 
 # ---------- where you start ----------

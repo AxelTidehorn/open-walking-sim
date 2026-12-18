@@ -200,7 +200,7 @@ func shape(D: Dictionary) -> void:
 		var p := WorldGenerator.pts(e[1])
 		var d := (p[p.size() - 1] - p[0]).normalized()
 		var walk: bool = e[0] in ["cycleway", "footway", "path"]
-		tunnels.append([p, "walk" if walk else "road", float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (WALK_VERGE if walk else 2.6), d, e[5] if e.size() > 5 else []])  # a road has room for sidewalks
+		tunnels.append([p, "walk" if walk else "road", float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (WALK_VERGE if walk else 2.6), d, e[7] if e.size() > 7 else []])  # a road has room for sidewalks
 	_roads(D)
 	_bridges(D)
 	_rail(D)
@@ -468,6 +468,7 @@ func _over_tunnels(D: Dictionary) -> Array:
 			var b: PackedVector2Array = cut[1]
 			var tt: Array = t.duplicate()
 			while tt.size() < 5: tt.append("")
+			while tt.size() < 7: tt.append(0)  # the limit and huvudled fields (build_world.py); the crossing goes after them
 			tt.append([hit[0], b[0], b[b.size() - 1], (rhw + .2) / skew + 1.0])
 			out[out.find(t)] = tt
 			break

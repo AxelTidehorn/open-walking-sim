@@ -123,6 +123,9 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     }
     a*=1.+(h1(floor(P.xz*7.))-.5)*.12*fd(.14,px);}
   else if(m==11)a*=1.+(h1(floor(P.xz*8.))-.5)*.3*fd(.12,px);
+  else if(m==12&&al<.95){  // a scrub carpet (alpha .9, fjall_generator.gd _scrub): twigs and leaves at a hand's scale, not the crowns' big clumps
+    float l=vn3(P*2.8)*.45+vn3(P*7.)*.35*fd(.2,px)+h3(floor(P*14.))*.2*fd(.08,px);
+    a*=l>.6?1.28:l<.4?.6:1.;a*=.75+.4*clamp(N.y,0.,1.);}
   else if(m==5||m==12){  // foliage in clumps: lit tops, dark pockets
     float l=vn3(P*1.1)*.6+vn3(P*3.)*.4*fd(.35,px);
     a*=l>.6?1.32:l<.4?.68:1.;a*=.85+.3*clamp(N.y*.5+.5,0.,1.);}
@@ -239,7 +242,7 @@ void fragment(){
   if(cls==18&&col.a>.755&&col.a<.975){bool sh=col.a>.865;lmp=(col.a-(sh?.87:.76))*10.<g_win?(sh?2.:1.):0.;}
   float cgl=0.,csun=0.;
   if(m==15)a=cabin(lp,normalize(lp-lc),ls,col.rgb,cgl,csun);
-  if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(lu/.3),g_lm);
+  if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, not yellow
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
   if(m==16)a=col.rgb*(.93+.07*h1(floor(P.xz*7.)));

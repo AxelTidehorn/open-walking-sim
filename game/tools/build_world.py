@@ -222,7 +222,7 @@ def osm(path):
         if t and inside(nodes[n.get("id")]): points.append((t, nodes[n.get("id")]))
     ways = {w.get("id"): (tags(w), [nodes[nd.get("ref")] for nd in w.findall("nd") if nd.get("ref") in nodes]) for w in root.iter("way")}
 
-    out = {"b": [], "r": [], "water": [], "river": [], "stream": [], "rail": [], "platform": [], "forest": [], "areas": [], "signals": [], "towers": [], "poi": []}
+    out = {"b": [], "r": [], "water": [], "river": [], "stream": [], "rail": [], "platform": [], "forest": [], "areas": [], "signals": [], "towers": [], "poi": [], "ctl": []}
     def add_area(key, pts, kind=None):
         if len(pts) >= 4 and pts[0] == pts[-1] and any(map(inside, pts)): out[key].append([kind, pts] if kind else pts)
     def clip_idx(pts):  # ways keep only the runs near the area, plus one point beyond each end; the ground ends at HALF
@@ -252,7 +252,9 @@ def osm(path):
             s = t.get("surface", "")
             s = "paved" if s in ("asphalt", "paved", "concrete", "paving_stones") else "unpaved" if s in ("gravel", "unpaved", "dirt", "ground", "fine_gravel", "compacted", "grass") else ""
             kind = "bridge" if t.get("bridge") not in (None, "no") else "tunnel" if t.get("tunnel") not in (None, "no") else ""  # here: tunnels are underpasses below the railway
-            for run in clip(pts): out["r"].append([t["highway"], run, s, kind, t.get("name", "")])  # the name: local knowledge rules in the generator (Storgatan)
+            v = re.match(r"\d+", t.get("maxspeed", ""))  # km/h, 0 unknown; huvudled: priority_road=designated (signed; yes_unposted is not)
+            rule = [int(v.group()) if v else 0, 1 if t.get("priority_road") == "designated" else 0]
+            for run in clip(pts): out["r"].append([t["highway"], run, s, kind, t.get("name", "")] + rule)  # the name: local knowledge rules in the generator (Storgatan)
         elif t.get("natural") == "water": add_area("water", pts)
         elif t.get("waterway") in ("river", "stream", "ditch", "canal") and t.get("tunnel") != "yes":
             key = "river" if t["waterway"] in ("river", "canal") else "stream"
@@ -304,6 +306,7 @@ def osm(path):
     poi_kind = lambda t: t.get("shop") and "shop" or t.get("amenity") or t.get("tourism") or t.get("railway") == "station" and "station"
     for t, p in points:
         if t.get("railway") == "signal": out["signals"].append(list(p))
+        elif t.get("highway") in ("stop", "give_way"): out["ctl"].append([t["highway"], p[0], p[1]])  # a sign the mapper saw; the generator finds its junction
         elif t.get("man_made") in ("tower", "chimney"): out["towers"].append([t.get("tower:type", t["man_made"]), p[0], p[1], metres(t.get("height"))])
         kind = poi_kind(t)
         if not kind: continue
@@ -357,11 +360,11 @@ def bridge_untagged(roads, rivers, half=8.0):
                 p0 = [round(a[0] + (b[0] - a[0]) * k0, 1), round(a[1] + (b[1] - a[1]) * k0, 1)]
                 p1 = [round(a[0] + (b[0] - a[0]) * k1, 1), round(a[1] + (b[1] - a[1]) * k1, 1)]
                 cur.append(p0)
-                if len(cur) > 1: out.append([e[0], cur, e[2], "", e[4]])
-                out.append([e[0], [p0, p1], e[2], "bridge", e[4]])
+                if len(cur) > 1: out.append([e[0], cur, e[2], ""] + e[4:])
+                out.append([e[0], [p0, p1], e[2], "bridge"] + e[4:])
                 cur = [p1]
             cur.append(b)
-        if len(cur) > 1: out.append([e[0], cur, e[2], "", e[4]])
+        if len(cur) > 1: out.append([e[0], cur, e[2], ""] + e[4:])
     return out
 
 
@@ -369,10 +372,17 @@ assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", 
 
 
 BASE = json.load(open(f"data/{AREA}.json"))["height"]["base_masl"] if TILE != (0, 0) else None  # a further tile shares the first one's zero
+OSM_ONLY = "--osm-only" in sys.argv  # map data afresh, the ground and land cover kept from data/<area>.json (no Lantmäteriet or NMD calls)
+sys.argv = [a for a in sys.argv if a != "--osm-only"]
 out = osm(sys.argv[-1] if len(sys.argv) > (2 if sys.argv[1:2] and sys.argv[1] in AREAS else 1) else None)
 out["area"] = {"name": AREA, "lat": LAT0, "lon": LON0, "tile": list(TILE), "origin": [OX, OZ]}
-out["height"] = heights()
-out["cover"] = nmd_cover(HALF)
-if FAR: out["far"] = [heights(f[0], f[1], out["height"]["base_masl"], f[2]) for f in FAR]
+if OSM_ONLY:
+    old = json.load(open(f"data/{AREA}.json" if TILE == (0, 0) else f"data/{AREA}_{TILE[0]}_{TILE[1]}.json"))
+    for k in ("height", "cover", "far"):
+        if k in old: out[k] = old[k]
+else:
+    out["height"] = heights()
+    out["cover"] = nmd_cover(HALF)
+    if FAR: out["far"] = [heights(f[0], f[1], out["height"]["base_masl"], f[2]) for f in FAR]
 out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: " + ("Markhöjdmodell grid 1+ © Lantmäteriet, CC-BY-4.0" if NEAR_SRC == "lm" else "Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)") + ("; far terrain: Markhöjdmodell grid 1+ © Lantmäteriet (CC-BY-4.0) and Tilezen/Mapzen Terrarium" if FAR else "") + "; land cover: NMD, Naturvårdsverket (CC0)"
 json.dump(out, sys.stdout, separators=(",", ":"))
