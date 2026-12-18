@@ -1781,6 +1781,7 @@ func _parking_slots() -> Array:
 func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck: Callable, walk: bool, part := 0) -> void:
 	var at := func(q: Vector2, y: float) -> Vector3: return Vector3(q.x, (maxf(deck.call(q), height(q.x, q.y)) if deck.is_valid() else height(q.x, q.y)) + y, q.y)  # a deck end never under the bank
 	var kerbed := walk and not deck.is_valid()
+	var y := _lift(roads[wi]) if wi < roads.size() else .04  # the fjäll's duckboard bridges keep theirs
 	for i in p.size() - 1:
 		var a := p[i]
 		var b := p[i + 1]
@@ -1850,16 +1851,16 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 			var x: Array = xs[s]
 			var q := PackedVector2Array([c0 + n * x0[0], c + n * x[0], c - n * x[1], c0 - n * x0[1]])
 			if part == 2: pass
-			elif not deck.is_valid() and _bulges(q): _drape(q, cls, col, .04)  # the ground would show through a flat quad (as grass)
+			elif not deck.is_valid() and _bulges(q): _drape(q, cls, col, y)  # the ground would show through a flat quad (as grass)
 			elif deck.is_valid():  # ~1 m pieces, so a deck end follows the bank it rests on
 				var g := ceili(q[0].distance_to(q[3]))
 				var h := ceili(q[0].distance_to(q[1]))
-				var pt := func(s2: float, t: float) -> Vector3: return at.call(q[0].lerp(q[1], s2).lerp(q[3].lerp(q[2], s2), t), .04)
+				var pt := func(s2: float, t: float) -> Vector3: return at.call(q[0].lerp(q[1], s2).lerp(q[3].lerp(q[2], s2), t), y)
 				for j in g:
 					for i2 in h:
 						quad(cls, col, pt.call(float(i2) / h, float(j) / g), pt.call(float(i2 + 1) / h, float(j) / g),
 							pt.call(float(i2 + 1) / h, float(j + 1) / g), pt.call(float(i2) / h, float(j + 1) / g))
-			else: quad(cls, col, at.call(q[0], .04), at.call(q[1], .04), at.call(q[2], .04), at.call(q[3], .04))
+			else: quad(cls, col, at.call(q[0], y), at.call(q[1], y), at.call(q[2], y), at.call(q[3], y))
 			for j in 2:
 				if part == 1 or x0[2 + j] <= 0 or x[2 + j] <= 0: continue
 				var sd := 1.0 if j == 0 else -1.0
@@ -1934,6 +1935,11 @@ func _crossings(q0: Vector2, q1: Vector2, wi: int) -> Array:
 
 
 static func _level(e: Array) -> bool: return e.size() < 4 or e[3] == ""  # neither bridge nor tunnel
+
+
+# how far a way's ribbon floats over the ground: where two overlap (a footway on a gravel road's end, paved meeting gravel at a
+# node), the one drawn higher wins instead of both fighting at one depth: paved car roads, gravel ones, then paths
+func _lift(e: Array) -> float: return (.04 if CARS.has(e[0]) else .025) - (0.0 if _paved(e) else .005)
 
 
 func _paved(e: Array) -> bool:
@@ -2024,7 +2030,7 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 		return o
 	var fill: PackedVector2Array = PackedVector2Array([X]) + arc.call(r)
 	var paved := _paved(ea) and _paved(eb)
-	_drape(fill, ROAD if paved else GRAVEL, Color("#4a4c50") if paved else Color("#8a8070"), .04)
+	_drape(fill, ROAD if paved else GRAVEL, Color("#4a4c50") if paved else Color("#8a8070"), .04 if paved else .035)
 	if ea[0] == "service" or eb[0] == "service": street_area.append(fill); return []
 	# the sidewalks: where does each arm have one on this corner's side, and is the corner free of houses?
 	var walkA := _walk_at(A[2], node + dA * (TA - node).dot(dA), nA)
@@ -2086,7 +2092,7 @@ func _turning_circle(node: Vector2, A: Array) -> void:
 	if r <= hw + 1.0: return
 	var disc := PackedVector2Array()
 	for s in 24: disc.append(node + Vector2.from_angle(TAU * s / 24) * r)
-	_drape(disc, ROAD if _paved(e) else GRAVEL, Color("#4a4c50") if _paved(e) else Color("#8a8070"), .04)
+	_drape(disc, ROAD if _paved(e) else GRAVEL, Color("#4a4c50") if _paved(e) else Color("#8a8070"), _lift(e))
 	street_area.append(disc)
 	turning_circles += 1
 
@@ -2111,7 +2117,7 @@ func _bend(node: Vector2, A: Array, B: Array) -> void:  # the outside of a bend:
 	var fan := PackedVector2Array([node])
 	for s in nseg + 1: fan.append(node + Vector2.from_angle(a0 + da * s / nseg) * hw)
 	var paved := _paved(ea) and _paved(roads[B[2]])
-	_drape(fan, ROAD if paved else GRAVEL, Color("#4a4c50") if paved else Color("#8a8070"), .04)
+	_drape(fan, ROAD if paved else GRAVEL, Color("#4a4c50") if paved else Color("#8a8070"), .04 if paved else .035)
 	if not (_walk_at(A[2], node, nA) and _walk_at(B[2], node, nB)): return
 	var ro := hw + WALK
 	for s in nseg:
@@ -3347,7 +3353,7 @@ func _vegetation(D: Dictionary) -> void:
 				var c := a + (b - a) * s / l + n * (w + .25) * side
 				for k in 3 + int(rnd() * 6):
 					var q := c + (b - a) / l * (rnd() - .5) * 1.6 + n * side * rnd() * .5
-					if not near_road(q.x, q.y, .15) and not _on_drive(q, .3) and not on_deck(q, .3): weeds.append([q.x, q.y])
+					if not in_street(q, .1) and not _on_drive(q, .3) and not on_deck(q, .3): weeds.append([q.x, q.y])  # in_street: not on another road's carriageway or corner either
 				s += 6 + rnd() * 12
 	inst(tuft, weeds, func(it: Array, _i: int) -> Transform3D:
 		var rot := rnd() * 6
