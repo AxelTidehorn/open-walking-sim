@@ -49,7 +49,7 @@ func _init() -> void:
 	ok = _check("platforms", G.platforms.size(), 2) and ok
 	ok = _check("platform points off rail head + PLATFORM_H, inside the train's clearance, not walkable", plat[0] + plat[1] + plat[2], 0) and ok
 	print("railway fences: %d m noise barrier, %d m panel fence" % [G.rail_fence_m.barrier, G.rail_fence_m.fence])
-	ok = _check("railway fence metres (barrier + panel, 10 m bins)", roundi((G.rail_fence_m.barrier + G.rail_fence_m.fence) / 10), 205) and ok
+	ok = _check("railway fence metres (barrier + panel, 10 m bins)", roundi((G.rail_fence_m.barrier + G.rail_fence_m.fence) / 10), 206) and ok
 	# collision: the ways stay walkable, and the walk does not start inside something
 	var sp0 := Vector2(W.spawn.x, W.spawn.y)
 	print("walls: %d" % W.walls.size())

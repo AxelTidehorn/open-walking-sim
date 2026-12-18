@@ -22,6 +22,7 @@ const RAIL_LIFT := 1.2  # railway formation above the measured ground at an unde
 const GRADE := .015  # railway gradient up to an underpass
 const DECK := .9  # rail bridge depth under the formation
 const DECK_HALF := 3.5  # the flat bottom of an underpass reaches this far past the outermost track (the deck is ~3 m each side)
+const WALK_VERGE := .75  # a foot or cycle underpass is its way and this much each side (until 2026-12-18 a road's 2.6 m, so the path ran askew over a grass floor)
 const CLEAR := {"road": 3.8, "walk": 2.6}  # headroom under the deck; cycle and foot paths need less
 const RAMP := {"road": .045, "walk": .1}  # gradient of the road dipping into an underpass
 const BANK_SLOPE := 1.5  # grass banks of the cutting, 1:1.5
@@ -103,13 +104,16 @@ func height(x: float, z: float) -> float:
 			P.append(o + Vector2(t[0], t[1]) * s)
 			H.append(f[(b + t[1]) * (F + 1) + a + t[0]])
 		var p := Vector2(x, z)
+		var best := [-INF, NAN]  # the piece the point lies deepest in: next to a thin sliver along the wall, the first piece's tolerance used to win
 		for piece in split_tri(P, H).pieces:
-			var y := _in_piece(piece, p)
-			if not is_nan(y): return y
+			var r := _in_piece(piece, p)
+			if r[0] > best[0]: best = r
+		if not is_nan(best[1]): return best[1]
 	return _tri(f[k], f[k + 1], f[k + F + 1], f[k + F + 2], sx - a, sz - b)
 
 
-static func _in_piece(piece: Array, p: Vector2) -> float:  # height at p if it lies in the (convex) piece, else NAN
+static func _in_piece(piece: Array, p: Vector2) -> Array:  # [how deep p lies in the (convex) piece, as its least barycentric weight; height there], NAN if outside
+	var best := [-INF, NAN]
 	for t in range(1, piece.size() - 1):
 		var A: Vector3 = piece[0]
 		var B: Vector3 = piece[t]
@@ -121,8 +125,9 @@ static func _in_piece(piece: Array, p: Vector2) -> float:  # height at p if it l
 		if absf(den) < 1e-9: continue
 		var bu := (v2.x * v1.y - v1.x * v2.y) / den
 		var bv := (v0.x * v2.y - v2.x * v0.y) / den
-		if bu >= -1e-4 and bv >= -1e-4 and bu + bv <= 1 + 1e-4: return A.y + bu * (B.y - A.y) + bv * (C.y - A.y)
-	return NAN
+		var m := minf(minf(bu, bv), 1 - bu - bv)
+		if m >= -1e-4 and m > best[0]: best = [m, A.y + bu * (B.y - A.y) + bv * (C.y - A.y)]
+	return best
 
 
 # a fine ground triangle cut along an underpass wall line: {pieces: [[Vector3]], wall: [bottom a, bottom b, top a, top b] or []}
@@ -193,7 +198,8 @@ func shape(D: Dictionary) -> void:
 		if e.size() < 4 or e[3] != "tunnel": continue
 		var p := WorldGenerator.pts(e[1])
 		var d := (p[p.size() - 1] - p[0]).normalized()
-		tunnels.append([p, "walk" if e[0] in ["cycleway", "footway", "path"] else "road", float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + 2.6, d])  # room for sidewalks
+		var walk: bool = e[0] in ["cycleway", "footway", "path"]
+		tunnels.append([p, "walk" if walk else "road", float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (WALK_VERGE if walk else 2.6), d])  # a road has room for sidewalks
 	_roads(D)
 	_bridges(D)
 	_rail(D)
@@ -453,7 +459,7 @@ func _branches(D: Dictionary) -> void:
 					if run[0].distance_to(q[i]) > .01: run.reverse()
 					if _hit(u, run[1])[0] < u.hw: continue  # the road's own line, which the dip follows
 					var kind := "walk" if e[0] in ["cycleway", "footway", "path", "track", "bridleway"] else "road"
-					var hw: float = float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (.4 if kind == "walk" else 2.6)
+					var hw: float = float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (WALK_VERGE if kind == "walk" else 2.6)
 					var arc := PackedFloat32Array([0.0])
 					var rect := Rect2(run[0], Vector2.ZERO)
 					for k in range(1, run.size()):
