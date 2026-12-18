@@ -110,25 +110,64 @@ static func garden_set() -> Dictionary:  # a table, four chairs and a parasol; t
 
 # the digits as bold strokes (x, y in -1..1), so they read as a road sign's lettering and not as a display
 const _DIGIT := {0: [[[0, 1], [.75, .6], [.85, 0], [.75, -.6], [0, -1], [-.75, -.6], [-.85, 0], [-.75, .6], [0, 1]]],
+	1: [[[-.45, .6], [.15, 1], [.15, -1]]],
+	2: [[[-.8, .6], [-.4, 1], [.4, 1], [.8, .6], [.8, .2], [-.8, -1], [.85, -1]]],
 	3: [[[-.8, .75], [-.4, 1], [.4, 1], [.8, .6], [.4, .05], [-.1, .05]], [[.4, .05], [.85, -.45], [.4, -1], [-.4, -1], [-.8, -.75]]],
-	5: [[[.75, 1], [-.6, 1], [-.7, .1], [.1, .3], [.65, 0], [.8, -.5], [.4, -1], [-.4, -1], [-.8, -.8]]]}
+	4: [[[.35, -1], [.35, 1], [-.85, -.4], [.9, -.4]]],
+	5: [[[.75, 1], [-.6, 1], [-.7, .1], [.1, .3], [.65, 0], [.8, -.5], [.4, -1], [-.4, -1], [-.8, -.8]]],
+	6: [[[.7, .85], [.3, 1], [-.3, 1], [-.75, .5], [-.85, -.3], [-.6, -.9], [0, -1], [.6, -.85], [.8, -.35], [.55, .05], [0, .15], [-.55, -.05], [-.82, -.35]]],
+	7: [[[-.85, 1], [.85, 1], [-.1, -1]]],
+	8: [[[0, .05], [-.6, .35], [-.6, .8], [0, 1], [.6, .8], [.6, .35], [0, .05], [-.75, -.35], [-.6, -.85], [0, -1], [.6, -.85], [.75, -.35], [0, .05]]],
+	9: [[[-.7, -.85], [-.3, -1], [.3, -1], [.75, -.5], [.85, .3], [.6, .9], [0, 1], [-.6, .85], [-.8, .35], [-.55, -.05], [0, -.15], [.55, .05], [.82, .35]]]}
 
 
-static func _digit(d: int, cx: float, y: float) -> PackedVector3Array:  # a digit .11 wide, .22 high, centred at cx, y, on the sign's face
+static func _digit(d: int, cx: float, y: float, sx := .05) -> PackedVector3Array:  # a digit 2 sx wide, .22 high, centred at cx, y, on the sign's face
 	var o := PackedVector3Array()
 	for line in _DIGIT[d]:
 		for i in line.size() - 1:
-			var a := Vector3(cx + line[i][0] * .05, y + line[i][1] * .11, .062)
-			var b := Vector3(cx + line[i + 1][0] * .05, y + line[i + 1][1] * .11, .062)
+			var a := Vector3(cx + line[i][0] * sx, y + line[i][1] * .11, .062)
+			var b := Vector3(cx + line[i + 1][0] * sx, y + line[i + 1][1] * .11, .062)
 			o.append_array(MeshKit.bar(a, b, .012, .045))
 	return o
 
 
-static func speed_sign(v: int) -> Dictionary:  # a round sign, thick red ring and yellow face, 30 or 50, on a galvanised pole
+static func speed_sign(v: int) -> Dictionary:  # a round sign, thick red ring and yellow face, the limit in km/h, on a galvanised pole
 	var face := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 2.3, 0))
+	var digits := PackedVector3Array()
+	if v >= 100: for k in 3: digits.append_array(_digit(str(v)[k].to_int(), (k - 1) * .115, 2.3, .042))
+	else: digits = _digit(v / 10, -.07, 2.3) + _digit(v % 10, .075, 2.3)
 	return {Pole = sign_pole(2.3), Red = MeshKit.xf(MeshKit.cylinder(.34, .34, .03, 24), face.translated(Vector3(0, 0, .03))),
-		White = MeshKit.xf(MeshKit.cylinder(.235, .235, .03, 24), face.translated(Vector3(0, 0, .04))),
-		Black = _digit(v / 10, -.07, 2.3) + _digit(v % 10, .075, 2.3)}
+		White = MeshKit.xf(MeshKit.cylinder(.235, .235, .03, 24), face.translated(Vector3(0, 0, .04))), Black = digits}
+
+
+# a flat plate of n corners (circumradius r) facing +z at height y, z in front of the pole; spin turns it in its plane.
+# n = 3 points down (give way), 4 is a diamond, 8 an octagon with a corner down (spin TAU / 16 for flat top and bottom)
+static func _plate(n: int, r: float, y: float, z: float, spin := 0.0) -> PackedVector3Array:
+	return MeshKit.xf(MeshKit.cylinder(r, r, .02, n), Transform3D(Basis(Vector3.FORWARD, spin) * Basis(Vector3.RIGHT, PI / 2), Vector3(0, y, z)))
+
+
+static func give_way_sign() -> Dictionary:  # väjningsplikt: a triangle on its point, red border, yellow face (side .9 m)
+	return {Pole = sign_pole(2.45), Red = _plate(3, .52, 2.25, .045), Face = _plate(3, .38, 2.25, .057)}
+
+
+static func stop_sign() -> Dictionary:  # stopplikt: a red octagon, white rim and STOP
+	var px := .016
+	return {Pole = sign_pole(2.5), White = _plate(8, .4, 2.2, .045, TAU / 16), Red = _plate(8, .37, 2.2, .057, TAU / 16),
+		Text = _text("STOP", -(4 * 6 - 1) * px / 2, 2.2 - 3.5 * px, px, .068)}
+
+
+static func priority_sign() -> Dictionary:  # huvudled: a yellow square on its corner with a white rim
+	return {Pole = sign_pole(2.55), White = _plate(4, .42, 2.2, .045), Face = _plate(4, .3, 2.2, .057)}
+
+
+static func crossing_sign() -> Dictionary:  # övergångsställe: a blue square, a white triangle and a walker, the same face both ways
+	var face := {Blue = _plate(4, .42, 2.2, .045, PI / 4), White = _plate(3, .22, 2.2, .057, PI),
+		Black = MeshKit.box(-.016, .016, 2.16, 2.26, .064, .07) + MeshKit.box(-.018, .018, 2.28, 2.32, .064, .07)
+			+ MeshKit.bar(Vector3(0, 2.17, .067), Vector3(-.045, 2.11, .067), .018, .006) + MeshKit.bar(Vector3(0, 2.17, .067), Vector3(.045, 2.11, .067), .018, .006)}
+	var back := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+	for k in face: face[k] = face[k] + MeshKit.xf(face[k], back)
+	face.Pole = sign_pole(2.45)
+	return face
 
 
 static func cabinet() -> Dictionary:  # a grey-green cable cabinet on a low base, doors in the +z face

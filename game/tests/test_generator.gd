@@ -22,7 +22,7 @@ func _init() -> void:
 	ok = _check("street lamps", W.lamps.size(), 656) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
-	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 433) and ok
+	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 431) and ok
 	# bridges carry the walker: mid-span the feet are on the deck, not down in the water
 	var sunk := 0.0
 	for b in G.decks:
@@ -109,6 +109,9 @@ func _init() -> void:
 	ok = _check("rounded junction corners and turning circles", G.street_area.size(), CORNERS) and ok
 	ok = _check("zebra crossings over side streets", G.zebras, 21) and ok
 	ok = _check("turning circles at dead ends", G.turning_circles, 14) and ok
+	var signs := 0
+	for k in G.traffic_signs: signs += G.traffic_signs[k].size()
+	ok = _check("traffic signs (give way, speed limits where they change, zebra crossings)", signs, 53) and ok
 	# where a plot's driveway crosses a sidewalk, the kerb is lowered (2 cm over the carriageway, 6 cm over the ground)
 	var walk_top := {}  # metre cell -> sidewalk vertices there
 	var rv: PackedVector3Array = G.geo[WorldGenerator.ROAD][0]
@@ -313,6 +316,13 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 	var deep := 0.0  # an underpass dips 3-4 m under its deck; deeper is a cut that ran away (Bräcke, before: 7-10 m trenches across the town)
 	for u in G.terrain.under: deep = maxf(deep, G.terrain.h0(u.p[0].x, u.p[0].y) - u.level)
 	ok = _check(place + ": underpass cut deeper than 5 m (cm over)", maxi(0, roundi((deep - 5.0) * 100)), 0) and ok
+	ok = _check(place + ": OSM stop and give-way nodes with no junction near", G.ctl_unplaced, 0) and ok
+	var placed := 0
+	for k in G.traffic_signs: placed += G.traffic_signs[k].size()
+	var missed := 0
+	for k in G.signs_missed: missed += G.signs_missed[k]
+	print("     ", place, " traffic signs: ", G.traffic_signs.keys().map(func(k): return "%s %d" % [k, G.traffic_signs[k].size()]), " missed ", G.signs_missed)
+	ok = _check(place + ": traffic signs the rules ask for with nowhere to stand, over 5 %", maxi(0, missed - placed / 20), 0) and ok
 	return ok
 
 
