@@ -2121,18 +2121,33 @@ func _bend(node: Vector2, A: Array, B: Array) -> void:  # the outside of a bend:
 
 
 # whether the ground rises more than 1 cm above the quad q laid flat on it (as quad() splits it), sampled every ~1/6 of it
-func _bulges(q: PackedVector2Array) -> bool:
-	for t in [[0, 1, 2], [0, 2, 3]]:
-		var a: Vector2 = q[t[0]]
-		var ya := height(a.x, a.y)
-		var b: Vector2 = q[t[1]] - a
-		var yb := height(q[t[1]].x, q[t[1]].y) - ya
-		var c: Vector2 = q[t[2]] - a
-		var yc := height(q[t[2]].x, q[t[2]].y) - ya
-		for i in 7:
-			for j in 7 - i:
-				var p := a + b * (i / 6.0) + c * (j / 6.0)
-				if height(p.x, p.y) > ya + yb * (i / 6.0) + yc * (j / 6.0) + .01: return true
+func _bulges(q: PackedVector2Array) -> bool:  # would the ground show through the flat quad q (drawn as triangles 0-1-2 and 0-2-3)?
+	var ys := [height(q[0].x, q[0].y), height(q[1].x, q[1].y), height(q[2].x, q[2].y), height(q[3].x, q[3].y)]
+	var over := func(p: Vector2) -> bool:
+		for t in [[0, 1, 2], [0, 2, 3]]:
+			var a: Vector2 = q[t[0]]
+			var b: Vector2 = q[t[1]] - a
+			var c: Vector2 = q[t[2]] - a
+			var den := b.x * c.y - c.x * b.y
+			if absf(den) < 1e-9: continue
+			var d := p - a
+			var u := (d.x * c.y - c.x * d.y) / den
+			var v := (b.x * d.y - d.x * b.y) / den
+			if u >= -1e-4 and v >= -1e-4 and u + v <= 1 + 1e-4:
+				return height(p.x, p.y) > ys[t[0]] + (ys[t[1]] - ys[t[0]]) * u + (ys[t[2]] - ys[t[0]]) * v + .01
+		return false
+	# the ground is flat between its own vertices, so it stands highest over the quad at one of them or where one of its edges
+	# crosses the quad's outline (until 2026-12-18 a 7 x 7 sample, which missed a fold between samples: thin lines of grass across roads)
+	var r := Rect2(q[0], Vector2.ZERO)
+	for p in q: r = r.expand(p)
+	var g := terrain.step / terrain.F  # the fine grid; the coarse one's vertices are on it
+	for i in range(ceili((r.position.x - terrain.x0) / g), floori((r.end.x - terrain.x0) / g) + 1):
+		for j in range(ceili((r.position.y - terrain.x0) / g), floori((r.end.y - terrain.x0) / g) + 1):
+			if over.call(Vector2(terrain.x0 + i * g, terrain.x0 + j * g)): return true
+	for k in 4:
+		var l := q[k].distance_to(q[(k + 1) % 4])
+		for m in ceili(l / .25) + 1:
+			if over.call(q[k].lerp(q[(k + 1) % 4], m / maxf(ceilf(l / .25), 1.0))): return true
 	return false
 
 
