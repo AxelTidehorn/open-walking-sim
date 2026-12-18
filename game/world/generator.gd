@@ -115,6 +115,7 @@ const SIGHT := 10.0  # a sight triangle at each street corner: this far along bo
 var sight := []  # the triangles, kept clear of hedges, fences, bushes and spruce (anything over ~80 cm that hides traffic)
 var sight_grid := {}
 var walk_later := []  # [way index, line, width, class, colour]: roads whose sidewalks _walks() builds once the driveways exist
+var cars := {}  # car type -> parked cars [x, z, yaw, paint, lit, its obstacle if it waits for a driveway] (_cars)
 var drive_grid := {}  # Vector2i cell -> [a, b, half width] of the plots' driveways (_plots)
 const CARS := {"storgata": true, "tertiary": true, "secondary": true, "residential": true, "unclassified": true, "living_street": true, "service": true}
 
@@ -258,13 +259,13 @@ func ground_kind(x: float, z: float) -> String:  # what the feet meet, for the s
 
 # on a carriageway, a sidewalk (where its road may have one), a path or a junction corner, or within m of the ways' edges:
 # where nothing may stand that does not belong to the street
-func in_street(q: Vector2, m: float) -> bool:
+func in_street(q: Vector2, m: float, drives := true) -> bool:  # drives: plot driveways count
 	var g := Vector2i(floori(q.x / CELL), floori(q.y / CELL))
 	for s in seg_grid.get(g, []):
 		if seg_dist(q, s[0], s[1]) < float(RW.get(s[2], 3.0)) / 2 + s[4] + m: return true
 	for poly in corner_grid.get(g, []):
 		if Geometry2D.is_point_in_polygon(q, poly): return true
-	return _on_drive(q, m)
+	return drives and _on_drive(q, m)
 
 
 # the distance from a way's centre line to where street furniture stands: behind the sidewalk, if the road has one, plus x
@@ -506,6 +507,8 @@ func build(D: Dictionary) -> Dictionary:
 	_cars(D.r, lamps[1])
 	_lap("lamps, landmarks, cars")
 	_plots()  # after the cars: its random draws would move them
+	_to_drives()
+	_draw_cars()
 	_lap("plots")
 	_walks()
 	_lap("walks")
@@ -2610,21 +2613,34 @@ func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Calla
 
 # ---------- cars ----------
 func _cars(R: Array, ctx: Dictionary) -> void:
-	var cars := {}
 	for type in CarModels.TYPES: cars[type] = []
-	var car_at := func(type: String, x: float, z: float, r: float, paint = null, lit := false) -> bool:
+	var car_at := func(type: String, x: float, z: float, r: float, paint = null, lit := false, drive = false) -> bool:  # drive: true, or [x, z, yaw] where it parks instead if no driveway is free
 		if near_building(x, z, 1.6): return false
 		for o in out.obstacles:
 			if Vector2(o.x - x, o.z - z).length() < 5.5: return false
-		cars[type].append([x, z, r, paint if paint != null else pick(PAINT[type]), lit])
-		out.obstacles.append({x = x, z = z, r = r, hl = 2.4, hw = 1.0})
+		var o := {x = x, z = z, r = r, hl = 2.4, hw = 1.0}
+		cars[type].append([x, z, r, paint if paint != null else pick(PAINT[type]), lit, o if drive else null, drive if drive is Array else null])
+		out.obstacles.append(o)
 		return true
 	var sp = ctx.sp
 	if sp:
 		var yaw := deg_to_rad(GOLDEN_SUN_AZ) + PI - .3
 		var f := Vector2(-sin(yaw), -cos(yaw))
 		var ra := atan2(sp.q.x - sp.p.x, sp.q.y - sp.p.y)
-		car_at.call("estate90", sp.p.x + f.x * 11 + f.y * 5, sp.p.y + f.y * 11 - f.x * 5, ra + .15)
+		var u: Vector2 = (sp.q - sp.p).normalized()
+		u *= signf(u.dot(f) + 1e-6)
+		var side := Vector2(f.y, -f.x)  # the side the estate stands on, at the kerb 11 m ahead if no driveway is near
+		var k: Vector2 = sp.p + u * 11
+		var near := [INF, k, u]  # the road can bend: the nearest point of a tertiary road to k, and its direction there
+		for cell in _cells(Rect2(k, Vector2.ZERO).grow(12)):
+			for sg in seg_grid.get(cell, []):
+				if sg[2] != "tertiary" or sg[0] == sg[1]: continue
+				var c := Geometry2D.get_closest_point_to_segment(k, sg[0], sg[1])
+				if c.distance_to(k) < near[0]: near = [c.distance_to(k), c, (sg[1] - sg[0]).normalized()]
+		u = near[2] * signf(near[2].dot(u) + 1e-6)
+		var n := Vector2(-u.y, u.x) * signf(Vector2(-u.y, u.x).dot(side) + 1e-6)
+		var kerb: Vector2 = near[1] + n * (RW.tertiary / 2 - 1.05)
+		car_at.call("estate90", sp.p.x + f.x * 11 + f.y * 5, sp.p.y + f.y * 11 - f.x * 5, ra + .15, null, false, [kerb.x, kerb.y, atan2(u.x, u.y)])
 	var street := RegEx.create_from_string("residential|tertiary|living_street|service")
 	for e in R:
 		var cls: String = e[0]
@@ -2645,13 +2661,62 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 				var off: float = (RW.get(cls, 4.0) / 2 + 4) if drive else (RW.get(cls, 4.0) / 2 - 1.05)
 				var q := a + (b - a) * t / l + n * off * side
 				var type := CarModels.pick(rnd())
-				car_at.call(type, q.x, q.y, (ra + side * PI / 2 + (rnd() - .5) * .3) if drive else (ra + (0.0 if rnd() < .5 else PI)))
+				car_at.call(type, q.x, q.y, (ra + side * PI / 2 + (rnd() - .5) * .3) if drive else (ra + (0.0 if rnd() < .5 else PI)), null, false, drive)
 				t += 9
 	for sl in _parking_slots():  # the OSM parking areas: about half the bays are taken
 		if prng.randf() > .55: continue
 		var type := CarModels.pick(prng.randf())
-		cars[type].append([sl[0].x, sl[0].y, sl[1] + (prng.randf() - .5) * .08, PAINT[type][prng.randi() % PAINT[type].size()], false])
+		cars[type].append([sl[0].x, sl[0].y, sl[1] + (prng.randf() - .5) * .08, PAINT[type][prng.randi() % PAINT[type].size()], false, null])
 		out.obstacles.append({x = sl[0].x, z = sl[0].y, r = sl[1], hl = 2.4, hw = 1.0})
+
+
+# The cars _cars put off the street "on a driveway" (and the one by the spawn) are placed before the plots draw their driveways,
+# so they stood on lawns: each moves onto the nearest free driveway within 16 m, nose in, or (the spawn's estate) to the kerb, or goes.
+# No random numbers.
+func _to_drives() -> void:
+	var used := {}
+	for type in cars:
+		var keep := []
+		for it in cars[type]:
+			if it[5] == null:
+				keep.append(it)
+				continue
+			var q := Vector2(it[0], it[1])
+			var best := []
+			for cell in _cells(Rect2(q, Vector2.ZERO).grow(16)):
+				for d in drive_grid.get(cell, []):
+					if used.has(d[0]): continue
+					var dist := seg_dist(q, d[0], d[1])
+					if dist < 16 and (best.is_empty() or dist < best[1]): best = [d, dist]
+			out.obstacles.erase(it[5])
+			var spots := []  # [x, z, yaw, driveway]
+			if best.size():
+				var d: Array = best[0]
+				var f: Vector2 = (d[1] - d[0]).normalized()
+				var c: Vector2 = d[1] - f * 2.6
+				if not near_building(c.x, c.y, 1.1) and not in_street(c - f * 2.4, .2, false): spots.append([c.x, c.y, atan2(f.x, f.y), d[0]])
+			if it[6] != null and not near_building(it[6][0], it[6][1], 1.6) and not _on_drive(Vector2(it[6][0], it[6][1]), 2.4): spots.append(it[6] + [null])
+			var spot := []
+			for sp in spots:
+				var ok := true
+				for o in out.obstacles: ok = ok and Vector2(o.x, o.z).distance_to(Vector2(sp[0], sp[1])) > 4.5
+				if ok:
+					spot = sp
+					break
+			if spot.is_empty(): continue
+			if spot[3] != null: used[spot[3]] = true
+			it[0] = spot[0]
+			it[1] = spot[1]
+			it[2] = spot[2]
+			it[5].x = it[0]
+			it[5].z = it[1]
+			it[5].r = it[2]
+			out.obstacles.append(it[5])
+			keep.append(it)
+		cars[type] = keep
+
+
+func _draw_cars() -> void:
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
 	for type in cars:
 		var list: Array = cars[type]

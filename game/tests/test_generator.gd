@@ -22,7 +22,7 @@ func _init() -> void:
 	ok = _check("street lamps", W.lamps.size(), 656) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
-	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 469) and ok
+	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 425) and ok
 	# bridges carry the walker: mid-span the feet are on the deck, not down in the water
 	var sunk := 0.0
 	for b in G.decks:
@@ -279,6 +279,12 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 		for j in range(i + 1, G.lamp_src.size()):
 			if Vector2(G.lamp_src[i][0], G.lamp_src[i][1]).distance_to(Vector2(G.lamp_src[j][0], G.lamp_src[j][1])) < 12: lamp_close += 1
 	ok = _check(place + ": street lamps closer than 12 m", lamp_close, 0) and ok
+	var lawn := 0
+	for t in G.cars:
+		for it in G.cars[t]:
+			var q := Vector2(it[0], it[1])
+			if not G._on_drive(q, 0) and G.ground_kind(q.x, q.y) != "road" and not G.park_polys.any(func(pp): return Geometry2D.is_point_in_polygon(q, pp)): lawn += 1
+	ok = _check(place + ": parked cars off the paving (on a lawn)", lawn, 0) and ok
 	return ok
 
 
