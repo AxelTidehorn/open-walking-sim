@@ -116,6 +116,7 @@ var sight := []  # the triangles, kept clear of hedges, fences, bushes and spruc
 var sight_grid := {}
 var walk_later := []  # [way index, line, width, class, colour]: roads whose sidewalks _walks() builds once the driveways exist
 var cars := {}  # car type -> parked cars [x, z, yaw, paint, lit, its obstacle if it waits for a driveway] (_cars)
+var car_grid := {}  # 8 m cell -> [centre, length axis] of the parked cars standing where they stay (_cars, _to_drives): nothing grows or is fenced there
 var drive_grid := {}  # Vector2i cell -> [a, b, half width] of the plots' driveways (_plots)
 const CARS := {"storgata": true, "tertiary": true, "secondary": true, "residential": true, "unclassified": true, "living_street": true, "service": true}
 
@@ -392,6 +393,15 @@ func block(a: Vector2, b: Vector2, r: float, y := -INF) -> void: out.walls.appen
 
 # every way stays walkable: a wall that reaches within a body (.3 m) of a road or path centre line is dropped, so a bush,
 # boulder or lamp that overhangs a way can be walked through
+func _on_way(a: Vector2, b: Vector2, r: float) -> bool:  # would a wall a-b of radius r stand on a way (_clear_ways would take it off: draw nothing there)
+	for c in _cells(Rect2(a, Vector2.ZERO).expand(b).grow(r + .3)):
+		for sg in seg_grid.get(c, []):
+			var pq := Geometry2D.get_closest_points_between_segments(a, b, sg[0], sg[1])
+			if pq[0].distance_to(pq[1]) < r + .3: return true
+	return false
+
+
+var cleared := {}  # wall radius -> where _clear_ways took one off a way (tests: a fence drawn across a path is still drawn)
 func _clear_ways() -> void:
 	out.walls = out.walls.filter(func(w: Array) -> bool:
 		var r := Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + .3)
@@ -399,7 +409,10 @@ func _clear_ways() -> void:
 			for sg in seg_grid.get(c, []):
 				var pq := Geometry2D.get_closest_points_between_segments(w[0], w[1], sg[0], sg[1])
 				if w.size() > 3 and height(pq[1].x, pq[1].y) < w[3] - UNDER_ROOM: continue  # the way passes under it
-				if pq[0].distance_to(pq[1]) < w[2] + .3: return false
+				if pq[0].distance_to(pq[1]) < w[2] + .3:
+					if not cleared.has(snappedf(w[2], .01)): cleared[snappedf(w[2], .01)] = []
+					cleared[snappedf(w[2], .01)].append(w[0])
+					return false
 		return true)
 
 
@@ -508,7 +521,6 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("lamps, landmarks, cars")
 	_plots()  # after the cars: its random draws would move them
 	_to_drives()
-	_draw_cars()
 	_lap("plots")
 	_walks()
 	_lap("walks")
@@ -524,6 +536,8 @@ func build(D: Dictionary) -> Dictionary:
 	_name_signs(D)
 	_fuel_canopies()
 	_school_yards()
+	_free_cars()
+	_draw_cars()
 	_lap("walls, snow, props, signs")
 	_clear_ways()
 	_lap("clear ways")
@@ -1381,6 +1395,8 @@ func _church_tower(poly: PackedVector2Array, by: float) -> void:
 # bushes, open for a driveway past a gable to the nearest car road (or a gate towards the nearest path). Industrial buildings
 # get an 8 m yard behind a tall panel fence. Shared edges are drawn once.
 func _plots() -> void:
+	for type in cars:
+		for it in cars[type]: if it[5] == null: _grid_car(Vector2(it[0], it[1]), it[2])
 	var picket := PackedVector3Array()  # a 2 m section: a post, then rails and nine pickets as flat boards (drawn both sides)
 	picket.append_array(MeshKit.box(-.045, .045, 0, 1.0, -.045, .045))
 	var board := func(x0: float, x1: float, y0: float, y1: float, z: float) -> void:
@@ -1462,7 +1478,7 @@ func _plots() -> void:
 				var mid := (e0 + e1) / 2
 				var open := false
 				for gp in gap: open = open or seg_dist(mid, gp[0], gp[1]) < gp[2]
-				if open or _in_sight(mid) or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1) or in_street(mid, -.3): continue  # near_road only sees the centre line
+				if open or _in_sight(mid) or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1) or in_street(mid, -.3) or _near_car(mid, .3) or _near_car(e0, .1) or _near_car(e1, .1) or _on_way(e0, e1, .4): continue  # near_road only sees the centre line
 				var key := Vector2i(roundi(mid.x), roundi(mid.y))
 				var dup := false
 				for dx in [-1, 0, 1]:
@@ -1487,7 +1503,7 @@ func _plots() -> void:
 		if not works:
 			for k in 1 + int(rnd() * 3):  # bushes in the garden
 				var b := c + Vector2.from_angle(rnd() * TAU) * (6 + rnd() * 3)
-				if Geometry2D.is_point_in_polygon(b, plot) and not near_building(b.x, b.y, .8) and not _in_sight(b): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
+				if Geometry2D.is_point_in_polygon(b, plot) and not near_building(b.x, b.y, .8) and not _in_sight(b) and not _near_car(b, .8): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, 1, 1)), Vector3(it[0], 0, it[1]))
 	var colour := func(it: Array) -> Color: return it[4]
 	inst(picket, fences, place, colour, WOOD).far = 220.0
@@ -1569,7 +1585,7 @@ func _industrial_fences() -> void:
 				var p1 := a.lerp(b, float(j + 1) / k)
 				var m := (p0 + p1) / 2
 				var rl := terrain.near_rail(m)
-				if absf(m.x) > -terrain.x0 or absf(m.y) > -terrain.x0 or in_street(m, .3) or _in_sight(m) or near_building(m.x, m.y, .6) or _wet(m.x, m.y) or terrain.in_underpass(m) or (rl.size() and rl[0] < 4): continue
+				if absf(m.x) > -terrain.x0 or absf(m.y) > -terrain.x0 or in_street(m, .3) or in_street(p0, .1) or in_street(p1, .1) or _near_car(m, .3) or _on_way(p0, p1, .08) or _in_sight(m) or near_building(m.x, m.y, .6) or _wet(m.x, m.y) or terrain.in_underpass(m) or (rl.size() and rl[0] < 4): continue
 				_panel(p0, p1)
 
 
@@ -1589,7 +1605,7 @@ func _rail_fences() -> void:
 				var m := (p[k] + p[k + 1]) / 2 + nv * RAIL_FENCE
 				var rl := terrain.near_rail(m)
 				var open: bool = absf(m.x) > -terrain.x0 - 5 or absf(m.y) > -terrain.x0 - 5 or (rl.size() and rl[0] < RAIL_FENCE - .5) \
-					or in_street(m, 1.0) or not terrain.under_at(m, Terrain.SIDE).is_empty() or _wet(m.x, m.y) or on_deck(m, 2.0) or near_building(m.x, m.y, .6) or _near_platform(m, 8.0)
+					or in_street(m, 1.0) or _on_way(p[k] + nv * RAIL_FENCE, p[k + 1] + nv * RAIL_FENCE, .3) or not terrain.under_at(m, Terrain.SIDE).is_empty() or _wet(m.x, m.y) or on_deck(m, 2.0) or near_building(m.x, m.y, .6) or _near_platform(m, 8.0)
 				var house := 999.0 if open else _house_dist(m, 50.0)
 				kind.append("" if open or house >= 50.0 else ("barrier" if house < 30.0 else "fence"))
 			for k in kind.size():  # a short stretch of one kind between two of the other takes their kind
@@ -2186,7 +2202,10 @@ func _deck(p: PackedVector2Array) -> Callable:
 	var rise := clampf(a.distance_to(b) * .04, .2, .8)  # camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
 	return func(q: Vector2) -> float:
 		var t := clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), .01), 0, 1)
-		return maxf(lerpf(ha, hb, t) + rise * 4 * t * (1 - t), height(q.x, q.y))  # never under the bank
+		var g := height(q.x, q.y)  # never under the bank: nor under it within a ground cell round, where the deck's triangles span the ground's
+		var inner := minf(t, 1 - t) * a.distance_to(b) > 2.0  # not at the ends, which stand on the abutment (and the bank of a short deck over a cut beside them)
+		if inner: for o: Vector2 in [Vector2(1.25, 0), Vector2(-1.25, 0), Vector2(0, 1.25), Vector2(0, -1.25)]: g = maxf(g, height(q.x + o.x, q.y + o.y))
+		return maxf(lerpf(ha, hb, t) + rise * 4 * t * (1 - t), g)  # (Bräcke: a bridge's end over a rising bank had the grass through its road)
 
 
 func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck edge, railings with posts
@@ -2625,7 +2644,7 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 		for o in out.obstacles:
 			if Vector2(o.x - x, o.z - z).length() < 5.5: return false
 		var o := {x = x, z = z, r = r, hl = 2.4, hw = 1.0}
-		cars[type].append([x, z, r, paint if paint != null else pick(PAINT[type]), lit, o if drive else null, drive if drive is Array else null])
+		cars[type].append([x, z, r, paint if paint != null else pick(PAINT[type]), lit, o if drive else null, drive if drive is Array else null, o])
 		out.obstacles.append(o)
 		return true
 	var sp = ctx.sp
@@ -2672,8 +2691,9 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 	for sl in _parking_slots():  # the OSM parking areas: about half the bays are taken
 		if prng.randf() > .55: continue
 		var type := CarModels.pick(prng.randf())
-		cars[type].append([sl[0].x, sl[0].y, sl[1] + (prng.randf() - .5) * .08, PAINT[type][prng.randi() % PAINT[type].size()], false, null])
-		out.obstacles.append({x = sl[0].x, z = sl[0].y, r = sl[1], hl = 2.4, hw = 1.0})
+		var o := {x = sl[0].x, z = sl[0].y, r = sl[1], hl = 2.4, hw = 1.0}
+		cars[type].append([sl[0].x, sl[0].y, sl[1] + (prng.randf() - .5) * .08, PAINT[type][prng.randi() % PAINT[type].size()], false, null, null, o])
+		out.obstacles.append(o)
 
 
 # The cars _cars put off the street "on a driveway" (and the one by the spawn) are placed before the plots draw their driveways,
@@ -2718,8 +2738,53 @@ func _to_drives() -> void:
 			it[5].z = it[1]
 			it[5].r = it[2]
 			out.obstacles.append(it[5])
+			_grid_car(Vector2(it[0], it[1]), it[2])
 			keep.append(it)
 		cars[type] = keep
+
+
+func _grid_car(c: Vector2, yaw: float) -> void:
+	var g := Vector2i(floori(c.x / 8), floori(c.y / 8))
+	if not car_grid.has(g): car_grid[g] = []
+	car_grid[g].append([c, Vector2(sin(yaw), cos(yaw))])
+
+
+func _near_car(q: Vector2, m: float) -> bool:  # within m of a parked car's body (4.6 x 1.9 m)
+	var g := Vector2i(floori(q.x / 8), floori(q.y / 8))
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			for c in car_grid.get(g + Vector2i(dx, dz), []):
+				var d: Vector2 = q - c[0]
+				if absf(d.dot(c[1])) < 2.3 + m and absf(d.cross(c[1])) < .95 + m: return true
+	return false
+
+
+# Lamps, signs, garden things and the plots' fences come from many places, some after the cars: a car that one of them stands in goes,
+# with its obstacle, before the cars are drawn (one rule here instead of a car check in every placement). No random numbers.
+func _free_cars() -> void:
+	var grid := {}
+	for w in out.walls:
+		if w.size() > 3: continue  # bridge railings
+		for c in _cells(Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2])):
+			if not grid.has(c): grid[c] = []
+			grid[c].append(w)
+	for type in cars:
+		cars[type] = cars[type].filter(func(it: Array) -> bool:
+			var c := Vector2(it[0], it[1])
+			var f := Vector2(sin(it[2]), cos(it[2]))
+			var sd := Vector2(f.y, -f.x)
+			var box := PackedVector2Array([c + f * 2.2 + sd * .9, c + f * 2.2 - sd * .9, c - f * 2.2 - sd * .9, c - f * 2.2 + sd * .9])
+			var seen := {}
+			for cell in _cells(Rect2(c, Vector2.ZERO).grow(2.4)):
+				for w in grid.get(cell, []):
+					if seen.has(w): continue
+					seen[w] = true
+					var hit: bool = Geometry2D.is_point_in_polygon(w[0], box) or Geometry2D.is_point_in_polygon(w[1], box)
+					for k in 4: hit = hit or Geometry2D.segment_intersects_segment(box[k], box[(k + 1) % 4], w[0], w[1]) != null
+					if hit:
+						out.obstacles.erase(it[7])
+						return false
+			return true)
 
 
 func _draw_cars() -> void:
@@ -2834,7 +2899,7 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		bike = ["#2a3a5c", "#8a2a24", "#2e4a3a", "#1c1e20", "#c8b48a"]}
 	var street := RegEx.create_from_string("residential|tertiary|living_street|service|storgata|secondary")
 	var toward := func(d: Vector2) -> float: return atan2(d.x, d.y)  # yaw that turns +z to the direction d
-	var ok := func(q: Vector2, d: float) -> bool: return not near_building(q.x, q.y, d) and not terrain.in_underpass(q) and not _wet(q.x, q.y) and not in_street(q, .25)
+	var ok := func(q: Vector2, d: float) -> bool: return not near_building(q.x, q.y, d) and not terrain.in_underpass(q) and not _wet(q.x, q.y) and not in_street(q, .25) and not _near_car(q, d)
 	for i in out.solids.size():
 		if solid_kind[i] != "house": continue
 		var poly: PackedVector2Array = out.solids[i]
@@ -3082,6 +3147,7 @@ func _kind(conifer: bool, x: float, z: float, forest := 0) -> int:
 func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
 	var q := Vector2(x, z)
 	if kind == SPRUCE and _in_sight(q): return  # low branches hide the traffic
+	if _near_car(q, 1.0 if kind == SPRUCE else .4): return  # a trunk (or a spruce's low branches) through a parked car
 	var ru: float = CROWN_R[kind]
 	size = minf(size, _house_dist(q, ru * size) / .9 / ru)
 	var g := Vector2i(floori(x / 8), floori(z / 8))
@@ -3137,7 +3203,7 @@ func _stone_walls() -> void:
 func _stone_row(a: Vector2, b: Vector2, stones: Array) -> void:
 	var m := (a + b) / 2
 	if _hash(floorf(m.x / 60), floorf(m.y / 60), 15) > .75 or _hash(m.x, m.y, 16) < .12: return  # whole fields without, and gaps
-	if _house_dist(m, 25.0) < 25.0 or _wet(m.x, m.y) or in_street(m, 2.0): return
+	if _house_dist(m, 25.0) < 25.0 or _wet(m.x, m.y) or in_street(m, 2.0) or _on_way(a, b, .45): return
 	var l := a.distance_to(b)
 	var u := (b - a) / l
 	var yaw := atan2(-u.y, u.x)
@@ -3317,8 +3383,9 @@ func _vegetation(D: Dictionary) -> void:
 			var r := 5 + rnd() * 6
 			var x := c.x + cos(a) * r
 			var z := c.y + sin(a) * r
-			if not in_street(Vector2(x, z), .5) and not _in_sight(Vector2(x, z)) and not near_building(x, z, .6) and not _wet(x, z): bushes.append([x, z, .7 + rnd() * .6])
-	for b in plot_bushes: if not in_street(Vector2(b[0], b[1]), .4): bushes.append(b)
+			if not in_street(Vector2(x, z), .5) and not _in_sight(Vector2(x, z)) and not near_building(x, z, .6) and not _wet(x, z) and not _near_car(Vector2(x, z), .8): bushes.append([x, z, .7 + rnd() * .6])
+	for b in plot_bushes: if not in_street(Vector2(b[0], b[1]), .4) and not _near_car(Vector2(b[0], b[1]), .7 * b[2]): bushes.append(b)
+	bushes = bushes.filter(func(b: Array) -> bool: return not _on_way(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2]))
 	for b in bushes: block(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2])
 	var bparts := []
 	for i in 4: bparts.append([MeshKit.icosphere(true), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])  # 20-face blobs: there are ~14,000 bushes
@@ -3382,7 +3449,7 @@ func _vegetation(D: Dictionary) -> void:
 					for k in int(run * 14):
 						var on := a + (b - a) / l * (s + rnd() * run)
 						var q := on + n * side * (terrain.water_hw(on, half) - .6 + rnd() * 1.4)
-						if not near_road(q.x, q.y, .5) and not on_deck(q, .5): reeds.append([q.x, q.y])  # the ground under a deck's end is its abutment
+						if not in_street(q, .3) and not on_deck(q, .5): reeds.append([q.x, q.y])  # the ground under a deck's end is its abutment
 				s += 4 + rnd() * 5
 	inst(blade, reeds, func(it: Array, _i: int) -> Transform3D:
 		var sc := .9 + rnd() * .9

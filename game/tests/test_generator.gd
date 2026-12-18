@@ -22,7 +22,7 @@ func _init() -> void:
 	ok = _check("street lamps", W.lamps.size(), 656) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
-	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 425) and ok
+	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 433) and ok
 	# bridges carry the walker: mid-span the feet are on the deck, not down in the water
 	var sunk := 0.0
 	for b in G.decks:
@@ -88,6 +88,7 @@ func _init() -> void:
 			var l := p[i].distance_to(p[i + 1])
 			for k in ceili(l):
 				var q := p[i].lerp(p[i + 1], (k + .5) / maxf(l, .01))
+				if q.distance_to(p[0]) < 1.0 or q.distance_to(p[p.size() - 1]) < 1.0: continue  # a driveway may end on a garage's door, in its wall (Bräcke)
 				for j in W.solids.size():  # bounds first: is_point_in_polygon can answer true for points far outside
 					if boxes[j].has_point(q) and Geometry2D.is_point_in_polygon(q, W.solids[j]): hit += 1
 	ok = _check("road centre metres inside houses", hit, 0) and ok
@@ -179,6 +180,11 @@ func _init() -> void:
 	var DV: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/vrigstad.json"))
 	var GV := WorldGenerator.new()
 	ok = _clean("Vrigstad", DV, GV, GV.build(DV)) and ok
+	ok = _clean("Moheda", D, G, W) and ok
+	# Bräcke is held out: the generator was never tuned on it, so it shows what a new place gets with no hand edits (no pins, only _clean)
+	var DB: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/bracke.json"))
+	var GB := WorldGenerator.new()
+	ok = _clean("Bräcke", DB, GB, GB.build(DB)) and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 
@@ -257,6 +263,7 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 			var l := p[i].distance_to(p[i + 1])
 			for k in ceili(l):
 				var q := p[i].lerp(p[i + 1], (k + .5) / maxf(l, .01))
+				if q.distance_to(p[0]) < 1.0 or q.distance_to(p[p.size() - 1]) < 1.0: continue  # a driveway may end on a garage's door, in its wall (Bräcke)
 				for j in W.solids.size(): if boxes[j].has_point(q) and Geometry2D.is_point_in_polygon(q, W.solids[j]): hit += 1
 	ok = _check(place + ": road centre metres inside houses", hit, 0) and ok
 	var through := 0
@@ -285,6 +292,27 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 			var q := Vector2(it[0], it[1])
 			if not G._on_drive(q, 0) and G.ground_kind(q.x, q.y) != "road" and not G.park_polys.any(func(pp): return Geometry2D.is_point_in_polygon(q, pp)): lawn += 1
 	ok = _check(place + ": parked cars off the paving (on a lawn)", lawn, 0) and ok
+	var pierced := 0  # a fence, hedge, tree, bush or sign through a parked car's body
+	for t in G.cars:
+		for it in G.cars[t]:
+			var c := Vector2(it[0], it[1])
+			var f := Vector2(sin(it[2]), cos(it[2]))
+			var sd := Vector2(f.y, -f.x)
+			var box := PackedVector2Array([c + f * 2.2 + sd * .9, c + f * 2.2 - sd * .9, c - f * 2.2 - sd * .9, c - f * 2.2 + sd * .9])
+			for w in W.walls:
+				if w.size() > 3 or (w[0].distance_to(c) > 12 and w[1].distance_to(c) > 12): continue
+				var stab: bool = w[0] == w[1] and Geometry2D.is_point_in_polygon(w[0], box)
+				for k in 4: stab = stab or Geometry2D.segment_intersects_segment(box[k], box[(k + 1) % 4], w[0], w[1]) != null
+				if stab:
+					pierced += 1
+					break
+	ok = _check(place + ": parked cars with a fence, plant or sign through them", pierced, 0) and ok
+	var across := 0  # drawn, but _clear_ways took its wall off a way: you would walk through it (bridge railings, .06, open where a way joins)
+	for r in G.cleared: if not is_equal_approx(r, .06): across += G.cleared[r].size()
+	ok = _check(place + ": fences, plants and posts drawn on a way", across, 0) and ok
+	var deep := 0.0  # an underpass dips 3-4 m under its deck; deeper is a cut that ran away (Bräcke, before: 7-10 m trenches across the town)
+	for u in G.terrain.under: deep = maxf(deep, G.terrain.h0(u.p[0].x, u.p[0].y) - u.level)
+	ok = _check(place + ": underpass cut deeper than 5 m (cm over)", maxi(0, roundi((deep - 5.0) * 100)), 0) and ok
 	return ok
 
 

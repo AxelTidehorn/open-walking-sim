@@ -713,6 +713,12 @@ func _process(dt: float) -> void:
 		foot = INF  # a new place or start: the level comes afresh
 		player.z = float(a[1])
 		player.yaw = -deg_to_rad(float(a[2]))
+		var at := Vector2(player.x, player.z)  # the pose comes from map data alone (tools/review_views.py): step out of a parked car or a hedge it does not know of
+		for k in 48:
+			if not world.blocked(player.x, player.z): break
+			var q := at + Vector2.from_angle(k * 2.4) * (.5 + k * .16)
+			player.x = q.x
+			player.z = q.y
 	if frame_n == 0 and shot.has("turn"): player.yaw += deg_to_rad(float(shot.turn))
 	if frame_n == 0 and shot.has("pitch"): player.pitch = deg_to_rad(float(shot.pitch))  # --pitch=deg (negative looks down), --rise=m: review shots from above
 	if frame_n == 0 and shot.has("walk"):

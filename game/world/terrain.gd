@@ -230,6 +230,7 @@ func shape(D: Dictionary) -> void:
 			hits = [c]
 			half = t[4][3]
 			level = minf(shaped(t[4][1]), shaped(t[4][2])) - ROAD_DECK - CLEAR[kind]
+		elif hits.is_empty(): continue  # nothing passes over it (Bräcke: a 4.5 m footway "tunnel" under no rail and no road dug a 7 m trench whose branches spread over half the town)
 		var spread := half
 		for q in hits: spread = maxf(spread, c.distance_to(q) + half)
 		var reach: float = maxf(RAIL_REACH, (h0(c.x, c.y) - level) / RAMP[kind]) + 6 + spread  # the ramp starts past the outermost track
