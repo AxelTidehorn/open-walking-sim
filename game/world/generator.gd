@@ -1420,6 +1420,7 @@ func _plots() -> void:
 				var p0: Vector2 = q + t * s + n * (RW[sg[2]] / 2 - .2)
 				var p1: Vector2 = q + t * s + n * (lo + 4)
 				var ok: bool = (p1 - p0).dot(n) > float(sg[4]) + 1.5  # long enough to cross the sidewalk
+				ok = ok and not (terrain.in_underpass(p0) and terrain.shaped(p0, true) - height(p0.x, p0.y) > .5)  # never down into an underpass cut
 				for k in 8: ok = ok and not near_building(p0.lerp(p1, k / 7.0).x, p0.lerp(p1, k / 7.0).y, 1.4)
 				for l in lamp_grid.get(Vector2i(floori(p0.x / CELL), floori(p0.y / CELL)), []): ok = ok and seg_dist(l, p0, p1) > 2.0  # no lamp in the way in
 				for k in 8:  # and not out of a junction corner
@@ -1641,7 +1642,7 @@ func _course(p: PackedVector2Array, hw: float, surface: Callable) -> void:
 		var nrm := (p[mini(i + 1, p.size() - 1)] - p[maxi(i - 1, 0)]).normalized().orthogonal()
 		var row := []
 		for side in [1.0, -1.0]:
-			var e := hw * Terrain.wobble(p[i] + terrain.org, side)
+			var e := terrain.water_hw(p[i], hw) * Terrain.wobble(p[i] + terrain.org, side)
 			for off in [e + Terrain.TUCK, e, maxf(e - .6, e * .5)]: row.append(p[i] + nrm * side * off)
 		var at := func(q: Vector2) -> Vector3: return Vector3(q.x, surface.call(q), q.y)
 		rows.append([at.call(row[0]), at.call(row[1]), at.call(row[2]), at.call(p[i]), at.call(row[5]), at.call(row[4]), at.call(row[3])])
@@ -2401,6 +2402,7 @@ func _ground(D: Dictionary) -> void:
 							if cut.wall.size():
 								var w: Array = cut.wall
 								quad(PLASTER, Color("#8c9094"), w[0] - Vector3(0, .3, 0), w[1] - Vector3(0, .3, 0), w[3] + Vector3(0, .3, 0), w[2] + Vector3(0, .3, 0))
+								if w[2].y - w[0].y > .4 and w[3].y - w[1].y > .4: tri(SOLID, Color("#a4a8aa"), Array(MeshKit.bar(w[2] + Vector3(0, .3, 0), w[3] + Vector3(0, .3, 0), .3, .1)))  # coping
 				continue
 			for b in F + 1:
 				for a in F + 1:
@@ -3280,7 +3282,8 @@ func _vegetation(D: Dictionary) -> void:
 					var side := -1.0 if rnd() < .5 else 1.0
 					var run := 2 + rnd() * 3
 					for k in int(run * 14):
-						var q := a + (b - a) / l * (s + rnd() * run) + n * side * (half - .6 + rnd() * 1.4)
+						var on := a + (b - a) / l * (s + rnd() * run)
+						var q := on + n * side * (terrain.water_hw(on, half) - .6 + rnd() * 1.4)
 						if not near_road(q.x, q.y, .5) and not on_deck(q, .5): reeds.append([q.x, q.y])  # the ground under a deck's end is its abutment
 				s += 4 + rnd() * 5
 	inst(blade, reeds, func(it: Array, _i: int) -> Transform3D:

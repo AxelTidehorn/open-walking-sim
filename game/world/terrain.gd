@@ -10,8 +10,8 @@ const WATER_DROP := .05  # water surface below the ground along the river's line
 # down between 1:2 banks hid most streams behind their near bank from 20 m and more (2026-12-13)
 const DATA_DROP := .5  # tools/build_world.py's WATER_DROP: the data's levels stand this far under the ground; raised to WATER_DROP here
 const MAX_CUT := 1.0  # the water level may undercut the measured ground by at most this (the ~30 m model is noisy)
-const RIVER_HW := 3.8  # half width of the drawn river and stream (generator.gd draws them this wide)
-const STREAM_HW := 1.3
+const RIVER_HW := 5.5  # half width of the drawn river and stream (generator.gd draws them this wide; 3.8 and 1.3 until 2026-12-18 read as thin ditches)
+const STREAM_HW := 2.0
 const SOUND_REACH := 40.0  # running water is heard this many of its half widths from its edge (water_sound)
 const TUCK := .9  # the water's mesh reaches this far past its edge, under the bank (generator.gd): the ground draws the shore line
 const BED := .5  # the bed's depth below the surface 2.5 m in from the edge; it rises to just under the waterline at the edge
@@ -48,6 +48,7 @@ var under := []  # {p, arc, hw, level, sc, ramp, rect, a, b}: an underpass road 
 # through the bank half-width hw, its level under the deck at arc length sc; a-b is the straight crossing line for the deck
 const BRIDGE_OPEN := 7.0
 var bridge_lines := []  # the line of each OSM bridge
+var bridge_spans := []  # [end, end, the widest water half width that passes between its abutments (wobble included)]
 var bridge_ends := {}  # Vector2i lookup cell -> Array of [end, direction away from the bridge, level, half width]: where a road meets a bridge (_bridges)
 var road_segs := {}  # Vector2i lookup cell -> Array of [a, b, level_a, level_b, half width incl. verge]
 var rails := []  # {p: PackedVector2Array every ~4 m, f: PackedFloat32Array formation height}
@@ -182,6 +183,10 @@ func shape(D: Dictionary) -> void:
 	org = Vector2(oa[0], oa[1])
 	D.river = D.river.map(func(raw): return meander(raw, 6.0, edge, org))  # everything after (water, banks, reeds, the drawn water) follows these lines
 	D.stream = D.stream.map(func(raw): return meander(raw, 2.5, edge, org))
+	for e in D.r:  # before the water, which narrows to pass between a bridge's abutments
+		if e.size() < 4 or e[3] != "bridge": continue
+		var bp := WorldGenerator.pts(e[1])
+		if bp.size() > 1: bridge_spans.append([bp[0], bp[bp.size() - 1], maxf(.8, (bp[0].distance_to(bp[bp.size() - 1]) / 2 - ABUT_IN - .5) / 1.3)])
 	_water(D)
 	tunnels = []
 	for e in D.r:
@@ -227,6 +232,7 @@ func shape(D: Dictionary) -> void:
 			u.s0 = minf(u.s0, sq - DECK_HALF)
 			u.s1 = maxf(u.s1, sq + DECK_HALF)
 		under.append(u)
+	_branches(D)
 	# split every cell the shaping can reach (one cell of margin), then shape the fine grid
 	var cells := {}
 	var mark := func(a: Vector2, b: Vector2, reach: float) -> void:
@@ -285,8 +291,11 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 		var lv: float = u[0].level + u[0].ramp * maxf(0.0, maxf(u[0].s0 - u[1], u[1] - u[0].s1))
 		var out: float = u[2] - u[0].hw
 		if side < 0 or (side == 0 and out < 0): g = minf(g, lv)  # flat across: the measured cross slope is noise at this scale
-		elif h0(q.x, q.y) - lv <= WALL_MIN and (u[1] < u[0].s0 or u[1] > u[0].s1): g = minf(g, lv + maxf(out, 0) / BANK_SLOPE)  # shallow: grass banks, never under the deck
-		# deep: walls at the verge hold the ground beside (split_tri)
+		elif u[1] < u[0].s0 or u[1] > u[0].s1:  # past the deck: deep, walls at the verge hold the ground beside (split_tri); shallow, grass banks.
+			# Judged by the ground at the point itself, the railway's bank included: by the natural ground at the road's centre the cut through
+			# the bank at a mouth read as shallow, and a grass bank sliced the bank into steep facets either side of the deck
+			var wall := smoothstep(WALL_MIN * .5, WALL_MIN * 1.5, g - lv)  # in between, the wall falls to nothing over half a metre of depth
+			g = lerpf(minf(g, lv + maxf(out, 0) / BANK_SLOPE), g, wall)
 	var culvert: bool = ((rd.size() > 0 and rd[0] <= 0) or (r.size() > 0 and r[0] <= RAIL_HALF)) and not _at_bridge(p)
 	var w: Array = [] if culvert else near_water(p)
 	if w.size():  # a channel: the bed rises to just under the waterline at the edge and the bank climbs from it, cutting high ground
@@ -376,12 +385,13 @@ func blurred(p: Vector2, r: float) -> float:  # the measured ground averaged ove
 	return sum / 9.0
 
 
-func under_at(p: Vector2, side := 0.0) -> Array:  # [underpass, arc length along its road, distance from it] or []
+func under_at(p: Vector2, side := 0.0) -> Array:  # [underpass, arc length along its road, distance from it] or []: the one whose verge is nearest
+	var best := []
 	for u in under:
 		if u.rect.has_point(p):
 			var h := _hit(u, p)
-			if h[0] < u.hw + side: return [u, h[1], h[0], h[2]]
-	return []
+			if h[0] < u.hw + side and (best.is_empty() or h[0] - u.hw < best[2] - best[0].hw): best = [u, h[1], h[0], h[2]]
+	return best
 
 
 func _hit(u: Dictionary, p: Vector2) -> Array:  # [distance to the underpass road, arc length of the nearest point, that point]
@@ -425,6 +435,31 @@ func _follow(p: PackedVector2Array, R: Array, need: float, at_start := false) ->
 		line.append(e + (e - line[line.size() - 2]).normalized() * (need - got))
 	if at_start: line.reverse()
 	return line
+
+
+# A way that joins an underpass road down in its cut (Moheda: a cycleway turning off at the mouth, a path on the bank) gets a ramp of its own
+# from the road's level there up along its line, walled like the road's: the walls used to slice it off, or it lay across the bank
+func _branches(D: Dictionary) -> void:
+	for u in under.duplicate():
+		for e in D.r:
+			var q := WorldGenerator.pts(e[1])
+			for i in q.size():
+				var h := _hit(u, q[i])
+				if h[0] > .1 or (h[1] >= u.s0 and h[1] <= u.s1): continue  # not on the road, or under the deck
+				var lv: float = u.level + u.ramp * maxf(0.0, maxf(u.s0 - h[1], h[1] - u.s1))
+				if shaped(q[i], true) - lv < WALL_MIN: continue  # shallow there: the grass bank lets it down
+				for run: PackedVector2Array in [q.slice(i), q.slice(0, i + 1)]:
+					if run.size() < 2: continue
+					if run[0].distance_to(q[i]) > .01: run.reverse()
+					if _hit(u, run[1])[0] < u.hw: continue  # the road's own line, which the dip follows
+					var kind := "walk" if e[0] in ["cycleway", "footway", "path", "track", "bridleway"] else "road"
+					var hw: float = float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (.4 if kind == "walk" else 2.6)
+					var arc := PackedFloat32Array([0.0])
+					var rect := Rect2(run[0], Vector2.ZERO)
+					for k in range(1, run.size()):
+						arc.append(arc[k - 1] + run[k].distance_to(run[k - 1]))
+						rect = rect.expand(run[k])
+					under.append({p = run, arc = arc, hw = hw, level = lv, ramp = RAMP[kind], rect = rect.grow(hw + SIDE), a = run[0], b = run[0], s0 = 0.0, s1 = 0.0})
 
 
 func in_underpass(p: Vector2) -> bool: return not under_at(p).is_empty()
@@ -524,12 +559,22 @@ func _lake(poly: PackedVector2Array, levs: PackedFloat32Array, D: Dictionary, wk
 
 
 # [signed distance to the water's edge (negative in the water), water surface there], or [] away from water
+# a river's or stream's half width at a point of its line: narrowed under a bridge so the water passes between the abutments
+# (terrain ABUT_IN reaches in under each end), back to full width 16 m away
+func water_hw(c: Vector2, hw: float) -> float:
+	var w := hw
+	for bs in bridge_spans:
+		var d := Geometry2D.get_closest_point_to_segment(c, bs[0], bs[1]).distance_to(c)
+		if d < 16.0: w = minf(w, lerpf(minf(hw, bs[2]), hw, smoothstep(5.0, 16.0, d)))
+	return w
+
+
 func near_water(p: Vector2) -> Array:
 	var best := INF
 	var surf := 0.0
 	for s in water.get(_gc(p), []):
 		var c := Geometry2D.get_closest_point_to_segment(p, s[0], s[1])
-		var d: float = p.distance_to(c) - s[2] * (wobble(c + org, signf((s[1] - s[0]).cross(p - c))) if s[2] > 0 else 1.0)
+		var d: float = p.distance_to(c) - (water_hw(c, s[2]) * wobble(c + org, signf((s[1] - s[0]).cross(p - c))) if s[2] > 0 else 0.0)
 		if d < best:
 			best = d
 			surf = lerpf(s[3], s[4], c.distance_to(s[0]) / maxf(s[0].distance_to(s[1]), .01))
