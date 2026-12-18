@@ -175,8 +175,59 @@ func _init() -> void:
 	ok = _check("long sign fits a 6 m wall (cm over)", maxi(0, roundi((S1.w - 6.0) * 100)), 0) and ok
 	ok = _check("long sign on two lines", roundi(S1.h / .046), 21) and ok
 	ok = _check("sign with odd characters has letters", int(StreetProps.name_sign("Å-Ö & 7", 9.0).Text.size() > 0), 1) and ok
+	ok = _jokkmokk() and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
+
+
+# Jokkmokk: cycleways under the trunk road and a path through the railway's high bank. Walked along each underpass with the feet carried
+# from step to step, the walker meets no railing and stands under any deck with headroom; across every deck it stays on top
+func _jokkmokk() -> bool:
+	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/jokkmokk.json"))
+	var G := WorldGenerator.new()
+	var W: Dictionary = G.build(D)
+	var ok := true
+	ok = _check("Jokkmokk: roads split for a deck over a tunnel", G.terrain.tunnels.filter(func(t: Array) -> bool: return t[4].size() > 0).size(), 2) and ok
+	var hits := 0
+	var low := 0
+	for u in G.terrain.under:
+		if u.s0 == u.s1: continue  # a branch ramp
+		var foot := INF
+		var s := 0.0
+		while s < u.arc[u.arc.size() - 1]:
+			var q: Vector2
+			for i in u.p.size() - 1:
+				if u.arc[i + 1] >= s:
+					q = u.p[i].lerp(u.p[i + 1], (s - u.arc[i]) / maxf(u.arc[i + 1] - u.arc[i], .001))
+					break
+			foot = G.walk_height(q.x, q.y, G.height(q.x, q.y) if foot == INF else foot)
+			for w in W.walls:
+				if w.size() > 3 and foot < w[3] - WorldGenerator.UNDER_ROOM: continue
+				if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w[0], w[1])) < w[2] + .3: hits += 1
+			for b in G.decks:
+				var bp: PackedVector2Array = b[0]
+				if G.seg_dist(q, bp[0], bp[bp.size() - 1]) <= b[1] and b[2].call(q) - foot > WorldGenerator.UNDER_ROOM and b[2].call(q) - .6 - foot < 2.4: low += 1
+			s += .5
+	ok = _check("Jokkmokk: underpass steps against a wall or railing", hits, 0) and ok
+	ok = _check("Jokkmokk: underpass steps under a deck with less than 2.4 m headroom", low, 0) and ok
+	var off := 0.0
+	for b in G.decks:
+		var bp: PackedVector2Array = b[0]
+		var foot := INF
+		for k in 41:
+			var q := bp[0].lerp(bp[bp.size() - 1], k / 40.0)
+			foot = G.walk_height(q.x, q.y, foot)
+			off = maxf(off, absf(foot - b[2].call(q)))
+	ok = _check("Jokkmokk: walker off a deck while crossing it (cm)", roundi(off * 100), 0) and ok
+	var worst := 0.0
+	for m in W.meshes:
+		if m.cls != WorldGenerator.GRASS or m.verts.size() < 10000: continue
+		for k in range(0, m.verts.size(), 3 * 37):
+			var c: Vector3 = (m.verts[k] + m.verts[k + 1] + m.verts[k + 2]) / 3
+			var q: Vector3 = m.verts[k].lerp(c, .01)
+			worst = maxf(worst, maxf(absf(c.y - G.height(c.x, c.z)), absf(q.y - G.height(q.x, q.z))))
+	ok = _check("Jokkmokk: ground mesh off height() (cm)", roundi(worst * 100), 0) and ok
+	return ok
 
 
 func _check(what: String, got: int, want: int) -> bool:

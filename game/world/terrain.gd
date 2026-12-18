@@ -188,6 +188,7 @@ func shape(D: Dictionary) -> void:
 	org = Vector2(oa[0], oa[1])
 	D.river = D.river.map(func(raw): return meander(raw, 6.0, edge, org))  # everything after (water, banks, reeds, the drawn water) follows these lines
 	D.stream = D.stream.map(func(raw): return meander(raw, 2.5, edge, org))
+	D.r = _over_tunnels(D)
 	for e in D.r:  # before the water, which narrows to pass between a bridge's abutments
 		if e.size() < 4 or e[3] != "bridge": continue
 		var bp := WorldGenerator.pts(e[1])
@@ -199,7 +200,7 @@ func shape(D: Dictionary) -> void:
 		var p := WorldGenerator.pts(e[1])
 		var d := (p[p.size() - 1] - p[0]).normalized()
 		var walk: bool = e[0] in ["cycleway", "footway", "path"]
-		tunnels.append([p, "walk" if walk else "road", float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (WALK_VERGE if walk else 2.6), d])  # a road has room for sidewalks
+		tunnels.append([p, "walk" if walk else "road", float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (WALK_VERGE if walk else 2.6), d, e[5] if e.size() > 5 else []])  # a road has room for sidewalks
 	_roads(D)
 	_bridges(D)
 	_rail(D)
@@ -223,8 +224,14 @@ func shape(D: Dictionary) -> void:
 		if top == INF: top = -INF
 		var kind: String = t[1]
 		var level: float = (top if top > -INF else h0(c.x, c.y) + RAIL_LIFT) - DECK - CLEAR[kind]
-		var spread := DECK_HALF
-		for q in hits: spread = maxf(spread, c.distance_to(q) + DECK_HALF)
+		var half := DECK_HALF  # the flat bottom reaches this far either side of what passes over
+		if hits.is_empty() and t[4].size():  # under a road: its deck (_over_tunnels) sets the level
+			c = t[4][0]
+			hits = [c]
+			half = t[4][3]
+			level = minf(shaped(t[4][1]), shaped(t[4][2])) - ROAD_DECK - CLEAR[kind]
+		var spread := half
+		for q in hits: spread = maxf(spread, c.distance_to(q) + half)
 		var reach: float = maxf(RAIL_REACH, (h0(c.x, c.y) - level) / RAMP[kind]) + 6 + spread  # the ramp starts past the outermost track
 		var line := _follow(_follow(p, D.r, reach + c.distance_to(p[0])), D.r, reach + c.distance_to(p[p.size() - 1]), true)
 		var arc := PackedFloat32Array([0.0])
@@ -235,8 +242,8 @@ func shape(D: Dictionary) -> void:
 		var u := {p = line, arc = arc, hw = t[2], level = level, ramp = RAMP[kind], rect = rect.grow(t[2] + SIDE), a = a, b = b, s0 = INF, s1 = -INF}
 		for q in (hits if hits.size() else [c]):  # flat from the first track's deck to the last's (a deck reaches ~3 m either side)
 			var sq: float = _hit(u, q)[1]
-			u.s0 = minf(u.s0, sq - DECK_HALF)
-			u.s1 = maxf(u.s1, sq + DECK_HALF)
+			u.s0 = minf(u.s0, sq - half)
+			u.s1 = maxf(u.s1, sq + half)
 		under.append(u)
 	_branches(D)
 	# split every cell the shaping can reach (one cell of margin), then shape the fine grid
@@ -406,6 +413,80 @@ func _hit(u: Dictionary, p: Vector2) -> Array:  # [distance to the underpass roa
 		var q := Geometry2D.get_closest_point_to_segment(p, u.p[i], u.p[i + 1])
 		if q.distance_to(p) < best[0]: best = [q.distance_to(p), u.arc[i] + q.distance_to(u.p[i]), q]
 	return best
+
+
+# A tunnel way under a road rather than the railway (Jokkmokk: cycleways under the trunk road): the road is split where it crosses, and the piece
+# over the cut becomes a short bridge, spanning the walls with an abutment of ground at the road's level at each end. The tunnel way gets a sixth field,
+# [crossing, deck end, deck end, flat half length along the tunnel], which sets its level and flat bottom. Before this the cut sliced the road open.
+const ROAD_DECK := .7  # the deck's depth under the road (_bridge draws its underside .6 down) and a margin
+func _over_tunnels(D: Dictionary) -> Array:
+	var rails := []
+	for raw in D.rail: rails.append(WorldGenerator.pts(raw))
+	var out: Array = D.r.duplicate()
+	for t in D.r:
+		if t.size() < 4 or t[3] != "tunnel": continue
+		var p := WorldGenerator.pts(t[1])
+		var d := (p[p.size() - 1] - p[0]).normalized()
+		var ta := p[0] - d * 2.0
+		var tb := p[p.size() - 1] + d * 2.0
+		var under_rail := false
+		for r: PackedVector2Array in rails:
+			for i in r.size() - 1: if Geometry2D.segment_intersects_segment(r[i], r[i + 1], ta, tb) != null: under_rail = true
+		if under_rail: continue
+		var walk: bool = t[0] in ["cycleway", "footway", "path"]
+		var thw: float = float(WorldGenerator.RW.get(t[0], 3.0)) / 2 + (WALK_VERGE if walk else 2.6)
+		for k in out.size():
+			var e: Array = out[k]
+			if e[0] not in ROAD_CLASSES or e[0] == "cycleway" or (e.size() > 3 and e[3] in ["bridge", "tunnel"]): continue
+			var q := WorldGenerator.pts(e[1])
+			var arc := 0.0
+			var hit = null
+			for i in q.size() - 1:
+				var x = Geometry2D.segment_intersects_segment(q[i], q[i + 1], ta, tb)
+				if x != null:
+					hit = [x, arc + q[i].distance_to(x), (q[i + 1] - q[i]).normalized()]
+					break
+				arc += q[i].distance_to(q[i + 1])
+			if hit == null: continue
+			var skew := maxf(absf(d.cross(hit[2])), .3)
+			var rhw: float = float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (2.0 if WorldGenerator.SIDEWALK.has(e[0]) else .4)
+			var span: float = thw / skew + ABUT_IN + 1.0  # half the deck: past the walls, then the abutment under its end
+			var cut := _cut_line(q, [hit[1] - span, hit[1] + span])
+			if cut[1].size() < 2: continue
+			var rest := e.slice(2)
+			var pieces := []
+			for j in 3:
+				if cut[j].size() < 2: continue
+				var piece: Array = [e[0], Array(cut[j]).map(func(v: Vector2) -> Array: return [v.x, v.y])] + rest
+				if j == 1:
+					while piece.size() < 4: piece.append("")
+					piece[3] = "bridge"
+				pieces.append(piece)
+			out.remove_at(k)
+			for j in pieces.size(): out.insert(k + j, pieces[j])
+			var b: PackedVector2Array = cut[1]
+			var tt: Array = t.duplicate()
+			while tt.size() < 5: tt.append("")
+			tt.append([hit[0], b[0], b[b.size() - 1], (rhw + .2) / skew + 1.0])
+			out[out.find(t)] = tt
+			break
+	return out
+
+
+static func _cut_line(q: PackedVector2Array, at: Array) -> Array:  # the line split at two arc lengths: [before, between, after]
+	var o := [[q[0]], [], []]
+	var arc := 0.0
+	var part := 0
+	for i in q.size() - 1:
+		var l := q[i].distance_to(q[i + 1])
+		while part < 2 and at[part] < arc + l:
+			var x := q[i].lerp(q[i + 1], clampf((at[part] - arc) / maxf(l, .001), 0, 1))
+			if part > 0 or at[0] > 0: o[part].append(x)
+			part += 1
+			o[part].append(x)
+		o[part].append(q[i + 1])
+		arc += l
+	return o.map(func(v: Array) -> PackedVector2Array: return PackedVector2Array(v))
 
 
 # Extend a road line at its end (or start) along the roads that meet it there, taking at each junction the way that

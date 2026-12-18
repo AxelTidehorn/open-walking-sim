@@ -360,16 +360,20 @@ func _in_other_road(m: Vector2, wi: int, through := false) -> bool:  # sidewalks
 func height(x: float, z: float) -> float: return terrain.height(x, z)
 
 
-# what the feet stand on: the ground, or a bridge deck where one spans it
-# shortcut: the higher of the two wins, so you cannot walk under a bridge; fine while every bridge here spans water
-func walk_height(x: float, z: float) -> float:
+# what the feet stand on: the ground, or a bridge deck where one spans it. Where there is room to walk under the deck (a road over an
+# underpass), `from`, the feet's height a moment ago, picks the level: from below, the ground. The default is the deck.
+# shortcut: cars take the deck (traffic passes no `from`), wrong for a car road under a road, which no place has yet
+const UNDER_ROOM := 2.0  # deck over ground by more than this: a passage under it
+func walk_height(x: float, z: float, from := INF) -> float:
 	var h := height(x, z)
 	var q := Vector2(x, z)
 	for pl in platforms: if pl[1].has_point(q) and Geometry2D.is_point_in_polygon(q, pl[0]): return maxf(h, platform_y(q))
 	for b in decks:
 		var p: PackedVector2Array = b[0]
 		for i in p.size() - 1:
-			if seg_dist(q, p[i], p[i + 1]) <= b[1]: return maxf(h, b[2].call(q))
+			if seg_dist(q, p[i], p[i + 1]) <= b[1]:
+				var dk: float = b[2].call(q)
+				return h if dk - h > UNDER_ROOM and from < dk - 1.0 else maxf(h, dk)
 	return h
 
 
@@ -380,8 +384,9 @@ func on_deck(q: Vector2, m := 0.0) -> bool:  # on a bridge deck, or within m of 
 	return false
 
 
-# the walker stays r away from the line a-b (a point when a == b). shortcut: 2D only, so nothing can be stepped over or walked under
-func block(a: Vector2, b: Vector2, r: float) -> void: out.walls.append([a, b, r])
+# the walker stays r away from the line a-b (a point when a == b). shortcut: 2D only, so nothing can be stepped over or walked under,
+# except a wall given its foot y (a bridge railing): it stops only feet within UNDER_ROOM below that
+func block(a: Vector2, b: Vector2, r: float, y := -INF) -> void: out.walls.append([a, b, r] if y == -INF else [a, b, r, y])
 
 
 # every way stays walkable: a wall that reaches within a body (.3 m) of a road or path centre line is dropped, so a bush,
@@ -392,6 +397,7 @@ func _clear_ways() -> void:
 		for c in _cells(r):
 			for sg in seg_grid.get(c, []):
 				var pq := Geometry2D.get_closest_points_between_segments(w[0], w[1], sg[0], sg[1])
+				if w.size() > 3 and height(pq[1].x, pq[1].y) < w[3] - UNDER_ROOM: continue  # the way passes under it
 				if pq[0].distance_to(pq[1]) < w[2] + .3: return false
 		return true)
 
@@ -2181,7 +2187,7 @@ func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck e
 				for s in range(1, pickets):
 					tri(SOLID, RAIL_PAINT, Array(MeshKit.cbox(.025, .83, .025, at.call(a2.lerp(b2, float(s) / pickets), .73))))
 		for sd in [-1.0, 1.0]:
-			block(a + nv * sd, b + nv * sd, .06)
+			block(a + nv * sd, b + nv * sd, .06, minf(deck.call(a + nv * sd), deck.call(b + nv * sd)))
 			tri(SOLID, RAIL_PAINT, Array(MeshKit.cbox(.09, 1.05, .09, Vector3(b.x + nv.x * sd, deck.call(b + nv * sd) + .65, b.y + nv.y * sd))))  # end post
 
 
