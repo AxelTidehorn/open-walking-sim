@@ -109,6 +109,8 @@ var street_area := []  # polygons of the junction corners: fillets of carriagewa
 var corner_grid := {}  # Vector2i cell -> the street_area polygons there
 const TURN_R := {residential = 6.5, living_street = 5.5, unclassified = 6.0}  # turning circle radius at a dead end, where houses allow
 var zebras := 0
+var zebra_at := []  # [middle, along the side street, across it, way index]: where _traffic_signs puts the crossing signs
+var junction_arms := []  # [node, arms] where two or more level car ways meet (_junctions); an arm is [angle, direction, way, first length, index, step]
 var pedestrian_edges := []  # [centre, centre, surface offsets, marked crossing]
 var turning_circles := 0
 const SIGHT := 10.0  # a sight triangle at each street corner: this far along both streets from where their edges meet
@@ -287,8 +289,8 @@ func _main_street(R: Array) -> Array:  # the wide stretch of Storgatan becomes a
 		if e.size() > 4 and e[4] == "Storgatan":
 			for i in e[1].size(): if Vector2(e[1][i][0], e[1][i][1]).distance_to(MAIN_FROM) < .5: k = i
 		if k < 0: o.append(e); continue
-		if k > 0: o.append([e[0], e[1].slice(0, k + 1), e[2], e[3], e[4]])
-		o.append(["storgata", e[1].slice(k), e[2], e[3], e[4]])
+		if k > 0: o.append([e[0], e[1].slice(0, k + 1)] + e.slice(2))
+		o.append(["storgata", e[1].slice(k)] + e.slice(2))
 	return o
 
 
@@ -533,6 +535,7 @@ func build(D: Dictionary) -> Dictionary:
 	_stone_walls()
 	_snowbanks(D)
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
+	_traffic_signs(D)
 	_name_signs(D)
 	_fuel_canopies()
 	_school_yards()
@@ -1990,7 +1993,8 @@ func _junctions(R: Array) -> void:
 			for nb in [h[1] - 1, h[1] + 1]:
 				if nb < 0 or nb >= p.size(): continue
 				var d := p[nb] - p[h[1]]
-				if d.length() > .5: arms.append([d.angle(), d.normalized(), h[0], d.length()])
+				if d.length() > .5: arms.append([d.angle(), d.normalized(), h[0], d.length(), h[1], nb - h[1]])  # ..., its node's index, the step along the way
+		if arms.size() >= 2: junction_arms.append([node, arms])
 		if arms.size() == 1 and used[key] == 1: _turning_circle(node, arms[0])
 		if arms.size() == 2: _bend(node, arms[0], arms[1])
 		if arms.size() < 3: continue
@@ -2093,6 +2097,7 @@ func _zebra(e0: Array, e1: Array) -> void:  # stripes along the side street, 0.5
 		var x := (s - k / 2.0) * 1.0
 		_ribbon(PackedVector2Array([c + n * x - d * 1.25, c + n * x + d * 1.25]), .5, .05, ROAD, Color("#d0d0c8"))
 	# Only join lowered corners when the whole crossing stays within the stripes.
+	zebra_at.append([c, d, n, e0[0]])
 	if k >= 0 and maxf(absf((e0[4] - c).dot(d)), absf((e1[4] - c).dot(d))) <= 1.25:
 		pedestrian_edges.append([e0[4], e1[4], .05, .05, true])
 	zebras += 1
@@ -2894,7 +2899,7 @@ func _bank_vertex(v: Array) -> void:
 # Storgatan one bus stop (not in OSM: placed by hand). Everything here draws from prng, so the main random stream is untouched
 func _props(D: Dictionary, lamps: Array) -> void:
 	var items := {}
-	for k in ["mail", "bin", "bike", "bench", "shelter", "bus", "park", "flag", "tramp", "wood", "hut", "gset", "sp30", "sp50", "cab"]: items[k] = []
+	for k in ["mail", "bin", "bike", "bench", "shelter", "bus", "park", "flag", "tramp", "wood", "hut", "gset", "cab"]: items[k] = []
 	var colours := {mail = ["#1c1e20", "#2e4a3a", "#8a2a24", "#2a3a5c", "#6a7078"], bin = ["#2e4a3a", "#2e4a3a", "#3a3d40", "#2a3a5c"],
 		bike = ["#2a3a5c", "#8a2a24", "#2e4a3a", "#1c1e20", "#c8b48a"]}
 	var street := RegEx.create_from_string("residential|tertiary|living_street|service|storgata|secondary")
@@ -2994,14 +2999,6 @@ func _props(D: Dictionary, lamps: Array) -> void:
 						out.obstacles.append({x = q.x, z = q.y, r = toward.call(n), hl = .3, hw = .85})
 				s += 70 + prng.randf() * 30
 			carry = s - l
-	for e in D.r:  # speed limit signs where a street begins: 30 on the small ones, 50 on the through roads
-		if _is_bridge(e) or e[0] == "service" or not street.search(e[0]): continue
-		var p := pts(e[1])
-		var l := p[0].distance_to(p[1])
-		if l < 12 or not _built_up(p[0]) or prng.randf() > .6: continue
-		var t := (p[1] - p[0]).normalized()
-		var q: Vector2 = p[0] + t * 8 + Vector2(-t.y, t.x) * _verge(e[0], .5)  # on the right of travel into town
-		if ok.call(q, .8) and not lamp_near.call(q, 1.5): items["sp50" if e[0] == "storgata" or e[0] == "tertiary" else "sp30"].append([q.x, q.y, toward.call(-t), ""])
 	for e in D.r:  # cable cabinets on the residential streets, one every 100 m or so
 		if _is_bridge(e) or not (e[0] == "residential" or e[0] == "tertiary"): continue
 		var p := pts(e[1])
@@ -3036,7 +3033,7 @@ func _props(D: Dictionary, lamps: Array) -> void:
 			sp = sp.move_toward(ctr, .5)
 		if in_street(sp, .3): continue
 		items.park.append([sp.x, sp.y, toward.call((cn - ctr).normalized()), "#1a4a8a"])
-	var reach := {mail = .25, bin = .4, bike = .6, bus = .08, flag = .08, gset = 1.0, sp30 = .08, sp50 = .08, park = .08}  # the rest are in out.obstacles
+	var reach := {mail = .25, bin = .4, bike = .6, bus = .08, flag = .08, gset = 1.0, park = .08}  # the rest are in out.obstacles
 	for k in reach:
 		for it in items[k]: block(Vector2(it[0], it[1]), Vector2(it[0], it[1]), reach[k])
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
@@ -3092,12 +3089,6 @@ func _props(D: Dictionary, lamps: Array) -> void:
 	put.call(Gs.Wd, "gset", wood)
 	put.call(Gs.Mt, "gset", steel)
 	put.call(Gs.Cloth, "gset", body)
-	for v in [30, 50]:
-		var Sp := StreetProps.speed_sign(v)
-		put.call(Sp.Pole, "sp%d" % v, steel)
-		put.call(Sp.Red, "sp%d" % v, func(_it) -> Color: return Color("#b02a24"))
-		put.call(Sp.White, "sp%d" % v, func(_it) -> Color: return Color("#e8bc1c"))
-		put.call(Sp.Black, "sp%d" % v, dark)
 	out.meshes.append_array(street_wear.build(items, height, _hash, SOLID, D.get("area", {}).get("name", "")))
 	var Cb := StreetProps.cabinet()
 	put.call(Cb.Base, "cab", func(_it) -> Color: return Color("#6a6a66"))
@@ -3606,6 +3597,144 @@ func _fuel_canopies() -> void:
 const SIGN_COLS := {shop = ["#2a3a5c", "#e8e4da"], pharmacy = ["#2e5a3e", "#e8e8e0"], cinema = ["#6a2a24", "#e8d8a0"], restaurant = ["#1c1e20", "#d8b870"],
 	fuel = ["#e8e4da", "#8a2a24"], dentist = ["#e8e8e0", "#2a3a5c"], clinic = ["#e8e8e0", "#2a3a5c"], museum = ["#5a3b27", "#e8e4da"], station = ["#e8e8e0", "#1c1e20"]}  # board, letters
 const SIGN_Y := 2.35  # the board's lower edge above the floor: over the ground-floor windows (they end at 2.23)
+
+
+# ---------- traffic signs (Experiment, 2026-12-18) ----------
+# From the map and the Swedish rules, no random numbers. A limit applies from its sign to the next, so a speed sign stands only where the limit
+# changes (OSM maxspeed; a way without one carries on what it meets, so it neither gets nor causes a sign); after a junction only where the side
+# road's limit differs from the road it leaves. Give way where a street meets a huvudled or a through road (secondary and up: primary and trunk
+# are drawn as secondary), and the huvudled sign after that junction; street to street is the right-hand rule, and service roads and living
+# streets leave by the exit rule: no sign. Stop and give way the mapper saw (OSM nodes) win at their junction. Both kerbs of a zebra crossing get
+# the crossing sign. Not done: the end of a huvudled, town-limit and dead-end signs, signs on bridges.
+const RANK := {secondary = 4, storgata = 3, tertiary = 3, unclassified = 2, residential = 2, living_street = 1, service = 0}
+const SIGNED := {storgata = true, tertiary = true, unclassified = true, residential = true, secondary = true}  # classes that get and cause signs
+var traffic_signs := {}  # kind -> [[x, z, yaw]]; kinds sp<limit>, give_way, stop, prio, cross
+var ctl_unplaced := 0  # OSM stop / give-way nodes with no junction near them
+var signs_missed := {}  # kind -> signs the rules call for with nowhere free to stand (houses, hedges, driveways)
+
+
+static func _speed(e: Array) -> int: return int(e[5]) if e.size() > 5 and SIGNED.has(e[0]) else 0
+static func _huvudled(e: Array) -> bool: return e.size() > 6 and int(e[6]) == 1
+static func _through(e: Array) -> bool: return _huvudled(e) or e[0] == "secondary"
+
+
+static func _along(p: PackedVector2Array, i: int, step: int, s: float) -> Array:  # [point, direction] s metres on from p[i] towards p[i + step], or []
+	var k := i
+	while k + step >= 0 and k + step < p.size():
+		var l := p[k].distance_to(p[k + step])
+		var d := (p[k + step] - p[k]) / maxf(l, .01)
+		if s <= l: return [p[k] + d * s, d]
+		s -= l
+		k += step
+	return []
+
+
+func _traffic_signs(D: Dictionary) -> void:
+	var points := {}  # 4 m cell -> posts and props already standing (a wall drawn to a point)
+	for w in out.walls:
+		if w[0] == w[1]: points.get_or_add(Vector2i(floori(w[0].x / 4), floori(w[0].y / 4)), []).append(w[0])
+	for l in lamp_src: points.get_or_add(Vector2i(floori(l[0] / 4), floori(l[1] / 4)), []).append(Vector2(l[0], l[1]))
+	var free := func(q: Vector2) -> bool:
+		if near_building(q.x, q.y, .6) or terrain.in_underpass(q) or _wet(q.x, q.y) or in_street(q, .25) or _near_car(q, .3) or _on_way(q, q, .08) or on_deck(q, 1.0): return false
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				for o in points.get(Vector2i(floori(q.x / 4) + dx, floori(q.y / 4) + dz), []): if o.distance_to(q) < 1.0: return false
+		return true
+	var put := func(kind: String, arm: Array, s: float, side: float, face: float) -> bool:  # side +1: right of travel away from the node; face +1: towards the node
+		var e: Array = roads[arm[2]]
+		var p := pts(e[1])
+		for ds in [0.0, 2.0, 4.0, -2.0, 6.0, 8.0]:
+			for dv in [.5, 1.1]:
+				var c := _along(p, arm[4], arm[5], s + ds)
+				if c.is_empty() or s + ds < 1.0: continue
+				var t: Vector2 = c[1]
+				var q: Vector2 = c[0] + Vector2(-t.y, t.x) * side * _verge(e[0], dv)
+				if not free.call(q): continue
+				traffic_signs.get_or_add(kind, []).append([q.x, q.y, atan2(-t.x * face, -t.y * face)])
+				points.get_or_add(Vector2i(floori(q.x / 4), floori(q.y / 4)), []).append(q)
+				block(q, q, .08)
+				return true
+		signs_missed[kind] = signs_missed.get(kind, 0) + 1
+		return false
+	var edge := -terrain.x0 - 30
+	var rule := {}  # [junction index, arm index] -> stop or give_way
+	for ji in junction_arms.size():
+		var node: Vector2 = junction_arms[ji][0]
+		var arms: Array = junction_arms[ji][1]
+		if arms.size() < 3 or absf(node.x) > edge or absf(node.y) > edge: continue
+		var through := arms.filter(func(a: Array) -> bool: return _through(roads[a[2]]))
+		if through.is_empty() or through.size() == arms.size(): continue
+		for ai in arms.size():
+			var e: Array = roads[arms[ai][2]]
+			if not _through(e) and SIGNED.has(e[0]): rule[[ji, ai]] = "give_way"
+	for c in D.get("ctl", []):  # the mapper's own: at the junction nearest the node, on the arm it stands on (or on the side roads, when on the node)
+		var q := Vector2(c[1], c[2])
+		var ji := -1
+		for k in junction_arms.size():
+			if junction_arms[k][1].size() >= 3 and junction_arms[k][0].distance_to(q) < (25.0 if ji < 0 else junction_arms[ji][0].distance_to(q)): ji = k
+		if ji < 0:
+			ctl_unplaced += 1
+			continue
+		var node: Vector2 = junction_arms[ji][0]
+		var arms: Array = junction_arms[ji][1]
+		if node.distance_to(q) > 1.5:
+			var best := [INF, 0]
+			for ai in arms.size():
+				var d := seg_dist(q, node, node + arms[ai][1] * 25.0)
+				if d < best[0]: best = [d, ai]
+			rule[[ji, best[1]]] = c[0]
+			continue
+		var top := 0
+		for a2 in arms: top = maxi(top, RANK.get(roads[a2[2]][0], 0))
+		for ai in arms.size(): if RANK.get(roads[arms[ai][2]][0], 0) < top: rule[[ji, ai]] = c[0]
+	var gave := {}  # junctions with a give-way: their huvudled arms get its sign after them
+	for k in rule:
+		var arms: Array = junction_arms[k[0]][1]
+		var wide := 0.0
+		for a in arms: if a != arms[k[1]]: wide = maxf(wide, _verge(roads[a[2]][0], 0.0))
+		if put.call(rule[k], arms[k[1]], wide + 1.5, -1.0, -1.0): gave[k[0]] = true
+	for ji in gave:
+		for a in junction_arms[ji][1]: if _huvudled(roads[a[2]]): put.call("prio", a, 15.0, 1.0, 1.0)
+	for ji in junction_arms.size():  # speed limits where they change
+		var node: Vector2 = junction_arms[ji][0]
+		if absf(node.x) > edge or absf(node.y) > edge: continue
+		var arms: Array = junction_arms[ji][1]
+		for ai in arms.size():
+			var v := _speed(roads[arms[ai][2]])
+			if v == 0: continue
+			var top := -1
+			var same := false
+			for bi in arms.size():
+				var w := _speed(roads[arms[bi][2]])
+				if bi == ai or w == 0: continue
+				var r: int = RANK.get(roads[arms[bi][2]][0], 0)
+				if r > top:
+					top = r
+					same = false
+				if r == top and w == v: same = true
+			if top >= 0 and not same: put.call("sp%d" % v, arms[ai], 12.0, 1.0, 1.0)
+	for z in zebra_at:  # both kerbs of a crossing, just past the stripes on the far side from the junction
+		var cls: String = roads[z[3]][0]
+		for sd in [-1.0, 1.0]:
+			signs_missed.cross = signs_missed.get("cross", 0) + 1
+			for k in 12:
+				var q: Vector2 = z[0] + z[2] * sd * _verge(cls, .4 + .6 * (k % 2)) + z[1] * (1.8 + .8 * (k / 2))
+				if not free.call(q): continue
+				signs_missed.cross -= 1
+				traffic_signs.get_or_add("cross", []).append([q.x, q.y, atan2(z[1].x, z[1].y)])
+				points.get_or_add(Vector2i(floori(q.x / 4), floori(q.y / 4)), []).append(q)
+				block(q, q, .08)
+				break
+	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
+	var col := {Pole = "#8a9094", Red = "#b02a24", White = "#e8e8e0", Face = "#e8bc1c", Black = "#1c1e20", Text = "#e8e8e0", Blue = "#1a4a8a"}
+	for kind in traffic_signs:
+		var S: Dictionary = StreetProps.speed_sign(kind.substr(2).to_int()) if kind.begins_with("sp") else \
+			{give_way = StreetProps.give_way_sign(), stop = StreetProps.stop_sign(), prio = StreetProps.priority_sign(), cross = StreetProps.crossing_sign()}[kind]
+		for part in S:
+			var c := Color(col[part]) if not (kind.begins_with("sp") and part == "White") else Color(col.Face)  # the speed sign's face is yellow too
+			var g := inst(S[part], traffic_signs[kind], place, func(_it) -> Color: return c)
+			if not g.is_empty(): g.far = 150.0
+	print("traffic signs: ", traffic_signs.keys().map(func(k): return "%s %d" % [k, traffic_signs[k].size()]), " (OSM stop/give way unplaced: %d, missed: %s)" % [ctl_unplaced, signs_missed])
 
 
 func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else moves
