@@ -3,7 +3,7 @@
 # track there. shortcut: no collision (you can walk through it) and no movement; the passing train in #58 replaces this.
 extends RefCounted
 
-const RAIL_HEAD := .57  # above the formation: generator.gd's rail bar is centred .5 up and .14 high
+const RAIL_HEAD := WorldGenerator.RAIL_HEAD  # above the formation
 
 
 static func place(world: WorldView) -> Node3D:

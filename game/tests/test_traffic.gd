@@ -86,6 +86,17 @@ func _initialize() -> void:
 				if o != c: closest = minf(closest, c.pos.distance_to(o.pos))
 	print("ways ", w.gen.drive_ways.size(), " nodes ", t.nodes.size(), " cars ", t.cars.size(), " max speed ", moved, " off-road samples ", off_road, "/", seen, " closest ", closest)
 	if sideways > 1.5: bad += 1; print("FAIL sideways slide (m/s) ", sideways)
+	var bridges := 0  # car bridges are part of the network, and a car on one stands on its deck, not down in the valley
+	for wi in w.gen.drive_ways.size():
+		for b in w.gen.decks:
+			if b[0] != w.gen.drive_ways[wi][1]: continue
+			bridges += 1
+			var m: Vector2 = (b[0][0] + b[0][b[0].size() - 1]) / 2
+			var car := {pos = m, yaw = 0.0, node = Node3D.new(), speed = 0.0}
+			t._pose(car, PackedVector3Array(), 0.0, 0.0, 0.0)
+			if car.node.transform.origin.y < b[2].call(m): bad += 1; print("FAIL a car mid-bridge stands below the deck")
+			car.node.free()
+	if bridges != 3: bad += 1; print("FAIL car bridges in the network: ", bridges)
 	if not tilted: bad += 1; print("FAIL body never rolls in a bend")
 	if not turned: bad += 1; print("FAIL traffic never steers and rolls")
 	if not t.cars.is_empty():

@@ -691,7 +691,7 @@ func _boulders() -> void:  # glacial till: boulder fields in patches, a few big 
 				t += .8
 				if maxf(absf(c.x), absf(c.y)) > near - 50 or prng.randf() > .2 + _smooth(.4, .7, _vn(c.x / 14, c.y / 14, 12)) * .8: continue
 				var side := 1.0 if prng.randf() < .5 else -1.0
-				var q := c + nrm * side * (hw * Terrain.wobble(c + terrain.org, side) + prng.randf_range(-.7, .9))
+				var q := c + nrm * side * (terrain.water_hw(c, hw) * Terrain.wobble(c + terrain.org, side) + prng.randf_range(-.7, .9))
 				if near_road(q.x, q.y, .8) or near_building(q.x, q.y, 2.0): continue
 				var sz := .15 + pow(prng.randf(), 2.5) * .7
 				(rocks if sz > .45 else stones).append([q.x, q.y, sz])
