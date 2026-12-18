@@ -709,6 +709,7 @@ func _process(dt: float) -> void:
 		player.z = float(a[1])
 		player.yaw = -deg_to_rad(float(a[2]))
 	if frame_n == 0 and shot.has("turn"): player.yaw += deg_to_rad(float(shot.turn))
+	if frame_n == 0 and shot.has("pitch"): player.pitch = deg_to_rad(float(shot.pitch))  # --pitch=deg (negative looks down), --rise=m: review shots from above
 	if frame_n == 0 and shot.has("walk"):
 		player.x -= sin(player.yaw) * float(shot.walk)
 		player.z -= cos(player.yaw) * float(shot.walk)
@@ -748,7 +749,7 @@ func _process(dt: float) -> void:
 	map.tick(playing and not photo.on and not menu.visible, player.x, player.z, player.yaw, walker.phase, walker.vel.length())
 	var sw := walker.sway(photo.eye)
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
-	cam.position = Vector3(player.x, walker.eye + sw.y + world.walk_height(player.x, player.z), player.z) + rt * sw.x
+	cam.position = Vector3(player.x, walker.eye + sw.y + world.walk_height(player.x, player.z) + float(shot.get("rise", "0")), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing)  # dt 0: still mutes the engines
 	world.update_near(cam.position, frame_n)

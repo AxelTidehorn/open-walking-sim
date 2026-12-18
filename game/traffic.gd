@@ -197,7 +197,7 @@ func _pose(c: Dictionary, wheels: PackedVector3Array, dt: float, acceleration: f
 	var heading := Basis(Vector3.UP, c.yaw)
 	var origin := Vector3(c.pos.x, 0, c.pos.y)
 	if wheels.is_empty():
-		origin.y = gen.height(origin.x, origin.z) + ROAD_HEIGHT
+		origin.y = gen.walk_height(origin.x, origin.z) + ROAD_HEIGHT
 		c.node.transform = Transform3D(heading, origin)
 		return
 
@@ -206,7 +206,7 @@ func _pose(c: Dictionary, wheels: PackedVector3Array, dt: float, acceleration: f
 	var heights := Vector4.ZERO
 	for i in 4:
 		var p := origin + heading * wheels[i]
-		heights[i] = gen.height(p.x, p.z) + ROAD_HEIGHT
+		heights[i] = gen.walk_height(p.x, p.z) + ROAD_HEIGHT  # walk_height: a bridge deck where there is one
 	var rear := .5 * (heights.x + heights.y)
 	var front := .5 * (heights.z + heights.w)
 	var grade := (front - rear) / (wheels[2].z - wheels[0].z)

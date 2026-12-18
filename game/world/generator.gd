@@ -365,11 +365,19 @@ func height(x: float, z: float) -> float: return terrain.height(x, z)
 func walk_height(x: float, z: float) -> float:
 	var h := height(x, z)
 	var q := Vector2(x, z)
+	for pl in platforms: if pl[1].has_point(q) and Geometry2D.is_point_in_polygon(q, pl[0]): return maxf(h, platform_y(q))
 	for b in decks:
 		var p: PackedVector2Array = b[0]
 		for i in p.size() - 1:
 			if seg_dist(q, p[i], p[i + 1]) <= b[1]: return maxf(h, b[2].call(q))
 	return h
+
+
+func on_deck(q: Vector2, m := 0.0) -> bool:  # on a bridge deck, or within m of its railings
+	for b in decks:
+		var p: PackedVector2Array = b[0]
+		for i in p.size() - 1: if seg_dist(q, p[i], p[i + 1]) <= b[1] + m: return true
+	return false
 
 
 # the walker stays r away from the line a-b (a point when a == b). shortcut: 2D only, so nothing can be stepped over or walked under
@@ -470,7 +478,7 @@ func build(D: Dictionary) -> Dictionary:
 	bell_nodes = D.towers
 	D.r = _main_street(D.r)
 	for e in D.r:
-		if CARS.has(e[0]) and not _is_bridge(e): drive_ways.append([e[0], pts(e[1]), float(RW.get(e[0], 4.0))])
+		if CARS.has(e[0]): drive_ways.append([e[0], pts(e[1]), float(RW.get(e[0], 4.0))])
 	for e in D.areas: if e[0] == "parking": park_polys.append(pts(e[1]).slice(0, -1))
 	_index_roads(D.r)
 	for e in D.areas:
@@ -498,6 +506,7 @@ func build(D: Dictionary) -> Dictionary:
 	_nudge_lamps()
 	for t in lamp_groups[0].xforms: block(Vector2(t.origin.x, t.origin.z), Vector2(t.origin.x, t.origin.z), .1)
 	_industrial_fences()
+	_rail_fences()
 	_vegetation(D)
 	_lap("fences, vegetation")
 	_stone_walls()
@@ -1553,6 +1562,57 @@ func _industrial_fences() -> void:
 				_panel(p0, p1)
 
 
+# Fences along the railway where it runs through the village: a noise barrier where houses stand close, a panel fence elsewhere.
+# Open at the stations (round the platforms), where a way crosses or passes under (the whole cutting), over water and between tracks.
+const RAIL_FENCE := 5.0  # from the outermost track's centre: clear of the formation and the masts (3.3 m)
+const BARRIER_H := 2.4
+var rail_fence_m := {barrier = 0.0, fence = 0.0}
+
+func _rail_fences() -> void:
+	for r in terrain.rails:
+		var p: PackedVector2Array = r.p
+		for sd: float in [-1.0, 1.0]:
+			var kind := []  # per piece: "", "fence" or "barrier"
+			for k in p.size() - 1:
+				var nv := (p[k + 1] - p[k]).orthogonal().normalized() * sd
+				var m := (p[k] + p[k + 1]) / 2 + nv * RAIL_FENCE
+				var rl := terrain.near_rail(m)
+				var open: bool = absf(m.x) > -terrain.x0 - 5 or absf(m.y) > -terrain.x0 - 5 or (rl.size() and rl[0] < RAIL_FENCE - .5) \
+					or in_street(m, 1.0) or not terrain.under_at(m, Terrain.SIDE).is_empty() or _wet(m.x, m.y) or on_deck(m, 2.0) or near_building(m.x, m.y, .6) or _near_platform(m, 8.0)
+				var house := 999.0 if open else _house_dist(m, 50.0)
+				kind.append("" if open or house >= 50.0 else ("barrier" if house < 30.0 else "fence"))
+			for k in kind.size():  # a short stretch of one kind between two of the other takes their kind
+				if kind[k] == "": continue
+				var other: String = "fence" if kind[k] == "barrier" else "barrier"
+				if k > 0 and k < kind.size() - 1 and kind[k - 1] == other and (kind[k + 1] == other or (k < kind.size() - 2 and kind[k + 2] == other)): kind[k] = other
+			for k in kind.size():
+				if kind[k] == "": continue
+				var nv := (p[k + 1] - p[k]).orthogonal().normalized() * sd
+				var a := p[k] + nv * RAIL_FENCE
+				var b := p[k + 1] + nv * RAIL_FENCE
+				rail_fence_m[kind[k]] += a.distance_to(b)
+				if kind[k] == "fence": _panel(a, b)
+				else: _barrier(a, b)
+
+
+func _near_platform(q: Vector2, m: float) -> bool:
+	for pl in platforms:
+		if not pl[1].grow(m).has_point(q): continue
+		if Geometry2D.is_point_in_polygon(q, pl[0]): return true
+		var poly: PackedVector2Array = pl[0]
+		for i in poly.size(): if seg_dist(q, poly[i], poly[(i + 1) % poly.size()]) < m: return true
+	return false
+
+
+func _barrier(a: Vector2, b: Vector2) -> void:  # a noise barrier: weathered boards on steel posts, sunk 10 cm into the ground
+	var ya := height(a.x, a.y)
+	var yb := height(b.x, b.y)
+	block(a, b, .1)
+	quad(WOOD, Color("#b4a88e"), Vector3(a.x, ya - .1, a.y), Vector3(b.x, yb - .1, b.y), Vector3(b.x, yb + BARRIER_H, b.y), Vector3(a.x, ya + BARRIER_H, a.y))
+	tri(SOLID, Color("#4a4e50"), Array(MeshKit.bar(Vector3(a.x, ya + BARRIER_H, a.y), Vector3(b.x, yb + BARRIER_H, b.y), .08)))  # a cap along the top
+	for q in [Vector3(a.x, ya, a.y), Vector3(b.x, yb, b.y)]: tri(SOLID, Color("#4a4e50"), Array(MeshKit.cbox(.14, BARRIER_H + .15, .14, q + Vector3(0, BARRIER_H / 2, 0))))
+
+
 # ---------- roads, rail, water ----------
 # a strip along a line; it follows the ground in short pieces, or base(point) where given (bridge decks, water)
 func _ribbon(p: PackedVector2Array, w: float, y: float, cls: int, col: Color, base := Callable()) -> void:
@@ -1643,7 +1703,6 @@ func _roads(D: Dictionary) -> void:
 	var polys := []
 	for raw in D.water: polys.append([raw, WATER, water_col, 0.0])
 	for e in D.areas: if flat.has(e[0]): polys.append([e[1], flat[e[0]][0], Color(flat[e[0]][1]), .015])
-	for raw in D.platform: polys.append([raw, SOLID, Color("#8a8680"), .55])
 	var lakes_from: int = geo[WATER][0].size() if geo.has(WATER) else 0
 	for q in polys:
 		var poly := pts(q[0])
@@ -1653,11 +1712,7 @@ func _roads(D: Dictionary) -> void:
 			for grown in Geometry2D.offset_polygon(poly, Terrain.TUCK): if not Geometry2D.is_polygon_clockwise(grown): _drape(grown, WATER, water_col, 0.0, surface)
 			continue
 		_drape(poly, q[1], q[2], q[3])
-		if q[3] > .1:  # raised platform: an edge down to the ground
-			for i in poly.size():
-				var a := poly[i]
-				var b := poly[(i + 1) % poly.size()]
-				quad(SOLID, Color("#6a6660"), _on(a, 0), _on(b, 0), _on(b, q[3]), _on(a, q[3]))
+	_platforms(D.platform)
 	_lap("roads: areas")
 	if geo.has(WATER): _water_colour(lakes_from)
 	_lap("roads: water colour")
@@ -2127,6 +2182,62 @@ func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck e
 		for sd in [-1.0, 1.0]:
 			block(a + nv * sd, b + nv * sd, .06)
 			tri(SOLID, RAIL_PAINT, Array(MeshKit.cbox(.09, 1.05, .09, Vector3(b.x + nv.x * sd, deck.call(b + nv * sd) + .65, b.y + nv.y * sd))))  # end post
+
+
+# Station platforms, normalised to the track (OSM draws their edges anywhere from on the ballast to a metre short of the train):
+# the edge along a track stands PLATFORM_EDGE from its centre, and the top is flat across, PLATFORM_H over the nearest track's rail head
+const PLATFORM_EDGE := 1.7  # edge to track centre (a coach is ~3.1 m wide)
+const PLATFORM_H := .73  # top over the rail head: Trafikverket's standard height for new platforms
+const RAIL_HEAD := .57  # above the formation: the rail bar in _railway is centred .5 up and .14 high
+var platforms := []  # [polygon, bounds] as built
+
+
+func platform_y(q: Vector2) -> float:
+	var r := terrain.near_rail(q)
+	return (r[1] + RAIL_HEAD + PLATFORM_H) if r.size() else height(q.x, q.y) + PLATFORM_H
+
+
+func _platforms(list: Array) -> void:
+	var clear := []  # no platform within PLATFORM_EDGE of any track centre, even between snapped vertices on a curve
+	for r in terrain.rails: clear.append_array(Geometry2D.offset_polyline(r.p, PLATFORM_EDGE - .02))
+	for raw in list:
+		var poly := pts(raw)
+		poly.remove_at(poly.size() - 1)
+		if poly.size() < 3: continue
+		for i in poly.size():  # a vertex near a track goes to PLATFORM_EDGE from it, in or out
+			var best := [INF, Vector2.ZERO]
+			for r in terrain.rails:
+				for k in r.p.size() - 1:
+					var c := Geometry2D.get_closest_point_to_segment(poly[i], r.p[k], r.p[k + 1])
+					if c.distance_to(poly[i]) < best[0]: best = [c.distance_to(poly[i]), c]
+			if best[0] > .3 and best[0] < PLATFORM_EDGE + 1.5: poly[i] = best[1] + (poly[i] - best[1]).normalized() * PLATFORM_EDGE
+		var shapes := [poly]
+		for c in clear:
+			var cut := []
+			for sh in shapes: for piece in Geometry2D.clip_polygons(sh, c): if not Geometry2D.is_polygon_clockwise(piece): cut.append(piece)
+			shapes = cut
+		for sh: PackedVector2Array in shapes:
+			if absf(area(sh)) < 4.0: continue
+			var r := Rect2(sh[0], Vector2.ZERO)
+			for q in sh: r = r.expand(q)
+			platforms.append([sh, r])
+			_drape(sh, SOLID, Color("#8a8680"), 0.0, platform_y)
+			var top := func(q: Vector2, dy: float) -> Vector3: return Vector3(q.x, platform_y(q) + dy, q.y)
+			for i in sh.size():  # the sides down to the ground, and a white line 0.8 m in from the edge along a track
+				var a := sh[i]
+				var b := sh[(i + 1) % sh.size()]
+				var k := maxi(1, ceili(a.distance_to(b) / 2.5))
+				for m in k:
+					var p0 := a.lerp(b, float(m) / k)
+					var p1 := a.lerp(b, float(m + 1) / k)
+					quad(SOLID, Color("#6a6660"), _on(p0, -.05), _on(p1, -.05), top.call(p1, 0), top.call(p0, 0))
+				var ra := terrain.near_rail(a)
+				var rb := terrain.near_rail(b)
+				if ra.size() and rb.size() and ra[0] < PLATFORM_EDGE + .1 and rb[0] < PLATFORM_EDGE + .1 and a.distance_to(b) > 2:
+					var inward := (b - a).orthogonal().normalized()
+					if not Geometry2D.is_point_in_polygon((a + b) / 2 + inward, sh): inward = -inward
+					var u := (b - a).normalized() * .8
+					quad(SOLID, Color("#e8e4d8"), top.call(a + u + inward * .8, .01), top.call(b - u + inward * .8, .01), top.call(b - u + inward * .9, .01), top.call(a + u + inward * .9, .01))
 
 
 # the railway on its formation (terrain.gd): ballast bed, two rails, sleepers; a bridge and wing walls at each underpass
@@ -3142,7 +3253,7 @@ func _vegetation(D: Dictionary) -> void:
 				var c := a + (b - a) * s / l + n * (w + .25) * side
 				for k in 3 + int(rnd() * 6):
 					var q := c + (b - a) / l * (rnd() - .5) * 1.6 + n * side * rnd() * .5
-					if not near_road(q.x, q.y, .15) and not _on_drive(q, .3): weeds.append([q.x, q.y])
+					if not near_road(q.x, q.y, .15) and not _on_drive(q, .3) and not on_deck(q, .3): weeds.append([q.x, q.y])
 				s += 6 + rnd() * 12
 	inst(tuft, weeds, func(it: Array, _i: int) -> Transform3D:
 		var rot := rnd() * 6
@@ -3170,7 +3281,7 @@ func _vegetation(D: Dictionary) -> void:
 					var run := 2 + rnd() * 3
 					for k in int(run * 14):
 						var q := a + (b - a) / l * (s + rnd() * run) + n * side * (half - .6 + rnd() * 1.4)
-						if not near_road(q.x, q.y, .5): reeds.append([q.x, q.y])
+						if not near_road(q.x, q.y, .5) and not on_deck(q, .5): reeds.append([q.x, q.y])  # the ground under a deck's end is its abutment
 				s += 4 + rnd() * 5
 	inst(blade, reeds, func(it: Array, _i: int) -> Transform3D:
 		var sc := .9 + rnd() * .9
@@ -3332,7 +3443,7 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 	for q in D.poi:
 		if q[1] == "" or not SIGN_COLS.has(q[0]): continue  # also: parcel lockers, churches
 		if q[0] == "station":
-			_station_boards(D.platform, q[1])
+			_station_boards(q[1])
 			signed.append(q[1] + " (platforms)")
 			continue
 		var at := Vector2(q[2], q[3])
@@ -3403,17 +3514,15 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 	print("signs: ", ", ".join(signed))
 
 
-func _station_boards(platforms: Array, name: String) -> void:  # the station's name on a board on two posts in the middle of each platform, along it, readable from both sides
-	for raw in platforms:
-		var poly := pts(raw)
-		poly.remove_at(poly.size() - 1)
-		if poly.size() < 3: continue
+func _station_boards(name: String) -> void:  # the station's name on a board on two posts in the middle of each platform, along it, readable from both sides
+	for pl in platforms:
+		var poly: PackedVector2Array = pl[0]
 		var c := _centre(poly)
 		var far := c
 		for p in poly: if p.distance_to(c) > far.distance_to(c): far = p
 		var u := (far - c).normalized()  # roughly along the platform's long axis
 		var S := StreetProps.name_sign(name, 3.0)
-		var y: float = _on(c, .55).y + 2.1
+		var y: float = platform_y(c) + 2.1
 		for side: float in [1.0, -1.0]:
 			var v := Vector2(-u.y, u.x) * side
 			var t := Transform3D(Basis(Vector3(u.x, 0, u.y) * side, Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(c.x, y, c.y))
@@ -3421,5 +3530,5 @@ func _station_boards(platforms: Array, name: String) -> void:  # the station's n
 			tri(SOLID, Color(SIGN_COLS.station[1]), Array(MeshKit.xf(S.Text, t)))
 		for s: float in [-1.0, 1.0]:  # the posts
 			var p: Vector2 = c + u * s * (S.w / 2 - .1)
-			tri(SOLID, Color("#8a9094"), Array(MeshKit.xf(MeshKit.box(-.04, .04, 0, 2.1 + S.h, -.04, .04), Transform3D(Basis(), _on(p, .55)))))
+			tri(SOLID, Color("#8a9094"), Array(MeshKit.xf(MeshKit.box(-.04, .04, 0, 2.1 + S.h, -.04, .04), Transform3D(Basis(), Vector3(p.x, platform_y(p), p.y)))))
 			block(p, p, .1)

@@ -248,6 +248,8 @@ func shape(D: Dictionary) -> void:
 		for s in list: mark.call(s[0], s[1], s[4] + ROAD_SHOULDER)
 	for u in under:
 		for i in u.p.size() - 1: mark.call(u.p[i], u.p[i + 1], u.hw + SIDE)
+	for list in bridge_ends.values():  # the whole embankment, not only where the water's banks reach: past them it fell back to the coarse grid in a step
+		for ab in list: mark.call(ab[0] - ab[1] * ABUT_IN, ab[0] + ab[1] * ABUT_LEN, ab[3] + ABUT_SIDE)
 	var done := {}  # neighbouring cells share their edge points
 	for c in cells:
 		var f := PackedFloat32Array()
@@ -304,11 +306,12 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 		var rel: Vector2 = p - ab[0]
 		var along: float = rel.dot(ab[1])
 		var lat: float = absf(rel.cross(ab[1]))
-		if along < 0 or along > ABUT_LEN: continue
-		var top := lerpf(ab[2], ab[4], smoothstep(0.0, 1.0, along / ABUT_LEN))
+		if along < -ABUT_IN or along > ABUT_LEN: continue
+		var top := lerpf(ab[2], ab[4], smoothstep(0.0, 1.0, maxf(along, 0.0) / ABUT_LEN))
 		var slope := maxf(.8, absf(top - g) * BANK_SLOPE)
 		if lat > ab[3] + slope: continue
 		g = lerpf(g, top, 1.0 - smoothstep(ab[3] - .4, ab[3] + slope, lat))
+		if w.size() and w[0] >= 0: g = maxf(g, w[1] + .12)  # an embankment's side slope never takes the shore under the water
 	return g
 
 
@@ -584,6 +587,8 @@ func _roads(D: Dictionary) -> void:
 # follow the valley down to it and the deck with them. Now each end is held at the higher of the road's own level there and a straight line between the
 # two roads' levels ABUT_LEN further out, and the road climbs to it over ABUT_LEN on an embankment, so the deck stands level with the roads on both sides.
 const ABUT_LEN := 24.0
+const ABUT_IN := 4.0  # the abutment reaches this far in under the deck's end, so every ground vertex round the end is at the deck's level
+# (with 2.5 m cells the ground used to slope into the valley within the last cell, and the road met the deck up to 0.8 m below it)
 const ABUT_SIDE := 4.0  # lookup reach for the embankment's side slopes
 func _bridges(D: Dictionary) -> void:
 	for e in D.r:
@@ -591,7 +596,7 @@ func _bridges(D: Dictionary) -> void:
 		var p := WorldGenerator.pts(e[1])
 		if p.size() < 2: continue
 		bridge_lines.append(p)
-		var hw: float = float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (2.0 if WorldGenerator.SIDEWALK.has(e[0]) else .4) + .5
+		var hw: float = float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (2.0 if WorldGenerator.SIDEWALK.has(e[0]) else .4) + 1.5  # the crest: the way and a shoulder
 		var q := [p[0], p[p.size() - 1]]
 		var d := [(p[0] - p[1]).normalized(), (p[p.size() - 1] - p[p.size() - 2]).normalized()]
 		var far := []  # the road's level ABUT_LEN beyond each end
@@ -604,7 +609,7 @@ func _bridges(D: Dictionary) -> void:
 		var span: float = q[0].distance_to(q[1]) + 2 * ABUT_LEN
 		for k in 2:
 			var line := lerpf(far[0], far[1], (ABUT_LEN if k == 0 else span - ABUT_LEN) / span)
-			_add(bridge_ends, q[k], q[k], [q[k], d[k], maxf(own[k], line), hw, far[k]], ABUT_LEN + hw + ABUT_SIDE)
+			_add(bridge_ends, q[k] - d[k] * ABUT_IN, q[k] + d[k] * ABUT_LEN, [q[k], d[k], maxf(own[k], line), hw, far[k]], hw + ABUT_SIDE)
 
 
 # [distance beyond the road's verge (<= 0 on it), its level there], or [] away from roads. Where roads overlap, their levels average.

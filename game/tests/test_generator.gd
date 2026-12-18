@@ -30,6 +30,26 @@ func _init() -> void:
 		sunk = maxf(sunk, b[2].call(m) - G.walk_height(m.x, m.y))
 	ok = _check("bridges", G.decks.size(), 5) and ok
 	ok = _check("walker below a bridge deck (cm)", roundi(sunk * 100), 0) and ok
+	var step := 0.0  # the road reaching a deck's end meets it: the ground there is the abutment, at the deck's level (terrain.gd ABUT_IN)
+	for b in G.decks:
+		for e in [b[0][0], b[0][b[0].size() - 1]]: step = maxf(step, absf(b[2].call(e) - G.height(e.x, e.y)))
+	ok = _check("road ends a step off a bridge deck (cm, 5 allowed)", maxi(0, roundi(step * 100) - 5), 0) and ok
+	# platforms: flat across at PLATFORM_H over the rail head, the edge clear of the train, and the walker on top
+	var plat := [0, 0, 0]  # [points off the height, points under PLATFORM_EDGE from a track, points the walker is not on]
+	for pl in G.platforms:
+		var r: Rect2 = pl[1]
+		for x in range(floori(r.position.x), ceili(r.end.x)):
+			for z in range(floori(r.position.y), ceili(r.end.y)):
+				var q := Vector2(x + .5, z + .5)
+				if not Geometry2D.is_point_in_polygon(q, pl[0]): continue
+				var rl: Array = G.terrain.near_rail(q)
+				if absf(G.platform_y(q) - (rl[1] + G.RAIL_HEAD + G.PLATFORM_H)) > .01: plat[0] += 1
+				if rl[0] < G.PLATFORM_EDGE - .05: plat[1] += 1
+				if absf(G.walk_height(q.x, q.y) - G.platform_y(q)) > .01: plat[2] += 1
+	ok = _check("platforms", G.platforms.size(), 2) and ok
+	ok = _check("platform points off rail head + PLATFORM_H, inside the train's clearance, not walkable", plat[0] + plat[1] + plat[2], 0) and ok
+	print("railway fences: %d m noise barrier, %d m panel fence" % [G.rail_fence_m.barrier, G.rail_fence_m.fence])
+	ok = _check("railway fence metres (barrier + panel, 10 m bins)", roundi((G.rail_fence_m.barrier + G.rail_fence_m.fence) / 10), 206) and ok
 	# collision: the ways stay walkable, and the walk does not start inside something
 	var sp0 := Vector2(W.spawn.x, W.spawn.y)
 	print("walls: %d" % W.walls.size())
