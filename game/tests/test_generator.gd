@@ -19,7 +19,7 @@ func _init() -> void:
 		ms, W.meshes.size(), tris, W.inst.size(), inst, W.lamps.size(), W.tails.size(), W.solids.size(), W.obstacles.size()])
 	print("spawn ", W.spawn)
 	var ok := true
-	ok = _check("street lamps", W.lamps.size(), 660) and ok
+	ok = _check("street lamps", W.lamps.size(), 656) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
 	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 469) and ok
@@ -51,10 +51,10 @@ func _init() -> void:
 	print("railway fences: %d m noise barrier, %d m panel fence" % [G.rail_fence_m.barrier, G.rail_fence_m.fence])
 	ok = _check("railway fence metres (barrier + panel, 10 m bins)", roundi((G.rail_fence_m.barrier + G.rail_fence_m.fence) / 10), 206) and ok
 	# collision: the ways stay walkable, and the walk does not start inside something
-	var sp0 := Vector2(W.spawn.x, W.spawn.y)
+	var sp0 := Vector2(W.spawn.x, W.spawn.z)  # z: until 2026-12-18 .y, the height, so it checked some other point
 	print("walls: %d" % W.walls.size())
 	ok = _check("spawn inside a wall (0 = no)", blocked_metres({walls = W.walls}, [[0, [[sp0.x, sp0.y], [sp0.x, sp0.y]]]]), 0) and ok
-	ok = _check("metres of way centre line blocked by a wall", blocked_metres(W, D.r), 0) and ok
+	ok = _check("metres of way centre line blocked by a wall", blocked_metres(W, D.r, .3, G), 0) and ok
 	# the sun path: highest sun at midsummer and midwinter in Moheda (57.0 N): 90 - 57 +/- 23.4 degrees
 	var hi := [0.0, 0.0]
 	for k in 24 * 12:
@@ -91,7 +91,7 @@ func _init() -> void:
 				for j in W.solids.size():  # bounds first: is_point_in_polygon can answer true for points far outside
 					if boxes[j].has_point(q) and Geometry2D.is_point_in_polygon(q, W.solids[j]): hit += 1
 	ok = _check("road centre metres inside houses", hit, 0) and ok
-	# the ground must not show through a road (as grass): checked on every road triangle's centre within 400 m of the middle.
+	# the ground must not show through a road (as grass): checked on every road triangle's centre (within 400 m of the middle until 2026-12-18, which hid Växjövägen's branch ramp).
 	# Up to ~7 cm still pokes through at a few deck ends and odd ground creases; more than 8 cm is a real break
 	var through := 0
 	for m in W.meshes:
@@ -99,14 +99,14 @@ func _init() -> void:
 		var v: PackedVector3Array = m.verts
 		for i in range(0, v.size(), 3):
 			var c: Vector3 = (v[i] + v[i + 1] + v[i + 2]) / 3
-			if absf(c.x) < 400 and absf(c.z) < 400 and G.height(c.x, c.z) > c.y + .08: through += 1
+			if G.height(c.x, c.z) > c.y + .08: through += 1
 	ok = _check("road triangles the ground shows through by over 8 cm", through, 0) and ok
 	# street furniture, trees, bushes and posts stand beside the street, not on its carriageway, sidewalk or junction corners
 	var in_way := 0
 	for w in W.walls: if w[0] == w[1] and G.in_street(w[0], -.3): in_way += 1
 	ok = _check("posts, props and plants standing in a street", in_way, 0) and ok
 	ok = _check("rounded junction corners and turning circles", G.street_area.size(), CORNERS) and ok
-	ok = _check("zebra crossings over side streets", G.zebras, 22) and ok
+	ok = _check("zebra crossings over side streets", G.zebras, 21) and ok
 	ok = _check("turning circles at dead ends", G.turning_circles, 14) and ok
 	# where a plot's driveway crosses a sidewalk, the kerb is lowered (2 cm over the carriageway, 6 cm over the ground)
 	var walk_top := {}  # metre cell -> sidewalk vertices there
@@ -176,6 +176,9 @@ func _init() -> void:
 	ok = _check("long sign on two lines", roundi(S1.h / .046), 21) and ok
 	ok = _check("sign with odd characters has letters", int(StreetProps.name_sign("Å-Ö & 7", 9.0).Text.size() > 0), 1) and ok
 	ok = _jokkmokk() and ok
+	var DV: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/vrigstad.json"))
+	var GV := WorldGenerator.new()
+	ok = _clean("Vrigstad", DV, GV, GV.build(DV)) and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 
@@ -219,6 +222,20 @@ func _jokkmokk() -> bool:
 			foot = G.walk_height(q.x, q.y, foot)
 			off = maxf(off, absf(foot - b[2].call(q)))
 	ok = _check("Jokkmokk: walker off a deck while crossing it (cm)", roundi(off * 100), 0) and ok
+	return _clean("Jokkmokk", D, G, W) and ok
+
+
+# what every place must keep, with no pins: Moheda's own checks above, run on another place's data (until 2026-12-18 only Moheda had them,
+# and Jokkmokk and Vrigstad had P signs, price pylons and pump islands in the carriageway)
+func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> bool:
+	var ok := true
+	var step := 0.0
+	for b in G.decks:
+		for e in [b[0][0], b[0][b[0].size() - 1]]: step = maxf(step, absf(b[2].call(e) - G.height(e.x, e.y)))
+	ok = _check(place + ": road ends a step off a bridge deck (cm, 5 allowed)", maxi(0, roundi(step * 100) - 5), 0) and ok
+	var sp0 := Vector2(W.spawn.x, W.spawn.z)
+	ok = _check(place + ": spawn inside a wall (0 = no)", blocked_metres({walls = W.walls}, [[0, [[sp0.x, sp0.y], [sp0.x, sp0.y]]]]), 0) and ok
+	ok = _check(place + ": metres of way centre line blocked by a wall", blocked_metres(W, D.r, .3, G), 0) and ok
 	var worst := 0.0
 	for m in W.meshes:
 		if m.cls != WorldGenerator.GRASS or m.verts.size() < 10000: continue
@@ -226,7 +243,42 @@ func _jokkmokk() -> bool:
 			var c: Vector3 = (m.verts[k] + m.verts[k + 1] + m.verts[k + 2]) / 3
 			var q: Vector3 = m.verts[k].lerp(c, .01)
 			worst = maxf(worst, maxf(absf(c.y - G.height(c.x, c.z)), absf(q.y - G.height(q.x, q.z))))
-	ok = _check("Jokkmokk: ground mesh off height() (cm)", roundi(worst * 100), 0) and ok
+	ok = _check(place + ": ground mesh off height() (cm)", roundi(worst * 100), 0) and ok
+	var boxes := []
+	for sp in W.solids:
+		var r := Rect2(sp[0], Vector2.ZERO)
+		for q in sp: r = r.expand(q)
+		boxes.append(r)
+	var hit := 0
+	for e in D.r:
+		if not WorldGenerator.CARS.has(e[0]): continue
+		var p := WorldGenerator.pts(e[1])
+		for i in p.size() - 1:
+			var l := p[i].distance_to(p[i + 1])
+			for k in ceili(l):
+				var q := p[i].lerp(p[i + 1], (k + .5) / maxf(l, .01))
+				for j in W.solids.size(): if boxes[j].has_point(q) and Geometry2D.is_point_in_polygon(q, W.solids[j]): hit += 1
+	ok = _check(place + ": road centre metres inside houses", hit, 0) and ok
+	var through := 0
+	for m in W.meshes:
+		if m.cls != WorldGenerator.ROAD: continue
+		var v: PackedVector3Array = m.verts
+		for i in range(0, v.size(), 3):
+			var c: Vector3 = (v[i] + v[i + 1] + v[i + 2]) / 3
+			if G.height(c.x, c.z) > c.y + .08: through += 1
+	ok = _check(place + ": road triangles the ground shows through by over 8 cm", through, 0) and ok
+	var in_way := 0
+	for w in W.walls: if w[0] == w[1] and G.in_street(w[0], -.3): in_way += 1
+	ok = _check(place + ": posts, props and plants standing in a street", in_way, 0) and ok
+	var into := 0
+	for cell in G.tree_grid:
+		for tr in G.tree_grid[cell]: if G._house_dist(tr[0], tr[1]) < tr[1] * .9 - .01: into += 1
+	ok = _check(place + ": tree crowns reaching into a house", into, 0) and ok
+	var lamp_close := 0
+	for i in G.lamp_src.size():
+		for j in range(i + 1, G.lamp_src.size()):
+			if Vector2(G.lamp_src[i][0], G.lamp_src[i][1]).distance_to(Vector2(G.lamp_src[j][0], G.lamp_src[j][1])) < 12: lamp_close += 1
+	ok = _check(place + ": street lamps closer than 12 m", lamp_close, 0) and ok
 	return ok
 
 
@@ -236,7 +288,7 @@ func _check(what: String, got: int, want: int) -> bool:
 
 
 # metres of way centre line (every way in the data, roads and paths) where the walker would stand inside a wall
-static func blocked_metres(W: Dictionary, R: Array, body := .3) -> int:
+static func blocked_metres(W: Dictionary, R: Array, body := .3, G: WorldGenerator = null) -> int:  # with G, a railing over the ground there (a deck over an underpass) is passed under
 	var grid := {}
 	for w in W.walls:
 		var r := Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + body)
@@ -253,6 +305,7 @@ static func blocked_metres(W: Dictionary, R: Array, body := .3) -> int:
 			for k in ceili(a.distance_to(b)) + 1:
 				var q := a.lerp(b, minf(1.0, k / maxf(a.distance_to(b), .01)))  # not past the segment end: at a bend that lies beside the way
 				for w in grid.get(Vector2i(floori(q.x / 4), floori(q.y / 4)), []):
+					if G != null and w.size() > 3 and G.height(q.x, q.y) < w[3] - WorldGenerator.UNDER_ROOM: continue
 					if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w[0], w[1])) < w[2] + body:
 						n += 1
 						break

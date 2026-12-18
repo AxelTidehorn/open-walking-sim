@@ -527,7 +527,10 @@ func _follow(p: PackedVector2Array, R: Array, need: float, at_start := false) ->
 # A way that joins an underpass road down in its cut (Moheda: a cycleway turning off at the mouth, a path on the bank) gets a ramp of its own
 # from the road's level there up along its line, walled like the road's: the walls used to slice it off, or it lay across the bank
 func _branches(D: Dictionary) -> void:
-	for u in under.duplicate():
+	var n_done := 0
+	while n_done < under.size():  # a branch's own branches too (Moheda: the roads meeting Växjövägen's branch where its way ends, still 1.2 m down)
+		var u: Dictionary = under[n_done]
+		n_done += 1
 		for e in D.r:
 			var q := WorldGenerator.pts(e[1])
 			for i in q.size():
@@ -540,6 +543,23 @@ func _branches(D: Dictionary) -> void:
 					if run[0].distance_to(q[i]) > .01: run.reverse()
 					if _hit(u, run[1])[0] < u.hw: continue  # the road's own line, which the dip follows
 					var kind := "walk" if e[0] in ["cycleway", "footway", "path", "track", "bridleway"] else "road"
+					for _guard in 4:  # on along the roads that carry on until the ramp is up, as the road's own dip does: the way ending short of the top left a step (Moheda: 1.2 m where Växjövägen's branch way ends)
+						var got := 0.0
+						for k in range(1, run.size()): got += run[k].distance_to(run[k - 1])
+						var short: float = shaped(run[run.size() - 1], true) - (lv + RAMP[kind] * got)
+						if short <= 0: break
+						run = _follow(run, D.r, short / RAMP[kind] + 6.0)
+					var up := 0.0  # and no further than where it is up: past that the whole way counted as underpass (lamps, crossings left out)
+					var walked := 0.0
+					for k in range(1, run.size()):
+						var l := run[k].distance_to(run[k - 1])
+						var stop := false
+						for j in ceili(l / 2.0):
+							var x := walked + minf(l, (j + 1) * 2.0)
+							if lv + RAMP[kind] * x >= shaped(run[k - 1].lerp(run[k], (x - walked) / maxf(l, .001)), true): up = x; stop = true; break
+						if stop: break
+						walked += l
+					if up > 0: run = _cut_line(run, [up + 6.0, INF])[0]
 					var hw: float = float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (WALK_VERGE if kind == "walk" else 2.6)
 					var arc := PackedFloat32Array([0.0])
 					var rect := Rect2(run[0], Vector2.ZERO)

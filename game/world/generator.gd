@@ -1451,6 +1451,7 @@ func _plots() -> void:
 			var a: Vector2 = plot[k]
 			var b: Vector2 = plot[(k + 1) % plot.size()]
 			var l := a.distance_to(b)
+			if l < .05: continue  # a doubled corner: it drew a fence post on its own (Vrigstad: in the street, at a parking area's corner)
 			var m := maxi(1, ceili(l / 2.0))
 			for j in m:
 				var e0 := a.lerp(b, float(j) / m)
@@ -1458,7 +1459,7 @@ func _plots() -> void:
 				var mid := (e0 + e1) / 2
 				var open := false
 				for gp in gap: open = open or seg_dist(mid, gp[0], gp[1]) < gp[2]
-				if open or _in_sight(mid) or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1): continue
+				if open or _in_sight(mid) or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1) or in_street(mid, -.3): continue  # near_road only sees the centre line
 				var key := Vector2i(roundi(mid.x), roundi(mid.y))
 				var dup := false
 				for dx in [-1, 0, 1]:
@@ -2878,7 +2879,12 @@ func _props(D: Dictionary, lamps: Array) -> void:
 					cd = seg_dist(q, sg[0], sg[1])
 					cn = q
 		var ctr := _centre(poly)
-		items.park.append([cn.x, cn.y, toward.call((cn - ctr).normalized()), "#1a4a8a"])
+		var sp := cn  # in from the corner until clear of the street: OSM often draws the corner on the road (Vrigstad, Jokkmokk: P signs in the carriageway)
+		for _k in 16:
+			if not in_street(sp, .3): break
+			sp = sp.move_toward(ctr, .5)
+		if in_street(sp, .3): continue
+		items.park.append([sp.x, sp.y, toward.call((cn - ctr).normalized()), "#1a4a8a"])
 	var reach := {mail = .25, bin = .4, bike = .6, bus = .08, flag = .08, gset = 1.0, sp30 = .08, sp50 = .08, park = .08}  # the rest are in out.obstacles
 	for k in reach:
 		for it in items[k]: block(Vector2(it[0], it[1]), Vector2(it[0], it[1]), reach[k])
@@ -3414,6 +3420,10 @@ func _fuel_canopies() -> void:
 				for sz in [-1, 1]:
 					var e: Vector2 = c + u * sx * 6.5 + v * sz * 4.0
 					clear = clear and not near_building(e.x, e.y, 1.0) and not in_street(e, .5)
+			for sx in [-1.0, -.5, 0.0, .5, 1.0]:  # and the forecourt between them: a service way through it put the pump islands in its lane (Jokkmokk, Vrigstad)
+				for sz in [-1.0, 0.0, 1.0]:
+					var e: Vector2 = c + u * sx * 6.5 + v * sz * 4.0
+					clear = clear and not in_street(e, .5)
 			if clear: spot = c; break
 		if spot == Vector2.INF:
 			print("fuel canopy: no clear spot for ", q[1])
@@ -3514,7 +3524,10 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 			_box(SOLID, Color("#3a3a3c"), tb, [-.03, .03, 1.15, 1.2, .02, 1.0])  # the bracket
 			_box(SOLID, bc, tb, [-.05, .05, .3, 1.15, .9, 1.0])  # the board: its colour, a white inset (a logo, as on every chain's)
 			_box(SOLID, Color("#ece8dc"), tb, [-.06, .06, .5, .95, .91, .99])
-			if ak == "grocery" and area(poly) > 700: _pylon(m + nrm * 7.0 - sg2 * (a.distance_to(b) / 2 - 4.0), bc, 6.0)
+			if ak == "grocery" and area(poly) > 700:
+				for out_m: float in [7.0, 4.5, 10.0]:  # clear of the street and the house (it stood in Vrigstad's main road and a Jokkmokk service way)
+					var pp: Vector2 = m + nrm * out_m - sg2 * (a.distance_to(b) / 2 - 4.0)
+					if not in_street(pp, 1.0) and not near_building(pp.x, pp.y, 1.0): _pylon(pp, bc, 6.0); break
 			var far := m - sg2 * (a.distance_to(b) / 2 - 1.2)  # a flat sign board on the wall, lit-box style
 			var tw := Transform3D(Basis(Vector3(dir.x, 0, dir.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(far.x, floor_y + 2.9, far.y) + Vector3(nrm.x, 0, nrm.y) * .03)
 			_box(SOLID, bc, tw, [-.7, .7, 0, .5, 0, .08])
