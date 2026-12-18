@@ -293,7 +293,12 @@ func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was
 		menu.loading(Areas.ALL[a].name)
 		await get_tree().process_frame
 		await get_tree().process_frame
-		set_area(a)
+		set_area(a, p)
+	elif world.needs_tile(p):  # a spot on a tile of this place not loaded now
+		menu.loading(Areas.ALL[a].name)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await world.load_at(p)
 	var q := free_spot(p)
 	var lost := not q.is_finite()
 	if lost:  # the spot is inside something now (the world changed) or off the map
@@ -390,15 +395,21 @@ func use_area(a: String) -> void:
 	if cam: cam.far = 30000.0 if Atmosphere.fjall else 1800.0
 
 
-func set_area(a: String) -> void:  # another place: the old world's nodes go and the new one is built
+func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old world's nodes go and the new one is built; at: where you will stand, if not at the spawn (its tiles are built first)
 	if a == area and world: return
 	camera.cancel()
 	use_area(a)
-	if world: world.root.queue_free()
+	if world:
+		world.close()
+		world.root.queue_free()
 	traffic = null
 	world = WorldView.new(vp, post)
-	world.build(a)
+	world.sync = not shot.is_empty() and not shot.has("stream")  # automation: a tile you near is built in that frame, so every run draws the same; --stream: as in play
+	world.stream = not shot.has("bench")  # the bench keeps measuring every tile of the place in view (tests/bench.sh's budgets)
+	if not at.is_finite() and shot.has("at"): at = Vector2(float(shot.at.split(",")[0]), float(shot.at.split(",")[1]))
+	world.build(a, at)
 	map.setup(world, Atmosphere.fjall)
+	world.tile_added.connect(map.add_tile)
 	if not Atmosphere.fjall: traffic = Traffic.new(world)
 	if a == "moheda":
 		TrainTest.place(world)
@@ -765,6 +776,7 @@ func _process(dt: float) -> void:
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing)  # dt 0: still mutes the engines
 	world.update_near(cam.position, frame_n)
+	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0))
 	end_frame()
 

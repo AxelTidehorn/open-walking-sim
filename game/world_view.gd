@@ -12,11 +12,11 @@ var parent: Node
 var root: Node3D  # everything this world adds: freeing it removes the world (choosing another place)
 var post: ShaderMaterial
 var gen: WorldGenerator  # the first tile's generator (Moheda's only one; traffic and leaves read it)
-var tiles := []  # {gen, o: Vector2 its centre, half}: the place's loaded squares, each built in its own metres (Areas tiles); the first is the place's own
+var tiles := []  # {k, gen, o: Vector2 its centre, half, sides, map, grids, node, water, mats}: the place's loaded squares, each built in its own metres (Areas tiles); the first is the place's own and stays
 var into: Node3D  # the layer the tile being added draws into: moved to the tile's centre
 var spawn := Vector3.ZERO
 var keep_build := false  # true: the generators keep their mesh arrays after build() (tests that inspect them)
-var solids := {}  # 4 m cell -> [PackedVector2Array, Rect2] of the houses that reach into it, grown by the walker's radius
+var solids := {}  # 4 m cell -> [PackedVector2Array, Rect2] of the houses that reach into it, grown by the walker's radius (the first tile's; each tile has its own, t.grids)
 var obstacles: Array = []  # boxes {x, z, r, hl, hw}: parked cars, benches and the like (traffic.gd reads them too)
 var obstacle_cells := {}  # 4 m cell -> the obstacles that reach into it
 var walls := {}  # 4 m cell -> [a, b, r] from the generator's walls that reach into it, grown by the walker's radius
@@ -75,72 +75,235 @@ func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
 	return m
 
 
-func build(area := "moheda") -> void:  # world data from the generator -> nodes; the generator itself knows nothing about rendering
+# Tiles while walking (D-007 step 2, Experiment, 2026-12-18): the place's own tile is built at the start, with every other tile within
+# LOAD_AT of where you start. Walking, the nearest tile within LOAD_AT is built on a thread (the generator is plain data work; one
+# thread does not slow the frames, measured 2026-12-18) and then added to the scene a few ms a frame (ADD_MS), and the far ring's piece
+# over its square is hidden once it is all there. A tile past DROP_AT is dropped. The place's own tile stays: it carries the far rings.
+# Sides toward a tile of the place are never lifted to the ring (_meet_far), so a tile looks the same whichever neighbours are loaded;
+# toward one not loaded yet it meets the ring's piece unlifted, which is at least LOAD_AT away.
+const LOAD_AT := 800.0
+const DROP_AT := 1400.0  # the gap to LOAD_AT keeps a walk along a seam from building and dropping the same tile
+const ADD_MS := 3.0
+var stream := true  # false: every tile of the place at the start (tests that check the seams)
+var sync := false  # true: a tile you near is built at once, in that frame (automation: the same frames every run)
+var place := ""
+var fjall_place := false
+var avail := {}  # Vector2i -> true: the place's tiles (Areas tiles)
+var chunks := {}  # Vector2i -> the far ring's meshes over that square
+var _job: Thread
+var _adding := false  # a built tile is going into the scene
+var _paced := false
+var _due := 0
+var closed := false
+signal tile_added(t: Dictionary)
+
+
+func build(area := "moheda", at := Vector2.INF) -> void:  # world data from the generator -> nodes; the generator itself knows nothing about rendering
 	var A: Dictionary = Areas.ALL[area]
-	var loaded := {}
-	for t in A.get("tiles", [[0, 0]]): loaded[Vector2i(t[0], t[1])] = true
-	var water := PackedVector3Array()
-	var built := []
-	for k: Vector2i in loaded:  # shortcut: every tile is built at the start, one after the other; loading them while walking is the next step (D-007)
-		var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % (area if k == Vector2i.ZERO else "%s_%d_%d" % [area, k.x, k.y])))
-		var g: WorldGenerator = FjallGenerator.new() if A.fjall else WorldGenerator.new()
-		built.append(g.build(D))
-		var oa: Array = D.area.get("origin", [0, 0])
-		tiles.append({gen = g, o = Vector2(oa[0], oa[1]), half = float(D.height.get("half", -float(D.height.x0))), sides = [],
-			map = {r = D.r, b = D.b, poi = D.poi, rail = D.rail, base = float(D.height.get("base_masl", 0.0))}})  # what the paper map draws (map.gd)
-		if A.fjall and not (g as FjallGenerator).rings.is_empty(): far = g
-	for n in tiles.size():
-		var t: Dictionary = tiles[n]
-		var W: Dictionary = built[n]
-		var o: Vector2 = t.o
-		if far:
-			for s in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				if not loaded.has(Vector2i(roundi(o.x / (2 * t.half)), roundi(o.y / (2 * t.half))) + s): t.sides.append(Vector2(s))
-			_meet_far(W, t)
-		into = Node3D.new()
-		into.position = Vector3(o.x, 0, o.y)
-		root.add_child(into)
-		_add(W, o, loaded)
-		for m in W.meshes:
-			if m.cls == WorldGenerator.WATER:
-				for q in m.verts: water.append(q + into.position)
+	place = area
+	fjall_place = A.fjall
+	for t in A.get("tiles", [[0, 0]]): avail[Vector2i(t[0], t[1])] = true
+	var jobs := [_make(Vector2i.ZERO)]  # first: it carries the far rings the others meet
+	spawn = jobs[0].W.spawn + Vector3(jobs[0].t.o.x, 0, jobs[0].t.o.y)
+	if not at.is_finite(): at = Vector2(spawn.x, spawn.y)
+	for k: Vector2i in avail:
+		if k != Vector2i.ZERO and (not stream or _dist(k, at) < LOAD_AT): jobs.append(_make(k))
+	for job in jobs: _finish(job)
 	gen = tiles[0].gen
-	spawn = built[0].spawn + Vector3(tiles[0].o.x, 0, tiles[0].o.y)
-	_water_map(water)
+	solids = tiles[0].grids.solids
+	walls = tiles[0].grids.walls
+	obstacle_cells = tiles[0].grids.obst
+	_apply_water(_water_image(_water_now()))
 	post.set_shader_parameter("water_mirror", gen.water_mirror)
-	_lifts.clear()  # the build's corners are done; the walk computes its own
-	if not keep_build:
-		for t in tiles: t.gen.release_build_buffers()  # the walk asks the generators about ground, water and walls, never about these
 
 
-func _add(W: Dictionary, o: Vector2, loaded: Dictionary) -> void:  # one tile's data, centred at o
-	var o3 := Vector3(o.x, 0, o.y)
-	var mats := {}
+func _tile_name(k: Vector2i) -> String:
+	return place if k == Vector2i.ZERO else "%s_%d_%d" % [place, k.x, k.y]
+
+
+func _dist(k: Vector2i, p: Vector2) -> float:  # from p to tile k's square (0 on it); every tile is the size of the first
+	var half: float = tiles[0].half if tiles.size() else 1200.0
+	var c := Vector2(k) * 2.0 * half
+	return maxf(maxf(absf(p.x - c.x), absf(p.y - c.y)) - half, 0.0)
+
+
+func _make(k: Vector2i, water := PackedVector3Array()) -> Dictionary:  # one tile's data, built and fitted to the ring: plain work, also on a thread
+	var t0 := Time.get_ticks_msec()
+	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % _tile_name(k)))
+	var g: WorldGenerator = FjallGenerator.new() if fjall_place else WorldGenerator.new()
+	var W: Dictionary = g.build(D)
+	var oa: Array = D.area.get("origin", [0, 0])
+	var t := {k = k, gen = g, o = Vector2(oa[0], oa[1]), half = float(D.height.get("half", -float(D.height.x0))), sides = [], water = PackedVector3Array(), mats = [],
+		grids = {solids = {}, walls = {}, obst = {}}, map = {r = D.r, b = D.b, poi = D.poi, rail = D.rail, base = float(D.height.get("base_masl", 0.0))}}  # map: what the paper map draws (map.gd)
+	if k == Vector2i.ZERO and fjall_place and not (g as FjallGenerator).rings.is_empty(): far = g
+	if far:
+		for s in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: if not avail.has(k + s): t.sides.append(Vector2(s))
+		_meet_far(W, t)
 	for m in W.meshes:
-		if m.verts.is_empty() or loaded.has(m.get("chunk", Vector2i(1 << 20, 0))): continue  # a piece of the far ring under a loaded tile
-		if not mats.has(m.cls): mats[m.cls] = material(m.cls, false, false)  # one per class, shared by its tiles
-		if m.get("near", 0.0) > 0.0: add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols), mats[m.cls], m.near)  # already a small tile (generator near_geo), drawn only near
-		else:
-			for am in _tiles(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols): add_mesh(am, mats[m.cls])
+		if m.cls == WorldGenerator.WATER:
+			for q in m.verts: t.water.append(q + Vector3(t.o.x, 0, t.o.y))
+		if m.get("near", 0.0) == 0.0: m.pieces = _cut(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols)  # cut here, not in a frame (a ground of a million triangles takes ~0.1 s)
 	for m in W.lines:
-		if m.verts.is_empty(): continue
 		var c := PackedColorArray()
 		c.resize(m.verts.size())
 		c.fill(Color("#26282c"))
+		m.pieces = _cut(Mesh.PRIMITIVE_LINES, m.verts, c)
+	var out := {t = t, W = W, ms = 0}
+	if not water.is_empty():  # streamed: the mirror's height grid with this tile's water too, done here rather than in a frame
+		water.append_array(t.water)
+		out.water = _water_image(water)
+	out.ms = Time.get_ticks_msec() - t0
+	return out
+
+
+func _water_now() -> PackedVector3Array:
+	var v := PackedVector3Array()
+	for t in tiles: v.append_array(t.water)
+	return v
+
+
+func _finish(job: Dictionary) -> void:  # a built tile into the scene; streamed, ADD_MS a frame
+	var t: Dictionary = job.t
+	into = Node3D.new()
+	into.position = Vector3(t.o.x, 0, t.o.y)
+	root.add_child(into)
+	t.node = into
+	tiles.append(t)
+	var m0 := world_mats.size()
+	await _add(job.W, t)
+	if closed: return
+	t.mats = world_mats.slice(m0)
+	for mi in chunks.get(t.k, []): mi.visible = false  # the ring's piece under it, now that the tile is all there
+	if job.has("water"): _apply_water(job.water)
+	lamps_at = Vector3.INF  # its lamps and lit windows are found with the rest
+	win_key = -2.0
+	_lifts.clear()  # the build's corners are done; the walk computes its own
+	if not keep_build: t.gen.release_build_buffers()  # the walk asks the generators about ground, water and walls, never about these
+	tile_added.emit(t)
+
+
+func _pace() -> void:  # streamed: past this frame's share, wait for the next frame
+	if not _paced or Time.get_ticks_usec() < _due: return
+	await root.get_tree().process_frame
+	_due = Time.get_ticks_usec() + int(ADD_MS * 1000)
+
+
+func update_stream(me: Vector2) -> void:  # every so often while walking: finish, drop or start a tile
+	if not stream or avail.size() < 2 or _adding or closed: return
+	if _job:
+		if _job.is_alive(): return
+		var job: Dictionary = _job.wait_to_finish()
+		_job = null
+		_adding = true
+		_paced = true
+		_due = Time.get_ticks_usec() + int(ADD_MS * 1000)
+		var f0 := Engine.get_process_frames()
+		var t0 := Time.get_ticks_msec()
+		await _finish(job)
+		print("tile %s: built in %d ms on a thread, added in %d ms over %d frames" % [job.t.k, job.ms, Time.get_ticks_msec() - t0, Engine.get_process_frames() - f0])
+		_paced = false
+		_adding = false
+		return
+	for t in tiles.duplicate():
+		if t.k != Vector2i.ZERO and _dist(t.k, me) > DROP_AT: _drop(t)
+	var best := Vector2i.ZERO
+	var bd := LOAD_AT
+	for k: Vector2i in avail:
+		if tiles.any(func(t: Dictionary) -> bool: return t.k == k): continue
+		var d := _dist(k, me)
+		if d < bd:
+			bd = d
+			best = k
+	if best == Vector2i.ZERO: return
+	if sync:
+		var job := _make(best)
+		_finish(job)
+		_apply_water(_water_image(_water_now()))
+		return
+	_job = Thread.new()
+	_job.start(_make.bind(best, _water_now()))
+
+
+func needs_tile(p: Vector2) -> bool:  # p is on a tile of the place that is not loaded
+	return not inside(p.x, p.y) and avail.has(Vector2i(roundi(p.x / (2.0 * tiles[0].half)), roundi(p.y / (2.0 * tiles[0].half))))
+
+
+func load_at(p: Vector2) -> void:  # the tiles within LOAD_AT of p, at once (a jump there: returning to a photo)
+	while _adding: await root.get_tree().process_frame  # one already going in finishes first
+	if _job:
+		var job: Dictionary = _job.wait_to_finish()
+		_job = null
+		_finish(job)
+	for k: Vector2i in avail:
+		if not tiles.any(func(t: Dictionary) -> bool: return t.k == k) and _dist(k, p) < LOAD_AT: _finish(_make(k))
+	_apply_water(_water_image(_water_now()))
+
+
+func _drop(t: Dictionary) -> void:  # a tile left behind: its nodes, collision and lights go; it stays on the paper map
+	for mi in chunks.get(t.k, []): mi.visible = true
+	tiles.erase(t)
+	var node: Node3D = t.node
+	var mine := func(q: Vector3) -> bool: return maxf(absf(q.x - t.o.x), absf(q.z - t.o.y)) <= float(t.half)
+	heads.assign(heads.filter(func(q: Vector3) -> bool: return not mine.call(q)))
+	tails.assign(tails.filter(func(q: Vector3) -> bool: return not mine.call(q)))
+	windows = windows.filter(func(w: Array) -> bool: return not mine.call(w[0]))
+	obstacles = obstacles.filter(func(b: Dictionary) -> bool: return not mine.call(Vector3(float(b.x), 0, float(b.z))))
+	lamp_lights.assign(lamp_lights.filter(func(l: SpotLight3D) -> bool: return not node.is_ancestor_of(l)))
+	tail_lights.assign(tail_lights.filter(func(l: OmniLight3D) -> bool: return not node.is_ancestor_of(l)))
+	for m in t.mats: world_mats.erase(m)
+	lamps_at = Vector3.INF  # the nearest lamps and lit windows are found afresh
+	win_key = -2.0
+	node.queue_free()
+	# shortcut: the mirror's height grid keeps the dropped tile's water (harmless: nothing is drawn there at that height); it is redone when the next tile comes
+
+
+func close() -> void:  # before the world is thrown away: a tile still building is waited for
+	closed = true
+	if _job: _job.wait_to_finish()
+	_job = null
+
+
+func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at t.o
+	var o: Vector2 = t.o
+	var o3 := Vector3(o.x, 0, o.y)
+	var mats := {}
+	for m in W.meshes:
+		if m.verts.is_empty() or (m.has("chunk") and not avail.has(m.chunk)): continue  # a piece of the far ring over no tile of the place stays out
+		await _pace()
+		if closed: return
+		if not mats.has(m.cls): mats[m.cls] = material(m.cls, false, false)  # one per class, shared by its tiles
+		if m.get("near", 0.0) > 0.0: add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols), mats[m.cls], m.near)  # already a small tile (generator near_geo), drawn only near
+		else:
+			for piece in m.pieces:
+				var mi := add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, piece[0], piece[1]), mats[m.cls])
+				if m.has("chunk"):  # the far ring over a tile of the place: shown while that tile is not loaded
+					if not chunks.has(m.chunk): chunks[m.chunk] = []
+					chunks[m.chunk].append(mi)
+					mi.visible = not tiles.any(func(x: Dictionary) -> bool: return x.k == m.chunk)
+				await _pace()
+				if closed: return
+	for m in W.lines:
+		if m.verts.is_empty(): continue
+		await _pace()
+		if closed: return
 		var mat := material(m.cls, false, true)
-		for am in _tiles(Mesh.PRIMITIVE_LINES, m.verts, c): add_mesh(am, mat)
+		for piece in m.pieces: add_mesh(_mesh(Mesh.PRIMITIVE_LINES, piece[0], piece[1]), mat)
 	for g in W.inst:  # one MultiMesh per tile and kind; a kind with a lod is drawn twice per tile, full near and coarse from LOD_NEAR out
 		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts, PackedColorArray())
 		var coarse: ArrayMesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, g.lod, PackedColorArray()) if g.has("lod") and (g.far == 0 or g.far > LOD_NEAR) else null
 		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
 		var tiles := {}
 		var ts: float = g.get("tile", TILE)  # short-range kinds (the fjäll's ground plants, flowers) in smaller tiles: the range is measured to a tile's middle, 90 m from a 128 m tile's corner
+		await _pace()
+		if closed: return
 		for i in g.xforms.size():
 			var io: Vector3 = g.xforms[i].origin
 			var k := Vector2i(floori(io.x / ts), floori(io.z / ts))
 			if not tiles.has(k): tiles[k] = []
 			tiles[k].append(i)
 		for k in tiles:
+			await _pace()
+			if closed: return
 			var idx: Array = tiles[k]
 			var mm := _multimesh(mesh, g, idx)
 			var mi := _tile(mm, mat, 0.0, LOD_NEAR, 0.0) if coarse else _tile(mm, mat, 0.0, g.far, 20.0)
@@ -173,21 +336,27 @@ func _add(W: Dictionary, o: Vector2, loaded: Dictionary) -> void:  # one tile's 
 		into.add_child(ol)
 		tail_lights.append(ol)
 	for pv0 in W.solids:
+		await _pace()
+		if closed: return
 		var pv := PackedVector2Array()
 		for q in pv0: pv.append(q + o)
 		var r := Rect2(pv[0], Vector2.ZERO)
 		for q in pv: r = r.expand(q)
-		_bin(solids, r.grow(.5), WALL_CELL, [pv, r.grow(.5)])
+		_bin(t.grids.solids, r.grow(.5), WALL_CELL, [pv, r.grow(.5)])
 	for b0 in W.obstacles:  # a box turned any way stays inside the circle round its grown corners
 		var b: Dictionary = b0.duplicate()
 		b.x = float(b.x) + o.x
 		b.z = float(b.z) + o.y
 		obstacles.append(b)
 		var rad := Vector2(float(b.hw) + BODY, float(b.hl) + BODY).length()
-		_bin(obstacle_cells, Rect2(float(b.x) - rad, float(b.z) - rad, 2 * rad, 2 * rad), WALL_CELL, b)
-	for w0 in W.walls:
+		_bin(t.grids.obst, Rect2(float(b.x) - rad, float(b.z) - rad, 2 * rad, 2 * rad), WALL_CELL, b)
+	for wi in W.walls.size():
+		if wi % 100 == 0:
+			await _pace()
+			if closed: return
+		var w0: Array = W.walls[wi]
 		var w: Array = [w0[0] + o, w0[1] + o, w0[2]] + w0.slice(3)  # a railing keeps its foot y
-		_bin(walls, Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + BODY), WALL_CELL, w)
+		_bin(t.grids.walls, Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + BODY), WALL_CELL, w)
 
 
 # the tile a place is on, or the nearest: its generator answers in its own metres
@@ -228,7 +397,7 @@ func height(x: float, z: float) -> float:
 # difference, fading inward; each side is measured on the ground the sides before it have already lifted, so corners meet too
 const EDGE_BAND := 30.0
 var far: FjallGenerator  # the tile that carries the place's far rings, or null
-var _lifts := {}  # (point on a side, side, tile) -> lift there
+var _lifts := {}  # (point on a side, side, tile) -> lift there, while a tile is fitted
 
 
 func _lift(t: Dictionary, p: Vector2, upto: int, memo := false) -> float:  # memo: the build's many shared corners; a walk asks ever new points, so it computes (#61)
@@ -287,10 +456,16 @@ func water_sound(q: Vector2) -> float:  # how loud running water is here, 0..1, 
 	return best
 
 
-func _water_map(v: PackedVector3Array) -> void:  # the water surface's height on a grid, so the post pass knows which pixels mirror the scene (post.gdshader)
-	if v.is_empty():
+func _apply_water(r: Array) -> void:  # [Image or null, rect] from _water_image
+	if r[0] == null:
 		post.set_shader_parameter("water_rect", Vector4.ZERO)
 		return
+	post.set_shader_parameter("water", ImageTexture.create_from_image(r[0]))
+	post.set_shader_parameter("water_rect", r[1])
+
+
+static func _water_image(v: PackedVector3Array) -> Array:  # the water surface's height on a grid, so the post pass knows which pixels mirror the scene (post.gdshader); plain work, also on a thread
+	if v.is_empty(): return [null, Vector4.ZERO]
 	var lo := Vector2(INF, INF)
 	var hi := -lo
 	for q in v:
@@ -339,8 +514,7 @@ func _water_map(v: PackedVector3Array) -> void:  # the water surface's height on
 							wc = (b - a).cross(q - a) / area
 					if best > tol: continue  # the edge test alone lets a sliver's tip reach far out (its offset edges meet far away)
 				img.set_pixel(px, pz, Color(v[i].y + (v[i + 1].y - v[i].y) * wb + (v[i + 2].y - v[i].y) * wc, 0, 0))
-	post.set_shader_parameter("water", ImageTexture.create_from_image(img))
-	post.set_shader_parameter("water_rect", Vector4(lo.x, lo.y, 1.0 / (w * cell), 1.0 / (h * cell)))
+	return [img, Vector4(lo.x, lo.y, 1.0 / (w * cell), 1.0 / (h * cell))]
 
 
 func _multimesh(mesh: ArrayMesh, g: Dictionary, idx: Array) -> MultiMesh:  # the instances idx of group g
@@ -386,16 +560,24 @@ func inside(x: float, z: float) -> bool:  # on one of the place's loaded tiles
 func blocked(x: float, z: float, foot := INF) -> bool:  # would the walker's body at x, z (feet at foot) touch a house, a wall, fence or hedge, or an obstacle
 	var q := Vector2(x, z)
 	var c := Vector2i(floori(x / WALL_CELL), floori(z / WALL_CELL))
-	for s in solids.get(c, []):
+	for t in tiles:
+		if _blocked_in(t.grids, q, c, foot): return true
+	return false
+
+
+func _blocked_in(g: Dictionary, q: Vector2, c: Vector2i, foot: float) -> bool:  # one tile's houses, walls and obstacles; a body at a seam can touch the next tile's
+	var x := q.x
+	var z := q.y
+	for s in g.solids.get(c, []):
 		if not (s[1] as Rect2).has_point(q): continue
 		var pv: PackedVector2Array = s[0]
 		if Geometry2D.is_point_in_polygon(q, pv): return true
 		for i in pv.size():
 			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pv[i], pv[(i + 1) % pv.size()])) < BODY: return true
-	for w in walls.get(c, []):
+	for w in g.walls.get(c, []):
 		if w.size() > 3 and foot < w[3] - WorldGenerator.UNDER_ROOM: continue  # under a bridge railing
 		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w[0], w[1])) < w[2] + BODY: return true
-	for o in obstacle_cells.get(c, []):
+	for o in g.obst.get(c, []):
 		var dx := x - float(o.x)
 		var dz := z - float(o.z)
 		var co := cos(float(o.r))
@@ -437,6 +619,12 @@ func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray) -> ArrayMesh:
 
 
 func _tiles(prim: int, v: PackedVector3Array, c: PackedColorArray) -> Array[ArrayMesh]:  # the mesh cut into tiles, each primitive by its first vertex
+	var out: Array[ArrayMesh] = []
+	for piece in _cut(prim, v, c): out.append(_mesh(prim, piece[0], piece[1]))
+	return out
+
+
+static func _cut(prim: int, v: PackedVector3Array, c: PackedColorArray) -> Array:  # [verts, colours] per tile: plain work, also on a thread
 	var n := 3 if prim == Mesh.PRIMITIVE_TRIANGLES else 2
 	var runs := {}  # tile -> [Vector2i(from, to)]: the generator writes ground and houses in place order, so runs are long and slicing is cheap
 	var key := Vector3i(0, 1 << 30, 0)
@@ -454,18 +642,18 @@ func _tiles(prim: int, v: PackedVector3Array, c: PackedColorArray) -> Array[Arra
 			runs[key].append(Vector2i(from, i))
 		key = k
 		from = i
-	var out: Array[ArrayMesh] = []
+	var out := []
 	for t in runs:
 		var tv := PackedVector3Array()
 		var tc := PackedColorArray()
 		for r: Vector2i in runs[t]:
 			tv.append_array(v.slice(r.x, r.y))
 			if c.size(): tc.append_array(c.slice(r.x, r.y))
-		out.append(_mesh(prim, tv, tc))
+		out.append([tv, tc])
 	return out
 
 
-func add_mesh(am: ArrayMesh, mat: ShaderMaterial, far := 0.0) -> void:
+func add_mesh(am: ArrayMesh, mat: ShaderMaterial, far := 0.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = am
 	mi.material_override = mat
@@ -475,6 +663,7 @@ func add_mesh(am: ArrayMesh, mat: ShaderMaterial, far := 0.0) -> void:
 		mi.visibility_range_end_margin = 10.0
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	into.add_child(mi)
+	return mi
 
 
 func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights and lit windows follow the look; true when the lit windows were refiltered
