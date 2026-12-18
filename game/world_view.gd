@@ -185,7 +185,7 @@ func _add(W: Dictionary, o: Vector2, loaded: Dictionary) -> void:  # one tile's 
 		var rad := Vector2(float(b.hw) + BODY, float(b.hl) + BODY).length()
 		_bin(obstacle_cells, Rect2(float(b.x) - rad, float(b.z) - rad, 2 * rad, 2 * rad), WALL_CELL, b)
 	for w0 in W.walls:
-		var w := [w0[0] + o, w0[1] + o, w0[2]]
+		var w: Array = [w0[0] + o, w0[1] + o, w0[2]] + w0.slice(3)  # a railing keeps its foot y
 		_bin(walls, Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + BODY), WALL_CELL, w)
 
 
@@ -207,11 +207,12 @@ func _ring(t: Dictionary, x: float, z: float) -> float:  # past every tile the f
 	return far.far_height(Vector2(x, z))
 
 
-func walk_height(x: float, z: float) -> float:
+func walk_height(x: float, z: float, from := INF) -> float:  # from: the feet's height a moment ago, which picks over or under a deck
 	var t := _at(x, z)
 	var r := _ring(t, x, z)
 	if not is_nan(r): return r
-	return t.gen.walk_height(x - t.o.x, z - t.o.y) + _lift(t, Vector2(x, z), t.sides.size())
+	var lift := _lift(t, Vector2(x, z), t.sides.size())
+	return t.gen.walk_height(x - t.o.x, z - t.o.y, from - lift) + lift
 
 
 func height(x: float, z: float) -> float:
@@ -381,7 +382,7 @@ func inside(x: float, z: float) -> bool:  # on one of the place's loaded tiles
 	return false
 
 
-func blocked(x: float, z: float) -> bool:  # would the walker's body at x, z touch a house, a wall, fence or hedge, or an obstacle
+func blocked(x: float, z: float, foot := INF) -> bool:  # would the walker's body at x, z (feet at foot) touch a house, a wall, fence or hedge, or an obstacle
 	var q := Vector2(x, z)
 	var c := Vector2i(floori(x / WALL_CELL), floori(z / WALL_CELL))
 	for s in solids.get(c, []):
@@ -391,6 +392,7 @@ func blocked(x: float, z: float) -> bool:  # would the walker's body at x, z tou
 		for i in pv.size():
 			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pv[i], pv[(i + 1) % pv.size()])) < BODY: return true
 	for w in walls.get(c, []):
+		if w.size() > 3 and foot < w[3] - WorldGenerator.UNDER_ROOM: continue  # under a bridge railing
 		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w[0], w[1])) < w[2] + BODY: return true
 	for o in obstacle_cells.get(c, []):
 		var dx := x - float(o.x)

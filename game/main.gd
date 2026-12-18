@@ -26,6 +26,7 @@ var music: Node
 var music_on := true
 var snd := {kind = "grass", water = 0.0}  # what the ears ask the world, a few times a second
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
+var foot := INF  # the walker's feet last frame: over or under a deck (walk_height); INF takes the deck
 var traffic  # Traffic: cars on the roads of Moheda (none on the fjäll: no roads)
 var world: WorldView  # the generator's data as nodes, lamps and window light
 var area := "moheda"  # which map (areas.gd)
@@ -300,6 +301,7 @@ func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was
 		to_spawn()
 		q = Vector2(player.x, player.z)
 	player.x = q.x
+	foot = INF  # a new place or start: the level comes afresh
 	player.z = q.y
 	walker.vel = Vector2.ZERO
 	if compose:
@@ -342,6 +344,7 @@ func start_route(fx: Dictionary) -> void:  # stand at the fixture's start; _proc
 	route.realtime = shot.has("realtime")
 	var a: Array = fx.at
 	player.x = float(a[0])
+	foot = INF  # a new place or start: the level comes afresh
 	player.z = float(a[1])
 	player.yaw = -deg_to_rad(float(a[2]))
 	player.pitch = 0.0
@@ -367,6 +370,7 @@ func end_route() -> void:  # the result and the whole trace to a file; from the 
 
 func to_spawn() -> void:
 	player.x = world.spawn.x
+	foot = INF  # a new place or start: the level comes afresh
 	player.z = world.spawn.y
 	player.yaw = world.spawn.z
 	player.pitch = 0.0
@@ -706,8 +710,15 @@ func _process(dt: float) -> void:
 	if frame_n == 0 and shot.has("at"):  # --at=x,z,heading_deg (heading 0 looks north, 90 east)
 		var a: PackedStringArray = shot.at.split(",")
 		player.x = float(a[0])
+		foot = INF  # a new place or start: the level comes afresh
 		player.z = float(a[1])
 		player.yaw = -deg_to_rad(float(a[2]))
+		var at := Vector2(player.x, player.z)  # the pose comes from map data alone (tools/review_views.py): step out of a parked car or a hedge it does not know of
+		for k in 48:
+			if not world.blocked(player.x, player.z): break
+			var q := at + Vector2.from_angle(k * 2.4) * (.5 + k * .16)
+			player.x = q.x
+			player.z = q.y
 	if frame_n == 0 and shot.has("turn"): player.yaw += deg_to_rad(float(shot.turn))
 	if frame_n == 0 and shot.has("pitch"): player.pitch = deg_to_rad(float(shot.pitch))  # --pitch=deg (negative looks down), --rise=m: review shots from above
 	if frame_n == 0 and shot.has("walk"):
@@ -726,7 +737,7 @@ func _process(dt: float) -> void:
 	var slope := 0.0
 	if dir.length() > .01:
 		var d1 := dir.normalized() * .6
-		slope = (world.walk_height(player.x + d1.x, player.z + d1.y) - world.walk_height(player.x, player.z)) / .6
+		slope = (world.walk_height(player.x + d1.x, player.z + d1.y, foot) - world.walk_height(player.x, player.z, foot)) / .6
 	if frame_n % 8 == 0:
 		snd.kind = world.ground_kind(player.x, player.z)
 		var wt: Array = world.near_water(Vector2(player.x, player.z))
@@ -741,15 +752,16 @@ func _process(dt: float) -> void:
 	var d := Vector2.ZERO if held else walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
 	var nx: float = player.x + d.x
 	var nz: float = player.z + d.y
-	if not world.blocked(nx, player.z): player.x = nx
+	if not world.blocked(nx, player.z, foot): player.x = nx
 	else: walker.vel.x = 0.0
-	if not world.blocked(player.x, nz): player.z = nz
+	if not world.blocked(player.x, nz, foot): player.z = nz
 	else: walker.vel.y = 0.0
-	if route: route.record(frame_ms, Vector2(player.x, player.z), world.walk_height(player.x, player.z), fposmod(-rad_to_deg(player.yaw), 360.0))
+	foot = world.walk_height(player.x, player.z, foot)
+	if route: route.record(frame_ms, Vector2(player.x, player.z), foot, fposmod(-rad_to_deg(player.yaw), 360.0))
 	map.tick(playing and not photo.on and not menu.visible, player.x, player.z, player.yaw, walker.phase, walker.vel.length())
 	var sw := walker.sway(photo.eye)
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
-	cam.position = Vector3(player.x, walker.eye + sw.y + world.walk_height(player.x, player.z) + float(shot.get("rise", "0")), player.z) + rt * sw.x
+	cam.position = Vector3(player.x, walker.eye + sw.y + foot + float(shot.get("rise", "0")), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing)  # dt 0: still mutes the engines
 	world.update_near(cam.position, frame_n)
