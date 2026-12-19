@@ -7,7 +7,7 @@ from math import cos, pi, sin, tau
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 OUT = Path(__file__).resolve().parents[1] / "assets/buses"
 # Metres, Godot coordinates. +Z forward, -X kerb side. Axles listed front first.
@@ -15,8 +15,10 @@ FLEET = [
     ("jonkoping", 13.0, [3.65, -3.50], "500", "JÖNKÖPING", "ecebe2", "d72136"),
     ("kronoberg", 14.8, [4.52, -2.72, -4.31], "145", "VÄXJÖ", "00744e", "005036"),
     ("skane", 12.2, [3.32, -2.98], "130", "LUND", "ffc62c", "ed9d10"),
-    ("jonkoping_coach", 14.85, [4.54, -2.72, -4.31], "500", "JÖNKÖPING", "ecebe2", "d72136"),
-    ("kronoberg_coach", 14.55, [4.43, -2.69, -4.25], "145", "VÄXJÖ", "00744e", "005036"),
+    # The coaches' boards are blank: traffic.gd writes each bus's line and destination on them (Board_* nodes).
+    ("jonkoping_coach", 14.85, [4.54, -2.72, -4.31], "", "", "ecebe2", "d72136"),
+    ("kronoberg_coach", 14.55, [4.43, -2.69, -4.25], "", "", "00744e", "005036"),
+    ("coach", 14.55, [4.43, -2.69, -4.25], "", "", "e4e8e6", "4b5560"),  # no county's: for a county with no livery of its own
 ]
 INK, RUBBER, SEAM = "10151e", "242732", "515961"
 GLASS, SKY, SEAT = "293b4b", "42576a", "1a2734"
@@ -357,7 +359,7 @@ def flank(p, s, h, axles, paint, skirt, jlt, kron, line):
     p.box(paint, (s * 1.566, 2.53, h + 0.054), (0.186, 0.14, 0.012))
 
 
-def coach_flank(p, s, h, axles, paint, skirt, jlt, line):
+def coach_flank(p, s, h, axles, paint, skirt, jlt, kron, line):
     """High luggage deck, flush single-leaf doors and a continuous band of tinted glass."""
 
     def draw(c, pts, d=0.005):
@@ -375,7 +377,7 @@ def coach_flank(p, s, h, axles, paint, skirt, jlt, line):
     panel(paint, -h + 0.18, 1.39, front, 1.83)
     draw(paint, [(front, 1.39), (front + 0.46, 1.39), (front, 1.83)])
     draw(paint, [(-h + 0.18, 1.83), (rear, 1.83), (rear - 0.57, 2.98), (-h + 0.18, 2.98)])
-    if not jlt:
+    if kron:
         panel("16a575", rear, 1.757, front, 1.812, 0.009)
     else:
         panel(skirt, rear, 1.775, front, 1.811, 0.009)
@@ -436,7 +438,7 @@ def coach_flank(p, s, h, axles, paint, skirt, jlt, line):
     # Three recessed luggage lids between the axles.
     left = door + 0.55 if s < 0 else axles[1] + 0.67
     right = axles[0] - 0.67
-    seam = "92999d" if jlt else "003e33"
+    seam = "003e33" if kron else "92999d"
     for i in range(3):
         a = left + (right - left) * i / 3
         b = a + (right - left) / 3 - 0.012
@@ -445,8 +447,8 @@ def coach_flank(p, s, h, axles, paint, skirt, jlt, line):
         x = (a + b) / 2
         panel(INK, x - 0.11, 1.247, x + 0.11, 1.321, 0.021)
         panel(STEEL, x - 0.081, 1.278, x + 0.081, 1.298, 0.025)
-        panel(LIGHT if jlt else "08865c", a + 0.02, 0.556, b - 0.02, 0.597, 0.016)
-        if not jlt:
+        panel("08865c" if kron else LIGHT, a + 0.02, 0.556, b - 0.02, 0.597, 0.016)
+        if kron:
             for j in range(10):
                 z = a + 0.04 + (b - a - 0.12) * j / 10
                 top = 0.68 + 0.089 * cos(z * 4) + 0.065 * (j % 3)
@@ -463,7 +465,7 @@ def coach_flank(p, s, h, axles, paint, skirt, jlt, line):
         lettering(mark, "JLT", x, 1.036, 0.042, "aa142b")
         mark(skirt, [(x + 0.45, 0.897), (x + 0.48, 1.172), (x + 0.62, 1.13), (x + 0.68, 1.046)])
         draw(skirt, [(-h + 0.18, 0.49), (-h + 1.83, 0.49), (-h + 0.18, 0.592)], 0.019)
-    else:
+    elif kron:
         lettering(mark, "KRONOBERG", x, 1.096, 0.021, WHITE)
         mark("90c941", [(x - 0.93, 1.18), (x - 0.76, 1.18), (x - 0.65, 1.015), (x - 0.81, 0.99)])
     z = front - 0.56
@@ -521,7 +523,8 @@ def ends(p, h, paint, skirt, jlt, kron, line, city, coach):
     else:
         front(INK, rect(-1.09, 0.61, 1.09, 0.96))
         front(STEEL, rect(-0.61, 0.75, 0.61, 0.799), 0.017)
-        lettering(front, "SKÅNE", 0, 1.07, 0.021, INK)
+        if not coach:
+            lettering(front, "SKÅNE", 0, 1.07, 0.021, INK)
     for s in (-1, 1):
 
         def lamp(c, pts, d, s=s):
@@ -617,24 +620,44 @@ def build(name, length, axles, line, city, paint, skirt):
     material.node_tree.links.new(vertex.outputs["Color"], shader.inputs["Base Color"])
     h = length / 2
     jlt, kron = name.startswith("jonkoping"), name.startswith("kronoberg")
-    coach = name.endswith("_coach")
+    coach = name.endswith("coach")
     p = Part()
     body(p, h, axles, paint, skirt, jlt, kron and not coach)
     for s in (-1, 1):
         if coach:
-            coach_flank(p, s, h, axles, paint, skirt, jlt, line)
+            coach_flank(p, s, h, axles, paint, skirt, jlt, kron, line)
         else:
             flank(p, s, h, axles, paint, skirt, jlt, kron, line)
     ends(p, h, paint, skirt, jlt, kron, line, city, coach)
     if coach:
         # Lift the roof and rake the cab and windscreen together above the bumper.
         # Blender -Y is the vehicle's forward axis, Z is height.
-        for v in p.vertices:
+        def rake(v):
             rise = max(0, v.z - 1.17)
             # Only rake the nose and quarter-light ahead of the vertical door jamb.
             if -v.y > h - 0.65:
                 v.y += rise * (0.265 if jlt else 0.205)
             v.z += rise * (0.155 if jlt else 0.135)
+            return v
+
+        for v in p.vertices:
+            rake(v)
+        # Where traffic.gd writes the line: the board's centre, facing out (+Z), up the board (+Y).
+        for board, centre, out in [
+            ("Board_F", (0, 2.789, h + 0.03), (0, 0, 1)),
+            ("Board_B", (0, 2.646, -h - 0.04), (0, 0, -1)),
+            ("Board_L", (W + 0.04, 2.1, h - 2.45), (1, 0, 0)),
+            ("Board_R", (-W - 0.04, 2.1, h - 2.45), (-1, 0, 0)),
+        ]:
+            c = rake(blender(centre))
+            up = (rake(blender((centre[0], centre[1] + 0.1, centre[2]))) - c).normalized()
+            x = up.cross(blender(out)).normalized()
+            # Columns x, -out, up: the glTF exporter turns an empty's Z up into Godot's Y up.
+            m = Matrix((x, -x.cross(up), up)).transposed().to_4x4()
+            m.translation = c
+            marker = bpy.data.objects.new(board, None)
+            marker.matrix_world = m
+            bpy.context.collection.objects.link(marker)
     p.finish("Body")
     tyre = wheel().finish("Wheel")
     for i, z in enumerate(axles):

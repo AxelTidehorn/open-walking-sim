@@ -361,6 +361,22 @@ def osm(path):
         # ends where Torpsbruksvägen (G 739), Växjövägen (G 738) and road 126 south leave the data (OSM refs)
         out["bus_lines"] = [["142", "Torpsbruk", [54.2, -1425.1], "Växjö", [1061.0, 1420.3], [], [1, 1]], ["113", "Torpsbruk", [54.2, -1425.1], "Alvesta", [-618.6, 1579.6], [], [1, 1]]]
         out["bus_lines_source"] = "local"
+    if AREA == "jokkmokk":  # Länstrafiken Norrbotten (web search, 2026-12-19): 44 Luleå-Jokkmokk, 45 Gällivare-Jokkmokk-Arvidsjaur, 47 Jokkmokk-Kvikkjokk;
+        # all call at Jokkmokks busstation (OSM's stops). Ends: road 97 east-south-east (Luleå), E45 north-west (Gällivare; road 805 to Kvikkjokk leaves it
+        # just north of the town) and E45 south-west (Arvidsjaur), by the OSM refs where they leave the data
+        bs = [-372.4, -217.2]
+        out["bus_lines"] = [["44", "Luleå", [1187.3, 380.9], "Jokkmokk", bs, [bs], [1, 0], [bs]], ["45", "Gällivare", [-1147.2, -1293.1], "Arvidsjaur", [-1188.0, 885.6], [bs], [1, 1], [bs]],
+                            ["47", "Kvikkjokk", [-1147.2, -1293.1], "Jokkmokk", bs, [bs], [1, 0], [bs]]]
+        out["bus_lines_source"], out["bus_network"] = "local", "Länstrafiken Norrbotten"
+    if AREA == "bracke":  # Länstrafiken Jämtland (web search, 2026-12-19): 127 Bräcke-Gällö-Östersund (the main line), 223 Löningsberg-Bensjö-Bräcke Gymnasieskola,
+        # 224 Kälarne-Gimdalen-Sösjö-Bräcke. OSM has no stops here: Bräcke station's on Västra Kungsvägen beside the station, the school's on the road nearest it
+        # (both placed by hand, not seen). Ends: E14 north-west (Gällö), road 323 north-east (Kälarne, Sösjö; assumed, Gamla Sösjövägen also leads there), the road
+        # south at bearing 159 (Bensjö lies at 159, 5.4 km). Not added: 221 Ocksjön-Våle and 222 Västanbäck/Sörbygden (no road out of the data their way known)
+        st, sk = [-159.7, 161.0], [-766.0, -398.4]
+        out["stops"] += [["stop", "Bräcke station", st[0], st[1], 0], ["stop", "Bräcke Gymnasieskola", sk[0], sk[1], 0]]
+        out["bus_lines"] = [["127", "Östersund", [-575.3, -1288.4], "Bräcke", st, [st], [1, 0], [st]], ["223", "Löningsberg", [484.6, 1287.9], "Bräcke", sk, [st, sk], [1, 0], [sk, st]],
+                            ["224", "Kälarne", [1089.4, -1236.8], "Bräcke", st, [st], [1, 0], [st]]]
+        out["bus_lines_source"], out["bus_network"] = "local", "Länstrafiken Jämtland"
     if not out["bus_lines"]: out["bus_lines_source"] = ""
     print(f"bus lines ({out['bus_lines_source'] or 'none'}, {out['bus_network'] or 'no network'}): " + ", ".join(f"{l[0]} {l[1]}-{l[3]}" for l in out["bus_lines"]), file=sys.stderr)
     if not out["bus_lines"]:  # traffic.gd then guesses two lines through the first stop: say so loudly, the timetable knows better

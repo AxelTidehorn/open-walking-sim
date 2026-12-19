@@ -101,10 +101,19 @@ func _check_osm_line(holder: Node3D) -> int:  # Vrigstad's line 364 comes from O
 	var bus: Array = t.cars.filter(func(c): return c.has("path"))
 	if bus.size() != 1 or bus[0].type != "jonkoping_coach": bad += 1; print("FAIL Vrigstad: no Jönköping bus")
 	else:
-		var on: Array = bus[0].stops.map(func(q): return name[q])
+		var on: Array = bus[0].stops.map(func(q):  # the stop each is made for: they sit on the bus's own road, beside OSM's
+			var best := ""
+			var d := INF
+			for k in name: if k.distance_to(q) < d: d = k.distance_to(q); best = name[k]
+			return best)
 		for i in range(1, on.size()): if on[i] == on[i - 1]: bad += 1; print("FAIL a bus stops at both sides of ", on[i])
 		if not "Vrigstad busstation" in on or not "Marknadsplatsen" in on: bad += 1; print("FAIL Vrigstad bus stops ", on)
-		print("Vrigstad line 364: ", path.size(), " nodes, stops ", on)
+		var board := func() -> String: return (bus[0].node.get_node("Board_F/Text") as Label3D).text
+		var inbound: String = board.call()
+		bus[0].pi = bus[0].signs[1][0]  # past the bus station: the board turns
+		t._boards(bus[0])
+		if inbound != "364  VRIGSTAD" or board.call() != "364  SÄVSJÖ": bad += 1; print("FAIL Vrigstad boards ", inbound, " / ", board.call())
+		print("Vrigstad line 364: ", path.size(), " nodes, stops ", on, ", boards ", inbound, " / ", board.call())
 	t.free()
 	return bad
 
