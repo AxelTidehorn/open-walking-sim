@@ -531,25 +531,40 @@ def ends(p, h, paint, skirt, jlt, kron, line, city, coach):
             front(c, [(s * x, y) for x, y in pts], d)
 
         if coach:
-            # A shallow swept housing with twin lenses and an outboard indicator.
+            # Swept housing, upper running light and an amber corner lens.
             lamp(
                 INK,
                 [
-                    (0.68, 0.80),
-                    (1.052, 0.80),
-                    (1.08, 0.772),
-                    (1.08, 0.613),
-                    (1.055, 0.588),
-                    (0.735, 0.588),
-                    (0.68, 0.66),
+                    (0.66, 0.815),
+                    (1.052, 0.815),
+                    (1.087, 0.78),
+                    (1.087, 0.608),
+                    (1.055, 0.576),
+                    (0.735, 0.576),
+                    (0.66, 0.66),
                 ],
                 0.018,
             )
             lamp(
-                LIGHT, [(0.714, 0.757), (0.826, 0.757), (0.826, 0.639), (0.753, 0.639), (0.714, 0.688)], 0.026
+                "d4eef4",
+                [(0.684, 0.792), (1.044, 0.792), (1.061, 0.775), (1.061, 0.757), (0.722, 0.757)],
+                0.025,
             )
-            lamp(WHITE, rect(0.846, 0.639, 0.986, 0.757), 0.026)
-            lamp(AMBER, rect(1.005, 0.639, 1.05, 0.757), 0.026)
+            lamp(
+                AMBER, [(1.018, 0.736), (1.061, 0.736), (1.061, 0.631), (1.037, 0.607), (1.018, 0.607)], 0.026
+            )
+
+            # Faceted inboard reflector and round outboard projector.
+            lamp(
+                STEEL, [(0.704, 0.733), (0.838, 0.733), (0.838, 0.605), (0.761, 0.605), (0.704, 0.665)], 0.023
+            )
+            lamp(WHITE, [(0.714, 0.709), (0.82, 0.709), (0.82, 0.63), (0.768, 0.63), (0.714, 0.677)], 0.027)
+            for radius, color, depth in [(0.074, STEEL, 0.022), (0.059, GLASS, 0.026), (0.043, WHITE, 0.031)]:
+                lamp(
+                    color,
+                    [(0.926 + radius * cos(i * pi / 6), 0.673 + radius * sin(i * pi / 6)) for i in range(12)],
+                    depth,
+                )
             continue
         if jlt:
             lamp(

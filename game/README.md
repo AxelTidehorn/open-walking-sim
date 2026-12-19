@@ -276,6 +276,8 @@ Traffic (Moheda only, `traffic.gd`): up to 8 cars drive the OSM car roads (bridg
 
 [Two high-floor coaches and three low-entry buses](assets/buses/README.md) with separate wheels are available as Godot scenes for placement tests. They are outside the car traffic simulation.
 
+![Blender preview of the Jönköping and Kronoberg coaches](../docs/regional-bus-fronts.jpg)
+
 ### X2000 exterior model
 
 Instance `res://assets/trains/x2000.glb` as a Godot scene. The seven vehicle nodes form a straight 167.46 m consist with the power car facing +Z. Each pivot sits at rail-head height midway between the bogies, so vehicles can be positioned separately along a curve. The five intermediate coaches share one mesh. This is the exterior asset for the passing-train experiment in #58. **Test placement (Experiment, 2026-12-15):** `train_test.gd` parks it in Moheda, still, on the stretch of railway nearest the spawn (about 310 m east), each vehicle on the curve at its own distance, drawn with the world's shader (`SOLID`; the model's linear vertex colours turned to sRGB). No collision: you walk through it. Remove it, or replace it with the passing train, in #58.
