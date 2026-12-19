@@ -1,6 +1,6 @@
 # Regional buses
 
-Experiment. Five stylised exterior models for Somewhere. The paint schemes, fleet markings and destination boards are illustrative. No interior, collision or traffic behaviour is included.
+Experiment. Five stylised exterior models for Somewhere. The paint schemes, fleet markings and destination boards are illustrative. No interior or collision is included; `traffic.gd` runs them on Moheda's bus lines (game/README.md, Regional buses).
 
 | Scene | Destination | Body length | Axles |
 |---|---|---:|---:|

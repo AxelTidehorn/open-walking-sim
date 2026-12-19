@@ -78,7 +78,7 @@ var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keepin
 var poi := []  # OSM's named places, [kind, name, x, z]: _archetype reads them before the buildings are drawn
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = []}
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = []}
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
@@ -2960,7 +2960,7 @@ func _bank_vertex(v: Array) -> void:
 
 # ---------- street furniture ----------
 # Houses get a letter box at the road edge, wheelie bins at the gate and sometimes a bike by the wall; through streets get benches;
-# Storgatan one bus stop (not in OSM: placed by hand). Everything here draws from prng, so the main random stream is untouched
+# one bus stop: OSM's where it has one (D.stops), else Storgatan's, placed by hand. Everything here draws from prng, so the main random stream is untouched
 func _props(D: Dictionary, lamps: Array) -> void:
 	var items := {}
 	for k in ["mail", "bin", "bike", "bench", "shelter", "bus", "park", "flag", "tramp", "wood", "hut", "gset", "cab"]: items[k] = []
@@ -3037,6 +3037,28 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		for l in lamps: if Vector2(l.x - q.x, l.z - q.y).length() < d: return true
 		return false
 	var stop_done := false
+	out.bus_lines = D.get("bus_lines", [])  # [number, toward, [x, z] of one end, toward, the other] (build_world.py), for traffic.gd
+	var stops: Array = D.get("stops", [])  # OSM's own: the shelter on the platform (or beside the stop), facing the nearest car road, its sign beside it
+	stops.sort_custom(func(a: Array, b: Array) -> bool: return a[0] == "platform" and b[0] != "platform")
+	for st in stops.slice(0, 1):
+		var q := Vector2(st[2], st[3])
+		var near := [INF, Vector2.ZERO, Vector2.ZERO, 4.0]  # distance, nearest road point, its direction, its width
+		for w in drive_ways:
+			var wp: PackedVector2Array = w[1]
+			for i in wp.size() - 1:
+				var c := Geometry2D.get_closest_point_to_segment(q, wp[i], wp[i + 1])
+				if c.distance_to(q) < near[0] and wp[i] != wp[i + 1]: near = [c.distance_to(q), c, (wp[i + 1] - wp[i]).normalized(), w[2]]
+		if near[0] == INF: break
+		var u: Vector2 = near[2]
+		var n := Vector2(-u.y, u.x)
+		if n.dot(q - near[1]) < 0: n = -n  # n: from the road to the stop's side
+		if near[0] < near[3] / 2 + 1.5: q = near[1] + n * (near[3] / 2 + 2.0)  # a stop mapped on the road: its shelter at the kerb
+		stop_done = true
+		items.shelter.append([q.x, q.y, toward.call(-n), "#8a9094"])
+		var o: Vector2 = q + u * 4.0 - n * .6  # the stop sign beside the shelter, nearer the road
+		items.bus.append([o.x, o.y, toward.call(n), "#1a4a8a"])
+		out.obstacles.append({x = q.x, z = q.y, r = toward.call(-n), hl = .9, hw = 1.6})
+		out.stops.append([near[1].x, near[1].y, st[1]])  # where a bus stops: on the road beside it (traffic.gd)
 	for e in D.r:
 		if e[0] != "storgata" and e[0] != "tertiary": continue
 		var p := pts(e[1])
@@ -3058,6 +3080,8 @@ func _props(D: Dictionary, lamps: Array) -> void:
 						var o := a + (b - a) * (s + 6) / l - n * (off - .3)  # the stop sign beside the shelter
 						items.bus.append([o.x, o.y, toward.call(-n), "#1a4a8a"])
 						out.obstacles.append({x = q.x, z = q.y, r = toward.call(n), hl = .9, hw = 1.6})
+						var rp := a + (b - a) * s / l  # the road beside it, for traffic.gd's buses
+						out.stops.append([rp.x, rp.y, "Storgatan"])
 					else:
 						items.bench.append([q.x, q.y, toward.call(n), "#8a6a44"])
 						out.obstacles.append({x = q.x, z = q.y, r = toward.call(n), hl = .3, hw = .85})

@@ -222,7 +222,7 @@ def osm(path):
         if t and inside(nodes[n.get("id")]): points.append((t, nodes[n.get("id")]))
     ways = {w.get("id"): (tags(w), [nodes[nd.get("ref")] for nd in w.findall("nd") if nd.get("ref") in nodes]) for w in root.iter("way")}
 
-    out = {"b": [], "r": [], "water": [], "river": [], "stream": [], "rail": [], "platform": [], "forest": [], "areas": [], "signals": [], "towers": [], "poi": [], "ctl": []}
+    out = {"b": [], "r": [], "water": [], "river": [], "stream": [], "rail": [], "platform": [], "forest": [], "areas": [], "signals": [], "towers": [], "poi": [], "ctl": [], "stops": []}
     def add_area(key, pts, kind=None):
         if len(pts) >= 4 and pts[0] == pts[-1] and any(map(inside, pts)): out[key].append([kind, pts] if kind else pts)
     def clip_idx(pts):  # ways keep only the runs near the area, plus one point beyond each end; the ground ends at HALF
@@ -307,6 +307,8 @@ def osm(path):
     for t, p in points:
         if t.get("railway") == "signal": out["signals"].append(list(p))
         elif t.get("highway") in ("stop", "give_way"): out["ctl"].append([t["highway"], p[0], p[1]])  # a sign the mapper saw; the generator finds its junction
+        elif t.get("highway") == "bus_stop" or (t.get("public_transport") == "platform" and t.get("bus") == "yes"):  # where buses stop (traffic.gd)
+            out["stops"].append(["stop" if t.get("highway") == "bus_stop" else "platform", t.get("name", ""), p[0], p[1]])
         elif t.get("man_made") in ("tower", "chimney"): out["towers"].append([t.get("tower:type", t["man_made"]), p[0], p[1], metres(t.get("height"))])
         kind = poi_kind(t)
         if not kind: continue
@@ -322,6 +324,10 @@ def osm(path):
         LOCAL = [((-429, 3), "yes", 1), ((-495, -16), "yes", 1), ((-433, -25), "yes", 1), ((-460, -5), "yes", 1),
                  ((385, -123), "yes", 3), ((378, -193), "yes", 3), ((324, -121), "yes", 2), ((344, -162), "yes", 3)]
         out["poi"].append(["clinic", "Särskilt boende", -387, -248])
+    # bus lines through the place (OSM has no route relations here): number, where each end leads, the map-edge end of its road (traffic.gd)
+    if AREA == "moheda":  # Länstrafiken Kronoberg (web search, 2026-12): 142 Lidnäs-Torpsbruk-Moheda-Växjö, 113 Torpsbruk-Moheda-Skarnen-Alvesta;
+        # ends where Torpsbruksvägen (G 739), Växjövägen (G 738) and road 126 south leave the data (OSM refs)
+        out["bus_lines"] = [["142", "Torpsbruk", [54.2, -1425.1], "Växjö", [1061.0, 1420.3]], ["113", "Torpsbruk", [54.2, -1425.1], "Alvesta", [-618.6, 1579.6]]]
     for q, kind, lv in LOCAL:
         for b in out["b"]:
             if in_poly(q, b[1]):

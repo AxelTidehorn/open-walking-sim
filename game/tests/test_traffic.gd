@@ -50,6 +50,40 @@ func _check_ride() -> int:
 	return 0
 
 
+func _check_buses(w: WorldView) -> int:  # Moheda's two lines run map edge to map edge through Moheda Station; a bus stops there, door at the shelter, and goes on
+	var t = TR.new(w)
+	if t.lines.size() != 2: print("FAIL bus lines ", t.lines.size()); return 1
+	var stop := Vector2(t.stops[0][0], t.stops[0][1])
+	for i in 2:
+		var l: Dictionary = {a = t.nodes[t.lines[i][0]].p, b = t.nodes[t.lines[i][t.lines[i].size() - 1]].p, given = w.gen.out.bus_lines[i]}
+		if l.a.distance_to(Vector2(l.given[2][0], l.given[2][1])) > 5.0 or l.b.distance_to(Vector2(l.given[4][0], l.given[4][1])) > 5.0: print("FAIL bus line ends ", l); return 1
+	var cam := Vector3(-1200, 0, 1200)
+	t.bus_t = 0.0
+	var dwelt := 0.0
+	var door := INF
+	var rolled := false
+	var bus: Dictionary = {}
+	for i in 4000:  # 400 s
+		t.tick(.1, cam, false, true, 12.0)
+		for c in t.cars:
+			if not c.has("path"): continue
+			if bus.is_empty(): bus = c
+			if c.dwell > 0.0:
+				dwelt += .1
+				door = minf(door, (c.pos + Vector2(sin(c.yaw), cos(c.yaw)) * (c.half - 2.0)).distance_to(stop))
+			if absf(c.spin[0]) > .1 and c.wheels[0][0].transform != c.wheels[0][1]: rolled = true
+		if not bus.is_empty() and not bus in t.cars: break
+	var bad := 0
+	if dwelt < TR.DWELL - 1.0: bad += 1; print("FAIL no bus waits at the stop ", dwelt)
+	if door > 3.5: bad += 1; print("FAIL bus door far from the stop ", door)
+	if not rolled: bad += 1; print("FAIL bus wheels do not turn")
+	if bus.is_empty() or bus in t.cars: bad += 1; print("FAIL bus never reaches its line's end")
+	t.tick(.1, cam, false, true, 2.0)
+	print("buses: lines ", t.lines.map(func(l): return l.size()), " dwelt ", dwelt, " door ", door)
+	t.free()
+	return bad
+
+
 func _initialize() -> void:
 	var holder := Node3D.new()
 	root.add_child(holder)
@@ -61,6 +95,7 @@ func _initialize() -> void:
 	var bad := _check_wheels()
 	if bad: print("FAIL wheel rig")
 	if _check_ride(): bad += 1; print("FAIL suspension response")
+	bad += _check_buses(w)
 	var previous := {}
 	var sideways := 0.0
 	var tilted := false
