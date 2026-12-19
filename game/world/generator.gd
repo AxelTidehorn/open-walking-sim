@@ -33,7 +33,6 @@ const SHOPGLASS := 19  # shop windows: the shader draws a lit shop behind the pa
 const SNOWBANK := 16  # plough ridges: always built, the shader sinks them under the ground until there is snow (world.gdshader); vertex alpha = height above the ground
 const CARGLASS := 15  # car windows: the shader draws a cabin behind them; the instance colour is the seat colour
 const SEATS := ["#3a3a3e", "#5a4a3a", "#2e3a52", "#6a6a66", "#4a2a2a"]
-const DUCK := 20  # ducks on the water: the shader paddles them round their spot (world.gdshader); instance alpha = the loop's radius / 4 m
 const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a quad
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
@@ -79,7 +78,7 @@ var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keepin
 var poi := []  # OSM's named places, [kind, name, x, z]: _archetype reads them before the buildings are drawn
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO}
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = []}
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
@@ -565,7 +564,7 @@ func build(D: Dictionary) -> Dictionary:
 
 # ---------- life on the water: ducks ----------
 # mallards in twos to fives on rivers and lakes, as plain surroundings (nothing counts them). Picked by place (_hash) and built last,
-# so nothing else moves; the shader does the paddling (world.gdshader, DUCK)
+# so nothing else moves: [x, z, water level, loop radius, drake, group] each in out.ducks, for ducks.gd, which swims and flies them
 func _ducks() -> void:
 	var spots := []
 	for L in terrain.water_lines:  # a spot every ~120 m along the wider waters
@@ -588,13 +587,8 @@ func _ducks() -> void:
 			var at: Vector2 = c + Vector2(_hash(c.x, c.y, 73 + k) - .5, _hash(c.x, c.y, 83 + k) - .5) * 8.0
 			var nw := terrain.near_water(at)
 			if nw.is_empty() or nw[0] > -1.7 or terrain.bridge_spans.any(func(bs: Array) -> bool: return Geometry2D.get_closest_point_to_segment(at, bs[0], bs[1]).distance_to(at) < 8.0): continue
-			ducks.append([at.x, at.y, nw[1], clampf(-nw[0] - 1.2, .5, 3.0), _hash(at.x, at.y, 74) < .5])
-	var body := _merge([[MeshKit.icosphere(true), _m4(0, .07, 0, .13, .09, .24)], [MeshKit.icosphere(true), _m4(0, .1, -.21, .06, .05, .08)]])
-	var head := _merge([[MeshKit.icosphere(true), _m4(0, .25, .17, .06, .065, .07)], [MeshKit.icosphere(true), _m4(0, .235, .25, .028, .014, .05)]])
-	head.append_array(MeshKit.bar(Vector3(0, .1, .12), Vector3(0, .24, .16), .045))
-	var place := func(d: Array, _i: int) -> Transform3D: return Transform3D(Basis(), Vector3(d[0], d[2], d[1]))  # no yaw: the shader turns them
-	for part in [[body, ["#56432f", "#7e786c"]], [head, ["#56432f", "#1f3d27"]]]:  # duck, drake: brown, or grey with a green head
-		inst(part[0], ducks, place, func(d: Array) -> Color: return Color(part[1][int(d[4])], d[3] / 4.0), DUCK, false).far = 250.0
+			ducks.append([at.x, at.y, nw[1], clampf(-nw[0] - 1.2, .5, 3.0), _hash(at.x, at.y, 74) < .5, spots.find(c)])
+	out.ducks = ducks
 
 
 # ---------- buildings ----------

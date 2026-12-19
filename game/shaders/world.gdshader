@@ -170,18 +170,7 @@ vec3 cabin(vec3 o,vec3 d,vec3 l,vec3 seat,out float glow,out float sun){
   sun=l.y>0.?smoothstep(.84,.9,q.y)*smoothstep(1.39,1.34,q.y):0.;
   return c*.6;}
 
-vec2 duck_at(vec2 o,float R,float t,vec2 u,float k){  // a duck's place about its spot: slow uneven loops on still water, and in a current (k, u upstream) a sway across it, a little up and back
-  float ph=h1(o)*6.283,a=(h1(o+3.)<.5?-.15:.15)*t/R+ph;
-  vec2 still=R*(.65+.35*sin(.43*a+ph))*vec2(cos(a),sin(a)),n=vec2(u.y,-u.x);
-  return mix(still,n*R*sin(.05*t+ph)+u*R*.4*sin(.031*t+2.*ph),k);}
-
 void vertex(){
-  if(cls==20&&instanced){  // ducks (generator.gd _ducks), turned to where they paddle; gone when the water freezes
-    vec2 o=MODEL_MATRIX[3].xz,fl=flow(o);float s=length(MODEL_MATRIX[0].xyz),R=max(INSTANCE_CUSTOM.a*4.,.5),k=smoothstep(.05,.2,length(fl));
-    vec2 u=-fl/max(length(fl),1e-4),p=duck_at(o,R,TIME,u,k),h=normalize(duck_at(o,R,TIME+1.,u,k)-p+u*.15*k+vec2(1e-5,0.));
-    VERTEX.xz=vec2(VERTEX.x*h.y+VERTEX.z*h.x,-VERTEX.x*h.x+VERTEX.z*h.y);NORMAL.xz=vec2(NORMAL.x*h.y+NORMAL.z*h.x,-NORMAL.x*h.x+NORMAL.z*h.y);
-    VERTEX.xz+=p/s;VERTEX.y+=.006*sin(TIME*1.7+h1(o)*9.)/s;
-    if(g_snow>.6)VERTEX=vec3(0.);}
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
     const vec4 CT[7]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
