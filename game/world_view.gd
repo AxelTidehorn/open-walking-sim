@@ -57,6 +57,28 @@ func _init(parent_: Node, post_: ShaderMaterial) -> void:
 	RenderingServer.global_shader_parameter_set("g_shader_lamps", 1.0 if shader_lamps else 0.0)
 
 
+var glb_mat: ShaderMaterial
+var glb_meshes := {}  # glTF mesh -> its copy with sRGB vertex colours, shared by every instance
+
+
+func glb(path: String) -> Node3D:  # a glTF model (trains, buses) in the world's own solid shader, light and palette: its vertex colours are the paint
+	if not glb_mat: glb_mat = material(WorldGenerator.SOLID, false, false)
+	var node: Node3D = load(path).instantiate()
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = glb_mat
+		if not glb_meshes.has(mi.mesh):  # linear in glTF, sRGB in the world shader
+			var am := ArrayMesh.new()
+			for si in mi.mesh.get_surface_count():
+				var a: Array = mi.mesh.surface_get_arrays(si)
+				var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+				for i in c.size(): c[i] = c[i].linear_to_srgb()
+				a[Mesh.ARRAY_COLOR] = c
+				am.add_surface_from_arrays(mi.mesh.surface_get_primitive_type(si), a)
+			glb_meshes[mi.mesh] = am
+		mi.mesh = glb_meshes[mi.mesh]
+	return node
+
+
 func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/world.gdshader")

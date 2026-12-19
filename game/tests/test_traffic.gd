@@ -50,6 +50,74 @@ func _check_ride() -> int:
 	return 0
 
 
+func _check_buses(w: WorldView) -> int:  # Moheda's two lines run map edge to map edge through Moheda Station; a bus stops there, door at the shelter, and goes on
+	var t = TR.new(w)
+	if t.lines.size() != 2: print("FAIL bus lines ", t.lines.size()); return 1
+	var stop := Vector2(t.stops[0][0], t.stops[0][1])
+	for i in 2:
+		var l: Dictionary = {a = t.nodes[t.lines[i].path[0]].p, b = t.nodes[t.lines[i].path[t.lines[i].path.size() - 1]].p, given = w.gen.out.bus_lines[i]}
+		if l.a.distance_to(Vector2(l.given[2][0], l.given[2][1])) > 5.0 or l.b.distance_to(Vector2(l.given[4][0], l.given[4][1])) > 5.0: print("FAIL bus line ends ", l); return 1
+	var cam := Vector3(-1200, 0, 1200)
+	t.bus_t = 0.0
+	var dwelt := 0.0
+	var door := INF
+	var rolled := false
+	var bus: Dictionary = {}
+	for i in 4000:  # 400 s
+		t.tick(.1, cam, false, true, 12.0)
+		for c in t.cars:
+			if not c.has("path"): continue
+			if bus.is_empty(): bus = c
+			if c.dwell > 0.0:
+				dwelt += .1
+				door = minf(door, (c.pos + Vector2(sin(c.yaw), cos(c.yaw)) * (c.half - 2.0)).distance_to(stop))
+			if absf(c.spin[0]) > .1 and c.wheels[0][0].transform != c.wheels[0][1]: rolled = true
+		if not bus.is_empty() and not bus in t.cars: break
+	var bad := 0
+	if dwelt < TR.DWELL - 1.0: bad += 1; print("FAIL no bus waits at the stop ", dwelt)
+	if door > 3.5: bad += 1; print("FAIL bus door far from the stop ", door)
+	if not rolled: bad += 1; print("FAIL bus wheels do not turn")
+	if bus.is_empty() or bus in t.cars: bad += 1; print("FAIL bus never reaches its line's end")
+	t.tick(.1, cam, false, true, 2.0)
+	print("buses: lines ", t.lines.map(func(l): return l.path.size()), " dwelt ", dwelt, " door ", door)
+	t.free()
+	return bad
+
+
+func _check_osm_line(holder: Node3D) -> int:  # Vrigstad's line 364 comes from OSM's route relation: it ends at the bus station, so it turns there and goes back out
+	var w := WorldView.new(holder, ShaderMaterial.new())
+	w.build("vrigstad")
+	var t = TR.new(w)
+	var bad := 0
+	if w.gen.out.bus_lines.size() != 1: bad += 1; print("FAIL Vrigstad bus lines from OSM ", w.gen.out.bus_lines.size())
+	var path: Array = t.lines[0].path if t.lines.size() == 1 else []
+	if path.is_empty() or path[0] != path[path.size() - 1] or maxf(absf(t.nodes[path[0]].p.x), absf(t.nodes[path[0]].p.y)) < 1150.0:
+		print("FAIL Vrigstad's line does not run from the map edge to the bus station and back")
+		return bad + 1
+	var name := {}
+	for st in t.stops: name[Vector2(st[0], st[1])] = st[2]
+	t.bus_t = 0.0
+	t.tick(.1, Vector3(5000, 0, 5000), false, true, 12.0)
+	var bus: Array = t.cars.filter(func(c): return c.has("path"))
+	if bus.size() != 1 or bus[0].type != "jonkoping_coach": bad += 1; print("FAIL Vrigstad: no Jönköping bus")
+	else:
+		var on: Array = bus[0].stops.map(func(q):  # the stop each is made for: they sit on the bus's own road, beside OSM's
+			var best := ""
+			var d := INF
+			for k in name: if k.distance_to(q) < d: d = k.distance_to(q); best = name[k]
+			return best)
+		for i in range(1, on.size()): if on[i] == on[i - 1]: bad += 1; print("FAIL a bus stops at both sides of ", on[i])
+		if not "Vrigstad busstation" in on or not "Marknadsplatsen" in on: bad += 1; print("FAIL Vrigstad bus stops ", on)
+		var board := func() -> String: return (bus[0].node.get_node("Board_F/Text") as Label3D).text
+		var inbound: String = board.call()
+		bus[0].pi = bus[0].signs[1][0]  # past the bus station: the board turns
+		t._boards(bus[0])
+		if inbound != "364  VRIGSTAD" or board.call() != "364  SÄVSJÖ": bad += 1; print("FAIL Vrigstad boards ", inbound, " / ", board.call())
+		print("Vrigstad line 364: ", path.size(), " nodes, stops ", on, ", boards ", inbound, " / ", board.call())
+	t.free()
+	return bad
+
+
 func _initialize() -> void:
 	var holder := Node3D.new()
 	root.add_child(holder)
@@ -61,6 +129,11 @@ func _initialize() -> void:
 	var bad := _check_wheels()
 	if bad: print("FAIL wheel rig")
 	if _check_ride(): bad += 1; print("FAIL suspension response")
+	bad += _check_buses(w)
+	var vrigstad := Node3D.new()
+	root.add_child(vrigstad)
+	bad += _check_osm_line(vrigstad)
+	vrigstad.queue_free()
 	var previous := {}
 	var sideways := 0.0
 	var tilted := false
