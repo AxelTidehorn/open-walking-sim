@@ -33,6 +33,8 @@ global uniform float g_lamp_i;
 global uniform float g_wet;
 global uniform float g_fx;
 global uniform float g_shader_lamps;
+global uniform sampler2D g_flow : filter_linear, repeat_disable;  // the rivers' flow / 1.5 m/s around .5 (world_view.gd _flow_image)
+global uniform vec4 g_flow_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no flowing water
 uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms cannot be arrays)
 uniform vec3 TL[4];  // lit tail lamps
 uniform vec3 HP[4];  // headlights of moving cars (traffic.gd): where they are, which way they point
@@ -57,6 +59,11 @@ const float DECK=1500.;
 float cloud(vec2 w,float soft){vec2 q=(w+g_cloud_off)/DECK,q2=(w+g_cloud_off*1.7+vec2(g_cloud_off.y,-g_cloud_off.x)*.35)/DECK;
   float n=vn(q*vec2(.9,4.5))*.6+vn(q2*vec2(2.2,11.))*.4,th=mix(.84,.3,g_cover);return smoothstep(th-soft,th+.2+soft,n);}  // soft: a wider edge (shadows on the ground are blurred by the sun's size)
 float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+vec2 flow(vec2 q){  // m/s the river runs at q (world_view.gd _flow_image), still where frozen in deep winter; post.gdshader has the same
+  vec2 u=(q-g_flow_rect.xy)*g_flow_rect.zw;
+  return g_flow_rect.z>0.&&u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.?(textureLod(g_flow,u,0.).rg-.5)*3.*(1.-step(.6,g_snow)):vec2(0.);}
+vec2 wsurf(vec2 q,float t){  // the water's drifting patches and its ripple lines (0/1) at q
+  return vec2(vn(q*.35+vec2(t,t*.6))*.6+vn(q*vec2(1.4,2.1)-vec2(t*1.6,t*.3))*.4,smoothstep(.55,.6,vn(vec2(q.x*.8+q.y*.3,q.y*3.)+vec2(0.,t*2.))));}
 float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+1.),f.x),f.y),f.z);}
@@ -197,8 +204,10 @@ void fragment(){
     if(fd(.2,dist*g_pxk)>.5?!wire:(float(BAYER[f.y*4+f.x])+.5)/16.>.3)discard;}
 #endif
   float wv=0.;  // water: slow drifting patches and fine ripple lines, so the river reads as moving peat-brown water, not a flat sheet
-  if(m==3){float t=TIME*.25;wv=vn(P.xz*.35+vec2(t,t*.6))*.6+vn(P.xz*vec2(1.4,2.1)-vec2(t*1.6,t*.3))*.4;
-    float rl=fd(.6,dist*g_pxk)*smoothstep(.55,.6,vn(vec2(P.x*.8+P.z*.3,P.z*3.)+vec2(0.,t*2.)));
+  if(m==3){float t=TIME*.25;vec2 fl=flow(P.xz);
+    float ph=fract(TIME/3.),wa=1.-abs(2.*ph-1.);  // the flow carries the patterns downstream in two phases 1.5 s apart, each restarting while unseen
+    vec2 w=mix(wsurf(P.xz-fl*fract(ph+.5)*3.,t),wsurf(P.xz-fl*ph*3.,t),wa);  // still water: both alike, as before
+    wv=(w.x-.5)/length(vec2(wa,1.-wa))+.5;float rl=fd(.6,dist*g_pxk)*w.y;
     a*=.8+.35*wv;a=mix(a,a*1.5+.03,rl*.6);}
   bool cur=m==1&&dot(col.rgb,vec3(1.))>.02;  // glass with curtains drawn behind it (their colour; generator.gd CURTAINS), black: see-through into a room
   if(m==1){float fo=folds(P,N,dist);

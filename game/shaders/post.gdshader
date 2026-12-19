@@ -40,6 +40,8 @@ uniform sampler2D water : filter_nearest;  // the water surface's height on a gr
 uniform float water_mirror=.72;  // the mirror's share looking straight down (world_view.gd from the generator)
 uniform vec4 water_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no water
 global uniform float g_snow;
+global uniform sampler2D g_flow : filter_linear, repeat_disable;  // the rivers' flow (world.gdshader)
+global uniform vec4 g_flow_rect;
 // photo mode (main.gd): depth of field from focal length, f-number and focus; exposure; sensor noise; sun ghosts
 uniform float cam_on = 0.;
 uniform float f_m = .05;
@@ -80,9 +82,15 @@ vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)
 // the scene colour of one pixel: sky and clouds, or the lit surface with its rim and haze (dist: its distance)
 // still water mirrors the scene: the view ray bounced off a slightly rippled surface, marched through the depth buffer in growing steps;
 // what it misses (off screen or into the sky) is the sky's gradient. The river's own sky tint and lamp streaks stay in world.gdshader.
+vec2 flow(vec2 q){  // m/s the river runs at q, as world.gdshader
+  vec2 u=(q-g_flow_rect.xy)*g_flow_rect.zw;
+  return g_flow_rect.z>0.&&u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.?(textureLod(g_flow,u,0.).rg-.5)*3.*(1.-step(.6,g_snow)):vec2(0.);}
+vec2 ripple(vec2 q,float t){return vec2(vn(q*vec2(.7,2.3)+vec2(0.,t*.7)),vn(q*vec2(2.1,.8)-vec2(t*.5,0.)))-.5;}
+float foam(vec2 q,vec2 fl,float k){vec2 u=q*3.6+vec2(31.,17.);return smoothstep(k,k+.05,max(vn(u),vn(u-fl*1.1)))*smoothstep(.3,.6,vn(q*.23));}  // flecks drawn out along the current, gathered in drifts
 vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,float zo,float t,int steps){
   vec3 V=normalize(P-cam);
-  vec2 rp=vec2(vn(P.xz*vec2(.7,2.3)+vec2(0.,t*.7)),vn(P.xz*vec2(2.1,.8)-vec2(t*.5,0.)))-.5;
+  vec2 fl=flow(P.xz);float ph=fract(t/3.),wa=1.-abs(2.*ph-1.);  // the ripples drift downstream as world.gdshader's patterns do
+  vec2 rp=mix(ripple(P.xz-fl*fract(ph+.5)*3.,t),ripple(P.xz-fl*ph*3.,t),wa)/length(vec2(wa,1.-wa));
   vec3 R=reflect(V,normalize(vec3(rp.x*.07,1.,rp.y*.07)));
   vec3 rc=mix(sky_hor,sky_top,smoothstep(-.02,.5,R.y));
   float s=.3;
@@ -92,7 +100,10 @@ vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,floa
     if(!sky(dq)){float ls=length(WPOS(qu,dq)-cam),lq=length(q-cam);if(lq>ls&&lq-ls<s*.4+.3){rc=texture(scr,qu).rgb;break;}}
     s*=24./float(steps)*.3+1.;}  // 24 steps reach ~150 m; fewer steps stride further
   float F=mix(water_mirror,.98,pow(1.-clamp(-V.y,0.,1.),4.))*(1.-.8*step(.6,g_snow));  // Fresnel: more mirror toward the far bank; frozen and snowed over in deep winter (world.gdshader)
-  return mix(c,rc*vec3(.9,.87,.8),F);}  // it browns what it mirrors a little
+  vec3 o=mix(c,rc*vec3(.9,.87,.8),F);  // it browns what it mirrors a little
+  float sp=length(fl),k=mix(.86,.74,smoothstep(.3,1.3,sp));  // flecks of foam ride the current, more in fast water: what shows the flow, as the mirror stands still
+  float fo=mix(foam(P.xz-fl*fract(ph+.5)*3.,fl,k),foam(P.xz-fl*ph*3.,fl,k),wa)*smoothstep(.08,.3,sp)*smoothstep(70.,25.,length(P-cam));
+  return mix(o,c*1.8+.05,fo*.45);}
 
 vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,float zk,float zo,float t,int steps,out float dist){
   vec3 rd=normalize(WPOS(uv,.5)-cam);

@@ -100,7 +100,7 @@ func _blocked_all(boxes: Array, x: float, z: float) -> bool:  # blocked() as it 
 	for s in boxes:
 		if not (s[1] as Rect2).has_point(q): continue
 		var pv: PackedVector2Array = s[0]
-		if Geometry2D.is_point_in_polygon(q, pv): return true
+		if WorldGenerator.in_poly(q, pv): return true
 		for i in pv.size():
 			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pv[i], pv[(i + 1) % pv.size()])) < .3: return true
 	for wl in w.walls.get(Vector2i(floori(x / w.WALL_CELL), floori(z / w.WALL_CELL)), []):

@@ -22,7 +22,7 @@ func _init() -> void:
 	ok = _check("street lamps", W.lamps.size(), 656) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
-	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 431) and ok
+	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 423) and ok
 	# bridges carry the walker: mid-span the feet are on the deck, not down in the water
 	var sunk := 0.0
 	for b in G.decks:
@@ -41,7 +41,7 @@ func _init() -> void:
 		for x in range(floori(r.position.x), ceili(r.end.x)):
 			for z in range(floori(r.position.y), ceili(r.end.y)):
 				var q := Vector2(x + .5, z + .5)
-				if not Geometry2D.is_point_in_polygon(q, pl[0]): continue
+				if not WorldGenerator.in_poly(q, pl[0]): continue
 				var rl: Array = G.terrain.near_rail(q)
 				if absf(G.platform_y(q) - (rl[1] + G.RAIL_HEAD + G.PLATFORM_H)) > .01: plat[0] += 1
 				if rl[0] < G.PLATFORM_EDGE - .05: plat[1] += 1
@@ -90,7 +90,7 @@ func _init() -> void:
 				var q := p[i].lerp(p[i + 1], (k + .5) / maxf(l, .01))
 				if q.distance_to(p[0]) < 1.0 or q.distance_to(p[p.size() - 1]) < 1.0: continue  # a driveway may end on a garage's door, in its wall (Bräcke)
 				for j in W.solids.size():  # bounds first: is_point_in_polygon can answer true for points far outside
-					if boxes[j].has_point(q) and Geometry2D.is_point_in_polygon(q, W.solids[j]): hit += 1
+					if boxes[j].has_point(q) and WorldGenerator.in_poly(q, W.solids[j]): hit += 1
 	ok = _check("road centre metres inside houses", hit, 0) and ok
 	# the ground must not show through a road (as grass): checked on every road triangle's centre (within 400 m of the middle until 2026-12-18, which hid Växjövägen's branch ramp).
 	# Up to ~7 cm still pokes through at a few deck ends and odd ground creases; more than 8 cm is a real break
@@ -267,7 +267,7 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 			for k in ceili(l):
 				var q := p[i].lerp(p[i + 1], (k + .5) / maxf(l, .01))
 				if q.distance_to(p[0]) < 1.0 or q.distance_to(p[p.size() - 1]) < 1.0: continue  # a driveway may end on a garage's door, in its wall (Bräcke)
-				for j in W.solids.size(): if boxes[j].has_point(q) and Geometry2D.is_point_in_polygon(q, W.solids[j]): hit += 1
+				for j in W.solids.size(): if boxes[j].has_point(q) and WorldGenerator.in_poly(q, W.solids[j]): hit += 1
 	ok = _check(place + ": road centre metres inside houses", hit, 0) and ok
 	var through := 0
 	for m in W.meshes:
@@ -293,7 +293,7 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 	for t in G.cars:
 		for it in G.cars[t]:
 			var q := Vector2(it[0], it[1])
-			if not G._on_drive(q, 0) and G.ground_kind(q.x, q.y) != "road" and not G.park_polys.any(func(pp): return Geometry2D.is_point_in_polygon(q, pp)): lawn += 1
+			if not G._on_drive(q, 0) and G.ground_kind(q.x, q.y) != "road" and not G.park_polys.any(func(pp): return WorldGenerator.in_poly(q, pp)): lawn += 1
 	ok = _check(place + ": parked cars off the paving (on a lawn)", lawn, 0) and ok
 	var pierced := 0  # a fence, hedge, tree, bush or sign through a parked car's body
 	for t in G.cars:
@@ -304,7 +304,7 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 			var box := PackedVector2Array([c + f * 2.2 + sd * .9, c + f * 2.2 - sd * .9, c - f * 2.2 - sd * .9, c - f * 2.2 + sd * .9])
 			for w in W.walls:
 				if w.size() > 3 or (w[0].distance_to(c) > 12 and w[1].distance_to(c) > 12): continue
-				var stab: bool = w[0] == w[1] and Geometry2D.is_point_in_polygon(w[0], box)
+				var stab: bool = w[0] == w[1] and WorldGenerator.in_poly(w[0], box)
 				for k in 4: stab = stab or Geometry2D.segment_intersects_segment(box[k], box[(k + 1) % 4], w[0], w[1]) != null
 				if stab:
 					pierced += 1

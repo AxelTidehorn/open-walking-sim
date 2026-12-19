@@ -189,6 +189,15 @@ static func area(p: PackedVector2Array) -> float:
 static func seg_dist(q: Vector2, a: Vector2, b: Vector2) -> float: return q.distance_to(Geometry2D.get_closest_point_to_segment(q, a, b))
 
 
+# Geometry2D.is_point_in_polygon casts one ray to a fixed far point and counts a crossing within its tolerance of a vertex twice:
+# about one point in 3000 of a 5 m grid came out wrong (Moheda: 25 m² water squares on a road and in the town, 2026-12-19).
+# A point 1 mm off sends the ray elsewhere; where the two disagree a third decides
+static func in_poly(q: Vector2, poly: PackedVector2Array) -> bool:
+	var a := Geometry2D.is_point_in_polygon(q, poly)
+	if a == Geometry2D.is_point_in_polygon(q + Vector2(.0011, .0007), poly): return a
+	return Geometry2D.is_point_in_polygon(q + Vector2(-.0007, .0013), poly)
+
+
 static func pts(raw: Array) -> PackedVector2Array:
 	var p := PackedVector2Array()
 	for q in raw: p.append(Vector2(q[0], q[1]))
@@ -206,7 +215,7 @@ func near_building(x: float, z: float, d: float) -> bool:
 	var q := Vector2(x, z)
 	for i in solid_grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), []):
 		var p: PackedVector2Array = out.solids[i]
-		if Geometry2D.is_point_in_polygon(q, p): return true
+		if in_poly(q, p): return true
 		for j in p.size():
 			if seg_dist(q, p[j], p[(j + 1) % p.size()]) < d: return true
 	return false
@@ -267,7 +276,7 @@ func in_street(q: Vector2, m: float, drives := true) -> bool:  # drives: plot dr
 	for s in seg_grid.get(g, []):
 		if seg_dist(q, s[0], s[1]) < float(RW.get(s[2], 3.0)) / 2 + s[4] + m: return true
 	for poly in corner_grid.get(g, []):
-		if Geometry2D.is_point_in_polygon(q, poly): return true
+		if in_poly(q, poly): return true
 	return drives and _on_drive(q, m)
 
 
@@ -338,7 +347,7 @@ func _room(c: Vector2, dir: Vector2, far: float) -> float:
 			if seen.has(i): continue
 			seen[i] = true
 			var p: PackedVector2Array = out.solids[i]
-			if Geometry2D.is_point_in_polygon(c, p): return 0.0
+			if in_poly(c, p): return 0.0
 			for j in p.size():
 				var hit = Geometry2D.segment_intersects_segment(c, c + dir * far, p[j], p[(j + 1) % p.size()])
 				if hit != null: best = minf(best, c.distance_to(hit))
@@ -371,7 +380,7 @@ const UNDER_ROOM := 2.0  # deck over ground by more than this: a passage under i
 func walk_height(x: float, z: float, from := INF) -> float:
 	var h := height(x, z)
 	var q := Vector2(x, z)
-	for pl in platforms: if pl[1].has_point(q) and Geometry2D.is_point_in_polygon(q, pl[0]): return maxf(h, platform_y(q))
+	for pl in platforms: if pl[1].has_point(q) and in_poly(q, pl[0]): return maxf(h, platform_y(q))
 	for b in decks:
 		var p: PackedVector2Array = b[0]
 		for i in p.size() - 1:
@@ -454,7 +463,7 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 			if edge.has(Vector2i(i, j)):
 				var cell := PackedVector2Array([c0 - Vector2(.01, .01), c0 + Vector2(s + .01, -.01), c0 + Vector2(s + .01, s + .01), c0 + Vector2(-.01, s + .01)])
 				parts = Geometry2D.intersect_polygons(poly, cell)
-			elif Geometry2D.is_point_in_polygon(c0 + Vector2(s, s) / 2, poly):
+			elif in_poly(c0 + Vector2(s, s) / 2, poly):
 				parts = [null]
 			else: continue
 			for part in parts:
@@ -553,6 +562,16 @@ func build(D: Dictionary) -> Dictionary:
 
 
 # ---------- buildings ----------
+static func _vn(x: float, z: float, k: int) -> float:  # value noise on a 1-unit lattice
+	var ix := floorf(x)
+	var iz := floorf(z)
+	var fx := x - ix
+	var fz := z - iz
+	fx = fx * fx * (3 - 2 * fx)
+	fz = fz * fz * (3 - 2 * fz)
+	return lerpf(lerpf(_hash(ix, iz, k), _hash(ix + 1, iz, k), fx), lerpf(_hash(ix, iz + 1, k), _hash(ix + 1, iz + 1, k), fx), fz)
+
+
 static func _hash(x: float, z: float, k: int) -> float: return fposmod(sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453, 1.0)  # a repeatable 0..1 per place, so house variants do not touch the random stream
 
 
@@ -743,7 +762,7 @@ func _works_front(a: Vector2, u: Vector2, nrm: Vector2, len: float, by: float, f
 			var w: Vector3 = at.call(c.x, c.y, 0)
 			pts.append(Vector2(w.x, w.z))
 		if pts.any(func(q: Vector2) -> bool: return in_street(q, .5)): continue  # an apron never lies over a road
-		quad(GRAVEL, Color("#9a9588").lerp(Color("#6e6a60"), _hash(a.x, a.y, 124 + j) * .4), _on(pts[0], .04), _on(pts[1], .04), _on(pts[2], .04), _on(pts[3], .04))
+		_drape(PackedVector2Array(pts), GRAVEL, Color("#9a9588").lerp(Color("#6e6a60"), _hash(a.x, a.y, 124 + j) * .4), .04)  # draped: a flat quad on a slope had the grass through it
 
 
 func _pwall(p: Vector2, q: Vector2, by: float, ca: Color, cb: Color, door: float) -> void:  # an inner wall p->q, 10 cm thick, side a on the left; door: where along it (0..1), < 0 none
@@ -823,7 +842,7 @@ func _rooms(poly: Array, by: float, cx: float, cz: float) -> void:  # the ground
 					lit = minf(lit, w.z)
 			var ok := true  # the room's corners inside the footprint: odd shapes get walls but no furniture where they would poke out
 			for cs in [cuts[i] + .3, cuts[i + 1] - .3]:
-				for ct in [rows[r][0] + .3, rows[r][1] - .3]: ok = ok and Geometry2D.is_point_in_polygon(G.call(cs, ct), PackedVector2Array(poly))
+				for ct in [rows[r][0] + .3, rows[r][1] - .3]: ok = ok and in_poly(G.call(cs, ct), PackedVector2Array(poly))
 			room[r].append([_lamp(Color(PAINTS[int(_hash(cx + i, cz + r, 41) * PAINTS.size())]), lit), seen, ok, lit])
 	var pp := PackedVector2Array(poly)
 	to_near = true
@@ -1063,7 +1082,7 @@ func _match_pois(B: Array) -> Dictionary:
 		for i in polys.size():
 			var poly: PackedVector2Array = polys[i]
 			if poly.size() < 4: continue
-			if Geometry2D.is_point_in_polygon(at, poly): best = i; break
+			if in_poly(at, poly): best = i; break
 			for j in poly.size():
 				var d := seg_dist(at, poly[j], poly[(j + 1) % poly.size()])
 				if d < bd: bd = d; best = i
@@ -1075,7 +1094,7 @@ func _out(poly: PackedVector2Array, i: int) -> Vector2:  # the outward normal of
 	var a := poly[i]
 	var b := poly[(i + 1) % poly.size()]
 	var n := Vector2(b.y - a.y, a.x - b.x).normalized()
-	return -n if Geometry2D.is_point_in_polygon((a + b) / 2 + n * .5, poly) else n
+	return -n if in_poly((a + b) / 2 + n * .5, poly) else n
 
 
 func _buildings(B: Array) -> void:
@@ -1299,7 +1318,7 @@ func _buildings(B: Array) -> void:
 						_box(SOLID, fc.trim, cp, [minf(x0, x1), maxf(x0, x1), 2.4, 2.55, -hw + .3, hw - .3])
 						for pz in [-hw + .35, hw - .35]: _box(SOLID, fc.trim, cp, [x1 - .06, x1 + .06, 0, 2.4, pz - .06, pz + .06])
 						var gq := [G2.call(sg * hl, -hw + .3), G2.call(sg * (hl + 3.4), -hw + .3), G2.call(sg * (hl + 3.4), hw - .3), G2.call(sg * hl, hw - .3)]
-						quad(GRAVEL, Color("#8a8478"), _on(gq[0], .04), _on(gq[1], .04), _on(gq[2], .04), _on(gq[3], .04))
+						_drape(PackedVector2Array(gq), GRAVEL, Color("#8a8478"), .04)
 		else:  # flat-roofed block on the real footprint; a church on its real footprint gets a gable roof over its long axis (_church_roof)
 			var floors := (2 + (1 if rnd() < .4 else 0)) if big else 1
 			if levels > 0: floors = levels
@@ -1450,10 +1469,11 @@ func _plots() -> void:
 				var ok: bool = (p1 - p0).dot(n) > float(sg[4]) + 1.5  # long enough to cross the sidewalk
 				ok = ok and not (terrain.in_underpass(p0) and terrain.shaped(p0, true) - height(p0.x, p0.y) > .5)  # never down into an underpass cut
 				for k in 8: ok = ok and not near_building(p0.lerp(p1, k / 7.0).x, p0.lerp(p1, k / 7.0).y, 1.4)
+				for k in 8: ok = ok and not _on_drive(p0.lerp(p1, k / 7.0), 1.5)  # not over the neighbour's: two at one level flicker
 				for l in lamp_grid.get(Vector2i(floori(p0.x / CELL), floori(p0.y / CELL)), []): ok = ok and seg_dist(l, p0, p1) > 2.0  # no lamp in the way in
 				for k in 8:  # and not out of a junction corner
 					var pk := p0.lerp(p1, k / 7.0)
-					for corner in corner_grid.get(Vector2i(floori(pk.x / CELL), floori(pk.y / CELL)), []): ok = ok and not Geometry2D.is_point_in_polygon(pk, corner)
+					for corner in corner_grid.get(Vector2i(floori(pk.x / CELL), floori(pk.y / CELL)), []): ok = ok and not in_poly(pk, corner)
 				if ok:
 					_ribbon(PackedVector2Array([p0, p1]), 3, .03, GRAVEL if rnd() < .7 else ROAD, Color("#8a8070") if rnd() < .7 else Color("#4e5054"))
 					gap.append([p0, p1, 1.8])
@@ -1506,7 +1526,7 @@ func _plots() -> void:
 		if not works:
 			for k in 1 + int(rnd() * 3):  # bushes in the garden
 				var b := c + Vector2.from_angle(rnd() * TAU) * (6 + rnd() * 3)
-				if Geometry2D.is_point_in_polygon(b, plot) and not near_building(b.x, b.y, .8) and not _in_sight(b) and not _near_car(b, .8): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
+				if in_poly(b, plot) and not near_building(b.x, b.y, .8) and not _in_sight(b) and not _near_car(b, .8): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, 1, 1)), Vector3(it[0], 0, it[1]))
 	var colour := func(it: Array) -> Color: return it[4]
 	inst(picket, fences, place, colour, WOOD).far = 220.0
@@ -1522,9 +1542,9 @@ func _plot(i: int, r: float) -> PackedVector2Array:
 	var plot: PackedVector2Array = grown[0]
 	var keep := func(parts: Array) -> PackedVector2Array:  # the piece the house stands in
 		for pp in parts:
-			if not Geometry2D.is_polygon_clockwise(pp) and Geometry2D.is_point_in_polygon(c, pp): return pp
+			if not Geometry2D.is_polygon_clockwise(pp) and in_poly(c, pp): return pp
 		for pp in parts:
-			if Geometry2D.is_point_in_polygon(c, pp): return pp
+			if in_poly(c, pp): return pp
 		return PackedVector2Array()
 	var box := Rect2(plot[0], Vector2.ZERO)
 	for q in plot: box = box.expand(q)
@@ -1628,7 +1648,7 @@ func _rail_fences() -> void:
 func _near_platform(q: Vector2, m: float) -> bool:
 	for pl in platforms:
 		if not pl[1].grow(m).has_point(q): continue
-		if Geometry2D.is_point_in_polygon(q, pl[0]): return true
+		if in_poly(q, pl[0]): return true
 		var poly: PackedVector2Array = pl[0]
 		for i in poly.size(): if seg_dist(q, poly[i], poly[(i + 1) % poly.size()]) < m: return true
 	return false
@@ -1676,9 +1696,11 @@ func _course(p: PackedVector2Array, hw: float, surface: Callable) -> void:
 		var at := func(q: Vector2) -> Vector3: return Vector3(q.x, surface.call(q), q.y)
 		rows.append([at.call(row[0]), at.call(row[1]), at.call(row[2]), at.call(p[i]), at.call(row[5]), at.call(row[4]), at.call(row[3])])
 	var shade := [water_edge, water_edge, water_shallow, water_shallow.lerp(water_col, smoothstep(.6, 6.0, hw)), water_shallow, water_edge, water_edge]
+	var wet := rows.map(func(r: Array) -> Array: return r.map(func(q: Vector3) -> bool: return terrain.in_water_area(Vector2(q.x, q.z))))
 	if not geo.has(WATER): geo[WATER] = [PackedVector3Array(), PackedColorArray()]
 	for i in p.size() - 1:
 		for k in 6:
+			if wet[i][k] and wet[i + 1][k] and wet[i + 1][k + 1] and wet[i][k + 1]: continue  # inside a lake or a mapped river area: that is drawn already, at the same level (one surface, no flicker)
 			for e in [[i, k], [i + 1, k], [i + 1, k + 1], [i, k], [i + 1, k + 1], [i, k + 1]]:
 				geo[WATER][0].append(rows[e[0]][e[1]])
 				geo[WATER][1].append(shade[e[1]])
@@ -1729,17 +1751,18 @@ func _roads(D: Dictionary) -> void:
 	for raw in D.river: _course(pts(raw), Terrain.RIVER_HW, surface)
 	for raw in D.stream: _course(pts(raw), Terrain.STREAM_HW, surface)
 	_lap("roads: rivers")
-	var flat := {"industrial": [GRAVEL, "#7a7468"], "parking": [ROAD, "#4a4c50"]}  # areas with their own surface; grassy ones tint the ground instead
+	var flat := {"industrial": [GRAVEL, "#7a7468", .008], "parking": [ROAD, "#4a4c50", .015]}  # areas with their own surface; grassy ones tint the ground instead. A car park in a works area lies higher: at one level they flickered (Bräcke)
 	var polys := []
 	for raw in D.water: polys.append([raw, WATER, water_col, 0.0])
-	for e in D.areas: if flat.has(e[0]): polys.append([e[1], flat[e[0]][0], Color(flat[e[0]][1]), .015])
 	var lakes_from: int = geo[WATER][0].size() if geo.has(WATER) else 0
+	for e in D.areas: if flat.has(e[0]): polys.append([e[1], flat[e[0]][0], Color(flat[e[0]][1]), flat[e[0]][2]])
 	for q in polys:
 		var poly := pts(q[0])
 		poly.remove_at(poly.size() - 1)
 		if poly.size() < 3: continue
 		if q[1] == WATER:  # the lake reaches under its banks; the ground draws its shore (terrain.gd)
-			for grown in Geometry2D.offset_polygon(poly, Terrain.TUCK): if not Geometry2D.is_polygon_clockwise(grown): _drape(grown, WATER, water_col, 0.0, surface)
+			for grown in Geometry2D.offset_polygon(poly, Terrain.TUCK):  # the outline keeps its winding, a hole's turns the other way (until 2026-12-19 clockwise lakes were never drawn)
+				if Geometry2D.is_polygon_clockwise(grown) == Geometry2D.is_polygon_clockwise(poly): _drape(grown, WATER, water_col, 0.0, surface)
 			continue
 		_drape(poly, q[1], q[2], q[3])
 	_platforms(D.platform)
@@ -1785,7 +1808,7 @@ func _parking_slots() -> Array:
 				var c := u * uc + v * vc
 				var ok := true
 				for k in [Vector2(0, 0), Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
-					if not Geometry2D.is_point_in_polygon(c + u * k.x * (BAY_W / 2 - .1) + v * k.y * (BAY_D / 2 - .1), poly): ok = false
+					if not in_poly(c + u * k.x * (BAY_W / 2 - .1) + v * k.y * (BAY_D / 2 - .1), poly): ok = false
 				if ok: slots.append([c, atan2(dir.x, dir.y), u, v])
 				uc += BAY_W
 			vc += BAY_D + (BAY_AISLE if row % 2 == 1 else 0.0)
@@ -1801,6 +1824,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 	var at := func(q: Vector2, y: float) -> Vector3: return Vector3(q.x, (maxf(deck.call(q), height(q.x, q.y)) if deck.is_valid() else height(q.x, q.y)) + y, q.y)  # a deck end never under the bank
 	var kerbed := walk and not deck.is_valid()
 	var y := _lift(roads[wi]) if wi < roads.size() else .04  # the fjäll's duckboard bridges keep theirs
+	var dip := func(q: Vector2) -> float: return 0.0 if deck.is_valid() or wi >= roads.size() else _dip(q, y, wi)
 	for i in p.size() - 1:
 		var a := p[i]
 		var b := p[i + 1]
@@ -1870,7 +1894,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 			var x: Array = xs[s]
 			var q := PackedVector2Array([c0 + n * x0[0], c + n * x[0], c - n * x[1], c0 - n * x0[1]])
 			if part == 2: pass
-			elif not deck.is_valid() and _bulges(q): _drape(q, cls, col, y)  # the ground would show through a flat quad (as grass)
+			elif not deck.is_valid() and _bulges(q): _drape(q, cls, col, y, Callable(), dip)  # the ground would show through a flat quad (as grass)
 			elif deck.is_valid():  # ~1 m pieces, so a deck end follows the bank it rests on
 				var g := ceili(q[0].distance_to(q[3]))
 				var h := ceili(q[0].distance_to(q[1]))
@@ -1879,7 +1903,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 					for i2 in h:
 						quad(cls, col, pt.call(float(i2) / h, float(j) / g), pt.call(float(i2 + 1) / h, float(j) / g),
 							pt.call(float(i2 + 1) / h, float(j + 1) / g), pt.call(float(i2) / h, float(j + 1) / g))
-			else: quad(cls, col, at.call(q[0], y), at.call(q[1], y), at.call(q[2], y), at.call(q[3], y))
+			else: quad(cls, col, at.call(q[0], y + dip.call(q[0])), at.call(q[1], y + dip.call(q[1])), at.call(q[2], y + dip.call(q[2])), at.call(q[3], y + dip.call(q[3])))
 			for j in 2:
 				if part == 1 or x0[2 + j] <= 0 or x[2 + j] <= 0: continue
 				var sd := 1.0 if j == 0 else -1.0
@@ -1958,6 +1982,14 @@ static func _level(e: Array) -> bool: return e.size() < 4 or e[3] == ""  # neith
 
 # how far a way's ribbon floats over the ground: where two overlap (a footway on a gravel road's end, paved meeting gravel at a
 # node), the one drawn higher wins instead of both fighting at one depth: paved car roads, gravel ones, then paths
+# where a way runs onto one that lies higher (a gravel road's or a path's end on a car road), it goes down to 5 mm over the ground
+# under it: the higher one's flat quads sag to 3 cm over the ground between corners (_bulges), and the lower one showed through in patches
+func _dip(q: Vector2, y: float, wi := -1) -> float:
+	for s in seg_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
+		if s[3] != wi and _lift(roads[s[3]]) > y + .001 and seg_dist(q, s[0], s[1]) < float(RW.get(s[2], 3.0)) / 2: return minf(.005 - y, 0.0)
+	return 0.0
+
+
 func _lift(e: Array) -> float: return (.04 if CARS.has(e[0]) else .025) - (0.0 if _paved(e) else .005)
 
 
@@ -2050,7 +2082,7 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 		return o
 	var fill: PackedVector2Array = PackedVector2Array([X]) + arc.call(r)
 	var paved := _paved(ea) and _paved(eb)
-	_drape(fill, ROAD if paved else GRAVEL, Color("#4a4c50") if paved else Color("#8a8070"), .04 if paved else .035)
+	_drape(fill, ROAD if paved else GRAVEL, Color("#4a4c50") if paved else Color("#8a8070"), .04 if paved else .035, Callable(), func(q: Vector2) -> float: return 0.0 if paved else _dip(q, .035))
 	if ea[0] == "service" or eb[0] == "service": street_area.append(fill); return []
 	# the sidewalks: where does each arm have one on this corner's side, and is the corner free of houses?
 	var walkA := _walk_at(A[2], node + dA * (TA - node).dot(dA), nA)
@@ -2138,7 +2170,7 @@ func _bend(node: Vector2, A: Array, B: Array) -> void:  # the outside of a bend:
 	var fan := PackedVector2Array([node])
 	for s in nseg + 1: fan.append(node + Vector2.from_angle(a0 + da * s / nseg) * hw)
 	var paved := _paved(ea) and _paved(roads[B[2]])
-	_drape(fan, ROAD if paved else GRAVEL, Color("#4a4c50") if paved else Color("#8a8070"), .04 if paved else .035)
+	_drape(fan, ROAD if paved else GRAVEL, Color("#4a4c50") if paved else Color("#8a8070"), .04 if paved else .035, Callable(), func(q: Vector2) -> float: return 0.0 if paved else _dip(q, .035))
 	if not (_walk_at(A[2], node, nA) and _walk_at(B[2], node, nB)): return
 	var ro := hw + WALK
 	for s in nseg:
@@ -2291,7 +2323,7 @@ func _platforms(list: Array) -> void:
 				var rb := terrain.near_rail(b)
 				if ra.size() and rb.size() and ra[0] < PLATFORM_EDGE + .1 and rb[0] < PLATFORM_EDGE + .1 and a.distance_to(b) > 2:
 					var inward := (b - a).orthogonal().normalized()
-					if not Geometry2D.is_point_in_polygon((a + b) / 2 + inward, sh): inward = -inward
+					if not in_poly((a + b) / 2 + inward, sh): inward = -inward
 					var u := (b - a).normalized() * .8
 					quad(SOLID, Color("#e8e4d8"), top.call(a + u + inward * .8, .01), top.call(b - u + inward * .8, .01), top.call(b - u + inward * .9, .01), top.call(a + u + inward * .9, .01))
 
@@ -2480,7 +2512,7 @@ func _ground(D: Dictionary) -> void:
 func _ground_colour(x: float, z: float, tint: Array) -> Color:  # one ground-grid point: forest floor and grassy land use, else lawn; FjallGenerator overrides it
 	var c := "#56683e"
 	for t in tint:
-		if t[2].has_point(Vector2(x, z)) and Geometry2D.is_point_in_polygon(Vector2(x, z), t[0]): c = t[1]; break
+		if t[2].has_point(Vector2(x, z)) and in_poly(Vector2(x, z), t[0]): c = t[1]; break
 	if c == "#56683e": c = _cover_colour(cover_at(x, z), c)
 	var dh := (rnd() - .5) * .03  # hue first, then lightness, as 04 draws them
 	return _offset_l(Color(c), (rnd() - .5) * .07, dh)
@@ -2637,6 +2669,8 @@ func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Calla
 		xs.append(t)
 		cs.append(colour.call(list[i]))
 	var g := {cls = cls, verts = verts, xforms = xs, cols = cs, far = 0.0}
+	var st := get_stack()  # debug builds only: which function made the group, for tests/sweep.gd's reports
+	g.src = st[1].function if st.size() > 1 else ""
 	out.inst.append(g)
 	return g
 
@@ -2784,7 +2818,7 @@ func _free_cars() -> void:
 				for w in grid.get(cell, []):
 					if seen.has(w): continue
 					seen[w] = true
-					var hit: bool = Geometry2D.is_point_in_polygon(w[0], box) or Geometry2D.is_point_in_polygon(w[1], box)
+					var hit: bool = in_poly(w[0], box) or in_poly(w[1], box)
 					for k in 4: hit = hit or Geometry2D.segment_intersects_segment(box[k], box[(k + 1) % 4], w[0], w[1]) != null
 					if hit:
 						out.obstacles.erase(it[7])
@@ -2823,7 +2857,7 @@ func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by pos
 # marking. Its class follows the surface, so the shader's snow and wet logic treats it as that surface. No random numbers.
 func _car_contact(x: float, z: float, yaw: float) -> void:
 	var q := Vector2(x, z)
-	var paved := ground_kind(x, z) == "road" or park_polys.any(func(pp: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(q, pp))
+	var paved := ground_kind(x, z) == "road" or park_polys.any(func(pp: PackedVector2Array) -> bool: return in_poly(q, pp))
 	var f := Vector2(sin(yaw), cos(yaw))  # the car's length axis, as the instance transform turns it
 	var w := Vector2(cos(yaw), -sin(yaw))
 	var steps := [[2.1, .95, Color("#3e4044") if paved else Color("#445232")], [1.7, .75, Color("#34363a") if paved else Color("#35402a")]]
@@ -2868,7 +2902,7 @@ func _bank_run(p: PackedVector2Array, half: float, side: float, wi: int, inside:
 		while s0 < l - .01:
 			var s1 := minf(s0 + 6.0, l)
 			var m := a + t * (s0 + s1) / 2 + n * (half + .5)
-			var out_of := inside.is_empty() or not Geometry2D.is_point_in_polygon(m, inside)
+			var out_of := inside.is_empty() or not in_poly(m, inside)
 			if out_of and (wi < 0 or not _in_other_road(m, wi)) and not _on_drive(m, 2.0) and not near_building(m.x, m.y, .8) and not terrain.in_underpass(m) and not _wet(m.x, m.y):
 				var ends := []
 				for s in [s0, s1]:
@@ -3128,10 +3162,21 @@ var tree_grid := {}  # 8 m cell -> [position, crown radius] of the trees planted
 # is mostly birch except in ädellövskog (116/126); the conifer part of tallskog is pine, of granskog spruce
 const BIRCH_OF := {116: .1, 126: .1}
 const PINE_OF := {111: .9, 121: .9, 112: .05, 122: .05, 113: .5, 123: .5, 114: .4, 124: .4}
+const TOWN_CONIFER := .08  # garden and yard trees: mostly birch and leafy, now and then a lone spruce or pine (until 2026-12-19 a quarter to a third)
+
+
+# Pine and spruce seldom grow mixed tree by tree: a stand is one or the other. Pine holds the dry, poor ground (knolls, ridges, eskers),
+# spruce the moister hollows and lower slopes. So by stand, not by tree: patches of ~150 m (value noise), drawn towards pine on ground
+# higher than its surroundings 40 m off, with a little noise per tree so a stand's edge is not a line. share: the class's pine part of the
+# area. The noise (sd .176 about .5) is spread even by a logistic (scale .55 sd): measured, a share of .05 / .3 / .5 / .9 gives .05 / .34 / .50 / .87
+func _pine_stand(x: float, z: float, share: float) -> bool:
+	var rise := terrain.h0(x, z) - (terrain.h0(x + 40, z) + terrain.h0(x - 40, z) + terrain.h0(x, z + 40) + terrain.h0(x, z - 40)) / 4
+	var v := _vn(x / 140, z / 140, 41) * .8 + _vn(x / 60, z / 60, 42) * .2 - .1 * clampf(rise / 3, -1, 1) + (_hash(x, z, 8) - .5) * .04
+	return 1.0 / (1.0 + exp(-(v - .5) / .097)) < share
 
 
 func _kind(conifer: bool, x: float, z: float, forest := 0) -> int:
-	if conifer: return PINE if _hash(x, z, 8) < float(PINE_OF.get(forest, .3)) else SPRUCE
+	if conifer: return PINE if _pine_stand(x, z, float(PINE_OF.get(forest, .3))) else SPRUCE
 	return BIRCH if _hash(x, z, 7) < float(BIRCH_OF.get(forest, .6)) else LEAFY
 
 
@@ -3146,6 +3191,7 @@ func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
 		for dz in [-1, 0, 1]:
 			for t in tree_grid.get(g + Vector2i(dx, dz), []): size = minf(size, (2.0 * q.distance_to(t[0]) - t[1]) / ru)
 	if size < MIN_TREE: return
+	if kind == SPRUCE and _on_way(q, q, .7 * size): return  # its low branches over a path would be walked through (_clear_ways takes the wall off)
 	trees[kind].append([x, z, size])
 	if not tree_grid.has(g): tree_grid[g] = []
 	tree_grid[g].append([q, ru * size])
@@ -3268,7 +3314,7 @@ func _house_dist(q: Vector2, far: float) -> float:  # to the nearest building wa
 			if seen.has(i): continue
 			seen[i] = true
 			var p: PackedVector2Array = out.solids[i]
-			if Geometry2D.is_point_in_polygon(q, p): return 0.0
+			if in_poly(q, p): return 0.0
 			for j in p.size(): best = minf(best, seg_dist(q, p[j], p[(j + 1) % p.size()]))
 	return best
 
@@ -3284,7 +3330,7 @@ func _vegetation(D: Dictionary) -> void:
 			var x := c.x + cos(a) * r
 			var z := c.y + sin(a) * r
 			if not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
-				var kind := _kind(rnd() < .35, x, z)  # kind first, then size: the order 04 draws them in
+				var kind := _kind(rnd() < TOWN_CONIFER, x, z)  # kind first, then size: the order 04 draws them in
 				_plant(trees, x, z, .75 + rnd() * .6, kind)
 	if not cover.is_empty():  # trees where the land cover has forest, the mix of its class
 		for j in cover.n:
@@ -3294,7 +3340,7 @@ func _vegetation(D: Dictionary) -> void:
 				var x: float = cover.x0 + (i + rnd() - .5) * cover.step
 				var z: float = cover.x0 + (j + rnd() - .5) * cover.step
 				if not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
-					var kind := _kind(rnd() < float(CONIFER[k]), x, z, k)
+					var kind := _kind(rnd() < float(CONIFER[k]) * (.4 if _built_up(Vector2(x, z)) else 1.0), x, z, k)  # a grove among the houses: mostly birch
 					_plant(trees, x, z, .8 + rnd() * .7, kind)
 	for raw in (D.forest if cover.is_empty() else []):
 		var f := pts(raw)
@@ -3305,7 +3351,7 @@ func _vegetation(D: Dictionary) -> void:
 		for i in n:
 			var x := r.position.x + rnd() * r.size.x
 			var z := r.position.y + rnd() * r.size.y
-			if Geometry2D.is_point_in_polygon(Vector2(x, z), f) and not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
+			if in_poly(Vector2(x, z), f) and not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
 				var kind := _kind(rnd() < .75, x, z)
 				_plant(trees, x, z, .8 + rnd() * .7, kind)
 	for i in 1800:  # a ring of forest on the horizon, just inside the edge of the data
@@ -3313,7 +3359,7 @@ func _vegetation(D: Dictionary) -> void:
 		var r: float = -terrain.x0 - 150 + rnd() * 140
 		var sz := 1.2 + rnd() * 1.1
 		var q := Vector2(cos(a) * r, sin(a) * r)
-		if not in_street(q, 1.0) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[SPRUCE].append([q.x, q.y, sz])
+		if not in_street(q, 1.0) and not _on_way(q, q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
 	for sp in out.solids:  # flats, schools and halls (over 300 m²) had no garden trees at all: some along each long wall, by place (_hash, not the stream)
 		var p: PackedVector2Array = sp
 		if area(p) <= 300: continue
@@ -3323,7 +3369,7 @@ func _vegetation(D: Dictionary) -> void:
 			var l := a.distance_to(b)
 			if l < 12: continue
 			var n := Vector2(b.y - a.y, a.x - b.x) / l  # flipped below if it points into the building
-			if Geometry2D.is_point_in_polygon((a + b) / 2 + n * 2, p): n = -n
+			if in_poly((a + b) / 2 + n * 2, p): n = -n
 			for k in int(l / 14):
 				var t := (k + .5) / int(l / 14)
 				var q := a + (b - a) * t
@@ -3331,7 +3377,7 @@ func _vegetation(D: Dictionary) -> void:
 				if h > .45: continue
 				var o := q + n * (6 + _hash(q.x, q.y, 22) * 5)
 				if in_street(o, 1.5) or _wet(o.x, o.y): continue
-				if h < .2: _plant(trees, o.x, o.y, .8 + _hash(q.x, q.y, 23) * .6, _kind(_hash(q.x, q.y, 24) < .3, o.x, o.y))
+				if h < .2: _plant(trees, o.x, o.y, .8 + _hash(q.x, q.y, 23) * .6, _kind(_hash(q.x, q.y, 24) < TOWN_CONIFER, o.x, o.y))
 				else: plot_bushes.append([o.x, o.y, .7 + _hash(q.x, q.y, 25) * .6])
 	var lim := int(-terrain.x0 / 14.0) - 8  # open ground between the buildings: a tree on a tenth of the 14 m cells within 7-30 m of a wall (by place, not the stream)
 	for j in range(-lim, lim):
@@ -3341,7 +3387,7 @@ func _vegetation(D: Dictionary) -> void:
 			var o := Vector2(i * 14.0 + _hash(i, j, 32) * 14.0, j * 14.0 + _hash(i, j, 33) * 14.0)
 			var d := _house_dist(o, 30.0)
 			if d < 7.0 or d >= 30.0 or in_street(o, 3.0) or _wet(o.x, o.y) or cover_at(o.x, o.y) in [3, 4, 61, 62] or CONIFER.has(cover_at(o.x, o.y)): continue
-			_plant(trees, o.x, o.y, .8 + _hash(i, j, 34) * .6, _kind(_hash(i, j, 35) < .25, o.x, o.y))
+			_plant(trees, o.x, o.y, .8 + _hash(i, j, 34) * .6, _kind(_hash(i, j, 35) < TOWN_CONIFER, o.x, o.y))
 	var spruce: Array = trees[SPRUCE]
 	var leafy: Array = trees[LEAFY]
 	for t in leafy + trees[BIRCH]: leafy_at.append(Vector2(t[0], t[1]))
@@ -3475,7 +3521,7 @@ func _school_yards() -> void:
 		for p in out.solids:
 			var pp: PackedVector2Array = p
 			if pp.size() < 3: continue
-			if Geometry2D.is_point_in_polygon(at, pp): poly = pp; break
+			if in_poly(at, pp): poly = pp; break
 			for i in pp.size():
 				var d := seg_dist(at, pp[i], pp[(i + 1) % pp.size()])
 				if d < bd: bd = d; poly = pp
@@ -3520,7 +3566,7 @@ func _playground(spot: Vector2, u: Vector2, v: Vector2) -> void:
 	var T := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(spot.x, height(spot.x, spot.y), spot.y))
 	var sand := Color("#c9b27a")
 	var gq := [spot - u * 6.5 - v * 5.0, spot + u * 6.5 - v * 5.0, spot + u * 6.5 + v * 5.0, spot - u * 6.5 + v * 5.0]
-	quad(GRAVEL, sand, _on(gq[0], .05), _on(gq[1], .05), _on(gq[2], .05), _on(gq[3], .05))
+	_drape(PackedVector2Array(gq), GRAVEL, sand, .05)
 	var red := Color("#b8261f")
 	var blue := Color("#2a5aa0")
 	for sz in [-1, 1]:  # swing frame: two A-frames, a beam, two seats on chains
@@ -3752,7 +3798,7 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 		var bd := 25.0 if q[0] == "fuel" else 4.0  # a point just outside a building takes its nearest wall; a filling station's may stand on the forecourt
 		for i in out.solids.size():
 			var poly: PackedVector2Array = out.solids[i]
-			if Geometry2D.is_point_in_polygon(at, poly): bi = i; break
+			if in_poly(at, poly): bi = i; break
 			for k in poly.size():
 				var d := seg_dist(at, poly[k], poly[(k + 1) % poly.size()])
 				if d < bd: bd = d; bi = i
