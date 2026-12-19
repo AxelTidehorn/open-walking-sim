@@ -62,11 +62,16 @@ var sun: DirectionalLight3D
 var scene_ev := 9.0  # the look's EV, for the camera's light meter
 var fall := 0.0  # snowfall 0..1 now (the season's strength x precipitation); main.gd hands it to the Snow node
 var rain := 0.0  # rainfall 0..1 now, drawn by the same node as streaks
+const WET_IN := 600.0  # game seconds: the ground soaks in ~10 min of rain (state.moist)
+const DRY := 7200.0  # and dries in ~2 h under a grey sky, ~4x faster in sun and wind
 var lit := false  # blended looks give a trace of lamp light long before dusk; lights and windows only from a visible amount
 var lamp_i := 0.0  # lamp light strength in the current look
 var win := 0.0  # share of lit windows in the current look
 var target := .3  # weather: cover drifts toward target; clouds drift with the wind
 var precip_to := 0.0  # rain or snow (state.precip) drifts toward this; it only comes with a heavy sky
+var spell := 0.0  # the weather's rain or snow, as strong as its kind (RAINS); showers come and go within it
+var burst := 0.0  # game seconds to a shower's start or end
+var drop := .5  # the kind of rain's drop size now (RAINS), for snow.gd
 var fog_to := 0.0  # fog (state.fog) drifts toward this
 var next := 1800.0  # game seconds until a new weather
 var wind := Vector2(6, 2)
@@ -152,9 +157,17 @@ func look(el: float, cover: float) -> Dictionary:
 	return T
 
 
-# the weathers, as the U key steps through them: cloud cover, rain or snow, fog
-const WEATHERS := [[.05, 0.0, 0.0], [.35, 0.0, 0.0], [.6, 0.0, 0.0], [.9, 0.0, 0.0], [.95, 1.0, 0.0], [.05, 1.0, 0.0], [.35, 1.0, 0.0], [.5, 0.0, 1.0]]
-const WEATHER_NAMES := ["Klart", "Halvklart", "Molnigt", "Mulet", "%s", "%s, klart", "%s, halvklart", "Dimma"]  # %s: snöfall or regn
+# the kinds of rain, and of snow in a cold season: how hard, how big the drops (snow.gdshader), and whether it comes in showers
+const RAINS := [
+	{name = "Duggregn", snow = "Lätt snöfall", precip = .45, drop = 0.0},  # fine and dense, drifting: more a wet mist than drops
+	{name = "Regn", snow = "Snöfall", precip = .8, drop = .5},
+	{name = "Regnskurar", snow = "Snöbyar", precip = 1.0, drop = .8, shower = true},  # bursts of 5-20 min under a broken sky
+	{name = "Skyfall", snow = "Yrsnö", precip = 1.0, drop = 1.0},  # big drops in long streaks, slanting in the wind; the view closes in
+]
+# the weathers, as the U key steps through them: cloud cover, rain or snow, fog, kind of rain (RAINS; -1: none, or the plain one)
+const WEATHERS := [[.05, 0.0, 0.0, -1], [.35, 0.0, 0.0, -1], [.6, 0.0, 0.0, -1], [.9, 0.0, 0.0, -1], [.9, .45, 0.0, 0], [.95, .8, 0.0, 1], [.7, 1.0, 0.0, 2],
+	[1.0, 1.0, 0.0, 3], [.05, 1.0, 0.0, 1], [.35, 1.0, 0.0, 1], [.5, 0.0, 1.0, -1]]
+const WEATHER_NAMES := ["Klart", "Halvklart", "Molnigt", "Mulet", "%s", "%s", "%s", "%s", "%s, klart", "%s, halvklart", "Dimma"]  # %s: the kind of rain or snow
 
 
 static func cold(season: int) -> bool: return SEASONS[season].has("fall")  # seasons whose precipitation falls as snow
@@ -166,6 +179,7 @@ func weather_index() -> int:  # the entry of WEATHERS nearest to the sky now
 	for i in WEATHERS.size():
 		var w: Array = WEATHERS[i]
 		var d := absf(state.cover - w[0]) + 2.0 * absf(state.precip - w[1]) + 2.0 * absf(state.fog - w[2])
+		if w[3] >= 0 and spell > 0.0 and w[3] != state.get("rain_kind", 1): d += 1.0
 		if d < bd:
 			bd = d
 			best = i
@@ -174,7 +188,7 @@ func weather_index() -> int:  # the entry of WEATHERS nearest to the sky now
 
 func weather_name() -> String:
 	var n: String = WEATHER_NAMES[weather_index()]
-	return n % ("Snöfall" if cold(state.season) else "Regn") if "%s" in n else n
+	return n % RAINS[state.get("rain_kind", 1)]["snow" if cold(state.season) else "name"] if "%s" in n else n
 
 
 func clock_text() -> String:  # "5 juli 22:41 · Halvklart"
@@ -187,8 +201,11 @@ func clock_text() -> String:  # "5 juli 22:41 · Halvklart"
 
 func set_weather_now() -> void:  # the next weather in WEATHERS, at once
 	var w: Array = WEATHERS[(weather_index() + 1) % WEATHERS.size()]
-	target = w[0]; precip_to = w[1]; fog_to = w[2]
+	target = w[0]; precip_to = w[1]; fog_to = w[2]; spell = w[1]
+	if w[3] >= 0: state.rain_kind = w[3]
+	burst = 600.0  # a shower starts at once
 	state.cover = target; state.precip = precip_to; state.fog = fog_to
+	if not cold(state.season): state.moist = maxf(state.get("moist", 0.0), state.precip)  # rain at once is wet at once; clearing leaves it to dry
 	next = 2400.0
 
 
@@ -199,11 +216,27 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 		next = wrng.randf_range(1200, 4000)
 		target = clampf(target + wrng.randf_range(-.5, .5), 0, 1)
 		wind = Vector2.from_angle(wrng.randf() * TAU) * wrng.randf_range(3, 11)
-		precip_to = 1.0 if (target > .75 and wrng.randf() < .55) or (cold(state.season) and wrng.randf() < .15) else 0.0  # so a winter is not always snowing, a summer can rain, and snow falls from a clear sky now and then
+		var wet := (target > .75 and wrng.randf() < .55) or (cold(state.season) and wrng.randf() < .15)  # so a winter is not always snowing, a summer can rain, and snow falls from a clear sky now and then
+		var d := day_of(state.season)
+		var k := wrng.randf()  # summer rain comes mostly in showers, now and then a cloudburst; the rest of the year drizzle and steady rain
+		state.rain_kind = (2 if k < .45 else 3 if k < .55 else 1 if k < .85 else 0) if d > 140 and d < 250 else (0 if k < .35 else 1 if k < .85 else 2)
+		spell = RAINS[state.rain_kind].precip if wet else 0.0
+		precip_to = spell
 		fog_to = 1.0 if wind.length() < 5 and target > .3 and target < .85 and wrng.randf() < .3 else 0.0  # fog on still days
+	var showers: bool = spell > 0.0 and RAINS[state.get("rain_kind", 1)].has("shower")
+	if showers:  # within a showery spell the rain comes and goes
+		burst -= dt
+		if burst < 0:
+			burst = wrng.randf_range(300, 1200)
+			precip_to = spell if precip_to == 0.0 else 0.0
 	state.cover = move_toward(state.cover, target, dt / 2400.0)
-	state.precip = move_toward(state.precip, precip_to, dt / 1200.0)
+	state.precip = move_toward(state.precip, precip_to, dt / (240.0 if showers else 1200.0))  # a shower sets in within minutes
 	state.fog = move_toward(state.fog, fog_to, dt / 1800.0)
+	var r: float = 0.0 if cold(state.season) else state.precip  # the ground's wetness after rain: soaks fast, dries slowly, faster in sun and wind
+	var m: float = state.get("moist", 0.0)
+	var sun_k: float = (1.0 - state.cover) * smoothstep(0.0, 25.0, sun_pos(day_of(state.season), state.hour).x)
+	var tau: float = WET_IN if r > m else DRY / (1.0 + 2.0 * sun_k + .05 * wind.length())
+	state.moist = clampf(lerpf(m, r, 1.0 - exp(-dt / tau)), 0.0, 1.0)  # exponential: the same at any step length
 	off += wind * dt
 	haze = .6 * smoothstep(3.5, 5.0, state.hour) * (1 - smoothstep(7.0, 9.5, state.hour)) * (1 - state.cover)  # morning mist on clear days
 	RenderingServer.global_shader_parameter_set("g_cloud_off", off)
@@ -251,13 +284,17 @@ func apply() -> void:
 	for k in ["rays", "srays", "lamp_i", "stars", "halo"]: post.set_shader_parameter(k, T[k])
 	fall = S.get("fall", 0.0) * 1.6 * state.precip  # the season's figure was its constant snowfall; as a peak it may be heavier
 	rain = 0.0 if cold(state.season) else state.precip
-	RenderingServer.global_shader_parameter_set("g_wet", minf(1.0, T.wet + S.get("wet", 0.0) + .6 * rain))
+	drop = RAINS[state.get("rain_kind", 1)].drop
+	var moist: float = state.get("moist", 0.0)
+	RenderingServer.global_shader_parameter_set("g_wet", minf(1.0, T.wet + S.get("wet", 0.0) + .6 * maxf(rain, moist)))
+	RenderingServer.global_shader_parameter_set("g_puddle", moist)  # standing water on roads and gravel (world.gdshader)
+	RenderingServer.global_shader_parameter_set("g_rain", rain)  # drops ringing on the water
 	RenderingServer.global_shader_parameter_set("g_sky_hor", _v(Color(T.hor)))
 	RenderingServer.global_shader_parameter_set("g_sky_top", _v(Color(T.top)))
 	RenderingServer.global_shader_parameter_set("g_lamp_col", _v(LAMP_COL))
 	RenderingServer.global_shader_parameter_set("g_lamp_i", T.lamp_i)
 	RenderingServer.global_shader_parameter_set("g_fx", 1.0 if state.light else 0.0)
-	post.set_shader_parameter("fog_d", T.fog_d * haze_k * (1.0 - .45 * minf(fall, 1.0) - .35 * rain) * (1.0 - .55 * haze) * (1.0 - .92 * state.fog))  # snowfall, rain, morning mist and fog thicken the haze
+	post.set_shader_parameter("fog_d", T.fog_d * haze_k * (1.0 - (.3 + .25 * drop) * minf(fall, 1.0) - (.45 + .1 * drop) * minf(rain / maxf(RAINS[state.get("rain_kind", 1)].precip, .01), 1.0)) * (1.0 - .55 * haze) * (1.0 - .92 * state.fog))  # snowfall, rain, morning mist and fog thicken the haze
 	post.set_shader_parameter("lamp_col", _v(LAMP_COL))
 	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT] + ([ALPINE] if fjall else [])))
 	post.set_shader_parameter("pal2", palette(T.pal2 + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT] + ([ALPINE] if fjall else [])))

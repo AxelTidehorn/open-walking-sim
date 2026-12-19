@@ -40,6 +40,7 @@ uniform sampler2D water : filter_nearest;  // the water surface's height on a gr
 uniform float water_mirror=.72;  // the mirror's share looking straight down (world_view.gd from the generator)
 uniform vec4 water_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no water
 global uniform float g_snow;
+global uniform float g_rain;  // rain now (atmosphere.gd): drops ring on the water
 global uniform sampler2D g_flow : filter_linear, repeat_disable;  // the rivers' flow (world.gdshader)
 global uniform vec4 g_flow_rect;
 // photo mode (main.gd): depth of field from focal length, f-number and focus; exposure; sensor noise; sun ghosts
@@ -86,6 +87,9 @@ vec2 flow(vec2 q){  // m/s the river runs at q, as world.gdshader
   vec2 u=(q-g_flow_rect.xy)*g_flow_rect.zw;
   return g_flow_rect.z>0.&&u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.?(textureLod(g_flow,u,0.).rg-.5)*3.*(1.-step(.6,g_snow)):vec2(0.);}
 vec2 ripple(vec2 q,float t){return vec2(vn(q*vec2(.7,2.3)+vec2(0.,t*.7)),vn(q*vec2(2.1,.8)-vec2(t*.5,0.)))-.5;}
+float drops(vec2 q,float t){  // raindrops ringing out on still water: in each 0.5 m cell now and then a ring widens and fades
+  vec2 c=floor(q*2.);float h=h1(c),ph=fract(t*1.1+h);vec2 o=(c+.2+.6*vec2(h1(c+3.1),h1(c+7.7)))*.5;
+  return (1.-smoothstep(0.,.02,abs(length(q-o)-ph*.22)))*(1.-ph)*step(h1(c+1.3),.7);}
 float foam(vec2 q,vec2 fl,float k){vec2 u=q*3.6+vec2(31.,17.);return smoothstep(k,k+.05,max(vn(u),vn(u-fl*1.1)))*smoothstep(.3,.6,vn(q*.23));}  // flecks drawn out along the current, gathered in drifts
 vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,float zo,float t,int steps){
   vec3 V=normalize(P-cam);
@@ -103,6 +107,7 @@ vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,floa
   vec3 o=mix(c,rc*vec3(.9,.87,.8),F);  // it browns what it mirrors a little
   float sp=length(fl),k=mix(.86,.74,smoothstep(.3,1.3,sp));  // flecks of foam ride the current, more in fast water: what shows the flow, as the mirror stands still
   float fo=mix(foam(P.xz-fl*fract(ph+.5)*3.,fl,k),foam(P.xz-fl*ph*3.,fl,k),wa)*smoothstep(.08,.3,sp)*smoothstep(70.,25.,length(P-cam));
+  fo=max(fo,drops(P.xz,t)*g_rain*smoothstep(40.,12.,length(P-cam)));  // raindrops ring on top of the mirror, as the foam does
   return mix(o,c*1.8+.05,fo*.45);}
 
 vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,float zk,float zo,float t,int steps,out float dist){

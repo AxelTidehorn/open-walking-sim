@@ -14,6 +14,7 @@ var birds: Array[AudioStream] = []
 var wind_low: AudioStreamPlayer
 var wind_air: AudioStreamPlayer
 var river: AudioStreamPlayer
+var rain: AudioStreamPlayer
 var river_fjall: AudioStream
 var river_calm: AudioStream  # the slow stream of the lowlands
 var fjall_now := true
@@ -28,6 +29,7 @@ var t := 0.0
 var g_low := 0.0  # smoothed linear gains
 var g_air := 0.0
 var g_river := 0.0
+var g_rain := 0.0
 var master := 1.0
 var last_step := -1
 var bird_t := 6.0
@@ -47,6 +49,7 @@ func _ready() -> void:
 	wind_low = _loop("wind_low.ogg")
 	wind_air = _loop("wind_air.ogg")
 	river = _loop("river.ogg")
+	rain = _loop("rain.ogg")
 	river_fjall = river.stream
 	river_calm = load(DIR + "river_calm.ogg")
 	river_calm.loop = true
@@ -83,7 +86,7 @@ func _play(pl: Array, s: AudioStream, db: float, pitch := 1.0) -> void:
 	p.play()
 
 
-# p: phase (the walker's step cycle), speed (m/s), stance, kind (surface), wind 0..1, water 0..1, day, snow, midge 0..1, ring (focus ring), mute
+# p: rain 0..1, phase (the walker's step cycle), speed (m/s), stance, kind (surface), wind 0..1, water 0..1, day, snow, midge 0..1, ring (focus ring), mute
 func tick(dt: float, p: Dictionary) -> void:
 	t += dt
 	master = lerpf(master, .25 if p.mute else 1.0, 1.0 - exp(-3.0 * dt))
@@ -99,6 +102,8 @@ func tick(dt: float, p: Dictionary) -> void:
 	wind_low.volume_db = linear_to_db(maxf(g_low, .0001)) - 5.0
 	wind_air.volume_db = linear_to_db(maxf(g_air, .0001)) - 7.0
 	river.volume_db = linear_to_db(maxf(g_river, .0001))
+	g_rain = lerpf(g_rain, p.rain * master, k)
+	rain.volume_db = linear_to_db(maxf(g_rain, .0001)) - 3.0
 	var near := clampf(sin(t * .7) * .6 + sin(t * 1.9 + 1.0) * .5, 0.0, 1.0)  # it comes close, then drifts off
 	g_whine = lerpf(g_whine, clampf((p.midge - .3) / .5, 0.0, 1.0) * near * master, 1.0 - exp(-4.0 * dt))
 	whine.volume_db = linear_to_db(maxf(g_whine, .0001)) - 26.0
