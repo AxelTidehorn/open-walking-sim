@@ -272,6 +272,10 @@ Traffic (Moheda only, `traffic.gd`): up to 8 cars drive the OSM car roads (bridg
 
 - **Start-up time (measured, Experiment):** `tests/timing_probe.gd` prints the generator's phases for one place. Vrigstad in the container (headless, lavapipe, not an iPad): 39 s before, 29 s after `_drape` clips each outline to its terrain cell first (a lake's outline was tested against every triangle). Then lake cells away from the outline were taken whole instead of cut (area drapes 14.6 s -> 8.7 -> 4.4 s; total about 29 s, run-to-run noise of ±2 s). Still largest: terrain shaping 5.7 s, terrain shaping 5.7 s, buildings 3.6 s, water colour 2.3 s. Baking the result is not a quick win: the running game also reads the generator's state (`height`, `ground_kind`, `terrain`, `drive_ways`, `leafy_at`), so a bake would have to save that too.
 
+### Regional bus exteriors
+
+[Three regional buses](assets/buses/README.md) with separate wheels are available as Godot scenes for placement tests. They are outside the car traffic simulation.
+
 ### X2000 exterior model
 
 Instance `res://assets/trains/x2000.glb` as a Godot scene. The seven vehicle nodes form a straight 167.46 m consist with the power car facing +Z. Each pivot sits at rail-head height midway between the bogies, so vehicles can be positioned separately along a curve. The five intermediate coaches share one mesh. This is the exterior asset for the passing-train experiment in #58. **Test placement (Experiment, 2026-12-15):** `train_test.gd` parks it in Moheda, still, on the stretch of railway nearest the spawn (about 310 m east), each vehicle on the curve at its own distance, drawn with the world's shader (`SOLID`; the model's linear vertex colours turned to sRGB). No collision: you walk through it. Remove it, or replace it with the passing train, in #58.
