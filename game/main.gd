@@ -7,7 +7,7 @@ const ROWS := [270, 360, 480]
 const GRAIN := [0.0, .05, .1]
 const GRAIN_N := ["av", "lätt", "medel"]
 
-var state := {hour = 22.75, cover = .3, precip = 0.0, fog = 0.0, season = 0, rows = 2, lens = 3, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline: blue hour (D-002), the sun at about -5° on the summer day
+var state := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, fog = 0.0, season = 0, rows = 2, lens = 3, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline: blue hour (D-002), the sun at about -5° on the summer day
 var vp: SubViewport
 var cam: Camera3D
 var post: ShaderMaterial
@@ -82,6 +82,8 @@ func _ready() -> void:
 	if shot.has("hour"): state.hour = float(shot.hour)
 	if shot.has("cover"): state.cover = float(shot.cover)
 	if shot.has("precip"): state.precip = float(shot.precip)  # --precip=1: rain, or snow in a cold season
+	if shot.has("rain"): state.rain_kind = clampi(int(shot.rain), 0, Atmosphere.RAINS.size() - 1)  # --rain=0..3: drizzle, rain, showers, cloudburst
+	state.moist = float(shot.get("moist", state.precip)) if shot.size() else state.moist  # --moist=n: the ground's wetness after rain (Atmosphere.step); a rain shot is wet
 	if shot.has("fog"): state.fog = float(shot.fog)
 	if shot.has("grain"): state.grain = int(shot.grain)
 	if shot.has("nohud"): state.hud = false  # --nohud: no text on the picture (posters, trailer)
@@ -430,7 +432,7 @@ func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment 
 
 func apply_tod() -> void:
 	sky.apply()
-	snow.set_fall(sky.fall, sky.rain)
+	snow.set_fall(sky.fall, sky.rain, sky.drop, sky.wind)
 	var LS: Dictionary = Atmosphere.SEASONS[state.season]
 	var lk := .3 if Atmosphere.fjall else 1.0  # the fjäll has dwarf birch only
 	leaves.set_amounts(0.0 if Atmosphere.fjall else LS.get("leaf", 0.0), LS.get("litter", 0.0) * lk)  # no falling leaves above the tree line
@@ -682,7 +684,10 @@ func load_game() -> void:
 	state.grain = clampi(state.grain, 0, GRAIN.size() - 1)
 	state.lens = clampi(state.lens, 0, LENS.size() - 1)
 	sky.target = state.cover  # the weather carries on from the saved sky instead of drifting back to the default
+	state.rain_kind = clampi(state.rain_kind, 0, Atmosphere.RAINS.size() - 1)
+	state.moist = clampf(state.moist, 0.0, 1.0)
 	sky.precip_to = state.precip
+	sky.spell = state.precip
 	sky.fog_to = state.fog
 	resize()
 
@@ -757,7 +762,7 @@ func _process(dt: float) -> void:
 		midge = Swarm.amount(Atmosphere.day_of(state.season), state.hour, sky.wind.length(), sky.rain, Atmosphere.lat, near)
 		swarm.set_amount(midge)
 	var S: Dictionary = Atmosphere.SEASONS[state.season]
-	audio.tick(dt, {summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
+	audio.tick(dt, {rain = minf(sky.rain * (.55 + .55 * sky.drop), 1.0), summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
 		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
 	var held := playing and menu.visible  # the pause menu or gallery over a walk: the walker and the cars wait (#38); the start screen lives on
 	var d := Vector2.ZERO if held else walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)

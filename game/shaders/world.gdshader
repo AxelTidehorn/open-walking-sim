@@ -33,6 +33,8 @@ global uniform float g_lamp_i;
 global uniform float g_wet;
 global uniform float g_fx;
 global uniform float g_shader_lamps;
+global uniform float g_puddle;  // the ground's wetness after rain (atmosphere.gd moist): puddles on roads and gravel
+global uniform float g_rain;
 global uniform sampler2D g_flow : filter_linear, repeat_disable;  // the rivers' flow / 1.5 m/s around .5 (world_view.gd _flow_image)
 global uniform vec4 g_flow_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no flowing water
 uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms cannot be arrays)
@@ -59,6 +61,9 @@ const float DECK=1500.;
 float cloud(vec2 w,float soft){vec2 q=(w+g_cloud_off)/DECK,q2=(w+g_cloud_off*1.7+vec2(g_cloud_off.y,-g_cloud_off.x)*.35)/DECK;
   float n=vn(q*vec2(.9,4.5))*.6+vn(q2*vec2(2.2,11.))*.4,th=mix(.84,.3,g_cover);return smoothstep(th-soft,th+.2+soft,n);}  // soft: a wider edge (shadows on the ground are blurred by the sun's size)
 float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float drops(vec2 q,float t){  // raindrops ringing out on still water: in each 0.5 m cell now and then a ring widens and fades
+  vec2 c=floor(q*2.);float h=h1(c),ph=fract(t*1.1+h);vec2 o=(c+.2+.6*vec2(h1(c+3.1),h1(c+7.7)))*.5;
+  return (1.-smoothstep(0.,.02,abs(length(q-o)-ph*.22)))*(1.-ph)*step(h1(c+1.3),.7);}
 vec2 flow(vec2 q){  // m/s the river runs at q (world_view.gd _flow_image), still where frozen in deep winter; post.gdshader has the same
   vec2 u=(q-g_flow_rect.xy)*g_flow_rect.zw;
   return g_flow_rect.z>0.&&u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.?(textureLod(g_flow,u,0.).rg-.5)*3.*(1.-step(.6,g_snow)):vec2(0.);}
@@ -165,7 +170,18 @@ vec3 cabin(vec3 o,vec3 d,vec3 l,vec3 seat,out float glow,out float sun){
   sun=l.y>0.?smoothstep(.84,.9,q.y)*smoothstep(1.39,1.34,q.y):0.;
   return c*.6;}
 
+vec2 duck_at(vec2 o,float R,float t,vec2 u,float k){  // a duck's place about its spot: slow uneven loops on still water, and in a current (k, u upstream) a sway across it, a little up and back
+  float ph=h1(o)*6.283,a=(h1(o+3.)<.5?-.15:.15)*t/R+ph;
+  vec2 still=R*(.65+.35*sin(.43*a+ph))*vec2(cos(a),sin(a)),n=vec2(u.y,-u.x);
+  return mix(still,n*R*sin(.05*t+ph)+u*R*.4*sin(.031*t+2.*ph),k);}
+
 void vertex(){
+  if(cls==20&&instanced){  // ducks (generator.gd _ducks), turned to where they paddle; gone when the water freezes
+    vec2 o=MODEL_MATRIX[3].xz,fl=flow(o);float s=length(MODEL_MATRIX[0].xyz),R=max(INSTANCE_CUSTOM.a*4.,.5),k=smoothstep(.05,.2,length(fl));
+    vec2 u=-fl/max(length(fl),1e-4),p=duck_at(o,R,TIME,u,k),h=normalize(duck_at(o,R,TIME+1.,u,k)-p+u*.15*k+vec2(1e-5,0.));
+    VERTEX.xz=vec2(VERTEX.x*h.y+VERTEX.z*h.x,-VERTEX.x*h.x+VERTEX.z*h.y);NORMAL.xz=vec2(NORMAL.x*h.y+NORMAL.z*h.x,-NORMAL.x*h.x+NORMAL.z*h.y);
+    VERTEX.xz+=p/s;VERTEX.y+=.006*sin(TIME*1.7+h1(o)*9.)/s;
+    if(g_snow>.6)VERTEX=vec3(0.);}
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
     const vec4 CT[7]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
@@ -293,8 +309,11 @@ void fragment(){
     vec3 sk=R.y>0.?mix(g_sky_hor,g_sky_top,clamp(R.y*1.5,0.,1.)):mix(g_sky_hor,g_gnd*1.5,clamp(-R.y*2.,0.,1.));
     sk*=.85+.35*smoothstep(.45,.55,fract(lp.z*1.1-lp.y*1.8));
     float F=.1+.7*pow(1.-abs(dot(N,V)),3.);keep=1.-F;ex=ex*keep+sk*F+vec3(1.,.55,.25)*cgl*g_lamp_i*.12*keep;}  // lit dashboard at dusk
-  float refl=m==3?.28+.12*wv:m==2?g_wet:0.;
-  if(refl>0.){float r=refl*.45;keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,.3)*.8*r;
+  float pud=0.;  // standing water on flat roads and gravel after rain: patches of 1-4 m, more the wetter the ground
+  if((m==2||m==11)&&g_puddle>.05&&N.y>.97){pud=smoothstep(-.02,.02,vn(P.xz*.42+7.)*.65+vn(P.xz*1.3)*.35-.8+.22*g_puddle);
+    a=mix(a,a*.55,pud);a=mix(a,a*1.5+.04,drops(P.xz,TIME)*g_rain*pud*fd(.5,dist*g_pxk));}
+  float refl=max(m==3?.28+.12*wv:m==2?g_wet:0.,pud*.95);
+  if(refl>0.){float r=max(refl*.45,pud*.7);keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,.3)*.8*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;
     for(int i=0;i<24;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks
       vec4 M=VP*vec4(L[i].x,L[i].y-2.*LAMP_H,L[i].z,1.),B=VP*vec4(L[i].x,L[i].y-LAMP_H,L[i].z,1.);if(M.w<.5)continue;
