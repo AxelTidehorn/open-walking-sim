@@ -172,7 +172,11 @@ static func crossing_sign() -> Dictionary:  # övergångsställe: a blue square,
 
 static func cabinet() -> Dictionary:  # a grey-green cable cabinet on a low base, doors in the +z face
 	return {Base = MeshKit.box(-.55, .55, 0, .15, -.25, .25), Body = MeshKit.box(-.5, .5, .15, 1.5, -.22, .22),
-		Cap = MeshKit.box(-.54, .54, 1.5, 1.58, -.26, .26), Seam = MeshKit.box(-.01, .01, .2, 1.45, .22, .23) + MeshKit.box(-.4, .4, .75, .77, .22, .23)}
+		Cap = MeshKit.box(-.54, .54, 1.5, 1.58, -.26, .26), Warning = PackedVector3Array([Vector3(.1,1,.229),Vector3(.4,1,.229),Vector3(.25,1.259,.229)]),
+		Seam = MeshKit.bar(Vector3(.271,1.179,.241),Vector3(.221,1.081,.241),.018)
+			+ MeshKit.bar(Vector3(.221,1.081,.241),Vector3(.28,1.104,.241),.018)
+			+ MeshKit.bar(Vector3(.28,1.104,.241),Vector3(.245,1.023,.241),.018)
+			+ MeshKit.box(-.01, .01, .2, 1.45, .22, .23) + MeshKit.box(-.4, .4, .75, .77, .22, .23)}
 
 
 # ---------- name signs on shop and service fronts ----------
