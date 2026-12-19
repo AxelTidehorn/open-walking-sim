@@ -274,7 +274,7 @@ Traffic (Moheda only, `traffic.gd`): up to 8 cars drive the OSM car roads (bridg
 
 ### Regional bus exteriors
 
-[Three regional buses](assets/buses/README.md) with separate wheels are available as Godot scenes for placement tests. They are outside the car traffic simulation.
+[Two high-floor coaches and three low-entry buses](assets/buses/README.md) with separate wheels are available as Godot scenes for placement tests. They are outside the car traffic simulation.
 
 ### X2000 exterior model
 

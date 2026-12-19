@@ -1,4 +1,4 @@
-"""Rebuild the three Somewhere exterior props with Blender 4.3.
+"""Rebuild the Somewhere exterior props with Blender 4.3.
 blender -b -t 2 -P game/tools/regional_buses.py
 """
 
@@ -15,6 +15,8 @@ FLEET = [
     ("jonkoping", 13.0, [3.65, -3.50], "500", "JÖNKÖPING", "ecebe2", "d72136"),
     ("kronoberg", 14.8, [4.52, -2.72, -4.31], "145", "VÄXJÖ", "00744e", "005036"),
     ("skane", 12.2, [3.32, -2.98], "130", "LUND", "ffc62c", "ed9d10"),
+    ("jonkoping_coach", 14.85, [4.54, -2.72, -4.31], "500", "JÖNKÖPING", "ecebe2", "d72136"),
+    ("kronoberg_coach", 14.55, [4.43, -2.69, -4.25], "145", "VÄXJÖ", "00744e", "005036"),
 ]
 INK, RUBBER, SEAM = "10151e", "242732", "515961"
 GLASS, SKY, SEAT = "293b4b", "42576a", "1a2734"
@@ -355,6 +357,126 @@ def flank(p, s, h, axles, paint, skirt, jlt, kron, line):
     p.box(paint, (s * 1.566, 2.53, h + 0.054), (0.186, 0.14, 0.012))
 
 
+def coach_flank(p, s, h, axles, paint, skirt, jlt, line):
+    """High luggage deck, flush single-leaf doors and a continuous band of tinted glass."""
+
+    def draw(c, pts, d=0.005):
+        p.face(c, [(s * (W + d), y, z) for z, y in pts], (s, 0, 0))
+
+    def panel(c, a, b, u, v, d=0.005):
+        draw(c, rect(a, b, u, v), d)
+
+    def mark(c, pts):
+        draw(c, [(-s * x, y) for x, y in pts], 0.04)
+
+    # Rise behind the cab and sweep up into the solid rear pillar.
+    front = h - 1.89
+    rear = -h + 1.05
+    panel(paint, -h + 0.18, 1.39, front, 1.83)
+    draw(paint, [(front, 1.39), (front + 0.46, 1.39), (front, 1.83)])
+    draw(paint, [(-h + 0.18, 1.83), (rear, 1.83), (rear - 0.57, 2.98), (-h + 0.18, 2.98)])
+    if not jlt:
+        panel("16a575", rear, 1.757, front, 1.812, 0.009)
+    else:
+        panel(skirt, rear, 1.775, front, 1.811, 0.009)
+    # Panoramic windows with a narrow seal, blinds, curtains and paired headrests.
+    n = 6
+    for i in range(n):
+        a = rear + i * (front - rear) / n + 0.026
+        b = rear + (i + 1) * (front - rear) / n - 0.026
+        rake = 0.48 if i == 0 else 0
+        draw("223343", [(a, 1.91), (b, 1.91), (b, 2.917), (a - rake, 2.917)], 0.011)
+        draw("3d5668", [(a - 0.64 * rake, 2.56), (b, 2.45), (b, 2.917), (a - rake, 2.917)], 0.014)
+        panel("617282", a, 2.844, b, 2.89, 0.016)
+        if i:
+            draw(
+                "53606c",
+                [(a, 1.925), (a + 0.076, 1.925), (a + 0.046, 2.27), (a + 0.146, 2.84), (a, 2.84)],
+                0.017,
+            )
+        for q in range(2):
+            z = a + 0.39 + q * (b - a) * 0.49
+            draw(
+                INK,
+                [(z - 0.15, 1.91), (z - 0.21, 2.18), (z - 0.175, 2.29), (z + 0.057, 2.29), (z + 0.122, 1.91)],
+                0.02,
+            )
+            panel("576574", z - 0.174, 2.22, z + 0.044, 2.296, 0.023)
+    # Driver's quarter-light and the entrance.
+    draw(
+        GLASS,
+        [
+            (front + 0.055, 1.848),
+            (front + 0.515, 1.39),
+            (h - 0.25, 1.39),
+            (h - 0.25, 2.74),
+            (front + 0.055, 2.74),
+        ],
+        0.013,
+    )
+    draw(SKY, [(front + 0.055, 2.40), (h - 0.25, 2.32), (h - 0.25, 2.74), (front + 0.055, 2.74)], 0.017)
+    door = axles[1] + 1.33
+    if s < 0:
+        for mid, width in [(h - 0.92, 1.01), (door, 0.94)]:
+            a, b = mid - width / 2, mid + width / 2
+            panel(INK, a, 0.3, b, 2.79, 0.03)
+            panel(paint, a + 0.038, 0.49, b - 0.038, 1.15, 0.034)
+            panel(skirt, a + 0.038, 0.35, b - 0.038, 0.49, 0.034)
+            panel(GLASS, a + 0.065, 1.208, b - 0.065, 2.704, 0.034)
+            panel(SKY, a + 0.065, 2.395, b - 0.065, 2.704, 0.038)
+            panel(SEAT, a + 0.065, 1.208, b - 0.065, 1.69, 0.038)
+            panel(INK, a + 0.12, 0.69, b - 0.12, 1.086, 0.038)
+            panel(SKY, a + 0.15, 0.72, b - 0.15, 1.055, 0.042)
+            panel(STEEL, a + 0.04, 0.328, b - 0.04, 0.369, 0.042)
+            panel(AMBER, a + 0.107, 1.33, a + 0.133, 2.27, 0.043)
+            panel(WHITE, a + 0.18, 1.45, a + 0.31, 1.56, 0.043)
+    else:
+        panel(INK, h - 1.08, 1.392, h - 1.024, 2.78, 0.024)
+
+    # Three recessed luggage lids between the axles.
+    left = door + 0.55 if s < 0 else axles[1] + 0.67
+    right = axles[0] - 0.67
+    seam = "92999d" if jlt else "003e33"
+    for i in range(3):
+        a = left + (right - left) * i / 3
+        b = a + (right - left) / 3 - 0.012
+        panel(seam, a, 0.513, b, 1.408, 0.011)
+        panel(paint, a + 0.016, 0.543, b - 0.016, 1.387, 0.013)
+        x = (a + b) / 2
+        panel(INK, x - 0.11, 1.247, x + 0.11, 1.321, 0.021)
+        panel(STEEL, x - 0.081, 1.278, x + 0.081, 1.298, 0.025)
+        panel(LIGHT if jlt else "08865c", a + 0.02, 0.556, b - 0.02, 0.597, 0.016)
+        if not jlt:
+            for j in range(10):
+                z = a + 0.04 + (b - a - 0.12) * j / 10
+                top = 0.68 + 0.089 * cos(z * 4) + 0.065 * (j % 3)
+                panel(["13945e", "0d8555", "50a845"][j % 3], z, 0.60, z + 0.117, top, 0.017)
+                if j % 4 == 1:
+                    draw("005940", [(z - 0.098, top), (z + 0.052, top + 0.268), (z + 0.188, top)], 0.018)
+    for i in range(10):
+        panel(seam, -h + 0.365, 0.59 + i * 0.087, -h + 1.79, 0.638 + i * 0.087)
+    for z in (-h + 0.32, left + 0.05, right - 0.25, h - 1.83):
+        panel(INK, z, 0.551, z + 0.16, 0.63, 0.026)
+        panel(AMBER, z + 0.018, 0.568, z + 0.142, 0.612, 0.029)
+    x = -s * (left + right) / 2
+    if jlt:
+        lettering(mark, "JLT", x, 1.036, 0.042, "aa142b")
+        mark(skirt, [(x + 0.45, 0.897), (x + 0.48, 1.172), (x + 0.62, 1.13), (x + 0.68, 1.046)])
+        draw(skirt, [(-h + 0.18, 0.49), (-h + 1.83, 0.49), (-h + 0.18, 0.592)], 0.019)
+    else:
+        lettering(mark, "KRONOBERG", x, 1.096, 0.021, WHITE)
+        mark("90c941", [(x - 0.93, 1.18), (x - 0.76, 1.18), (x - 0.65, 1.015), (x - 0.81, 0.99)])
+    z = front - 0.56
+    panel(INK, z - 0.42, 1.931, z + 0.42, 2.27, 0.028)
+    lettering(mark, line, -s * z, 2.106, 0.033)
+    # Long coach mirrors mounted above the swept screen.
+    p.box(INK, (s * 1.41, 2.84, h - 0.39), (0.37, 0.074, 0.085))
+    p.box(INK, (s * 1.553, 2.829, h + 0.015), (0.105, 0.103, 0.827))
+    p.box(INK, (s * 1.553, 2.51, h + 0.36), (0.212, 0.601, 0.159))
+    p.box(STEEL, (s * 1.553, 2.51, h + 0.273), (0.17, 0.518, 0.019))
+    p.box(paint, (s * 1.553, 2.557, h + 0.445), (0.195, 0.482, 0.025))
+
+
 def ends(p, h, paint, skirt, jlt, kron, line, city):
     def front(c, pts, d=0.009):
         p.face(c, [(x, y, h + d) for x, y in pts], (0, 0, 1))
@@ -447,12 +569,24 @@ def build(name, length, axles, line, city, paint, skirt):
     vertex.layer_name = "Paint"
     material.node_tree.links.new(vertex.outputs["Color"], shader.inputs["Base Color"])
     h = length / 2
-    jlt, kron = name == "jonkoping", name == "kronoberg"
+    jlt, kron = name.startswith("jonkoping"), name.startswith("kronoberg")
+    coach = name.endswith("_coach")
     p = Part()
-    body(p, h, axles, paint, skirt, jlt, kron)
+    body(p, h, axles, paint, skirt, jlt, kron and not coach)
     for s in (-1, 1):
-        flank(p, s, h, axles, paint, skirt, jlt, kron, line)
+        if coach:
+            coach_flank(p, s, h, axles, paint, skirt, jlt, line)
+        else:
+            flank(p, s, h, axles, paint, skirt, jlt, kron, line)
     ends(p, h, paint, skirt, jlt, kron, line, city)
+    if coach:
+        # Lift the roof and rake the cab and windscreen together above the bumper.
+        # Blender -Y is the vehicle's forward axis, Z is height.
+        for v in p.vertices:
+            rise = max(0, v.z - 1.17)
+            if -v.y > h - 1.58:
+                v.y += rise * (0.265 if jlt else 0.205)
+            v.z += rise * (0.155 if jlt else 0.135)
     p.finish("Body")
     tyre = wheel().finish("Wheel")
     for i, z in enumerate(axles):

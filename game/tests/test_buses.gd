@@ -3,13 +3,13 @@ extends SceneTree
 
 func _init() -> void:
 	var failures := 0
-	for name in ["jonkoping", "kronoberg", "skane"]:
+	for name in ["jonkoping", "kronoberg", "skane", "jonkoping_coach", "kronoberg_coach"]:
 		var scene := load("res://assets/buses/%s.glb" % name) as PackedScene
 		if scene == null:
 			failures += 1
 			continue
 		var bus := scene.instantiate() as Node3D
-		if not _check(bus, 3 if name == "kronoberg" else 2):
+		if not _check(bus, 3 if name == "kronoberg" or name.ends_with("_coach") else 2):
 			push_error("Invalid regional bus: " + name)
 			failures += 1
 		bus.free()
@@ -20,7 +20,14 @@ func _check(bus: Node3D, axle_count: int) -> bool:
 	var body := bus.get_node_or_null("Body") as MeshInstance3D
 	if not body or bus.get_child_count() != 1 + 2 * axle_count: return false
 	var bounds := body.get_aabb()
-	if bounds.size.z < 12 or bounds.size.z > 15: return false
+	# Coach mirrors extend beyond the bumper. Measure the body without them.
+	var front := -INF
+	var rear := INF
+	for v: Vector3 in body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if absf(v.x) > 1.28: continue
+		front = maxf(front, v.z)
+		rear = minf(rear, v.z)
+	if front - rear < 12 or front - rear > 15: return false
 	for axle in range(1, axle_count + 1):
 		var left := bus.get_node_or_null("Wheel_%d_L" % axle) as MeshInstance3D
 		var right := bus.get_node_or_null("Wheel_%d_R" % axle) as MeshInstance3D
