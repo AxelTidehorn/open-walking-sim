@@ -1,6 +1,7 @@
 """Build game/data/moheda.json: OpenStreetMap features + a terrain height grid, in local metres (x east, z south).
 
 Usage (from game/): python3 tools/build_world.py [moheda|salka] [cached.osm] > data/<area>.json
+(--transit: only the bus stops and lines, into the existing data: python3 tools/build_world.py vrigstad --transit > /tmp/v.json && mv /tmp/v.json data/vrigstad.json)
 A further tile of a place, next to its first (Sälka along Kungsleden): python3 tools/build_world.py salka --tile=0,-1 > data/salka_0_-1.json
 A tile is the same 2 x HALF square in the place's own projection, moved by whole tiles (x east, z south), in its own local metres; it shares the
 first tile's height zero (base_masl, read from data/<area>.json) and has no far rings, so the grids meet point for point at the seams.
@@ -206,6 +207,33 @@ def metres(v):  # OSM height values like "20", "20 m", "20.5"
     return float(m.group(1)) if m else 0.0
 
 
+def bus_lines(root, ways, nodes, inside):  # OSM's bus route relations through the area, one line per number: its stops in each direction
+    d2 = lambda p, q: (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2
+    variants = {}
+    for r in root.iter("relation"):
+        t = {x.get("k"): x.get("v") for x in r.findall("tag")}
+        if t.get("type") != "route" or t.get("route") != "bus" or not t.get("ref"): continue
+        pts = [p for m in r.findall("member") if m.get("type") == "way" and m.get("ref") in ways for p in ways[m.get("ref")][1] if inside(p)]
+        via = []  # its stops here, in the route's order (stop positions on the road; a platform when that is all there is)
+        for m in r.findall("member"):
+            q = nodes.get(m.get("ref")) if m.get("type") == "node" and m.get("role", "").startswith(("stop", "platform")) else None
+            if q and inside(q) and not any(d2(q, v) < 40 ** 2 for v in via): via.append(list(q))
+        if len(pts) < 2: continue
+        a = max(pts, key=lambda p: max(abs(p[0]), abs(p[1])))  # where it leaves the map (or ends): the point farthest out, then the one farthest from that
+        b = max(pts, key=lambda p: d2(p, a))
+        if via and d2(b, via[0]) < d2(a, via[0]): a, b = b, a  # a: the end before its first stop
+        variants.setdefault(t["ref"], []).append([t.get("from", ""), list(a), t.get("to", ""), list(b), via])
+    lines = []
+    for ref, vs in variants.items():
+        f = max(vs, key=lambda v: len(v[4]))  # the variant with most stops here; the other way, the one with most stops that runs from f's far end
+        back = [v for v in vs if v[4] and d2(v[4][0], f[3]) < d2(v[4][0], f[1])]
+        back = max(back, key=lambda v: len(v[4]))[4] if back else f[4][::-1]
+        edge = [1 if max(abs(q[0]), abs(q[1])) > HALF - 150 else 0 for q in (f[1], f[3])]  # it leaves the map there (else it ends in the place: a terminus)
+        if edge == [0, 1]: f, back, edge = [f[2], f[3], f[0], f[1], back], f[4], [1, 0]  # in from the map edge, out again the same way
+        lines.append([ref, f[0], f[1], f[2], f[3], f[4], edge, back])
+    return lines
+
+
 def osm(path):
     if path: root = ET.parse(path).getroot()
     else:
@@ -308,7 +336,7 @@ def osm(path):
         if t.get("railway") == "signal": out["signals"].append(list(p))
         elif t.get("highway") in ("stop", "give_way"): out["ctl"].append([t["highway"], p[0], p[1]])  # a sign the mapper saw; the generator finds its junction
         elif t.get("highway") == "bus_stop" or (t.get("public_transport") == "platform" and t.get("bus") == "yes"):  # where buses stop (traffic.gd)
-            out["stops"].append(["stop" if t.get("highway") == "bus_stop" else "platform", t.get("name", ""), p[0], p[1]])
+            out["stops"].append(["stop" if t.get("highway") == "bus_stop" else "platform", t.get("name", ""), p[0], p[1], 1 if t.get("shelter") == "yes" else 0])
         elif t.get("man_made") in ("tower", "chimney"): out["towers"].append([t.get("tower:type", t["man_made"]), p[0], p[1], metres(t.get("height"))])
         kind = poi_kind(t)
         if not kind: continue
@@ -324,10 +352,19 @@ def osm(path):
         LOCAL = [((-429, 3), "yes", 1), ((-495, -16), "yes", 1), ((-433, -25), "yes", 1), ((-460, -5), "yes", 1),
                  ((385, -123), "yes", 3), ((378, -193), "yes", 3), ((324, -121), "yes", 2), ((344, -162), "yes", 3)]
         out["poi"].append(["clinic", "Särskilt boende", -387, -248])
-    # bus lines through the place (OSM has no route relations here): number, where each end leads, the map-edge end of its road (traffic.gd)
-    if AREA == "moheda":  # Länstrafiken Kronoberg (web search, 2026-12): 142 Lidnäs-Torpsbruk-Moheda-Växjö, 113 Torpsbruk-Moheda-Skarnen-Alvesta;
+    # bus lines through the place (traffic.gd): [number, where one end leads, its [x, z], where the other leads, its [x, z], the stops between in order
+    # (none: through the place's first stop), [1 if each end is where it leaves the map, 0 if it ends in the place], the stops the other way, in its order]
+    out["bus_lines"], out["bus_lines_source"] = bus_lines(root, ways, nodes, inside), "osm"
+    nets = [tags(e).get("network", "") for e in list(root.iter("node")) + list(root.iter("relation")) if tags(e).get("highway") == "bus_stop" or tags(e).get("route") == "bus"]
+    out["bus_network"] = max(set(nets) - {""}, key=nets.count, default="")  # whose buses (traffic.gd picks the livery): the most tagged
+    if AREA == "moheda":  # OSM has no route relations here: by hand from the timetable  # Länstrafiken Kronoberg (web search, 2026-12): 142 Lidnäs-Torpsbruk-Moheda-Växjö, 113 Torpsbruk-Moheda-Skarnen-Alvesta;
         # ends where Torpsbruksvägen (G 739), Växjövägen (G 738) and road 126 south leave the data (OSM refs)
-        out["bus_lines"] = [["142", "Torpsbruk", [54.2, -1425.1], "Växjö", [1061.0, 1420.3]], ["113", "Torpsbruk", [54.2, -1425.1], "Alvesta", [-618.6, 1579.6]]]
+        out["bus_lines"] = [["142", "Torpsbruk", [54.2, -1425.1], "Växjö", [1061.0, 1420.3], [], [1, 1]], ["113", "Torpsbruk", [54.2, -1425.1], "Alvesta", [-618.6, 1579.6], [], [1, 1]]]
+        out["bus_lines_source"] = "local"
+    if not out["bus_lines"]: out["bus_lines_source"] = ""
+    print(f"bus lines ({out['bus_lines_source'] or 'none'}, {out['bus_network'] or 'no network'}): " + ", ".join(f"{l[0]} {l[1]}-{l[3]}" for l in out["bus_lines"]), file=sys.stderr)
+    if not out["bus_lines"]:  # traffic.gd then guesses two lines through the first stop: say so loudly, the timetable knows better
+        print(f"WARNING: {AREA}: no bus lines in OSM ({len(out['stops'])} stops). Look up the lines in the operator's timetable and add them by hand (bus_lines, like Moheda's), or the buses' routes are guessed", file=sys.stderr)
     for q, kind, lv in LOCAL:
         for b in out["b"]:
             if in_poly(q, b[1]):
@@ -379,8 +416,14 @@ assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", 
 
 BASE = json.load(open(f"data/{AREA}.json"))["height"]["base_masl"] if TILE != (0, 0) else None  # a further tile shares the first one's zero
 OSM_ONLY = "--osm-only" in sys.argv  # map data afresh, the ground and land cover kept from data/<area>.json (no Lantmäteriet or NMD calls)
-sys.argv = [a for a in sys.argv if a != "--osm-only"]
+TRANSIT = "--transit" in sys.argv  # only the bus stops and lines afresh, written into data/<area>.json as it is (the rest of the world unchanged)
+sys.argv = [a for a in sys.argv if a not in ("--osm-only", "--transit")]
 out = osm(sys.argv[-1] if len(sys.argv) > (2 if sys.argv[1:2] and sys.argv[1] in AREAS else 1) else None)
+if TRANSIT:
+    old = json.load(open(f"data/{AREA}.json"))
+    for k in ("stops", "bus_lines", "bus_lines_source", "bus_network"): old[k] = out[k]
+    json.dump(old, sys.stdout, separators=(",", ":"))
+    sys.exit()
 out["area"] = {"name": AREA, "lat": LAT0, "lon": LON0, "tile": list(TILE), "origin": [OX, OZ]}
 if OSM_ONLY:
     old = json.load(open(f"data/{AREA}.json" if TILE == (0, 0) else f"data/{AREA}_{TILE[0]}_{TILE[1]}.json"))

@@ -78,7 +78,7 @@ var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keepin
 var poi := []  # OSM's named places, [kind, name, x, z]: _archetype reads them before the buildings are drawn
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = []}
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = ""}
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
@@ -3037,28 +3037,64 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		for l in lamps: if Vector2(l.x - q.x, l.z - q.y).length() < d: return true
 		return false
 	var stop_done := false
-	out.bus_lines = D.get("bus_lines", [])  # [number, toward, [x, z] of one end, toward, the other] (build_world.py), for traffic.gd
-	var stops: Array = D.get("stops", [])  # OSM's own: the shelter on the platform (or beside the stop), facing the nearest car road, its sign beside it
-	stops.sort_custom(func(a: Array, b: Array) -> bool: return a[0] == "platform" and b[0] != "platform")
-	for st in stops.slice(0, 1):
-		var q := Vector2(st[2], st[3])
-		var near := [INF, Vector2.ZERO, Vector2.ZERO, 4.0]  # distance, nearest road point, its direction, its width
+	out.bus_network = D.get("bus_network", "")
+	out.bus_lines = D.get("bus_lines", [])  # [number, toward, [x, z] of one end, toward, the other, its stops between, map edge at each end] (build_world.py), for traffic.gd
+	var road_at := func(q: Vector2) -> Array:  # the nearest car road: distance, point, direction, width
+		var near := [INF, Vector2.ZERO, Vector2.ZERO, 4.0]
 		for w in drive_ways:
 			var wp: PackedVector2Array = w[1]
 			for i in wp.size() - 1:
 				var c := Geometry2D.get_closest_point_to_segment(q, wp[i], wp[i + 1])
 				if c.distance_to(q) < near[0] and wp[i] != wp[i + 1]: near = [c.distance_to(q), c, (wp[i + 1] - wp[i]).normalized(), w[2]]
-		if near[0] == INF: break
-		var u: Vector2 = near[2]
-		var n := Vector2(-u.y, u.x)
-		if n.dot(q - near[1]) < 0: n = -n  # n: from the road to the stop's side
-		if near[0] < near[3] / 2 + 1.5: q = near[1] + n * (near[3] / 2 + 2.0)  # a stop mapped on the road: its shelter at the kerb
-		stop_done = true
-		items.shelter.append([q.x, q.y, toward.call(-n), "#8a9094"])
-		var o: Vector2 = q + u * 4.0 - n * .6  # the stop sign beside the shelter, nearer the road
-		items.bus.append([o.x, o.y, toward.call(n), "#1a4a8a"])
-		out.obstacles.append({x = q.x, z = q.y, r = toward.call(-n), hl = .9, hw = 1.6})
-		out.stops.append([near[1].x, near[1].y, st[1]])  # where a bus stops: on the road beside it (traffic.gd)
+		return near
+	var all_stops: Array = D.get("stops", [])  # OSM's stop nodes and platforms, one group per stop: within 30 m, or 80 m with the same name (A and B across the road)
+	var root := range(all_stops.size())
+	var find := func(i: int, f: Callable) -> int: return i if root[i] == i else f.call(root[i], f)
+	for i in all_stops.size():
+		for j in i:
+			var d := Vector2(all_stops[i][2], all_stops[i][3]).distance_to(Vector2(all_stops[j][2], all_stops[j][3]))
+			if d < 30.0 or (d < 80.0 and all_stops[i][1] != "" and all_stops[i][1] == all_stops[j][1]): root[find.call(i, find)] = find.call(j, find)
+	var by_root := {}
+	for i in all_stops.size():
+		var r: int = find.call(i, find)
+		if not by_root.has(r): by_root[r] = []
+		by_root[r].append(all_stops[i])
+	var groups: Array = by_root.values()
+	for g in groups:  # a sign at each platform (or by the stop on the road), a shelter where OSM says there is one; traffic.gd's stop on the road beside it
+		var spots: Array = g.filter(func(o): return o[0] == "platform")
+		if spots.is_empty(): spots = [g[0]]
+		var name: String = g[0][1]  # the stop's own name, not a platform letter
+		for o in g:
+			if o[0] == "stop" and o[1] != "":
+				name = o[1]
+				break
+		var placed := []  # [road point, from the road to the waiting side]
+		for st in spots:
+			var q := Vector2(st[2], st[3])
+			var near: Array = road_at.call(q)
+			if near[0] > 25.0: continue  # not by a car road we have
+			var u: Vector2 = near[2]
+			var n := Vector2(-u.y, u.x)
+			if n.dot(q - near[1]) < 0: n = -n
+			if near[0] < near[3] / 2 + 1.5: q = near[1] + n * (near[3] / 2 + 2.0)  # mapped on the road: at the kerb
+			var clear := func(o: Vector2) -> Vector2:  # off a sidewalk, a junction corner or another street, outwards
+				for k in 16: if in_street(o, .3): o += n * .5
+				return o
+			stop_done = true
+			if st.size() < 5 or st[4] == 1:  # data from before 2026-12-19 has no shelter flag: a shelter, as then
+				q = clear.call(q)
+				items.shelter.append([q.x, q.y, toward.call(-n), "#8a9094"])
+				out.obstacles.append({x = q.x, z = q.y, r = toward.call(-n), hl = .9, hw = 1.6})
+				q += u * 4.0 - n * .6  # its sign beside it, nearer the road
+			q = clear.call(q)
+			items.bus.append([q.x, q.y, toward.call(n), "#1a4a8a"])
+			placed.append([near[1], n])
+		var sides := false  # platforms on both sides of the road: each serves its own direction
+		for i in placed.size():
+			for j in placed.size(): if placed[i][1].dot(placed[j][1]) < -.5: sides = true
+		for p in (placed if sides else placed.slice(0, 1)):
+			var n: Vector2 = p[1] if sides else Vector2.ZERO
+			out.stops.append([p[0].x, p[0].y, name, n.x, n.y])  # [x, z, name, side (0, 0: either direction)]
 	for e in D.r:
 		if e[0] != "storgata" and e[0] != "tertiary": continue
 		var p := pts(e[1])
@@ -3081,7 +3117,7 @@ func _props(D: Dictionary, lamps: Array) -> void:
 						items.bus.append([o.x, o.y, toward.call(-n), "#1a4a8a"])
 						out.obstacles.append({x = q.x, z = q.y, r = toward.call(n), hl = .9, hw = 1.6})
 						var rp := a + (b - a) * s / l  # the road beside it, for traffic.gd's buses
-						out.stops.append([rp.x, rp.y, "Storgatan"])
+						out.stops.append([rp.x, rp.y, "Storgatan", 0.0, 0.0])
 					else:
 						items.bench.append([q.x, q.y, toward.call(n), "#8a6a44"])
 						out.obstacles.append({x = q.x, z = q.y, r = toward.call(n), hl = .3, hw = .85})
