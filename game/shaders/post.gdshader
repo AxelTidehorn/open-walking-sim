@@ -111,7 +111,7 @@ vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,floa
   fo=max(fo,drops(P.xz,t)*g_rain*smoothstep(40.,12.,length(P-cam)));  // raindrops ring on top of the mirror, as the foam does
   return mix(o,c*1.8+.05,fo*.45);}
 
-vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,float zk,float zo,float t,int steps,out float dist){
+vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,float zk,float zo,float t,int steps,float lit,out float dist){
   vec3 rd=normalize(WPOS(uv,.5)-cam);
   float sun_up=max(dot(rd,sun_dir),0.);vec3 c;
   if(sky(d)){
@@ -132,7 +132,7 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
     vec2 uu=uv+vec2(0.,UP/res.y);float du=texture(dep,uu).x;  // rim: the top edge of every silhouette catches the sky
     if(sky(du)||length(WPOS(uu,du)-cam)>dist*1.25+2.)c+=mix(sky_hor,sun_col,.5*sun_i)*.3*fx;
     float f=1.-exp(-dist/fog_d);f=floor(f*6.+.5)/6.;if(emis)f*=.55;  // haze in flat layers, like stage flats
-    vec3 fc=mix(fog_col,sun_col*.75+fog_col*.35,pow(sun_up,5.)*sun_i*.7);
+    vec3 fc=mix(fog_col,sun_col*.75+fog_col*.35,pow(sun_up,5.)*sun_i*.7*(.3+.7*lit));  // air in shadow glows less toward the sun
     c=mix(c,fc,f);
   }
   return c;
@@ -166,7 +166,23 @@ void fragment(){
   float d=texture(dep,uv).x;
   vec3 rd=normalize(WPOS(uv,.5)-cam);
   float sun_up=max(dot(rd,sun_dir),0.),dist;
-  vec3 c=shade(uv,d,IP,IV,VP,cam,UP,res,zk,zo,TIME,24,dist);
+  // volumetric sun shafts from the depth buffer: march the screen line from this pixel toward the sun (away from it when the sun is behind).
+  // That line is the plane of the view ray and the sun, so every surface on it shades the view ray exactly where its shadow crosses it:
+  // W = cam + a*rd + b*sun_dir with b>0 puts Q(a) in shadow. Neighbouring samples on one surface shade the stretch between them.
+  // shortcut: only what the depth buffer sees casts shafts (the backs of things and anything off the frame count as open air, so light
+  // shines in from beyond the edge). Upgrade: march a sun depth map when there is one.
+  float lit=1.;  // the share of the view ray in sunlight
+  if(rays>0.&&sun_i>0.&&fx>0.){float tm=sky(d)?160.:min(length(WPOS(uv,d)-cam),160.),cs=dot(rd,sun_dir),n=max(1.-cs*cs,1e-4),ap=-1.,lp=0.,sh[12];
+    for(int i=0;i<12;i++)sh[i]=0.;
+    vec4 sp=VP*vec4(cam+sun_dir*1000.,1.);vec2 dl=(sp.xy/sp.w*.5+.5-uv)*sign(sp.w);
+    vec2 te=mix((1.-uv)/max(dl,1e-6),-uv/min(dl,-1e-6),step(dl,vec2(0.)));float tE=min(min(te.x,te.y),sp.w>0.?1.:1e6);  // to the sun or the frame's edge
+    for(int k=0;k<20;k++){vec2 q=uv+dl*tE*(float(k)+.5)/20.;float dq=texture(dep,q).x,a=-1.,l=0.;
+      if(!sky(dq)){vec3 v=WPOS(q,dq)-cam;l=length(v);float vr=dot(v,rd),vs=dot(v,sun_dir);if((vs-cs*vr)/n*sun_dir.y>.3)a=(vr-cs*vs)/n;}  // b: the way from Q(a) to W; bumps under 30 cm cast nothing (the ground's own unevenness at a low sun)
+      if(a>=0.){float lo=a,hi=a;if(ap>=0.&&abs(l-lp)<l*.25+1.){lo=min(a,ap);hi=max(a,ap);}
+        if(lo<tm)for(int i=int(sqrt(lo/tm)*12.);i<=int(sqrt(min(hi/tm,1.))*11.99);i++)sh[i]=1.;}
+      ap=a;lp=l;}
+    lit=12.;for(int i=0;i<12;i++)lit-=sh[i];lit=floor(lit/2.+.5)/6.;}  // six clean bands, never dithered
+  vec3 c=shade(uv,d,IP,IV,VP,cam,UP,res,zk,zo,TIME,24,lit,dist);
   // photo mode: circle of confusion = f^2/(N(S-f)) |D-S|/D on a 24 mm high frame, gathered over a disc of pixels
   float S=focus_d;
   if(af){float da=texture(dep,af_uv).x;S=sky(da)?1e4:length(WPOS(af_uv,da)-cam);}
@@ -179,13 +195,11 @@ void fragment(){
     for(int i=1;i<20;i++){float r=sqrt(float(i)/19.)*cc,a=float(i)*2.39996;
       vec2 o=vec2(cos(a),sin(a))*r;o-=rn*dot(o,rn)*swirl*rr*.8;  // swirl: the disc flattens along the radius, more toward the edges
       vec2 su=clamp((p+.5+o)/res,0.,1.);float ds=texture(dep,su).x,Ds;
-      vec3 cs=shade(su,ds,IP,IV,VP,cam,UP,res,zk,zo,TIME,8,Ds);
+      vec3 cs=shade(su,ds,IP,IV,VP,cam,UP,res,zk,zo,TIME,8,lit,Ds);
       float cs_=COC(Ds);if(Ds>dist)cs_=min(cs_,cc);  // what lies behind may not blur over what is in front
       float w=clamp(cs_-r+1.,0.,1.)*mix(1.,.3+1.6*r/cc,bubble);acc+=cs*w;wsum+=w;}
     c=acc/wsum;}
-  // shortcut: 04's volumetric sun shafts march its own shadow map, which a Godot post pass cannot read. This keeps their glow toward the sun
-  // without the shadow structure (assumes half the ray is lit). Upgrade: a CompositorEffect that marches the engine's shadow map.
-  if(rays>0.&&sun_i>0.)c+=sun_col*rays*fx*.5*(pow(sun_up,12.)*.6+.04)*(1.-exp(-min(dist,160.)/90.));
+  if(rays>0.&&sun_i>0.)c+=sun_col*rays*fx*lit*(pow(sun_up,6.)*.5+.08)*(1.-exp(-min(dist,160.)/90.));
   if(sun_i>0.){vec4 sc=VP*vec4(cam+sun_dir*1000.,1.);
     if(sc.w>0.){vec2 su=sc.xy/sc.w*.5+.5;float vis=0.;
       if(srays>0.){vec2 dl=(uv-su)/36.,q=uv;float acc=0.,w=1.;
