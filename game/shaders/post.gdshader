@@ -75,6 +75,7 @@ float cloud(vec2 w,float soft){vec2 q=(w+g_cloud_off)/DECK,q2=(w+g_cloud_off*1.7
 float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
 float b4(vec2 a){return b2(.5*a)*.25+b2(a);}  // 4x4 Bayer
 bool sky(float d){return d<=1e-7;}  // reverse Z: cleared depth is 0
+float cl_sky(vec3 cam,vec3 rd){return cloud(cam.xz+rd.xz/max(rd.y,.035)*(DECK-cam.y),0.)*smoothstep(0.,.18,rd.y)*mix(.55,.9,g_cover);}  // how much the cloud deck hides the sky along rd, as the sky draws it
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
 
 // world position of a pixel at a depth (uses IP, IV, zk, zo from the scope it is used in)
@@ -120,7 +121,7 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
     vec3 cc=mix(sky_hor*1.08,sun_col*.8+sky_hor*.4,pow(sun_up,14.)*sun_i)*(1.-.18*g_cover*cl);  // heavy cover darkens underneath
     c=mix(c,cc,cl*mix(.55,.9,g_cover));
     c+=vec3(step(.9985,h1(floor(cq*8.))))*stars*(1.-cl)*step(.06,y);
-    c+=sun_col*sun_i*(pow(sun_up,80.)*.5+pow(sun_up,16.)*.08);
+    c+=sun_col*sun_i*(pow(sun_up,80.)*.5+pow(sun_up,16.)*.08)*(1.-cl*mix(.55,.9,g_cover));  // the disc behind the deck
     dist=1e4;
   }else{
     vec3 P=WPOS(uv,d);dist=length(P-cam);
@@ -188,12 +189,13 @@ void fragment(){
   if(sun_i>0.){vec4 sc=VP*vec4(cam+sun_dir*1000.,1.);
     if(sc.w>0.){vec2 su=sc.xy/sc.w*.5+.5;float vis=0.;
       if(srays>0.){vec2 dl=(uv-su)/36.,q=uv;float acc=0.,w=1.;
-        vec2 asp=vec2(res.x/res.y,1.);for(int i=0;i<36;i++){q-=dl;acc+=(sky(texture(dep,clamp(q,0.,1.)).x)?1.:0.)*w*(1.-smoothstep(.0,.32,length((q-su)*asp)));w*=.97;}
+        vec2 asp=vec2(res.x/res.y,1.);for(int i=0;i<36;i++){q-=dl;vec2 qc=clamp(q,0.,1.);  // houses, trees and the cloud deck cut the shafts
+          acc+=(sky(texture(dep,qc).x)?1.-cl_sky(cam,normalize(WPOS(qc,.5)-cam)):0.)*w*(1.-smoothstep(.0,.32,length((q-su)*asp)));w*=.97;}
         // long shafts, also with the sun a little off the frame (it shines in past a house or through the trees); thicker in haze and mist
         float r0=length((uv-su)*asp),on=1.-smoothstep(.75,1.5,length(su-.5)),hz=clamp(380./fog_d,1.,2.5);
         float sh=floor(acc/10.*(1.-smoothstep(0.,1.3,r0))*srays*1.6*hz*on*fx*5.+.5)/5.;  // clean bands; x1.6 stands in for the missing volumetric part
         c+=sun_col*sh*.5;}
-      for(int i=0;i<5;i++)vis+=sky(texture(dep,clamp(su+vec2(float(i-2)*.006,0.),0.,1.)).x)?1.:0.;vis/=5.;
+      for(int i=0;i<5;i++)vis+=sky(texture(dep,clamp(su+vec2(float(i-2)*.006,0.),0.,1.)).x)?1.:0.;vis*=(1.-cl_sky(cam,sun_dir))/5.;  // a cloud over the sun dims its halo and ghosts
       float r=length(p-su*res)/res.y;c+=sun_col*halo*fx*vis*(pow(max(0.,1.-r/.2),2.4)*.5+step(r,.035)*.8);
       if(cam_on>.5&&flare>0.){vec2 asp=vec2(res.x/res.y,1.);float on2=1.-smoothstep(.45,.9,length(su-.5));  // ghosts mirrored through the centre
         for(int g=0;g<4;g++){vec2 gp=su+(vec2(.5)-su)*GK[g];float gl=length((uv-gp)*asp),gr=GR[g];

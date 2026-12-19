@@ -14,6 +14,7 @@ uniform bool is_line = false;
 
 global uniform vec3 g_amb;
 global uniform vec3 g_gnd;
+global uniform vec3 g_bounce;  // sunlight bounced off the ground (atmosphere.gd)
 global uniform vec3 g_sun;
 global uniform float g_lamp;
 global uniform vec3 g_grass;
@@ -278,6 +279,7 @@ void fragment(){
     a=mix(a,vec3(.92,.94,.98)*(.95+.05*h1(floor(P.xz*9.))),cov);}
   bool emis=m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
   vec3 li=g_amb*(.62+.38*N.y)+g_gnd*(.5-.5*N.y);  // sky/ground ambient, as in 04
+  if(m!=18&&g_bounce.r>0.)li+=g_bounce*(.5-.5*N.y)*(1.-.8*cloud(P.xz+g_sun_dir.xz*(DECK-P.y)/max(g_sun_dir.y,.08),.12));  // the ground round about lies under the same cloud shadow as this point
   vec3 ex=vec3(0.);
   if(g_shader_lamps>.5&&!emis&&m!=18){  // Mobile: 04's lamp model in the shader; sodium is near-monochrome, so it lights brightness more than colour
     vec3 lum=vec3(dot(a,vec3(.3,.59,.11)));vec3 am=mix(a,lum,.75);
