@@ -25,10 +25,10 @@ const SKIP := [WorldGenerator.WIN, WorldGenerator.INTERIOR, WorldGenerator.SHOPG
 # small: water/water and water/ground lines where a stream meets a river or a lake's shore, bushes and reeds over a stream's edge,
 # fences and hedges stepping down slopes, the railway's ballast edges. Lower a pin when a fix brings its count down
 const PINS := {
-	"moheda": {zfight = 325, poke = 19, float = 613, sunk = 97},
-	"vrigstad": {zfight = 123, float = 1108, sunk = 104},
-	"jokkmokk": {zfight = 137, poke = 29, float = 846, sunk = 104},
-	"bracke": {zfight = 105, poke = 26, float = 1294, sunk = 223},
+	"moheda": {zfight = 325, poke = 19, float = 373, sunk = 72},
+	"vrigstad": {zfight = 123, float = 576, sunk = 99},
+	"jokkmokk": {zfight = 137, poke = 29, float = 614, sunk = 79},
+	"bracke": {zfight = 105, poke = 26, float = 1388, sunk = 184},
 	"salka": {zfight = 35, float = 3},
 	"salka_0_-1": {zfight = 10, float = 17},
 }

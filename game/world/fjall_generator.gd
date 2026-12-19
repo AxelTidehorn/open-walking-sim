@@ -133,16 +133,6 @@ static func _smooth(a: float, b: float, x: float) -> float:
 	return t * t * (3 - 2 * t)
 
 
-static func _vn(x: float, z: float, k: int) -> float:  # value noise on a 1-unit lattice
-	var ix := floorf(x)
-	var iz := floorf(z)
-	var fx := x - ix
-	var fz := z - iz
-	fx = fx * fx * (3 - 2 * fx)
-	fz = fz * fz * (3 - 2 * fz)
-	return lerpf(lerpf(_hash(ix, iz, k), _hash(ix + 1, iz, k), fx), lerpf(_hash(ix, iz + 1, k), _hash(ix + 1, iz + 1, k), fx), fz)
-
-
 # Crags: what the 30 m height model smooths away. Mostly ridged noise (1 - |2n - 1| makes crests) blended with plain noise (rounded knolls): the
 # Scandinavian fjäll are worn-down massifs, not Alpine needles. Octaves from 600 m down, scaled by altitude so the valley floor stays as
 # measured; a ring only takes the octaves its grid can show (two grid steps per wavelength)

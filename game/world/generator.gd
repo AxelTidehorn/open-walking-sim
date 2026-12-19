@@ -562,6 +562,16 @@ func build(D: Dictionary) -> Dictionary:
 
 
 # ---------- buildings ----------
+static func _vn(x: float, z: float, k: int) -> float:  # value noise on a 1-unit lattice
+	var ix := floorf(x)
+	var iz := floorf(z)
+	var fx := x - ix
+	var fz := z - iz
+	fx = fx * fx * (3 - 2 * fx)
+	fz = fz * fz * (3 - 2 * fz)
+	return lerpf(lerpf(_hash(ix, iz, k), _hash(ix + 1, iz, k), fx), lerpf(_hash(ix, iz + 1, k), _hash(ix + 1, iz + 1, k), fx), fz)
+
+
 static func _hash(x: float, z: float, k: int) -> float: return fposmod(sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453, 1.0)  # a repeatable 0..1 per place, so house variants do not touch the random stream
 
 
@@ -3152,10 +3162,21 @@ var tree_grid := {}  # 8 m cell -> [position, crown radius] of the trees planted
 # is mostly birch except in ädellövskog (116/126); the conifer part of tallskog is pine, of granskog spruce
 const BIRCH_OF := {116: .1, 126: .1}
 const PINE_OF := {111: .9, 121: .9, 112: .05, 122: .05, 113: .5, 123: .5, 114: .4, 124: .4}
+const TOWN_CONIFER := .08  # garden and yard trees: mostly birch and leafy, now and then a lone spruce or pine (until 2026-12-19 a quarter to a third)
+
+
+# Pine and spruce seldom grow mixed tree by tree: a stand is one or the other. Pine holds the dry, poor ground (knolls, ridges, eskers),
+# spruce the moister hollows and lower slopes. So by stand, not by tree: patches of ~150 m (value noise), drawn towards pine on ground
+# higher than its surroundings 40 m off, with a little noise per tree so a stand's edge is not a line. share: the class's pine part of the
+# area. The noise (sd .176 about .5) is spread even by a logistic (scale .55 sd): measured, a share of .05 / .3 / .5 / .9 gives .05 / .34 / .50 / .87
+func _pine_stand(x: float, z: float, share: float) -> bool:
+	var rise := terrain.h0(x, z) - (terrain.h0(x + 40, z) + terrain.h0(x - 40, z) + terrain.h0(x, z + 40) + terrain.h0(x, z - 40)) / 4
+	var v := _vn(x / 140, z / 140, 41) * .8 + _vn(x / 60, z / 60, 42) * .2 - .1 * clampf(rise / 3, -1, 1) + (_hash(x, z, 8) - .5) * .04
+	return 1.0 / (1.0 + exp(-(v - .5) / .097)) < share
 
 
 func _kind(conifer: bool, x: float, z: float, forest := 0) -> int:
-	if conifer: return PINE if _hash(x, z, 8) < float(PINE_OF.get(forest, .3)) else SPRUCE
+	if conifer: return PINE if _pine_stand(x, z, float(PINE_OF.get(forest, .3))) else SPRUCE
 	return BIRCH if _hash(x, z, 7) < float(BIRCH_OF.get(forest, .6)) else LEAFY
 
 
@@ -3309,7 +3330,7 @@ func _vegetation(D: Dictionary) -> void:
 			var x := c.x + cos(a) * r
 			var z := c.y + sin(a) * r
 			if not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
-				var kind := _kind(rnd() < .35, x, z)  # kind first, then size: the order 04 draws them in
+				var kind := _kind(rnd() < TOWN_CONIFER, x, z)  # kind first, then size: the order 04 draws them in
 				_plant(trees, x, z, .75 + rnd() * .6, kind)
 	if not cover.is_empty():  # trees where the land cover has forest, the mix of its class
 		for j in cover.n:
@@ -3319,7 +3340,7 @@ func _vegetation(D: Dictionary) -> void:
 				var x: float = cover.x0 + (i + rnd() - .5) * cover.step
 				var z: float = cover.x0 + (j + rnd() - .5) * cover.step
 				if not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
-					var kind := _kind(rnd() < float(CONIFER[k]), x, z, k)
+					var kind := _kind(rnd() < float(CONIFER[k]) * (.4 if _built_up(Vector2(x, z)) else 1.0), x, z, k)  # a grove among the houses: mostly birch
 					_plant(trees, x, z, .8 + rnd() * .7, kind)
 	for raw in (D.forest if cover.is_empty() else []):
 		var f := pts(raw)
@@ -3338,7 +3359,7 @@ func _vegetation(D: Dictionary) -> void:
 		var r: float = -terrain.x0 - 150 + rnd() * 140
 		var sz := 1.2 + rnd() * 1.1
 		var q := Vector2(cos(a) * r, sin(a) * r)
-		if not in_street(q, 1.0) and not _on_way(q, q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[SPRUCE].append([q.x, q.y, sz])  # its low branches clear of a path (Bräcke)
+		if not in_street(q, 1.0) and not _on_way(q, q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
 	for sp in out.solids:  # flats, schools and halls (over 300 m²) had no garden trees at all: some along each long wall, by place (_hash, not the stream)
 		var p: PackedVector2Array = sp
 		if area(p) <= 300: continue
@@ -3356,7 +3377,7 @@ func _vegetation(D: Dictionary) -> void:
 				if h > .45: continue
 				var o := q + n * (6 + _hash(q.x, q.y, 22) * 5)
 				if in_street(o, 1.5) or _wet(o.x, o.y): continue
-				if h < .2: _plant(trees, o.x, o.y, .8 + _hash(q.x, q.y, 23) * .6, _kind(_hash(q.x, q.y, 24) < .3, o.x, o.y))
+				if h < .2: _plant(trees, o.x, o.y, .8 + _hash(q.x, q.y, 23) * .6, _kind(_hash(q.x, q.y, 24) < TOWN_CONIFER, o.x, o.y))
 				else: plot_bushes.append([o.x, o.y, .7 + _hash(q.x, q.y, 25) * .6])
 	var lim := int(-terrain.x0 / 14.0) - 8  # open ground between the buildings: a tree on a tenth of the 14 m cells within 7-30 m of a wall (by place, not the stream)
 	for j in range(-lim, lim):
@@ -3366,7 +3387,7 @@ func _vegetation(D: Dictionary) -> void:
 			var o := Vector2(i * 14.0 + _hash(i, j, 32) * 14.0, j * 14.0 + _hash(i, j, 33) * 14.0)
 			var d := _house_dist(o, 30.0)
 			if d < 7.0 or d >= 30.0 or in_street(o, 3.0) or _wet(o.x, o.y) or cover_at(o.x, o.y) in [3, 4, 61, 62] or CONIFER.has(cover_at(o.x, o.y)): continue
-			_plant(trees, o.x, o.y, .8 + _hash(i, j, 34) * .6, _kind(_hash(i, j, 35) < .25, o.x, o.y))
+			_plant(trees, o.x, o.y, .8 + _hash(i, j, 34) * .6, _kind(_hash(i, j, 35) < TOWN_CONIFER, o.x, o.y))
 	var spruce: Array = trees[SPRUCE]
 	var leafy: Array = trees[LEAFY]
 	for t in leafy + trees[BIRCH]: leafy_at.append(Vector2(t[0], t[1]))
