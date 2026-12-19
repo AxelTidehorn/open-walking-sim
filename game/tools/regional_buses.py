@@ -417,7 +417,7 @@ def coach_flank(p, s, h, axles, paint, skirt, jlt, line):
     draw(SKY, [(front + 0.055, 2.40), (h - 0.25, 2.32), (h - 0.25, 2.74), (front + 0.055, 2.74)], 0.017)
     door = axles[1] + 1.33
     if s < 0:
-        for mid, width in [(h - 0.92, 1.01), (door, 0.94)]:
+        for mid, width in [(h - 1.33, 1.0), (door, 0.94)]:
             a, b = mid - width / 2, mid + width / 2
             panel(INK, a, 0.3, b, 2.79, 0.03)
             panel(paint, a + 0.038, 0.49, b - 0.038, 1.15, 0.034)
@@ -477,7 +477,7 @@ def coach_flank(p, s, h, axles, paint, skirt, jlt, line):
     p.box(paint, (s * 1.553, 2.557, h + 0.445), (0.195, 0.482, 0.025))
 
 
-def ends(p, h, paint, skirt, jlt, kron, line, city):
+def ends(p, h, paint, skirt, jlt, kron, line, city, coach):
     def front(c, pts, d=0.009):
         p.face(c, [(x, y, h + d) for x, y in pts], (0, 0, 1))
 
@@ -507,7 +507,15 @@ def ends(p, h, paint, skirt, jlt, kron, line, city):
         lettering(front, "JLT", 0, 1.03, 0.024, "b72539")
         front(STEEL, [(-0.41, 1.02), (0.04, 0.77), (0.35, 0.91), (0.04, 0.72)])
     elif kron:
-        front(INK, [(-0.7, 0.54), (0.7, 0.54), (0.79, 0.736), (0.28, 0.65), (-0.28, 0.65), (-0.79, 0.736)])
+        if coach:
+            front(
+                INK,
+                [(-0.55, 0.54), (0.55, 0.54), (0.603, 0.702), (0.28, 0.65), (-0.28, 0.65), (-0.603, 0.702)],
+            )
+        else:
+            front(
+                INK, [(-0.7, 0.54), (0.7, 0.54), (0.79, 0.736), (0.28, 0.65), (-0.28, 0.65), (-0.79, 0.736)]
+            )
         lettering(front, "KRONOBERG", 0, 1.019, 0.021, WHITE)
         front(LIGHT, [(-0.81, 0.85), (0.0, 0.71), (0.81, 0.85), (0, 0.755)], 0.013)
     else:
@@ -517,8 +525,32 @@ def ends(p, h, paint, skirt, jlt, kron, line, city):
     for s in (-1, 1):
 
         def lamp(c, pts, d, s=s):
+            if coach:
+                lift = 0.055 if jlt else 0.028
+                pts = [(x, y + lift * (x - 0.68) / 0.40) for x, y in pts]
             front(c, [(s * x, y) for x, y in pts], d)
 
+        if coach:
+            # A shallow swept housing with twin lenses and an outboard indicator.
+            lamp(
+                INK,
+                [
+                    (0.68, 0.80),
+                    (1.052, 0.80),
+                    (1.08, 0.772),
+                    (1.08, 0.613),
+                    (1.055, 0.588),
+                    (0.735, 0.588),
+                    (0.68, 0.66),
+                ],
+                0.018,
+            )
+            lamp(
+                LIGHT, [(0.714, 0.757), (0.826, 0.757), (0.826, 0.639), (0.753, 0.639), (0.714, 0.688)], 0.026
+            )
+            lamp(WHITE, rect(0.846, 0.639, 0.986, 0.757), 0.026)
+            lamp(AMBER, rect(1.005, 0.639, 1.05, 0.757), 0.026)
+            continue
         if jlt:
             lamp(
                 INK,
@@ -578,13 +610,14 @@ def build(name, length, axles, line, city, paint, skirt):
             coach_flank(p, s, h, axles, paint, skirt, jlt, line)
         else:
             flank(p, s, h, axles, paint, skirt, jlt, kron, line)
-    ends(p, h, paint, skirt, jlt, kron, line, city)
+    ends(p, h, paint, skirt, jlt, kron, line, city, coach)
     if coach:
         # Lift the roof and rake the cab and windscreen together above the bumper.
         # Blender -Y is the vehicle's forward axis, Z is height.
         for v in p.vertices:
             rise = max(0, v.z - 1.17)
-            if -v.y > h - 1.58:
+            # Only rake the nose and quarter-light ahead of the vertical door jamb.
+            if -v.y > h - 0.65:
                 v.y += rise * (0.265 if jlt else 0.205)
             v.z += rise * (0.155 if jlt else 0.135)
     p.finish("Body")
