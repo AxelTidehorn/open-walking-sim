@@ -270,7 +270,7 @@ void fragment(){
     float bw=mix(.3,1.8,smoothstep(.25,.75,vn(P.xz*.07+9.)));  // a wide bare bank here, the grass down to the water there
     a=mix(a,soil,1.-smoothstep(bw,bw+1.,d));a*=1.-.3*(1.-smoothstep(.2,1.,d));}}  // darker where it is wet
   if(m==16)a=col.rgb*(.93+.07*h1(floor(P.xz*7.)));
-  if(g_snow>0.&&m!=1&&m!=18&&m!=13&&m!=15&&m!=16&&m!=17&&m!=19){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
+  if(g_snow>0.&&m!=1&&m!=18&&m!=13&&m!=15&&m!=16&&m!=17&&m!=19&&m!=20){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
     float cov=smoothstep(th-.05,th+.05,n)*(m==4||(m>5&&m<9)?smoothstep(.75,.92,N.y):smoothstep(.3,.7,N.y));
     if(m==5||m==12)cov*=step(.42,vn3(P*2.2));
     if(m==2)cov*=.8+.15*vn(P.xz*.15);  // packed snow on the road, a little greyer in soft patches; a hard-edged pattern showed the road polygons as lilac planes

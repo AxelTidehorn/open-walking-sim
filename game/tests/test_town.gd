@@ -14,6 +14,7 @@ func check(ok: bool, message: String) -> void:
 
 func _initialize() -> void:
 	for kind in Models.SIZE:
+		if Models.Hoofed.GRAZE.has(kind): continue
 		var parts := Models.build(kind)
 		for key in parts:
 			var p: Dictionary = parts[key]
@@ -41,18 +42,15 @@ func _initialize() -> void:
 	if failed:
 		quit(1)
 		return
-	# Test grazing on a level plane, independent of the slope under each animal.
-	for kind in Life.GRAZE:
-		var a: Dictionary = first[kind]
-		var angles: Vector2 = Life.GRAZE[kind]
-		a.parts.head.rotation.x = angles.x
-		a.parts.skull.rotation.x = angles.y-angles.x
-		var skull: MeshInstance3D = a.parts.skull
-		var pose: Transform3D = a.parts.head.transform*skull.transform
-		var low := INF
-		for v in skull.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-			low = minf(low,(pose*v).y)
-		check(low>=-.005 and low<.09,kind+" grazing height "+str(low))
+	# Check both coat variants against a level plane, independent of pasture slope.
+	var checked := {}
+	for actor in life.actors:
+		if not actor.has("rig"): continue
+		var rig: Models.Hoofed = actor.rig
+		if checked.has(rig.skin.mesh): continue
+		checked[rig.skin.mesh] = true
+		check_grazing(rig, actor.kind)
+	check(checked.size() == Models.Hoofed.GRAZE.size() * 2, "missing animal variant")
 	var deer: Dictionary = first.radjur
 	var hare: Dictionary = first.hare
 	life.tick(0,deer.origin,5,[])
@@ -74,3 +72,31 @@ func _initialize() -> void:
 	view.close()
 	print("town checks ", "failed" if failed else "passed")
 	quit(1 if failed else 0)
+
+
+# Apply the imported skin's inverse bind matrices and the four weights per vertex.
+# A rest-pose AABB cannot detect a muzzle that sinks through the ground.
+func check_grazing(rig: Models.Hoofed, kind: String) -> void:
+	rig.graze(20.0, 0.0, 1.0, 0.0)
+	var skin := rig.skin.skin
+	var transforms: Array[Transform3D] = []
+	var skull := -1
+	for i in skin.get_bind_count():
+		var name := skin.get_bind_name(i)
+		if name == "skull": skull = i
+		var bone := rig.skeleton.find_bone(name)
+		transforms.append(rig.skeleton.get_bone_global_pose(bone) * skin.get_bind_pose(i))
+	var arrays := rig.skin.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var low := INF
+	for i in vertices.size():
+		var height := 0.0
+		var skull_weight := 0.0
+		for j in range(4*i, 4*i+4):
+			height += (transforms[bones[j]] * vertices[i]).y * weights[j]
+			if bones[j] == skull: skull_weight += weights[j]
+		if skull_weight > .95: low = minf(low, height)
+	check(low >= 0.0 and low < .04, kind + " grazing height " + str(low))
+	rig.reset()

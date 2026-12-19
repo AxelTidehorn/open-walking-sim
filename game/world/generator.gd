@@ -19,6 +19,7 @@ const WIN := 1
 const ROAD := 2
 const WATER := 3
 const SOLID := 4
+const COAT := 20  # skinned animals do not accumulate snow
 const VEG := 5
 const WOOD := 6
 const BRICK := 7

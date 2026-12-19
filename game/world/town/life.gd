@@ -3,7 +3,7 @@ extends RefCounted
 const Models := preload("models.gd")
 const Places := preload("places.gd")
 const SUMMER := ["humla","fjaril","trollslanda","fisk","klippare","eka"]
-const GRAZE := {"radjur":Vector2(1.548,1.132),"ko":Vector2(1.19,.598),"hast":Vector2(1.404,.46)}
+
 
 var actors := []
 var world: WorldView
@@ -21,7 +21,7 @@ func _init(view: WorldView) -> void:
 	for s in Places.new().plan(view):
 		var parent := winter if s.kind=="sno" else (summer if s.kind in SUMMER else view.root)
 		var a := models.spawn(view,s.kind,parent,s.at,s.yaw)
-		if a.parts.has("head") or s.kind in SUMMER:
+		if a.has("rig") or a.parts.has("head") or s.kind in SUMMER:
 			a.merge({phase=fposmod(s.at.x*1.72+s.at.z,TAU),path=s.path,travel=0.0,running=false,wait=0.0})
 			actors.append(a)
 	counts = models.instances
@@ -40,7 +40,7 @@ func tick(dt: float, eye: Vector3, season: int, cars: Array) -> void:
 				node.position = a.origin
 				a.travel = 0.0
 				a.running = false
-				for part in a.parts.values(): part.rotation = Vector3.ZERO
+				a.rig.reset()
 				node.rotation.x = 0
 			continue
 		var t: float = time+a.phase
@@ -115,12 +115,8 @@ func mammal(a: Dictionary, dt: float, t: float, distance: float, cars: Array) ->
 		p.head.rotation.y = glance
 		p.head.rotation.x = .061*sin(t*3.1)
 		return
-	var angles: Vector2 = GRAZE[a.kind]
 	var down := smoothstep(-.73,.27,sin(.61*time+a.phase)) if distance>(15 if a.kind=="radjur" else 4) else 0.0
-	p.head.rotation.x = lerp_angle(p.head.rotation.x,angles.x*down+.019*sin(5*t),minf(1,dt*4.3))
-	p.head.rotation.y = glance*(1-.82*down)
-	p.skull.rotation.x = (angles.y-angles.x)*p.head.rotation.x/angles.x+.021*sin(t*6.267)
-	if p.has("tail"): p.tail.rotation.z = .385*sin(t*4.27)*pow(maxf(0,sin(t*.94)),3)
+	a.rig.graze(dt, t, down, glance)
 
 
 func bound(a: Dictionary, dt: float, hare: bool) -> void:
@@ -133,20 +129,14 @@ func bound(a: Dictionary, dt: float, hare: bool) -> void:
 	follow(a,u)
 	a.node.position.y += lift*(.167 if hare else .262)
 	a.node.rotation.x = -.105*sin(phase)
-	# Lift out of a grazing pose as the animal takes its first stride.
-	p.head.rotation = p.head.rotation.lerp(Vector3(.089*sin(phase),0,0),minf(1,dt*16))
-	if not hare: p.skull.rotation.x = lerpf(p.skull.rotation.x,-.055*sin(phase),minf(1,dt*16))
-	for i in 4:
-		var front := i<2
-		var swing := sin(phase+.33*(i%2))*sqrt(lift)
-		if hare:
-			p["leg"+str(i)].rotation.x = (.58 if front else -.71)*swing
-			if not front: p["hip"+str(i)].rotation.x = -.35*swing
-		else:
-			# The legs fold under the chest, then extend before landing.
-			var arc := swing*(.24 if swing>0 else 1.22)
-			p["leg"+str(i)].rotation.x = arc if front else -arc
-			p["shin"+str(i)].rotation.x = lift*(.431 if front else -.374)
+	if hare:
+		p.head.rotation = p.head.rotation.lerp(Vector3(.089*sin(phase),0,0),minf(1,dt*16))
+		for i in 4:
+			var swing := sin(phase+.33*(i%2))*sqrt(lift)
+			p["leg"+str(i)].rotation.x = (.58 if i<2 else -.71)*swing
+			if i>=2: p["hip"+str(i)].rotation.x = -.35*swing
+	else:
+		a.rig.bound(dt, phase, lift)
 	if a.travel>=length:
 		a.running = false
 		if hare:

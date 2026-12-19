@@ -2,6 +2,7 @@ extends RefCounted
 
 const Props := preload("props.gd")
 const Vehicles := preload("vehicles.gd")
+const Hoofed := preload("hoofed.gd")
 const Wildlife := preload("wildlife.gd")
 
 # Local X/Z extents in metres, including the drawbar on trailers.
@@ -24,11 +25,14 @@ var meshes := {}
 var instances := {}
 var solid: Material
 var light: Material
+var coat: Material
+var scenes := {}
 
 
 func _init(world: WorldView) -> void:
 	solid = world.material(WorldGenerator.SOLID,false,false)
 	light = world.material(17,false,false)
+	coat = world.material(WorldGenerator.COAT, false, false)
 
 
 static func build(kind: String, alternate := false) -> Dictionary:
@@ -54,7 +58,7 @@ static func build(kind: String, alternate := false) -> Dictionary:
 		"eka": p.skiff()
 		"gardesgard": p.fence()
 		"hage": p.pasture()
-		"radjur","ko","hast","katt","hare": a.mammal(kind,alternate)
+		"katt","hare": a.mammal(kind,alternate)
 		"humla","fjaril","trollslanda": a.insect(kind)
 		"fisk": a.fish()
 		_: p.garden(kind)
@@ -64,8 +68,27 @@ static func build(kind: String, alternate := false) -> Dictionary:
 
 
 func spawn(world: WorldView, kind: String, parent: Node3D, at: Vector3, yaw: float) -> Dictionary:
-	var alternate := Wildlife.COATS.has(kind) and int(instances.get(kind,0))%2==1
-	instances[kind] = int(instances.get(kind,0))+1
+	var skinned := Hoofed.GRAZE.has(kind)
+	var mammal := skinned or Wildlife.COATS.has(kind)
+	var alternate := mammal and int(instances.get(kind, 0)) % 2 == 1
+	instances[kind] = int(instances.get(kind, 0)) + 1
+	var reach := clampf(SIZE[kind].length() * 56, 22, 195)
+	var node := Node3D.new()
+	node.position = at
+	node.rotation.y = yaw
+	node.name = kind
+	parent.add_child(node)
+	if alternate: node.scale = Vector3.ONE * .942
+	var pieces := {}
+	var actor := {kind=kind, node=node, parts=pieces, origin=at, yaw=yaw, reach=reach}
+	if skinned:
+		var path := "res://assets/animals/%s%s.glb" % [kind, "_b" if alternate else ""]
+		if not scenes.has(path): scenes[path] = load(path)
+		var model: Node3D = scenes[path].instantiate()
+		node.add_child(model)
+		actor.rig = Hoofed.new(model, kind, coat, reach)
+		return actor
+
 	var variant := kind+"2" if alternate else kind
 	if not meshes.has(variant):
 		var parts := build(kind,alternate)
@@ -75,24 +98,12 @@ func spawn(world: WorldView, kind: String, parent: Node3D, at: Vector3, yaw: flo
 			var mesh := world._mesh(Mesh.PRIMITIVE_TRIANGLES,part.v,part.c)
 			mesh.surface_set_material(0, light if key=="flame" else solid)
 			meshes[variant][key] = [mesh,part.pivot]
-	var node := Node3D.new()
-	node.position = at
-	node.rotation.y = yaw
-	node.name = kind
-	parent.add_child(node)
-	if Wildlife.COATS.has(kind): node.scale = Vector3.ONE*(.942 if alternate else 1.0)
-	var pieces := {}
-	var reach := clampf(SIZE[kind].length()*56,22,195)
 	for key in meshes[variant]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = meshes[variant][key][0]
 		mi.position = meshes[variant][key][1]
 		mi.visibility_range_end = reach
 		mi.name = key
-		var joint: String = "head" if key=="skull" else ("leg"+key[-1] if key.begins_with("shin") else "")
-		if not joint.is_empty():
-			mi.position -= pieces[joint].position
-			pieces[joint].add_child(mi)
-		else: node.add_child(mi)
+		node.add_child(mi)
 		pieces[key] = mi
-	return {kind=kind,node=node,parts=pieces,origin=at,yaw=yaw,reach=reach}
+	return actor
