@@ -33,6 +33,8 @@ tests=(
   test_grids.gd
   test_map.gd
   test_traffic.gd
+  test_train.gd
+  test_ducks.gd
   test_walker.gd
   test_weather.gd
 )

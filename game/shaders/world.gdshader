@@ -37,6 +37,8 @@ global uniform float g_puddle;  // the ground's wetness after rain (atmosphere.g
 global uniform float g_rain;
 global uniform sampler2D g_flow : filter_linear, repeat_disable;  // the rivers' flow / 1.5 m/s around .5 (world_view.gd _flow_image)
 global uniform vec4 g_flow_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no flowing water
+global uniform sampler2D g_shore : filter_linear, repeat_disable;  // the ground's distance from the water / 5 m (world_view.gd _shore_image)
+global uniform vec4 g_shore_rect;  // the water grid's corner x, z and 1/width, 1/depth; zero: no water
 uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms cannot be arrays)
 uniform vec3 TL[4];  // lit tail lamps
 uniform vec3 HP[4];  // headlights of moving cars (traffic.gd): where they are, which way they point
@@ -67,6 +69,9 @@ float drops(vec2 q,float t){  // raindrops ringing out on still water: in each 0
 vec2 flow(vec2 q){  // m/s the river runs at q (world_view.gd _flow_image), still where frozen in deep winter; post.gdshader has the same
   vec2 u=(q-g_flow_rect.xy)*g_flow_rect.zw;
   return g_flow_rect.z>0.&&u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.?(textureLod(g_flow,u,0.).rg-.5)*3.*(1.-step(.6,g_snow)):vec2(0.);}
+float shore(vec2 q){  // metres from the water's edge, up to 5
+  vec2 u=(q-g_shore_rect.xy)*g_shore_rect.zw;
+  return g_shore_rect.z>0.&&u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.?textureLod(g_shore,u,0.).r*5.:5.;}
 vec2 wsurf(vec2 q,float t){  // the water's drifting patches and its ripple lines (0/1) at q
   return vec2(vn(q*.35+vec2(t,t*.6))*.6+vn(q*vec2(1.4,2.1)-vec2(t*1.6,t*.3))*.4,smoothstep(.55,.6,vn(vec2(q.x*.8+q.y*.3,q.y*3.)+vec2(0.,t*2.))));}
 float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
@@ -170,18 +175,7 @@ vec3 cabin(vec3 o,vec3 d,vec3 l,vec3 seat,out float glow,out float sun){
   sun=l.y>0.?smoothstep(.84,.9,q.y)*smoothstep(1.39,1.34,q.y):0.;
   return c*.6;}
 
-vec2 duck_at(vec2 o,float R,float t,vec2 u,float k){  // a duck's place about its spot: slow uneven loops on still water, and in a current (k, u upstream) a sway across it, a little up and back
-  float ph=h1(o)*6.283,a=(h1(o+3.)<.5?-.15:.15)*t/R+ph;
-  vec2 still=R*(.65+.35*sin(.43*a+ph))*vec2(cos(a),sin(a)),n=vec2(u.y,-u.x);
-  return mix(still,n*R*sin(.05*t+ph)+u*R*.4*sin(.031*t+2.*ph),k);}
-
 void vertex(){
-  if(cls==20&&instanced){  // ducks (generator.gd _ducks), turned to where they paddle; gone when the water freezes
-    vec2 o=MODEL_MATRIX[3].xz,fl=flow(o);float s=length(MODEL_MATRIX[0].xyz),R=max(INSTANCE_CUSTOM.a*4.,.5),k=smoothstep(.05,.2,length(fl));
-    vec2 u=-fl/max(length(fl),1e-4),p=duck_at(o,R,TIME,u,k),h=normalize(duck_at(o,R,TIME+1.,u,k)-p+u*.15*k+vec2(1e-5,0.));
-    VERTEX.xz=vec2(VERTEX.x*h.y+VERTEX.z*h.x,-VERTEX.x*h.x+VERTEX.z*h.y);NORMAL.xz=vec2(NORMAL.x*h.y+NORMAL.z*h.x,-NORMAL.x*h.x+NORMAL.z*h.y);
-    VERTEX.xz+=p/s;VERTEX.y+=.006*sin(TIME*1.7+h1(o)*9.)/s;
-    if(g_snow>.6)VERTEX=vec3(0.);}
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
     const vec4 CT[7]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
@@ -270,6 +264,11 @@ void fragment(){
   if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, not yellow
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
+  if(m==10){float sd=shore(P.xz);if(sd<4.5){  // the waterline: wet earth, then sand and bare soil in patches up the bank; grass seldom grows into the water
+    float d=sd+(vn(P.xz*.55)-.5)*1.4+(vn(P.xz*2.1)-.5)*.5;  // a ragged edge
+    vec3 soil=mix(vec3(.36,.32,.26),vec3(.6,.56,.47),smoothstep(.45,.6,vn(P.xz*.13+3.)))*(.88+.24*h1(floor(P.xz*6.))*fd(.17,dist*g_pxk));  // grey-brown earth or pale sand by stretch
+    float bw=mix(.3,1.8,smoothstep(.25,.75,vn(P.xz*.07+9.)));  // a wide bare bank here, the grass down to the water there
+    a=mix(a,soil,1.-smoothstep(bw,bw+1.,d));a*=1.-.3*(1.-smoothstep(.2,1.,d));}}  // darker where it is wet
   if(m==16)a=col.rgb*(.93+.07*h1(floor(P.xz*7.)));
   if(g_snow>0.&&m!=1&&m!=18&&m!=13&&m!=15&&m!=16&&m!=17&&m!=19){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
     float cov=smoothstep(th-.05,th+.05,n)*(m==4||(m>5&&m<9)?smoothstep(.75,.92,N.y):smoothstep(.3,.7,N.y));
