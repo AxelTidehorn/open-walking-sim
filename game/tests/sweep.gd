@@ -29,8 +29,8 @@ const PINS := {
 	"vrigstad": {zfight = 123, float = 576, sunk = 99},
 	"jokkmokk": {zfight = 137, poke = 29, float = 614, sunk = 79},
 	"bracke": {zfight = 105, poke = 26, float = 1388, sunk = 184},
-	"salka": {zfight = 35, float = 3},
-	"salka_0_-1": {zfight = 10, float = 17},
+	"salka": {zfight = 44, float = 7},  # 2026-12-19 the shore ramp (terrain.gd SHORE_K): the moss carpet meets the water at a shallower angle, so a
+	"salka_0_-1": {zfight = 16, float = 18},  # wider 3 mm band along the shore (~2 cm); the herd moved with the dry ground (_wet), a hoof up on a slope
 }
 
 var out_rows := []

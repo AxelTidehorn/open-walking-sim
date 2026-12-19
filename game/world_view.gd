@@ -27,6 +27,8 @@ var lamps_slack := -1.0
 var lamps_sent := []
 var lit_cells := {}  # LIT_CELL cell -> lit windows in it (Vector4, as lit_windows)
 const LIT_CELL := 32.0
+const FLOW_REACH := 20.0  # the rivers' flow slows to still this far beyond their width (_flow_image)
+const FLOW_MAX := 1.5  # m/s the flow grid holds at most; world.gdshader scales by the same
 const TILE := 128.0  # instances are cut into tiles this size, static meshes into tiles twice it: the camera and the sun's shadow draw only those they see
 # (tests/bench.sh, 2026-12-12: 256 m for the ground and houses drew 20 % fewer draw calls than 128 m for 10 % more triangles)
 const LOD_NEAR := 250.0  # trees with a lod (generator inst) are drawn coarse beyond this, measured to the middle of their 128 m tile
@@ -127,7 +129,7 @@ func _dist(k: Vector2i, p: Vector2) -> float:  # from p to tile k's square (0 on
 	return maxf(maxf(absf(p.x - c.x), absf(p.y - c.y)) - half, 0.0)
 
 
-func _make(k: Vector2i, water := PackedVector3Array()) -> Dictionary:  # one tile's data, built and fitted to the ring: plain work, also on a thread
+func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of the tiles already in, when streamed  # one tile's data, built and fitted to the ring: plain work, also on a thread
 	var t0 := Time.get_ticks_msec()
 	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % _tile_name(k)))
 	var g: WorldGenerator = FjallGenerator.new() if fjall_place else WorldGenerator.new()
@@ -143,6 +145,7 @@ func _make(k: Vector2i, water := PackedVector3Array()) -> Dictionary:  # one til
 		if m.cls == WorldGenerator.WATER:
 			for q in m.verts: t.water.append(q + Vector3(t.o.x, 0, t.o.y))
 		if m.get("near", 0.0) == 0.0: m.pieces = _cut(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols)  # cut here, not in a frame (a ground of a million triangles takes ~0.1 s)
+	t.flow = g.terrain.flow_segs(t.o)
 	for m in W.lines:
 		var c := PackedColorArray()
 		c.resize(m.verts.size())
@@ -150,16 +153,20 @@ func _make(k: Vector2i, water := PackedVector3Array()) -> Dictionary:  # one til
 		m.pieces = _cut(Mesh.PRIMITIVE_LINES, m.verts, c)
 	var out := {t = t, W = W, ms = 0}
 	if not water.is_empty():  # streamed: the mirror's height grid with this tile's water too, done here rather than in a frame
-		water.append_array(t.water)
+		water[0].append_array(t.water)
+		water[1].append_array(t.flow)
 		out.water = _water_image(water)
 	out.ms = Time.get_ticks_msec() - t0
 	return out
 
 
-func _water_now() -> PackedVector3Array:
+func _water_now() -> Array:  # [the water's vertices, the rivers' and streams' stretches (terrain.flow_segs)] of the tiles in
 	var v := PackedVector3Array()
-	for t in tiles: v.append_array(t.water)
-	return v
+	var f := []
+	for t in tiles:
+		v.append_array(t.water)
+		f.append_array(t.flow)
+	return [v, f]
 
 
 func _finish(job: Dictionary) -> void:  # a built tile into the scene; streamed, ADD_MS a frame
@@ -456,7 +463,9 @@ func water_sound(q: Vector2) -> float:  # how loud running water is here, 0..1, 
 	return best
 
 
-func _apply_water(r: Array) -> void:  # [Image or null, rect] from _water_image
+func _apply_water(r: Array) -> void:  # [Image or null, rect, flow Image or null, its rect] from _water_image
+	RenderingServer.global_shader_parameter_set("g_flow_rect", r[3])
+	if r[2]: RenderingServer.global_shader_parameter_set("g_flow", ImageTexture.create_from_image(r[2]))
 	if r[0] == null:
 		post.set_shader_parameter("water_rect", Vector4.ZERO)
 		return
@@ -464,8 +473,10 @@ func _apply_water(r: Array) -> void:  # [Image or null, rect] from _water_image
 	post.set_shader_parameter("water_rect", r[1])
 
 
-static func _water_image(v: PackedVector3Array) -> Array:  # the water surface's height on a grid, so the post pass knows which pixels mirror the scene (post.gdshader); plain work, also on a thread
-	if v.is_empty(): return [null, Vector4.ZERO]
+static func _water_image(now: Array) -> Array:  # the water surface's height on a grid, so the post pass knows which pixels mirror the scene (post.gdshader),
+	# and the flow grid (_flow_image); plain work, also on a thread
+	var v: PackedVector3Array = now[0]
+	if v.is_empty(): return [null, Vector4.ZERO, null, Vector4.ZERO]
 	var lo := Vector2(INF, INF)
 	var hi := -lo
 	for q in v:
@@ -514,6 +525,42 @@ static func _water_image(v: PackedVector3Array) -> Array:  # the water surface's
 							wc = (b - a).cross(q - a) / area
 					if best > tol: continue  # the edge test alone lets a sliver's tip reach far out (its offset edges meet far away)
 				img.set_pixel(px, pz, Color(v[i].y + (v[i + 1].y - v[i].y) * wb + (v[i + 2].y - v[i].y) * wc, 0, 0))
+	return [img, Vector4(lo.x, lo.y, 1.0 / (w * cell), 1.0 / (h * cell))] + _flow_image(now[1])
+
+
+# which way and how fast the rivers and streams run, on a grid, so world.gdshader drifts the water's patterns downstream: each pixel takes its
+# nearest stretch, at full speed across the stream's width and slowing to still FLOW_REACH beyond it (into a lake, across a wide river area)
+static func _flow_image(segs: Array) -> Array:
+	if segs.is_empty(): return [null, Vector4.ZERO]
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	for s in segs:
+		lo = lo.min(s[0].min(s[1]))
+		hi = hi.max(s[0].max(s[1]))
+	lo -= Vector2.ONE * (FLOW_REACH + Terrain.RIVER_HW)
+	hi += Vector2.ONE * (FLOW_REACH + Terrain.RIVER_HW)
+	var cell := maxf(2.0, maxf(hi.x - lo.x, hi.y - lo.y) / 1024.0)
+	var w := ceili((hi.x - lo.x) / cell)
+	var h := ceili((hi.y - lo.y) / cell)
+	var img := Image.create(w, h, false, Image.FORMAT_RG8)  # the flow / FLOW_MAX, .5 = still; 8 bits step ~1 cm/s
+	img.fill(Color(.5, .5, 0))
+	var near := PackedFloat32Array()
+	near.resize(w * h)
+	near.fill(INF)
+	for s in segs:
+		var a: Vector2 = s[0]
+		var b: Vector2 = s[1]
+		var reach: float = s[2] + FLOW_REACH
+		var dir: Vector2 = (b - a).normalized() * s[3] / FLOW_MAX * .5
+		var r := Rect2(a, Vector2.ZERO).expand(b).grow(reach)
+		for pz in range(maxi(0, floori((r.position.y - lo.y) / cell)), mini(h, ceili((r.end.y - lo.y) / cell))):
+			for px in range(maxi(0, floori((r.position.x - lo.x) / cell)), mini(w, ceili((r.end.x - lo.x) / cell))):
+				var p := lo + Vector2(px + .5, pz + .5) * cell
+				var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+				if d >= reach or d >= near[pz * w + px]: continue
+				near[pz * w + px] = d
+				var f := dir * (1.0 - smoothstep(s[2], reach, d))
+				img.set_pixel(px, pz, Color(.5 + f.x, .5 + f.y, 0))
 	return [img, Vector4(lo.x, lo.y, 1.0 / (w * cell), 1.0 / (h * cell))]
 
 
