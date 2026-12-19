@@ -47,6 +47,7 @@ var resize_pending := false  # the window changed while the shutter was open
 var shots := 0  # pictures taken; a review timer only hides its own picture
 var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --season=n --frames=n --turn=deg --walk=m]
 var frame_n := 0
+var mist_at := Vector2.INF  # where the mist's floor was last measured (mist_floor)
 var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO, far = {}}  # far: finger index -> has moved beyond TAP
 const BUSY_KEYS := [KEY_O, KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_TAB, KEY_F, KEY_N, KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_C, KEY_P]
 const TAP := 12.0  # px a finger may wander and still be a tap
@@ -411,6 +412,7 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 	train = null
 	ducks = null
 	world = WorldView.new(vp, post)
+	mist_at = Vector2.INF
 	world.sync = not shot.is_empty() and not shot.has("stream")  # automation: a tile you near is built in that frame, so every run draws the same; --stream: as in play
 	world.stream = not shot.has("bench")  # the bench keeps measuring every tile of the place in view (tests/bench.sh's budgets)
 	if not at.is_finite() and shot.has("at"): at = Vector2(float(shot.at.split(",")[0]), float(shot.at.split(",")[1]))
@@ -791,9 +793,22 @@ func _process(dt: float) -> void:
 	if train: train.tick(0.0 if held else dt, cam.position, state.hour, menu.visible or not playing)
 	if ducks: ducks.tick(0.0 if held else dt, cam.position, float(Atmosphere.SEASONS[state.season].get("snow", 0.0)) > .6)  # frozen water: none
 	world.update_near(cam.position, frame_n)
+	if Vector2(player.x, player.z).distance_to(mist_at) > 300.0: mist_floor()
 	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0))
 	end_frame()
+
+
+# Ground mist lies in the low ground round the walker: its floor is the 10th percentile of the ground's height over a grid 1 km across
+# (the fjäll 4 km, so it lies in the valley floor), measured again every 300 m. shortcut: the floor steps when it is measured again; ease it if that shows
+func mist_floor() -> void:
+	var r := 2000.0 if Atmosphere.fjall else 500.0
+	var h := PackedFloat32Array()
+	for i in 11:
+		for j in 11: h.append(world.height(player.x + (i - 5) * r / 5, player.z + (j - 5) * r / 5))
+	h.sort()
+	mist_at = Vector2(player.x, player.z)
+	post.set_shader_parameter("mist_y", Vector2(h[12], 12.0 if Atmosphere.fjall else 3.5))  # floor, and the height over which it thins by e
 
 
 func end_frame() -> void:  # the frame counter and the automation's screenshot, benchmark and exposure

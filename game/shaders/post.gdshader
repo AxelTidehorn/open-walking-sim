@@ -24,6 +24,8 @@ uniform float rays;
 uniform float srays;
 uniform float sun_i;
 uniform float fog_d = 300.;
+uniform float mist = 0.;  // ground mist (atmosphere.gd): 0 none, 1 thick
+uniform vec2 mist_y = vec2(0., 6.);  // its floor, an absolute height: the low ground around the walker (main.gd), and how fast it thins upward (m)
 uniform float lamp_i;
 uniform float stars;
 uniform float halo;
@@ -111,6 +113,14 @@ vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,floa
   fo=max(fo,drops(P.xz,t)*g_rain*smoothstep(40.,12.,length(P-cam)));  // raindrops ring on top of the mirror, as the foam does
   return mix(o,c*1.8+.05,fo*.45);}
 
+// ground mist: density exp(-(y-floor)/H), flat below the floor, integrated exactly along the straight view ray from the camera
+float mist_tau(vec3 cam,vec3 rd,float dist){
+  float a=max(cam.y-mist_y.x,0.)/mist_y.y,b=max(cam.y+rd.y*dist-mist_y.x,0.)/mist_y.y,x=b-a;
+  return mist*.016*dist*(abs(x)<1e-3?exp(-a):(exp(-a)-exp(-b))/x);}
+vec3 mist_col(vec3 cam,vec3 rd,float dist,float sun_up){  // lit by the sky, the sun through the cloud deck (shadow as world.gdshader), brightest toward the sun
+  vec3 P=cam+rd*min(dist,200.)*.5;float cs=1.-.8*cloud(P.xz+sun_dir.xz*(DECK-P.y)/max(sun_dir.y,.08),.12);
+  return mix(fog_col,sky_hor,.65)*1.12+sun_col*sun_i*cs*(.12+pow(sun_up,8.)*.4);}
+
 vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,float zk,float zo,float t,int steps,float lit,out float dist){
   vec3 rd=normalize(WPOS(uv,.5)-cam);
   float sun_up=max(dot(rd,sun_dir),0.);vec3 c;
@@ -123,6 +133,7 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
     c+=vec3(step(.9985,h1(floor(cq*8.))))*stars*(1.-cl)*step(.06,y);
     c+=sun_col*sun_i*(pow(sun_up,80.)*.5+pow(sun_up,16.)*.08)*(1.-cl*mix(.55,.9,g_cover));  // the disc behind the deck
     dist=1e4;
+    if(mist>0.){float fm=1.-exp(-mist_tau(cam,rd,dist)+mist_tau(cam,rd,40.));c=mix(c,mist_col(cam,rd,dist,sun_up),floor(fm*6.+.5)/6.);}  // the far mist only, so its top lies along the horizon and not as a veil round the walker
   }else{
     vec3 P=WPOS(uv,d);dist=length(P-cam);
     c=texture(scr,uv).rgb;
@@ -131,8 +142,10 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
     bool emis=dot(c,vec3(.3,.59,.11))>.7;  // lit windows (and lamp cores) keep more colour through the haze
     vec2 uu=uv+vec2(0.,UP/res.y);float du=texture(dep,uu).x;  // rim: the top edge of every silhouette catches the sky
     if(sky(du)||length(WPOS(uu,du)-cam)>dist*1.25+2.)c+=mix(sky_hor,sun_col,.5*sun_i)*.3*fx;
-    float f=1.-exp(-dist/fog_d);f=floor(f*6.+.5)/6.;if(emis)f*=.55;  // haze in flat layers, like stage flats
+    float th=dist/fog_d,tm=mist>0.?max(mist_tau(cam,rd,dist)-.08,0.):0.;  // -.08: thin mist only shows over distance, and the first band does not cut across things near by
+    float f=1.-exp(-th-tm);f=floor(f*6.+.5)/6.;if(emis)f*=.55;  // haze and mist in flat layers, like stage flats; the mist lies low, so roofs and crowns stand out of it
     vec3 fc=mix(fog_col,sun_col*.75+fog_col*.35,pow(sun_up,5.)*sun_i*.7*(.3+.7*lit));  // air in shadow glows less toward the sun
+    if(tm>0.)fc=mix(fc,mist_col(cam,rd,dist,sun_up),tm/(th+tm));
     c=mix(c,fc,f);
   }
   return c;
@@ -229,7 +242,10 @@ void fragment(){
         float rb=length(dv2+ln*dot(dv2,ln)*(1./max(1.-swirl*lr*.8,.2)-1.));
         if(cb>s*.14){float disc=smoothstep(cb+.7,cb-.7,rb)*mix(.6+.4*smoothstep(cb*.5,cb,rb),.15+1.4*smoothstep(cb*.6,cb,rb),bubble)*min(1.,pow(max(s*.4,1.5)/cb,2.)*2.);
           hl=mix(hl,vis*disc*1.6,smoothstep(s*.14,s*.5,cb));core*=1.-smoothstep(s*.14,s*.3,cb);}}}
-    float cw=min(cone*.2*lamp_i*fx,.4);c=c*(1.-cw*vec3(0.,.3,.55))+lamp_col*vec3(1.,.8,.5)*cw;  // dusty cone: sodium glow swallows the blue behind it, so it stays orange instead of mixing to khaki
+    float ml=mist*exp(-max(L[i].y-mist_y.x,0.)/mist_y.y);  // the mist round the lamp head: a wide glow in banded rings
+    vec3 Lc=L[i]-cam;float t3=clamp(dot(Lc,rd),0.,dist),dp=length(Lc-rd*t3);
+    float mg=min(ml*exp(-t3/200.)*2./(1.+dp*dp*.5),1.);c+=lamp_col*lamp_i*fx*floor(mg*5.)/5.*.4;
+    float cw=min(cone*(.2+.3*ml)*lamp_i*fx,.4);c=c*(1.-cw*vec3(0.,.3,.55))+lamp_col*vec3(1.,.8,.5)*cw;  // dusty cone: sodium glow swallows the blue behind it, so it stays orange instead of mixing to khaki
     c+=lamp_col*lamp_i*fx*hl*.55+vec3(.25,.3,.2)*lamp_i*fx*core*.4;}  // the lamp itself burns paler than its light
   for(int i=0;i<NT;i++){if(TL[i].y<0.)continue;vec4 lc=VP*vec4(TL[i],1.);if(lc.w<=0.)continue;  // small red halos round lit tail lamps
     vec2 su=lc.xy/lc.w*.5+.5;if(su.x<0.||su.x>1.||su.y<0.||su.y>1.)continue;float dv=texture(dep,su).x;
