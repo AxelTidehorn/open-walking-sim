@@ -11,6 +11,7 @@ const RAIL_HEAD := WorldGenerator.RAIL_HEAD  # above the formation
 const SPAWN_FAR := 1200.0
 const BOGIE := 8.0  # from a vehicle's middle to each bogie
 const MODELS := {x2000 = 33.0, regionaltag = 25.0, nattag = 24.0}  # m/s through the town (~120, 90, 85 km/h)
+const SOUND := {x2000 = "x2000", regionaltag = "regional", nattag = "night"}
 const GAP := Vector2(180, 480)  # real seconds between trains (1-2.7 game hours)
 
 var p := PackedVector2Array()  # the route, without zero-length steps
@@ -40,8 +41,6 @@ func _init(world: WorldView = null) -> void:
 	if best.is_empty() or not set_route(best.p, best.f): return
 	var mat := world.material(WorldGenerator.SOLID, false, false)  # the world's own shader, light and palette
 	var done := {}  # converted meshes, shared by coaches of one model
-	var snd: AudioStream = load("res://assets/audio/train.ogg")
-	snd.loop = true
 	for m in MODELS:
 		var node: Node3D = load("res://assets/trains/%s.glb" % m).instantiate()
 		var cars := []
@@ -58,6 +57,8 @@ func _init(world: WorldView = null) -> void:
 					am.add_surface_from_arrays(mi.mesh.surface_get_primitive_type(si), a)
 				done[mi.mesh] = am
 			mi.mesh = done[mi.mesh]
+		var snd: AudioStream = load("res://assets/audio/train_%s.ogg" % SOUND[m])  # each its own: the X2000's rush, the regional's hum, the night train's heavy roll
+		snd.loop = true
 		var sounds := []
 		for v in [cars[0][0], cars[cars.size() - 1][0]]:  # one at each end: a long train sounds long
 			var pl := AudioStreamPlayer3D.new()
@@ -99,7 +100,7 @@ func start(model: String, front: float, d: float) -> void:  # a train with its f
 	run = model; head = front; dir = d; speed = MODELS[model]; fade = 0.0
 	if trains.has(model):
 		trains[model].node.visible = true
-		for pl: AudioStreamPlayer3D in trains[model].sounds: pl.play(rng.randf() * 25.0)
+		for pl: AudioStreamPlayer3D in trains[model].sounds: pl.play(rng.randf() * pl.stream.get_length())
 	_place()
 
 

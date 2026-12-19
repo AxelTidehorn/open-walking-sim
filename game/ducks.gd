@@ -55,7 +55,7 @@ func _init(world: WorldView = null, list := []) -> void:
 		parts[name] = mm
 		for i in ducks.size():  # duck, drake: brown, or grey with a green head; the wings brown or grey-brown
 			var dk: Dictionary = ducks[i]
-			var col: String = {body = ["#56432f", "#7e786c"], head = ["#56432f", "#1f3d27"]}.get(name, ["#4a3a2a", "#5e584e"])[int(dk.male)]
+			var col: String = {body = ["#5a4e40", "#827d72"], head = ["#5a4e40", "#1f3d27"]}.get(name, ["#4c4236", "#5e584e"])[int(dk.male)]
 			mm.set_instance_custom_data(i, Color(col))
 	world.root.add_child(self)
 
