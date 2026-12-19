@@ -42,7 +42,7 @@ var water := {}  # Vector2i lookup cell -> Array of [a, b, half_width, surface_a
 var org := Vector2.ZERO  # the tile's centre in the world: noise that shapes the water is asked at world positions, so tiles agree
 var edge := 0.0  # the tile's half width: water does not bend near it, so neighbouring tiles' clipped copies of a stream meet (meander)
 var water_lines := []  # [points, half width, levels] of each river and stream, as bent by meander()
-var wpolys := []  # [polygon, bounds] water areas
+var wpolys := []  # [polygon, bounds, lookup cell -> 1 inside / 2 the shore crosses it (absent: outside)] water areas
 var rail_segs := {}  # Vector2i lookup cell -> Array of [a, b, formation_a, formation_b]
 var tunnels := []  # [line, kind, half width, direction]: OSM tunnel ways, before they become underpasses
 var under := []  # {p, arc, hw, level, sc, ramp, rect, a, b}: an underpass road along its own line (ramps follow the roads leading in), the gap
@@ -261,7 +261,7 @@ func shape(D: Dictionary) -> void:
 		var r: Rect2 = wp[1]
 		for j in range(maxi(floori((r.position.y - x0) / step), 0), mini(floori((r.end.y - x0) / step), n - 2) + 1):
 			for i in range(maxi(floori((r.position.x - x0) / step), 0), mini(floori((r.end.x - x0) / step), n - 2) + 1):
-				if Geometry2D.is_point_in_polygon(Vector2(x0 + (i + .5) * step, x0 + (j + .5) * step), wp[0]): cells[Vector2i(i, j)] = true
+				if _in_wpoly(Vector2(x0 + (i + .5) * step, x0 + (j + .5) * step), wp): cells[Vector2i(i, j)] = true
 	for list in rail_segs.values():
 		for s in list: mark.call(s[0], s[1], RAIL_REACH)
 	for list in road_segs.values():
@@ -661,10 +661,33 @@ func _lake(poly: PackedVector2Array, levs: PackedFloat32Array, D: Dictionary, wk
 	D.water[wk] = Array(bent).map(func(q: Vector2) -> Array: return [q.x, q.y]) + [[bent[0].x, bent[0].y]]
 	var r := Rect2(bent[0], Vector2.ZERO)
 	for q in bent: r = r.expand(q)
-	wpolys.append([bent, r])
+	var side := {}  # whole cells inside answer without a polygon test (near_water runs for every shaped point and water vertex)
+	for i in bent.size():
+		var ca := _gc(bent[i])
+		var cb := _gc(bent[(i + 1) % bent.size()])
+		for c in [ca, cb, Vector2i(ca.x, cb.y), Vector2i(cb.x, ca.y)]: side[c] = 2  # an edge (~3 m) spans its ends' cells, or clips a corner cell
+	for x in range(floori(r.position.x / GCELL), floori(r.end.x / GCELL) + 1):
+		for y in range(floori(r.position.y / GCELL), floori(r.end.y / GCELL) + 1):
+			var c := Vector2i(x, y)
+			if not side.has(c) and WorldGenerator.in_poly((Vector2(c) + Vector2(.5, .5)) * GCELL, bent): side[c] = 1
+	wpolys.append([bent, r, side])
 	for i in bent.size():
 		var k := (i + 1) % bent.size()
 		_add(water, bent[i], bent[k], [bent[i], bent[k], 0.0, blev[i], blev[k]], 30.0)  # wide reach: inside a river area the nearest edge may be far
+	for x in range(floori(r.position.x / GCELL), floori(r.end.x / GCELL) + 1):  # farther in than that (a wide river area, a lake's middle):
+		for y in range(floori(r.position.y / GCELL), floori(r.end.y / GCELL) + 1):  # the cell's nearest edge. Without, the water there lay on the ground
+			var c := Vector2i(x, y)
+			var m := (Vector2(c) + Vector2(.5, .5)) * GCELL
+			if water.has(c) or not WorldGenerator.in_poly(m, bent): continue
+			var best := 0
+			var bd := INF
+			for i in bent.size():
+				var d := Geometry2D.get_closest_point_to_segment(m, bent[i], bent[(i + 1) % bent.size()]).distance_squared_to(m)
+				if d < bd:
+					bd = d
+					best = i
+			var k := (best + 1) % bent.size()
+			water[c] = [[bent[best], bent[k], 0.0, blev[best], blev[k]]]
 
 
 # [signed distance to the water's edge (negative in the water), water surface there], or [] away from water
@@ -678,6 +701,16 @@ func water_hw(c: Vector2, hw: float) -> float:
 	return w
 
 
+func in_water_area(p: Vector2) -> bool:  # inside a lake or a mapped river area (OSM's water polygons)
+	for wp in wpolys: if _in_wpoly(p, wp): return true
+	return false
+
+
+func _in_wpoly(p: Vector2, wp: Array) -> bool:
+	var st: int = wp[2].get(_gc(p), 0)
+	return st == 1 or (st == 2 and WorldGenerator.in_poly(p, wp[0]))
+
+
 func near_water(p: Vector2) -> Array:
 	var best := INF
 	var surf := 0.0
@@ -689,7 +722,7 @@ func near_water(p: Vector2) -> Array:
 			surf = lerpf(s[3], s[4], c.distance_to(s[0]) / maxf(s[0].distance_to(s[1]), .01))
 	if best == INF: return []
 	for wp in wpolys:
-		if wp[1].has_point(p) and Geometry2D.is_point_in_polygon(p, wp[0]): best = -absf(best)
+		if _in_wpoly(p, wp): best = -absf(best)
 	return [best, surf]
 
 

@@ -48,6 +48,7 @@ When changing this prototype, prioritise features that improve being there, disc
 | `tests/test_tile_stream.gd` | Sälka's tiles while walking: only Sälka at the spawn, the north tile built on a thread and added as you near it (worst frame), the ring's piece hidden, the seam meeting, dropped walking away, built at once for a jump there |
 | `tests/test_tiles.gd` | Cutting static meshes into tiles keeps every triangle, in a tile as large as it needs |
 | `tests/world_hash.gd` | A fingerprint of each place as generated, and the time of each build phase: run before and after a change that must not alter the world |
+| `tests/sweep.gd` | Glitch sweep (Experiment, D-008): rays every 0.5 m down through every place's surfaces and a check of every standing instance. Reports z-fighting (two visible surfaces within 3 mm, other class or colour), ground poking through what should lie on it, holes and double layers in the ground, objects hanging over air and objects sunk into the ground, gathered per 10 m cell with the biggest cases' positions and (for instances) the generator function that placed them (`inst` records it in `src`, debug builds). `godot --headless --path game --script res://tests/sweep.gd [-- places...] [--out=findings.json]`; ~15-20 s a place after the build. Not in `run_all.sh`: the counts are not zero yet (below) |
 | `tests/test_grids.gd` | Collision, nearest lamps and lit windows give the same answers as a search through everything, and how much faster |
 | `route.gd`, `tests/routes/`, `tests/test_routes.gd` | Walk replays (#63): `--route=res://tests/routes/<file>.json` walks a fixture through the game's own input, slope and collision path and reports where it first sticks, steps too high or misses a waypoint, with frame times; fixtures and commands in `tests/routes/README.md` |
 | `tests/bench.sh` | Frame cost (`main.gd --bench`): objects, draw calls and triangles per frame in both places, against a budget |
@@ -62,6 +63,29 @@ bash game/tests/run_all.sh
 ```
 
 The runner imports the project first, then executes each test script. It uses the Godot 4.5.2 version configured in GitHub Actions. Screenshot comparisons in `tests/regression.sh` remain separate because they use a rendering path rather than headless logic tests.
+
+**Glitch sweep (`tests/sweep.gd`, Experiment, 2026-12-19).** The invariant tests check rules we already know; the sweep looks for visual faults of any kind in every place: a ray every 0.5 m down through all surfaces and a look under every standing object (table above). Its first run in all six places turned up, and these are now fixed in general form:
+- `Geometry2D.is_point_in_polygon` answered wrong for about one point in 3000 (a crossing near a vertex counted twice), so whole 5 m cells of a lake were laid on a road and in the town (Moheda). Every call now goes through `WorldGenerator.in_poly`, which asks again 1 mm off and lets a third ask decide.
+- Lakes and river areas that OSM draws clockwise were never drawn (two of Moheda's four). `offset_polygon` keeps the outline's winding, and only a hole turns the other way.
+- A river's ribbon drawn over a mapped river area or lake at the same level flickered between two shades. The ribbon's quads inside such an area are now skipped.
+- The middle of a wide lake or river area, more than 30 m from its shore, had no water level. The water lay on the ground there, shaded like the shore: Vrigstad's lake was grey over 932 cells of 24 m.
+
+The double polygon test made the build slower: Moheda 22.5 → 25.9 s, Vrigstad 25.6 → 28.4 s, Jokkmokk 25.3 → 28.2 s. Part of it is the water that is now drawn. `near_water` looks the water areas up by 24 m cell (inside, outside, or crossed by the shore), so only cells on a shore are tested.
+- Driveways of neighbouring plots laid over each other.
+- A gravel road's or path's end showed through the paved road it runs onto. It now dips to 5 mm over the ground there (`_dip`).
+- A car park in a works area lay at the works area's level.
+- Garage aprons, carports and playgrounds were flat quads with the grass through them on slopes; they are now draped.
+- The horizon ring's spruce could stand with its branches over a path.
+
+The counts left are pinned in `PINS` as ceilings. The script exits 1 when a place gets worse. It is not in `run_all.sh`, because it adds about 5 min. Run it after generator changes and for every new place (D-008).
+
+What is left:
+- Short water/water and water/ground lines where a stream meets a river or at a lake's shore.
+- Bushes and reeds over a stream's edge.
+- Fences and hedges stepping down slopes.
+- The railway's ballast edges.
+
+Seen in the review shots but not counted by the sweep: the shore of a narrow river area steps along the ground's 1.25 m fine grid ("staircase" water; open, also on main before these fixes).
 
 ## The data
 

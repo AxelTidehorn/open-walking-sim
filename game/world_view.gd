@@ -571,7 +571,7 @@ func _blocked_in(g: Dictionary, q: Vector2, c: Vector2i, foot: float) -> bool:  
 	for s in g.solids.get(c, []):
 		if not (s[1] as Rect2).has_point(q): continue
 		var pv: PackedVector2Array = s[0]
-		if Geometry2D.is_point_in_polygon(q, pv): return true
+		if WorldGenerator.in_poly(q, pv): return true
 		for i in pv.size():
 			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pv[i], pv[(i + 1) % pv.size()])) < BODY: return true
 	for w in g.walls.get(c, []):
