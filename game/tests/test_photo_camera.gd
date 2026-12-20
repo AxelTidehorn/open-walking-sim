@@ -226,7 +226,7 @@ func _test_saved_settings() -> bool:  # #36: a save from an older or damaged gam
 	var ok := true
 	var bad := {body = 7, lens = -3, ap = 99, sh = 40.0, iso = -1, afp = 15, auto = 1.0, af = true, focus = 0.0}
 	PhotoCameraScript.sane(bad)
-	ok = _check("indices clamped into their tables", bad.body == 1 and bad.lens == 0 and bad.ap == PhotoCameraScript.APERTURES.size() - 1
+	ok = _check("indices clamped into their tables", bad.body == PhotoCameraScript.BODIES.size() - 1 and bad.lens == 0 and bad.ap == PhotoCameraScript.APERTURES.size() - 1
 		and bad.sh == PhotoCameraScript.SHUTTERS.size() - 1 and bad.iso == 0 and bad.afp == PhotoCameraScript.AF_POINTS.size() - 1) and ok
 	ok = _check("MF-7 loads without autofocus, focus within the ring", bad.af == false and bad.focus == .4 and bad.auto == true) and ok
 	var good := {body = 0, lens = 2, ap = 4, sh = 6, iso = 1, afp = 3, auto = false, af = true, focus = 12.0}

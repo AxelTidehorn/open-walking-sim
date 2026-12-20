@@ -352,6 +352,7 @@ func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was
 		if not photo.af: photo.focus = num.call("focus_m", photo.focus)
 		PhotoCamera.sane(photo)
 		if not photo.on: act(KEY_C)
+		else: resize()  # the lens or body may have changed the field of view
 	menu.close()
 	play()
 	var off := q.distance_to(p)
@@ -766,7 +767,10 @@ func _process(dt: float) -> void:
 		player.yaw -= ri.turn
 		for k in ri.keys:
 			route.events.append([snappedf(route.t, .01), k, snappedf(player.x, .01), snappedf(player.z, .01)])
-			act(OS.find_keycode_from_string(k))
+			if k.begins_with("Lens "):  # a row of the lens menu, as a click on it: "Lens 135" picks the 135 mm
+				menu.close()
+				menu.lens_chosen.emit(PhotoCamera.CAM_LENSES.map(func(L: Dictionary) -> float: return L.f).find(float(k.substr(5))))
+			else: act(OS.find_keycode_from_string(k))
 		if route.done: end_route()
 	if playing and not menu.visible and clock_rate > 0:
 		sky.step(dt * (1.0 if photo.slow else clock_rate))

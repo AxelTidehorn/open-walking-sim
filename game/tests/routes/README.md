@@ -11,7 +11,7 @@ Short walks replayed through the game's own input path: `main.gd` feeds each seg
 | `salka_seam_north.json`, `salka_seam_south.json` | x 20, z −1170 ↔ −1235 | Crossing the seam between Sälka's tile and the next one (z −1200) both ways, then a slow 10°/s turn (#45, #53) |
 | `moheda_into_wall.json` | From Storgatan (83, 148) east into the house at x 91.5 | Deliberately blocked: must report *stuck* in its segment |
 
-A fixture: `name`, `note`, `area`, `hour`, `season`, `cover`, `at` [x, z, heading° (0 north, 90 east)], optional `stance`, `segments` [{`name`, `secs`, `f` (forward −1..1), `s` (right −1..1), `turn` (°/s, clockwise), `keys` (pressed on entering, e.g. `"C"`, `"O"`)}], `through` [[x, z, radius], …] and `expect` {`max_dy`, or `fail` and `seg` for a fixture that must fail}.
+A fixture: `name`, `note`, `area`, `hour`, `season`, `cover`, `at` [x, z, heading° (0 north, 90 east)], optional `stance`, `segments` [{`name`, `secs`, `f` (forward −1..1), `s` (right −1..1), `turn` (°/s, clockwise), `keys` (pressed on entering, e.g. `"C"`, `"O"`; `"Lens 135"` picks that focal length in the lens menu `O` opened)}], `through` [[x, z, radius], …] and `expect` {`max_dy`, or `fail` and `seg` for a fixture that must fail}.
 
 ## Commands
 
