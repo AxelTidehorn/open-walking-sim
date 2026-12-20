@@ -35,13 +35,14 @@ En tom yta kan vara en infart, en köplats eller vägen till sjön. Börja med a
 
 ## 02 · Vad spelet redan gör
 
-Genomgången gäller huvudgrenen vid `114f7f5`. Badplats, gårdsbod, centrum och vägarbete ingår som fiktiva tillägg i spelvärlden.
+Genomgången gäller huvudgrenen vid `114f7f5`, med luckorna nedan uppdaterade 2026-12-20. Badplats, gårdsbod, centrum och vägarbete ingår som fiktiva tillägg i spelvärlden.
 
 | Här finns stödet | Vad det faktiskt ger |
 | --- | --- |
 | [WorldGenerator](../game/world/generator.gd) | Bygger från kartdata och höjdmodell. Indexerar vägar, byggnader, infarter, sikt och marktyper. Har egna regler för bland annat tomter, möbler, parkering och skyltar. |
 | `_match_pois()` | Försöker koppla en känd verksamhet till byggnaden som innehåller kartpunkten. Söker annars inom 4 m, för mackar 12 m. En sådan träff säger ännu inget om var kunden går in. |
 | [Places](../game/world/town/places.gd) | `clear()` sållar bland annat på gångkollision, gata, sikt, vatten, spår och startpunkt. Vissa kontroller har undantag för infarter och korsande rörelser. |
+| `tried()` och `report()` | Räknar varje bortvalt läge per modell och orsak (kant, upptaget, gata, vatten, spår, lutning, granne, förgård, ingen infart, inget ärende). `test_town.gd` skriver ut rapporten för Moheda (regel 21.6). |
 | `fits()` | Provar ett vridet fotavtryck med högst 0,6 m mellan proven. Normal tolerans är 0,14 m från mitthöjden. En tunn stolpe eller ett enskilt bordsben kan hamna mellan proven. |
 | [WorldView](../game/world_view.gd) | `blocked()` tar hänsyn till spelarens radie på 0,30 m. `walk_height()` kan skilja brodäcket från marken under det. |
 | [Grödkalendern](../game/world/crops.gd) | Anger grödans höjd, färg, skördeskede och när vallbalar kan synas. Tidpunkterna varierar med breddgrad och är uppskattningar. |
@@ -49,10 +50,10 @@ Genomgången gäller huvudgrenen vid `114f7f5`. Badplats, gårdsbod, centrum och
 | [Pick](../game/world/pick.gd) | Stabila val per ort, funktion, rutnätscell och kanal (#49). Åkerskiftena använder det; övriga placeringar i Places drar ännu ur en gemensam slumpföljd i fast ordning. |
 | [Life](../game/world/town/life.gd) och [StreetWear](../game/world/street_wear.gd) | Styr bland annat djurrörelse, synlighet för vissa årstidsdetaljer och lokala spår av slitage. |
 
-**Fyra luckor att börja med**
+**Luckor att börja med**
 
-- `yards()` utgår från en husmitt och en riktning. Verifiera att punkten verkligen ligger i rätt trädgård.
-- `roadsides()` kan välja en sak ur en grupp utifrån vägklass. En serviceväg ensam förklarar inte varför det står en traktor där.
+- ~~`yards()` utgår från en husmitt och en riktning.~~ Åtgärdat 2026-12-20: punkten måste ligga närmast det egna huset (`house_at()`), och vedbod, växthus och torkvinda står inte i förgården. Släp, husvagnar och båtsläp i `plots()` står bredvid tomtens egen infart med dragstången mot vägen.
+- ~~`roadsides()` väljer stora fordon bara utifrån vägklass.~~ Åtgärdat 2026-12-20 (`errand()`): traktor och mjölkbil vid åker, mjölkbilen också vid en gård, timmerbil vid barrskog, sopbil bland hus. Utan marktäckedata gäller den gamla regeln.
 - `rivers()` kan hitta vatten för en brygga. Kontrollera också vägen fram till landfästet.
 - Ett fritt prov framför ett föremål garanterar ingen sammanhängande väg dit. Testa förbindelsen efter att grannarna har tillkommit.
 

@@ -12,6 +12,7 @@ var winter := Node3D.new()
 var amber: MeshInstance3D
 var time := 0.0
 var counts: Dictionary
+var places: RefCounted  # Places, kept for its report of what fell through
 
 
 func _init(view: WorldView) -> void:
@@ -19,7 +20,8 @@ func _init(view: WorldView) -> void:
 	var models := Models.new(view)
 	view.root.add_child(winter)
 	view.root.add_child(summer)
-	for s in Places.new().plan(view):
+	places = Places.new()
+	for s in places.plan(view):
 		var parent := winter if s.kind=="sno" else (summer if s.kind in SUMMER else view.root)
 		var a := models.spawn(view,s.kind,parent,s.at,s.yaw)
 		if a.parts.has("amber"): amber = a.parts.amber

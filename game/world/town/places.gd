@@ -12,6 +12,8 @@ var rng := RandomNumberGenerator.new()
 var sites := []
 var counts := {}
 var limit: float
+var why := ""  # why the last clear() or fits() said no
+var rejects := {}  # kind -> {reason: tries}, the placements that fell through (handbook part 2, 21.6)
 
 
 func plan(view: WorldView) -> Array:
@@ -34,10 +36,17 @@ func plan(view: WorldView) -> Array:
 
 
 func clear(p: Vector2, drive := false, crossing := false) -> bool:
-	if maxf(absf(p.x),absf(p.y))>limit or world.blocked(p.x,p.y): return false
+	why = "edge"
+	if maxf(absf(p.x),absf(p.y))>limit: return false
+	why = "occupied"
+	if world.blocked(p.x,p.y): return false
+	why = "spawn"
 	if p.distance_squared_to(Vector2(world.spawn.x,world.spawn.y))<2.25: return false
+	why = "street"
 	if not crossing and (g.in_street(p,.16,not drive) or g._in_sight(p)): return false
+	why = "water"
 	if g._wet(p.x,p.y): return false
+	why = "rail"
 	var track := g.terrain.near_rail(p)
 	return track.is_empty() or track[0]>4
 
@@ -49,7 +58,68 @@ func fits(p: Vector2, size: Vector2, yaw: float, drive := false, tolerance := .1
 	for i in n.x+1:
 		for j in n.y+1:
 			var q := p+((Vector2(float(i)/n.x,float(j)/n.y)-Vector2(.5,.5))*size).rotated(-yaw)
-			if not clear(q,drive) or absf(g.height(q.x,q.y)-h)>tolerance: return false
+			if not clear(q,drive): return false
+			if absf(g.height(q.x,q.y)-h)>tolerance:
+				why = "slope"
+				return false
+	return true
+
+
+func tried(kind: String, ok: bool, reason := "") -> bool:  # count a placement that fell through, and why
+	if not ok:
+		var r: String = reason if reason else why
+		if not rejects.has(kind): rejects[kind] = {}
+		rejects[kind][r] = rejects[kind].get(r, 0) + 1
+	return ok
+
+
+func report() -> String:  # placed / turned down by reason, per kind
+	var keys := rejects.keys()
+	keys.sort()
+	var out := []
+	for k in keys:
+		var parts := []
+		for r in rejects[k]: parts.append("%s %d" % [r, rejects[k][r]])
+		out.append("%s: %d placed, %s" % [k, counts.get(k, 0), ", ".join(parts)])
+	return "\n".join(out)
+
+
+func house_at(p: Vector2, far := 25.0) -> int:  # the house nearest p by its walls: whose garden p is in, roughly (-1: none within far)
+	var best := far
+	var who := -1
+	for c in g._cells(Rect2(p, Vector2.ZERO).grow(far)):
+		for i in g.solid_grid.get(c, []):
+			if g.solid_kind[i] != "house": continue
+			var poly: PackedVector2Array = g.out.solids[i]
+			for j in poly.size():
+				var d := WorldGenerator.seg_dist(p, poly[j], poly[(j + 1) % poly.size()])
+				if d < best:
+					best = d
+					who = i
+	return who
+
+
+func own_drive(i: int, centre: Vector2) -> Array:  # [road end, inner end] of the driveway into house i's plot, or []
+	for c in g._cells(Rect2(centre, Vector2.ZERO).grow(20)):
+		for drive in g.drive_grid.get(c, []):
+			if drive[1].distance_to(centre) < 25 and house_at(drive[1]) == i: return drive
+	return []
+
+
+func near_cover(q: Vector2, n: Vector2, classes) -> bool:  # land cover of this kind 8-40 m behind the verge
+	for d: float in [8.0, 20.0, 40.0]:
+		var c := q + n * d
+		if classes.has(g.cover_at(c.x, c.y)): return true
+	return false
+
+
+func errand(k: String, q: Vector2, n: Vector2) -> bool:  # a big vehicle stops where its work is (handbook part 1, 17.5 and 20.8)
+	if g.cover.is_empty(): return true  # no land cover to go on: as before
+	match k:
+		"traktor": return near_cover(q, n, FIELD)
+		"mjolk": return near_cover(q, n, FIELD) and g.near_building(q.x + n.x * 20, q.y + n.y * 20, 25)
+		"timmerbil": return near_cover(q, n, WorldGenerator.CONIFER)
+		"sopbil": return g._built_up(q)
 	return true
 
 
@@ -110,7 +180,7 @@ func work_plot(edge: Vector2, yaw: float, layout: Array) -> bool:
 	for prop in layout:
 		var p := edge + Vector2(prop[1], -prop[2]).rotated(-yaw)
 		var turn: float = yaw + prop[3]
-		if not fits(p, SIZE[prop[0]], turn, false, .137): return false
+		if not tried(layout[0][0], fits(p, SIZE[prop[0]], turn, false, .137)): return false
 		group.append([prop[0],p,turn])
 	for prop in group:
 		var at: Vector2 = prop[1]
@@ -144,7 +214,10 @@ func driveways() -> void:
 			var dir: Vector2 = d[1].direction_to(d[0])
 			var p: Vector2 = d[1]+dir*(.5*SIZE[kind].y+.25)
 			var yaw := atan2(dir.x,dir.y)
-			if fits(p,SIZE[kind],yaw,true): place(kind,p,yaw,true)
+			if tried(kind, fits(p,SIZE[kind],yaw,true)): place(kind,p,yaw,true)
+
+
+const BACK := ["vedbod","vaxthus","torkvinda"]  # behind or beside the house, not in the front garden
 
 
 func yards() -> void:
@@ -157,11 +230,13 @@ func yards() -> void:
 		var dir := Vector2.from_angle(rng.randf()*TAU)
 		var p := centre+dir*rng.randf_range(9,15)
 		var yaw := atan2(-dir.x,-dir.y)
+		if not tried(kind, house_at(p) == i, "neighbour"): continue  # in this house's garden, not the one next door
+		if kind in BACK and not tried(kind, not g.in_street(p, 6), "front"): continue
 		if kind=="klippare":
-			if fits(p,Vector2(.81,5),yaw): place(kind,p+dir*2,yaw,false,INF,-dir*4)
+			if tried(kind, fits(p,Vector2(.81,5),yaw)): place(kind,p+dir*2,yaw,false,INF,-dir*4)
 		elif kind in ["fjaril","humla"]:
-			if clear(p): place(kind,p,yaw,false,g.height(p.x,p.y)+.79)
-		elif fits(p,SIZE[kind],yaw):
+			if tried(kind, clear(p)): place(kind,p,yaw,false,g.height(p.x,p.y)+.79)
+		elif tried(kind, fits(p,SIZE[kind],yaw)):
 			place(kind,p,yaw,kind!="katt")
 			if kind=="gardesgard": place("katt",p,yaw,false,g.height(p.x,p.y)+1.171)
 
@@ -189,11 +264,11 @@ func roadsides() -> void:
 						if clear(stake): place("sno",stake,0)
 				var pool := large if rural or cls=="service" else small
 				var k: String = pool[rng.randi_range(0,pool.size()-1)]
-				if counts[k]<(5 if k in ["anslag","mjolk","trafo"] else 1):
+				if counts[k]<(5 if k in ["anslag","mjolk","trafo"] else 1) and tried(k, errand(k,q,n), "no errand"):
 					var faces: bool = SIZE[k].x>SIZE[k].y
 					var yaw := atan2(-n.x,-n.y) if faces else atan2(dir.x,dir.y)
 					var p := q+n*(verge+.5*minf(SIZE[k].x,SIZE[k].y)+.6)
-					if fits(p,SIZE[k],yaw,false,.19): place(k,p,yaw,true)
+					if tried(k, fits(p,SIZE[k],yaw,false,.19)): place(k,p,yaw,true)
 				if counts.hare<11 and cls!="service" and rng.randf()<.12:
 					var v := n*(verge+1.4)
 					if lane(q-v,v*2,true): place("hare",q-v,atan2(n.x,n.y),false,INF,v*2)
@@ -265,10 +340,10 @@ func frontage(edge: Vector2, yaw: float, layout: Array) -> bool:
 	for prop in layout:
 		var p := edge + Vector2(prop[1], -prop[2]).rotated(-yaw)
 		var turn: float = yaw + prop[3]
-		if not fits(p, SIZE[prop[0]], turn, false, .105): return false
+		if not tried(layout[0][0], fits(p, SIZE[prop[0]], turn, false, .105)): return false
 		if prop[0] in ["korvkiosk","torgstand","pantstation"]:
 			var front := p + Vector2(0, SIZE[prop[0]].y*.5+.7).rotated(-turn)
-			if not clear(front): return false
+			if not tried(layout[0][0], clear(front), "approach"): return false
 		group.append([prop[0],p,turn])
 	for prop in group:
 		place(prop[0], prop[1], prop[2], prop[0] != "kafebord")
@@ -363,7 +438,7 @@ func farm_plot(edge: Vector2, yaw: float, layout: Array) -> bool:
 		if g.cover_at(p.x, p.y) not in FIELD: return false
 		if g.crop_at(p) not in [-1, 0, 7]: return false  # on ley or the headland, not among grain, maize or potatoes (Crops)
 		var size: Vector2 = SIZE[prop[0]]
-		if not fits(p, size, angle, false, .115): return false
+		if not tried(layout[0][0], fits(p, size, angle, false, .115)): return false
 		# Field animals already have routes. Keep the new solid props off them.
 		for site in sites:
 			if site.path == Vector2.ZERO: continue
@@ -410,7 +485,7 @@ func rivers() -> void:
 			place("eka",boat,atan2(dir.x,dir.y),false,y)
 
 
-func plots() -> void:  # a few trailers, caravans and boat trailers on the lawn beside a house, backed up to it
+func plots() -> void:  # a few trailers, caravans and boat trailers on the lawn beside a house's driveway, drawbar towards the road
 	var kinds := ["slap","husvagn","batslap"]
 	var left := 10
 	for trial in 400:
@@ -419,11 +494,17 @@ func plots() -> void:  # a few trailers, caravans and boat trailers on the lawn 
 		if g.solid_kind[i]!="house": continue
 		var kind: String = kinds[rng.randi_range(0,kinds.size()-1)]
 		var centre := WorldGenerator._centre(g.out.solids[i])
-		var dir := Vector2.from_angle(rng.randf()*TAU)
-		var yaw := atan2(dir.x,dir.y)  # the drawbar away from the house
-		for r in [7.0,9.0,11.0]:
-			var p: Vector2 = centre+dir*(r+.5*SIZE[kind].y)
-			if fits(p,SIZE[kind],yaw):
+		var first := 1.0 if rng.randf()<.5 else -1.0
+		var drive := own_drive(i, centre)  # backed in from the plot's own driveway (handbook part 1, 7.7)
+		if not tried(kind, not drive.is_empty(), "no way in"): continue
+		var out: Vector2 = drive[1].direction_to(drive[0])
+		var yaw := atan2(out.x,out.y)
+		var size: Vector2 = SIZE[kind]
+		for side in [first,-first]:
+			var p: Vector2 = drive[1]+out*(.5*size.y-1)+out.orthogonal()*side*(1.5+.5*size.x+.5)
+			if not tried(kind, house_at(p) == i, "neighbour"): continue
+			if not tried(kind, clear(p+out*(.5*size.y+1.2),true), "hitch"): continue
+			if tried(kind, fits(p,size,yaw)):
 				place(kind,p,yaw,true)
 				left -= 1
 				break

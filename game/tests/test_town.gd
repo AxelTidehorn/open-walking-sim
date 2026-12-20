@@ -53,6 +53,12 @@ func _initialize() -> void:
 		var end: Vector2 = deck[0][-1]
 		check(view.walk_height(end.x,end.y)>=deck[2].call(end)-.01,"sunken deck")
 	check(not view.blocked(view.spawn.x,view.spawn.y),"spawn obstructed")
+	for k in Life.Places.BACK:  # in a garden, behind or beside the house (handbook part 1, 8)
+		var prop := view.root.get_node_or_null(NodePath(k)) as Node3D
+		if prop == null: continue
+		var at := Vector2(prop.position.x, prop.position.z)
+		check(life.places.house_at(at) != -1 and not view.gen.in_street(at, 6), k+" not in a back garden")
+	print("placement, what fell through:\n", life.places.report())
 	if failed:
 		quit(1)
 		return
