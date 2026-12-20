@@ -29,10 +29,16 @@ func axle(z: float, track: float, r: float, tyre := .26, y := 0.0) -> void:
 
 func lamps(z: float, width: float, y: float, rear := false) -> void:
 	var f := -1 if rear else 1
+	var body := current
 	for s in SIDES:
 		var p := Vector3(s*(width-.235),y,z)
 		box(INK, p, Vector3(.394,.183,.062))
+		if moving:  # the glass its own part, lit at dusk (traffic.gd)
+			var key := prefix+("tail" if rear else "head")
+			if parts.has(key): current = parts[key]
+			else: part(key, body.pivot)
 		box("ed3527" if rear else LIGHT, p+Vector3(-s*.044,0,f*.035), Vector3(.245,.113,.025))
+		current = body
 		box("f89c2b",p+Vector3(s*.14,0,f*.035),Vector3(.062,.113,.025))
 	box(INK,Vector3(0,y-.075,z),Vector3(.55,.17,.08))
 	box(CREAM,Vector3(0,y-.075,z+.048*f),Vector3(.5,.113,.02))

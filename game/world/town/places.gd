@@ -26,6 +26,7 @@ func plan(view: WorldView) -> Array:
 	rivers()
 	roadsides()
 	fields()
+	plots()  # last, so the rest of the town keeps its draws
 	return sites
 
 
@@ -207,3 +208,22 @@ func rivers() -> void:
 			place("brygga",shore,atan2(-n.x,-n.y),false,y)
 			g.add_dock(shore+n*.55,shore-n*3.1,y+.361)
 			place("eka",boat,atan2(dir.x,dir.y),false,y)
+
+
+func plots() -> void:  # a few trailers, caravans and boat trailers on the lawn beside a house, backed up to it
+	var kinds := ["slap","husvagn","batslap"]
+	var left := 10
+	for trial in 400:
+		if left == 0: return
+		var i := rng.randi_range(0,g.solid_kind.size()-1)
+		if g.solid_kind[i]!="house": continue
+		var kind: String = kinds[rng.randi_range(0,kinds.size()-1)]
+		var centre := WorldGenerator._centre(g.out.solids[i])
+		var dir := Vector2.from_angle(rng.randf()*TAU)
+		var yaw := atan2(dir.x,dir.y)  # the drawbar away from the house
+		for r in [7.0,9.0,11.0]:
+			var p: Vector2 = centre+dir*(r+.5*SIZE[kind].y)
+			if fits(p,SIZE[kind],yaw):
+				place(kind,p,yaw,true)
+				left -= 1
+				break

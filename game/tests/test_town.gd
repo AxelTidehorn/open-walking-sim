@@ -32,6 +32,7 @@ func _initialize() -> void:
 	for a in life.actors:
 		if not first.has(a.kind): first[a.kind] = a
 	for k in Models.SIZE: check(life.counts.has(k),"missing "+k)
+	check(life.counts.slap+life.counts.husvagn+life.counts.batslap>=18,"few trailers on driveways and plots")  # 12 on driveways (places.gd), the rest on plots
 	for k in ["husvagn","trafo","sopbil","timmerbil","vedbod","slap","atervinning"]:
 		var vehicle := view.root.get_node_or_null(NodePath(k)) as Node3D
 		check(vehicle!=null and view.blocked(vehicle.position.x,vehicle.position.z),k+" lacks walker collision")

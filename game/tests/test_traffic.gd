@@ -119,6 +119,7 @@ func _check_trucks(w: WorldView) -> int:  # each truck drives its roads with tur
 		if kept < samples * .8: bad += 1; print("FAIL ", kind, " off its roads ", kept, "/", samples)
 		if not rolled or moved < 3.0: bad += 1; print("FAIL ", kind, " does not drive ", moved)
 		if kind == "timmerbil" and (off > samples / 20 or swing > 1.2 or swing < .1): bad += 1; print("FAIL timber trailer off the road ", off, "/", samples, " swing ", swing)
+		if truck.node.get_node_or_null("head") == null or truck.node.find_children("*tail", "", true, false).is_empty() or truck.beams.size() != 2: bad += 1; print("FAIL ", kind, " lamps")
 		if kind == "sopbil" and halted < 8.0: bad += 1; print("FAIL refuse truck never stops ", halted)
 		print("trucks: ", kind, " ", samples / 10, " s, on its roads ", kept, "/", samples, " max speed ", moved, " trailer off-road ", off, " swing ", swing, " halted ", halted)
 		t.free()

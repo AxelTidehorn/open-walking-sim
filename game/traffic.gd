@@ -53,6 +53,7 @@ var truck_t := 60.0
 var truck_near := 120.0  # a truck appears no nearer than this (main.gd --truck: 30)
 var truck_kind := ""  # main.gd --truck=kind: only that one
 var solid: Material
+var glass := {}  # a truck's lamp glass: head and tail, lit at dusk like a car's (world.gdshader cls 17 and 13)
 
 
 func _init(world_: WorldView) -> void:
@@ -98,6 +99,7 @@ func _init(world_: WorldView) -> void:
 			add_child(mi)
 			groups[t][part[0]] = mm
 	solid = world.material(WorldGenerator.SOLID, false, false)
+	glass = {head = world.material(17, false, false), tail = world.material(13, false, false)}
 	stops = gen.out.get("stops", [])
 	_lines()
 	world.root.add_child(self)
@@ -352,7 +354,7 @@ func _truck(cam: Vector3, hour: float) -> bool:  # whichever truck is out at thi
 		for key in v.parts:
 			var mi := MeshInstance3D.new()
 			mi.mesh = world._mesh(Mesh.PRIMITIVE_TRIANGLES, v.parts[key].v, v.parts[key].c)
-			mi.material_override = solid
+			mi.material_override = glass.get(key.trim_prefix("Trailer_"), solid)
 			mi.name = "Body" if key == "body" else key
 			parts[key] = mi
 		var shift := Vector3(0, 0, parts.body.get_aabb().get_center().z)  # the drawn truck's middle (the timber truck's without its trailer) on the road
@@ -383,6 +385,18 @@ func _truck(cam: Vector3, hour: float) -> bool:  # whichever truck is out at thi
 		for ax in [axles, 1]:
 			for side in ["R", "L"]: hub.append(parts["Wheel_%d_%s" % [ax, side]].position)
 		hubs[kind] = hub
+		var head: AABB = parts.head.get_aabb()  # the two headlamps: their beams, like a car's
+		var lamp := Vector3(head.end.x - .12, head.get_center().y, head.end.z) - shift
+		c.beams = [lamp, lamp * Vector3(-1, 1, 1)]
+		if not world.shader_lamps:  # Forward+: a real headlight, as on a car
+			var sp := SpotLight3D.new()
+			sp.rotation = Vector3(-.1, PI, 0)
+			sp.position = lamp * Vector3(0, 1, 1)
+			sp.spot_range = 32.0
+			sp.spot_angle = 30.0
+			sp.light_energy = 3.0
+			c.node.add_child(sp)
+			c.spot = sp
 		c.half = parts.body.get_aabb().size.z / 2.0
 		c.ext = c.half - 2.2 + (c.tow + 1.5 if c.has("tow") else 0.0)
 		var pl := AudioStreamPlayer3D.new()
@@ -492,10 +506,11 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 		c.player.volume_db = (-9.0 if bus else -14.0) + 7.0 * clampf(v / 12.0, 0.0, 1.0)
 		c.player.stream_paused = mute
 		if c.has("spot"): c.spot.visible = lit
-		if lit and not bus and c.pos.distance_to(cam2) < 90.0:  # shortcut: buses and trucks have no beams or lamps yet
+		if lit and (not bus or c.has("beams")) and c.pos.distance_to(cam2) < 90.0:  # shortcut: buses have no beams or lamps yet
 			var body: Transform3D = c.node.transform
 			var beam := body.basis * Vector3(0, -.05, 1).normalized()
-			beams.append([[body * Vector3(.62, .75, NOSE), beam], [body * Vector3(-.62, .75, NOSE), beam]])
+			var at: Array = c.get("beams", [Vector3(.62, .75, NOSE), Vector3(-.62, .75, NOSE)])
+			beams.append([[body * at[0], beam], [body * at[1], beam]])
 	var near_first := func(a, b) -> bool: return Vector2(a[0][0].x - cam.x, a[0][0].z - cam.z).length_squared() < Vector2(b[0][0].x - cam.x, b[0][0].z - cam.z).length_squared()
 	beams.sort_custom(near_first)
 	world.dyn_beams = beams
