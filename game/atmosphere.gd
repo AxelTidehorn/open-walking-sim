@@ -238,13 +238,13 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 	var tau: float = WET_IN if r > m else DRY / (1.0 + 2.0 * sun_k + .05 * wind.length())
 	state.moist = clampf(lerpf(m, r, 1.0 - exp(-dt / tau)), 0.0, 1.0)  # exponential: the same at any step length
 	off += wind * dt
-	haze = .6 * smoothstep(3.5, 5.0, state.hour) * (1 - smoothstep(7.0, 9.5, state.hour)) * (1 - state.cover)  # morning mist on clear days
 	RenderingServer.global_shader_parameter_set("g_cloud_off", off)
 
 
 func apply() -> void:
 	var S: Dictionary = SEASONS[state.season]
 	var sp := sun_pos(day_of(state.season), state.hour)
+	haze = .6 * smoothstep(3.5, 5.0, state.hour) * (1 - smoothstep(7.0, 9.5, state.hour)) * (1 - state.cover)  # morning mist on clear days (here, not in step(), so screenshots have it too)
 	var T := look(sp.x, state.cover)
 	if state.fog > 0.0:  # fog: the sky goes to the look's own haze colour, a little lighter, and the view closes in
 		var fc := Color(T.fog).lightened(.12)
@@ -268,6 +268,8 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_sun", sc)
 	RenderingServer.global_shader_parameter_set("g_amb", _a(T.amb))
 	RenderingServer.global_shader_parameter_set("g_gnd", _a(T.gnd))
+	var snow: float = S.get("fsnow", S.get("snow", 0.0)) if fjall else S.get("snow", 0.0)
+	RenderingServer.global_shader_parameter_set("g_bounce", sc * maxf(sin(el), 0.0) * lerpf(.12, .6, snow))  # sunlight off the ground (grass ~12 %, snow ~60 %), on top of the look's own g_gnd; world.gdshader drops it under cloud shadows
 	RenderingServer.global_shader_parameter_set("g_win", T.win)
 	RenderingServer.global_shader_parameter_set("g_tail_on", 1.0 if lit else 0.0)
 	RenderingServer.global_shader_parameter_set("g_grass", _v(Color(S.get("fgrass", S.get("grass", "#000")) if fjall else S.get("grass", "#000"))))
@@ -295,6 +297,8 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_lamp_i", T.lamp_i)
 	RenderingServer.global_shader_parameter_set("g_fx", 1.0 if state.light else 0.0)
 	post.set_shader_parameter("fog_d", T.fog_d * haze_k * (1.0 - (.3 + .25 * drop) * minf(fall, 1.0) - (.45 + .1 * drop) * minf(rain / maxf(RAINS[state.get("rain_kind", 1)].precip, .01), 1.0)) * (1.0 - .55 * haze) * (1.0 - .92 * state.fog))  # snowfall, rain, morning mist and fog thicken the haze
+	var dusk: float = smoothstep(14.0, -4.0, sp.x) * (1.0 - .4 * state.cover)  # from late afternoon the ground cools and mist gathers in the low ground, most under a clear sky
+	post.set_shader_parameter("mist", minf(maxf(1.3 * haze, .8 * dusk) + .5 * state.fog + .35 * moist + .25 * rain + .25 * minf(fall, 1.0), 1.2) / sqrt(haze_k))  # ground mist (post.gdshader); the fjäll's clear air carries less
 	post.set_shader_parameter("lamp_col", _v(LAMP_COL))
 	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT] + ([ALPINE] if fjall else [])))
 	post.set_shader_parameter("pal2", palette(T.pal2 + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT] + ([ALPINE] if fjall else [])))

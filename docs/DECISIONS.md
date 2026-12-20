@@ -66,7 +66,7 @@ Do not rewrite history to make an old decision look inevitable.
   - **Web export.** In Compatibility the post pass reads a near-black scene and wrong distances. A fix is likely, for example reading the scene from its own viewport, but it is not done. If the web build cannot carry the look, this decision is revisited.
   - **The iPad workflow** depends on Xogot, a third-party app. There is no official Godot editor for iPad.
   - **Headroom.** 60 fps is probably the display cap, so the margin above it is unknown. Only a scene of about 1 km² has been tested.
-  - **Sun shafts.** Golden-hour sun shafts lack the shadow structure 04 has.
+  - **Sun shafts.** Golden-hour sun shafts lack the shadow structure 04 has. Partly closed 2026-12-19 (Experiment): the post pass reads shafts from the depth buffer (game/README.md, Sun shafts from the depth buffer), so only what the frame shows casts them. A depth map of the game's own from the sun gave much the same picture for an extra pass (+254 draws when redrawn) and was not merged.
   - **PC.** The Forward+ path is untested on a real GPU.
 
 

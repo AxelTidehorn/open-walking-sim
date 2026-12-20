@@ -14,6 +14,7 @@ uniform bool is_line = false;
 
 global uniform vec3 g_amb;
 global uniform vec3 g_gnd;
+global uniform vec3 g_bounce;  // sunlight bounced off the ground (atmosphere.gd)
 global uniform vec3 g_sun;
 global uniform float g_lamp;
 global uniform vec3 g_grass;
@@ -43,11 +44,14 @@ uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms canno
 uniform vec3 TL[4];  // lit tail lamps
 uniform vec3 HP[4];  // headlights of moving cars (traffic.gd): where they are, which way they point
 uniform vec3 HD[4];
+uniform sampler2D ao_map : filter_linear_mipmap, repeat_disable;  // this tile's sky-light map (world_view.gd _ao_image): R what stands there over the ground /25.5 m; G a house's base mod 25.6 m (1: a crown)
+uniform vec4 ao_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: none
 uniform vec4 WN[32];  // nearest lit ground-floor windows: centre, outward angle (main.gd)
 const int BAYER[16]=int[](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
 const vec3 win_col=vec3(.949,.831,.580);
 const vec3 tail_col=vec3(1.,.2,.14);
 const float TANA=.62;
+const float AO_K=.8;  // how dark the sky light gets where the houses and crowns hide all of the sky
 const float LAMP_H=5.95,TAIL_H=.72;  // lamp and tail-lamp height above their ground (generator.gd); the ground under one is y minus this
 
 varying vec3 wp;
@@ -211,6 +215,22 @@ void vertex(){
   if(cls==16){float k=smoothstep(.1,.8,g_snow);float dy=-(COLOR.a+.08)*(1.-k);wp.y+=dy;VERTEX.y+=dy;}  // plough ridges (alpha: height) sink under the ground until there is snow
 }
 
+// how much of the sky the houses and tree crowns round P hide (0..1): the mean height of what stands round about (the map's mipmaps: squares of
+// 2-16 m), over above P, against the square's size. A wall looks only into the squares in front of it, and its foot takes the ground's
+float hide(vec2 q,vec2 n,float y,float out_k){float o=0.;
+  for(int l=1;l<5;l++){float s=exp2(float(l));o+=clamp((textureLod(ao_map,(q+n*(s*out_k+.4)-ao_rect.xy)*ao_rect.zw,float(l)).r*25.5-y)/s,0.,1.);}
+  return o*.25;}
+float occl(vec3 P,vec3 N){
+  vec2 u=(P.xz-ao_rect.xy)*ao_rect.zw;
+  if(ao_rect.z<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 0.;
+  if(abs(N.y)>=.7)return hide(P.xz,N.xz,0.,0.);  // the ground
+  vec2 n=normalize(N.xz),sz=vec2(textureSize(ao_map,0))*ao_rect.zw;
+  vec4 t=texelFetch(ao_map,ivec2((P.xz-n*.3-ao_rect.xy)*sz),0);
+  if(t.r<=0.||t.g>.995)t=texelFetch(ao_map,ivec2((P.xz-n*1.2-ao_rect.xy)*sz),0);  // a downpipe or pilaster stands out from its wall
+  if(t.r<=0.||t.g>.995)return 0.;  // a wall of no house
+  float y=mod(P.y-t.g/.99*25.6+.5,25.6)-.5;  // over its house's base
+  return max(hide(P.xz,n,y,.5),hide(P.xz,n,0.,0.)*(1.-smoothstep(0.,1.5,y)));}
+
 float folds(vec3 P,vec3 N,float dist){  // soft, uneven vertical folds in fabric, faded out where they would shimmer
   vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float x=dot(P.xz,tg);
   return .9+.1*(.6*cos(x*31.+1.7*sin(x*7.3))+.4*cos(x*13.1+1.3))*fd(.2,dist*g_pxk);}
@@ -295,6 +315,8 @@ void fragment(){
     a=mix(a,vec3(.92,.94,.98)*(.95+.05*h1(floor(P.xz*9.))),cov);}
   bool emis=m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
   vec3 li=g_amb*(.62+.38*N.y)+g_gnd*(.5-.5*N.y);  // sky/ground ambient, as in 04
+  if(!instanced&&(m==2||m==10||m==11||m==16||((m==4||(m>5&&m<9))&&abs(N.y)<.7)))li*=1.-AO_K*floor(occl(P,N)*4.+.5)/4.;
+  if(m!=18&&g_bounce.r>0.)li+=g_bounce*(.5-.5*N.y)*(1.-.8*cloud(P.xz+g_sun_dir.xz*(DECK-P.y)/max(g_sun_dir.y,.08),.12));  // the ground round about lies under the same cloud shadow as this point
   vec3 ex=vec3(0.);
   if(g_shader_lamps>.5&&!emis&&m!=18){  // Mobile: 04's lamp model in the shader; sodium is near-monochrome, so it lights brightness more than colour
     vec3 lum=vec3(dot(a,vec3(.3,.59,.11)));vec3 am=mix(a,lum,.75);

@@ -22,6 +22,19 @@ func _init() -> void:
 	ok = _check("street lamps", W.lamps.size(), 656) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 915) and ok
+	ok = _check("footprints with a wall top (sky-light map)", W.solid_h.size(), 915) and ok
+	var ao: Array = WorldView._ao_image(W, G)  # each house stands in the sky-light map at its centre, the open ground beside the map's corner does not
+	var aimg: Image = ao[0]
+	var held := 0
+	for sp: PackedVector2Array in W.solids:
+		var c := Vector2.ZERO
+		for q in sp: c += q / sp.size()
+		var px := aimg.get_pixelv(Vector2i(((c - Vector2(ao[1].x, ao[1].y)) * Vector2(ao[1].z, ao[1].w) * Vector2(aimg.get_size())).floor()))
+		var edge := INF
+		for k in sp.size(): edge = minf(edge, WorldGenerator.seg_dist(c, sp[k], sp[(k + 1) % sp.size()]))
+		if not WorldGenerator.in_poly(c, sp) or edge < 1.0 or (px.r > 0.0 and px.g < .995): held += 1  # an L-shaped footprint's centre can lie outside it or by an edge, which the map rounds to its 1 m texels
+	ok = _check("houses held by the sky-light map", held, W.solids.size()) and ok
+	ok = _check("open ground at the sky-light map's corner", int(aimg.get_pixel(0, 0).r * 100), 0) and ok
 	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 424) and ok  # 2026-12-19: the bus shelter on the OSM platform, a bench where the invented Storgatan stop stood
 	# bridges carry the walker: mid-span the feet are on the deck, not down in the water
 	var sunk := 0.0
