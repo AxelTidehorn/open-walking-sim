@@ -1,0 +1,2133 @@
+{
+  "schema_version": 1,
+  "status": "experiment",
+  "runtime_enabled": false,
+  "as_of": "2026-12-20",
+  "sources": [
+    {
+      "id": "se_tsfs_2010_171",
+      "name": "Transportstyrelsen TSFS 2010:171",
+      "url": "https://www.transportstyrelsen.se/TSFS/TSFS%202010_171.pdf",
+      "type": "regulation",
+      "scope": "SE",
+      "edition_note": "2010-12-01; chapter 2 §§3–6",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "se_vagmarkesforordning",
+      "name": "Vägmärkesförordning (2007:90)",
+      "url": "https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/vagmarkesforordning-200790_sfs-2007-90/",
+      "type": "regulation",
+      "scope": "SE",
+      "edition_note": "Consolidated text; chapters 2 and 4",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "se_m2",
+      "name": "Transportstyrelsen M2 kantlinje",
+      "url": "https://www.transportstyrelsen.se/sv/vagtrafik/trafikregler-och-vagmarken/vagmarken/vagmarkeringar/kantlinje/",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Current catalogue page",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "gb_ch5",
+      "name": "DfT Traffic Signs Manual Chapter 5",
+      "url": "https://assets.publishing.service.gov.uk/media/5c4ace6ded915d38a0611abc/traffic-signs-manual-chapter-05.pdf",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "2018; §2.2, figure 2-1, table 2-1; GB only in pilot",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "gb_sign_system",
+      "name": "DfT Know Your Traffic Signs: signing system",
+      "url": "https://www.gov.uk/government/publications/know-your-traffic-signs/the-signing-system",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "England, Scotland and Wales",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "gb_tsr_2016",
+      "name": "Traffic Signs Regulations and General Directions 2016",
+      "url": "https://www.legislation.gov.uk/uksi/2016/362/schedule/11/part/4",
+      "type": "regulation",
+      "scope": "GB",
+      "edition_note": "Schedule 11 Part 4, items 6/7",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "se_lca_south",
+      "name": "Trafikverket Southern Sweden landscape character analysis",
+      "url": "https://bransch.trafikverket.se/contentassets/60ecb96cb94a4cac994aae8bea032992/oversiktlig_landskapskaraktarsanalys_rapport.pdf",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Regional report, pp. 13, 34, 56, 100",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "gb_lca_cotswolds",
+      "name": "Natural England Cotswolds NCA 107",
+      "url": "https://nationalcharacterareas.co.uk/cotswolds/key-characteristics/",
+      "type": "landscape_assessment",
+      "scope": "GB",
+      "edition_note": "NCA 107",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fr_lca_bocage",
+      "name": "Atlas des Paysages, Sillon de Bretagne",
+      "url": "https://www.paysages.pays-de-la-loire.developpement-durable.gouv.fr/les-caracteres-du-bocage-du-sillon-de-bretagne-a187.html",
+      "type": "landscape_assessment",
+      "scope": "FR",
+      "edition_note": "Landscape unit 25",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fr_lca_bocage_pdf",
+      "name": "DREAL Pays de la Loire landscape unit 25",
+      "url": "https://www.paysages.pays-de-la-loire.developpement-durable.gouv.fr/IMG/pdf/UP25-Le_Bocage_du_SIllon_de_BretagneV2-150710.pdf#page=12",
+      "type": "landscape_assessment",
+      "scope": "FR",
+      "edition_note": "§2.5 architectural transition",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "reddit_architecture",
+      "name": "r/geoguessr community discussion: architecture types",
+      "url": "https://www.reddit.com/r/geoguessr/comments/1ruko60/common_architecture_types_in_geoguessr/",
+      "type": "forum",
+      "scope": "Europe",
+      "edition_note": "Anecdotal discussion; not statistics",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "reddit_uk",
+      "name": "r/geoguessr community discussion: UK regional clues",
+      "url": "https://www.reddit.com/r/geoguessr/comments/1rg46hr/how_do_you_identify_which_region_of_the_uk_it_is/",
+      "type": "forum",
+      "scope": "GB",
+      "edition_note": "Anecdotal discussion; not statistics",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "reddit_rural",
+      "name": "r/geoguessr community discussion: rural lookalikes",
+      "url": "https://www.reddit.com/r/geoguessr/comments/1x8xaz8/how_am_i_supposed_to_guess_these_kinds_of_rural/",
+      "type": "forum",
+      "scope": "Europe",
+      "edition_note": "Anecdotal discussion; not statistics",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "reddit_poles",
+      "name": "r/geoguessr community discussion: similar poles",
+      "url": "https://www.reddit.com/r/geoguessr/comments/1jt7h4t",
+      "type": "forum",
+      "scope": "Europe",
+      "edition_note": "Anecdotal discussion; not statistics",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "lucas",
+      "name": "Eurostat LUCAS primary data",
+      "url": "https://ec.europa.eu/eurostat/web/lucas/database/primary-data",
+      "type": "dataset",
+      "scope": "EU",
+      "edition_note": "2006–2022 field survey, point data and photos",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "clms_woody",
+      "name": "Copernicus Small Woody Features",
+      "url": "https://land.copernicus.eu/en/products/high-resolution-layer-small-landscape-features",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "5 m vegetation boundaries, version/coverage to check",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "clms_forest",
+      "name": "Copernicus Forest Type",
+      "url": "https://land.copernicus.eu/en/products/high-resolution-layer-forests-and-tree-cover/forest-type-2018-present-raster-10-m-europe-3-yearly",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "10 m forest type",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "eu_forest",
+      "name": "EU-Forest occurrence dataset",
+      "url": "https://www.nature.com/articles/sdata2016123",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "2017; sample observations, not inventory",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "crops",
+      "name": "Copernicus Croplands",
+      "url": "https://land.copernicus.eu/en/products/high-resolution-layer-croplands",
+      "type": "dataset",
+      "scope": "EEA38",
+      "edition_note": "Crop type classifications; year-specific",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "phenology",
+      "name": "Copernicus phenology index seasonal trajectories",
+      "url": "https://land.copernicus.eu/en/products/vegetation/high-resolution-plant-phenology-index-seasonal-trajectories",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "10 m seasonal greening",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "eubucco",
+      "name": "EUBUCCO buildings metadata",
+      "url": "https://docs.eubucco.com/main/data/",
+      "type": "dataset",
+      "scope": "Europe (30 countries)",
+      "edition_note": "Version 0.1; attributes vary; ODbL/CC BY-SA/CC BY-NC per file, exclude NC",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "eubucco_licenses",
+      "name": "EUBUCCO licence metadata",
+      "url": "https://docs.eubucco.com/main/license/",
+      "type": "license_reference",
+      "scope": "Europe",
+      "edition_note": "Check release and individual input licence",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "tabula",
+      "name": "TABULA EPISCOPE national building typologies",
+      "url": "https://episcope.eu/building-typology/country/",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "Typologies not individual building records; images separate",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "europe_landscape",
+      "name": "European Landscape Typology",
+      "url": "https://www.environmentalgeography.nl/site/data-models/data/european-landscape-typology/",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "Agricultural structure/management; licence pending",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "clms_urban_tree",
+      "name": "Copernicus Urban Atlas street tree layer",
+      "url": "https://land.copernicus.eu/en/products/urban-atlas?tab=street_tree_layer",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "Urban areas; larger groups of trees only",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "ghsl",
+      "name": "Global Human Settlement settlement model",
+      "url": "https://human-settlement.emergency.copernicus.eu/ghs_smod2023.php",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "Settlement classes, not individual houses",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "era5_land",
+      "name": "ERA5-Land timeseries",
+      "url": "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-timeseries",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "Weather/climate data; not scene colour",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "geology",
+      "name": "European Geological Data Infrastructure",
+      "url": "https://www.europe-geology.eu/data-tools/map-viewer/",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "Geology is an indirect material cue",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "mapillary",
+      "name": "Mapillary map features",
+      "url": "https://help.mapillary.com/hc/en-us/articles/115002332165-Map-features",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "Precomputed detections; incomplete; licensing and API review",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "osm_roofs",
+      "name": "OSM roof tags",
+      "url": "https://wiki.openstreetmap.org/wiki/Key:roof:*",
+      "type": "tag_reference",
+      "scope": "Europe",
+      "edition_note": "Mapped facts first; ODbL geodata, wiki terms separate",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "osm_furniture",
+      "name": "OSM street furniture",
+      "url": "https://wiki.openstreetmap.org/wiki/Street_furniture",
+      "type": "tag_reference",
+      "scope": "Europe",
+      "edition_note": "Missing tags are unknown",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "nsi",
+      "name": "Name Suggestion Index",
+      "url": "https://wiki.openstreetmap.org/wiki/Name_Suggestion_Index",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "BSD index; brand/logo rights separate",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "transitland",
+      "name": "Transitland Atlas",
+      "url": "https://www.transit.land/documentation/atlas",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "Feed-specific rights; route colour not livery",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "clms_policy",
+      "name": "Copernicus data policy",
+      "url": "https://land.copernicus.eu/en/data-policy",
+      "type": "license_reference",
+      "scope": "Europe",
+      "edition_note": "Open access and attribution; product review",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "geohints",
+      "name": "GeoHints",
+      "url": "https://geohints.com/",
+      "type": "community_guide",
+      "scope": "Europe",
+      "edition_note": "Reference only, imagery rights not audited",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "geomastr",
+      "name": "Geomastr delineators",
+      "url": "https://geomastr.com/bollards/",
+      "type": "community_guide",
+      "scope": "Europe",
+      "edition_note": "Reference only, artwork not copied",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "learnablemeta",
+      "name": "Learnable Meta",
+      "url": "https://learnablemeta.com/about",
+      "type": "community_guide",
+      "scope": "Europe",
+      "edition_note": "Reference only, code licence not imagery licence",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "plonkit_se",
+      "name": "Sweden — Plonk It",
+      "url": "https://www.plonkit.net/sweden",
+      "type": "community_guide",
+      "scope": "SE",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_no",
+      "name": "Norway — Plonk It",
+      "url": "https://www.plonkit.net/norway",
+      "type": "community_guide",
+      "scope": "NO",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_fi",
+      "name": "Finland — Plonk It",
+      "url": "https://www.plonkit.net/finland",
+      "type": "community_guide",
+      "scope": "FI",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_dk",
+      "name": "Denmark — Plonk It",
+      "url": "https://www.plonkit.net/denmark",
+      "type": "community_guide",
+      "scope": "DK",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_is",
+      "name": "Iceland — Plonk It",
+      "url": "https://www.plonkit.net/iceland",
+      "type": "community_guide",
+      "scope": "IS",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_gb",
+      "name": "UK — Plonk It",
+      "url": "https://www.plonkit.net/united-kingdom",
+      "type": "community_guide",
+      "scope": "GB",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_ie",
+      "name": "Ireland — Plonk It",
+      "url": "https://www.plonkit.net/ireland",
+      "type": "community_guide",
+      "scope": "IE",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_fr",
+      "name": "France — Plonk It",
+      "url": "https://www.plonkit.net/france",
+      "type": "community_guide",
+      "scope": "FR",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_de",
+      "name": "Germany — Plonk It",
+      "url": "https://www.plonkit.net/germany",
+      "type": "community_guide",
+      "scope": "DE",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_nl",
+      "name": "Netherlands — Plonk It",
+      "url": "https://www.plonkit.net/netherlands",
+      "type": "community_guide",
+      "scope": "NL",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_be",
+      "name": "Belgium — Plonk It",
+      "url": "https://www.plonkit.net/belgium",
+      "type": "community_guide",
+      "scope": "BE",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_ch",
+      "name": "Switzerland — Plonk It",
+      "url": "https://www.plonkit.net/switzerland",
+      "type": "community_guide",
+      "scope": "CH",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_at",
+      "name": "Austria — Plonk It",
+      "url": "https://www.plonkit.net/austria",
+      "type": "community_guide",
+      "scope": "AT",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_es",
+      "name": "Spain — Plonk It",
+      "url": "https://www.plonkit.net/spain",
+      "type": "community_guide",
+      "scope": "ES",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_pt",
+      "name": "Portugal — Plonk It",
+      "url": "https://www.plonkit.net/portugal",
+      "type": "community_guide",
+      "scope": "PT",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_it",
+      "name": "Italy — Plonk It",
+      "url": "https://www.plonkit.net/italy",
+      "type": "community_guide",
+      "scope": "IT",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_gr",
+      "name": "Greece — Plonk It",
+      "url": "https://www.plonkit.net/greece",
+      "type": "community_guide",
+      "scope": "GR",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_pl",
+      "name": "Poland — Plonk It",
+      "url": "https://www.plonkit.net/poland",
+      "type": "community_guide",
+      "scope": "PL",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_cz",
+      "name": "Czechia — Plonk It",
+      "url": "https://www.plonkit.net/czechia",
+      "type": "community_guide",
+      "scope": "CZ",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_sk",
+      "name": "Slovakia — Plonk It",
+      "url": "https://www.plonkit.net/slovakia",
+      "type": "community_guide",
+      "scope": "SK",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_hu",
+      "name": "Hungary — Plonk It",
+      "url": "https://www.plonkit.net/hungary",
+      "type": "community_guide",
+      "scope": "HU",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_ee",
+      "name": "Estonia — Plonk It",
+      "url": "https://www.plonkit.net/estonia",
+      "type": "community_guide",
+      "scope": "EE",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_lv",
+      "name": "Latvia — Plonk It",
+      "url": "https://www.plonkit.net/latvia",
+      "type": "community_guide",
+      "scope": "LV",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_lt",
+      "name": "Lithuania — Plonk It",
+      "url": "https://www.plonkit.net/lithuania",
+      "type": "community_guide",
+      "scope": "LT",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_ro",
+      "name": "Romania — Plonk It",
+      "url": "https://www.plonkit.net/romania",
+      "type": "community_guide",
+      "scope": "RO",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_bg",
+      "name": "Bulgaria — Plonk It",
+      "url": "https://www.plonkit.net/bulgaria",
+      "type": "community_guide",
+      "scope": "BG",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_hr",
+      "name": "Croatia — Plonk It",
+      "url": "https://www.plonkit.net/croatia",
+      "type": "community_guide",
+      "scope": "HR",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_si",
+      "name": "Slovenia — Plonk It",
+      "url": "https://www.plonkit.net/slovenia",
+      "type": "community_guide",
+      "scope": "SI",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_rs",
+      "name": "Serbia — Plonk It",
+      "url": "https://www.plonkit.net/serbia",
+      "type": "community_guide",
+      "scope": "RS",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_al",
+      "name": "Albania — Plonk It",
+      "url": "https://www.plonkit.net/albania",
+      "type": "community_guide",
+      "scope": "AL",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_ua",
+      "name": "Ukraine — Plonk It",
+      "url": "https://www.plonkit.net/ukraine",
+      "type": "community_guide",
+      "scope": "UA",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "plonkit_tr",
+      "name": "Turkey — Plonk It",
+      "url": "https://www.plonkit.net/turkey",
+      "type": "community_guide",
+      "scope": "TR",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web guide; no prevalence inferred; no imagery copied"
+    },
+    {
+      "id": "no_nin",
+      "name": "Artsdatabanken NiN landscape types",
+      "url": "https://kartkatalog.miljodirektoratet.no/MapService/Details/nin_landskapstyper?lang=en-us",
+      "type": "landscape_assessment",
+      "scope": "NO",
+      "edition_note": "National mapped types",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "es_landscape_atlas",
+      "name": "Spanish national landscape atlas",
+      "url": "https://www.miteco.gob.es/en/biodiversidad/servicios/banco-datos-naturaleza/informacion-disponible/paisajes.html",
+      "type": "landscape_assessment",
+      "scope": "ES",
+      "edition_note": "National landscape units",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "nl_landscape_atlas",
+      "name": "Landschappen van Nederland",
+      "url": "https://www.cultureelerfgoed.nl/onderwerpen/b/bronnen-en-kaarten/overzicht/landschappen-van-nederland",
+      "type": "landscape_assessment",
+      "scope": "NL",
+      "edition_note": "Cultural landscape atlas",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "scotland_lca",
+      "name": "NatureScot landscape character assessment",
+      "url": "https://www.nature.scot/professional-advice/landscape/landscape-character-assessment/landscape-character-assessment-scotland",
+      "type": "landscape_assessment",
+      "scope": "GB",
+      "edition_note": "Scottish mapped character types; urban areas excluded",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "wales_landmap",
+      "name": "Natural Resources Wales LANDMAP",
+      "url": "https://naturalresources.wales/landmap?lang=en",
+      "type": "landscape_assessment",
+      "scope": "GB",
+      "edition_note": "Welsh baseline landscape",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "england_nca",
+      "name": "England national character areas",
+      "url": "https://www.data.gov.uk/dataset/21104eeb-4a53-4e41-8ada-d2d442e416e0/national-character-areas-england",
+      "type": "dataset",
+      "scope": "GB",
+      "edition_note": "159 mapped areas; check version",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "england_stone",
+      "name": "Historic England Building Stones",
+      "url": "https://historicengland.org.uk/advice/technical-advice/buildings/building-stones-england/",
+      "type": "dataset",
+      "scope": "GB",
+      "edition_note": "Geographic/local vernacular source; heritage not representative of all buildings",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "se_bebr",
+      "name": "RAÄ BeBR heritage geodata",
+      "url": "https://www.raa.se/in-english/digital-services/about-bebr/",
+      "type": "dataset",
+      "scope": "SE",
+      "edition_note": "Heritage buildings only; check terms",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "se_nvdb",
+      "name": "NVDB Swedish road data",
+      "url": "https://www.nvdb.se/sv/kund/hamta-aktuella-data/",
+      "type": "dataset",
+      "scope": "SE",
+      "edition_note": "Additional road attributes; actual layer coverage/reuse pending",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "no_nvdb",
+      "name": "Norway NVDB signs",
+      "url": "https://dataut.vegvesen.no/en/dataset/trafikkskilt",
+      "type": "dataset",
+      "scope": "NO",
+      "edition_note": "Geolocated road sign candidates; review terms and coverage",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "no_n302",
+      "name": "Norway N302 road markings",
+      "url": "https://www.vegvesen.no/fag/publikasjoner/handboker/vegnormalene/n302/",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "Next standard to evaluate; primary edition needs verification",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fi_svg",
+      "name": "Väylävirasto Finnish sign SVG library",
+      "url": "https://github.com/finnishtransportagency/liikennemerkit",
+      "type": "dataset",
+      "scope": "FI",
+      "edition_note": "Sign codes and vectors; reuse terms not cleared",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "panoramax",
+      "name": "Panoramax",
+      "url": "https://panoramax.ign.fr/why-contribute",
+      "type": "dataset",
+      "scope": "Europe",
+      "edition_note": "Independent reference images; check instance/file licence",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "kartaview",
+      "name": "KartaView terms",
+      "url": "https://kartaview.org/terms",
+      "type": "license_reference",
+      "scope": "Europe",
+      "edition_note": "Review images and data rights per intended use",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "geograph",
+      "name": "Geograph",
+      "url": "https://www.geograph.org.uk/",
+      "type": "dataset",
+      "scope": "GB/IE",
+      "edition_note": "Grid-based contributor photos; check individual licence",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "sovpis",
+      "name": "SOVPIS rural architecture and settlements",
+      "url": "https://sovamm.cz/wordpress/en/sovpis-2/",
+      "type": "dataset",
+      "scope": "CZ",
+      "edition_note": "Vernacular architecture; historic sample only",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "camden_streets",
+      "name": "Camden Streetscape Design Manual",
+      "url": "https://www.camden.gov.uk/streetscape-design-manual",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Municipal standard, not national as-built inventory",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "osm_signs",
+      "name": "OSM traffic_sign",
+      "url": "https://wiki.openstreetmap.org/wiki/Traffic_sign",
+      "type": "tag_reference",
+      "scope": "Europe",
+      "edition_note": "National official IDs where mapped; no inferred sign presence",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    }
+  ],
+  "records": [
+    {
+      "id": "se_m1_centre_line_built_up",
+      "country": "SE",
+      "region": null,
+      "context": "built_up",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "M1",
+        "role": "centre_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 3,
+        "width_options_m": [
+          0.1,
+          0.15,
+          0.2
+        ]
+      },
+      "source_ids": [
+        "se_tsfs_2010_171",
+        "se_vagmarkesforordning"
+      ],
+      "note": "Independent numeric transcription of chapter 2 §§3–4; width selection still unresolved.",
+      "limitations": "Dash length/width options prescribed; gap ratio recommended, not a proof a line exists. Context means legally defined built-up area, not density estimated from buildings.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_m1_centre_line_outside_built_up",
+      "country": "SE",
+      "region": null,
+      "context": "outside_built_up",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "M1",
+        "role": "centre_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 9,
+        "width_options_m": [
+          0.1,
+          0.15,
+          0.2
+        ]
+      },
+      "source_ids": [
+        "se_tsfs_2010_171",
+        "se_vagmarkesforordning"
+      ],
+      "note": "Independent numeric transcription of chapter 2 §§3–4; width selection still unresolved.",
+      "limitations": "Dash length/width options prescribed; gap ratio recommended, not a proof a line exists. Context means legally defined built-up area, not density estimated from buildings.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_m1_lane_line_built_up",
+      "country": "SE",
+      "region": null,
+      "context": "built_up",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "M1",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 3,
+        "width_options_m": [
+          0.1,
+          0.15,
+          0.2,
+          0.3,
+          0.4
+        ]
+      },
+      "source_ids": [
+        "se_tsfs_2010_171",
+        "se_vagmarkesforordning"
+      ],
+      "note": "Independent numeric transcription of chapter 2 §§3–4; width selection still unresolved.",
+      "limitations": "Dash length/width options prescribed; gap ratio recommended, not a proof a line exists. Context means legally defined built-up area, not density estimated from buildings.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_m1_lane_line_outside_built_up",
+      "country": "SE",
+      "region": null,
+      "context": "outside_built_up",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "M1",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 9,
+        "width_options_m": [
+          0.1,
+          0.15,
+          0.2,
+          0.3,
+          0.4
+        ]
+      },
+      "source_ids": [
+        "se_tsfs_2010_171",
+        "se_vagmarkesforordning"
+      ],
+      "note": "Independent numeric transcription of chapter 2 §§3–4; width selection still unresolved.",
+      "limitations": "Dash length/width options prescribed; gap ratio recommended, not a proof a line exists. Context means legally defined built-up area, not density estimated from buildings.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_m2_edge",
+      "country": "SE",
+      "region": null,
+      "context": "eligible edge line on paved road",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "M2",
+        "role": "edge_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 1,
+        "gap_m": 2,
+        "width_options_m": [
+          0.1,
+          0.15,
+          0.2,
+          0.3
+        ]
+      },
+      "source_ids": [
+        "se_tsfs_2010_171",
+        "se_vagmarkesforordning",
+        "se_m2"
+      ],
+      "note": "Geometry from §§5–6 and M2 catalogue; widths not a probability distribution.",
+      "limitations": "Only the broken variant. §5 gives applicability and curb-separated-path exceptions. Do not infer edge-line presence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_1008_centre",
+      "country": "GB",
+      "region": "great_britain",
+      "context": "single carriageway; normally permanent speed limit <=40 mph",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1008",
+        "role": "centre_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 2,
+        "gap_m": 4,
+        "width_options_m": [
+          0.1,
+          0.15
+        ]
+      },
+      "source_ids": [
+        "gb_ch5",
+        "gb_tsr_2016"
+      ],
+      "note": "Figure 2-1 and table 2-1.",
+      "limitations": "Manual also permits smaller module above 40 mph in specific circumstances; width choice depends on geometry. Northern Ireland excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_1008_1_centre",
+      "country": "GB",
+      "region": "great_britain",
+      "context": "single carriageway; generally permanent speed limit >40 mph",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1008.1",
+        "role": "centre_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 6,
+        "width_options_m": [
+          0.1,
+          0.15
+        ]
+      },
+      "source_ids": [
+        "gb_ch5",
+        "gb_tsr_2016"
+      ],
+      "note": "Figure 2-1 and table 2-1.",
+      "limitations": "Do not use speed threshold as unconditional placement rule. Northern Ireland excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_direction_public",
+      "country": "SE",
+      "region": null,
+      "context": "destination along/to public road",
+      "feature": "direction_sign",
+      "evidence": "normative_reference",
+      "parameters": {
+        "background": "blue",
+        "text": "white",
+        "text_case": "upper"
+      },
+      "source_ids": [
+        "se_vagmarkesforordning"
+      ],
+      "note": "Semantic colour roles for independently generated sign faces, not exact artwork.",
+      "limitations": "Chapter 2 §14; exceptions §17. No exact colour or font implied.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_direction_motorway",
+      "country": "SE",
+      "region": null,
+      "context": "destination along/to motorway or motor-traffic road",
+      "feature": "direction_sign",
+      "evidence": "normative_reference",
+      "parameters": {
+        "background": "green",
+        "text": "white",
+        "text_case": "upper"
+      },
+      "source_ids": [
+        "se_vagmarkesforordning"
+      ],
+      "note": "Semantic colour roles for independently generated sign faces, not exact artwork.",
+      "limitations": "Chapter 2 §14; exceptions §17.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_direction_private",
+      "country": "SE",
+      "region": null,
+      "context": "destination along/to private road",
+      "feature": "direction_sign",
+      "evidence": "normative_reference",
+      "parameters": {
+        "background": "yellow",
+        "border": "red",
+        "text": "black",
+        "text_case": "mixed"
+      },
+      "source_ids": [
+        "se_vagmarkesforordning"
+      ],
+      "note": "Semantic colour roles for independently generated sign faces, not exact artwork.",
+      "limitations": "Chapter 2 §14; exceptions §17.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_direction_tourism",
+      "country": "SE",
+      "region": null,
+      "context": "tourist destination",
+      "feature": "direction_sign",
+      "evidence": "normative_reference",
+      "parameters": {
+        "background": "brown",
+        "text": "white",
+        "text_case": "mixed"
+      },
+      "source_ids": [
+        "se_vagmarkesforordning"
+      ],
+      "note": "Semantic colour roles for independently generated sign faces, not exact artwork.",
+      "limitations": "Chapter 2 §14; exceptions §17.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_direction_motorway",
+      "country": "GB",
+      "region": "great_britain",
+      "context": "motorway direction",
+      "feature": "direction_sign",
+      "evidence": "normative_reference",
+      "parameters": {
+        "background": "blue",
+        "shape": "rectangle"
+      },
+      "source_ids": [
+        "gb_sign_system"
+      ],
+      "note": "Semantic colour roles for independently generated sign faces, not exact artwork.",
+      "limitations": "Guide summary; exact sign layout/variants and exceptions not specified.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_direction_primary",
+      "country": "GB",
+      "region": "great_britain",
+      "context": "primary route direction",
+      "feature": "direction_sign",
+      "evidence": "normative_reference",
+      "parameters": {
+        "background": "green",
+        "shape": "rectangle"
+      },
+      "source_ids": [
+        "gb_sign_system"
+      ],
+      "note": "Semantic colour roles for independently generated sign faces, not exact artwork.",
+      "limitations": "Guide summary; exact sign layout/variants and exceptions not specified.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_direction_non_primary",
+      "country": "GB",
+      "region": "great_britain",
+      "context": "non-primary route direction",
+      "feature": "direction_sign",
+      "evidence": "normative_reference",
+      "parameters": {
+        "background": "white",
+        "shape": "rectangle"
+      },
+      "source_ids": [
+        "gb_sign_system"
+      ],
+      "note": "Semantic colour roles for independently generated sign faces, not exact artwork.",
+      "limitations": "Guide summary; exact sign layout/variants and exceptions not specified.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_smaland_mosaic",
+      "country": "SE",
+      "region": "smaland",
+      "context": "wooded rural landscapes (not open agricultural districts)",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "woodland_farm_mosaic",
+          "small_scale_cultivation"
+        ]
+      },
+      "source_ids": [
+        "se_lca_south"
+      ],
+      "note": "Wooded agricultural mosaics are a promising context for woodland-edge and field-boundary rules.",
+      "limitations": "Report regional scope, not every Småland location. Use mapped cover and actual geometry first.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_cotswolds_material",
+      "country": "GB",
+      "region": "cotswolds",
+      "context": "traditional buildings and field boundaries",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "local_limestone_masonry",
+          "limestone_field_walls"
+        ]
+      },
+      "source_ids": [
+        "gb_lca_cotswolds"
+      ],
+      "note": "Similar stone can link masonry buildings and field boundaries.",
+      "limitations": "NCA 107; not a universal UK material choice or frequency.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_cotswolds_form",
+      "country": "GB",
+      "region": "cotswolds",
+      "context": "rural",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "open_plateau",
+          "river_valley",
+          "dry_stone_field_boundaries"
+        ]
+      },
+      "source_ids": [
+        "gb_lca_cotswolds"
+      ],
+      "note": "Distinctive field patterns and rolling relief; use terrain/geometry to resolve locally.",
+      "limitations": "NCA 107; not all fields have walls.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_bocage_material",
+      "country": "FR",
+      "region": "sillon_de_bretagne",
+      "context": "traditional rural buildings",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "granite_gneiss_sandstone",
+          "slate_roof",
+          "elongated_rural_house",
+          "brick_trim"
+        ]
+      },
+      "source_ids": [
+        "fr_lca_bocage",
+        "fr_lca_bocage_pdf"
+      ],
+      "note": "Historic building material and silhouette relationships in a mapped transition zone.",
+      "limitations": "Traditional architecture only; modern building stock and location-specific evidence must win.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_bocage_boundaries",
+      "country": "FR",
+      "region": "sillon_de_bretagne",
+      "context": "rural",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "hedged_field_pattern",
+          "enclosed_views"
+        ]
+      },
+      "source_ids": [
+        "fr_lca_bocage"
+      ],
+      "note": "Model the composition of a bocage rather than just a decorative hedge asset.",
+      "limitations": "Confirm actual boundaries against map/woody-feature data; no guessed locations.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_skane_building_20",
+      "country": "SE",
+      "region": "skane",
+      "context": "detached residential",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "brick_or_light_masonry",
+          "painted_timber_gable"
+        ]
+      },
+      "source_ids": [
+        "plonkit_se"
+      ],
+      "note": "Try separate regional brick/masonry and coloured timber-gable recipe families.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_northern_sweden_building_21",
+      "country": "SE",
+      "region": "northern_sweden",
+      "context": "residential",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "grey_metal_roof"
+        ]
+      },
+      "source_ids": [
+        "plonkit_se"
+      ],
+      "note": "Investigate a northward change in residential roof material.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object. Do not confuse sheds with houses.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_bergslagen_building_22",
+      "country": "SE",
+      "region": "bergslagen",
+      "context": "historic industrial/mining context",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "slag_stone"
+        ]
+      },
+      "source_ids": [
+        "plonkit_se"
+      ],
+      "note": "Occasional historic slag-stone buildings could be represented as a special material.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_roros_building_23",
+      "country": "NO",
+      "region": "roros",
+      "context": "historic town core",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "compact_timber_buildings"
+        ]
+      },
+      "source_ids": [
+        "plonkit_no"
+      ],
+      "note": "A compact historic wooden town is not a nationwide housing default.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_general_utility_pole_24",
+      "country": "FI",
+      "region": null,
+      "context": "roadside poles",
+      "feature": "utility_pole",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "wooden_pole",
+          "pole_mounted_lamp",
+          "double_bolt_mount"
+        ]
+      },
+      "source_ids": [
+        "plonkit_fi"
+      ],
+      "note": "A pole recipe can vary mounting and silhouette without new manual meshes.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object. Similar wood poles elsewhere in Fennoscandia.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_general_landscape_25",
+      "country": "FI",
+      "region": null,
+      "context": "forest",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "boreal_woodland",
+          "pine",
+          "birch"
+        ]
+      },
+      "source_ids": [
+        "plonkit_fi"
+      ],
+      "note": "Compare against EU-Forest and forest-type products.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "dk_general_landscape_26",
+      "country": "DK",
+      "region": null,
+      "context": "rural and suburban",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "open_fields",
+          "low_relief",
+          "separate_suburban_houses"
+        ]
+      },
+      "source_ids": [
+        "plonkit_dk"
+      ],
+      "note": "Investigate contrast between suburban spacing and compact cores.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "is_general_delineator_27",
+      "country": "IS",
+      "region": null,
+      "context": "rural roads",
+      "feature": "delineator",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "yellow_post",
+          "white_reflector"
+        ]
+      },
+      "source_ids": [
+        "plonkit_is"
+      ],
+      "note": "Strong candidate shape/colour variant; verify Icelandic standards first.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "is_general_landscape_28",
+      "country": "IS",
+      "region": null,
+      "context": "rural",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "sparse_tree_cover",
+          "volcanic_landforms"
+        ]
+      },
+      "source_ids": [
+        "plonkit_is"
+      ],
+      "note": "Use mapped geology and vegetation to avoid a universal bare landscape.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ie_burren_landscape_29",
+      "country": "IE",
+      "region": "burren",
+      "context": "rural",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "exposed_limestone",
+          "karst"
+        ]
+      },
+      "source_ids": [
+        "plonkit_ie"
+      ],
+      "note": "Use actual mapped rocky land cover.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_normandy_northwest_landscape_30",
+      "country": "FR",
+      "region": "normandy_northwest",
+      "context": "country lanes",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "hedge_enclosed_lanes"
+        ]
+      },
+      "source_ids": [
+        "plonkit_fr"
+      ],
+      "note": "Test hedge visibility and lane framing against actual boundary mapping.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object. Hedges also occur elsewhere.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_gironde_landes_landscape_31",
+      "country": "FR",
+      "region": "gironde_landes",
+      "context": "woodland",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "maritime_pine",
+          "low_relief"
+        ]
+      },
+      "source_ids": [
+        "plonkit_fr"
+      ],
+      "note": "Geographic tree species data may validate a maritime-pine recipe.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "de_north_east_landscape_32",
+      "country": "DE",
+      "region": "north_east",
+      "context": "woodland",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "scots_pine"
+        ]
+      },
+      "source_ids": [
+        "plonkit_de"
+      ],
+      "note": "Test region and frequency against forest occurrence data.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "nl_zaanstreek_building_33",
+      "country": "NL",
+      "region": "zaanstreek",
+      "context": "traditional buildings",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "green_or_dark_timber",
+          "white_trim"
+        ]
+      },
+      "source_ids": [
+        "plonkit_nl"
+      ],
+      "note": "Local traditional painted wood facade family, not a Netherlands default.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "be_flanders_bus_stop_34",
+      "country": "BE",
+      "region": "flanders",
+      "context": "bus stops",
+      "feature": "bus_stop",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "white_rectangular_header"
+        ]
+      },
+      "source_ids": [
+        "plonkit_be"
+      ],
+      "note": "Source operator manuals before choosing a sign variant.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object. Verify exact operator and service era.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ch_martigny_valley_landscape_35",
+      "country": "CH",
+      "region": "martigny_valley",
+      "context": "valley agriculture",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "fruit_tree_plantations",
+          "wide_flat_valley",
+          "mountain_sides"
+        ]
+      },
+      "source_ids": [
+        "plonkit_ch"
+      ],
+      "note": "Model orchard pattern only where land-use data supports it.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "at_central_west_landscape_36",
+      "country": "AT",
+      "region": "central_west",
+      "context": "rural",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "mountain_relief",
+          "valleys"
+        ]
+      },
+      "source_ids": [
+        "plonkit_at"
+      ],
+      "note": "Terrain separates alpine contexts from eastern lowlands.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "es_northwest_building_37",
+      "country": "ES",
+      "region": "northwest",
+      "context": "residential",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "dark_slate_roof"
+        ]
+      },
+      "source_ids": [
+        "plonkit_es"
+      ],
+      "note": "Look for regional roof material transition; confirm exact extent.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "es_galicia_building_38",
+      "country": "ES",
+      "region": "galicia",
+      "context": "rural",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "horreo_granary",
+          "masonry_or_concrete_block"
+        ]
+      },
+      "source_ids": [
+        "plonkit_es"
+      ],
+      "note": "A local outbuilding archetype would have high silhouette value.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "pt_general_landscape_39",
+      "country": "PT",
+      "region": null,
+      "context": "woodland",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "eucalyptus"
+        ]
+      },
+      "source_ids": [
+        "plonkit_pt"
+      ],
+      "note": "Verify occurrence using independent forest data, also in NW Spain.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "it_apulia_bari_landscape_40",
+      "country": "IT",
+      "region": "apulia_bari",
+      "context": "rural",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "olive_groves",
+          "light_stone_field_walls"
+        ]
+      },
+      "source_ids": [
+        "plonkit_it"
+      ],
+      "note": "Candidate relationships for mapped orchard and wall assets.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gr_cyclades_building_41",
+      "country": "GR",
+      "region": "cyclades",
+      "context": "traditional settlements",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "white_render",
+          "blue_shutters"
+        ]
+      },
+      "source_ids": [
+        "plonkit_gr"
+      ],
+      "note": "Island-specific architecture, not a default for Greece.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "pl_general_utility_pole_42",
+      "country": "PL",
+      "region": null,
+      "context": "roadside",
+      "feature": "utility_pole",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "perforated_concrete_section"
+        ]
+      },
+      "source_ids": [
+        "plonkit_pl"
+      ],
+      "note": "A procedural pole could specify hole pattern and pole taper.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object. Similar designs occur across borders.",
+      "activation": "research_only"
+    },
+    {
+      "id": "cz_zlin_building_43",
+      "country": "CZ",
+      "region": "zlin",
+      "context": "historic worker housing",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "cuboid_red_brick_worker_housing"
+        ]
+      },
+      "source_ids": [
+        "plonkit_cz"
+      ],
+      "note": "A historically scoped local housing archetype.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "sk_general_utility_pole_44",
+      "country": "SK",
+      "region": null,
+      "context": "roadside",
+      "feature": "utility_pole",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "round_concrete_section",
+          "paired_poles",
+          "short_insulator_crossbars"
+        ]
+      },
+      "source_ids": [
+        "plonkit_sk"
+      ],
+      "note": "Recipe shared with Czechia, with local verification.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ee_southeast_landscape_45",
+      "country": "EE",
+      "region": "southeast",
+      "context": "rural",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "rolling_relief"
+        ]
+      },
+      "source_ids": [
+        "plonkit_ee"
+      ],
+      "note": "Refine lowland/highland context with terrain rather than a national default.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "lv_south_of_jelgava_landscape_46",
+      "country": "LV",
+      "region": "south_of_jelgava",
+      "context": "rural",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "open_agriculture",
+          "less_woodland"
+        ]
+      },
+      "source_ids": [
+        "plonkit_lv"
+      ],
+      "note": "Test with land cover and field geometry.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "lt_curonian_spit_landscape_47",
+      "country": "LT",
+      "region": "curonian_spit",
+      "context": "coast",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "sand_dunes",
+          "coastal_landform"
+        ]
+      },
+      "source_ids": [
+        "plonkit_lt"
+      ],
+      "note": "Use mapped sand and protected coastal features; do not generate dune placement from this cue.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ro_western_romania_building_48",
+      "country": "RO",
+      "region": "western_romania",
+      "context": "residential",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "orange_roof_tile"
+        ]
+      },
+      "source_ids": [
+        "plonkit_ro"
+      ],
+      "note": "Test the proposed west/east material distribution; no numerical weights.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ro_eastern_romania_building_49",
+      "country": "RO",
+      "region": "eastern_romania",
+      "context": "residential",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "metal_or_imitation_tile_roof"
+        ]
+      },
+      "source_ids": [
+        "plonkit_ro"
+      ],
+      "note": "Test the proposed west/east material distribution.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "hu_eastern_border_village_context_building_50",
+      "country": "HU",
+      "region": "eastern_border_village_context",
+      "context": "rural village",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "linear_village",
+          "single_storey",
+          "short_side_to_street"
+        ]
+      },
+      "source_ids": [
+        "plonkit_hu",
+        "plonkit_ro"
+      ],
+      "note": "Shared village layouts reported in western Romania; verify separately in Hungary.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object. Comparison source is Romania, not an independent Hungarian survey.",
+      "activation": "research_only"
+    },
+    {
+      "id": "bg_north_of_balkan_range_landscape_51",
+      "country": "BG",
+      "region": "north_of_balkan_range",
+      "context": "rural",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "open_lowland"
+        ]
+      },
+      "source_ids": [
+        "plonkit_bg"
+      ],
+      "note": "Distinguish northern plains from mountains through elevation data.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "hr_adriatic_coast_building_52",
+      "country": "HR",
+      "region": "adriatic_coast",
+      "context": "coastal settlements",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "light_masonry",
+          "green_shutter_variant"
+        ]
+      },
+      "source_ids": [
+        "plonkit_hr"
+      ],
+      "note": "Where independently supported, choose light masonry and regional shutter variants.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object. Other shutter colours and local styles exist.",
+      "activation": "research_only"
+    },
+    {
+      "id": "hr_adriatic_coast_landscape_53",
+      "country": "HR",
+      "region": "adriatic_coast",
+      "context": "coast",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "rocky_relief",
+          "shrub_vegetation"
+        ]
+      },
+      "source_ids": [
+        "plonkit_hr"
+      ],
+      "note": "Inland differs strongly; use mapped cover.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "si_eastern_slovenia_landscape_54",
+      "country": "SI",
+      "region": "eastern_slovenia",
+      "context": "rural",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "rolling_agricultural_fields"
+        ]
+      },
+      "source_ids": [
+        "plonkit_si"
+      ],
+      "note": "Contrasts with Alpine NW and Adriatic areas.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "rs_general_delineator_55",
+      "country": "RS",
+      "region": null,
+      "context": "rural roads",
+      "feature": "delineator",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "flat_section",
+          "off_centre_reflector"
+        ]
+      },
+      "source_ids": [
+        "plonkit_rs"
+      ],
+      "note": "Verify national and historic designs; use a configurable reflector position.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "al_western_lowlands_landscape_56",
+      "country": "AL",
+      "region": "western_lowlands",
+      "context": "rural",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "agricultural_plains",
+          "low_rolling_hills"
+        ]
+      },
+      "source_ids": [
+        "plonkit_al"
+      ],
+      "note": "Contrasts with inland mountain terrain.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ua_general_utility_pole_57",
+      "country": "UA",
+      "region": null,
+      "context": "roadside",
+      "feature": "utility_pole",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "square_concrete_section",
+          "diagonal_support",
+          "white_base_paint_variant"
+        ]
+      },
+      "source_ids": [
+        "plonkit_ua"
+      ],
+      "note": "Verify pole geometry and paint against independent photos; shared variations cross borders.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "tr_general_distance_marker_58",
+      "country": "TR",
+      "region": null,
+      "context": "classified roads",
+      "feature": "distance_marker",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "o_prefix",
+          "d_prefix",
+          "province_code_variant"
+        ]
+      },
+      "source_ids": [
+        "plonkit_tr"
+      ],
+      "note": "Investigate displayed classification and kilometre-marker layouts against official road standards.",
+      "limitations": "Community clue, not a measured frequency or a rule for every object.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_forum_lane_character",
+      "country": "GB",
+      "region": null,
+      "context": "rural lane",
+      "feature": "street_context",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "verge_and_boundary_relationship",
+          "local_stop_design",
+          "fingerpost_variant"
+        ]
+      },
+      "source_ids": [
+        "reddit_uk",
+        "reddit_rural"
+      ],
+      "note": "Anecdotal players relate road framing and everyday furniture to place recognition. Measure those separately.",
+      "limitations": "No country-specific frequency, no exact dimensions, no deployment rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "eu_forum_architecture_overlap",
+      "country": "GB",
+      "region": null,
+      "context": "comparative visual review",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "roof_material",
+          "roof_pitch",
+          "stone_or_brick"
+        ]
+      },
+      "source_ids": [
+        "reddit_architecture",
+        "reddit_rural"
+      ],
+      "note": "Comparative discussion suggests testing recognisability through bundles of material and geometry instead of a one-country filter.",
+      "limitations": "Research method lead, not a description of a single country.",
+      "activation": "research_only"
+    }
+  ]
+}

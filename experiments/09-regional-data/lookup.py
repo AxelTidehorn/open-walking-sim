@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Offline research-catalogue lookup; never produces a gameplay profile."""
+
+import argparse
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+EVIDENCE = {"normative_reference", "documented_character", "community_hypothesis"}
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def unique_index(rows, key):
+    result = {}
+    for row in rows:
+        value = row[key]
+        require(isinstance(value, str) and value, f"invalid {key}: {value!r}")
+        require(value not in result, f"duplicate {key}: {value}")
+        result[value] = row
+    return result
+
+
+def positive_number(value):
+    return (type(value) in (float, int) and math.isfinite(value) and value > 0)
+
+
+def read_catalog(root=ROOT):
+    with (root / "catalog.json").open(encoding="utf-8") as file:
+        catalog = json.load(file)
+    with (root / "road_sign_inventory.json").open(encoding="utf-8") as file:
+        inventory = json.load(file)
+    validate(catalog, inventory)
+    return catalog, inventory
+
+
+def validate(catalog, inventory):
+    """Check the experimental records, not the truth of their source claims."""
+    require(catalog["schema_version"] == 1 and inventory["schema_version"] == 1,
+            "unknown experimental schema")
+    require(catalog["status"] == "experiment" and catalog["runtime_enabled"] is False,
+            "this catalogue must remain isolated from runtime")
+    require(inventory["status"] == "research_inventory", "inventory is research only")
+    countries = unique_index(inventory["countries"], "country")
+    for code, row in countries.items():
+        require(re.fullmatch(r"[A-Z]{2}", code), f"invalid country code: {code}")
+        require(row["reuse_status"] == "not_cleared", f"{code}: inventory is not licence clearance")
+        require(row["package_status"] in {"empty", "alias_reported", "candidate"},
+                f"{code}: unknown package status")
+        for field in ("reported_records", "reported_vectors"):
+            require(type(row[field]) is int and row[field] >= 0, f"{code}: invalid {field}")
+        require(row["reported_vectors"] <= row["reported_records"], f"{code}: inconsistent counts")
+        if row["package_status"] == "empty":
+            require(row["reported_records"] == row["reported_vectors"] == 0,
+                    f"{code}: nonzero empty package")
+        for field in ("candidate_package", "authority_reference"):
+            require(row[field].startswith("https://"), f"{code}: invalid reference URL")
+
+    sources = unique_index(catalog["sources"], "id")
+    unique_index(catalog["records"], "id")
+    for sid, source in sources.items():
+        require(source["url"].startswith("https://"), f"{sid}: missing HTTPS source")
+        require(source["reuse"] == "reference_only", f"{sid}: no redistribution clearance")
+        require(source["checked_on"] and source["edition_note"], f"{sid}: missing provenance")
+    for record in catalog["records"]:
+        rid = record["id"]
+        require(record["country"] in countries, f"{rid}: unknown country")
+        require(record["region"] is None or
+                (isinstance(record["region"], str) and re.fullmatch(r"[a-z0-9_]+", record["region"])),
+                f"{rid}: invalid region key")
+        require(record["evidence"] in EVIDENCE, f"{rid}: invalid evidence level")
+        require(record["activation"] == "research_only", f"{rid}: not runtime-approved")
+        require(all(record[key] for key in ("context", "feature", "note", "limitations")),
+                f"{rid}: incomplete context or limitations")
+        ids = record["source_ids"]
+        require(ids and len(ids) == len(set(ids)) and all(sid in sources for sid in ids),
+                f"{rid}: missing, duplicate or unknown source")
+        params = record["parameters"]
+        kinds = {sources[sid]["type"] for sid in ids}
+        if record["evidence"] == "normative_reference":
+            require(kinds <= {"regulation", "authority_guide"},
+                    f"{rid}: normative reference needs primary authority sources")
+            if record["feature"] == "road_marking":
+                require(params["shape"] == "broken_line", f"{rid}: unexpected marking shape")
+                require(all(positive_number(params[key]) for key in ("dash_m", "gap_m")),
+                        f"{rid}: dash/gap must be positive metre values")
+                widths = params["width_options_m"]
+                require(widths and all(positive_number(v) for v in widths) and
+                        len(widths) == len(set(widths)), f"{rid}: invalid width options")
+                require(params["colour"] and params["code"] and params["role"],
+                        f"{rid}: incomplete marking parameters")
+            else:
+                require(record["feature"] == "direction_sign" and params["background"],
+                        f"{rid}: unexpected normative feature")
+        else:
+            require(set(params) == {"candidate_traits"} and
+                    isinstance(params["candidate_traits"], list) and params["candidate_traits"] and
+                    all(isinstance(v, str) and v for v in params["candidate_traits"]),
+                    f"{rid}: observations must be categorical; no invented numeric weights")
+            if record["evidence"] == "documented_character":
+                require("landscape_assessment" in kinds, f"{rid}: missing landscape assessment")
+            else:
+                require(kinds & {"community_guide", "forum"}, f"{rid}: missing community source")
+
+
+def lookup(catalog, inventory, country, region=None, feature=None, evidence=None):
+    """Return research records; country-wide leads plus exact requested region.
+
+    With no region, list all regional records for inspection. This is not a
+    coordinate resolver, a precedence policy or a place-generation decision.
+    """
+    country = country.upper()
+    entries = [r for r in catalog["records"] if r["country"] == country
+               and (region is None or r["region"] in (None, region))
+               and (feature is None or r["feature"] == feature)
+               and (evidence is None or r["evidence"] == evidence)]
+    source_ids = {sid for entry in entries for sid in entry["source_ids"]}
+    return {
+        "status": "research_only", "runtime_enabled": False,
+        "country": country, "region": region,
+        "scope_note": ("All recorded regions listed for research; not applicable everywhere."
+                       if region is None else "Exact region label plus country-wide research leads; not a geography match."),
+        "road_sign_source_lead": next((row for row in inventory["countries"]
+                                       if row["country"] == country), None),
+        "records": sorted(entries, key=lambda r: r["id"]),
+        "sources": sorted((s for s in catalog["sources"] if s["id"] in source_ids),
+                          key=lambda s: s["id"]),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("validate", help="check the two local JSON files")
+    query = sub.add_parser("lookup", help="list scoped research records as JSON")
+    query.add_argument("--country", required=True, help="two-character research inventory code")
+    query.add_argument("--region", help="exact region key from a record (optional)")
+    query.add_argument("--feature", help="record feature, e.g. road_marking or utility_pole")
+    query.add_argument("--evidence", choices=sorted(EVIDENCE))
+    args = parser.parse_args()
+    try:
+        catalog, inventory = read_catalog()
+        if args.command == "validate":
+            counts = {key: sum(r["evidence"] == key for r in catalog["records"])
+                      for key in sorted(EVIDENCE)}
+            print(json.dumps({"countries": len(inventory["countries"]),
+                              "sources": len(catalog["sources"]),
+                              "records": len(catalog["records"]),
+                              "evidence_counts": counts,
+                              "runtime_enabled": False}, indent=2))
+        else:
+            require(re.fullmatch(r"[A-Za-z]{2}", args.country), "expected two-letter country code")
+            print(json.dumps(lookup(catalog, inventory, args.country, args.region,
+                                    args.feature, args.evidence), indent=2, ensure_ascii=False))
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"Invalid research catalogue or query: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
