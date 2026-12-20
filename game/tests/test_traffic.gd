@@ -185,8 +185,15 @@ func _initialize() -> void:
 	var closest := 1e9
 	var off_road := 0
 	var seen := 0
+	var tails := 0
+	var behind := 0
 	for i in 1800:  # 90 s at 20 fps
 		t.tick(.05, cam, i > 900, false)
+		for q in w.dyn_tails:  # lit (the last 45 s): each car's tail-lamp lights sit behind it, for world.gdshader's TL
+			tails += 1
+			for c in t.cars:
+				var rel := Vector2(q.x - c.pos.x, q.z - c.pos.y)
+				if rel.length() < 12.0 and rel.dot(Vector2(sin(c.yaw), cos(c.yaw))) < -1.5: behind += 1; break
 		for c in t.cars:
 			seen += 1
 			var id: int = c.node.get_instance_id()
@@ -202,6 +209,7 @@ func _initialize() -> void:
 				if o != c: closest = minf(closest, c.pos.distance_to(o.pos))
 	print("ways ", w.gen.drive_ways.size(), " nodes ", t.nodes.size(), " cars ", t.cars.size(), " max speed ", moved, " off-road samples ", off_road, "/", seen, " closest ", closest)
 	if sideways > 1.5: bad += 1; print("FAIL sideways slide (m/s) ", sideways)
+	if tails == 0 or behind != tails: bad += 1; print("FAIL tail-lamp lights ", tails, " behind ", behind)
 	var bridges := 0  # car bridges are part of the network, and a car on one stands on its deck, not down in the valley
 	for wi in w.gen.drive_ways.size():
 		for b in w.gen.decks:

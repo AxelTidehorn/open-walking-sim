@@ -40,6 +40,9 @@ var tail_lights: Array[OmniLight3D] = []
 var heads: Array[Vector3] = []
 var tails: Array[Vector3] = []
 var windows := []  # ground-floor windows [centre, outward angle, lit value]; lit ones throw light on the ground
+var dyn_tails: Array[Vector3] = []  # the lit tail lamps of moving cars and trucks (traffic.gd): with the parked ones, the nearest NT take TL
+var tails_lit := false
+var tails_sent: Array[Vector3] = []
 var dyn_beams: Array = []  # their headlight cones, per car [[place, direction], [place, direction]]: the nearest two cars take HP and HD (world.gdshader)
 var lit_windows: Array[Vector4] = []  # x, y, z, angle of those lit in the current preset
 var win_key := -1.0  # the lit-window share last applied: recomputing the lit windows is not free
@@ -843,9 +846,8 @@ func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights an
 	for s in lamp_lights:
 		s.visible = atm.lit and fx
 		s.light_energy = atm.lamp_i
-	var tl: Array[Vector3] = []
-	for i in NT: tl.append(tails[i] if i < tails.size() and atm.lit else Vector3(0, -1, 0))
-	post.set_shader_parameter("TL", tl)
+	tails_lit = atm.lit
+	tails_sent = []  # sent afresh by the next update_near
 	var refiltered := false
 	var wk: float = roundf(atm.win * 50) / 50 if atm.lit else -1.0
 	if wk != win_key:  # windows light up as it gets dark: refilter only when the share has moved
@@ -855,7 +857,6 @@ func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights an
 		for w in windows: if w[2] < atm.win and atm.lit: lit_windows.append(Vector4(w[0].x, w[0].y, w[0].z, w[1]))
 		for w in lit_windows: _bin(lit_cells, Rect2(w.x, w.z, 0, 0), LIT_CELL, w)
 		refiltered = true
-	for m in world_mats: m.set_shader_parameter("TL", tl)
 	for o in tail_lights: o.visible = atm.lit and fx
 	return refiltered
 
@@ -868,6 +869,17 @@ func update_near(me: Vector3, frame_n: int) -> void:  # the nearest lamps and li
 		for i in NL: near.append(nl[i] if i < nl.size() else Vector3(0, -1, 0))
 		post.set_shader_parameter("L", near)
 		for m in world_mats: m.set_shader_parameter("L", near)
+	var tl: Array[Vector3] = []  # the nearest lit tail lamps, parked or moving: a red glow on the ground behind, a halo, a streak on a wet road
+	if tails_lit:
+		var all: Array[Vector3] = dyn_tails.duplicate()
+		all.append_array(tails)
+		if all.size() > NT: all.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(me) < b.distance_squared_to(me))
+		tl = all.slice(0, NT)
+	while tl.size() < NT: tl.append(Vector3(0, -1, 0))
+	if tl != tails_sent:  # parked only: the same every frame
+		tails_sent = tl
+		post.set_shader_parameter("TL", tl)
+		for m in world_mats: m.set_shader_parameter("TL", tl)
 	var hp: Array[Vector3] = []  # the two nearest cars, a cone from each headlamp
 	var hd: Array[Vector3] = []
 	for i in 4:

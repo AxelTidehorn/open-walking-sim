@@ -40,6 +40,7 @@ var keys: Array = []
 var cars: Array = []
 var groups := {}  # type -> {part -> MultiMesh}
 var hubs := {}  # type -> rear pair then front pair, local +Z forward
+var tail_z := {}  # car type -> z of its tail (CarModels tl): the tail-lamp lights sit 12 cm behind it, as on a parked car
 var obst := {}  # 16 m cell -> obstacles (parked cars)
 var rng := RandomNumberGenerator.new()
 var sound: AudioStream
@@ -81,6 +82,7 @@ func _init(world_: WorldView) -> void:
 	for t in CarModels.TYPES:
 		var model := CarModels.model(t, true)
 		hubs[t] = model.hubs
+		tail_z[t] = model.tl
 		groups[t] = {}
 		for part in PARTS:
 			if model[part[0]].is_empty(): continue  # a model without that part (no plates, say)
@@ -397,6 +399,10 @@ func _truck(cam: Vector3, hour: float) -> bool:  # whichever truck is out at thi
 			sp.light_energy = 3.0
 			c.node.add_child(sp)
 			c.spot = sp
+		var tail_key := "Trailer_tail" if parts.has("Trailer_tail") else "tail"
+		var tail: AABB = parts[tail_key].get_aabb()  # its tail lamps' lights, 12 cm behind the glass, on the trailer if it has one
+		var back: Vector3 = Vector3(tail.end.x - .12, tail.get_center().y, tail.position.z - .12) + parts[tail_key].position
+		c.tails = [back, back * Vector3(-1, 1, 1)]
 		c.half = parts.body.get_aabb().size.z / 2.0
 		c.ext = c.half - 2.2 + (c.tow + 1.5 if c.has("tow") else 0.0)
 		var pl := AudioStreamPlayer3D.new()
@@ -497,6 +503,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 			_pose(c, hubs[c.type], 0, 0, 0)
 	var by_type := {}
 	var beams: Array = []  # per lit car: [[place, direction] of the left lamp, of the right lamp]
+	var tails: Array[Vector3] = []
 	for c in cars:
 		if not by_type.has(c.type): by_type[c.type] = []
 		by_type[c.type].append(c)
@@ -511,9 +518,12 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 			var beam := body.basis * Vector3(0, -.05, 1).normalized()
 			var at: Array = c.get("beams", [Vector3(.62, .75, NOSE), Vector3(-.62, .75, NOSE)])
 			beams.append([[body * at[0], beam], [body * at[1], beam]])
+			var rear: Transform3D = body * c.trailer.transform if c.has("trailer") else body
+			for q in c.get("tails", [Vector3(.64, WorldGenerator.TAIL_H, tail_z.get(c.type, 0.0) - .12), Vector3(-.64, WorldGenerator.TAIL_H, tail_z.get(c.type, 0.0) - .12)]): tails.append(rear * q)
 	var near_first := func(a, b) -> bool: return Vector2(a[0][0].x - cam.x, a[0][0].z - cam.z).length_squared() < Vector2(b[0][0].x - cam.x, b[0][0].z - cam.z).length_squared()
 	beams.sort_custom(near_first)
 	world.dyn_beams = beams
+	world.dyn_tails = tails
 	for t in CarModels.TYPES:
 		var list: Array = by_type.get(t, [])
 		for part in PARTS:
