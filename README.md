@@ -48,6 +48,8 @@ The repository started documentation-first (research, architectural alternatives
 
 See docs/PRODUCT_DIRECTION.md for current product scope, docs/ for the working design and prompts/ for instructions intended for Claude and other development/research agents.
 
+The Swedish worldbuilding handbook starts with [how a place grows](docs/VARLDSBYGGE.md). [Part two](docs/PLACERINGSREGLER.md) covers placement, measurements and review examples. Both are design proposals. Part one is inspiration and review support, not a backlog.
+
 ## Important
 
 The architecture document is a **hypothesis designed to be challenged**.
