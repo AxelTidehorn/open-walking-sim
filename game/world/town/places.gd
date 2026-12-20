@@ -26,6 +26,7 @@ func plan(view: WorldView) -> Array:
 	rivers()
 	roadsides()
 	fields()
+	lakeside()
 	return sites
 
 
@@ -207,3 +208,90 @@ func rivers() -> void:
 			place("brygga",shore,atan2(-n.x,-n.y),false,y)
 			g.add_dock(shore+n*.55,shore-n*3.1,y+.361)
 			place("eka",boat,atan2(dir.x,dir.y),false,y)
+
+
+# Grouped around a clear approach to the water. Offsets in metres along
+# shore and inland, then the turn from facing the water. Try both banks.
+const BEACH := [
+	["badhytt", -3.1, 7.1, .14], ["kanotstall", 3.64, 6.78, -.21],
+	["livboj", -1.93, 3.47, .39], ["badskylt", 1.19, 9.18, PI]
+]
+const CAMP := [
+	["vindskydd", -2.04, 8.86, .17], ["grill", -1.49, 4.81, 0],
+	["talt", 4.02, 8.62, -.7], ["rastbord", 2.67, 4.57, -.31],
+	["ledmarke", 1.14, 11.55, PI]
+]
+
+
+func lakeside() -> void:
+	var banks := []
+	var spawn := Vector2(world.spawn.x, world.spawn.y)
+	for lake in g.terrain.wpolys:
+		var line: PackedVector2Array = lake[0]
+		var inward := 1.0 if Geometry2D.is_polygon_clockwise(line) else -1.0
+		var last := Vector2.INF
+		for i in range(2, line.size() - 2):
+			var p := line[i]
+			if p.distance_to(last) < 5 or maxf(absf(p.x), absf(p.y)) > limit - 16: continue
+			last = p
+			var n := line[i-2].direction_to(line[i+2]).orthogonal() * inward
+			if g.on_deck(p, 18) or g.in_street(p, 6): continue
+			if not clear_of_graves(p - n * 6): continue
+			banks.append([p, n, p.distance_squared_to(spawn)])
+	banks.sort_custom(func(a, b): return a[2] < b[2])
+	var beach := Vector2.INF
+	for bank in banks:
+		var p: Vector2 = bank[0]
+		var n: Vector2 = bank[1]
+		var raft := p + n * 10
+		var water := g.terrain.near_water(raft)
+		if water.is_empty() or water[0] > -3.2 or not g.terrain.in_water_area(raft): continue
+		if g.in_street(raft, 5) or g.on_deck(raft, 7): continue
+		if not clear_of_graves(raft) or not clearing(p, n, BEACH): continue
+		place("badflotte", raft, atan2(-n.x, -n.y), false, water[1])
+		# Overlap the rounded jetty strips to cover the square raft.
+		for strip in [-1, 0, 1]:
+			var centre: Vector2 = raft + n.orthogonal() * (.65 * strip)
+			g.add_dock(centre - n * .65, centre + n * .65, water[1] + .362)
+		beach = p
+		break
+	for bank in banks:
+		if bank[2] < 500 * 500 or beach.distance_to(bank[0]) < 160: continue
+		if clearing(bank[0], bank[1], CAMP): break
+
+
+func clear_of_graves(p: Vector2) -> bool:
+	for poly: PackedVector2Array in g.graveyards:
+		if WorldGenerator.in_poly(p, poly): return false
+		for i in poly.size():
+			if WorldGenerator.seg_dist(p, poly[i-1], poly[i]) < 32: return false
+	return true
+
+
+func clearing(shore: Vector2, water: Vector2, layout: Array) -> bool:
+	var yaw := atan2(water.x, water.y)
+	if not clear(shore - water * 5): return false
+	if not g.terrain.in_water_area(shore + water * 2): return false
+	# Reject steep or occupied centres before checking each footprint.
+	# Reserve the whole group only once every piece fits.
+	for side in [-1, 1]:
+		var group := []
+		for row in layout:
+			var p := shore + Vector2(row[1] * side, -row[2]).rotated(-yaw)
+			var angle: float = yaw + row[3] * side
+			if world.blocked(p.x, p.y) or g.in_street(p, .4): break
+			var span: Vector2 = SIZE[row[0]] * .5
+			var h := g.height(p.x, p.y)
+			var corner := p + span.rotated(-angle)
+			if absf(g.height(corner.x, corner.y) - h) > .105: break
+			group.append([row[0], p, angle])
+		if group.size() != layout.size(): continue
+		if not group.all(func(a): return fits(a[1], SIZE[a[0]], a[2], false, .105)): continue
+		for prop in group:
+			place(prop[0], prop[1], prop[2], prop[0] != "vindskydd")
+			if prop[0] == "vindskydd":
+				for s in [-1, 1]:
+					obstacle(prop[1] + Vector2(s * 1.86, 0).rotated(-prop[2]), Vector2(.16, 2.81), prop[2])
+				obstacle(prop[1] + Vector2(0, -1).rotated(-prop[2]), Vector2(3.76, .68), prop[2])
+		return true
+	return false

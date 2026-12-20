@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Outdoors := preload("outdoors.gd")
 const Props := preload("props.gd")
 const Vehicles := preload("vehicles.gd")
 const Hoofed := preload("hoofed.gd")
@@ -19,6 +20,11 @@ const SIZE := {
 	"radjur": Vector2(.45,1.68), "ko": Vector2(1,3.3), "hast": Vector2(.92,3.35),
 	"humla": Vector2(.04,.03), "fjaril": Vector2(.07,.06), "trollslanda": Vector2(.09,.06),
 	"fisk": Vector2(1.5,1.5),
+	"badhytt": Vector2(2.16, 2.04), "badskylt": Vector2(.64, .18),
+	"livboj": Vector2(1.02, .44), "kanotstall": Vector2(4.85, 1.24),
+	"badflotte": Vector2(3.2, 3.2), "vindskydd": Vector2(3.98, 2.84),
+	"grill": Vector2(1.27, 1.27), "rastbord": Vector2(2.16, 1.85),
+	"talt": Vector2(2.46, 2.34), "ledmarke": Vector2(.98, .21)
 }
 
 var meshes := {}
@@ -61,7 +67,8 @@ static func build(kind: String, alternate := false) -> Dictionary:
 		"katt","hare": a.mammal(kind,alternate)
 		"humla","fjaril","trollslanda": a.insect(kind)
 		"fisk": a.fish()
-		_: p.garden(kind)
+		"holk","matare","torkvinda","klippare","mjolk","sno","lykta": p.garden(kind)
+		_: return Outdoors.new().make(kind)
 	if not v.current.v.is_empty(): return v.parts
 	if not a.current.v.is_empty(): return a.parts
 	return p.parts
