@@ -20,6 +20,7 @@ const WIN := 1
 const ROAD := 2
 const WATER := 3
 const SOLID := 4
+const COAT := 20  # skinned animals do not accumulate snow
 const VEG := 5
 const WOOD := 6
 const BRICK := 7
@@ -65,6 +66,7 @@ var park_polys := []  # OSM parking areas as polygons (amenity=parking)
 var drive_ways := []  # [class, polyline, width] of the roads cars can use (traffic.gd)
 var leafy_at := PackedVector2Array()  # where the broadleaf trees stand: falling leaves follow them (leaves.gd)
 var prng := RandomNumberGenerator.new()  # props and parking draw from this one, so adding them never moves the trees and cars the main stream placed
+var graveyards := []  # grave_yard polygons for the town lanterns
 var industrial := []  # [polygon, bounds] of landuse=industrial
 var open_wins := []
 var street_wear := StreetWear.new()
@@ -393,6 +395,10 @@ func walk_height(x: float, z: float, from := INF) -> float:
 	return h
 
 
+func add_dock(start: Vector2, end: Vector2, deck_y: float) -> void:
+	decks.append([PackedVector2Array([start, end]), .945, func(_q): return deck_y])
+
+
 func on_deck(q: Vector2, m := 0.0) -> bool:  # on a bridge deck, or within m of its railings
 	for b in decks:
 		var p: PackedVector2Array = b[0]
@@ -516,6 +522,7 @@ func build(D: Dictionary) -> Dictionary:
 	for e in D.areas: if e[0] == "parking": park_polys.append(pts(e[1]).slice(0, -1))
 	_index_roads(D.r)
 	for e in D.areas:
+		if e[0] == "grave_yard": graveyards.append(pts(e[1]))
 		if e[0] != "industrial": continue
 		var poly := pts(e[1])
 		var r := Rect2(poly[0], Vector2.ZERO)
@@ -2317,11 +2324,12 @@ func _deck(p: PackedVector2Array) -> Callable:
 	var ha := terrain.shaped(a)  # the exact level, not height(): the ground mesh's 2.5 m cells slope down into the valley between the bank and the end
 	var hb := terrain.shaped(b)
 	var rise := clampf(a.distance_to(b) * .04, .2, .8)  # camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
+	var ground := terrain  # decks live on this generator. Capture only the terrain so the tile can be released.
 	return func(q: Vector2) -> float:
 		var t := clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), .01), 0, 1)
-		var g := height(q.x, q.y)  # never under the bank: nor under it within a ground cell round, where the deck's triangles span the ground's
+		var g := ground.height(q.x, q.y)  # never under the bank: nor under it within a ground cell round, where the deck's triangles span the ground's
 		var inner := minf(t, 1 - t) * a.distance_to(b) > 2.0  # not at the ends, which stand on the abutment (and the bank of a short deck over a cut beside them)
-		if inner: for o: Vector2 in [Vector2(1.25, 0), Vector2(-1.25, 0), Vector2(0, 1.25), Vector2(0, -1.25)]: g = maxf(g, height(q.x + o.x, q.y + o.y))
+		if inner: for o: Vector2 in [Vector2(1.25, 0), Vector2(-1.25, 0), Vector2(0, 1.25), Vector2(0, -1.25)]: g = maxf(g, ground.height(q.x + o.x, q.y + o.y))
 		return maxf(lerpf(ha, hb, t) + rise * 4 * t * (1 - t), g)  # (Bräcke: a bridge's end over a rising bank had the grass through its road)
 
 
@@ -3272,6 +3280,7 @@ func _props(D: Dictionary, lamps: Array) -> void:
 	put.call(Cb.Body, "cab", func(_it) -> Color: return Color("#7e8a7c"))
 	put.call(Cb.Cap, "cab", func(_it) -> Color: return Color("#5a625a"))
 	put.call(Cb.Seam, "cab", dark)
+	put.call(Cb.Warning, "cab", func(_it) -> Color: return Color("#ceb45b"))
 	var Ps := StreetProps.parking_sign()
 	put.call(Ps.Pole, "park", steel)
 	put.call(Ps.Blue, "park", blue)
