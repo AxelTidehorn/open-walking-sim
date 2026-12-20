@@ -33,9 +33,10 @@ func _initialize() -> void:
 		if not first.has(a.kind): first[a.kind] = a
 	for k in Models.SIZE: check(life.counts.has(k),"missing "+k)
 	check(life.counts.slap+life.counts.husvagn+life.counts.batslap>=18,"few trailers on driveways and plots")  # 12 on driveways (places.gd), the rest on plots
-	for k in ["husvagn","trafo","sopbil","timmerbil","vedbod","slap","atervinning"]:
-		var vehicle := view.root.get_node_or_null(NodePath(k)) as Node3D
-		check(vehicle!=null and view.blocked(vehicle.position.x,vehicle.position.z),k+" lacks walker collision")
+	for k in ["husvagn","trafo","sopbil","timmerbil","vedbod","slap","atervinning",
+			"badhytt","kanotstall","livboj","badskylt","talt","grill","rastbord","ledmarke"]:
+		var prop := view.root.get_node_or_null(NodePath(k)) as Node3D
+		check(prop!=null and view.blocked(prop.position.x,prop.position.z),k+" lacks walker collision")
 	for deck in view.gen.decks:
 		var end: Vector2 = deck[0][-1]
 		check(view.walk_height(end.x,end.y)>=deck[2].call(end)-.01,"sunken deck")
@@ -43,6 +44,19 @@ func _initialize() -> void:
 	if failed:
 		quit(1)
 		return
+	var hut := view.root.get_node("vindskydd") as Node3D
+	for z in [0, .7, 1.35, 1.75]:
+		var p: Vector3 = hut.position + hut.basis.z * z
+		check(not view.blocked(p.x, p.z), "shelter blocked")
+	for local in [Vector3(1.86,0,0), Vector3(-1.86,0,0), Vector3(0,0,-1)]:
+		var p: Vector3 = hut.position + hut.basis * local
+		check(view.blocked(p.x, p.z), "shelter wall")
+	var raft := view.root.get_node("badflotte") as Node3D
+	for x in [-1.25, 0, 1.25]:
+		for z in [-1.25, 0, 1.25]:
+			var p := raft.position + raft.basis * Vector3(x, 0, z)
+			check(view.gen.terrain.in_water_area(Vector2(p.x, p.z)), "raft on land")
+			check(absf(view.walk_height(p.x, p.z) - raft.position.y - .362) < .02, "raft deck height")
 	# Check both coat variants against a level plane, independent of pasture slope.
 	var checked := {}
 	for actor in life.actors:
