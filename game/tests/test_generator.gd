@@ -81,6 +81,7 @@ func _init() -> void:
 	ok = _check("platform points off rail head + PLATFORM_H, inside the train's clearance, not walkable", plat[0] + plat[1] + plat[2], 0) and ok
 	print("railway fences: %d m noise barrier, %d m panel fence" % [G.rail_fence_m.barrier, G.rail_fence_m.fence])
 	ok = _check("railway fence metres (barrier + panel, 10 m bins)", roundi((G.rail_fence_m.barrier + G.rail_fence_m.fence) / 10), 206) and ok
+	ok = _check("country-road letter boxes, and those in shared rows (2026-12-20)", G.mail_rows.reduce(func(a, n): return a + n, 0) * 100 + G.mail_rows.filter(func(n): return n > 1).size(), 20 * 100 + 4) and ok
 	# collision: the ways stay walkable, and the walk does not start inside something
 	var sp0 := Vector2(W.spawn.x, W.spawn.z)  # z: until 2026-12-18 .y, the height, so it checked some other point
 	print("walls: %d" % W.walls.size())

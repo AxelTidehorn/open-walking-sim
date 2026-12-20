@@ -1710,6 +1710,7 @@ func _industrial_fences() -> void:
 const RAIL_FENCE := 5.0  # from the outermost track's centre: clear of the formation and the masts (3.3 m)
 const BARRIER_H := 2.4
 var rail_fence_m := {barrier = 0.0, fence = 0.0}
+var mail_rows := []  # boxes per shared letter-box row on country roads (_props), for tests
 
 func _rail_fences() -> void:
 	for r in terrain.rails:
@@ -3033,21 +3034,29 @@ func _props(D: Dictionary, lamps: Array) -> void:
 	var street := RegEx.create_from_string("residential|tertiary|living_street|service|storgata|secondary")
 	var toward := func(d: Vector2) -> float: return atan2(d.x, d.y)  # yaw that turns +z to the direction d
 	var ok := func(q: Vector2, d: float) -> bool: return not near_building(q.x, q.y, d) and not terrain.in_underpass(q) and not _wet(q.x, q.y) and not in_street(q, .25) and not _near_car(q, d)
-	for i in out.solids.size():
-		if solid_kind[i] != "house": continue
-		var poly: PackedVector2Array = out.solids[i]
-		var c := _centre(poly)
+	var oa: Array = D.get("area", {}).get("origin", [0, 0])
+	var org := Vector2(oa[0], oa[1])
+	var pk := Pick.key(String(D.get("area", {}).get("name", "")), "bins")
+	var nearest := func(c: Vector2, rx: RegEx) -> Array:  # [segment, distance] of the nearest way of these classes within 40 m
 		var best := []
 		var bd := 40.0
 		var g := Vector2i(floori(c.x / CELL), floori(c.y / CELL))
 		for dx in [-1, 0, 1]:
 			for dz in [-1, 0, 1]:
 				for sg in seg_grid.get(g + Vector2i(dx, dz), []):
-					if not street.search(sg[2]): continue
+					if not rx.search(sg[2]): continue
 					var d := seg_dist(c, sg[0], sg[1])
 					if d < bd:
 						bd = d
 						best = sg
+		return [best, bd]
+	for i in out.solids.size():
+		if solid_kind[i] != "house": continue
+		var poly: PackedVector2Array = out.solids[i]
+		var c := _centre(poly)
+		var nb: Array = nearest.call(c, street)
+		var best: Array = nb[0]
+		var bd: float = nb[1]
 		if best.is_empty(): continue
 		var cp := Geometry2D.get_closest_point_to_segment(c, best[0], best[1])
 		var out_dir: Vector2 = (cp - c).normalized()  # from the house towards the road
@@ -3059,9 +3068,28 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		if prng.randf() < .7: items.mail.append([gate.x, gate.y, back, colours.mail[prng.randi() % colours.mail.size()]])
 		if prng.randf() < .5:
 			var bc: String = colours.bin[prng.randi() % colours.bin.size()]
+			# Out at the gate on this part of the place's collection day, else beside the house's front corner (7.3). The day is a
+			# Pick and the draws follow the gate test as before, so prng's sequence and everything placed after are unchanged.
+			var day := Pick.at(pk, c + org, 400.0, 0) < .25
+			var wide := 0.0
+			var ahead := -INF
+			for q in poly:
+				wide = maxf(wide, absf((q - c).dot(tang)))
+				ahead = maxf(ahead, (q - c).dot(out_dir))
 			for k in 1 + prng.randi() % 2:
-				var q: Vector2 = gate + tang * (1.1 + k * .7) * (1.0 if prng.randf() < .5 else -1.0)
-				if ok.call(q, .6): items.bin.append([q.x, q.y, back + (prng.randf() - .5) * .3, bc])
+				var sg := 1.0 if prng.randf() < .5 else -1.0
+				var at_gate: Vector2 = gate + tang * (1.1 + k * .7) * sg
+				if not ok.call(at_gate, .6): continue
+				var turn: float = back + (prng.randf() - .5) * .3
+				var q := at_gate
+				if not day:  # beside the front corner on either gable, else further back along it
+					q = Vector2.INF
+					for spot in [[sg, 1.2], [-sg, 1.2], [sg, 3.5], [-sg, 3.5]]:
+						var cand: Vector2 = c + out_dir * (ahead - spot[1]) + tang * spot[0] * (wide + 1.1 + k * .7)
+						if ok.call(cand, .6):
+							q = cand
+							break
+				if q != Vector2.INF: items.bin.append([q.x, q.y, turn, bc])
 		if prng.randf() < .12:
 			var w := Vector2.ZERO
 			var wd := INF
@@ -3097,6 +3125,35 @@ func _props(D: Dictionary, lamps: Array) -> void:
 			if ok.call(q, .5) and not near_road(q.x, q.y, 4.0):
 				items.wood.append([q.x, q.y, toward.call(-out_dir), ""])
 				out.obstacles.append({x = q.x, z = q.y, r = toward.call(-out_dir), hl = .3, hw = .85})
+	# Houses by a country road (unclassified, no street within 40 m) had no letter box. Neighbours there share a row of up
+	# to five at the first one (handbook part 1, 2.10 and 7.1-7.2). Pick, after the loop: prng keeps its sequence.
+	var country := RegEx.create_from_string("unclassified")
+	var rows := []  # [first box, along the road, boxes]
+	for i in out.solids.size():
+		if solid_kind[i] != "house": continue
+		var c := _centre(out.solids[i])
+		if not nearest.call(c, street)[0].is_empty(): continue
+		var nb: Array = nearest.call(c, country)
+		var best: Array = nb[0]
+		if best.is_empty() or Pick.at(pk, c + org, 1.0, 1) > .85: continue
+		var cp := Geometry2D.get_closest_point_to_segment(c, best[0], best[1])
+		var out_dir: Vector2 = (cp - c).normalized()
+		var tang: Vector2 = (best[1] - best[0]).normalized()
+		var edge: float = RW.unclassified / 2 + .6
+		if float(nb[1]) < edge + 2: continue
+		var q: Vector2 = cp - out_dir * edge
+		var row: Array = []
+		for r in rows:
+			if r[2] < 5 and r[0].distance_to(q) < 60 and absf(r[1].dot(tang)) > .95 and (r[3] as Vector2).dot(out_dir) > .9:
+				row = r
+				break
+		if not row.is_empty() and ok.call(row[0] + row[1] * (.45 * row[2]), .6):
+			q = row[0] + row[1] * (.45 * row[2])
+			row[2] += 1
+		elif ok.call(q, .6): rows.append([q, tang, 1, out_dir])
+		else: continue
+		items.mail.append([q.x, q.y, toward.call(out_dir), colours.mail[int(Pick.at(pk, c + org, 1.0, 2) * colours.mail.size())]])
+	mail_rows = rows.map(func(r: Array) -> int: return r[2])
 	var lamp_near := func(q: Vector2, d: float) -> bool:
 		for l in lamps: if Vector2(l.x - q.x, l.z - q.y).length() < d: return true
 		return false
