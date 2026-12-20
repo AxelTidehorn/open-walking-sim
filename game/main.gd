@@ -599,6 +599,12 @@ func touch_button(text: String, key: int, size: Vector2) -> Button:  # key -1: t
 		more_btns.append(btn)
 		btn.toggled.connect(func(on: bool) -> void: more_open = on; touch_refresh())
 	else: btn.pressed.connect(act.bind(key))
+	btn.gui_input.connect(func(e: InputEvent) -> void:  # a finger presses it here: Godot 4.5's Button ignores touches without mouse emulation (off, project.godot), 4.7's takes them; taken first, it is one press on both
+		if e is InputEventScreenTouch:
+			if e.pressed:
+				if btn.toggle_mode: btn.button_pressed = not btn.button_pressed
+				else: btn.pressed.emit()
+			btn.accept_event())
 	return btn
 
 
@@ -655,7 +661,7 @@ func resize() -> void:
 		var sa := Rect2(DisplayServer.get_display_safe_area()) if OS.has_feature("mobile") else Rect2(Vector2.ZERO, ws)
 		var inset := [sa.position.x, sa.position.y, ws.x - sa.end.x, ws.y - sa.end.y]
 		for i in 4: touch_ui.add_theme_constant_override(["margin_left", "margin_top", "margin_right", "margin_bottom"][i], 16 + maxi(0, int(inset[i])))
-		photo_bar.get_child(-1).custom_minimum_size.y = maxf(0.0, ws.y - vf.frame_rect(1.0).end.y - 16 - maxf(0.0, inset[3]) - 6)
+		photo_bar.get_child(-1).custom_minimum_size.y = ceilf(maxf(0.0, ws.y - vf.frame_rect(1.0).end.y - 16 - maxf(0.0, inset[3]) - 6))  # whole pixels: 4.5 rounds the buttons above onto the picture's last row
 	eye_to(photo.eye)
 	acc.size = vp.size
 	lens_fov()
