@@ -17,6 +17,7 @@ tests=(
   test_birds.gd
   test_fjall.gd
   test_fjall_tiles.gd
+  test_fjall_lod.gd
   test_tile_stream.gd
   test_generator.gd
   test_crops.gd

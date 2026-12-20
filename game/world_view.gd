@@ -172,7 +172,8 @@ func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of th
 	for m in W.meshes:
 		if m.cls == WorldGenerator.WATER:
 			for q in m.verts: t.water.append(q + Vector3(t.o.x, 0, t.o.y))
-		if m.get("near", 0.0) == 0.0: m.pieces = _cut(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols)  # cut here, not in a frame (a ground of a million triangles takes ~0.1 s)
+		if m.get("ground", false): m.pieces = _patches(m, g.terrain, t.half)
+		elif m.get("near", 0.0) == 0.0: m.pieces = _cut(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols)  # cut here, not in a frame (a ground of a million triangles takes ~0.1 s)
 	t.flow = g.terrain.flow_segs(t.o)
 	for m in W.lines:
 		var c := PackedColorArray()
@@ -329,7 +330,7 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 		if m.get("near", 0.0) > 0.0: add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols), mats[m.cls], m.near)  # already a small tile (generator near_geo), drawn only near
 		else:
 			for piece in m.pieces:
-				var mi := add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, piece[0], piece[1]), mats[m.cls])
+				var mi := add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, piece[0], piece[1], piece[2] if piece.size() > 2 else PackedInt32Array(), piece[3] if piece.size() > 2 else {}), mats[m.cls])
 				if m.has("chunk"):  # the far ring over a tile of the place: shown while that tile is not loaded
 					if not chunks.has(m.chunk): chunks[m.chunk] = []
 					chunks[m.chunk].append(mi)
@@ -797,14 +798,135 @@ func near_windows(me: Vector3) -> Array:  # the lit windows within 60 m of me on
 	return out
 
 
-func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray) -> ArrayMesh:
+func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray, idx := PackedInt32Array(), lods := {}) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
 	if c.size(): a[Mesh.ARRAY_COLOR] = c
+	if idx.size(): a[Mesh.ARRAY_INDEX] = idx
 	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(prim, a)
+	am.add_surface_from_arrays(prim, a, [], lods)
 	return am
+
+
+const PATCH := 40  # the fjäll's measured ground is drawn in patches this many cells a side (240 m at 6 m), like _cut's 256 m tiles
+const PATCH_LODS := [2, 4]  # each patch's coarser copies: blocks this many cells a side drawn as one quad where none of their cells is shaped
+
+# The fjäll's measured ground (generator ground, as _meet_far left it) in patches, each one indexed mesh whose surface carries coarser
+# index lists: Godot's mesh LOD picks, per patch and frame, the coarsest copy whose height error stays under the viewport's
+# mesh_lod_threshold (1 px) at that distance, focal length and resolution, so a long lens keeps the detail it can resolve. One mesh per
+# patch: the sun's shadow uses the same one. Shaped cells (water, paths, bridges) and every patch's edge keep all their points in every
+# copy, so neighbours at different levels meet without a crack (tests/test_fjall_lod.gd). Plain work, also on a thread.
+static func _patches(m: Dictionary, T: Terrain, half: float) -> Array:  # [verts, cols, index, lods] per patch
+	var v: PackedVector3Array = m.verts
+	var c: PackedColorArray = m.cols
+	var st := T.step
+	var n := T.n
+	var c0 := roundi((-half - T.x0) / st)  # the tile's first cell: the grid reaches past the tile
+	var nc := roundi((half - T.x0) / st) - c0
+	var np := ceili(float(nc) / PATCH)
+	var gp := PackedVector3Array()  # the grid's points as the plain cells draw them, and their colours
+	var gc := PackedColorArray()
+	gp.resize(n * n)
+	gc.resize(n * n)
+	for k in n * n: gp[k] = Vector3(T.x0 + (k % n) * st, T.h[k], T.x0 + (k / n) * st)  # a point no plain cell draws is not drawn either
+	var plain := PackedByteArray()
+	plain.resize(n * n)
+	var shaped := []  # per patch: shaped cell -> the first vertex of each of its triangles
+	for p in np * np: shaped.append({})
+	for i in range(0, v.size(), 3):
+		var q := (v[i] + v[i + 1] + v[i + 2]) / 3
+		var cell := Vector2i(floori((q.x - T.x0) / st), floori((q.z - T.x0) / st))
+		if T.fine.has(cell):
+			var d: Dictionary = shaped[((cell.y - c0) / PATCH) * np + (cell.x - c0) / PATCH]
+			if not d.has(cell): d[cell] = []
+			d[cell].append(i)
+			continue
+		plain[cell.y * n + cell.x] = 1
+		for j in 3:
+			var k := roundi((v[i + j].z - T.x0) / st) * n + roundi((v[i + j].x - T.x0) / st)
+			gp[k] = v[i + j]
+			gc[k] = c[i + j]
+	var out := []
+	for pj in np:
+		for pi in np:
+			var a0 := c0 + pi * PATCH
+			var b0 := c0 + pj * PATCH
+			var w := mini(PATCH, c0 + nc - a0)
+			var h := mini(PATCH, c0 + nc - b0)
+			var R := w + 1  # the patch's own grid points come first, row by row; its shaped cells' triangles after them
+			var pv := PackedVector3Array()
+			var pc := PackedColorArray()
+			for b in h + 1:
+				for a in w + 1:
+					pv.append(gp[(b0 + b) * n + a0 + a])
+					pc.append(gc[(b0 + b) * n + a0 + a])
+			var runs := {}  # local shaped cell -> Vector2i(first vertex, count)
+			var d: Dictionary = shaped[pj * np + pi]
+			for cell: Vector2i in d:
+				var from := pv.size()
+				for i: int in d[cell]:
+					pv.append_array(v.slice(i, i + 3))
+					pc.append_array(c.slice(i, i + 3))
+				runs[cell - Vector2i(a0, b0)] = Vector2i(from, pv.size() - from)
+			var cell_idx := func(a: int, b: int, into: PackedInt32Array) -> void:  # a cell as built: two triangles, or its shaped ones
+				if plain[(b0 + b) * n + a0 + a]:
+					var q := b * R + a
+					into.append_array([q, q + 1, q + R + 1, q, q + R + 1, q + R])
+				elif runs.has(Vector2i(a, b)):
+					var r: Vector2i = runs[Vector2i(a, b)]
+					for k in r.y: into.append(r.x + k)
+			var idx := PackedInt32Array()
+			for b in h:
+				for a in w: cell_idx.call(a, b, idx)
+			var lods := {}
+			var key := 0.0
+			for B: int in PATCH_LODS:
+				var bw := w / B
+				var bh := h / B
+				var coarse := PackedByteArray()
+				coarse.resize(bw * bh)
+				var any := false
+				for bj in bh:
+					for bi in bw:
+						var ok := 1
+						for b in range(bj * B, bj * B + B):
+							for a in range(bi * B, bi * B + B): ok &= plain[(b0 + b) * n + a0 + a]
+						coarse[bj * bw + bi] = ok
+						any = any or ok == 1
+				if not any: break
+				var li := PackedInt32Array()
+				var err := 0.0
+				for b in h:
+					for a in w:
+						var bi := a / B
+						var bj := b / B
+						if bi >= bw or bj >= bh or not coarse[bj * bw + bi]:
+							cell_idx.call(a, b, li)
+							continue
+						if a % B or b % B: continue  # the block is drawn from its first cell
+						var q00 := b * R + a
+						var y := [pv[q00].y, pv[q00 + B].y, pv[q00 + B * R].y, pv[q00 + B * R + B].y]  # the error against the block's two triangles: a fan
+						# round its middle (below) goes through more of the ground's own points and is usually nearer
+						for s in B + 1:
+							for r in B + 1: err = maxf(err, absf(pv[q00 + s * R + r].y - Terrain._tri(y[0], y[1], y[2], y[3], float(r) / B, float(s) / B)))
+						# a side keeps every point where the neighbour is not this coarse block size or is another patch
+						var sides := [bj == 0 or not coarse[(bj - 1) * bw + bi], bi + 1 >= bw or not coarse[bj * bw + bi + 1],
+							bj + 1 >= bh or not coarse[(bj + 1) * bw + bi], bi == 0 or not coarse[bj * bw + bi - 1]]
+						if not sides.has(true):
+							li.append_array([q00, q00 + B, q00 + B * R + B, q00, q00 + B * R + B, q00 + B * R])
+							continue
+						var ring := PackedInt32Array()  # round the block, the way the cells' triangles turn, from its first corner
+						for s in (B if sides[0] else 1): ring.append(q00 + s)
+						for s in (B if sides[1] else 1): ring.append(q00 + B + s * R)
+						for s in (B if sides[2] else 1): ring.append(q00 + B * R + B - s)
+						for s in (B if sides[3] else 1): ring.append(q00 + (B - s) * R)
+						var mid := q00 + B / 2 * R + B / 2
+						for k in ring.size(): li.append_array([mid, ring[k], ring[(k + 1) % ring.size()]])
+				key = maxf(err, key + .001)  # the engine's lod key: the copy's largest height error in metres, rising level to level
+				lods[key] = li
+			out.append([pv, pc, idx, lods])
+	return out
 
 
 func _tiles(prim: int, v: PackedVector3Array, c: PackedColorArray) -> Array[ArrayMesh]:  # the mesh cut into tiles, each primitive by its first vertex
