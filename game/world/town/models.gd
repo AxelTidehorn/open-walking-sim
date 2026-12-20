@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Props := preload("props.gd")
+const Centrum := preload("centrum.gd")
 const Vehicles := preload("vehicles.gd")
 const Hoofed := preload("hoofed.gd")
 const Wildlife := preload("wildlife.gd")
@@ -12,6 +13,11 @@ const SIZE := {
 	"epa": Vector2(2.32,5), "slap": Vector2(1.86,4), "batslap": Vector2(1.86,5), "husvagn": Vector2(2.35,6),
 	"atervinning": Vector2(5.2,1.6), "anslag": Vector2(2.2,.37), "trafo": Vector2(3.2,2.7),
 	"vaxthus": Vector2(3.2,3.6), "vedbod": Vector2(3.2,2.7), "mjolk": Vector2(1.9,.85),
+	"korvkiosk": Vector2(3.92, 3.32), "korvmeny": Vector2(.84, .56),
+	"stabord": Vector2(.98, .98), "kafebord": Vector2(2.42, 2.42),
+	"blomlada": Vector2(2.06, .48), "glasskylt": Vector2(.66, .57),
+	"torgstand": Vector2(3.24, 2.26), "snittblommor": Vector2(1.38, 1.12),
+	"pantstation": Vector2(2.15, 1.48), "kundvagnar": Vector2(1.25, 2.09),
 	"holk": Vector2(.27,.29), "matare": Vector2(.46,.46), "torkvinda": Vector2(3.3,3.3),
 	"klippare": Vector2(.67,.84), "sno": Vector2(.07,.07), "lykta": Vector2(.56,.64),
 	"gardesgard": Vector2(3.42,.37), "hage": Vector2(12,12), "brygga": Vector2(2,5.6),
@@ -56,6 +62,8 @@ static func build(kind: String, alternate := false) -> Dictionary:
 		"trafo","vaxthus","vedbod": p.hut(kind)
 		"brygga": p.dock()
 		"eka": p.skiff()
+		"korvkiosk","korvmeny","stabord","kafebord","blomlada","glasskylt","torgstand","snittblommor","pantstation","kundvagnar":
+			return Centrum.new().make(kind)
 		"gardesgard": p.fence()
 		"hage": p.pasture()
 		"katt","hare": a.mammal(kind,alternate)

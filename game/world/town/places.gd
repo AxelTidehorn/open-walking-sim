@@ -25,6 +25,7 @@ func plan(view: WorldView) -> Array:
 	yards()
 	rivers()
 	roadsides()
+	centre()
 	fields()
 	return sites
 
@@ -136,6 +137,82 @@ func roadsides() -> void:
 					var v := n*(verge+1.4)
 					if lane(q-v,v*2,true): place("hare",q-v,atan2(n.x,n.y),false,INF,v*2)
 			next -= length
+
+
+# Each block has a preferred kind of business, then offsets parallel to
+# the road and back from the kerb. Leave the pavement free for walkers.
+const CENTRE := [
+	{near = ["restaurant","cafe"], props = [
+		["kafebord", -1.53, 3.26, -.21], ["kafebord", 1.53, 3.26, .24],
+		["blomlada", -1.53, 1.28, 0], ["glasskylt", 2.71, 1.23, -.28]]},
+	{near = ["shop"], prefer = "supermarket", props = [
+		["pantstation", -.92, 1.99, 0], ["kundvagnar", 1.17, 1.97, -.09]]},
+	{near = ["station","fast_food"], props = [
+		["korvkiosk", 0, 3.79, 0], ["korvmeny", -2.31, 1.52, .31], ["stabord", 2.84, 1.75, 0]]},
+	{near = ["shop","marketplace"], props = [
+		["torgstand", -.68, 3.14, 0], ["snittblommor", 1.91, 2.48, -.35]]}
+]
+
+
+func centre() -> void:
+	var used: Array[Vector2] = []
+	for block in CENTRE:
+		var options := []
+		for poi in g.poi:
+			if poi[0] not in block.near: continue
+			var target := Vector2(poi[2], poi[3])
+			if poi[0] == "shop" and not central_shop(target): continue
+			var preferred: bool = block.has("prefer") and block.prefer in poi[1].to_lower()
+			shop_verges(options, target, preferred)
+		options.sort_custom(func(a, b): return a[2] < b[2])
+		for option in options:
+			var edge: Vector2 = option[0]
+			if used.any(func(p): return p.distance_to(edge) < 19): continue
+			if frontage(edge, option[1], block.props):
+				used.append(edge)
+				break
+
+
+func central_shop(target: Vector2) -> bool:
+	for poi in g.poi:
+		if poi[0] in ["restaurant","station","cafe"] and target.distance_to(Vector2(poi[2],poi[3])) < 180:
+			return true
+	return false
+
+
+func shop_verges(options: Array, target: Vector2, preferred: bool) -> void:
+	const RADIUS := 65.0
+	for road in g.drive_ways:
+		var line: PackedVector2Array = road[1]
+		var verge := WorldGenerator._verge(road[0], .65)
+		for i in range(1, line.size()):
+			var a := line[i-1]
+			var b := line[i]
+			if WorldGenerator.seg_dist(target, a, b) > RADIUS+verge: continue
+			var dir := a.direction_to(b)
+			var n := dir.orthogonal()
+			if (target-a).dot(n) < 0: n = -n
+			for j in range(0, ceili(a.distance_to(b)), 3):
+				var edge := a + dir*j + n*verge
+				var d := edge.distance_to(target)
+				if d <= RADIUS:
+					options.append([edge, atan2(-n.x,-n.y), d-RADIUS if preferred else d])
+
+
+func frontage(edge: Vector2, yaw: float, layout: Array) -> bool:
+	var group := []
+	for prop in layout:
+		var p := edge + Vector2(prop[1], -prop[2]).rotated(-yaw)
+		var turn: float = yaw + prop[3]
+		if not fits(p, SIZE[prop[0]], turn, false, .105): return false
+		if prop[0] in ["korvkiosk","torgstand","pantstation"]:
+			var front := p + Vector2(0, SIZE[prop[0]].y*.5+.7).rotated(-turn)
+			if not clear(front): return false
+		group.append([prop[0],p,turn])
+	for prop in group:
+		place(prop[0], prop[1], prop[2], prop[0] != "kafebord")
+		if prop[0] == "kafebord": obstacle(prop[1], Vector2(2.13, .94), prop[2])
+	return true
 
 
 func lane(p: Vector2, path: Vector2, crossing: bool) -> bool:
