@@ -362,6 +362,30 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 	var across := 0  # drawn, but _clear_ways took its wall off a way: you would walk through it (bridge railings, .06, open where a way joins)
 	for r in G.cleared: if not is_equal_approx(r, .06): across += G.cleared[r].size()
 	ok = _check(place + ": fences, plants and posts drawn on a way", across, 0) and ok
+	var wgrid := {}  # every wall, fence, hedge, post and plant the finished place has, on a 4 m grid
+	for w in W.walls:
+		var r := Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2])
+		for cx in range(floori(r.position.x / 4), floori(r.end.x / 4) + 1):
+			for cz in range(floori(r.position.y / 4), floori(r.end.y / 4) + 1):
+				if not wgrid.has(Vector2i(cx, cz)): wgrid[Vector2i(cx, cz)] = []
+				wgrid[Vector2i(cx, cz)].append(w)
+	var shut := 0  # #70: a door sits on its building's own wall and opens onto ground one can reach (rule 1.9): not into a wall, fence, hedge, post, plant or building, not onto a carriageway
+	var kinds := {}
+	for d in G.doors:
+		kinds[d[5]] = kinds.get(d[5], 0) + 1
+		var sp: PackedVector2Array = W.solids[d[0]]
+		var on := INF
+		for k in sp.size(): on = minf(on, WorldGenerator.seg_dist(d[1], sp[k], sp[(k + 1) % sp.size()]))
+		var bad: bool = on > .05 or WorldGenerator.in_poly(d[1] + d[2] * .3, sp) or not WorldGenerator.in_poly(d[1] - d[2] * .3, sp)
+		var t: Vector2 = d[2].orthogonal()
+		for i in 9:
+			for j in 3:
+				var q: Vector2 = d[1] + d[2] * lerpf(.4, d[3], i / 8.0) + t * d[4] * (j - 1)
+				bad = bad or G.near_building(q.x, q.y, .2) or G._car_road(q, 0.0)
+				for w in wgrid.get(Vector2i(floori(q.x / 4), floori(q.y / 4)), []): bad = bad or WorldGenerator.seg_dist(q, w[0], w[1]) < w[2]
+		if bad: shut += 1
+	print("     ", place, " doors (#70): ", kinds, " on ", G.facades.size(), " halls, shops and large blocks")
+	ok = _check(place + ": doors off their wall, or opening into a wall, fence, plant, building or carriageway", shut, 0) and ok
 	var deep := 0.0  # an underpass dips 3-4 m under its deck; deeper is a cut that ran away (Bräcke, before: 7-10 m trenches across the town)
 	for u in G.terrain.under: deep = maxf(deep, G.terrain.h0(u.p[0].x, u.p[0].y) - u.level)
 	ok = _check(place + ": underpass cut deeper than 5 m (cm over)", maxi(0, roundi((deep - 5.0) * 100)), 0) and ok
