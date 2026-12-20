@@ -7,7 +7,8 @@
 # With no lines, two are guessed through the first stop. They stop at each stop (WorldGenerator out.stops) for DWELL seconds, front door at the shelter.
 # shortcut: a bus can vanish at the map edge if you stand there.
 # Trucks (Experiment): now and then a loaded timber truck and drawbar trailer on the through roads, or the refuse truck on its round of the
-# residential streets in the daytime, stopping now and then (not yet where the bins are). The same models as the parked ones (world/town/vehicles.gd), with their own wheels.
+# residential streets in the daytime. Where bins are out for collection (WorldGenerator.bins_out) it starts near them and stops at them;
+# a place with none out today gets the old round, stopping now and then. The same models as the parked ones (world/town/vehicles.gd), with their own wheels.
 extends Node3D
 
 const Vehicles := preload("res://world/town/vehicles.gd")
@@ -358,12 +359,13 @@ func _truck(cam: Vector3, hour: float) -> bool:  # whichever truck is out at thi
 		if d < truck_near or d > FAR - 20.0: continue
 		var e := _pick(k, Vector2i(1 << 30, 1 << 30), spec.roads)
 		if not e.cls in spec.roads or cars.any(func(o): return o.pos.distance_to(nodes[k].p) < 30.0): continue
+		if kind == "sopbil" and not gen.bins_out.is_empty() and not Array(gen.bins_out).any(func(b: Vector2) -> bool: return b.distance_to(nodes[k].p) < 60.0): continue  # on collection day's streets
 		var c := {type = kind, from = k, to = e.k, next = _pick(e.k, k, spec.roads), cls = e.cls, w = e.w, d = 0.0, speed = 0.0, off = e.w / 4.0, roads = spec.roads, cap = spec.cap, corner = spec.corner}
 		c.yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)
 		c.pos = nodes[k].p + Vector2(-cos(c.yaw), sin(c.yaw)) * c.off
 		c.spin = PackedFloat32Array([0, 0, 0, 0])
 		c.curvature = 0.0
-		if kind == "sopbil": c.merge({halt = 0.0, to_halt = rng.randf_range(20, 60)})
+		if kind == "sopbil": c.merge({halt = 0.0, to_halt = rng.randf_range(20, 60), served = {}})
 		var v := Vehicles.new()
 		v.moving = true
 		v.truck(kind == "timmerbil")
@@ -720,6 +722,19 @@ func _colour(part: String, c: Dictionary, lit: bool) -> Color:
 	return Color(.84, .83, .78, 1.0 if lit else 0.0)
 
 
+func _next_bin(c: Dictionary, fwd: Vector2, right: Vector2) -> int:  # the nearest unserved bin ahead beside the truck's street, -1 if none
+	var best := -1
+	var near := 30.0
+	for j in gen.bins_out.size():
+		if c.served.has(j): continue
+		var rel: Vector2 = gen.bins_out[j] - c.pos
+		var ahead := rel.dot(fwd)
+		if ahead > -.5 and ahead < near and absf(rel.dot(right)) < 7.0:
+			near = ahead
+			best = j
+	return best
+
+
 func _drive(c: Dictionary, dt: float) -> void:
 	var a: Vector2 = nodes[c.from].p
 	var b: Vector2 = nodes[c.to].p
@@ -745,11 +760,19 @@ func _drive(c: Dictionary, dt: float) -> void:
 			elif o.to == c.to and o.from != c.from and nodes[o.from].p.distance_to(nodes[o.to].p) - o.d < left: gap = minf(gap, left)
 	want = minf(want, c.get("cap", want))
 	want = minf(want, maxf(0.0, gap - 7.0 - c.get("ext", 0.0)) * .7)
-	if c.has("halt"):  # the refuse truck: stops now and then on its round
+	if c.has("halt"):  # the refuse truck: stops at the bins out for collection, else now and then on its round
 		if c.halt > 0.0:
 			c.halt -= dt
 			want = 0.0
 			if c.halt <= 0.0: c.to_halt = rng.randf_range(35, 80)
+		elif not gen.bins_out.is_empty():
+			var bin := _next_bin(c, fwd, right)
+			if bin >= 0:
+				var to_bin: float = (gen.bins_out[bin] - c.pos).dot(fwd)
+				want = minf(want, sqrt(2.4 * maxf(to_bin, 0.0)))
+				if to_bin < .8 and c.speed < .4:
+					c.halt = rng.randf_range(8, 15)
+					for j in gen.bins_out.size(): if gen.bins_out[j].distance_to(gen.bins_out[bin]) < 5.0: c.served[j] = true  # the household's and the neighbour's
 		else:
 			want = minf(want, sqrt(2.4 * maxf(c.to_halt, 0.0)))
 			if c.to_halt < .5 and c.speed < .4: c.halt = rng.randf_range(8, 15)

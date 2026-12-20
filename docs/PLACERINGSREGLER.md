@@ -54,6 +54,7 @@ Genomgången gäller huvudgrenen vid `114f7f5`, med luckorna nedan uppdaterade 2
 
 - ~~`yards()` utgår från en husmitt och en riktning.~~ Åtgärdat 2026-12-20: punkten måste ligga närmast det egna huset (`house_at()`), och vedbod, växthus och torkvinda står inte i förgården. Släp, husvagnar och båtsläp i `plots()` står bredvid tomtens egen infart med dragstången mot vägen.
 - ~~`roadsides()` väljer stora fordon bara utifrån vägklass.~~ Åtgärdat 2026-12-20 (`errand()`): traktor och mjölkbil vid åker, mjölkbilen också vid en gård, timmerbil vid barrskog, sopbil bland hus. Utan marktäckedata gäller den gamla regeln.
+- Brevlådor och sopkärl (`Generator._props`): åtgärdat 2026-12-20. Kärlen står vid husets hörn och ställs ut vid grinden bara på ortsdelens tömningsdag. Hus vid landsväg utan gata inom 40 m har fått brevlåda, och grannar där delar en lådrad (regel 7.1–7.3, del 1).
 - `rivers()` kan hitta vatten för en brygga. Kontrollera också vägen fram till landfästet.
 - Ett fritt prov framför ett föremål garanterar ingen sammanhängande väg dit. Testa förbindelsen efter att grannarna har tillkommit.
 
