@@ -102,8 +102,13 @@ func _check_trucks(w: WorldView) -> int:  # each truck drives its roads with tur
 		var halted := 0.0
 		var rolled := false
 		var moved := 0.0
+		var start: Vector3 = w.spawn
+		var bins: PackedVector2Array = w.gen.bins_out
+		if kind == "sopbil" and not bins.is_empty(): start = Vector3(bins[0].x, 0, bins[0].y)  # it comes where bins are out
+		var at_bin := 0  # its stops beside a bin out for collection
+		var stops := 0
 		for i in 3000:  # 300 s, the camera riding along once it is there
-			t.tick(.1, w.spawn if truck.is_empty() else Vector3(truck.pos.x, 0, truck.pos.y), false, true, 12.0)
+			t.tick(.1, start if truck.is_empty() else Vector3(truck.pos.x, 0, truck.pos.y), false, true, 12.0)
 			var on: Array = t.cars.filter(func(c): return c.type == kind)
 			if on.is_empty():
 				if not truck.is_empty(): break  # it drove out of range
@@ -113,7 +118,12 @@ func _check_trucks(w: WorldView) -> int:  # each truck drives its roads with tur
 			if truck.cls in TR.TRUCKS[kind].roads: kept += 1
 			moved = maxf(moved, truck.speed)
 			if absf(truck.spin[0]) > .1 and truck.wheels[0][0].transform != truck.wheels[0][1]: rolled = true
-			if truck.get("halt", 0.0) > 0.0: halted += .1
+			if truck.get("halt", 0.0) > 0.0:
+				if halted == 0.0 or not truck.get("was_halted", false):
+					stops += 1
+					if Array(bins).any(func(b: Vector2) -> bool: return b.distance_to(truck.pos) < 8.0): at_bin += 1
+				halted += .1
+			truck.was_halted = truck.get("halt", 0.0) > 0.0
 			if truck.has("trailer"):
 				var rear: Vector3 = (truck.node.transform * truck.trailer.transform) * Vector3(0, 0, -truck.tow)
 				if not w.gen.near_road(rear.x, rear.z, 6.0): off += 1
@@ -124,6 +134,8 @@ func _check_trucks(w: WorldView) -> int:  # each truck drives its roads with tur
 		if kind == "timmerbil" and (off > samples / 20 or swing > 1.2 or swing < .1): bad += 1; print("FAIL timber trailer off the road ", off, "/", samples, " swing ", swing)
 		if truck.node.get_node_or_null("head") == null or truck.node.find_children("*tail", "", true, false).is_empty() or truck.beams.size() != 2: bad += 1; print("FAIL ", kind, " lamps")
 		if kind == "sopbil" and halted < 8.0: bad += 1; print("FAIL refuse truck never stops ", halted)
+		if kind == "sopbil" and not bins.is_empty() and at_bin < stops: bad += 1; print("FAIL refuse truck stops away from the bins ", at_bin, "/", stops)
+		if kind == "sopbil": print("refuse truck: ", stops, " stops, ", at_bin, " at bins out (", bins.size(), " out today)")
 		print("trucks: ", kind, " ", samples / 10, " s, on its roads ", kept, "/", samples, " max speed ", moved, " trailer off-road ", off, " swing ", swing, " halted ", halted)
 		t.free()
 	return bad

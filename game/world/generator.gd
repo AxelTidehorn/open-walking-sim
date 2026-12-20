@@ -1711,6 +1711,7 @@ const RAIL_FENCE := 5.0  # from the outermost track's centre: clear of the forma
 const BARRIER_H := 2.4
 var rail_fence_m := {barrier = 0.0, fence = 0.0}
 var mail_rows := []  # boxes per shared letter-box row on country roads (_props), for tests
+var bins_out := PackedVector2Array()  # bins out at the gate for today's collection (_props): where the refuse truck stops (traffic.gd)
 
 func _rail_fences() -> void:
 	for r in terrain.rails:
@@ -3089,7 +3090,9 @@ func _props(D: Dictionary, lamps: Array) -> void:
 						if ok.call(cand, .6):
 							q = cand
 							break
-				if q != Vector2.INF: items.bin.append([q.x, q.y, turn, bc])
+				if q == Vector2.INF: continue
+				items.bin.append([q.x, q.y, turn, bc])
+				if day: bins_out.append(q)
 		if prng.randf() < .12:
 			var w := Vector2.ZERO
 			var wd := INF
