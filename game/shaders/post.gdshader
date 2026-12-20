@@ -7,6 +7,7 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 
 #define NL 24
 #define NT 4
+#define NB 8
 #define NP 64
 
 global uniform float g_cover;
@@ -34,6 +35,8 @@ uniform float dith = 1.;
 uniform float fx = 1.;
 uniform vec3 L[NL];
 uniform vec3 TL[NT];
+uniform vec3 BD[NB];  // lit LED destination boards facing you (traffic.gd): the middle of the text, y < -999 for none
+uniform vec3 BW[NB];  // half the text's length along the board
 uniform vec3 pal[NP];
 uniform vec3 pal2[NP];  // the next look's palette while the light changes: pixels go over to it in a Bayer pattern
 uniform float pal_w = 0.;
@@ -64,6 +67,7 @@ uniform vec3 tint = vec3(1.);
 const float TANA = .62;
 const float LAMP_H = 5.95;  // lamp head above its ground (generator.gd LAMP_H); the ground under a lamp is L.y - LAMP_H
 const vec3 tail_col = vec3(1., .2, .14);
+const vec3 led_col = vec3(1., .75, .32);  // the boards' amber (traffic.gd ffbf52)
 const float GK[4] = float[](.55, .95, 1.35, 1.8);  // sun ghosts: place along the line through the centre, radius, tint
 const float GR[4] = float[](.03, .07, .045, .11);
 const vec3 GC[4] = vec3[](vec3(1., .6, .3), vec3(.4, .8, .6), vec3(.6, .5, 1.), vec3(1., .8, .5));
@@ -251,6 +255,13 @@ void fragment(){
     vec2 su=lc.xy/lc.w*.5+.5;if(su.x<0.||su.x>1.||su.y<0.||su.y>1.)continue;float dv=texture(dep,su).x;
     float vis=sky(dv)||length(WPOS(su,dv)-cam)>lc.w-.15?1.:0.,r=length(p-su*res)/res.y*270.,s=clamp(170./lc.w,2.,16.);
     c+=tail_col*halo*fx*vis*pow(max(0.,1.-r/s),2.)*.9;}
+  for(int i=0;i<NB;i++){if(BD[i].y<-999.)continue;vec4 lc=VP*vec4(BD[i],1.);if(lc.w<=.5)continue;  // a soft amber glow along each lit LED board's text
+    vec2 su=lc.xy/lc.w*.5+.5;if(su.x<-.2||su.x>1.2||su.y<-.2||su.y>1.2)continue;vec2 sc2=clamp(su,0.,1.);float dv=texture(dep,sc2).x;
+    float vis=sky(dv)||length(WPOS(sc2,dv)-cam)>lc.w-.4?1.:0.;
+    vec4 la=VP*vec4(BD[i]-BW[i],1.),lb=VP*vec4(BD[i]+BW[i],1.);if(la.w<=.5||lb.w<=.5)continue;
+    vec2 a=(la.xy/la.w*.5+.5)*res,ab=(lb.xy/lb.w*.5+.5)*res-a;float t=clamp(dot(p-a,ab)/max(dot(ab,ab),1e-3),0.,1.);
+    float r=length(p-a-ab*t)/res.y*270.,s=clamp(170./lc.w,2.,12.);
+    c+=led_col*halo*fx*vis*pow(max(0.,1.-r/s),2.)*.85;}
   if(cam_on>.5&&veil>0.&&sun_i>0.){vec4 sv=VP*vec4(cam+sun_dir*1000.,1.);  // stray light: the nearer the sun to the frame, the paler the shadows
     if(sv.w>0.){float ds2=length((sv.xy/sv.w)*vec2(res.x/res.y,1.));c=mix(c,sun_col*.85+fog_col*.3,veil*.45*sun_i*smoothstep(2.2,.6,ds2));}}
   if(cam_on>.5){c*=tint;c=pow(pow(max(c,0.),vec3(2.2))*expo,vec3(1./2.2));  // exposure in light, not in sRGB numbers

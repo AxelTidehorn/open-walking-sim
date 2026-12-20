@@ -77,10 +77,55 @@ func _check_buses(w: WorldView) -> int:  # Moheda's two lines run map edge to ma
 	if dwelt < TR.DWELL - 1.0: bad += 1; print("FAIL no bus waits at the stop ", dwelt)
 	if door > 3.5: bad += 1; print("FAIL bus door far from the stop ", door)
 	if not rolled: bad += 1; print("FAIL bus wheels do not turn")
+	var lit: Array = [] if bus.is_empty() else [bus.node.get_node_or_null("Body/Head"), bus.node.get_node_or_null("Body/Tail"), bus.get("beams", []), bus.get("tails", [])]  # the lamp lenses split off the body (traffic.gd _bus_lamps), lit at dusk
+	if lit.is_empty() or null in lit.slice(0, 2) or lit[0].mesh.surface_get_array_index_len(0) < 6 or lit[1].mesh.surface_get_array_index_len(0) < 6: bad += 1; print("FAIL bus lamp lenses")
+	elif lit[2].size() != 2 or lit[2][0].z < bus.half - .5 or lit[2][0].y > 1.2 or lit[3].size() != 2 or lit[3][0].z > -bus.half + .5 or absf(lit[3][0].x) < .5: bad += 1; print("FAIL bus beams or tail lights ", lit.slice(2))
 	if bus.is_empty() or bus in t.cars: bad += 1; print("FAIL bus never reaches its line's end")
 	t.tick(.1, cam, false, true, 2.0)
 	print("buses: lines ", t.lines.map(func(l): return l.path.size()), " dwelt ", dwelt, " door ", door)
 	t.free()
+	return bad
+
+
+func _check_trucks(w: WorldView) -> int:  # each truck drives its roads with turning wheels; the timber trailer follows on the road; the refuse truck stops on its round
+	var bad := 0
+	for kind in TR.TRUCKS:
+		var t = TR.new(w)
+		t.truck_kind = kind
+		t.truck_near = 30.0
+		t.truck_t = 0.0
+		var truck: Dictionary = {}
+		var kept := 0
+		var samples := 0
+		var off := 0
+		var swing := 0.0
+		var halted := 0.0
+		var rolled := false
+		var moved := 0.0
+		for i in 3000:  # 300 s, the camera riding along once it is there
+			t.tick(.1, w.spawn if truck.is_empty() else Vector3(truck.pos.x, 0, truck.pos.y), false, true, 12.0)
+			var on: Array = t.cars.filter(func(c): return c.type == kind)
+			if on.is_empty():
+				if not truck.is_empty(): break  # it drove out of range
+				continue
+			truck = on[0]
+			samples += 1
+			if truck.cls in TR.TRUCKS[kind].roads: kept += 1
+			moved = maxf(moved, truck.speed)
+			if absf(truck.spin[0]) > .1 and truck.wheels[0][0].transform != truck.wheels[0][1]: rolled = true
+			if truck.get("halt", 0.0) > 0.0: halted += .1
+			if truck.has("trailer"):
+				var rear: Vector3 = (truck.node.transform * truck.trailer.transform) * Vector3(0, 0, -truck.tow)
+				if not w.gen.near_road(rear.x, rear.z, 6.0): off += 1
+				swing = maxf(swing, absf(truck.trailer.rotation.y))
+		if truck.is_empty(): bad += 1; print("FAIL no ", kind); t.free(); continue
+		if kept < samples * .8: bad += 1; print("FAIL ", kind, " off its roads ", kept, "/", samples)
+		if not rolled or moved < 3.0: bad += 1; print("FAIL ", kind, " does not drive ", moved)
+		if kind == "timmerbil" and (off > samples / 20 or swing > 1.2 or swing < .1): bad += 1; print("FAIL timber trailer off the road ", off, "/", samples, " swing ", swing)
+		if truck.node.get_node_or_null("head") == null or truck.node.find_children("*tail", "", true, false).is_empty() or truck.beams.size() != 2: bad += 1; print("FAIL ", kind, " lamps")
+		if kind == "sopbil" and halted < 8.0: bad += 1; print("FAIL refuse truck never stops ", halted)
+		print("trucks: ", kind, " ", samples / 10, " s, on its roads ", kept, "/", samples, " max speed ", moved, " trailer off-road ", off, " swing ", swing, " halted ", halted)
+		t.free()
 	return bad
 
 
@@ -130,6 +175,7 @@ func _initialize() -> void:
 	if bad: print("FAIL wheel rig")
 	if _check_ride(): bad += 1; print("FAIL suspension response")
 	bad += _check_buses(w)
+	bad += _check_trucks(w)
 	var vrigstad := Node3D.new()
 	root.add_child(vrigstad)
 	bad += _check_osm_line(vrigstad)
@@ -142,8 +188,15 @@ func _initialize() -> void:
 	var closest := 1e9
 	var off_road := 0
 	var seen := 0
+	var tails := 0
+	var behind := 0
 	for i in 1800:  # 90 s at 20 fps
 		t.tick(.05, cam, i > 900, false)
+		for q in w.dyn_tails:  # lit (the last 45 s): each car's tail-lamp lights sit behind it, for world.gdshader's TL
+			tails += 1
+			for c in t.cars:
+				var rel := Vector2(q.x - c.pos.x, q.z - c.pos.y)
+				if rel.length() < 12.0 and rel.dot(Vector2(sin(c.yaw), cos(c.yaw))) < -1.5: behind += 1; break
 		for c in t.cars:
 			seen += 1
 			var id: int = c.node.get_instance_id()
@@ -159,6 +212,7 @@ func _initialize() -> void:
 				if o != c: closest = minf(closest, c.pos.distance_to(o.pos))
 	print("ways ", w.gen.drive_ways.size(), " nodes ", t.nodes.size(), " cars ", t.cars.size(), " max speed ", moved, " off-road samples ", off_road, "/", seen, " closest ", closest)
 	if sideways > 1.5: bad += 1; print("FAIL sideways slide (m/s) ", sideways)
+	if tails == 0 or behind != tails: bad += 1; print("FAIL tail-lamp lights ", tails, " behind ", behind)
 	var bridges := 0  # car bridges are part of the network, and a car on one stands on its deck, not down in the valley
 	for wi in w.gen.drive_ways.size():
 		for b in w.gen.decks:

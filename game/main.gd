@@ -226,6 +226,22 @@ func _ready() -> void:
 		set_area(area)
 		if traffic and shot.has("trafficnear"): traffic.near = float(shot.trafficnear)
 		to_spawn()
+		if traffic and shot.has("truck"):  # --truck=kind,s[,side[,ahead]]: that truck set off 30 m or more away s seconds ago; with side, you ride along and stand side m off its left (and ahead m in front) looking at it
+			var tk: PackedStringArray = shot.truck.split(",")
+			traffic.truck_kind = tk[0]
+			traffic.truck_near = 30.0
+			traffic.truck_t = 0.0
+			var by := func(): for c in traffic.cars: if c.type == tk[0]: return c
+			for i in int(float(tk[1] if tk.size() > 1 else "0") * 10):
+				var c = by.call() if tk.size() > 2 else null
+				traffic.tick(.1, Vector3(c.pos.x, 0, c.pos.y) if c else Vector3(player.x, 0, player.z), false, true, 12.0)
+			var c = by.call()
+			if tk.size() > 2 and c:
+				var left := Vector2(cos(c.yaw), -sin(c.yaw))
+				var ahead := float(tk[3]) if tk.size() > 3 else 0.0
+				player.x = c.pos.x + left.x * float(tk[2]) + sin(c.yaw) * ahead
+				player.z = c.pos.y + left.y * float(tk[2]) + cos(c.yaw) * ahead
+				player.yaw = atan2(player.x - c.pos.x, player.z - c.pos.y)
 		if fixture: start_route(fixture)
 	apply_tod()
 	reel = VideoStreamPlayer.new()  # the start screen's moving picture, made by tools/start_video.sh; drawn through backdrop

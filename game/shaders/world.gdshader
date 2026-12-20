@@ -47,6 +47,11 @@ uniform vec3 HD[4];
 uniform sampler2D ao_map : filter_linear_mipmap, repeat_disable;  // this tile's sky-light map (world_view.gd _ao_image): R what stands there over the ground /25.5 m; G a house's base mod 25.6 m (1: a crown)
 uniform vec4 ao_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: none
 uniform vec4 WN[32];  // nearest lit ground-floor windows: centre, outward angle (main.gd)
+uniform sampler2D field_map : filter_linear, repeat_disable;  // this tile's arable land (generator.gd _fields): 1 on the land cover's arable points
+uniform vec4 field_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no fields
+uniform vec4 FP[96];  // the parcels' seeds: x, z, crop (Crops.NAMES), row angle; a point belongs to the nearest
+uniform int FPN = 0;
+global uniform sampler2D g_crops : filter_nearest;  // each crop's state on the day (crops.gd image)
 const int BAYER[16]=int[](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
 const vec3 win_col=vec3(.949,.831,.580);
 const vec3 tail_col=vec3(1.,.2,.14);
@@ -197,6 +202,7 @@ void vertex(){
     VERTEX.xz=vec2(VERTEX.x*h.y+VERTEX.z*h.x,-VERTEX.x*h.x+VERTEX.z*h.y);NORMAL.xz=vec2(NORMAL.x*h.y+NORMAL.z*h.x,-NORMAL.x*h.x+NORMAL.z*h.y);
     VERTEX.xz+=p/s;VERTEX.y+=.006*sin(TIME*1.7+h1(o)*9.)/s;
     if(g_snow>.6)VERTEX=vec3(0.);}
+  if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*8.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
     const vec4 CT[7]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
@@ -212,6 +218,7 @@ void vertex(){
       col.rgb=mix(col.rgb,vec3(.80,.64,.42),.72);
     col.a=1.; // restore vertical wood detail
   }
+  if(cls==22&&!instanced){float dy=-COLOR.a*(3.-texelFetch(g_crops,ivec2(int(COLOR.r*8.),0),0).a*3.*(.85+.3*h1(floor(wp.xz*2.+.5))));wp.y+=dy;VERTEX.y+=dy;}  // a crop's side: built 3 m tall (generator.gd CROP_TOP), its top lowered to the crop
   if(cls==16){float k=smoothstep(.1,.8,g_snow);float dy=-(COLOR.a+.08)*(1.-k);wp.y+=dy;VERTEX.y+=dy;}  // plough ridges (alpha: height) sink under the ground until there is snow
 }
 
@@ -234,6 +241,32 @@ float occl(vec3 P,vec3 N){
 float folds(vec3 P,vec3 N,float dist){  // soft, uneven vertical folds in fabric, faded out where they would shimmer
   vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float x=dot(P.xz,tg);
   return .9+.1*(.6*cos(x*31.+1.7*sin(x*7.3))+.4*cos(x*13.1+1.3))*fd(.2,dist*g_pxk);}
+
+// a field (generator.gd _fields): the parcel's crop on the day, as soil, rows, tramlines, stubble, swaths and flowers; px the pixel's size in metres
+vec3 field(vec3 a,vec3 P,float fm,float px){
+  if(fm+(vn(P.xz*.4)-.5)*.08<.62)return a;  // the headland: the ground's own grass
+  float bd=1e12;int bi=0;
+  for(int i=0;i<96;i++){if(i>=FPN)break;vec2 d=P.xz-FP[i].xy;float dd=dot(d,d);if(dd<bd){bd=dd;bi=i;}}
+  vec4 fp=FP[bi];int k=int(fp.z+.5);
+  vec4 c0=texelFetch(g_crops,ivec2(k,0),0),c1=texelFetch(g_crops,ivec2(k,1),0);
+  vec2 rd=vec2(cos(fp.w),sin(fp.w)),q=P.xz-fp.xy,u=vec2(dot(q,vec2(-rd.y,rd.x)),dot(q,rd));  // u.x across the rows, u.y along them
+  float sp=k==5||k==6?.75:.125;  // maize and potatoes in wide rows, the rest drilled
+  float fx=max(px,fwidth(u.x)*1.5);  // the pixel's size across the rows: at a low angle far more than px, and the rows would shimmer
+  vec3 soil=vec3(.48,.34,.22)*(1.-.3*g_wet)*(.86+.28*h1(floor(P.xz*6.))*fd(.17,px));
+  soil*=1.-.16*c1.r*(1.-c1.g)*step(.6,fract(u.x/.35))*fd(.35,fx);  // furrows of the plough
+  float r=fract(u.x/sp),cov=1.-c1.r;
+  float band=1.-smoothstep(cov-.08,cov+.08,abs(r-.5)*2.);  // the plants along each row, as wide as the cover
+  cov=mix(cov,band,c1.g*fd(sp,fx));
+  vec3 crop=c0.rgb*(.92+.16*vn(P.xz*.5))*(1.+(h1(floor(P.xz*9.))-.5)*.14*fd(.11,px));
+  float h=c0.a*3.;
+  crop*=1.+.14*(vn(P.xz*.08+vec2(TIME*.35,TIME*.12))-.5)*smoothstep(.3,.6,h)*(1.-c1.b);  // wind going through the standing crop
+  vec3 c=mix(soil,crop,cov);
+  if(k==6)c*=1.+c1.g*.2*sin(r*6.283)*fd(.75,fx);  // potato ridges, lit on one side
+  if(k>=1&&k<=4){float d=abs(fract(u.x/24.)*24.-12.);c=mix(c,soil*1.1,(1.-smoothstep(.15,.3,abs(d-.9)))*.6*fd(.5,fx)*step(.1,h)*(1.-c1.b));}  // tramlines every 24 m
+  if(k==0||k==7)c=mix(c,vec3(.6,.6,.36),c1.b*step(fract(u.x/7.),.17)*fd(1.,fx));  // cut ley: the swaths drying in rows
+  else c*=1.+c1.b*(.1*step(.5,fract(u.x/6.))*fd(6.,fx)-.2*step(.8,h1(floor(P.xz*8.)))*fd(.12,px));  // stubble: the combine's passes, dark stalks
+  if(k==6)c=mix(c,h1(floor(P.xz*7.)+.5)>.5?vec3(.88,.86,.92):vec3(.72,.62,.82),c1.a*step(.93,h1(floor(P.xz*7.)))*fd(.14,px));  // potato flowers
+  return c;}
 
 void fragment(){
   int m=cls;
@@ -301,6 +334,11 @@ void fragment(){
   if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, not yellow
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
+  if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;if(fm>.5)a=field(a,P,fm,dist*g_pxk);}}
+  if(m==22&&!instanced){vec4 c0=texelFetch(g_crops,ivec2(int(col.r*8.),0),0),c1=texelFetch(g_crops,ivec2(int(col.r*8.),1),0);  // a crop's side: stalks, darker down among them
+    vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
+    float l=vn3(P*vec3(2.2,1.4,2.2))*.6+vn3(P*5.)*.4*fd(.25,dist*g_pxk);
+    a=mix(c0.rgb,vec3(.3,.45,.2),c1.a*(1.-smoothstep(.55,.85,col.a)))*(l>.6?1.22:l<.4?.68:1.)*(.45+.55*smoothstep(0.,.9,col.a))*(.9+.2*step(.5,fract(s*7.))*fd(.14,dist*g_pxk));}
   if(m==10){float sd=shore(P.xz);if(sd<4.5){  // the waterline: wet earth, then sand and bare soil in patches up the bank; grass seldom grows into the water
     float d=sd+(vn(P.xz*.55)-.5)*1.4+(vn(P.xz*2.1)-.5)*.5;  // a ragged edge
     vec3 soil=mix(vec3(.36,.32,.26),vec3(.6,.56,.47),smoothstep(.45,.6,vn(P.xz*.13+3.)))*(.88+.24*h1(floor(P.xz*6.))*fd(.17,dist*g_pxk));  // grey-brown earth or pale sand by stretch

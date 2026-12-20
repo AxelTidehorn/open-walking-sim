@@ -6,7 +6,16 @@
 # map, through its stops in order, out at its other end, the cheapest way by road class; a line that ends in the place turns there and goes back out.
 # With no lines, two are guessed through the first stop. They stop at each stop (WorldGenerator out.stops) for DWELL seconds, front door at the shelter.
 # shortcut: a bus can vanish at the map edge if you stand there.
+# Trucks (Experiment): now and then a loaded timber truck and drawbar trailer on the through roads, or the refuse truck on its round of the
+# residential streets in the daytime, stopping now and then (not yet where the bins are). The same models as the parked ones (world/town/vehicles.gd), with their own wheels.
 extends Node3D
+
+const Vehicles := preload("res://world/town/vehicles.gd")
+const TRUCKS := {  # roads it keeps to (else any), top speed m/s, how far before a junction it starts its turn (m), hours it is out
+	timmerbil = {roads = ["secondary", "tertiary", "storgata", "unclassified"], cap = 11.0, corner = 11.0, hours = Vector2(5.5, 21.0)},
+	sopbil = {roads = ["residential", "living_street", "unclassified"], cap = 6.0, corner = 7.0, hours = Vector2(6.5, 15.5)},
+}
+const TRUCK_GAP := Vector2(120, 300)  # real seconds between trucks
 
 const PARTS := [["B", 4], ["Gl", 15], ["K", 4], ["C", 4], ["Pl", 4], ["T", 13], ["H", 17], ["W", 4], ["R", 4]]  # model part, material class (generator.gd; 17 = headlamps)
 const WHEEL_PARTS := ["W", "R"]
@@ -31,6 +40,7 @@ var keys: Array = []
 var cars: Array = []
 var groups := {}  # type -> {part -> MultiMesh}
 var hubs := {}  # type -> rear pair then front pair, local +Z forward
+var tail_z := {}  # car type -> z of its tail (CarModels tl): the tail-lamp lights sit 12 cm behind it, as on a parked car
 var obst := {}  # 16 m cell -> obstacles (parked cars)
 var rng := RandomNumberGenerator.new()
 var sound: AudioStream
@@ -40,6 +50,11 @@ var lines: Array = []  # bus lines: {path: node keys from the map edge to the ma
 var stops: Array = []  # [x, z, name] where a bus stops, on the road (WorldGenerator out.stops)
 var bus_t := 20.0  # the first bus comes soon
 var bus_far := 300.0  # a bus appears no nearer than this (main.gd --bus: 0, one just before the stop now)
+var truck_t := 60.0
+var truck_near := 120.0  # a truck appears no nearer than this (main.gd --truck: 30)
+var truck_kind := ""  # main.gd --truck=kind: only that one
+var solid: Material
+var glass := {}  # a truck's lamp glass: head and tail, lit at dusk like a car's (world.gdshader cls 17 and 13)
 
 
 func _init(world_: WorldView) -> void:
@@ -67,6 +82,7 @@ func _init(world_: WorldView) -> void:
 	for t in CarModels.TYPES:
 		var model := CarModels.model(t, true)
 		hubs[t] = model.hubs
+		tail_z[t] = model.tl
 		groups[t] = {}
 		for part in PARTS:
 			if model[part[0]].is_empty(): continue  # a model without that part (no plates, say)
@@ -84,6 +100,8 @@ func _init(world_: WorldView) -> void:
 			if part[1] == WorldGenerator.CARGLASS: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # the sun shines through
 			add_child(mi)
 			groups[t][part[0]] = mm
+	solid = world.material(WorldGenerator.SOLID, false, false)
+	glass = {head = world.material(17, false, false), tail = world.material(13, false, false)}
 	stops = gen.out.get("stops", [])
 	_lines()
 	world.root.add_child(self)
@@ -95,8 +113,10 @@ func _key(p: Vector2) -> Vector2i: return Vector2i(roundi(p.x * 10.0), roundi(p.
 func _edge_dir(a: Vector2i, b: Vector2i) -> Vector2: return (nodes[b].p - nodes[a].p).normalized()
 
 
-func _pick(at: Vector2i, back: Vector2i) -> Dictionary:  # the next street: any but back where we came from, unless it is a dead end
+func _pick(at: Vector2i, back: Vector2i, roads := []) -> Dictionary:  # the next street: any but back where we came from, unless it is a dead end; of roads if it can
 	var opts: Array = nodes[at].to.filter(func(e): return e.k != back)
+	var kept: Array = opts.filter(func(e): return e.cls in roads)
+	if not kept.is_empty(): opts = kept
 	if opts.is_empty(): opts = nodes[at].to
 	return opts[rng.randi() % opts.size()]
 
@@ -107,7 +127,7 @@ func _edge(a: Vector2i, b: Vector2i) -> Dictionary:
 
 
 func _ahead(c: Dictionary) -> Dictionary:  # the street after c.to: a bus's line, else any
-	if not c.has("path"): return _pick(c.to, c.from)
+	if not c.has("path"): return _pick(c.to, c.from, c.get("roads", []))
 	c.pi += 1
 	if c.has("signs"): _boards(c)
 	if c.pi + 2 < c.path.size(): return _edge(c.to, c.path[c.pi + 2])
@@ -250,13 +270,28 @@ func _bus(cam: Vector3) -> bool:  # a bus on one of the lines, either way, from 
 	var model := "jonkoping_coach" if "Jönköping" in net else "kronoberg_coach" if "Kronoberg" in net else "coach"  # the county's regional coach (the user's choice, 2026-12-19), else one with no county's livery
 	# shortcut: skane and the low-entry town buses are not used
 	var node := world.glb("res://assets/buses/%s.glb" % model)
+	var body := node.get_node("Body") as MeshInstance3D
+	var split := _bus_lamps(model, body)
+	body.mesh = split[0]
+	for lens in [1, 2]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = split[lens]
+		mi.material_override = glass.head if lens == 1 else glass.tail
+		mi.name = "Head" if lens == 1 else "Tail"
+		body.add_child(mi)
 	var e := _edge(k, path[i0 + 1])
 	var c := {type = model, from = k, to = e.k, cls = e.cls, w = e.w, d = 0.0, speed = 0.0, off = e.w / 4.0, path = path, pi = i0, stops = on, dwell = 0.0, node = node, ref = line.ref, signs = signs, sign = -1}
 	_boards(c)
 	c.next = _edge(e.k, path[i0 + 2])
 	c.yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)
 	c.pos = nodes[k].p + Vector2(-cos(c.yaw), sin(c.yaw)) * c.off
-	c.half = (node.get_node("Body") as MeshInstance3D).get_aabb().size.z / 2.0
+	c.half = body.get_aabb().size.z / 2.0
+	var head: AABB = split[3]
+	var lamp: Vector3 = body.transform * Vector3(head.end.x - .1, head.get_center().y, head.end.z)
+	c.beams = [lamp, lamp * Vector3(-1, 1, 1)]
+	_headlight(c, lamp)
+	var back: Vector3 = body.transform * Vector3(split[4].end.x - .07, .71, split[4].position.z - .12)  # the lower red lamps (.56-.86 m, regional_buses.py), not the markers up top
+	c.tails = [back, back * Vector3(-1, 1, 1)]
 	c.ext = c.half - 2.2  # longer than a car
 	c.spin = PackedFloat32Array([0, 0, 0, 0])
 	c.curvature = 0.0
@@ -312,6 +347,152 @@ func _boards(c: Dictionary) -> void:  # the line and where it is going on the bu
 		label.pixel_size = minf(BOARD[b].y * .7 / size.y, BOARD[b].x / maxf(size.x, 1.0))  # as tall as fits, narrower if it is long
 
 
+func _truck(cam: Vector3, hour: float) -> bool:  # whichever truck is out at this hour and not already about, on one of its roads out of sight
+	var kinds := TRUCKS.keys().filter(func(k): return hour >= TRUCKS[k].hours.x and hour < TRUCKS[k].hours.y and not cars.any(func(o): return o.type == k) and truck_kind in ["", k])
+	if kinds.is_empty(): return false
+	var kind: String = kinds[rng.randi() % kinds.size()]
+	var spec: Dictionary = TRUCKS[kind]
+	for tries in 60:
+		var k: Vector2i = keys[rng.randi() % keys.size()]
+		var d: float = nodes[k].p.distance_to(Vector2(cam.x, cam.z))
+		if d < truck_near or d > FAR - 20.0: continue
+		var e := _pick(k, Vector2i(1 << 30, 1 << 30), spec.roads)
+		if not e.cls in spec.roads or cars.any(func(o): return o.pos.distance_to(nodes[k].p) < 30.0): continue
+		var c := {type = kind, from = k, to = e.k, next = _pick(e.k, k, spec.roads), cls = e.cls, w = e.w, d = 0.0, speed = 0.0, off = e.w / 4.0, roads = spec.roads, cap = spec.cap, corner = spec.corner}
+		c.yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)
+		c.pos = nodes[k].p + Vector2(-cos(c.yaw), sin(c.yaw)) * c.off
+		c.spin = PackedFloat32Array([0, 0, 0, 0])
+		c.curvature = 0.0
+		if kind == "sopbil": c.merge({halt = 0.0, to_halt = rng.randf_range(20, 60)})
+		var v := Vehicles.new()
+		v.moving = true
+		v.truck(kind == "timmerbil")
+		var parts := {}
+		for key in v.parts:
+			var mi := MeshInstance3D.new()
+			mi.mesh = world._mesh(Mesh.PRIMITIVE_TRIANGLES, v.parts[key].v, v.parts[key].c)
+			mi.material_override = glass.get(key.trim_prefix("Trailer_"), solid)
+			mi.name = "Body" if key == "body" else key
+			parts[key] = mi
+		var shift := Vector3(0, 0, parts.body.get_aabb().get_center().z)  # the drawn truck's middle (the timber truck's without its trailer) on the road
+		c.node = Node3D.new()
+		var tow: Node3D = c.node
+		if parts.has("trailer"):
+			tow = Node3D.new()
+			tow.position = Vector3(0, 0, Vehicles.HITCH) - shift
+			tow.add_child(parts.trailer)
+			parts.erase("trailer")
+			c.node.add_child(tow)
+			c.trailer = tow
+			c.hitch = tow.position
+			c.tow = 7.455 + Vehicles.HITCH  # hitch to the middle of the trailer's rear bogie
+			c.axle = c.pos + Vector2(sin(c.yaw), cos(c.yaw)) * (c.hitch.z - c.tow)
+		c.wheels = []
+		var axles := 0
+		for key in parts:
+			var mi: MeshInstance3D = parts[key]
+			var on: bool = key.begins_with("Trailer_")
+			mi.position = v.parts[key].pivot - (Vector3(0, 0, Vehicles.HITCH) if on else shift)
+			(tow if on else c.node).add_child(mi)
+			if not key.contains("Wheel_"): continue
+			if not on: axles = maxi(axles, int(key.split("_")[1]))
+			var front: bool = key.begins_with("Wheel_1_")
+			c.wheels.append([mi, mi.transform, (2 if front else 0) + (1 if key.ends_with("_L") else 0), front])
+		var hub := PackedVector3Array()  # as a car's: rear -X, rear +X, front -X, front +X
+		for ax in [axles, 1]:
+			for side in ["R", "L"]: hub.append(parts["Wheel_%d_%s" % [ax, side]].position)
+		hubs[kind] = hub
+		var head: AABB = parts.head.get_aabb()  # the two headlamps: their beams, like a car's
+		var lamp := Vector3(head.end.x - .12, head.get_center().y, head.end.z) - shift
+		c.beams = [lamp, lamp * Vector3(-1, 1, 1)]
+		_headlight(c, lamp)
+		var tail_key := "Trailer_tail" if parts.has("Trailer_tail") else "tail"
+		var tail: AABB = parts[tail_key].get_aabb()  # its tail lamps' lights, 12 cm behind the glass, on the trailer if it has one
+		var back: Vector3 = Vector3(tail.end.x - .12, tail.get_center().y, tail.position.z - .12) + parts[tail_key].position
+		c.tails = [back, back * Vector3(-1, 1, 1)]
+		c.half = parts.body.get_aabb().size.z / 2.0
+		c.ext = c.half - 2.2 + (c.tow + 1.5 if c.has("tow") else 0.0)
+		var pl := AudioStreamPlayer3D.new()
+		pl.stream = sound
+		pl.unit_size = 16.0
+		pl.max_distance = 230.0
+		pl.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
+		pl.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
+		c.node.add_child(pl)
+		c.player = pl
+		add_child(c.node)
+		pl.play(rng.randf() * sound.get_length())
+		cars.append(c)
+		return true
+	return false
+
+
+func _headlight(c: Dictionary, lamp: Vector3) -> void:  # Forward+: a real headlight between the lamps, as on a car
+	if world.shader_lamps: return
+	var sp := SpotLight3D.new()
+	sp.rotation = Vector3(-.1, PI, 0)
+	sp.position = lamp * Vector3(0, 1, 1)
+	sp.spot_range = 32.0
+	sp.spot_angle = 30.0
+	sp.light_energy = 3.0
+	c.node.add_child(sp)
+	c.spot = sp
+
+
+const BUS_HEAD := ["fff9dd", "d4eef4"]  # tools/regional_buses.py: WHITE (the lamp lenses) and the coaches' running light
+const BUS_TAIL := "ee303d"  # RED: the rear lamp stack and the marker lights
+var bus_lamps := {}  # bus model -> [body, head glass, tail glass] meshes and the head and tail glass's bounds: its lamp lenses, drawn in the body's vertex colours, split off so they light at dusk
+
+
+static func _like(c: Color, hex: String) -> bool:  # WorldView.glb has turned the GLB's linear colours to sRGB
+	var h := Color(hex)
+	return absf(c.r - h.r) + absf(c.g - h.g) + absf(c.b - h.b) < .06
+
+
+func _bus_lamps(model: String, body: MeshInstance3D) -> Array:  # once per model: the body's triangles of lamp colour at its front (below the lettering) and its back
+	if bus_lamps.has(model): return bus_lamps[model]
+	var a := body.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var kind := PackedInt32Array()  # 0 body, 1 head, 2 tail
+	kind.resize(v.size())
+	var ends := Vector2(INF, -INF)  # the rearmost red and the foremost white: the lamp faces (the mirrors stand out past the front)
+	for i in v.size():
+		if _like(col[i], BUS_TAIL): kind[i] = 2; ends.x = minf(ends.x, v[i].z)
+		elif v[i].y < .9 and BUS_HEAD.any(func(hex): return _like(col[i], hex)): kind[i] = 1; ends.y = maxf(ends.y, v[i].z)  # below the lettering
+	var boxes := [null, null, null]  # the meshes keep every vertex, so their own AABB is the whole bus
+	for i in v.size():
+		if (kind[i] == 2 and v[i].z > ends.x + .15) or (kind[i] == 1 and v[i].z < ends.y - .15): kind[i] = 0
+		elif kind[i] > 0: boxes[kind[i]] = AABB(v[i], Vector3.ZERO) if boxes[kind[i]] == null else boxes[kind[i]].expand(v[i])
+	var tris := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	for t in range(0, idx.size(), 3):
+		var k := kind[idx[t]]
+		if kind[idx[t + 1]] != k or kind[idx[t + 2]] != k: k = 0
+		tris[k].append_array([idx[t], idx[t + 1], idx[t + 2]])
+	var out := []
+	for k in 3:
+		var arr := a.duplicate()
+		arr[Mesh.ARRAY_INDEX] = tris[k]
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.append(m)
+	out.append_array([boxes[1], boxes[2]])
+	bus_lamps[model] = out
+	return out
+
+
+# shortcut: one hinge at the hitch, the trailer swinging about its rear bogie; the real one also turns on its front dolly.
+func _tow(c: Dictionary) -> void:  # the trailer follows its hitch: its rear bogie is dragged towards it, keeping the drawbar's length
+	var hitch: Vector3 = c.node.transform * c.hitch
+	var h := Vector2(hitch.x, hitch.z)
+	var along: Vector2 = h - c.axle
+	if along.length_squared() > .0001: c.axle = h - along.normalized() * c.tow
+	var back := Vector3(c.axle.x, gen.walk_height(c.axle.x, c.axle.y) + ROAD_HEIGHT, c.axle.y)
+	var at := Transform3D(Basis.looking_at(hitch - back, Vector3.UP, true), hitch)
+	c.trailer.transform = c.node.transform.affine_inverse() * at
+
+
 func _spawn(cam: Vector3) -> bool:
 	for tries in 40:
 		var k: Vector2i = keys[rng.randi() % keys.size()]
@@ -360,6 +541,9 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 	bus_t -= dt
 	if not lines.is_empty() and bus_t <= 0.0 and dt > 0.0 and hour >= 5.5 and hour < 23.0:  # no buses in the small hours
 		bus_t = rng.randf_range(BUS_GAP.x, BUS_GAP.y) if _bus(cam) else 10.0
+	truck_t -= dt
+	if truck_t <= 0.0 and dt > 0.0:
+		truck_t = rng.randf_range(TRUCK_GAP.x, TRUCK_GAP.y) if _truck(cam, hour) else 15.0
 	var cam2 := Vector2(cam.x, cam.z)
 	for c in cars.duplicate():
 		if c.get("end", false) or (not c.has("path") and c.pos.distance_to(cam2) > FAR):
@@ -373,29 +557,45 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 			_drive(c, dt)
 			_roll(c, hubs[c.type], start, heading, dt)
 			_pose(c, hubs[c.type], dt, (c.speed - speed) / dt, angle_difference(heading, c.yaw) / dt)
-			for w in c.get("wheels", []):  # a bus's own wheel nodes, under its body
+			for w in c.get("wheels", []):  # a bus's or truck's own wheel nodes, under its body
 				var turn := _turn(c.curvature, w[1].origin, hubs[c.type][0].z) if w[3] else 0.0
 				w[0].transform = Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, c.spin[w[2]]) * w[1].basis, w[1].origin)
+			if c.has("trailer"): _tow(c)
 		elif not c.has("ride"):
 			_pose(c, hubs[c.type], 0, 0, 0)
 	var by_type := {}
 	var beams: Array = []  # per lit car: [[place, direction] of the left lamp, of the right lamp]
+	var tails: Array[Vector3] = []
+	var boards := []  # [the text's middle, half its length] of each lit LED board facing you, nearest buses first
 	for c in cars:
 		if not by_type.has(c.type): by_type[c.type] = []
 		by_type[c.type].append(c)
 		var v: float = c.speed
-		var bus: bool = c.has("path")
+		var bus: bool = c.has("wheels")  # or a truck
 		c.player.pitch_scale = (.5 + v * .03) if bus else (.75 + v * .04)  # a bus: a deeper diesel, louder
 		c.player.volume_db = (-9.0 if bus else -14.0) + 7.0 * clampf(v / 12.0, 0.0, 1.0)
 		c.player.stream_paused = mute
 		if c.has("spot"): c.spot.visible = lit
-		if lit and not bus and c.pos.distance_to(cam2) < 90.0:  # shortcut: buses have no beams or lamps yet
+		if lit and c.pos.distance_to(cam2) < 90.0:
 			var body: Transform3D = c.node.transform
 			var beam := body.basis * Vector3(0, -.05, 1).normalized()
-			beams.append([[body * Vector3(.62, .75, NOSE), beam], [body * Vector3(-.62, .75, NOSE), beam]])
+			var at: Array = c.get("beams", [Vector3(.62, .75, NOSE), Vector3(-.62, .75, NOSE)])
+			beams.append([[body * at[0], beam], [body * at[1], beam]])
+			var rear: Transform3D = body * c.trailer.transform if c.has("trailer") else body
+			if c.has("signs"):
+				for b in BOARD:
+					var label := c.node.get_node_or_null(b + "/Text") as Label3D
+					if label == null or label.text == "": continue
+					var lt: Transform3D = body * (c.node.get_node(b) as Node3D).transform * label.transform
+					if lt.basis.z.dot(cam - lt.origin) <= 0.0: continue  # it faces away
+					var box := label.get_aabb()
+					boards.append([lt * box.get_center(), lt.basis * Vector3(box.size.x / 2.0, 0, 0)])
+			for q in c.get("tails", [Vector3(.64, WorldGenerator.TAIL_H, tail_z.get(c.type, 0.0) - .12), Vector3(-.64, WorldGenerator.TAIL_H, tail_z.get(c.type, 0.0) - .12)]): tails.append(rear * q)
 	var near_first := func(a, b) -> bool: return Vector2(a[0][0].x - cam.x, a[0][0].z - cam.z).length_squared() < Vector2(b[0][0].x - cam.x, b[0][0].z - cam.z).length_squared()
 	beams.sort_custom(near_first)
 	world.dyn_beams = beams
+	world.dyn_tails = tails
+	world.dyn_boards = boards.slice(0, 8)
 	for t in CarModels.TYPES:
 		var list: Array = by_type.get(t, [])
 		for part in PARTS:
@@ -543,7 +743,16 @@ func _drive(c: Dictionary, dt: float) -> void:
 			if o == c: continue
 			if o.from == c.to and o.to != c.from and o.d < 6.0: gap = minf(gap, left + o.d)
 			elif o.to == c.to and o.from != c.from and nodes[o.from].p.distance_to(nodes[o.to].p) - o.d < left: gap = minf(gap, left)
+	want = minf(want, c.get("cap", want))
 	want = minf(want, maxf(0.0, gap - 7.0 - c.get("ext", 0.0)) * .7)
+	if c.has("halt"):  # the refuse truck: stops now and then on its round
+		if c.halt > 0.0:
+			c.halt -= dt
+			want = 0.0
+			if c.halt <= 0.0: c.to_halt = rng.randf_range(35, 80)
+		else:
+			want = minf(want, sqrt(2.4 * maxf(c.to_halt, 0.0)))
+			if c.to_halt < .5 and c.speed < .4: c.halt = rng.randf_range(8, 15)
 	if c.has("stops"):  # a bus: brake to the stop with its front door at the shelter, wait, go on
 		if c.dwell > 0.0:
 			c.dwell -= dt
@@ -569,6 +778,7 @@ func _drive(c: Dictionary, dt: float) -> void:
 	c.off = move_toward(c.off, lane, dt * 1.2)
 	c.speed = move_toward(c.speed, want, (2.4 if want > c.speed else 6.0) * dt)
 	c.d += c.speed * dt
+	if c.has("to_halt"): c.to_halt -= c.speed * dt
 	if c.d >= L:  # at the junction: on to the street already picked
 		var nk: Dictionary = c.next
 		c.d -= L
@@ -587,10 +797,11 @@ func _drive(c: Dictionary, dt: float) -> void:
 	# Round the lane itself across the junction. Interpolating two unrelated
 	# lane offsets after the turn makes the car slide sideways into the exit.
 	var target: Vector2 = a + dir * c.d + Vector2(-dir.y, dir.x) * c.off
-	if c.has("previous") and c.d < minf(CORNER_M, L * .5):
-		target = _corner(nodes[c.previous].p, a, b, c.d, c.off)
-	elif L - c.d < minf(CORNER_M, L * .5):
-		target = _corner(a, b, nodes[c.next.k].p, c.d - L, c.off)
+	var reach: float = c.get("corner", CORNER_M)  # a truck swings wide
+	if c.has("previous") and c.d < minf(reach, L * .5):
+		target = _corner(nodes[c.previous].p, a, b, c.d, c.off, reach)
+	elif L - c.d < minf(reach, L * .5):
+		target = _corner(a, b, nodes[c.next.k].p, c.d - L, c.off, reach)
 	var motion: Vector2 = (target - c.pos) * (1.0 - exp(-dt * 9.0))
 	c.pos += motion
 	if motion.length_squared() > .000001 and c.speed > .2:
@@ -601,11 +812,11 @@ func _drive(c: Dictionary, dt: float) -> void:
 
 # A cubic with end tangents parallel to both streets. Each bend uses at most
 # half of each segment so two close junctions still meet on the straight.
-static func _corner(a: Vector2, b: Vector2, d: Vector2, distance: float, offset: float) -> Vector2:
+static func _corner(a: Vector2, b: Vector2, d: Vector2, distance: float, offset: float, reach := CORNER_M) -> Vector2:
 	var incoming := a.direction_to(b)
 	var outgoing := b.direction_to(d)
-	var before := minf(CORNER_M, a.distance_to(b) * .5)
-	var after := minf(CORNER_M, b.distance_to(d) * .5)
+	var before := minf(reach, a.distance_to(b) * .5)
+	var after := minf(reach, b.distance_to(d) * .5)
 	var entry := b + Vector2(-incoming.y, incoming.x) * offset
 	var exit := b + Vector2(-outgoing.y, outgoing.x) * offset
 	var t := (distance + before) / (before + after)

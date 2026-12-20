@@ -36,6 +36,24 @@ func _init() -> void:
 	ok = _check("houses held by the sky-light map", held, W.solids.size()) and ok
 	ok = _check("open ground at the sky-light map's corner", int(aimg.get_pixel(0, 0).r * 100), 0) and ok
 	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 424) and ok  # 2026-12-19: the bus shelter on the OSM platform, a bench where the invented Storgatan stop stood
+	# fields (Crops, Experiment): parcels on the arable land, every crop grown here, crop edges and bales built
+	var F: Dictionary = W.get("fields", {})
+	var seeds: PackedVector4Array = F.get("seeds", PackedVector4Array())
+	var kinds := {}
+	var off_field := 0
+	for sd in seeds:
+		kinds[int(sd.z)] = true
+		if G.field_mask(sd.x, sd.y) < .9: off_field += 1
+	ok = _check("field parcels (at least 20)", mini(seeds.size(), 20), 20) and ok
+	ok = _check("parcel seeds off the arable land", off_field, 0) and ok
+	ok = _check("crops grown (Crops.NAMES)", kinds.size(), 8) and ok
+	var edge_v := 0
+	for m in W.meshes: if m.cls == WorldGenerator.CROP: edge_v += m.verts.size()
+	var bales := 0
+	for g in W.inst: if g.cls == WorldGenerator.CROP: bales += g.xforms.size()
+	ok = _check("crop edges built", mini(edge_v, 1), 1) and ok
+	ok = _check("wrapped bales on the leys (at least 20)", mini(bales, 20), 20) and ok
+	print("fields: %d parcels, %d crop edge triangles, %d bales, %d ms" % [seeds.size(), edge_v / 3, bales, G.timings.get("walls, fields", -1)])
 	# bridges carry the walker: mid-span the feet are on the deck, not down in the water
 	var sunk := 0.0
 	for b in G.decks:
