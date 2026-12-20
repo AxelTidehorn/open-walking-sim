@@ -189,6 +189,71 @@ class ResearchCatalogueTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_data_samples(data, self.catalog, self.inventory)
 
+    def test_rural_locality_scope(self):
+        rows = lookup(self.catalog, self.inventory, "SE", "moheda")["records"]
+        self.assertIn("r4_moheda_housing", {r["id"] for r in rows})
+        self.assertFalse(any(r["region"] == "vrigstad" for r in rows))
+        rows = lookup(self.catalog, self.inventory, "SE", "vrigstad")["records"]
+        self.assertIn("r4_vrigstad2_settlement_0", {r["id"] for r in rows})
+        self.assertFalse(any(r["region"] == "moheda" for r in rows))
+
+    def test_rural_road_reference_basis_and_geometry(self):
+        rows = {r["id"]: r["parameters"] for r in self.catalog["records"]}
+        no = rows["r4_no_h1_passing"]
+        self.assertEqual(no["reference_basis"], "historical_guidance")
+        self.assertEqual(no["road_width_m"], 4)
+        self.assertEqual(no["passing_width_m"], 6)
+        self.assertEqual(no["passing_length_m"], 50)
+        self.assertEqual(rows["r4_at_funded_rural_road"]["reference_basis"],
+                         "funding_criterion")
+        ie = rows["r4_ie_type2"]
+        self.assertEqual(ie["pavement_width_m"], 2 * (
+            ie["lane_width_m"] + ie["hard_strip_width_each_m"]))
+        broken = copy.deepcopy(self.catalog)
+        row = next(r for r in broken["records"] if r["id"] == "r4_no_h1_passing")
+        row["parameters"]["road_width_m"] = -4
+        with self.assertRaises(ValueError):
+            validate(broken, self.inventory)
+        row["parameters"]["road_width_m"] = 4
+        row["parameters"]["passing_length_m"] = 51
+        with self.assertRaises(ValueError):
+            validate(broken, self.inventory)
+
+    def test_snow_pole_and_mailbox_are_distinct(self):
+        rows = {r["id"]: r["parameters"] for r in self.catalog["records"]}
+        se = rows["r4_se_snow_pole"]
+        self.assertEqual(se["spacing_max_m"], 60)
+        self.assertEqual(se["reflector_height_m"], 0.2)
+        self.assertEqual(se["installation_by_mm_dd"], "10-01")
+        self.assertEqual(rows["r4_no_snow_stake_plastic"]["reflector_height_m"], 0.1)
+        self.assertEqual(rows["r4_se_mailbox"]["opening_height_range_m"], [1, 1.15])
+        broken = copy.deepcopy(self.catalog)
+        row = next(r for r in broken["records"] if r["id"] == "r4_se_snow_pole")
+        row["source_ids"] = ["r4_se_postnord_mailbox"]
+        with self.assertRaises(ValueError):
+            validate(broken, self.inventory)
+
+    def test_road_length_denominators(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = {r["id"]: r for r in data["road_length_samples"]}
+        lv = rows["r4_lv_surface_local_2024"]
+        self.assertEqual(lv["reported_total"], 12660)
+        self.assertEqual({c["group"]: c["length"] for c in lv["categories"]}["gravel"], 9246)
+        self.assertEqual(rows["r4_lv_surface_regional_2024"]["reported_total"], 5485)
+        self.assertEqual(rows["r4_fi_surface_2025"]["unreconciled_length"], 147)
+        self.assertEqual(rows["r4_ee_gravel_traffic_2024"]["measure"], "gravel_by_traffic_length")
+        self.assertEqual(rows["r4_gb_class_length_2025"]["unit"], "mile")
+        self.assertIsNone(rows["r4_se_gravel_length_only"]["reported_total"])
+        rows["r4_se_gravel_length_only"]["unreconciled_length"] = 0
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
+
+    def test_road_length_corruption_rejected(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        data["road_length_samples"][0]["categories"][0]["length"] += 1
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
+
 
 if __name__ == "__main__":
     unittest.main()

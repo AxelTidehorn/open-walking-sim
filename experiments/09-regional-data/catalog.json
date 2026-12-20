@@ -2123,6 +2123,686 @@
       "edition_note": "London public realm tree map",
       "reuse": "reference_only",
       "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_moheda_0",
+      "name": "Alvesta kommun – Fördjupad översiktsplan Moheda",
+      "url": "https://www.alvesta.se/wp-content/uploads/2023/08/fop_moheda.pdf#page=8",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Adopted 2014-10, existing character p8",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_vrigstad_0",
+      "name": "Sävsjö kommun – ÖP environmental assessment",
+      "url": "https://www.savsjo.se/download/18.3875ba1018d5b57e5944179/1707208275044/MKB%20%C3%96P%20S%C3%A4vsj%C3%B6%20antagandehandling%202024-01-12.pdf#page=92",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "12 Jan 2024, existing cultural context",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_vrigstad_1",
+      "name": "Sävsjö kommun – mixed-use settlement",
+      "url": "https://www.savsjo.se/download/18.3875ba1018d5b57e5944179/1707208275044/MKB%20%C3%96P%20S%C3%A4vsj%C3%B6%20antagandehandling%202024-01-12.pdf#page=95",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Adopted comprehensive plan; existing condition",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_vrigstad2_0",
+      "name": "Sävsjö kommun – green space and parks",
+      "url": "https://savsjo.se/oversiktsplanen/antagande/oversiktsplan-savsjo-kommun/mark--och-vattenanvandning/projektkatalogen/vrigstad/gronomraden-och-park-i-vrigstad.html",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Adopted comprehensive plan; existing market area",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_bracke_0",
+      "name": "Bräcke kommun – Detaljplan för Bräcke samhälle",
+      "url": "https://www.bracke.se/download/18.73773db514ee2ab085a10b63/1458557489552/Planbeskrivning%20Bracke.pdf#page=4",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Historical plan description, p4; current status not established",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_jokkmokk_0",
+      "name": "Jokkmokk comprehensive plan",
+      "url": "https://www.jokkmokk.se/media/5urhjdv2/oversiktsplan-jmk-antagen-lag.pdf#page=64",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Adopted plan p64; historical description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_smaland_0",
+      "name": "Länsstyrelsen Jönköping – kulturmiljö",
+      "url": "https://www.lansstyrelsen.se/jonkoping/samhalle/kulturmiljo.html",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Regional cultural landscape overview",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_skane_0",
+      "name": "Länsstyrelsen Skåne – Rörum-Sträntemölla",
+      "url": "https://www.lansstyrelsen.se/skane/besoksmal/kulturmiljoprogram/kulturmiljoprogram-omraden/kulturmiljoprogram-rorum-strantemolla.html",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Cultural environment programme, existing historic form",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_norrbotten_0",
+      "name": "Länsstyrelsen Norrbotten – Haparanda cultural environments",
+      "url": "https://www.lansstyrelsen.se/download/18.8cd5a1b19362fb4fc23bfc/1732539991520/Norrbottens%20kulturmilj%C3%B6program%20med%20utvalda%20kulturmilj%C3%B6er%20f%C3%B6r%20Haparanda.pdf#page=36",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "2024 programme",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_halland_0",
+      "name": "Länsstyrelsen Halland – Bollaltebygget",
+      "url": "https://www.lansstyrelsen.se/halland/besoksmal/kulturmiljoer/bollaltebygget.html",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Protected historical farm environment",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_norge_0",
+      "name": "Riksantikvaren – Mølltunet",
+      "url": "https://riksantikvaren.no/siste-nytt/pressemeldinger/molltunet-i-geiranger-er-freda/",
+      "type": "landscape_assessment",
+      "scope": "NO",
+      "edition_note": "2017, amended 2019",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_norway_0",
+      "name": "Riksantikvaren – Agder landscape inventory",
+      "url": "https://riksantikvaren.no/content/uploads/2020/01/KULA_h%C3%B8ringsutkast_Agder_web.pdf#page=18",
+      "type": "landscape_assessment",
+      "scope": "NO",
+      "edition_note": "2020 consultation draft, existing landscape description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_finland_0",
+      "name": "Finnish Heritage Agency RKY – Staraby",
+      "url": "https://www.rky.fi/read/asp/r_kohde_det.aspx?KOHDE_ID=4479",
+      "type": "landscape_assessment",
+      "scope": "FI",
+      "edition_note": "2009 national built heritage inventory",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_denmark_0",
+      "name": "Trap Danmark – Virum history",
+      "url": "https://trap.lex.dk/Virums_historie",
+      "type": "landscape_assessment",
+      "scope": "DK",
+      "edition_note": "6th edition, historic village",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_gb_0",
+      "name": "South Cambridgeshire District Design Guide",
+      "url": "https://www.scambs.gov.uk/media/yf3dowod/adopted-design-guide-spd-final-chapters-2-3.pdf#page=35",
+      "type": "landscape_assessment",
+      "scope": "GB",
+      "edition_note": "Adopted 2010, local settlement examples p35",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_stone_0",
+      "name": "Devon County Council – Hedges and historic environment",
+      "url": "https://www.devon.gov.uk/historicenvironment/land-management/hedges-and-the-historic-environment/",
+      "type": "landscape_assessment",
+      "scope": "GB",
+      "edition_note": "Local historic landscape description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_germany_0",
+      "name": "Meißen cultural landscapes inventory",
+      "url": "https://buergerbeteiligung.sachsen.de/portal/download/datei/2012607_0/220208_Broschuere_Kula_Meissen.pdf#page=61",
+      "type": "landscape_assessment",
+      "scope": "DE",
+      "edition_note": "District typology p61",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_france_0",
+      "name": "Atlas des paysages de Normandie – Ouche",
+      "url": "https://www.normandie.developpement-durable.gouv.fr/IMG/pdf/atlas_paysages_orne-up03-ouche-v2022.pdf#page=14",
+      "type": "landscape_assessment",
+      "scope": "FR",
+      "edition_note": "2022 landscape unit p14",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_fr_hedge_0",
+      "name": "Office français de la biodiversité – Le Grippon",
+      "url": "https://ofb.gouv.fr/territoires-engages-nature/le-grippon",
+      "type": "landscape_assessment",
+      "scope": "FR",
+      "edition_note": "Local agricultural landscape description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_poland_0",
+      "name": "Polish national education portal – rural settlement typology",
+      "url": "https://zpe.gov.pl/a/przeczytaj/DaXCWLn9p",
+      "type": "landscape_assessment",
+      "scope": "PL",
+      "edition_note": "Educational morphology descriptions",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_czech_0",
+      "name": "Czech National Heritage Institute – survey of rural architecture",
+      "url": "https://www.npu.cz/publikace/plosny-pruzkum-lidove-architektury-a-venkovskych-sidel.pdf#page=29",
+      "type": "landscape_assessment",
+      "scope": "CZ",
+      "edition_note": "2015 methodology p29",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_slovakia_0",
+      "name": "Slovak Monuments Board – terminology",
+      "url": "https://www.pamiatky.sk/fileadmin/documents/PAMIS/metodiky/B/12_Terminologicky_slovnik/Terminologicky_slovnik.pdf#page=24",
+      "type": "landscape_assessment",
+      "scope": "SK",
+      "edition_note": "Heritage settlement morphology glossary p24",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_baltic_0",
+      "name": "Estonian National Heritage Board – Kuressaare",
+      "url": "https://www.muinsuskaitseamet.ee/sites/default/files/documents/2024-02/Elav%20vana%20linn.%20Kuressaare.pdf#page=62",
+      "type": "landscape_assessment",
+      "scope": "EE",
+      "edition_note": "2023 historical urban form comparison p62",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_latvia_0",
+      "name": "Latvian National Encyclopaedia – agrarian reform in Latgale",
+      "url": "https://enciklopedija.lv/skirklis/31408-agr%C4%81r%C4%81-reforma-Latgal%C4%93%2C-1920%E2%80%931937-gads",
+      "type": "landscape_assessment",
+      "scope": "LV",
+      "edition_note": "Historical pre-reform settlement type",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_spain_0",
+      "name": "Xunta de Galicia – Camino de Santiago good-practice guide",
+      "url": "https://ficheiros-web.xunta.gal/cultura/publicacions/guia_boas_practicas_actuacions_camino_santiago.pdf#page=13",
+      "type": "landscape_assessment",
+      "scope": "ES",
+      "edition_note": "2016 rural settlement descriptions p13",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_portugal_0",
+      "name": "Direção-Geral do Território – Entre Minho e Lima landscape programme",
+      "url": "https://www.dgterritorio.gov.pt/sites/default/files/ficheiros-paisagem/ptp/PRGP_EML_Relatorio_Ambiental.pdf#page=16",
+      "type": "landscape_assessment",
+      "scope": "PT",
+      "edition_note": "2025 environmental report p16",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_italy_0",
+      "name": "Regione Toscana – Val d’Elsa landscape plan",
+      "url": "https://www.regione.toscana.it/documents/10180/12604324/09_Val_d_Elsa.pdf/aa406686-5f75-4d92-9674-91343c36ea7a#page=48",
+      "type": "landscape_assessment",
+      "scope": "IT",
+      "edition_note": "2015 landscape sheet p48",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_slovenia_0",
+      "name": "Slovenian Ministry of Culture – heritage registry",
+      "url": "https://geohub.gov.si/ghapp/giskd/?find=15708&locale=sl",
+      "type": "landscape_assessment",
+      "scope": "SI",
+      "edition_note": "EŠD 15708, record 18 Oct 2026",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_romania_0",
+      "name": "Romanian Order of Architects – Cahul-Galați rural architecture guide",
+      "url": "https://oar.archi/wp-content/uploads/2026/01/GHID-RURAL-CAHUL-GALATI-ONLINE.pdf#page=34",
+      "type": "landscape_assessment",
+      "scope": "RO",
+      "edition_note": "2026 guide p64–65, described traditional yard organisation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_nl_ditch_0",
+      "name": "Dutch Cultural Heritage Agency – Loosdrecht farmstead",
+      "url": "https://monumentenregister.cultureelerfgoed.nl/complexen/529970",
+      "type": "landscape_assessment",
+      "scope": "NL",
+      "edition_note": "Heritage complex 529970",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_fence_0",
+      "name": "Länsstyrelsen – cultural landscape support guidance",
+      "url": "https://www.lansstyrelsen.se/download/18.68fbc90d193243b379e484cd/1732526698306/Viktigt%20att%20t%C3%A4nka%20p%C3%A5%20n%C3%A4r%20det%20g%C3%A4ller%20kulturmilj%C3%B6st%C3%B6d%21.pdf#page=14",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Historic management guide p14",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r4_no_n100_2019",
+      "url": "https://www.vegvesen.no/globalassets/fag/handboker/n100-veg-og-gateutforming-041219.pdf#page=42",
+      "type": "authority_guide",
+      "scope": "NO",
+      "checked_on": "2026-12-20",
+      "edition_note": "Hø1 single-lane cross-section, p. 41; historical edition",
+      "reuse": "reference_only",
+      "name": "Statens vegvesen N100, May 2019"
+    },
+    {
+      "id": "r4_no_n100_2026",
+      "url": "https://store.vegnorm.vegvesen.no/n100",
+      "type": "authority_guide",
+      "scope": "NO",
+      "checked_on": "2026-12-20",
+      "edition_note": "Current edition lead; dimension extraction pending",
+      "reuse": "reference_only",
+      "name": "Statens vegvesen N100:2026"
+    },
+    {
+      "id": "r4_fi_gravel_2014",
+      "url": "https://aineistot.vayla.fi/api/file/ava/Julkaisut/Liikennevirasto/lo_2014-01_sorateiden_kunnossapito_web.pdf#page=22",
+      "type": "authority_guide",
+      "scope": "FI",
+      "checked_on": "2026-12-20",
+      "edition_note": "p. 22 cross-section diagram; historical edition",
+      "reuse": "reference_only",
+      "name": "Liikennevirasto gravel road maintenance 1/2014"
+    },
+    {
+      "id": "r4_fi_gravel_maintenance_2025",
+      "url": "https://aineistot.vayla.fi/api/file/ava/Julkaisut/Vaylavirasto/vo_2025-30_v2_maanteiden_hoitourakoiden_tuotekortit_web.pdf#page=37",
+      "type": "authority_guide",
+      "scope": "FI",
+      "checked_on": "2026-12-20",
+      "edition_note": "§3.1.2, pp.37–38",
+      "reuse": "reference_only",
+      "name": "Väylävirasto road maintenance product cards 30/2025 v2"
+    },
+    {
+      "id": "r4_se_forest_guideline",
+      "url": "https://www.skogsstyrelsen.se/globalassets/bruka-skog/vagar/projektera-och-bygga-skogsbilvag.pdf#page=5",
+      "type": "authority_guide",
+      "scope": "SE",
+      "checked_on": "2026-12-20",
+      "edition_note": "§3.2 and §3.3; undated reference, revision verification pending",
+      "reuse": "reference_only",
+      "name": "Skogsstyrelsen forest road planning and construction instructions"
+    },
+    {
+      "id": "r4_gb_highland_access",
+      "url": "https://www.highland.gov.uk/downloads/file/6505/roads-and-transport-guidelines-for-new-developments#page=70",
+      "type": "authority_guide",
+      "scope": "GB; Highland",
+      "checked_on": "2026-12-20",
+      "edition_note": "§5.3.6, 2013 edition",
+      "reuse": "reference_only",
+      "name": "Highland Council roads and transport guidelines for new developments"
+    },
+    {
+      "id": "r4_ie_nra_2009_type2_type3",
+      "url": "https://cdn.tii.ie/publications/DN-GEO-03049-01.pdf#page=20",
+      "type": "authority_guide",
+      "scope": "IE",
+      "checked_on": "2026-12-20",
+      "edition_note": "2009 appendix 1; RCD 000/1, historical",
+      "reuse": "reference_only",
+      "name": "NRA IAN 01/09 Type 2/3 road cross sections"
+    },
+    {
+      "id": "r4_fr_cerema_cvcb",
+      "url": "https://www.cerema.fr/system/files/documents/2017/11/CVCB_roche_de_Glun_cle5636ee.pdf#page=6",
+      "type": "authority_guide",
+      "scope": "FR",
+      "checked_on": "2026-12-20",
+      "edition_note": "2013 presentation, p. 6",
+      "reuse": "reference_only",
+      "name": "Cerema CVCB example, La Roche-de-Glun"
+    },
+    {
+      "id": "r4_at_rural_funding",
+      "url": "https://www.bmluk.gv.at/dam/jcr%3A1d50ab28-7b79-4b5a-92cf-206dfa701c8b/srl_le_projektf%C3%83%C6%92%C3%86%E2%80%99%C3%83%E2%80%9A%C3%82%C2%B6rderungen_gsp_23-27.pdf#page=83",
+      "type": "authority_guide",
+      "scope": "AT",
+      "checked_on": "2026-12-20",
+      "edition_note": "Rural road funding criterion; exceptions apply",
+      "reuse": "reference_only",
+      "name": "Austrian CAP rural infrastructure project funding guideline"
+    },
+    {
+      "id": "r4_ch_blw_2023",
+      "url": "https://www.blw.admin.ch/dam/de/sd-web/4Qqu0jsTJJZL/Kreisschreiben%202023_01%20G%C3%BCterwege%20DE%20%2853%29.pdf#page=9",
+      "type": "authority_guide",
+      "scope": "CH",
+      "checked_on": "2026-12-20",
+      "edition_note": "Table 4, subsidized road types",
+      "reuse": "reference_only",
+      "name": "BLW circular 2023/01 agricultural access roads"
+    },
+    {
+      "id": "r4_se_sbv_2026",
+      "url": "https://bransch.trafikverket.se/contentassets/df7c513d065a405fbf2e0e412b36d3a7/2026/standarbeskrivning-basunderhall-vag-sbv.pdf#page=15",
+      "type": "authority_guide",
+      "scope": "SE",
+      "checked_on": "2026-12-20",
+      "edition_note": "Snow pole maintenance specification, p.15",
+      "reuse": "reference_only",
+      "name": "Trafikverket Standardbeskrivning Basunderhåll väg (SBV) 2026"
+    },
+    {
+      "id": "r4_no_r610_2014",
+      "url": "https://www.vegvesen.no/globalassets/fag/handboker/hb-r610.pdf?v=49926d#page=74",
+      "type": "authority_guide",
+      "scope": "NO",
+      "checked_on": "2026-12-20",
+      "edition_note": "Snow stakes, page 74, historical",
+      "reuse": "reference_only",
+      "name": "Statens vegvesen R610 maintenance 2014"
+    },
+    {
+      "id": "r4_de_stvo_annex4",
+      "url": "https://www.gesetze-im-internet.de/stvo_2013/anlage_4.html",
+      "type": "regulation",
+      "scope": "DE",
+      "checked_on": "2026-12-20",
+      "edition_note": "Zeichen 620 Leitpfosten",
+      "reuse": "reference_only",
+      "name": "StVO Annex 4 sign 620"
+    },
+    {
+      "id": "r4_gb_hazard_560",
+      "url": "https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/772037/traffic-signs-manual-chapter-4.pdf#page=68",
+      "type": "authority_guide",
+      "scope": "GB",
+      "checked_on": "2026-12-20",
+      "edition_note": "Diagram 560 hazard markers, p.68",
+      "reuse": "reference_only",
+      "name": "DfT Traffic Signs Manual Chapter 4"
+    },
+    {
+      "id": "r4_fr_iisr_2016_j3",
+      "url": "https://equipementsdelaroute.cerema.fr/IMG/pdf/IISR_1ePARTIE_VC_20160215_cle2e3a4d.pdf#page=21",
+      "type": "authority_guide",
+      "scope": "FR",
+      "checked_on": "2026-12-20",
+      "edition_note": "J3 junction marker, historical consolidated text",
+      "reuse": "reference_only",
+      "name": "IISR French road signaling, part 1 2016"
+    },
+    {
+      "id": "r4_se_postnord_mailbox",
+      "url": "https://www.postnord.se/om-oss/var-skyldighet/postanordning/utformning-av-postanordning/",
+      "type": "service_provider_guide",
+      "scope": "SE",
+      "checked_on": "2026-12-20",
+      "edition_note": "Mailbox section, checked 2026-12-20",
+      "reuse": "reference_only",
+      "name": "PostNord mailbox design guidance"
+    },
+    {
+      "id": "r4_lv_state_roads_2024",
+      "url": "https://lvceli.lv/wp-content/uploads/2025/12/SM_infomativais_zinojums_par_valsts_autocelu_attistibas_strategiju_lidz_2024.pdf#page=2",
+      "type": "authority_statistics",
+      "scope": "LV",
+      "checked_on": "2026-12-20",
+      "edition_note": "2024, tables 1–3",
+      "reuse": "reference_only",
+      "name": "Latvian Ministry of Transport state road network and strategy report"
+    },
+    {
+      "id": "r4_fi_stat_yearbook_2026",
+      "url": "https://otos.stat.fi/server/api/core/bitstreams/a1633f3e-9c6f-4a22-bb3d-f593a88a4622/content#page=123",
+      "type": "authority_statistics",
+      "scope": "FI",
+      "checked_on": "2026-12-20",
+      "edition_note": "Road lengths by pavement, p. 123",
+      "reuse": "reference_only",
+      "name": "Statistics Finland Statistical Yearbook 2026"
+    },
+    {
+      "id": "r4_ee_maintenance_2025_2028",
+      "url": "https://transpordiamet.ee/sites/default/files/documents/2025-07/Riigiteede%20hoiukava%202025-2028.pdf#page=23",
+      "type": "authority_statistics",
+      "scope": "EE",
+      "checked_on": "2026-12-20",
+      "edition_note": "Gravel roads by daily traffic, p.23",
+      "reuse": "reference_only",
+      "name": "Estonian Transport Administration road maintenance plan 2025–2028"
+    },
+    {
+      "id": "r4_ee_road_yearbook_2018",
+      "url": "https://www.transpordiamet.ee/sites/default/files/documents/2021-10/mnt_aastaraamat_2018_eng_veeb_0.pdf#page=7",
+      "type": "authority_statistics",
+      "scope": "EE",
+      "checked_on": "2026-12-20",
+      "edition_note": "Road network as at 1 Jan 2019, p.7",
+      "reuse": "reference_only",
+      "name": "Estonian Road Administration yearbook 2018"
+    },
+    {
+      "id": "r4_se_gravel_maintenance_stats",
+      "url": "https://www.trafikverket.se/resa-och-trafik/underhall/sa-skotervi-vagar/sa-skoter-vi-grusvagar/",
+      "type": "authority_statistics",
+      "scope": "SE",
+      "checked_on": "2026-12-20",
+      "edition_note": "Web description checked 2026-12-20; observation date not supplied",
+      "reuse": "reference_only",
+      "name": "Trafikverket gravel road maintenance"
+    },
+    {
+      "id": "r4_gb_road_length_2025",
+      "url": "https://www.gov.uk/government/statistics/road-lengths-in-great-britain-2025",
+      "type": "authority_statistics",
+      "scope": "GB",
+      "checked_on": "2026-12-20",
+      "edition_note": "2025 estimates, rounded miles",
+      "reuse": "reference_only",
+      "name": "DfT Road lengths in Great Britain 2025"
+    },
+    {
+      "id": "r4_se_nvdb_layers",
+      "url": "https://nvdbpakarta.trafikverket.se/map",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "checked_on": "2026-12-20",
+      "edition_note": "Live layer list",
+      "reuse": "reference_only",
+      "name": "Trafikverket NVDB map layers"
+    },
+    {
+      "id": "r4_se_nvdb_width_spec",
+      "url": "https://bransch.trafikverket.se/TrvSeFiler/Dataproduktspecifikationer/V%C3%A4gdataprodukter/DPS_U-%C3%96/1030vagbredd.pdf#page=6",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "checked_on": "2026-12-20",
+      "edition_note": "Section width definition, p.6",
+      "reuse": "reference_only",
+      "name": "Trafikverket NVDB road width product specification"
+    },
+    {
+      "id": "r4_no_nvdb_catalogue",
+      "url": "https://www.vegvesen.no/fag/teknologi/nasjonal-vegdatabank/datakatalogen/",
+      "type": "dataset_metadata",
+      "scope": "NO",
+      "checked_on": "2026-12-20",
+      "edition_note": "Data object catalogue",
+      "reuse": "reference_only",
+      "name": "Statens vegvesen NVDB data catalogue"
+    },
+    {
+      "id": "r4_no_nvdb_snow_data",
+      "url": "https://finnvegdata.atlas.vegvesen.no/?lat=64.00000&lon=10.00000&polygonclip=1&z=4.0",
+      "type": "dataset_metadata",
+      "scope": "NO",
+      "checked_on": "2026-12-20",
+      "edition_note": "Snow stake type 21",
+      "reuse": "reference_only",
+      "name": "Finn Vegdata NVDB snow stake layer"
+    },
+    {
+      "id": "r4_fi_digiroad_objects",
+      "url": "https://aineistot.vayla.fi/?path=ava%2FTie%2FDigiroad%2FAineistojulkaisut%2Flatest%2FJulkaisudokumentit%2FEN_Description_of_data_objects_2_2025.pdf#page=47",
+      "type": "dataset_metadata",
+      "scope": "FI",
+      "checked_on": "2026-12-20",
+      "edition_note": "Paved and lit road attributes",
+      "reuse": "reference_only",
+      "name": "Väylävirasto Digiroad data objects 2/2025"
+    },
+    {
+      "id": "r4_fr_bdtopo_road",
+      "url": "https://geoservices.ign.fr/sites/default/files/2025-08/DC_BDTOPO_3-5.pdf#page=362",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "checked_on": "2026-12-20",
+      "edition_note": "July 2025 p.362",
+      "reuse": "reference_only",
+      "name": "IGN BD TOPO 3.5 road attributes"
+    },
+    {
+      "id": "r4_nl_wkd_width",
+      "url": "https://etl.rijkswaterstaat.nl/wkd/Documentatie/Gebruikersinformatie%20Wegkenmerkendatabase%20WKD%201.5%2030-05-2023.pdf#page=12",
+      "type": "dataset_metadata",
+      "scope": "NL",
+      "checked_on": "2026-12-20",
+      "edition_note": "May 2023 §5",
+      "reuse": "reference_only",
+      "name": "Rijkswaterstaat WKD 1.5 road width data"
+    },
+    {
+      "id": "r4_gb_os_open_roads",
+      "url": "https://www.ordnancesurvey.co.uk/products/os-open-roads",
+      "type": "dataset_metadata",
+      "scope": "GB",
+      "checked_on": "2026-12-20",
+      "edition_note": "Product description",
+      "reuse": "reference_only",
+      "name": "Ordnance Survey OS Open Roads"
+    },
+    {
+      "id": "r4_se_scb_small_settlements",
+      "url": "https://www.scb.se/vara-tjanster/oppna-data/oppna-geodata/statistiska-smaorter/",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "checked_on": "2026-12-20",
+      "edition_note": "Statistical small localities, 50–199 inhabitants",
+      "reuse": "reference_only",
+      "name": "SCB statistical small localities"
+    },
+    {
+      "id": "r4_se_scb_localities",
+      "url": "https://www.scb.se/vara-tjanster/oppna-data/oppna-geodata/statistiska-tatorter/?menu=open",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "checked_on": "2026-12-20",
+      "edition_note": "Statistical localities, 200+",
+      "reuse": "reference_only",
+      "name": "SCB statistical localities"
+    },
+    {
+      "id": "r4_eu_ghsl_tools",
+      "url": "https://joint-research-centre.ec.europa.eu/scientific-tools-and-databases/global-human-settlement-layer-tools_en",
+      "type": "dataset_metadata",
+      "scope": "Europe/global",
+      "checked_on": "2026-12-20",
+      "edition_note": "Settlement classification",
+      "reuse": "reference_only",
+      "name": "JRC Global Human Settlement Layer tools"
+    },
+    {
+      "id": "r4_se_ngp_building",
+      "url": "https://www.lantmateriet.se/sv/nationella-geodataplattformen/datamangder/byggnad/",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "checked_on": "2026-12-20",
+      "edition_note": "Building dataset description",
+      "reuse": "reference_only",
+      "name": "Lantmäteriet NGP building data"
+    },
+    {
+      "id": "r4_se_forest_nvdb_report",
+      "url": "https://www.skogsstyrelsen.se/globalassets/om-oss/rapporter/rapporter-2023/rapport-2023-18-nulagesbeskrivning-av-enskilda-vagar-med-inriktning-pa-skogsbrukets-transporter.pdf#page=21",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "checked_on": "2026-12-20",
+      "edition_note": "Functional road class and data quality discussion",
+      "reuse": "reference_only",
+      "name": "Skogsstyrelsen forest transport private road report 2023:18"
+    },
+    {
+      "id": "r4_eu_osm_surface_tags",
+      "url": "https://wiki.openstreetmap.org/wiki/Key%3Asurface",
+      "type": "community_guide",
+      "scope": "Europe/global",
+      "checked_on": "2026-12-20",
+      "edition_note": "Tag semantics; no coverage claim",
+      "reuse": "reference_only",
+      "name": "OSM Wiki surface tagging"
+    },
+    {
+      "id": "r4_eu_osm_road_tracktype",
+      "url": "https://wiki.openstreetmap.org/wiki/Key%3Atracktype",
+      "type": "community_guide",
+      "scope": "Europe/global",
+      "checked_on": "2026-12-20",
+      "edition_note": "Track quality categories",
+      "reuse": "reference_only",
+      "name": "OSM Wiki tracktype tagging"
     }
   ],
   "records": [
@@ -7600,6 +8280,1752 @@
       ],
       "note": "Visual material/colour cue from a historical bench example.",
       "limitations": "Not universal or mandatory; no exact model reproduction.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_moheda_settlement_0",
+      "country": "SE",
+      "region": "moheda",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "road_origin",
+          "railway_station_centre",
+          "railway_barrier",
+          "centre_west",
+          "school_east",
+          "industry_west"
+        ]
+      },
+      "source_ids": [
+        "r4_moheda_0"
+      ],
+      "note": "Existing settlement described in the 2014 plan, not present-day proof of every facility.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_moheda_housing",
+      "country": "SE",
+      "region": "moheda",
+      "context": "2014_existing_character",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "older_farm_remnants",
+          "former_staff_housing",
+          "1960s_1970s_detached_houses",
+          "some_central_apartments"
+        ]
+      },
+      "source_ids": [
+        "r4_moheda_0"
+      ],
+      "note": "Mixed everyday housing rather than a single rural building style.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_moheda_landscape",
+      "country": "SE",
+      "region": "moheda",
+      "context": "2014_existing_character",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "field_pasture_mosaic",
+          "conifer_woodland_at_east_housing_edge",
+          "valley_centre",
+          "meandering_stream_green_corridor"
+        ]
+      },
+      "source_ids": [
+        "r4_moheda_0"
+      ],
+      "note": "Documented town-edge and green-space relationships; use mapped geometry first.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_vrigstad_settlement_0",
+      "country": "SE",
+      "region": "vrigstad",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "historic_parish_centre",
+          "old_village_core",
+          "open_landscape_edge"
+        ]
+      },
+      "source_ids": [
+        "r4_vrigstad_0"
+      ],
+      "note": "Planning assessment describes existing historic core and open land; no proposed new construction assumed.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_vrigstad_street_context_1",
+      "country": "SE",
+      "region": "vrigstad",
+      "context": "documented_existing_character",
+      "feature": "street_context",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "mixed_residential_and_business_uses"
+        ]
+      },
+      "source_ids": [
+        "r4_vrigstad_1"
+      ],
+      "note": "Mixed-use area described as already existing, not a fully commercial street.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_vrigstad2_settlement_0",
+      "country": "SE",
+      "region": "vrigstad",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "river_side_settlement",
+          "intermittently_used_market_space",
+          "open_market_ground"
+        ]
+      },
+      "source_ids": [
+        "r4_vrigstad2_0"
+      ],
+      "note": "Existing market use seasonal/event-based; future park proposal not treated as built.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_bracke_settlement_0",
+      "country": "SE",
+      "region": "bracke",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "retail_along_through_road",
+          "central_square_shops",
+          "outer_residential_areas",
+          "lake_and_railway_edge"
+        ]
+      },
+      "source_ids": [
+        "r4_bracke_0"
+      ],
+      "note": "Existing context in plan only; do not modify next baseline or treat older shop list as live data.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_jokkmokk_settlement_0",
+      "country": "SE",
+      "region": "jokkmokk",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "regional_service_centre",
+          "trade_and_cultural_functions",
+          "seasonal_market",
+          "inlandsbanan"
+        ]
+      },
+      "source_ids": [
+        "r4_jokkmokk_0"
+      ],
+      "note": "Existing context described in plan; no new businesses or active rail timetables inferred.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_smaland_settlement_0",
+      "country": "SE",
+      "region": "jonkoping_county",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "isolated_farms",
+          "small_linear_villages",
+          "cultivated_enclosures_in_forest"
+        ]
+      },
+      "source_ids": [
+        "r4_smaland_0"
+      ],
+      "note": "Historic settlement arrangement within woodland mosaic.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_jonkoping_farms",
+      "country": "SE",
+      "region": "jonkoping_county",
+      "context": "historic_agricultural_environment",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "red_painted_log_houses",
+          "red_farm_outbuildings"
+        ]
+      },
+      "source_ids": [
+        "r4_smaland_0"
+      ],
+      "note": "Historic regional traits; modern homes and farms vary.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_jonkoping_boundaries",
+      "country": "SE",
+      "region": "jonkoping_county",
+      "context": "historic_agricultural_environment",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "small_irregular_stony_fields",
+          "clearance_cairns",
+          "stone_walls",
+          "woodland_edges"
+        ]
+      },
+      "source_ids": [
+        "r4_smaland_0"
+      ],
+      "note": "Context for field boundaries, not all road shoulders.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_skane_settlement_0",
+      "country": "SE",
+      "region": "rorum",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "houses_along_winding_through_road",
+          "remaining_farmyards",
+          "church_eastern_end",
+          "rolling_pasture"
+        ]
+      },
+      "source_ids": [
+        "r4_skane_0"
+      ],
+      "note": "Example of a redistributed 19th-century church village; not a generic modern village.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_norrbotten_settlement_0",
+      "country": "SE",
+      "region": "torne_valley_haparanda",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "long_linear_villages",
+          "widely_spaced_farms_along_river",
+          "open_floodplain_agriculture",
+          "fishing_sheds_and_jetties"
+        ]
+      },
+      "source_ids": [
+        "r4_norrbotten_0"
+      ],
+      "note": "Named river valley only.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_halland_landscape_0",
+      "country": "SE",
+      "region": "bollaltebygget",
+      "context": "documented_existing_character",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "four_sided_farmyard",
+          "stone_bounded_pastures",
+          "livestock_lane",
+          "heath_and_meadow"
+        ]
+      },
+      "source_ids": [
+        "r4_halland_0"
+      ],
+      "note": "Historic managed reserve, not everyday Halland distribution.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_norge_settlement_0",
+      "country": "NO",
+      "region": "molltunet_geiranger",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "dense_clustered_farmstead",
+          "steep_ground",
+          "small_grouped_buildings"
+        ]
+      },
+      "source_ids": [
+        "r4_norge_0"
+      ],
+      "note": "Rare preserved western Norwegian cluster; historical not default.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_norway_landscape_0",
+      "country": "NO",
+      "region": "valle_setesdal",
+      "context": "documented_existing_character",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "cultivated_river_plain",
+          "farmsteads_towards_slopes",
+          "steep_valley_sides"
+        ]
+      },
+      "source_ids": [
+        "r4_norway_0"
+      ],
+      "note": "Draft describes observed morphology; not accepted plan or policy.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_finland_settlement_0",
+      "country": "FI",
+      "region": "staraby",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "compact_roadside_village",
+          "houses_on_both_sides",
+          "row_of_farm_houses",
+          "outbuildings_across_road"
+        ]
+      },
+      "source_ids": [
+        "r4_finland_0"
+      ],
+      "note": "Preserved Ostrobothnian road village, not all Finnish villages.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_denmark_settlement_0",
+      "country": "DK",
+      "region": "virum_historic",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "crooked_village_street",
+          "farms_and_small_houses",
+          "two_village_ponds",
+          "later_detached_and_row_housing"
+        ]
+      },
+      "source_ids": [
+        "r4_denmark_0"
+      ],
+      "note": "Historic village now enveloped by urban development.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_gb_settlement_0",
+      "country": "GB",
+      "region": "south_cambridgeshire",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "low_lying_linear_villages",
+          "narrow_lanes",
+          "continuous_frontage_in_cores",
+          "looser_frontage_on_approaches"
+        ]
+      },
+      "source_ids": [
+        "r4_gb_0"
+      ],
+      "note": "Specific guide section; no default for all English villages.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_cambridgeshire_edges",
+      "country": "GB",
+      "region": "south_cambridgeshire",
+      "context": "2010_character",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "mature_hedges",
+          "orchards",
+          "paddocks",
+          "occasional_village_green"
+        ]
+      },
+      "source_ids": [
+        "r4_gb_0"
+      ],
+      "note": "Local roadside enclosure and open central green examples.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_stone_landscape_0",
+      "country": "GB",
+      "region": "devon",
+      "context": "documented_existing_character",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "raised_earth_bank",
+          "laid_hedge_shrubs",
+          "mature_hedge_trees_at_intervals",
+          "adjacent_ditch",
+          "stone_faced_bank",
+          "deep_winding_lanes"
+        ]
+      },
+      "source_ids": [
+        "r4_stone_0"
+      ],
+      "note": "Do not automatically generate a hedge on both sides of every mapped road.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_germany_settlement_0",
+      "country": "DE",
+      "region": "meissen_saxony",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "linear_narrow_street",
+          "uniform_building_line",
+          "elongated_close_farmsteads",
+          "rear_farm_gardens",
+          "regular_edge"
+        ]
+      },
+      "source_ids": [
+        "r4_germany_0"
+      ],
+      "note": "Straßendorf type; other settlement forms occur.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_meissen_broad_street_village",
+      "country": "DE",
+      "region": "meissen_saxony",
+      "context": "broad_street_variant",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "linear_widened_street_space",
+          "front_gardens_or_central_stream",
+          "road_as_guiding_axis"
+        ]
+      },
+      "source_ids": [
+        "r4_germany_0"
+      ],
+      "note": "Distinct broad-street subtype, not co-occurring obligatorily with narrow-street form.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_france_settlement_0",
+      "country": "FR",
+      "region": "ouche_normandy",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "old_houses_close_to_road",
+          "new_detached_pavilions_set_back",
+          "garden_hedges",
+          "plateau_crossroad_villages"
+        ]
+      },
+      "source_ids": [
+        "r4_france_0"
+      ],
+      "note": "Example contrasts older frontages and newer detached housing.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_fr_hedge_landscape_0",
+      "country": "FR",
+      "region": "le_grippon",
+      "context": "documented_existing_character",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "hedge_network",
+          "banks",
+          "maize_fields",
+          "natural_meadows",
+          "watercourses"
+        ]
+      },
+      "source_ids": [
+        "r4_fr_hedge_0"
+      ],
+      "note": "Named commune context; not numeric crop weights.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_poland_settlement_0",
+      "country": "PL",
+      "region": "polish_village_typologies",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "street_village",
+          "housing_both_sides",
+          "narrow_regular_field_strips"
+        ]
+      },
+      "source_ids": [
+        "r4_poland_0"
+      ],
+      "note": "Ulicówka type; not prevalence or an assertion about all Poland.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_pl_oval_village",
+      "country": "PL",
+      "region": "polish_village_typologies",
+      "context": "oval_village_type",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "oval_central_open_space",
+          "pond_or_well",
+          "two_end_approaches",
+          "farms_around_open_space"
+        ]
+      },
+      "source_ids": [
+        "r4_poland_0"
+      ],
+      "note": "Owalnica morphology; historic type only.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_pl_chain_village",
+      "country": "PL",
+      "region": "carpathian_foothills",
+      "context": "chain_village_type",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "loose_irregular_roadside_buildings",
+          "river_valley_road",
+          "mountain_or_foothill_terrain"
+        ]
+      },
+      "source_ids": [
+        "r4_poland_0"
+      ],
+      "note": "Łańcuchówka described in southern Polish hills; no occurrence rate.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_czech_settlement_0",
+      "country": "CZ",
+      "region": "bohemia_moravia_village_typologies",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "regular_village_green",
+          "farmyards_around_green",
+          "rectangular_or_oval_or_triangular_green",
+          "elongated_street_green_variant"
+        ]
+      },
+      "source_ids": [
+        "r4_czech_0"
+      ],
+      "note": "Historic návesní village family; these forms are alternatives.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_slovakia_settlement_0",
+      "country": "SK",
+      "region": "slovak_village_typologies",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "planned_regular_plots",
+          "straight_streets",
+          "regular_farmyards"
+        ]
+      },
+      "source_ids": [
+        "r4_slovakia_0"
+      ],
+      "note": "Planned parcel village subtype.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_sk_stream_village",
+      "country": "SK",
+      "region": "slovak_village_typologies",
+      "context": "stream_village_type",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "stream_guides_settlement",
+          "farmyards_along_one_or_both_banks"
+        ]
+      },
+      "source_ids": [
+        "r4_slovakia_0"
+      ],
+      "note": "Stream-aligned village type; not generic for all villages.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_sk_mountain_village",
+      "country": "SK",
+      "region": "slovak_village_typologies",
+      "context": "mountain_village_type",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "house_groups_separated_by_open_ground",
+          "irregular_spacing"
+        ]
+      },
+      "source_ids": [
+        "r4_slovakia_0"
+      ],
+      "note": "Natural or mountain settlement type.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_baltic_settlement_0",
+      "country": "EE",
+      "region": "western_estonia_islands",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "clustered_village_form",
+          "organic_road_network"
+        ]
+      },
+      "source_ids": [
+        "r4_baltic_0"
+      ],
+      "note": "Source compares historic Kuressaare fabric with clustered villages in western Estonia/islands.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_latvia_settlement_0",
+      "country": "LV",
+      "region": "latgale_historic",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "clustered_farm_families",
+          "variable_hamlet_size"
+        ]
+      },
+      "source_ids": [
+        "r4_latvia_0"
+      ],
+      "note": "Historical sādža rather than contemporary density.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_spain_settlement_0",
+      "country": "ES",
+      "region": "galicia_camino",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "isolated_houses_and_farmsteads",
+          "small_hamlet_groups",
+          "dispersed_rural_building_pattern"
+        ]
+      },
+      "source_ids": [
+        "r4_spain_0"
+      ],
+      "note": "Galician rural pattern along routes; not all Spain.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_portugal_settlement_0",
+      "country": "PT",
+      "region": "entre_minho_lima",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "dispersed_growth_along_main_roads",
+          "older_clusters_around_fields_and_meadows",
+          "expanded_rural_cores"
+        ]
+      },
+      "source_ids": [
+        "r4_portugal_0"
+      ],
+      "note": "Distinguish valley road-edge growth and mid-mountain older clusters.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_italy_landscape_0",
+      "country": "IT",
+      "region": "val_d_elsa",
+      "context": "documented_existing_character",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "ridge_villages",
+          "comb_like_secondary_ridge_roads",
+          "valley_floor_roads",
+          "olive_groves_near_settlements",
+          "vineyard_mosaic"
+        ]
+      },
+      "source_ids": [
+        "r4_italy_0"
+      ],
+      "note": "Regional road-to-terrain relationship; no exact crop percentages.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_slovenia_settlement_0",
+      "country": "SI",
+      "region": "zgornja_kostrivnica",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "roadside_village",
+          "clustered_farms",
+          "gentle_hillside",
+          "church_dominant_core"
+        ]
+      },
+      "source_ids": [
+        "r4_slovenia_0"
+      ],
+      "note": "Specific heritage village.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_romania_settlement_0",
+      "country": "RO",
+      "region": "cahul_galati",
+      "context": "documented_existing_character",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "front_flower_garden",
+          "daily_work_yard",
+          "vegetable_or_orchard_garden_at_rear",
+          "local_street_frontage_rhythm"
+        ]
+      },
+      "source_ids": [
+        "r4_romania_0"
+      ],
+      "note": "Design guidance refers to existing local courtyard hierarchy; not a survey of all installed yards.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_nl_ditch_landscape_0",
+      "country": "NL",
+      "region": "loosdrecht",
+      "context": "documented_existing_character",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "long_plot_along_dike",
+          "partially_paved_driveway",
+          "ditch_boundaries",
+          "rear_peat_meadow",
+          "orchard"
+        ]
+      },
+      "source_ids": [
+        "r4_nl_ditch_0"
+      ],
+      "note": "Single historic farm complex; useful driveway/ditch relationship, not general prevalence.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_fence_landscape_0",
+      "country": "SE",
+      "region": "historic_pasture",
+      "context": "documented_existing_character",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "traditional_timber_fence",
+          "matching_gate",
+          "regional_construction_variation"
+        ]
+      },
+      "source_ids": [
+        "r4_fence_0"
+      ],
+      "note": "Historic fence type with regional construction variation.",
+      "limitations": "Scoped description; not a universal or frequency-weighted default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_community_se_e45",
+      "country": "SE",
+      "region": "orsa_alvros_e45",
+      "context": "community_visual_hypothesis",
+      "feature": "roadside_context",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "wet_brown_red_pavement_appearance",
+          "thin_pines_and_birches"
+        ]
+      },
+      "source_ids": [
+        "plonkit_se"
+      ],
+      "note": "Named corridor in particular imagery; wet appearance is not an asphalt colour specification.",
+      "limitations": "Street imagery observation; verify against independent local data; not a frequency, rule, camera artefact or national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_community_fi_signpost",
+      "country": "FI",
+      "region": null,
+      "context": "community_visual_hypothesis",
+      "feature": "roadside_context",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "blue_white_striped_signpost_marker"
+        ]
+      },
+      "source_ids": [
+        "plonkit_fi"
+      ],
+      "note": "Shared visual cue also found in Sweden and Estonia; not exclusive.",
+      "limitations": "Street imagery observation; verify against independent local data; not a frequency, rule, camera artefact or national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_community_no_housing",
+      "country": "NO",
+      "region": null,
+      "context": "community_visual_hypothesis",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "painted_timber_houses",
+          "white_house_variant"
+        ]
+      },
+      "source_ids": [
+        "plonkit_no"
+      ],
+      "note": "Community contrast with nearby Nordic countries, no colour proportions.",
+      "limitations": "Street imagery observation; verify against independent local data; not a frequency, rule, camera artefact or national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_community_gb_lake_district",
+      "country": "GB",
+      "region": "lake_district",
+      "context": "community_visual_hypothesis",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "rocky_hills",
+          "stone_walls"
+        ]
+      },
+      "source_ids": [
+        "plonkit_gb"
+      ],
+      "note": "Local cue, not all UK.",
+      "limitations": "Street imagery observation; verify against independent local data; not a frequency, rule, camera artefact or national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_community_dk_edge",
+      "country": "DK",
+      "region": null,
+      "context": "community_visual_hypothesis",
+      "feature": "roadside_context",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "short_square_like_white_edge_markings"
+        ]
+      },
+      "source_ids": [
+        "plonkit_dk"
+      ],
+      "note": "Community hypothesis; current Danish annex remains unverified.",
+      "limitations": "Street imagery observation; verify against independent local data; not a frequency, rule, camera artefact or national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_community_pt_poles",
+      "country": "PT",
+      "region": null,
+      "context": "community_visual_hypothesis",
+      "feature": "utility_pole",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "concrete_ladder_pole",
+          "tall_open_steps"
+        ]
+      },
+      "source_ids": [
+        "plonkit_pt"
+      ],
+      "note": "Community cue; source also reports alternatives.",
+      "limitations": "Street imagery observation; verify against independent local data; not a frequency, rule, camera artefact or national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_community_ro_border",
+      "country": "RO",
+      "region": "western_hungarian_border",
+      "context": "community_visual_hypothesis",
+      "feature": "settlement",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "straight_streets",
+          "evenly_spaced_single_storey_houses",
+          "short_side_to_street"
+        ]
+      },
+      "source_ids": [
+        "plonkit_ro"
+      ],
+      "note": "Community cross-border pattern; not country-wide.",
+      "limitations": "Street imagery observation; verify against independent local data; not a frequency, rule, camera artefact or national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_community_lt_spit",
+      "country": "LT",
+      "region": "curonian_spit",
+      "context": "community_visual_hypothesis",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "red_timber_house_variant",
+          "windswept_pine_surroundings"
+        ]
+      },
+      "source_ids": [
+        "plonkit_lt"
+      ],
+      "note": "Named corridor display cue.",
+      "limitations": "Street imagery observation; verify against independent local data; not a frequency, rule, camera artefact or national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_community_ee_poles",
+      "country": "EE",
+      "region": null,
+      "context": "community_visual_hypothesis",
+      "feature": "utility_pole",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "round_wooden_pole",
+          "square_concrete_alternative",
+          "diagonal_support",
+          "metal_top_cap"
+        ]
+      },
+      "source_ids": [
+        "plonkit_ee"
+      ],
+      "note": "Alternative pole families, not universal.",
+      "limitations": "Street imagery observation; verify against independent local data; not a frequency, rule, camera artefact or national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_no_h1_passing",
+      "country": "NO",
+      "region": null,
+      "context": "historical_ho1_low_traffic_80_kmh",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "single_lane_other_main_road",
+        "reference_basis": "historical_guidance",
+        "road_width_m": 4,
+        "traffic_max_exclusive_vehicles_day": 500,
+        "passing_spacing_nominal_m": 250,
+        "passing_width_m": 6,
+        "passing_length_m": 50,
+        "widened_length_m": 20,
+        "passing_transition_each_m": 15,
+        "traits": [
+          "passing_places_intervisible",
+          "side_chosen_locally"
+        ]
+      },
+      "source_ids": [
+        "r4_no_n100_2019"
+      ],
+      "note": "The road width and widened carriageway are different measures.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_fi_gravel_cross_section",
+      "country": "FI",
+      "region": null,
+      "context": "historical_gravel_road_diagram",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "gravel_road",
+        "reference_basis": "historical_guidance",
+        "road_width_range_m": [
+          5.75,
+          6.25
+        ],
+        "ditch_depth_range_m": [
+          0.4,
+          0.6
+        ],
+        "crossfall_range_percent": [
+          3,
+          5
+        ]
+      },
+      "source_ids": [
+        "r4_fi_gravel_2014"
+      ],
+      "note": "Illustrated typical section rather than a universal minimum or measured average.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_fi_gravel_crossfall",
+      "country": "FI",
+      "region": null,
+      "context": "maintained_gravel_road",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "gravel_road",
+        "reference_basis": "maintenance_spec",
+        "crossfall_range_percent": [
+          3,
+          5
+        ],
+        "curve_crossfall_max_percent": 7,
+        "traits": [
+          "no_raised_edge_ridges",
+          "maintained_even_gravel_surface"
+        ]
+      },
+      "source_ids": [
+        "r4_fi_gravel_maintenance_2025"
+      ],
+      "note": "Maintenance target; uneven surfaces are not automatically an implementation bug.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_se_forest_class3",
+      "country": "SE",
+      "region": null,
+      "context": "forest_road_class_3",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "forest_road",
+        "reference_basis": "historical_guidance",
+        "carriageway_width_min_m": 4,
+        "crossfall_percent": 5,
+        "passing_spacing_nominal_m": 500,
+        "traits": [
+          "crowned_road_outside_relevant_curves",
+          "passing_bays",
+          "open_drainage"
+        ],
+        "width_transition_length_m": 20
+      },
+      "source_ids": [
+        "r4_se_forest_guideline"
+      ],
+      "note": "Class 3 minimum carriageway; 20 m transition between widths. Nominal passing interval; visibility and traffic can require closer places.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_se_forest_class3_dense_passing",
+      "country": "SE",
+      "region": null,
+      "context": "forest_road_class_3_restricted_sight_or_through_traffic",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "forest_road",
+        "reference_basis": "historical_guidance",
+        "passing_spacing_nominal_m": 200
+      },
+      "source_ids": [
+        "r4_se_forest_guideline"
+      ],
+      "note": "Closer spacing case; do not place bays at fixed intervals regardless of terrain.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_se_forest_class4_width",
+      "country": "SE",
+      "region": null,
+      "context": "forest_road_class_4",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "forest_road",
+        "reference_basis": "historical_guidance",
+        "carriageway_width_min_m": 4
+      },
+      "source_ids": [
+        "r4_se_forest_guideline"
+      ],
+      "note": "Class 4 example only.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_se_forest_culvert",
+      "country": "SE",
+      "region": null,
+      "context": "forest_road_drainage",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "culvert",
+        "reference_basis": "historical_guidance",
+        "diameter_min_m": 0.3,
+        "materials": [
+          "plastic",
+          "concrete",
+          "galvanized_metal"
+        ]
+      },
+      "source_ids": [
+        "r4_se_forest_guideline"
+      ],
+      "note": "Recommended minimum pipe diameter.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_gb_highland_single_track",
+      "country": "GB",
+      "region": "highland",
+      "context": "single_track_access_road",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "single_track_access",
+        "reference_basis": "historical_guidance",
+        "carriageway_width_m": 3.3,
+        "passing_spacing_max_m": 150,
+        "traits": [
+          "intervisible_passing_places"
+        ]
+      },
+      "source_ids": [
+        "r4_gb_highland_access"
+      ],
+      "note": "Single-track new development access design, not all Scottish single-track roads.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_gb_highland_dwelling_frontage",
+      "country": "GB",
+      "region": "highland",
+      "context": "single_track_access_near_dwelling_frontage",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "single_track_access",
+        "reference_basis": "historical_guidance",
+        "carriageway_width_m": 5.5
+      },
+      "source_ids": [
+        "r4_gb_highland_access"
+      ],
+      "note": "Widening where road closely fronts dwellings.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_ie_type2",
+      "country": "IE",
+      "region": null,
+      "context": "historical_type2_national_single_carriageway",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "two_lane_road",
+        "reference_basis": "historical_guidance",
+        "pavement_width_m": 8,
+        "lane_width_m": 3.5,
+        "hard_strip_width_each_m": 0.5,
+        "verge_width_each_m": 3
+      },
+      "source_ids": [
+        "r4_ie_nra_2009_type2_type3"
+      ],
+      "note": "Pavement includes two lanes and two hard strips; verge beyond pavement.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_ie_type3",
+      "country": "IE",
+      "region": null,
+      "context": "historical_type3_national_single_carriageway",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "two_lane_road",
+        "reference_basis": "historical_guidance",
+        "pavement_width_m": 7,
+        "lane_width_m": 3,
+        "hard_strip_width_each_m": 0.5,
+        "verge_width_each_range_m": [
+          2,
+          3
+        ]
+      },
+      "source_ids": [
+        "r4_ie_nra_2009_type2_type3"
+      ],
+      "note": "Verge can change with path and other requirements.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_fr_cvcb_example",
+      "country": "FR",
+      "region": null,
+      "context": "shared_central_lane_example",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "shared_central_lane",
+        "reference_basis": "documented_case",
+        "central_lane_width_range_m": [
+          3.5,
+          5
+        ],
+        "side_strip_width_each_range_m": [
+          1,
+          1.5
+        ],
+        "traits": [
+          "broken_white_edge_lines",
+          "no_centre_line",
+          "shared_central_lane"
+        ]
+      },
+      "source_ids": [
+        "r4_fr_cerema_cvcb"
+      ],
+      "note": "Specific CVCB layout, not ordinary two-lane road.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_at_funded_rural_road",
+      "country": "AT",
+      "region": null,
+      "context": "eligible_rural_road_funding",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "rural_road",
+        "reference_basis": "funding_criterion",
+        "carriageway_width_max_m": 3.5
+      },
+      "source_ids": [
+        "r4_at_rural_funding"
+      ],
+      "note": "Funding criterion with exceptions; not maximum width of actual Austrian roads.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_ch_farm_main",
+      "country": "CH",
+      "region": null,
+      "context": "subsidized_main_farm_access",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "agricultural_access",
+        "reference_basis": "design_guidance",
+        "carriageway_width_range_m": [
+          3,
+          3.6
+        ]
+      },
+      "source_ids": [
+        "r4_ch_blw_2023"
+      ],
+      "note": "Context-specific subsidized agricultural access typology; no automatic public road inference.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_ch_farm_secondary",
+      "country": "CH",
+      "region": null,
+      "context": "subsidized_secondary_arable_farm_route",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "agricultural_access",
+        "reference_basis": "design_guidance",
+        "carriageway_width_m": 3
+      },
+      "source_ids": [
+        "r4_ch_blw_2023"
+      ],
+      "note": "Context-specific subsidized agricultural access typology; no automatic public road inference.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_ch_farm_grass_slope",
+      "country": "CH",
+      "region": null,
+      "context": "subsidized_cross_slope_grassland_route",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "agricultural_access",
+        "reference_basis": "design_guidance",
+        "carriageway_width_range_m": [
+          2.8,
+          3
+        ]
+      },
+      "source_ids": [
+        "r4_ch_blw_2023"
+      ],
+      "note": "Context-specific subsidized agricultural access typology; no automatic public road inference.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_ch_farm_small_alp",
+      "country": "CH",
+      "region": null,
+      "context": "subsidized_fall_line_grass_grid_or_small_alpine_route",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "agricultural_access",
+        "reference_basis": "design_guidance",
+        "carriageway_width_range_m": [
+          2,
+          2.5
+        ]
+      },
+      "source_ids": [
+        "r4_ch_blw_2023"
+      ],
+      "note": "Context-specific subsidized agricultural access typology; no automatic public road inference.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_ch_farm_track_strips",
+      "country": "CH",
+      "region": null,
+      "context": "subsidized_two_strip_route",
+      "feature": "road_geometry",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "agricultural_access",
+        "reference_basis": "design_guidance",
+        "traits": [
+          "central_strip_generally_equal_to_wheel_strips"
+        ]
+      },
+      "source_ids": [
+        "r4_ch_blw_2023"
+      ],
+      "note": "Context-specific subsidized agricultural access typology; no automatic public road inference.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_se_snow_pole",
+      "country": "SE",
+      "region": null,
+      "context": "sbv_winter_snow_poles",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "snow_pole",
+        "reference_basis": "maintenance_spec",
+        "reflector_height_m": 0.2,
+        "reflector_position_height_range_m": [
+          0.8,
+          1.2
+        ],
+        "offset_max_m": 0.3,
+        "lean_outward_range_deg": [
+          5,
+          25
+        ],
+        "spacing_max_m": 60,
+        "visible_min_each_side": 2,
+        "installation_by_mm_dd": "10-01",
+        "removal_by_mm_dd": "05-31",
+        "body_colour_options": [
+          "orange",
+          "red"
+        ],
+        "reflector_colour_options": [
+          "white"
+        ],
+        "traits": [
+          "paired",
+          "straight_post",
+          "may_be_hidden_by_deep_snow"
+        ]
+      },
+      "source_ids": [
+        "r4_se_sbv_2026"
+      ],
+      "note": "Specific snow pole maintenance contract dimensions and seasonal dates; not fixed for every road.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_no_snow_stake_plastic",
+      "country": "NO",
+      "region": null,
+      "context": "historical_winter_snow_stake",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "snow_pole",
+        "reference_basis": "historical_guidance",
+        "diameter_m": 0.025,
+        "reflector_height_m": 0.1,
+        "reflector_bottom_height_m": 1,
+        "spacing_max_m": 50,
+        "curve_spacing_max_m": 25,
+        "materials": [
+          "plastic"
+        ],
+        "reflector_colour_options": [
+          "white"
+        ],
+        "traits": [
+          "paired",
+          "autumn_installation",
+          "reflector_exceptions_for_non_roadway_objects",
+          "installation_during_september",
+          "removed_before_may_1"
+        ],
+        "visible_min_each_side": 3
+      },
+      "source_ids": [
+        "r4_no_r610_2014"
+      ],
+      "note": "Approximate straight and tight-curve upper spacings from 2014 guide.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard. Curves with radius below 300 m and sharp crests use the closer spacing.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_no_snow_stake_bamboo",
+      "country": "NO",
+      "region": null,
+      "context": "historical_winter_snow_stake_bamboo",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "snow_pole",
+        "reference_basis": "historical_guidance",
+        "diameter_min_m": 0.016,
+        "reflector_height_m": 0.1,
+        "reflector_bottom_height_m": 1,
+        "spacing_max_m": 50,
+        "curve_spacing_max_m": 25,
+        "materials": [
+          "bamboo"
+        ],
+        "reflector_colour_options": [
+          "white"
+        ],
+        "traits": [
+          "paired",
+          "autumn_installation",
+          "reflector_exceptions_for_non_roadway_objects",
+          "installation_during_september",
+          "removed_before_may_1"
+        ],
+        "visible_min_each_side": 3
+      },
+      "source_ids": [
+        "r4_no_r610_2014"
+      ],
+      "note": "Alternative bamboo stake; do not combine material-specific diameters.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard. Bamboo root diameter minimum increases to 0.020 m for stakes over 1.8 m. Curves with radius below 300 m and sharp crests use the closer spacing.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_de_delineator_spacing",
+      "country": "DE",
+      "region": null,
+      "context": "delineator_620",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "delineator",
+        "reference_basis": "regulation",
+        "spacing_nominal_m": 50,
+        "traits": [
+          "closer_spacing_in_tight_curves"
+        ]
+      },
+      "source_ids": [
+        "r4_de_stvo_annex4"
+      ],
+      "note": "Nominal spacing when used; not justification for adding posts where absent.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_gb_hazard_left",
+      "country": "GB",
+      "region": "great_britain",
+      "context": "single_carriageway_hazard_marker",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "hazard_marker_left",
+        "reference_basis": "design_guidance",
+        "top_height_range_m": [
+          0.55,
+          1
+        ],
+        "band_height_range_m": [
+          0.225,
+          0.35
+        ],
+        "reflector_colour_options": [
+          "red"
+        ],
+        "traits": [
+          "circular_or_rectangular_reflector",
+          "optional_black_white_horizontal_bands"
+        ]
+      },
+      "source_ids": [
+        "r4_gb_hazard_560"
+      ],
+      "note": "Diagram 560 hazard marker, not generic delineator.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_gb_hazard_right",
+      "country": "GB",
+      "region": "great_britain",
+      "context": "single_carriageway_hazard_marker",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "hazard_marker_right",
+        "reference_basis": "design_guidance",
+        "top_height_range_m": [
+          0.55,
+          1
+        ],
+        "band_height_range_m": [
+          0.225,
+          0.35
+        ],
+        "reflector_colour_options": [
+          "white"
+        ],
+        "traits": [
+          "circular_or_rectangular_reflector",
+          "optional_black_white_horizontal_bands"
+        ]
+      },
+      "source_ids": [
+        "r4_gb_hazard_560"
+      ],
+      "note": "Diagram 560 hazard marker, not generic delineator.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_fr_j3",
+      "country": "FR",
+      "region": null,
+      "context": "historical_j3_junction_marker",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "junction_marker",
+        "reference_basis": "historical_guidance",
+        "height_m": 1.3,
+        "diameter_m": 0.2,
+        "traits": [
+          "cylindrical"
+        ]
+      },
+      "source_ids": [
+        "r4_fr_iisr_2016_j3"
+      ],
+      "note": "Height above shoulder, not absolute mesh origin.",
+      "limitations": "Source geometry or maintenance reference, not a survey of installed conditions or a current universal standard.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_se_mailbox",
+      "country": "SE",
+      "region": null,
+      "context": "individual_mailbox_service_guidance",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "mailbox",
+        "reference_basis": "service_provider_guidance",
+        "opening_height_range_m": [
+          1,
+          1.15
+        ],
+        "body_width_min_m": 0.25,
+        "body_depth_min_m": 0.13,
+        "body_height_min_m": 0.34,
+        "traits": [
+          "pole_mount",
+          "grouped_mailboxes",
+          "outside_fence_or_hedge",
+          "opening_toward_delivery_route"
+        ]
+      },
+      "source_ids": [
+        "r4_se_postnord_mailbox"
+      ],
+      "note": "Provider service guidance, not law; physical type and arrangement are alternatives.",
+      "limitations": "No observed prevalence, installed height, or product-specific artwork.",
       "activation": "research_only"
     }
   ]

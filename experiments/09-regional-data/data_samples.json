@@ -1989,6 +1989,819 @@
       "limitations": "Source coverage varies by borough; check export fields and terms.",
       "status": "metadata_only",
       "reuse": "reference_only"
+    },
+    {
+      "id": "r4_se_nvdb_road_context",
+      "scope": "SE",
+      "data_fields": [
+        "road_width",
+        "surface_layer",
+        "functional_class",
+        "road_manager",
+        "aadt",
+        "wildlife_fence",
+        "direction_sign"
+      ],
+      "possible_use": "Localized actual road properties and linear roadside assets.",
+      "source_ids": [
+        "r4_se_nvdb_layers",
+        "r4_se_nvdb_width_spec"
+      ],
+      "limitations": "Width means edge-to-edge paved including shoulders or unpaved bearing part, not necessarily driving lane. Coverage/terms not sampled.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r4_no_nvdb_road_objects",
+      "scope": "NO",
+      "data_fields": [
+        "road_network",
+        "speed_limit",
+        "guardrail",
+        "snow_stakes_each_side"
+      ],
+      "possible_use": "Segment context and observed roadside object geometry.",
+      "source_ids": [
+        "r4_no_nvdb_catalogue",
+        "r4_no_nvdb_snow_data"
+      ],
+      "limitations": "Metadata only; no completeness or licence verification; absence may mean missing records.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r4_fi_digiroad",
+      "scope": "FI",
+      "data_fields": [
+        "paved_road_segments",
+        "lit_road_segments"
+      ],
+      "possible_use": "Surface and lighting along linked road geometries.",
+      "source_ids": [
+        "r4_fi_digiroad_objects"
+      ],
+      "limitations": "Check coverage and null semantics; absence of paved record not automatically gravel. Maximum vehicle width is not roadway width.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r4_fr_bdtopo_road",
+      "scope": "FR",
+      "data_fields": [
+        "road_nature",
+        "lane_count",
+        "direction"
+      ],
+      "possible_use": "Distinguish mapped single-lane roads and other classes.",
+      "source_ids": [
+        "r4_fr_bdtopo_road"
+      ],
+      "limitations": "Lane count zero can mean unknown or fictitious segment, not a road with no lanes. Definition of one lane includes width <=3.5 m and passing constraint.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r4_nl_wkd_width",
+      "scope": "NL",
+      "data_fields": [
+        "median_width",
+        "minimum_width",
+        "maximum_width",
+        "narrowing_sign",
+        "physical_narrowing"
+      ],
+      "possible_use": "Actual width per NWB segment; use before regional road geometry guesses.",
+      "source_ids": [
+        "r4_nl_wkd_width"
+      ],
+      "limitations": "Different width basis for ordinary roads (pavement edge-to-edge) and national roads (between painted lines). Check current availability and coverage.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r4_gb_os_road_network",
+      "scope": "GB",
+      "data_fields": [
+        "road_centreline",
+        "road_classification"
+      ],
+      "possible_use": "Road network alignment and category, complement to other sources.",
+      "source_ids": [
+        "r4_gb_os_open_roads"
+      ],
+      "limitations": "Not building footprint, lane markings, road width or surface detail. Terms and version to verify.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r4_se_scb_settlement_areas",
+      "scope": "SE",
+      "data_fields": [
+        "settlement_polygon",
+        "settlement_code",
+        "population",
+        "land_area"
+      ],
+      "possible_use": "Distinguish sparse areas and small settlements with actual statistical geography.",
+      "source_ids": [
+        "r4_se_scb_small_settlements",
+        "r4_se_scb_localities"
+      ],
+      "limitations": "Statistical definition; not legal built-up area, speed limit, sidewalks or map feature extent. No imported polygon.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r4_eu_ghsl_settlement_class",
+      "scope": "Europe",
+      "data_fields": [
+        "settlement_class",
+        "built_up_area",
+        "population_grid"
+      ],
+      "possible_use": "Broad fallback for density transition where local sources lack detail.",
+      "source_ids": [
+        "r4_eu_ghsl_tools"
+      ],
+      "limitations": "Grid settlement class not street-side geometry; choose version and resolution and verify terms.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r4_se_ngp_building",
+      "scope": "SE",
+      "data_fields": [
+        "geometry",
+        "building_use",
+        "building_status",
+        "building_area"
+      ],
+      "possible_use": "Building massing, courtyard/frontage inference where coverage permits.",
+      "source_ids": [
+        "r4_se_ngp_building"
+      ],
+      "limitations": "Metadata only; accessibility and reuse vary; do not assume every municipal field or geometry available.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r4_se_forest_road_function",
+      "scope": "SE",
+      "data_fields": [
+        "functional_class_7_8_9",
+        "main_normal_zero_forest_roads"
+      ],
+      "possible_use": "Candidate forest road importance context.",
+      "source_ids": [
+        "r4_se_forest_nvdb_report"
+      ],
+      "limitations": "Historical quality concerns, incomplete network attributes; forest classes not surface or exact width.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r4_eu_osm_road_surface_track",
+      "scope": "Europe",
+      "data_fields": [
+        "surface",
+        "tracktype"
+      ],
+      "possible_use": "Respect explicit surface and track quality, independently from highway class.",
+      "source_ids": [
+        "r4_eu_osm_surface_tags",
+        "r4_eu_osm_road_tracktype"
+      ],
+      "limitations": "Community tagging metadata; unknown is distinct from unpaved, tracktype is not an exact material.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    }
+  ],
+  "road_length_samples": [
+    {
+      "id": "r4_lv_surface_main_2024",
+      "country": "LV",
+      "region": "national",
+      "observed_on": "2024",
+      "population": "State road length, main category",
+      "measure": "surface_length",
+      "unit": "km",
+      "reported_total": 1660,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "paved",
+          "length": 1660
+        },
+        {
+          "group": "gravel",
+          "length": 0
+        }
+      ],
+      "source_ids": [
+        "r4_lv_state_roads_2024"
+      ],
+      "limitations": "Length, not road count; only state network; no inference for unclassified or private roads.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_lv_surface_regional_2024",
+      "country": "LV",
+      "region": "national",
+      "observed_on": "2024",
+      "population": "State road length, regional category",
+      "measure": "surface_length",
+      "unit": "km",
+      "reported_total": 5485,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "paved",
+          "length": 4789
+        },
+        {
+          "group": "gravel",
+          "length": 696
+        }
+      ],
+      "source_ids": [
+        "r4_lv_state_roads_2024"
+      ],
+      "limitations": "Length, not road count; only state network; no inference for unclassified or private roads.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_lv_surface_local_2024",
+      "country": "LV",
+      "region": "national",
+      "observed_on": "2024",
+      "population": "State road length, local category",
+      "measure": "surface_length",
+      "unit": "km",
+      "reported_total": 12660,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "paved",
+          "length": 3414
+        },
+        {
+          "group": "gravel",
+          "length": 9246
+        }
+      ],
+      "source_ids": [
+        "r4_lv_state_roads_2024"
+      ],
+      "limitations": "Length, not road count; only state network; no inference for unclassified or private roads.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_lv_surface_side_roads_2024",
+      "country": "LV",
+      "region": "national",
+      "observed_on": "2024",
+      "population": "State road length, side_roads category",
+      "measure": "surface_length",
+      "unit": "km",
+      "reported_total": 92,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "paved",
+          "length": 31
+        },
+        {
+          "group": "gravel",
+          "length": 61
+        }
+      ],
+      "source_ids": [
+        "r4_lv_state_roads_2024"
+      ],
+      "limitations": "Length, not road count; only state network; no inference for unclassified or private roads.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_lv_surface_all_2024",
+      "country": "LV",
+      "region": "national",
+      "observed_on": "2024",
+      "population": "State road length, all category",
+      "measure": "surface_length",
+      "unit": "km",
+      "reported_total": 19897,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "paved",
+          "length": 9894
+        },
+        {
+          "group": "gravel",
+          "length": 10003
+        }
+      ],
+      "source_ids": [
+        "r4_lv_state_roads_2024"
+      ],
+      "limitations": "Length, not road count; only state network; no inference for unclassified or private roads.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_lv_condition_paved_main_2024",
+      "country": "LV",
+      "region": "national",
+      "observed_on": "2024",
+      "population": "State road length, condition assessment for paved_main",
+      "measure": "condition_length",
+      "unit": "km",
+      "reported_total": 1660,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "good_or_very_good",
+          "length": 1228.4
+        },
+        {
+          "group": "satisfactory",
+          "length": 300.5
+        },
+        {
+          "group": "poor_or_very_poor",
+          "length": 131.1
+        }
+      ],
+      "source_ids": [
+        "r4_lv_state_roads_2024"
+      ],
+      "limitations": "Reported quality group lengths, not measured pothole or visible defect frequency.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_lv_condition_paved_regional_2024",
+      "country": "LV",
+      "region": "national",
+      "observed_on": "2024",
+      "population": "State road length, condition assessment for paved_regional",
+      "measure": "condition_length",
+      "unit": "km",
+      "reported_total": 4789,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "good_or_very_good",
+          "length": 2768
+        },
+        {
+          "group": "satisfactory",
+          "length": 1087.1
+        },
+        {
+          "group": "poor_or_very_poor",
+          "length": 933.9
+        }
+      ],
+      "source_ids": [
+        "r4_lv_state_roads_2024"
+      ],
+      "limitations": "Reported quality group lengths, not measured pothole or visible defect frequency.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_lv_condition_paved_local_2024",
+      "country": "LV",
+      "region": "national",
+      "observed_on": "2024",
+      "population": "State road length, condition assessment for paved_local",
+      "measure": "condition_length",
+      "unit": "km",
+      "reported_total": 3414,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "good_or_very_good",
+          "length": 1287.1
+        },
+        {
+          "group": "satisfactory",
+          "length": 1194.9
+        },
+        {
+          "group": "poor_or_very_poor",
+          "length": 932
+        }
+      ],
+      "source_ids": [
+        "r4_lv_state_roads_2024"
+      ],
+      "limitations": "Reported quality group lengths, not measured pothole or visible defect frequency.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_lv_condition_gravel_regional_2024",
+      "country": "LV",
+      "region": "national",
+      "observed_on": "2024",
+      "population": "State road length, condition assessment for gravel_regional",
+      "measure": "condition_length",
+      "unit": "km",
+      "reported_total": 696,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "good_or_very_good",
+          "length": 75.9
+        },
+        {
+          "group": "satisfactory",
+          "length": 237.3
+        },
+        {
+          "group": "poor_or_very_poor",
+          "length": 382.8
+        }
+      ],
+      "source_ids": [
+        "r4_lv_state_roads_2024"
+      ],
+      "limitations": "Reported quality group lengths, not measured pothole or visible defect frequency.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_lv_condition_gravel_local_2024",
+      "country": "LV",
+      "region": "national",
+      "observed_on": "2024",
+      "population": "State road length, condition assessment for gravel_local",
+      "measure": "condition_length",
+      "unit": "km",
+      "reported_total": 9246,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "good_or_very_good",
+          "length": 416.1
+        },
+        {
+          "group": "satisfactory",
+          "length": 3596.7
+        },
+        {
+          "group": "poor_or_very_poor",
+          "length": 5233.2
+        }
+      ],
+      "source_ids": [
+        "r4_lv_state_roads_2024"
+      ],
+      "limitations": "Reported quality group lengths, not measured pothole or visible defect frequency.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_fi_surface_2020",
+      "country": "FI",
+      "region": "national_excluding_aland",
+      "observed_on": "2020",
+      "population": "Highway network excluding Åland",
+      "measure": "surface_length",
+      "unit": "km",
+      "reported_total": 77970,
+      "unreconciled_length": 62,
+      "categories": [
+        {
+          "group": "permanent_pavement",
+          "length": 22791
+        },
+        {
+          "group": "oil_gravel",
+          "length": 27856
+        },
+        {
+          "group": "gravel",
+          "length": 27261
+        }
+      ],
+      "source_ids": [
+        "r4_fi_stat_yearbook_2026"
+      ],
+      "limitations": "Published totals and surface groups do not reconcile exactly; residual is arithmetic, not an asserted surface category. Excludes local/private streets.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_fi_surface_2021",
+      "country": "FI",
+      "region": "national_excluding_aland",
+      "observed_on": "2021",
+      "population": "Highway network excluding Åland",
+      "measure": "surface_length",
+      "unit": "km",
+      "reported_total": 77968,
+      "unreconciled_length": 63,
+      "categories": [
+        {
+          "group": "permanent_pavement",
+          "length": 23243
+        },
+        {
+          "group": "oil_gravel",
+          "length": 27399
+        },
+        {
+          "group": "gravel",
+          "length": 27263
+        }
+      ],
+      "source_ids": [
+        "r4_fi_stat_yearbook_2026"
+      ],
+      "limitations": "Published totals and surface groups do not reconcile exactly; residual is arithmetic, not an asserted surface category. Excludes local/private streets.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_fi_surface_2022",
+      "country": "FI",
+      "region": "national_excluding_aland",
+      "observed_on": "2022",
+      "population": "Highway network excluding Åland",
+      "measure": "surface_length",
+      "unit": "km",
+      "reported_total": 77910,
+      "unreconciled_length": 92,
+      "categories": [
+        {
+          "group": "permanent_pavement",
+          "length": 23474
+        },
+        {
+          "group": "oil_gravel",
+          "length": 27056
+        },
+        {
+          "group": "gravel",
+          "length": 27288
+        }
+      ],
+      "source_ids": [
+        "r4_fi_stat_yearbook_2026"
+      ],
+      "limitations": "Published totals and surface groups do not reconcile exactly; residual is arithmetic, not an asserted surface category. Excludes local/private streets.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_fi_surface_2023",
+      "country": "FI",
+      "region": "national_excluding_aland",
+      "observed_on": "2023",
+      "population": "Highway network excluding Åland",
+      "measure": "surface_length",
+      "unit": "km",
+      "reported_total": 77866,
+      "unreconciled_length": 97,
+      "categories": [
+        {
+          "group": "permanent_pavement",
+          "length": 23661
+        },
+        {
+          "group": "oil_gravel",
+          "length": 26803
+        },
+        {
+          "group": "gravel",
+          "length": 27305
+        }
+      ],
+      "source_ids": [
+        "r4_fi_stat_yearbook_2026"
+      ],
+      "limitations": "Published totals and surface groups do not reconcile exactly; residual is arithmetic, not an asserted surface category. Excludes local/private streets.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_fi_surface_2024",
+      "country": "FI",
+      "region": "national_excluding_aland",
+      "observed_on": "2024",
+      "population": "Highway network excluding Åland",
+      "measure": "surface_length",
+      "unit": "km",
+      "reported_total": 77827,
+      "unreconciled_length": 88,
+      "categories": [
+        {
+          "group": "permanent_pavement",
+          "length": 24094
+        },
+        {
+          "group": "oil_gravel",
+          "length": 26312
+        },
+        {
+          "group": "gravel",
+          "length": 27333
+        }
+      ],
+      "source_ids": [
+        "r4_fi_stat_yearbook_2026"
+      ],
+      "limitations": "Published totals and surface groups do not reconcile exactly; residual is arithmetic, not an asserted surface category. Excludes local/private streets.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_fi_surface_2025",
+      "country": "FI",
+      "region": "national_excluding_aland",
+      "observed_on": "2025",
+      "population": "Highway network excluding Åland",
+      "measure": "surface_length",
+      "unit": "km",
+      "reported_total": 77828,
+      "unreconciled_length": 147,
+      "categories": [
+        {
+          "group": "permanent_pavement",
+          "length": 24698
+        },
+        {
+          "group": "oil_gravel",
+          "length": 25596
+        },
+        {
+          "group": "gravel",
+          "length": 27387
+        }
+      ],
+      "source_ids": [
+        "r4_fi_stat_yearbook_2026"
+      ],
+      "limitations": "Published totals and surface groups do not reconcile exactly; residual is arithmetic, not an asserted surface category. Excludes local/private streets.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_ee_gravel_traffic_2023",
+      "country": "EE",
+      "region": "national",
+      "observed_on": "2023",
+      "population": "State gravel road length only, grouped by source AADT bands",
+      "measure": "gravel_by_traffic_length",
+      "unit": "km",
+      "reported_total": 3970,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "0–50",
+          "length": 2279
+        },
+        {
+          "group": "50–100",
+          "length": 1368
+        },
+        {
+          "group": "100–150",
+          "length": 248
+        },
+        {
+          "group": "150–200",
+          "length": 67
+        },
+        {
+          "group": "200–250",
+          "length": 3
+        },
+        {
+          "group": ">250",
+          "length": 5
+        }
+      ],
+      "source_ids": [
+        "r4_ee_maintenance_2025_2028"
+      ],
+      "limitations": "Conditional on gravel; inclusive band boundaries kept as source labels. Cannot derive probability of gravel given traffic.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_ee_gravel_traffic_2024",
+      "country": "EE",
+      "region": "national",
+      "observed_on": "2024",
+      "population": "State gravel road length only, grouped by source AADT bands",
+      "measure": "gravel_by_traffic_length",
+      "unit": "km",
+      "reported_total": 3966,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "0–50",
+          "length": 2208
+        },
+        {
+          "group": "50–100",
+          "length": 1454
+        },
+        {
+          "group": "100–150",
+          "length": 205
+        },
+        {
+          "group": "150–200",
+          "length": 72
+        },
+        {
+          "group": "200–250",
+          "length": 13
+        },
+        {
+          "group": ">250",
+          "length": 14
+        }
+      ],
+      "source_ids": [
+        "r4_ee_maintenance_2025_2028"
+      ],
+      "limitations": "Conditional on gravel; inclusive band boundaries kept as source labels. Cannot derive probability of gravel given traffic.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_ee_surface_2019",
+      "country": "EE",
+      "region": "national",
+      "observed_on": "2019-01-01",
+      "population": "State road length",
+      "measure": "surface_length",
+      "unit": "km",
+      "reported_total": 16608,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "paved",
+          "length": 11958
+        },
+        {
+          "group": "gravel",
+          "length": 4650
+        }
+      ],
+      "source_ids": [
+        "r4_ee_road_yearbook_2018"
+      ],
+      "limitations": "Historical snapshot; cannot be combined with 2024 traffic bands as denominator.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_se_gravel_length_only",
+      "country": "SE",
+      "region": "national",
+      "observed_on": "undated_checked_2026-12-20",
+      "population": "Public gravel road length (reported approximate)",
+      "measure": "surface_length",
+      "unit": "km",
+      "reported_total": null,
+      "unreconciled_length": null,
+      "categories": [
+        {
+          "group": "gravel",
+          "length": 18500
+        }
+      ],
+      "source_ids": [
+        "r4_se_gravel_maintenance_stats"
+      ],
+      "limitations": "Approximate length only; source says just over 20%, but exact denominator and observation date not given. No inferred total.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r4_gb_class_length_2025",
+      "country": "GB",
+      "region": "great_britain",
+      "observed_on": "2025",
+      "population": "Great Britain road length by administrative classification",
+      "measure": "road_class_length",
+      "unit": "mile",
+      "reported_total": 247200,
+      "unreconciled_length": 0,
+      "categories": [
+        {
+          "group": "motorway",
+          "length": 2300
+        },
+        {
+          "group": "a_road",
+          "length": 29700
+        },
+        {
+          "group": "b_road",
+          "length": 18900
+        },
+        {
+          "group": "c_or_unclassified",
+          "length": 196300
+        }
+      ],
+      "source_ids": [
+        "r4_gb_road_length_2025"
+      ],
+      "limitations": "Rounded reported miles; no surface or lane information. Not Northern Ireland.",
+      "activation": "research_only"
     }
   ]
 }

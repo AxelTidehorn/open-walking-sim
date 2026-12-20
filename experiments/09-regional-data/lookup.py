@@ -87,7 +87,8 @@ def validate_data_samples(data, catalog, inventory):
                 "missing or unknown sample source")
         require(bool(row["limitations"]), "missing sample limitation")
 
-    unique_index(data["distributions"] + data["dataset_candidates"], "id")
+    unique_index(data["distributions"] + data["road_length_samples"] +
+                 data["dataset_candidates"], "id")
     for row in data["distributions"]:
         sources(row)
         require(row["country"] in countries and row["region"] and row["population"]
@@ -110,6 +111,28 @@ def validate_data_samples(data, catalog, inventory):
                             0 <= c["percent"] <= 100 for c in categories)
                     and abs(sum(c["percent"] for c in categories) - 100) <= 0.1,
                     "invalid reported percentages")
+    for row in data["road_length_samples"]:
+        sources(row)
+        require(row["country"] in countries and row["region"] and row["population"]
+                and row["observed_on"] and row["activation"] == "research_only",
+                "invalid road length scope or activation")
+        require(row["unit"] in {"km", "mile"} and row["measure"] in
+                {"surface_length", "condition_length", "gravel_by_traffic_length",
+                 "road_class_length"}, "invalid road length measure")
+        categories = row["categories"]
+        unique_index(categories, "group")
+        require(categories and all(set(c) == {"group", "length"} and
+                type(c["length"]) in (int, float) and math.isfinite(c["length"])
+                and c["length"] >= 0 for c in categories), "invalid road lengths")
+        total, residual = row["reported_total"], row["unreconciled_length"]
+        if total is None:
+            require(residual is None, "unknown total must not have a residual")
+        else:
+            require(positive_number(total) and type(residual) in (int, float)
+                    and math.isfinite(residual) and math.isclose(
+                        total - sum(c["length"] for c in categories), residual,
+                        rel_tol=0, abs_tol=0.00001), "road length total mismatch")
+        require("weights" not in row, "aggregate lengths are not spawn weights")
     crop = data["crop_validation"]
     sources(crop)
     require(crop["metric"] == "class_f1_percent" and crop["activation"] == "research_only",
@@ -173,7 +196,11 @@ def validate(catalog, inventory):
         params = record["parameters"]
         kinds = {sources[sid]["type"] for sid in ids}
         if record["evidence"] == "normative_reference":
-            require(kinds <= {"regulation", "authority_guide"},
+            provider_mailbox = (record["feature"] == "roadside_object" and
+                                params.get("kind") == "mailbox" and
+                                params.get("reference_basis") == "service_provider_guidance" and
+                                kinds == {"service_provider_guide"})
+            require(kinds <= {"regulation", "authority_guide"} or provider_mailbox,
                     f"{rid}: normative reference needs primary authority sources")
             if record["feature"] == "road_marking":
                 require(params["shape"] in {"broken_line", "solid_line"}, f"{rid}: unexpected marking shape")
@@ -232,6 +259,59 @@ def validate(catalog, inventory):
                     recommended = params["recommended_seat_height_range_m"]
                     require(low <= recommended[0] <= recommended[1] <= high,
                             f"{rid}: recommendation outside reference range")
+            elif record["feature"] in {"road_geometry", "roadside_object"}:
+                # Geometry is scoped reference data, not a road-generation policy.
+                scalar_fields, range_fields, list_fields = {
+                    "road_geometry": (
+                        {"road_width_m", "carriageway_width_m", "carriageway_width_min_m",
+                         "carriageway_width_max_m", "pavement_width_m", "lane_width_m",
+                         "hard_strip_width_each_m", "verge_width_each_m", "crossfall_percent",
+                         "curve_crossfall_max_percent", "passing_spacing_nominal_m",
+                         "passing_spacing_max_m", "passing_width_m", "passing_length_m",
+                         "passing_transition_each_m", "widened_length_m",
+                         "width_transition_length_m", "traffic_max_exclusive_vehicles_day"},
+                        {"road_width_range_m", "carriageway_width_range_m",
+                         "ditch_depth_range_m", "crossfall_range_percent",
+                         "verge_width_each_range_m", "central_lane_width_range_m",
+                         "side_strip_width_each_range_m"}, {"traits"}),
+                    "roadside_object": (
+                        {"height_m", "diameter_m", "diameter_min_m", "reflector_height_m",
+                         "reflector_bottom_height_m", "spacing_nominal_m", "spacing_max_m",
+                         "curve_spacing_max_m", "offset_max_m", "visible_min_each_side",
+                         "body_width_min_m", "body_depth_min_m", "body_height_min_m"},
+                        {"reflector_position_height_range_m", "lean_outward_range_deg",
+                         "opening_height_range_m", "top_height_range_m", "band_height_range_m"},
+                        {"traits", "materials", "body_colour_options", "reflector_colour_options"})
+                }[record["feature"]]
+                date_fields = {"installation_by_mm_dd", "removal_by_mm_dd"} if (
+                    record["feature"] == "roadside_object") else set()
+                require(params.get("kind") and params.get("reference_basis") in
+                        {"historical_guidance", "design_guidance", "maintenance_spec",
+                         "documented_case", "funding_criterion", "regulation",
+                         "service_provider_guidance"} and
+                        (params["reference_basis"] != "service_provider_guidance" or provider_mailbox)
+                        and set(params) <= {"kind", "reference_basis"} | scalar_fields |
+                        range_fields | list_fields | date_fields and len(params) > 2,
+                        f"{rid}: unexpected rural reference parameter")
+                for key in scalar_fields & set(params):
+                    require(positive_number(params[key]), f"{rid}: invalid {key}")
+                for key in range_fields & set(params):
+                    v = params[key]
+                    require(isinstance(v, list) and len(v) == 2 and
+                            all(positive_number(x) for x in v) and v[0] <= v[1],
+                            f"{rid}: invalid {key}")
+                for key in list_fields & set(params):
+                    require(isinstance(params[key], list) and params[key] and
+                            all(isinstance(v, str) and v for v in params[key]),
+                            f"{rid}: invalid {key}")
+                for key in date_fields & set(params):
+                    require(isinstance(params[key], str) and
+                            re.fullmatch(r"(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])", params[key]),
+                            f"{rid}: invalid seasonal date")
+                if {"passing_length_m", "widened_length_m", "passing_transition_each_m"} <= set(params):
+                    require(math.isclose(params["passing_length_m"],
+                            params["widened_length_m"] + 2 * params["passing_transition_each_m"]),
+                            f"{rid}: inconsistent passing bay geometry")
             else:
                 require(record["feature"] == "direction_sign" and params["background"],
                         f"{rid}: unexpected normative feature")
@@ -299,6 +379,7 @@ def main():
                               "evidence_counts": counts,
                               "indexed_landscape_areas": sum(len(c["entries"]) for c in index["collections"]),
                               "measured_distributions": len(data["distributions"]),
+                              "road_length_samples": len(data["road_length_samples"]),
                               "crop_validation_classes": len(data["crop_validation"]["classes"]),
                               "dataset_metadata_candidates": len(data["dataset_candidates"]),
                               "record_countries": len({r["country"] for r in catalog["records"]}),
@@ -309,10 +390,13 @@ def main():
                 country = args.country.upper()
                 data = dict(data, distributions=[r for r in data["distributions"]
                                                   if r["country"] == country],
+                            road_length_samples=[r for r in data["road_length_samples"]
+                                                 if r["country"] == country],
                             dataset_candidates=[r for r in data["dataset_candidates"]
                                                 if r["scope"] == country],
                             crop_validation=None)
-            ids = {sid for row in data["distributions"] + data["dataset_candidates"]
+            ids = {sid for row in data["distributions"] + data["road_length_samples"] +
+                   data["dataset_candidates"]
                    for sid in row["source_ids"]}
             if data["crop_validation"]:
                 ids.update(data["crop_validation"]["source_ids"])

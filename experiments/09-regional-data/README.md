@@ -14,10 +14,10 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
   candidates, including the candidate road-sign package's reported metadata.
   The reported 13,826 records and 13,541 vector entries include aliases; no
   vectors have been imported, and the counts are not independently validated.
-- `catalog.json`: 212 source references and 248 small, independently written
+- `catalog.json`: 280 source references and 324 small, independently written
   factual or candidate records across all 51 inventory jurisdiction keys. Of the
-  248, 87 are scoped normative references, 98 are documented landscape or heritage
-  observations and 63 are community hypotheses (not verified prevalence).
+  324, 113 are scoped reference geometry or standards, 139 are documented landscape or heritage
+  observations and 72 are community hypotheses (not verified prevalence).
   Many more entries in the source registry are leads, not extracted data.
 - `landscape_index.json`: 159 Natural England National Character Area IDs
   and 45 NIBIO Norwegian landscape-region IDs (204 names and identifiers,
@@ -28,7 +28,8 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
 - `data_samples.json`: 33 scoped reported street-tree distributions (Stockholm,
   Berlin's seven Charlottenburg-Wilmersdorf subdistricts, Vienna overall and 23
   municipal districts, plus Vienna citywide age groups), 20 crop classification
-  validation scores for two years, and 11 dataset metadata leads. No raw
+  validation scores for two years, 21 scoped road-length samples and 22 dataset
+  metadata leads. No raw
   GIS layers or production spawn weights have been imported.
 - `urban_followup.md`: parked questions for a later dense-city experiment,
   following existing issue dependencies rather than changing the roadmap.
@@ -56,6 +57,10 @@ python3 experiments/09-regional-data/lookup.py lookup --country SE --region silj
 python3 experiments/09-regional-data/lookup.py landscapes --country NO
 python3 experiments/09-regional-data/lookup.py lookup --country FI --region helsinki --feature building
 python3 experiments/09-regional-data/lookup.py samples --country DE
+python3 experiments/09-regional-data/lookup.py lookup --country SE --region moheda
+python3 experiments/09-regional-data/lookup.py lookup --country SE --feature roadside_object
+python3 experiments/09-regional-data/lookup.py lookup --country NO --feature road_geometry
+python3 experiments/09-regional-data/lookup.py samples --country LV
 python3 experiments/09-regional-data/lookup.py samples
 ```
 
@@ -169,6 +174,79 @@ overrepresent preserved monuments. The existing community source leads remain
 hypotheses; prioritize contradictory or discriminating comparisons and official
 checks over duplicating more country tips.
 
+## Fourth extraction: small settlements, roads and the edges between them
+
+This pass adds 76 scoped records, 68 source references, 21 road-length
+samples and 11 dataset leads. Municipal plans are particularly valuable:
+Moheda's 2014 plan describes road origins, a railway barrier, central housing,
+1960s–70s detached houses and different agricultural/woodland edges. Vrigstad's
+local plan identifies its historic parish core, river and market space.
+Bräcke, Jokkmokk and provincial Nordic examples are kept separate; none of
+these sources is a complete map or a portrait of present-day conditions.
+Other named cases cover Britain, continental Europe and the Baltics, including
+street villages, village greens, farmyards, clustered hamlets, dispersed farms,
+ridge settlements, ditches, hedges, walls and driveway/plot relationships.
+The qualitative records express form and adjacency, never occurrence weights.
+
+Road geometry is now a separate feature family. A total road width, paved width,
+lane width and carriageway width are distinct; a passing place widens a local
+segment, not the entire road. Examples:
+
+| Scope | Extracted dimensions | Reference basis |
+|---|---|---|
+| SE forest road class 3 | min. 4 m carriageway; 5% crossfall; nominal passing interval 500 m, closer case 200 m | Undated forest road guide; verify current edition |
+| NO Hø1 single-lane, low AADT | 4 m road; passing bay 6 m wide, 50 m long incl. transitions | N100, 2019; 2026 edition is a separate lead |
+| FI gravel road | 5.75–6.25 m illustrated total width; ditch 0.4–0.6 m | 2014 example; 2025 maintenance crossfall 3–5% separately |
+| Highland single-track access | 3.3 m carriageway; intervisible passing places max. 150 m | 2013 development guide, not all Scotland |
+| CH subsidized main farm access | 3.0–3.6 m carriageway | BLW 2023 circular, table 4 |
+
+Snow stakes differ in colour, reflector size, placement, seasonal context and
+spacing. Swedish SBV 2026 records paired orange/red posts, white 0.2 m
+reflectors and max. 60 m spacing; Norway's 2014 R610 has plastic/bamboo
+alternatives and a 0.1 m reflector. These are maintenance references rather
+than observations of installed stakes. French junction markers, German
+delineator spacing, British hazard markers and Swedish PostNord mailbox
+guidance are separately scoped. The latter is a service-provider reference,
+not a law. No road or mesh was generated from these records.
+
+Aggregate road statistics (distinct from the tree-count samples):
+
+| Population | Gravel length / reported total | Share |
+|---|---:|---:|
+| Latvia state local roads, 2024 | 9,246 / 12,660 km | 73.0% |
+| Latvia state regional roads, 2024 | 696 / 5,485 km | 12.7% |
+| Latvia state main roads, 2024 | 0 / 1,660 km | 0% |
+| Finland highways excluding Åland, 2025 | 27,387 / 77,828 km | 35.2% |
+
+The Finnish published surface groups have a 147 km arithmetic discrepancy
+against the reported 2025 total; the sample explicitly preserves that residual,
+not a presumed surface class. Estonian daily-traffic bands describe **gravel
+road length conditional on already being gravel**, not gravel probability given
+traffic. Latvian quality-group lengths are not visible pothole frequencies.
+Sweden's approximate 18,500 km gravel figure has no exact denominator in its
+source; the sample leaves it null. British classification data retain original
+rounded miles. The samples are for research only and are not spawn weights.
+
+Actual linked road/settlement data is worth piloting before deriving defaults:
+Swedish NVDB width/surface/manager/traffic/context, Norwegian NVDB equipment,
+Finnish Digiroad pavement and lighting, French IGN BD TOPO road classification,
+Dutch WKD segment width, OS Open Roads, SCB small-locality and locality polygons,
+GHSL settlement classes and the Swedish building/forest road metadata. Different
+width definitions and explicit unknowns must survive import. SCB locality
+polygons are statistical, not legal built-up areas or sidewalk extents.
+
+For a future rural pilot, compare already-supported generated features along
+a mapped route from settlement centre through its edge to open land/forest.
+First classify road function, actual surface, width, mapped features and
+settlement context independently. Prefer explicit mapped attributes, then
+verified local data; consider narrow, conditional fallback only for missing
+information. Reuse shared procedural parts (e.g. post, reflector, pole, drain,
+fence, driveway) within the existing art style. Test road continuity,
+intersections, season, plot access and repeated-object cost; do not extend
+scope to actual dense-city architecture until the existing baseline and
+development gates are satisfied. Current standards, dataset coverage/licences
+and geometry-to-game mappings still need further verification.
+
 ## How to add research
 
 1. Add the source with its URL, type, scope, checked date and edition/locator.
@@ -179,8 +257,10 @@ checks over duplicating more country tips.
    references and limitations. Use SI units for dimensions. For a normative
    reference preserve the distinction between prescription and recommendation,
    exceptions and current edition. Don't copy article passages or imagery.
-3. Use `normative_reference` only for documented authority geometry/colour
-   parameters; use `documented_character` for professional landscape assessments
+3. Use `normative_reference` for documented authority geometry/colour
+   parameters (or explicitly identified mailbox service-provider guidance);
+   distinguish historical, maintenance, funding, regulatory and other bases.
+   Use `documented_character` for professional landscape assessments
    or scoped cultural heritage descriptions, and `community_hypothesis` for
    community observations. The latter two have
    categorical traits, **not numeric occurrence rates**. For actual reported
