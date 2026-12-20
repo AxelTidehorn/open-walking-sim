@@ -30,6 +30,12 @@ uniform float halo;
 uniform float pal_on = 1.;
 uniform float dith = 1.;
 uniform float fx = 1.;
+uniform sampler2D sun_map : filter_nearest, repeat_disable;  // the sun's depth (main.gd sun_map(), sun_depth.gdshader): R z/far, G z mod 4 m
+uniform vec3 sm_x;  // its camera's axes (z toward the sun) and the point it looks at
+uniform vec3 sm_y;
+uniform vec3 sm_z;
+uniform vec3 sm_o;
+uniform vec3 sm_k = vec3(300., 400., 600.);  // metres across, from the camera to sm_o, and its far plane
 uniform vec3 L[NL];
 uniform vec3 TL[NT];
 uniform vec3 pal[NP];
@@ -182,9 +188,15 @@ void fragment(){
       float cs_=COC(Ds);if(Ds>dist)cs_=min(cs_,cc);  // what lies behind may not blur over what is in front
       float w=clamp(cs_-r+1.,0.,1.)*mix(1.,.3+1.6*r/cc,bubble);acc+=cs*w;wsum+=w;}
     c=acc/wsum;}
-  // shortcut: 04's volumetric sun shafts march its own shadow map, which a Godot post pass cannot read. This keeps their glow toward the sun
-  // without the shadow structure (assumes half the ray is lit). Upgrade: a CompositorEffect that marches the engine's shadow map.
-  if(rays>0.&&sun_i>0.)c+=sun_col*rays*fx*.5*(pow(sun_up,12.)*.6+.04)*(1.-exp(-min(dist,160.)/90.));
+  // sun shafts (Experiment): the view ray marched through the sun's depth map, as 04 did; lit air glows toward the sun, air in shadow
+  // is darkened (it lacks the light the haze stands for). Fixed sample places and stepped sums, so the shafts come in clean bands.
+  // The haze thins over ~12 m above the walker's ground and the march stops 36 m up, so its 24 samples stay where the shadows are.
+  // Outside the map (150 m round the walker) the air counts as lit.
+  if(rays>0.&&sun_i>0.&&fx>0.){float te=min(min(dist,160.),36./max(rd.y,.01)),acc=0.,dk=0.,t0=0.;
+    for(int i=1;i<=24;i++){float t=te*pow(float(i)/24.,1.5);vec3 l=(cam+rd*mix(t0,t,.5)-sm_o)*mat3(sm_x,sm_y,sm_z);vec2 su=vec2(.5+l.x/sm_k.x,.5-l.y/sm_k.x);
+      float lit=1.;if(su.x>0.&&su.x<1.&&su.y>0.&&su.y<1.){vec2 m=textureLod(sun_map,su,0.).rg*vec2(sm_k.z,4.);lit=step(sm_k.y-l.z,floor((m.r-m.g)/4.+.5)*4.+m.g+.4);}
+      float w=(t-t0)*exp(-t/90.-max(rd.y*mix(t0,t,.5)+1.7,0.)/12.)/90.;acc+=lit*w;dk+=(1.-lit)*w;t0=t;}
+    c=c*(1.-rays*.9*floor(dk*8.+.5)/8.)+sun_col*rays*1.5*floor(acc*12.+.5)/12.*(pow(sun_up,8.)*.35+pow(sun_up,2.)*.3+.12);}
   if(sun_i>0.){vec4 sc=VP*vec4(cam+sun_dir*1000.,1.);
     if(sc.w>0.){vec2 su=sc.xy/sc.w*.5+.5;float vis=0.;
       if(srays>0.){vec2 dl=(uv-su)/36.,q=uv;float acc=0.,w=1.;

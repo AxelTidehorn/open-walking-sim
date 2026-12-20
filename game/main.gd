@@ -18,6 +18,10 @@ var leaves: Leaves
 var view: TextureRect
 var hud: Label
 var sun: DirectionalLight3D
+var sm: SubViewport  # the sun's own depth map for the haze's shafts (Experiment): an orthographic camera along the sun
+var sm_cam: Camera3D
+const SM_SIZE := 300.0  # metres across, round the walker
+const SM_BACK := 400.0  # how far up the sun the camera stands; occluders further off are not seen
 var walker := Walker.new()
 const SoundScape = preload("res://audio.gd")
 const MusicNode = preload("res://music.gd")
@@ -201,7 +205,36 @@ func _ready() -> void:
 	sun.directional_shadow_max_distance = 150
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.shadow_bias = .05
+	sun.layers = 2  # not drawn by sm_cam, so no second shadow pass for it
 	vp.add_child(sun)
+	quad.layers = 2  # the post quad stays out of the sun's depth map
+	cam.cull_mask = 0xFFFFF & ~4
+	sm = SubViewport.new()
+	sm.size = Vector2i(512, 512)
+	sm.use_hdr_2d = true  # float texels: depth in metres, not 8 bits
+	sm.render_target_update_mode = SubViewport.UPDATE_ALWAYS if shot.has("bench") else SubViewport.UPDATE_DISABLED  # the bench counts it every frame
+	sm.positional_shadow_atlas_size = 0
+	vp.add_child(sm)
+	sm_cam = Camera3D.new()
+	sm_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	sm_cam.size = SM_SIZE
+	sm_cam.near = 1.0
+	sm_cam.far = SM_BACK + 200.0
+	sm_cam.cull_mask = 1 | 4  # the world and the depth quad
+	sm.add_child(sm_cam)
+	var dq := MeshInstance3D.new()
+	dq.mesh = qm
+	dq.material_override = ShaderMaterial.new()
+	dq.material_override.shader = load("res://shaders/sun_depth.gdshader")
+	dq.material_override.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
+	dq.extra_cull_margin = 16384
+	dq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dq.layers = 4
+	sm_cam.add_child(dq)
+	dq.position = Vector3(0, 0, -2)
+	dq.material_override.set_shader_parameter("zfar", sm_cam.far)
+	post.set_shader_parameter("sun_map", sm.get_texture())
+	post.set_shader_parameter("sm_k", Vector3(SM_SIZE, SM_BACK, sm_cam.far))
 	sky = Atmosphere.new(state, post, sun)
 	if shot.has("wind"): sky.wind = Vector2(float(shot.wind), 0)  # --wind=m/s: the weather's wind until it turns (midges keep off in more than ~5)
 	snow = Snow.new()
@@ -403,6 +436,7 @@ func use_area(a: String) -> void:
 func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old world's nodes go and the new one is built; at: where you will stand, if not at the spawn (its tiles are built first)
 	if a == area and world: return
 	camera.cancel()
+	sm_cam.position = Vector3(1e9, 0, 0)  # the sun's depth map is drawn afresh in the new place
 	use_area(a)
 	if world:
 		world.close()
@@ -532,6 +566,9 @@ func bench_step() -> void:  # 8 headings, HOLD frames each, the second half meas
 	var objs: int = info.call(V, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME)
 	var d: Array[int] = [info.call(V, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), info.call(SH, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)]
 	var p: Array[int] = [info.call(V, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME), info.call(SH, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)]
+	var smr := sm.get_viewport_rid()  # the sun's depth map for the shafts counts as shadow (drawn here every frame; in play only after a 4 m step)
+	d[1] += RenderingServer.viewport_get_render_info(smr, V, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	p[1] += RenderingServer.viewport_get_render_info(smr, V, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
 	bench.objs = maxi(bench.objs, objs); bench.draws = maxi(bench.draws, d[0] + d[1]); bench.prims = maxi(bench.prims, p[0] + p[1])
 	print("BENCH %7d %8d %8d+%-8d %9d+%-9d %7.2f %7.2f" % [h * 45, objs, d[0], d[1], p[0], p[1], cpu, gpu])
 	if h < 7: return
@@ -791,9 +828,25 @@ func _process(dt: float) -> void:
 	if train: train.tick(0.0 if held else dt, cam.position, state.hour, menu.visible or not playing)
 	if ducks: ducks.tick(0.0 if held else dt, cam.position, float(Atmosphere.SEASONS[state.season].get("snow", 0.0)) > .6)  # frozen water: none
 	world.update_near(cam.position, frame_n)
+	sun_map()
 	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0))
 	end_frame()
+
+
+func sun_map() -> void:  # draws the sun's depth map again when the walker has moved 4 m or the sun has turned ~0.25°
+	if not sun.visible or not state.light: return
+	var b := sun.global_basis
+	var o := cam.position
+	if sm_cam.position.distance_to(o + b.z * SM_BACK) < 4.0 and sm_cam.global_basis.z.dot(b.z) > .99999 and frame_n > 0: return
+	var tx := SM_SIZE / sm.size.x  # snapped to the map's texels across the sun, so edges do not crawl as it follows
+	o = b.x * snappedf(b.x.dot(o), tx) + b.y * snappedf(b.y.dot(o), tx) + b.z * b.z.dot(o)
+	sm_cam.global_transform = Transform3D(b, o + b.z * SM_BACK)
+	post.set_shader_parameter("sm_x", b.x)
+	post.set_shader_parameter("sm_y", b.y)
+	post.set_shader_parameter("sm_z", b.z)
+	post.set_shader_parameter("sm_o", o)
+	if sm.render_target_update_mode == SubViewport.UPDATE_DISABLED: sm.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func end_frame() -> void:  # the frame counter and the automation's screenshot, benchmark and exposure
