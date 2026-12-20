@@ -4,11 +4,19 @@ extends "res://world/town/shape.gd"
 const POST := "1698cb"
 const DHL := "ffcc18"
 const TRACTOR := "c63e27"
+const HITCH := .3  # where the timber trailer's drawbar meets the truck, local Z
+
+var moving := false  # driving (traffic.gd): each wheel, and the timber trailer, is its own part
+var axles := 0
+var prefix := ""
 
 
 func axle(z: float, track: float, r: float, tyre := .26, y := 0.0) -> void:
+	axles += 1
+	var body := current
 	for s in SIDES:
 		var hub := Vector3(s*track, r+y, z)
+		if moving: part("%sWheel_%d_%s" % [prefix, axles, "L" if s > 0 else "R"], hub)
 		add(TYRE, MeshKit.xcyl(r, tyre, hub, 16))
 		add(STEEL, MeshKit.xcyl(.65*r, tyre+.024, hub))
 		add(TRIM, MeshKit.xcyl(.48*r, tyre+.034, hub))
@@ -16,6 +24,7 @@ func axle(z: float, track: float, r: float, tyre := .26, y := 0.0) -> void:
 		for i in 6:
 			var a := Vector2.from_angle(TAU*i/6)*r*.39
 			add(INK, MeshKit.xcyl(.063*r, .02, hub+Vector3(s*(tyre/2+.02),a.x,a.y), 6))
+	current = body
 
 
 func lamps(z: float, width: float, y: float, rear := false) -> void:
@@ -97,7 +106,7 @@ func truck(timber: bool) -> void:
 	cab(color,nose,1.213,1.012,true)
 	box(TRIM,Vector3(0,.863,nose-4.58),Vector3(1.83,.457,8.85))
 	for z in [nose-1.34,nose-6.42,nose-7.8]: axle(z,1.064,.52,.368)
-	lamps(tail,1.165,.8,true)
+	if not timber: lamps(tail,1.165,.8,true)
 	for s in SIDES:
 		box("e98226",Vector3(s*.88,2.96,nose-.625),Vector3(.215,.21,.216))
 		box(STEEL,Vector3(s*.975,.795,nose-4.02),Vector3(.39,.52,1.81))
@@ -111,10 +120,16 @@ func truck(timber: bool) -> void:
 			bar(STEEL,Vector3(s*1.209,3.17,-3.203),Vector3(s*1.209,1.137,-4.478),.128)
 			box(GOLD,Vector3(s*.597,1.218,-4.447),Vector3(.811,.22,.21))
 		return
-	box(INK,Vector3(0,.869,-.75),Vector3(.23,.25,2.63))
-	box(TRIM,Vector3(0,.875,-5.22),Vector3(1.849,.442,7.53))
-	for z in [-2.49,-6.8,-8.11]: axle(z,1.062,.52,.369)
 	for centre in [3.537,-5.21]:
+		if centre < 0:  # the trailer, from its drawbar back
+			if moving:
+				part("trailer", Vector3(0,0,HITCH))
+				axles = 0
+				prefix = "Trailer_"
+			lamps(tail,1.165,.8,true)
+			box(INK,Vector3(0,.869,-.75),Vector3(.23,.25,2.63))
+			box(TRIM,Vector3(0,.875,-5.22),Vector3(1.849,.442,7.53))
+			for z in [-2.49,-6.8,-8.11]: axle(z,1.062,.52,.369)
 		var length := 6.62 if centre>0 else 7.25
 		for i in 4:
 			for j in 5:

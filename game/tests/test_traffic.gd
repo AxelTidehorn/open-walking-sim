@@ -84,6 +84,47 @@ func _check_buses(w: WorldView) -> int:  # Moheda's two lines run map edge to ma
 	return bad
 
 
+func _check_trucks(w: WorldView) -> int:  # each truck drives its roads with turning wheels; the timber trailer follows on the road; the refuse truck stops on its round
+	var bad := 0
+	for kind in TR.TRUCKS:
+		var t = TR.new(w)
+		t.truck_kind = kind
+		t.truck_near = 30.0
+		t.truck_t = 0.0
+		var truck: Dictionary = {}
+		var kept := 0
+		var samples := 0
+		var off := 0
+		var swing := 0.0
+		var halted := 0.0
+		var rolled := false
+		var moved := 0.0
+		for i in 3000:  # 300 s, the camera riding along once it is there
+			t.tick(.1, w.spawn if truck.is_empty() else Vector3(truck.pos.x, 0, truck.pos.y), false, true, 12.0)
+			var on: Array = t.cars.filter(func(c): return c.type == kind)
+			if on.is_empty():
+				if not truck.is_empty(): break  # it drove out of range
+				continue
+			truck = on[0]
+			samples += 1
+			if truck.cls in TR.TRUCKS[kind].roads: kept += 1
+			moved = maxf(moved, truck.speed)
+			if absf(truck.spin[0]) > .1 and truck.wheels[0][0].transform != truck.wheels[0][1]: rolled = true
+			if truck.get("halt", 0.0) > 0.0: halted += .1
+			if truck.has("trailer"):
+				var rear: Vector3 = (truck.node.transform * truck.trailer.transform) * Vector3(0, 0, -truck.tow)
+				if not w.gen.near_road(rear.x, rear.z, 6.0): off += 1
+				swing = maxf(swing, absf(truck.trailer.rotation.y))
+		if truck.is_empty(): bad += 1; print("FAIL no ", kind); t.free(); continue
+		if kept < samples * .8: bad += 1; print("FAIL ", kind, " off its roads ", kept, "/", samples)
+		if not rolled or moved < 3.0: bad += 1; print("FAIL ", kind, " does not drive ", moved)
+		if kind == "timmerbil" and (off > samples / 20 or swing > 1.2 or swing < .1): bad += 1; print("FAIL timber trailer off the road ", off, "/", samples, " swing ", swing)
+		if kind == "sopbil" and halted < 8.0: bad += 1; print("FAIL refuse truck never stops ", halted)
+		print("trucks: ", kind, " ", samples / 10, " s, on its roads ", kept, "/", samples, " max speed ", moved, " trailer off-road ", off, " swing ", swing, " halted ", halted)
+		t.free()
+	return bad
+
+
 func _check_osm_line(holder: Node3D) -> int:  # Vrigstad's line 364 comes from OSM's route relation: it ends at the bus station, so it turns there and goes back out
 	var w := WorldView.new(holder, ShaderMaterial.new())
 	w.build("vrigstad")
@@ -130,6 +171,7 @@ func _initialize() -> void:
 	if bad: print("FAIL wheel rig")
 	if _check_ride(): bad += 1; print("FAIL suspension response")
 	bad += _check_buses(w)
+	bad += _check_trucks(w)
 	var vrigstad := Node3D.new()
 	root.add_child(vrigstad)
 	bad += _check_osm_line(vrigstad)
