@@ -566,6 +566,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 	var by_type := {}
 	var beams: Array = []  # per lit car: [[place, direction] of the left lamp, of the right lamp]
 	var tails: Array[Vector3] = []
+	var boards := []  # [the text's middle, half its length] of each lit LED board facing you, nearest buses first
 	for c in cars:
 		if not by_type.has(c.type): by_type[c.type] = []
 		by_type[c.type].append(c)
@@ -581,11 +582,20 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 			var at: Array = c.get("beams", [Vector3(.62, .75, NOSE), Vector3(-.62, .75, NOSE)])
 			beams.append([[body * at[0], beam], [body * at[1], beam]])
 			var rear: Transform3D = body * c.trailer.transform if c.has("trailer") else body
+			if c.has("signs"):
+				for b in BOARD:
+					var label := c.node.get_node_or_null(b + "/Text") as Label3D
+					if label == null or label.text == "": continue
+					var lt: Transform3D = body * (c.node.get_node(b) as Node3D).transform * label.transform
+					if lt.basis.z.dot(cam - lt.origin) <= 0.0: continue  # it faces away
+					var box := label.get_aabb()
+					boards.append([lt * box.get_center(), lt.basis * Vector3(box.size.x / 2.0, 0, 0)])
 			for q in c.get("tails", [Vector3(.64, WorldGenerator.TAIL_H, tail_z.get(c.type, 0.0) - .12), Vector3(-.64, WorldGenerator.TAIL_H, tail_z.get(c.type, 0.0) - .12)]): tails.append(rear * q)
 	var near_first := func(a, b) -> bool: return Vector2(a[0][0].x - cam.x, a[0][0].z - cam.z).length_squared() < Vector2(b[0][0].x - cam.x, b[0][0].z - cam.z).length_squared()
 	beams.sort_custom(near_first)
 	world.dyn_beams = beams
 	world.dyn_tails = tails
+	world.dyn_boards = boards.slice(0, 8)
 	for t in CarModels.TYPES:
 		var list: Array = by_type.get(t, [])
 		for part in PARTS:
