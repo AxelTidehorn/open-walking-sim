@@ -39,24 +39,10 @@ func _init(world: WorldView = null) -> void:
 		for i in r.p.size() - 1: l += r.p[i].distance_to(r.p[i + 1])
 		if l > bl: best = r; bl = l
 	if best.is_empty() or not set_route(best.p, best.f): return
-	var mat := world.material(WorldGenerator.SOLID, false, false)  # the world's own shader, light and palette
-	var done := {}  # converted meshes, shared by coaches of one model
 	for m in MODELS:
-		var node: Node3D = load("res://assets/trains/%s.glb" % m).instantiate()
+		var node: Node3D = world.glb("res://assets/trains/%s.glb" % m)
 		var cars := []
 		for v: Node3D in node.get_children(): cars.append([v, -v.position.z + 0.0, v.basis])
-		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-			mi.material_override = mat
-			if not done.has(mi.mesh):  # vertex colours are the paint: linear in glTF, sRGB in the world shader
-				var am := ArrayMesh.new()
-				for si in mi.mesh.get_surface_count():
-					var a: Array = mi.mesh.surface_get_arrays(si)
-					var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
-					for i in c.size(): c[i] = c[i].linear_to_srgb()
-					a[Mesh.ARRAY_COLOR] = c
-					am.add_surface_from_arrays(mi.mesh.surface_get_primitive_type(si), a)
-				done[mi.mesh] = am
-			mi.mesh = done[mi.mesh]
 		var snd: AudioStream = load("res://assets/audio/train_%s.ogg" % SOUND[m])  # each its own: the X2000's rush, the regional's hum, the night train's heavy roll
 		snd.loop = true
 		var sounds := []

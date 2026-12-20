@@ -57,6 +57,28 @@ func _init(parent_: Node, post_: ShaderMaterial) -> void:
 	RenderingServer.global_shader_parameter_set("g_shader_lamps", 1.0 if shader_lamps else 0.0)
 
 
+var glb_mat: ShaderMaterial
+var glb_meshes := {}  # glTF mesh -> its copy with sRGB vertex colours, shared by every instance
+
+
+func glb(path: String) -> Node3D:  # a glTF model (trains, buses) in the world's own solid shader, light and palette: its vertex colours are the paint
+	if not glb_mat: glb_mat = material(WorldGenerator.SOLID, false, false)
+	var node: Node3D = load(path).instantiate()
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = glb_mat
+		if not glb_meshes.has(mi.mesh):  # linear in glTF, sRGB in the world shader
+			var am := ArrayMesh.new()
+			for si in mi.mesh.get_surface_count():
+				var a: Array = mi.mesh.surface_get_arrays(si)
+				var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+				for i in c.size(): c[i] = c[i].linear_to_srgb()
+				a[Mesh.ARRAY_COLOR] = c
+				am.add_surface_from_arrays(mi.mesh.surface_get_primitive_type(si), a)
+			glb_meshes[mi.mesh] = am
+		mi.mesh = glb_meshes[mi.mesh]
+	return node
+
+
 func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/world.gdshader")
@@ -305,7 +327,7 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 		var mat := material(m.cls, false, true)
 		for piece in m.pieces: add_mesh(_mesh(Mesh.PRIMITIVE_LINES, piece[0], piece[1]), mat)
 	for g in W.inst:  # one MultiMesh per tile and kind; a kind with a lod is drawn twice per tile, full near and coarse from LOD_NEAR out
-		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts, PackedColorArray())
+		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts, g.get("vertex_colors", PackedColorArray()))
 		var coarse: ArrayMesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, g.lod, PackedColorArray()) if g.has("lod") and (g.far == 0 or g.far > LOD_NEAR) else null
 		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
 		var tiles := {}
@@ -323,6 +345,9 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 			var idx: Array = tiles[k]
 			var mm := _multimesh(mesh, g, idx)
 			var mi := _tile(mm, mat, 0.0, LOD_NEAR, 0.0) if coarse else _tile(mm, mat, 0.0, g.far, 20.0)
+			if g.cls == WorldGenerator.BIRD:
+				# Shader movement can carry the bill outside the rest mesh, especially when swimming.
+				mi.extra_cull_margin = 2.5 if g.cols[0].a > 0 else .15
 			if coarse: _tile(_multimesh(coarse, g, idx), mat, LOD_NEAR, g.far, 20.0).custom_aabb = mi.custom_aabb  # the same box, so both measure the same distance and swap at once
 	for p in W.lamps:
 		heads.append(p + o3)
@@ -665,11 +690,14 @@ static func _flow_image(segs: Array) -> Array:
 func _multimesh(mesh: ArrayMesh, g: Dictionary, idx: Array) -> MultiMesh:  # the instances idx of group g
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var tinted := g.has("vertex_colors")
+	mm.use_colors = tinted  # Compatibility multiplies vertex colours by the instance tint
 	mm.use_custom_data = true  # instance colour travels as custom data (see world.gdshader)
 	mm.mesh = mesh
 	mm.instance_count = idx.size()
 	for j in idx.size():
 		mm.set_instance_transform(j, g.xforms[idx[j]])
+		if tinted: mm.set_instance_color(j, Color.WHITE)
 		mm.set_instance_custom_data(j, g.cols[idx[j]])
 	return mm
 

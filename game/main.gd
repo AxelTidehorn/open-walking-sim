@@ -30,6 +30,7 @@ var foot := INF  # the walker's feet last frame: over or under a deck (walk_heig
 var traffic  # Traffic: cars on the roads of Moheda (none on the fjäll: no roads)
 var train  # Train: the passing train on Moheda's main line (#58)
 var ducks  # Ducks: the mallards on the towns' rivers and lakes
+var town_life
 var world: WorldView  # the generator's data as nodes, lamps and window light
 var area := "moheda"  # which map (areas.gd)
 var camera: PhotoCamera  # exposure, lens effects and the shutter (cam is the 3D camera)
@@ -65,6 +66,7 @@ const SAVE := "user://save.json"
 const Traffic := preload("res://traffic.gd")
 const Train := preload("res://train.gd")
 const Ducks := preload("res://ducks.gd")
+const TownLife := preload("res://world/town/life.gd")
 const Menu := preload("res://menu.gd")
 
 
@@ -411,6 +413,7 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 	traffic = null
 	train = null
 	ducks = null
+	town_life = null
 	world = WorldView.new(vp, post)
 	mist_at = Vector2.INF
 	world.sync = not shot.is_empty() and not shot.has("stream")  # automation: a tile you near is built in that frame, so every run draws the same; --stream: as in play
@@ -422,6 +425,11 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 	if not Atmosphere.fjall:
 		traffic = Traffic.new(world)
 		ducks = Ducks.new(world, world.gen.out.ducks)
+		if shot.has("bus"):  # --bus=s: a bus set off just before the stop s seconds ago (8: waiting there)
+			traffic.bus_far = 0.0
+			traffic.bus_t = 0.0
+			for i in int(float(shot.bus) * 10): traffic.tick(.1, Vector3(player.x, 0, player.z), false, true, 12.0)
+		town_life = TownLife.new(world)
 	if a == "moheda":
 		train = Train.new(world)
 		if shot.has("train"): train.start(String(shot.get("trainmodel", "x2000")), float(shot.train), 1.0)  # --train=m: a train now, its front m along the line (--trainmodel=)
@@ -789,9 +797,10 @@ func _process(dt: float) -> void:
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
 	cam.position = Vector3(player.x, walker.eye + sw.y + foot + float(shot.get("rise", "0")), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
-	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing)  # dt 0: still mutes the engines
+	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing, state.hour)  # dt 0: still mutes the engines
 	if train: train.tick(0.0 if held else dt, cam.position, state.hour, menu.visible or not playing)
 	if ducks: ducks.tick(0.0 if held else dt, cam.position, float(Atmosphere.SEASONS[state.season].get("snow", 0.0)) > .6)  # frozen water: none
+	if town_life: town_life.tick(0.0 if held else dt, cam.position, state.season, traffic.cars)
 	world.update_near(cam.position, frame_n)
 	if Vector2(player.x, player.z).distance_to(mist_at) > 300.0: mist_floor()
 	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
