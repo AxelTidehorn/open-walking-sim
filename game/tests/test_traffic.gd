@@ -77,6 +77,9 @@ func _check_buses(w: WorldView) -> int:  # Moheda's two lines run map edge to ma
 	if dwelt < TR.DWELL - 1.0: bad += 1; print("FAIL no bus waits at the stop ", dwelt)
 	if door > 3.5: bad += 1; print("FAIL bus door far from the stop ", door)
 	if not rolled: bad += 1; print("FAIL bus wheels do not turn")
+	var lit: Array = [] if bus.is_empty() else [bus.node.get_node_or_null("Body/Head"), bus.node.get_node_or_null("Body/Tail"), bus.get("beams", []), bus.get("tails", [])]  # the lamp lenses split off the body (traffic.gd _bus_lamps), lit at dusk
+	if lit.is_empty() or null in lit.slice(0, 2) or lit[0].mesh.surface_get_array_index_len(0) < 6 or lit[1].mesh.surface_get_array_index_len(0) < 6: bad += 1; print("FAIL bus lamp lenses")
+	elif lit[2].size() != 2 or lit[2][0].z < bus.half - .5 or lit[2][0].y > 1.2 or lit[3].size() != 2 or lit[3][0].z > -bus.half + .5 or absf(lit[3][0].x) < .5: bad += 1; print("FAIL bus beams or tail lights ", lit.slice(2))
 	if bus.is_empty() or bus in t.cars: bad += 1; print("FAIL bus never reaches its line's end")
 	t.tick(.1, cam, false, true, 2.0)
 	print("buses: lines ", t.lines.map(func(l): return l.path.size()), " dwelt ", dwelt, " door ", door)

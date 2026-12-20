@@ -270,13 +270,28 @@ func _bus(cam: Vector3) -> bool:  # a bus on one of the lines, either way, from 
 	var model := "jonkoping_coach" if "Jönköping" in net else "kronoberg_coach" if "Kronoberg" in net else "coach"  # the county's regional coach (the user's choice, 2026-12-19), else one with no county's livery
 	# shortcut: skane and the low-entry town buses are not used
 	var node := world.glb("res://assets/buses/%s.glb" % model)
+	var body := node.get_node("Body") as MeshInstance3D
+	var split := _bus_lamps(model, body)
+	body.mesh = split[0]
+	for lens in [1, 2]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = split[lens]
+		mi.material_override = glass.head if lens == 1 else glass.tail
+		mi.name = "Head" if lens == 1 else "Tail"
+		body.add_child(mi)
 	var e := _edge(k, path[i0 + 1])
 	var c := {type = model, from = k, to = e.k, cls = e.cls, w = e.w, d = 0.0, speed = 0.0, off = e.w / 4.0, path = path, pi = i0, stops = on, dwell = 0.0, node = node, ref = line.ref, signs = signs, sign = -1}
 	_boards(c)
 	c.next = _edge(e.k, path[i0 + 2])
 	c.yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)
 	c.pos = nodes[k].p + Vector2(-cos(c.yaw), sin(c.yaw)) * c.off
-	c.half = (node.get_node("Body") as MeshInstance3D).get_aabb().size.z / 2.0
+	c.half = body.get_aabb().size.z / 2.0
+	var head: AABB = split[3]
+	var lamp: Vector3 = body.transform * Vector3(head.end.x - .1, head.get_center().y, head.end.z)
+	c.beams = [lamp, lamp * Vector3(-1, 1, 1)]
+	_headlight(c, lamp)
+	var back: Vector3 = body.transform * Vector3(split[4].end.x - .07, .71, split[4].position.z - .12)  # the lower red lamps (.56-.86 m, regional_buses.py), not the markers up top
+	c.tails = [back, back * Vector3(-1, 1, 1)]
 	c.ext = c.half - 2.2  # longer than a car
 	c.spin = PackedFloat32Array([0, 0, 0, 0])
 	c.curvature = 0.0
@@ -390,15 +405,7 @@ func _truck(cam: Vector3, hour: float) -> bool:  # whichever truck is out at thi
 		var head: AABB = parts.head.get_aabb()  # the two headlamps: their beams, like a car's
 		var lamp := Vector3(head.end.x - .12, head.get_center().y, head.end.z) - shift
 		c.beams = [lamp, lamp * Vector3(-1, 1, 1)]
-		if not world.shader_lamps:  # Forward+: a real headlight, as on a car
-			var sp := SpotLight3D.new()
-			sp.rotation = Vector3(-.1, PI, 0)
-			sp.position = lamp * Vector3(0, 1, 1)
-			sp.spot_range = 32.0
-			sp.spot_angle = 30.0
-			sp.light_energy = 3.0
-			c.node.add_child(sp)
-			c.spot = sp
+		_headlight(c, lamp)
 		var tail_key := "Trailer_tail" if parts.has("Trailer_tail") else "tail"
 		var tail: AABB = parts[tail_key].get_aabb()  # its tail lamps' lights, 12 cm behind the glass, on the trailer if it has one
 		var back: Vector3 = Vector3(tail.end.x - .12, tail.get_center().y, tail.position.z - .12) + parts[tail_key].position
@@ -418,6 +425,61 @@ func _truck(cam: Vector3, hour: float) -> bool:  # whichever truck is out at thi
 		cars.append(c)
 		return true
 	return false
+
+
+func _headlight(c: Dictionary, lamp: Vector3) -> void:  # Forward+: a real headlight between the lamps, as on a car
+	if world.shader_lamps: return
+	var sp := SpotLight3D.new()
+	sp.rotation = Vector3(-.1, PI, 0)
+	sp.position = lamp * Vector3(0, 1, 1)
+	sp.spot_range = 32.0
+	sp.spot_angle = 30.0
+	sp.light_energy = 3.0
+	c.node.add_child(sp)
+	c.spot = sp
+
+
+const BUS_HEAD := ["fff9dd", "d4eef4"]  # tools/regional_buses.py: WHITE (the lamp lenses) and the coaches' running light
+const BUS_TAIL := "ee303d"  # RED: the rear lamp stack and the marker lights
+var bus_lamps := {}  # bus model -> [body, head glass, tail glass] meshes and the head and tail glass's bounds: its lamp lenses, drawn in the body's vertex colours, split off so they light at dusk
+
+
+static func _like(c: Color, hex: String) -> bool:  # WorldView.glb has turned the GLB's linear colours to sRGB
+	var h := Color(hex)
+	return absf(c.r - h.r) + absf(c.g - h.g) + absf(c.b - h.b) < .06
+
+
+func _bus_lamps(model: String, body: MeshInstance3D) -> Array:  # once per model: the body's triangles of lamp colour at its front (below the lettering) and its back
+	if bus_lamps.has(model): return bus_lamps[model]
+	var a := body.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var kind := PackedInt32Array()  # 0 body, 1 head, 2 tail
+	kind.resize(v.size())
+	var ends := Vector2(INF, -INF)  # the rearmost red and the foremost white: the lamp faces (the mirrors stand out past the front)
+	for i in v.size():
+		if _like(col[i], BUS_TAIL): kind[i] = 2; ends.x = minf(ends.x, v[i].z)
+		elif v[i].y < .9 and BUS_HEAD.any(func(hex): return _like(col[i], hex)): kind[i] = 1; ends.y = maxf(ends.y, v[i].z)  # below the lettering
+	var boxes := [null, null, null]  # the meshes keep every vertex, so their own AABB is the whole bus
+	for i in v.size():
+		if (kind[i] == 2 and v[i].z > ends.x + .15) or (kind[i] == 1 and v[i].z < ends.y - .15): kind[i] = 0
+		elif kind[i] > 0: boxes[kind[i]] = AABB(v[i], Vector3.ZERO) if boxes[kind[i]] == null else boxes[kind[i]].expand(v[i])
+	var tris := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	for t in range(0, idx.size(), 3):
+		var k := kind[idx[t]]
+		if kind[idx[t + 1]] != k or kind[idx[t + 2]] != k: k = 0
+		tris[k].append_array([idx[t], idx[t + 1], idx[t + 2]])
+	var out := []
+	for k in 3:
+		var arr := a.duplicate()
+		arr[Mesh.ARRAY_INDEX] = tris[k]
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.append(m)
+	out.append_array([boxes[1], boxes[2]])
+	bus_lamps[model] = out
+	return out
 
 
 # shortcut: one hinge at the hitch, the trailer swinging about its rear bogie; the real one also turns on its front dolly.
@@ -513,7 +575,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 		c.player.volume_db = (-9.0 if bus else -14.0) + 7.0 * clampf(v / 12.0, 0.0, 1.0)
 		c.player.stream_paused = mute
 		if c.has("spot"): c.spot.visible = lit
-		if lit and (not bus or c.has("beams")) and c.pos.distance_to(cam2) < 90.0:  # shortcut: buses have no beams or lamps yet
+		if lit and c.pos.distance_to(cam2) < 90.0:
 			var body: Transform3D = c.node.transform
 			var beam := body.basis * Vector3(0, -.05, 1).normalized()
 			var at: Array = c.get("beams", [Vector3(.62, .75, NOSE), Vector3(-.62, .75, NOSE)])
