@@ -127,6 +127,7 @@ var walk_later := []  # [way index, line, width, class, colour]: roads whose sid
 var cars := {}  # car type -> parked cars [x, z, yaw, paint, lit, its obstacle if it waits for a driveway] (_cars)
 var car_grid := {}  # 8 m cell -> [centre, length axis] of the parked cars standing where they stay (_cars, _to_drives): nothing grows or is fenced there
 var drive_grid := {}  # Vector2i cell -> [a, b, half width] of the plots' driveways (_plots)
+var drive_list := []  # each driveway once: [road end, inner end, gravel]
 const CARS := {"storgata": true, "tertiary": true, "secondary": true, "residential": true, "unclassified": true, "living_street": true, "service": true}
 
 
@@ -543,7 +544,8 @@ func build(D: Dictionary) -> Dictionary:
 	_cars(D.r, lamps[1])
 	_lap("lamps, landmarks, cars")
 	_plots()  # after the cars: its random draws would move them
-	_to_drives()
+	_to_drives(D)
+	_drive_wear(D)
 	_lap("plots")
 	_walks()
 	_lap("walks")
@@ -1526,6 +1528,11 @@ func _plots() -> void:
 		for c in _cells(Rect2(l[0], l[1], 0, 0).grow(3)):
 			if not lamp_grid.has(c): lamp_grid[c] = []
 			lamp_grid[c].append(Vector2(l[0], l[1]))
+	var on_car_road := func(p: Vector2) -> bool:
+		for cell in _cells(Rect2(p, Vector2.ZERO).grow(1)):
+			for g in seg_grid.get(cell, []):
+				if CARS.has(g[2]) and seg_dist(p, g[0], g[1]) < RW[g[2]] / 2: return true
+		return false
 	for i in out.solids.size():
 		if solid_kind[i] == "": continue
 		var works: bool = solid_kind[i] == "industrial"
@@ -1559,6 +1566,7 @@ func _plots() -> void:
 				var p0: Vector2 = q + t * s + n * (RW[sg[2]] / 2 - .2)
 				var p1: Vector2 = q + t * s + n * (lo + 4)
 				var ok: bool = (p1 - p0).dot(n) > float(sg[4]) + 1.5  # long enough to cross the sidewalk
+				ok = ok and on_car_road.call(p0)  # q + t * s runs straight on past a road's end or bend: a driveway must start on the road (#51)
 				ok = ok and not (terrain.in_underpass(p0) and terrain.shaped(p0, true) - height(p0.x, p0.y) > .5)  # never down into an underpass cut
 				for k in 8: ok = ok and not near_building(p0.lerp(p1, k / 7.0).x, p0.lerp(p1, k / 7.0).y, 1.4)
 				for k in 8: ok = ok and not _on_drive(p0.lerp(p1, k / 7.0), 1.5)  # not over the neighbour's: two at one level flicker
@@ -1567,7 +1575,9 @@ func _plots() -> void:
 					var pk := p0.lerp(p1, k / 7.0)
 					for corner in corner_grid.get(Vector2i(floori(pk.x / CELL), floori(pk.y / CELL)), []): ok = ok and not in_poly(pk, corner)
 				if ok:
-					_ribbon(PackedVector2Array([p0, p1]), 3, .03, GRAVEL if rnd() < .7 else ROAD, Color("#8a8070") if rnd() < .7 else Color("#4e5054"))
+					var gravel := rnd() < .7
+					_ribbon(PackedVector2Array([p0, p1]), 3, .03, GRAVEL if gravel else ROAD, Color("#8a8070") if rnd() < .7 else Color("#4e5054"))
+					drive_list.append([p0, p1, gravel])
 					gap.append([p0, p1, 1.8])
 					for cell in _cells(Rect2(p0, Vector2.ZERO).expand(p1).grow(3)):
 						if not drive_grid.has(cell): drive_grid[cell] = []
@@ -2833,8 +2843,8 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 
 # The cars _cars put off the street "on a driveway" (and the one by the spawn) are placed before the plots draw their driveways,
 # so they stood on lawns: each moves onto the nearest free driveway within 16 m, nose in, or (the spawn's estate) to the kerb, or goes.
-# No random numbers.
-func _to_drives() -> void:
+# Then about two in five of the driveways still free get a car of their own (#51), chosen by Pick, so no random stream moves.
+func _to_drives(D: Dictionary) -> void:
 	var used := {}
 	for type in cars:
 		var keep := []
@@ -2852,10 +2862,8 @@ func _to_drives() -> void:
 			out.obstacles.erase(it[5])
 			var spots := []  # [x, z, yaw, driveway]
 			if best.size():
-				var d: Array = best[0]
-				var f: Vector2 = (d[1] - d[0]).normalized()
-				var c: Vector2 = d[1] - f * 2.6
-				if not near_building(c.x, c.y, 1.1) and not in_street(c - f * 2.4, .2, false): spots.append([c.x, c.y, atan2(f.x, f.y), d[0]])
+				var ds := _drive_spot(best[0])
+				if ds.size(): spots.append(ds)
 			if it[6] != null and not near_building(it[6][0], it[6][1], 1.6) and not _on_drive(Vector2(it[6][0], it[6][1]), 2.4): spots.append(it[6] + [null])
 			var spot := []
 			for sp in spots:
@@ -2876,6 +2884,55 @@ func _to_drives() -> void:
 			_grid_car(Vector2(it[0], it[1]), it[2])
 			keep.append(it)
 		cars[type] = keep
+	var oa: Array = D.get("area", {}).get("origin", [0, 0])
+	var org := Vector2(oa[0], oa[1])
+	var pk := Pick.key(String(D.get("area", {}).get("name", "")), "drive cars")
+	for d in drive_list:
+		var w: Vector2 = d[1] + org
+		if used.has(d[0]) or Pick.at(pk, w, 1.0, 0) > .4: continue
+		var sp := _drive_spot(d)
+		if sp.is_empty() or out.obstacles.any(func(o: Dictionary) -> bool: return Vector2(o.x, o.z).distance_to(Vector2(sp[0], sp[1])) < 4.5): continue
+		used[d[0]] = true
+		var type := CarModels.pick(Pick.at(pk, w, 1.0, 1))
+		var o := {x = sp[0], z = sp[1], r = sp[2], hl = 2.4, hw = 1.0}
+		cars[type].append([sp[0], sp[1], sp[2], PAINT[type][int(Pick.at(pk, w, 1.0, 2) * PAINT[type].size())], false, o, null, o])
+		out.obstacles.append(o)
+		_grid_car(Vector2(sp[0], sp[1]), sp[2])
+
+
+# Where a gravel driveway is used, wheels wear two darker tracks into it from the road, and a little gravel is carried out onto the street (#51).
+# Chosen by Pick, so nothing else moves; drawn a few millimetres over the driveway (3 cm) and the road (4 cm), as the ribbons stack.
+func _drive_wear(D: Dictionary) -> void:
+	var oa: Array = D.get("area", {}).get("origin", [0, 0])
+	var org := Vector2(oa[0], oa[1])
+	var pk := Pick.key(String(D.get("area", {}).get("name", "")), "drive wear")
+	for d in drive_list:
+		if not d[2]: continue
+		var p0: Vector2 = d[0]
+		var f: Vector2 = (d[1] - p0).normalized()
+		var l := minf(p0.distance_to(d[1]) - 1.0, 6.0)
+		if Pick.at(pk, p0 + org, 1.0, 0) < .6 and l > 2.0:
+			for side: float in [-.75, .75]:
+				var o := f.orthogonal() * side
+				_ribbon(PackedVector2Array([p0 + f * .4 + o, p0 + f * l + o]), .35, .036, GRAVEL, Color("#6f675a"))
+		if Pick.at(pk, p0 + org, 1.0, 1) < .5:  # a few loose patches, thinning out from the driveway's mouth
+			var ix := Pick.cell(p0.x + org.x, 1.0)
+			var iz := Pick.cell(p0.y + org.y, 1.0)
+			for j in 6:
+				var a := Pick.unit(pk, ix, iz, 10 + j)
+				var g: Vector2 = p0 - f * (.1 + .9 * a * a) + f.orthogonal() * (Pick.unit(pk, ix, iz, 20 + j) - .5) * 2.4
+				var h := f.rotated((Pick.unit(pk, ix, iz, 30 + j) - .5) * 1.2) * (.15 + .2 * Pick.unit(pk, ix, iz, 40 + j))
+				_ribbon(PackedVector2Array([g - h, g + h]), .2 + .25 * Pick.unit(pk, ix, iz, 50 + j), .046, GRAVEL, Color("#8a8070"))
+
+
+func _drive_spot(d: Array) -> Array:  # [x, z, yaw, driveway] nose in at the driveway's inner end, or [] where the car would not fit or stand level
+	var f: Vector2 = (d[1] - d[0]).normalized()
+	var c: Vector2 = d[1] - f * 2.6
+	if near_building(c.x, c.y, 1.1) or in_street(c - f * 2.4, .2, false): return []
+	var r := f.orthogonal()
+	if absf(height(c.x + f.x * 1.3, c.y + f.y * 1.3) - height(c.x - f.x * 1.3, c.y - f.y * 1.3)) > 2.6 * .12: return []  # steeper than 12 % along
+	if absf(height(c.x + r.x * .8, c.y + r.y * .8) - height(c.x - r.x * .8, c.y - r.y * .8)) > 1.6 * .08: return []  # or 8 % across
+	return [c.x, c.y, atan2(f.x, f.y), d[0]]
 
 
 func _grid_car(c: Vector2, yaw: float) -> void:
@@ -2953,7 +3010,7 @@ func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by pos
 # marking. Its class follows the surface, so the shader's snow and wet logic treats it as that surface. No random numbers.
 func _car_contact(x: float, z: float, yaw: float) -> void:
 	var q := Vector2(x, z)
-	var paved := ground_kind(x, z) == "road" or park_polys.any(func(pp: PackedVector2Array) -> bool: return in_poly(q, pp))
+	var paved := ground_kind(x, z) == "road" or _on_drive(q, 0) or park_polys.any(func(pp: PackedVector2Array) -> bool: return in_poly(q, pp))
 	var f := Vector2(sin(yaw), cos(yaw))  # the car's length axis, as the instance transform turns it
 	var w := Vector2(cos(yaw), -sin(yaw))
 	var steps := [[2.1, .95, Color("#3e4044") if paved else Color("#445232")], [1.7, .75, Color("#34363a") if paved else Color("#35402a")]]
