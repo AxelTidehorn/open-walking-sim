@@ -48,6 +48,8 @@ The repository started documentation-first (research, architectural alternatives
 
 See docs/PRODUCT_DIRECTION.md for current product scope, docs/ for the working design and prompts/ for instructions intended for Claude and other development/research agents.
 
+See the [Swedish placement guide](docs/PLACERINGSREGLER.md) for proposed rules and review examples for believable streets, homes and landscapes.
+
 ## Important
 
 The architecture document is a **hypothesis designed to be challenged**.
