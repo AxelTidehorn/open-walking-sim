@@ -4,6 +4,7 @@ const Outdoors := preload("outdoors.gd")
 const Props := preload("props.gd")
 const Centrum := preload("centrum.gd")
 const Vehicles := preload("vehicles.gd")
+const Works := preload("works.gd")
 const Hoofed := preload("hoofed.gd")
 const Farm := preload("farm.gd")
 const Wildlife := preload("wildlife.gd")
@@ -17,6 +18,12 @@ const SIZE := {
 	"hassja": Vector2(5.4, 1.38), "vattentank": Vector2(2.12, 4.22),
 	"postnord": Vector2(2.48,5.9), "dhl": Vector2(2.48,5.9), "glassbil": Vector2(2.48,5.9),
 	"timmerbil": Vector2(2.94,18.3), "sopbil": Vector2(2.94,9.5), "traktor": Vector2(2.55,4.4),
+	"gravmaskin": Vector2(2.84,7.44), "hjullastare": Vector2(2.81,6.99),
+	"byggbod": Vector2(5.43,3.55), "byggflak": Vector2(3.64,1.98),
+	"rorpaket": Vector2(3.93,1.68), "kabeltrumma": Vector2(1.05,1.37),
+	"vagmarke": Vector2(1.06,.78), "bygggrind": Vector2(2.42,.73),
+	"trafikkon": Vector2(.46,.46), "sidomarkering": Vector2(.49,.81),
+	"byggsignal": Vector2(.91,1.08), "markvibrator": Vector2(.65,1.39),
 	"epa": Vector2(2.32,5), "slap": Vector2(1.86,4), "batslap": Vector2(1.86,5), "husvagn": Vector2(2.35,6),
 	"atervinning": Vector2(5.2,1.6), "anslag": Vector2(2.2,.37), "trafo": Vector2(3.2,2.7),
 	"vaxthus": Vector2(3.2,3.6), "vedbod": Vector2(3.2,2.7), "mjolk": Vector2(1.9,.85),
@@ -59,6 +66,9 @@ static func build(kind: String, alternate := false) -> Dictionary:
 	var p := Props.new()
 	var a := Wildlife.new()
 	match kind:
+		"gravmaskin","hjullastare","byggbod","byggflak","rorpaket","kabeltrumma", \
+		"vagmarke","bygggrind","trafikkon","sidomarkering","byggsignal","markvibrator":
+			return Works.new().make(kind)
 		"postnord","dhl","glassbil": v.van(kind)
 		"sopbil","timmerbil": v.truck(kind=="timmerbil")
 		"traktor": v.tractor()

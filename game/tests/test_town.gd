@@ -78,6 +78,7 @@ func _initialize() -> void:
 		checked[rig.skin.mesh] = true
 		check_grazing(rig, actor.kind)
 	check(checked.size() == Models.Hoofed.GRAZE.size() * 2, "missing animal variant")
+	check_works(view, life)
 	var deer: Dictionary = first.radjur
 	var hare: Dictionary = first.hare
 	life.tick(0,deer.origin,5,[])
@@ -100,6 +101,28 @@ func _initialize() -> void:
 	view.close()
 	print("town checks ", "failed" if failed else "passed")
 	quit(1 if failed else 0)
+
+
+func check_works(view: WorldView, life: Life) -> void:
+	for layout in Life.Places.WORKS:
+		for item in layout:
+			var kind: String = item[0]
+			var prop := view.root.get_node(NodePath(kind)) as Node3D
+			var p := prop.position
+			check(not view.gen.in_street(Vector2(p.x,p.z), .16), kind + " in street")
+			if kind == "gravmaskin":
+				for z in [-1.68, 1.15, 3.02]:
+					var q: Vector3 = p + prop.basis * Vector3(.307,0,z)
+					check(view.blocked(q.x,q.z) == (z != 1.15), "excavator clearance")
+			else:
+				check(view.blocked(p.x,p.z), kind + " missing collision")
+	var lamp := view.root.get_node("byggsignal/amber") as MeshInstance3D
+	life.tick(.51, lamp.global_position, 0, [])
+	check(not lamp.visible, "amber should switch off")
+	life.tick(0, lamp.global_position, 0, [])
+	check(not lamp.visible, "amber should stay paused")
+	life.tick(.5, lamp.global_position, 0, [])
+	check(lamp.visible, "amber should switch on")
 
 
 # Apply the imported skin's inverse bind matrices and the four weights per vertex.
