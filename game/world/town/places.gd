@@ -172,6 +172,67 @@ func fields() -> void:
 			if lane(p,path,false):
 				place("radjur",p,atan2(path.x,path.y),false,INF,path)
 				break
+	farms()
+
+
+# Local X across the verge, distance into the field, turn from facing the road.
+const FARMS := [
+	[["gardsbod", 0, 3.8, 0], ["griffel", -2.35, 1.45, .38],
+	 ["appellador", 2.46, 3.09, -.16], ["blomtunna", -1.86, 2.92, .13]],
+	[["honung", 0, 2, .08], ["bikupor", -3.72, 6.8, .51]],
+	[["balvagn", 0, 5, 1.48], ["hassja", -5.44, 9.2, -.21]],
+	[["vattentank", 0, 4.5, 1.85], ["ensilage", 4.95, 6.3, -.25]]
+]
+
+
+func farms() -> void:
+	var plots := []
+	var spawn := Vector2(world.spawn.x, world.spawn.y)
+	for road in g.drive_ways:
+		if road[0] not in ["unclassified", "tertiary", "secondary", "service", "track"]: continue
+		var line: PackedVector2Array = road[1]
+		for i in range(1, line.size()):
+			var dir := line[i-1].direction_to(line[i])
+			var length := line[i-1].distance_to(line[i])
+			for step in range(4, int(length), 12):
+				var road_point := line[i-1] + dir * step
+				for side in [-1, 1]:
+					var n: Vector2 = dir.orthogonal() * side
+					var edge := road_point + n * WorldGenerator._verge(road[0], .7)
+					var centre := edge + n * 4
+					var field := edge + n * 18
+					# Require cropland (NMD 3) behind the verge, even on a grassy margin.
+					if g.cover_at(field.x, field.y) != 3: continue
+					if g.near_building(centre.x, centre.y, 14): continue
+					if g.cover_at(centre.x, centre.y) not in FIELD: continue
+					plots.append([edge, atan2(-n.x, -n.y), centre.distance_squared_to(spawn)])
+	plots.sort_custom(func(a, b): return a[2] < b[2])
+	var used: Array[Vector2] = []
+	for layout in FARMS:
+		for plot in plots:
+			if used.any(func(p): return p.distance_to(plot[0]) < 190): continue
+			if farm_plot(plot[0], plot[1], layout):
+				used.append(plot[0])
+				break
+
+
+func farm_plot(edge: Vector2, yaw: float, layout: Array) -> bool:
+	var group := []
+	for prop in layout:
+		var p := edge + Vector2(prop[1], -prop[2]).rotated(-yaw)
+		var angle: float = yaw + prop[3]
+		if g.cover_at(p.x, p.y) not in FIELD: return false
+		var size: Vector2 = SIZE[prop[0]]
+		if not fits(p, size, angle, false, .115): return false
+		# Field animals already have routes. Keep the new solid props off them.
+		for site in sites:
+			if site.path == Vector2.ZERO: continue
+			var start := Vector2(site.at.x, site.at.z)
+			if WorldGenerator.seg_dist(p, start, start + site.path) < size.length()*.5 + .6: return false
+		group.append([prop[0], p, angle])
+	for prop in group:
+		place(prop[0], prop[1], prop[2], true)
+	return true
 
 
 func rivers() -> void:
