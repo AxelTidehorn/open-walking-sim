@@ -12,6 +12,7 @@
 class_name WorldGenerator
 extends RefCounted
 
+const Birds := preload("res://world/birds.gd")
 const StreetWear := preload("res://world/street_wear.gd")
 
 # material classes (world.gdshader reads them as `cls`)
@@ -34,6 +35,7 @@ const SHOPGLASS := 19  # shop windows: the shader draws a lit shop behind the pa
 const SNOWBANK := 16  # plough ridges: always built, the shader sinks them under the ground until there is snow (world.gdshader); vertex alpha = height above the ground
 const CARGLASS := 15  # car windows: the shader draws a cabin behind them; the instance colour is the seat colour
 const SEATS := ["#3a3a3e", "#5a4a3a", "#2e3a52", "#6a6a66", "#4a2a2a"]
+const BIRD := 21  # feather colours on the mesh, head pivot, tempo and swimming radius in instance data
 const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a quad
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
@@ -73,6 +75,7 @@ var to_near := false
 const NEAR_CELL := 24.0
 const NEAR_RANGE := 70.0  # from the tile's centre: furniture shows within some 55 m, beyond that only the rooms' floors, ceilings and walls  # the current building's open ground-floor windows (world xz), so _rooms knows which rooms are seen
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
+var perches := {}  # species -> positions on actual fence posts and street furniture
 var lamp_src := []  # [x, z, yaw] per street lamp, and the instance groups and head positions built from it (moved by _nudge_lamps once the hedges exist)
 var lamp_groups := []
 var lamp_heads := []
@@ -80,7 +83,7 @@ var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keepin
 var poi := []  # OSM's named places, [kind, name, x, z]: _archetype reads them before the buildings are drawn
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = []}
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = ""}
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
@@ -560,7 +563,10 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("walls, snow, props, signs")
 	_clear_ways()
 	_ducks()
-	_lap("clear ways, ducks")
+	for species in perches:
+		_bird_group(species, perches[species])
+	perches.clear()
+	_lap("clear ways, birds")
 	for cls in geo:
 		var m := {cls = cls, verts = geo[cls][0], cols = geo[cls][1]}
 		out.meshes.append(m)
@@ -569,7 +575,42 @@ func build(D: Dictionary) -> Dictionary:
 	return out
 
 
-# ---------- life on the water: ducks ----------
+# Perches use the supporting prop's ground sample. No draws from the town's random stream.
+func _perch(items: Array, top: float, chance: float, species: Array) -> void:
+	for it in items:
+		var x: float = it[0]
+		var z: float = it[1]
+		if _hash(x, z, 401) >= chance: continue
+		var kind: String = species[int(_hash(x, z, 402) * species.size())]
+		if not perches.has(kind): perches[kind] = []
+		perches[kind].append(Vector3(x, height(x, z) + top, z))
+
+
+func _bird_group(species: String, points: Array) -> void:
+	if points.is_empty(): return
+	var model := Birds.new()
+	model.build(species)
+	var swims := species == "knolsvan"
+	var place := func(p: Vector3, _i: int) -> Transform3D:
+		var yaw := 0.0 if swims else TAU * _hash(p.x, p.z, 403)
+		return Transform3D(Basis(Vector3.UP, yaw), p)
+	var data := Color(model.neck.x, model.neck.y, model.tempo, 1.5 / 4.0 if swims else 0)
+	var colour := func(_p: Vector3) -> Color: return data
+	var group := inst(model.verts, points, place, colour, BIRD, false)
+	group.vertex_colors = model.colors
+	group.species = species
+	group.far = 250.0 if swims else 85.0
+	if not swims: group.tile = 32.0
+
+
+# ---------- life on the water: ducks and swans ----------
+func _near_bridge(p: Vector2, gap: float) -> bool:
+	for span in terrain.bridge_spans:
+		if Geometry2D.get_closest_point_to_segment(p, span[0], span[1]).distance_to(p) < gap: return true
+	return false
+
+
+
 # mallards in twos to fives on rivers and lakes, as plain surroundings (nothing counts them). Picked by place (_hash) and built last,
 # so nothing else moves: [x, z, water level, loop radius, drake, group] each in out.ducks, for ducks.gd, which swims and flies them
 func _ducks() -> void:
@@ -588,14 +629,22 @@ func _ducks() -> void:
 		for x in range(ceili(r.position.x / 60), floori(r.end.x / 60) + 1):
 			for z in range(ceili(r.position.y / 60), floori(r.end.y / 60) + 1): spots.append(Vector2(x * 60, z * 60))
 	var ducks := []
+	var swans := []
 	for c in spots:
-		if _hash(c.x, c.y, 71) > .3: continue
+		var roll := _hash(c.x, c.y, 71)
+		if roll > .3:  # swans take unused stretches with room for a 1.5 m loop and the long neck
+			if roll < .49:
+				var water := terrain.near_water(c)
+				if not water.is_empty() and water[0] < -3.2 and not _near_bridge(c, 10.0):
+					swans.append(Vector3(c.x, water[1], c.y))
+			continue
 		for k in 2 + int(_hash(c.x, c.y, 72) * 4):
 			var at: Vector2 = c + Vector2(_hash(c.x, c.y, 73 + k) - .5, _hash(c.x, c.y, 83 + k) - .5) * 8.0
 			var nw := terrain.near_water(at)
-			if nw.is_empty() or nw[0] > -1.7 or terrain.bridge_spans.any(func(bs: Array) -> bool: return Geometry2D.get_closest_point_to_segment(at, bs[0], bs[1]).distance_to(at) < 8.0): continue
+			if nw.is_empty() or nw[0] > -1.7 or _near_bridge(at, 8.0): continue
 			ducks.append([at.x, at.y, nw[1], clampf(-nw[0] - 1.2, .5, 3.0), _hash(at.x, at.y, 74) < .5, spots.find(c)])
 	out.ducks = ducks
+	_bird_group("knolsvan", swans)  # swans stay instanced: the shader paddles them (world.gdshader, BIRD)
 
 
 # ---------- buildings ----------
@@ -1567,6 +1616,7 @@ func _plots() -> void:
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, 1, 1)), Vector3(it[0], 0, it[1]))
 	var colour := func(it: Array) -> Color: return it[4]
 	inst(picket, fences, place, colour, WOOD).far = 220.0
+	_perch(fences, 1.0, .009, ["talgoxe", "blames", "domherre", "koltrast"])
 	inst(hedge, hedges, place, colour, LEAF).far = 320.0
 
 
@@ -2968,7 +3018,7 @@ func _bank_vertex(v: Array) -> void:
 
 # ---------- street furniture ----------
 # Houses get a letter box at the road edge, wheelie bins at the gate and sometimes a bike by the wall; through streets get benches;
-# Storgatan one bus stop (not in OSM: placed by hand). Everything here draws from prng, so the main random stream is untouched
+# one bus stop: OSM's where it has one (D.stops), else Storgatan's, placed by hand. Everything here draws from prng, so the main random stream is untouched
 func _props(D: Dictionary, lamps: Array) -> void:
 	var items := {}
 	for k in ["mail", "bin", "bike", "bench", "shelter", "bus", "park", "flag", "tramp", "wood", "hut", "gset", "cab"]: items[k] = []
@@ -3045,6 +3095,64 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		for l in lamps: if Vector2(l.x - q.x, l.z - q.y).length() < d: return true
 		return false
 	var stop_done := false
+	out.bus_network = D.get("bus_network", "")
+	out.bus_lines = D.get("bus_lines", [])  # [number, toward, [x, z] of one end, toward, the other, its stops between, map edge at each end] (build_world.py), for traffic.gd
+	var road_at := func(q: Vector2) -> Array:  # the nearest car road: distance, point, direction, width
+		var near := [INF, Vector2.ZERO, Vector2.ZERO, 4.0]
+		for w in drive_ways:
+			var wp: PackedVector2Array = w[1]
+			for i in wp.size() - 1:
+				var c := Geometry2D.get_closest_point_to_segment(q, wp[i], wp[i + 1])
+				if c.distance_to(q) < near[0] and wp[i] != wp[i + 1]: near = [c.distance_to(q), c, (wp[i + 1] - wp[i]).normalized(), w[2]]
+		return near
+	var all_stops: Array = D.get("stops", [])  # OSM's stop nodes and platforms, one group per stop: within 30 m, or 80 m with the same name (A and B across the road)
+	var root := range(all_stops.size())
+	var find := func(i: int, f: Callable) -> int: return i if root[i] == i else f.call(root[i], f)
+	for i in all_stops.size():
+		for j in i:
+			var d := Vector2(all_stops[i][2], all_stops[i][3]).distance_to(Vector2(all_stops[j][2], all_stops[j][3]))
+			if d < 30.0 or (d < 80.0 and all_stops[i][1] != "" and all_stops[i][1] == all_stops[j][1]): root[find.call(i, find)] = find.call(j, find)
+	var by_root := {}
+	for i in all_stops.size():
+		var r: int = find.call(i, find)
+		if not by_root.has(r): by_root[r] = []
+		by_root[r].append(all_stops[i])
+	var groups: Array = by_root.values()
+	for g in groups:  # a sign at each platform (or by the stop on the road), a shelter where OSM says there is one; traffic.gd's stop on the road beside it
+		var spots: Array = g.filter(func(o): return o[0] == "platform")
+		if spots.is_empty(): spots = [g[0]]
+		var name: String = g[0][1]  # the stop's own name, not a platform letter
+		for o in g:
+			if o[0] == "stop" and o[1] != "":
+				name = o[1]
+				break
+		var placed := []  # [road point, from the road to the waiting side]
+		for st in spots:
+			var q := Vector2(st[2], st[3])
+			var near: Array = road_at.call(q)
+			if near[0] > 25.0: continue  # not by a car road we have
+			var u: Vector2 = near[2]
+			var n := Vector2(-u.y, u.x)
+			if n.dot(q - near[1]) < 0: n = -n
+			if near[0] < near[3] / 2 + 1.5: q = near[1] + n * (near[3] / 2 + 2.0)  # mapped on the road: at the kerb
+			var clear := func(o: Vector2) -> Vector2:  # off a sidewalk, a junction corner or another street, outwards
+				for k in 16: if in_street(o, .3): o += n * .5
+				return o
+			stop_done = true
+			if st.size() < 5 or st[4] == 1:  # data from before 2026-12-19 has no shelter flag: a shelter, as then
+				q = clear.call(q)
+				items.shelter.append([q.x, q.y, toward.call(-n), "#8a9094"])
+				out.obstacles.append({x = q.x, z = q.y, r = toward.call(-n), hl = .9, hw = 1.6})
+				q += u * 4.0 - n * .6  # its sign beside it, nearer the road
+			q = clear.call(q)
+			items.bus.append([q.x, q.y, toward.call(n), "#1a4a8a"])
+			placed.append([near[1], n])
+		var sides := false  # platforms on both sides of the road: each serves its own direction
+		for i in placed.size():
+			for j in placed.size(): if placed[i][1].dot(placed[j][1]) < -.5: sides = true
+		for p in (placed if sides else placed.slice(0, 1)):
+			var n: Vector2 = p[1] if sides else Vector2.ZERO
+			out.stops.append([p[0].x, p[0].y, name, n.x, n.y])  # [x, z, name, side (0, 0: either direction)]
 	for e in D.r:
 		if e[0] != "storgata" and e[0] != "tertiary": continue
 		var p := pts(e[1])
@@ -3066,6 +3174,8 @@ func _props(D: Dictionary, lamps: Array) -> void:
 						var o := a + (b - a) * (s + 6) / l - n * (off - .3)  # the stop sign beside the shelter
 						items.bus.append([o.x, o.y, toward.call(-n), "#1a4a8a"])
 						out.obstacles.append({x = q.x, z = q.y, r = toward.call(n), hl = .9, hw = 1.6})
+						var rp := a + (b - a) * s / l  # the road beside it, for traffic.gd's buses
+						out.stops.append([rp.x, rp.y, "Storgatan", 0.0, 0.0])
 					else:
 						items.bench.append([q.x, q.y, toward.call(n), "#8a6a44"])
 						out.obstacles.append({x = q.x, z = q.y, r = toward.call(n), hl = .3, hw = .85})
@@ -3118,6 +3228,9 @@ func _props(D: Dictionary, lamps: Array) -> void:
 	var put := func(verts: PackedVector3Array, key: String, colour: Callable) -> void:
 		var g := inst(verts, items[key], place, colour)
 		if not g.is_empty(): g.far = 150.0
+	_perch(items.mail, 1.2, .075, ["talgoxe", "blames", "domherre", "koltrast"])
+	_perch(items.bin, 1.05, .04, ["skata", "koltrast"])
+	_perch(items.cab, 1.58, .08, ["skata", "koltrast"])
 	var M := StreetProps.mailbox()
 	put.call(M.P, "mail", wood)
 	put.call(M.B, "mail", body)
