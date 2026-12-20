@@ -17,5 +17,8 @@ All recordings are CC0 (public domain), from OpenGameArt.org and freesound.org. 
 | `bird_*.ogg` | "Ambient Bird Sounds" by isaiah658 |
 | `shutter.ogg` | "Camera" by themightyglider |
 | `rain.ogg` | "AMB Rain Loop 2" by XeonFolf (Kresiek The Furry), opengameart.org/content/amb-rain-loop-2 (CC0): 40 s from 2:32, mixed to mono, its end crossfaded into its start |
+| `train_night.ogg` | "Train, medium speed, heavy, passing by.wav" by golovlev.sound, freesound.org/s/631590 (CC0): 30 s of the pass from 0:22, mono, its end crossfaded into its start (the night train) |
+| `train_x2000.ogg` | "High Speed train" by achats57, freesound.org/s/616103 (CC0): 6.5 s of the pass from 0:03, mono, crossfaded into a loop |
+| `train_regional.ogg` | "Commuter train passing.mp3" by PirateScottie, freesound.org/s/608267 (CC0): 7 s of the pass from 0:02.5, mono, crossfaded into a loop |
 
 car.ogg: engine from "Car Sound Effects Pack" by GGBotNet (https://opengameart.org/content/car-sound-effects-pack-low-quality), CC0, low-passed and mixed with synthesised road noise, looped.

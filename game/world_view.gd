@@ -28,7 +28,8 @@ var lamps_sent := []
 var lit_cells := {}  # LIT_CELL cell -> lit windows in it (Vector4, as lit_windows)
 const LIT_CELL := 32.0
 const FLOW_REACH := 20.0  # the rivers' flow slows to still this far beyond their width (_flow_image)
-const FLOW_MAX := 1.5  # m/s the flow grid holds at most; world.gdshader scales by the same
+const FLOW_MAX := 1.5
+const SHORE_M := 5.0  # the shore map's reach (_shore_image; world.gdshader reads it the same)  # m/s the flow grid holds at most; world.gdshader scales by the same
 const TILE := 128.0  # instances are cut into tiles this size, static meshes into tiles twice it: the camera and the sun's shadow draw only those they see
 # (tests/bench.sh, 2026-12-12: 256 m for the ground and houses drew 20 % fewer draw calls than 128 m for 10 % more triangles)
 const LOD_NEAR := 250.0  # trees with a lod (generator inst) are drawn coarse beyond this, measured to the middle of their 128 m tile
@@ -54,6 +55,28 @@ func _init(parent_: Node, post_: ShaderMaterial) -> void:
 	post = post_
 	shader_lamps = RenderingServer.get_current_rendering_method() != "forward_plus"
 	RenderingServer.global_shader_parameter_set("g_shader_lamps", 1.0 if shader_lamps else 0.0)
+
+
+var glb_mat: ShaderMaterial
+var glb_meshes := {}  # glTF mesh -> its copy with sRGB vertex colours, shared by every instance
+
+
+func glb(path: String) -> Node3D:  # a glTF model (trains, buses) in the world's own solid shader, light and palette: its vertex colours are the paint
+	if not glb_mat: glb_mat = material(WorldGenerator.SOLID, false, false)
+	var node: Node3D = load(path).instantiate()
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = glb_mat
+		if not glb_meshes.has(mi.mesh):  # linear in glTF, sRGB in the world shader
+			var am := ArrayMesh.new()
+			for si in mi.mesh.get_surface_count():
+				var a: Array = mi.mesh.surface_get_arrays(si)
+				var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+				for i in c.size(): c[i] = c[i].linear_to_srgb()
+				a[Mesh.ARRAY_COLOR] = c
+				am.add_surface_from_arrays(mi.mesh.surface_get_primitive_type(si), a)
+			glb_meshes[mi.mesh] = am
+		mi.mesh = glb_meshes[mi.mesh]
+	return node
 
 
 func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
@@ -468,6 +491,8 @@ func water_sound(q: Vector2) -> float:  # how loud running water is here, 0..1, 
 
 func _apply_water(r: Array) -> void:  # [Image or null, rect, flow Image or null, its rect] from _water_image
 	RenderingServer.global_shader_parameter_set("g_flow_rect", r[3])
+	RenderingServer.global_shader_parameter_set("g_shore_rect", r[1] if r[0] else Vector4.ZERO)
+	if r[0]: RenderingServer.global_shader_parameter_set("g_shore", ImageTexture.create_from_image(r[4]))
 	if r[2]: RenderingServer.global_shader_parameter_set("g_flow", ImageTexture.create_from_image(r[2]))
 	if r[0] == null:
 		post.set_shader_parameter("water_rect", Vector4.ZERO)
@@ -528,7 +553,38 @@ static func _water_image(now: Array) -> Array:  # the water surface's height on 
 							wc = (b - a).cross(q - a) / area
 					if best > tol: continue  # the edge test alone lets a sliver's tip reach far out (its offset edges meet far away)
 				img.set_pixel(px, pz, Color(v[i].y + (v[i + 1].y - v[i].y) * wb + (v[i + 2].y - v[i].y) * wc, 0, 0))
-	return [img, Vector4(lo.x, lo.y, 1.0 / (w * cell), 1.0 / (h * cell))] + _flow_image(now[1])
+	return [img, Vector4(lo.x, lo.y, 1.0 / (w * cell), 1.0 / (h * cell))] + _flow_image(now[1]) + [_shore_image(img, cell)]
+
+
+# how far the ground is from the water, 0 in it to 1 at SHORE_M and beyond, on the water image's grid: world.gdshader draws wet earth and
+# sand along the waterline from it. Only the pixels within SHORE_M of the water's edge pixels are measured, so it stays cheap
+static func _shore_image(water: Image, cell: float) -> Image:
+	var w := water.get_width()
+	var h := water.get_height()
+	var hs := water.get_data().to_float32_array()  # FORMAT_RF
+	var wet := PackedByteArray()
+	wet.resize(w * h)
+	for i in w * h: wet[i] = 1 if hs[i] > -999.0 else 0
+	var d := PackedFloat32Array()
+	d.resize(w * h)
+	d.fill(SHORE_M)
+	var rc := ceili(SHORE_M / cell)
+	for z in h:
+		for x in w:
+			var i := z * w + x
+			if not wet[i]: continue
+			d[i] = 0.0
+			if (x > 0 and wet[i - 1]) and (x < w - 1 and wet[i + 1]) and (z > 0 and wet[i - w]) and (z < h - 1 and wet[i + w]): continue  # not at the edge
+			for dz in range(maxi(-rc, -z), mini(rc, h - 1 - z) + 1):
+				for dx in range(maxi(-rc, -x), mini(rc, w - 1 - x) + 1):
+					var j := i + dz * w + dx
+					if wet[j]: continue
+					var m := sqrt(float(dx * dx + dz * dz)) * cell
+					if m < d[j]: d[j] = m
+	var px := PackedByteArray()
+	px.resize(w * h)
+	for i in w * h: px[i] = roundi(d[i] / SHORE_M * 255.0)
+	return Image.create_from_data(w, h, false, Image.FORMAT_R8, px)
 
 
 # which way and how fast the rivers and streams run, on a grid, so world.gdshader drifts the water's patterns downstream: each pixel takes its

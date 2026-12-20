@@ -2,6 +2,10 @@
 # right, slow for corners, keep their distance, steer round parked cars, and are drawn from the same models and shaders as the parked ones. At dusk they
 # light up: lamps on the car, a white cone of light ahead (WorldView.dyn_beams, world.gdshader HP and HD). Each car hums through a 3D audio player.
 # Shortcuts: no right of way at junctions (few cars, they rarely meet), streets are two-way, the cars spawn and vanish out of sight (70-230 m from you).
+# Regional buses (Experiment) run the place's bus lines (build_world.py bus_lines: OSM's routes, or the timetable by hand): from where a line leaves the
+# map, through its stops in order, out at its other end, the cheapest way by road class; a line that ends in the place turns there and goes back out.
+# With no lines, two are guessed through the first stop. They stop at each stop (WorldGenerator out.stops) for DWELL seconds, front door at the shelter.
+# shortcut: a bus can vanish at the map edge if you stand there.
 extends Node3D
 
 const PARTS := [["B", 4], ["Gl", 15], ["K", 4], ["C", 4], ["Pl", 4], ["T", 13], ["H", 17], ["W", 4], ["R", 4]]  # model part, material class (generator.gd; 17 = headlamps)
@@ -10,6 +14,9 @@ const N := 8
 const FAR := 230.0
 const SPEED := {storgata = 12.0, tertiary = 12.0, secondary = 13.0, residential = 8.0, unclassified = 8.0, living_street = 4.5, service = 4.5}
 const NOSE := 1.9  # from the middle of the car to the headlamps
+const BUS_GAP := Vector2(150, 330)  # real seconds between buses
+const DWELL := 25.0
+const ROUTE_COST := {secondary = 1.0, tertiary = 1.0, storgata = 1.0, unclassified = 1.5, residential = 2.0, living_street = 4.0, service = 6.0}
 
 # The road mesh is raised 4 cm above the terrain (WorldGenerator._road).
 const ROAD_HEIGHT := .04
@@ -29,6 +36,10 @@ var rng := RandomNumberGenerator.new()
 var sound: AudioStream
 var spawn_t := 0.0
 var near := 70.0  # spawn no closer than this (main.gd --trafficnear=m brings them into a screenshot)
+var lines: Array = []  # bus lines: {path: node keys from the map edge to the map edge, stops: where it stops in order (null: any it passes, either way)}
+var stops: Array = []  # [x, z, name] where a bus stops, on the road (WorldGenerator out.stops)
+var bus_t := 20.0  # the first bus comes soon
+var bus_far := 300.0  # a bus appears no nearer than this (main.gd --bus: 0, one just before the stop now)
 
 
 func _init(world_: WorldView) -> void:
@@ -73,6 +84,8 @@ func _init(world_: WorldView) -> void:
 			if part[1] == WorldGenerator.CARGLASS: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # the sun shines through
 			add_child(mi)
 			groups[t][part[0]] = mm
+	stops = gen.out.get("stops", [])
+	_lines()
 	world.root.add_child(self)
 
 
@@ -86,6 +99,217 @@ func _pick(at: Vector2i, back: Vector2i) -> Dictionary:  # the next street: any 
 	var opts: Array = nodes[at].to.filter(func(e): return e.k != back)
 	if opts.is_empty(): opts = nodes[at].to
 	return opts[rng.randi() % opts.size()]
+
+
+func _edge(a: Vector2i, b: Vector2i) -> Dictionary:
+	for e in nodes[a].to: if e.k == b: return e
+	return nodes[a].to[0]
+
+
+func _ahead(c: Dictionary) -> Dictionary:  # the street after c.to: a bus's line, else any
+	if not c.has("path"): return _pick(c.to, c.from)
+	c.pi += 1
+	if c.has("signs"): _boards(c)
+	if c.pi + 2 < c.path.size(): return _edge(c.to, c.path[c.pi + 2])
+	c.end = true  # into the line's last street, at the map edge: gone
+	return _pick(c.to, c.from)
+
+
+func _lines() -> void:  # the place's own lines (build_world.py: OSM's routes or the timetable), else two guessed through the first stop
+	var given: Array = gen.out.get("bus_lines", [])
+	if keys.size() < 3 or (stops.is_empty() and given.is_empty()): return
+	var astar := AStar2D.new()
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	var id := {}
+	for i in keys.size():
+		var cost := INF
+		for e in nodes[keys[i]].to: cost = minf(cost, ROUTE_COST.get(e.cls, 6.0))
+		astar.add_point(i, nodes[keys[i]].p, cost)
+		id[keys[i]] = i
+		lo = lo.min(nodes[keys[i]].p)
+		hi = hi.max(nodes[keys[i]].p)
+	for i in keys.size():
+		for e in nodes[keys[i]].to: astar.connect_points(i, id[e.k])
+	var edge := func(q: Vector2) -> float: return minf(minf(q.x - lo.x, hi.x - q.x), minf(q.y - lo.y, hi.y - q.y))
+	var near := func(q) -> int: return astar.get_closest_point(Vector2(q[0], q[1]))
+	var at_stop := func(v) -> Array:  # the stop (WorldGenerator out.stops) nearest a stop of OSM's route: its own side of the road
+		var best := []
+		for st in stops:
+			var q := Vector2(st[0], st[1])
+			if q.distance_to(Vector2(v[0], v[1])) < 30.0 and (best.is_empty() or q.distance_to(Vector2(v[0], v[1])) < best[0].distance_to(Vector2(v[0], v[1]))): best = [q]
+		return best
+	var routes := []  # each: [the graph points a line passes, in order; the stops it makes, in order (null: any it passes, either way)]
+	for l in given:
+		var a: int = near.call(l[2])
+		var b: int = near.call(l[4])
+		if l.size() < 8 or l[5].is_empty():  # by hand: through the first stop, run either way
+			routes.append([[a, near.call(stops[0]) if not stops.is_empty() else b, b], null, l[0], [[a, l[3]]], l[1]])
+			continue
+		var there: Array = l[5].map(near)
+		var back: Array = l[7].map(near)
+		var made: Array = []
+		for v in l[5]: made.append_array(at_stop.call(v))
+		var made_back: Array = []
+		for v in l[7]: made_back.append_array(at_stop.call(v))
+		if l[6][1] == 0:  # it ends in the place (a bus station): it turns there and goes back out, waiting there once
+			if not made.is_empty() and not made_back.is_empty() and made_back[0].distance_to(made[made.size() - 1]) < 30.0: made_back.pop_front()
+			routes.append([[a] + there + [b] + back + [a], made + made_back, l[0], [[a, l[3]], [b, l[1]]]])  # its board turns at the terminus
+		else:
+			routes.append([[a] + there + [b], made, l[0], [[a, l[3]]]])
+			routes.append([[b] + back + [a], made_back, l[0], [[b, l[1]]]])
+	if given.is_empty():
+		var s := Vector2(stops[0][0], stops[0][1])
+		var ends := []
+		for i in keys.size():
+			var n: Dictionary = nodes[keys[i]]
+			if n.to.size() == 1 and n.to[0].cls in ["secondary", "tertiary"] and edge.call(n.p) < 80.0: ends.append(i)
+		var pairs := []
+		for a in ends.size():
+			for b in range(a + 1, ends.size()):
+				var pa: Vector2 = nodes[keys[ends[a]]].p
+				var pb: Vector2 = nodes[keys[ends[b]]].p
+				pairs.append([absf((pa - s).angle_to(pb - s)), ends[a], ends[b]])
+		pairs.sort_custom(func(x, y): return x[0] > y[0])
+		var used := []
+		for pr in pairs:
+			if routes.size() == 2 or pr[1] in used or pr[2] in used: continue
+			var ids := _route(astar, [pr[1], astar.get_closest_point(s), pr[2]])
+			var back := ids.size() < 3
+			for i in range(2, ids.size()): if ids[i] == ids[i - 2]: back = true  # in and out the same way: not a line through
+			if back: continue
+			routes.append([[pr[1], astar.get_closest_point(s), pr[2]], null, "", []])
+			used.append_array([pr[1], pr[2]])
+	for r in routes:
+		var ids := _route(astar, r[0])
+		if ids.size() < 3: continue
+		var signs := []  # [from the path's index, the destination on the board]
+		for sg in r[3]: signs.append([Array(ids).find(sg[0]), sg[1]])
+		lines.append({path = Array(ids).map(func(i): return keys[i]), stops = r[1], ref = r[2], signs = signs, back = r[4] if r.size() > 4 else ""})
+
+
+static func _route(astar: AStar2D, wps: Array) -> PackedInt64Array:  # the cheapest way through the waypoints, on from each, not back the way it came unless it must
+	var ids := PackedInt64Array([wps[0]])
+	for w in wps.slice(1):
+		var at: int = ids[ids.size() - 1]
+		if w == at: continue
+		var came: int = ids[ids.size() - 2] if ids.size() > 1 else -1
+		if came >= 0 and came != w: astar.set_point_disabled(came)
+		var leg := astar.get_id_path(at, w)
+		if came >= 0: astar.set_point_disabled(came, false)
+		if leg.is_empty(): leg = astar.get_id_path(at, w)  # a dead end: turn there
+		if leg.is_empty(): return PackedInt64Array()
+		ids.append_array(leg.slice(1))
+	return ids
+
+
+func _bus(cam: Vector3) -> bool:  # a bus on one of the lines, either way, from as near its first stop as is out of sight
+	var n := 0
+	for c in cars: if c.has("path"): n += 1
+	if n >= 2: return false
+	var line: Dictionary = lines[rng.randi() % lines.size()]
+	var path: Array = line.path.duplicate()
+	var on: Array = line.stops.duplicate() if line.stops != null else []  # OSM's: the stops of its route, in order
+	var signs: Array = line.signs
+	if line.stops == null and rng.randf() < .5:
+		path.reverse()
+		signs = [[0, line.back]]
+	var cursor := 0
+	for j in on.size():  # OSM's stops onto the line's own road, in order: a stop beside a bus station or on a side street is made from the road it passes on
+		var best := [INF, on[j], cursor]
+		for i in range(cursor, path.size() - 1):
+			var c := Geometry2D.get_closest_point_to_segment(on[j], nodes[path[i]].p, nodes[path[i + 1]].p)
+			if c.distance_to(on[j]) < best[0] - .01: best = [c.distance_to(on[j]), c, i]
+		on[j] = best[1]
+		cursor = best[2]
+	for i in (path.size() - 1 if line.stops == null else 0):  # else the stops it passes, in order: on its side of the road where the stop has a platform each side
+		var a: Vector2 = nodes[path[i]].p
+		var b: Vector2 = nodes[path[i + 1]].p
+		var right := Vector2(-(b - a).normalized().y, (b - a).normalized().x)
+		for st in stops:
+			var q := Vector2(st[0], st[1])
+			var side := Vector2(st[3], st[4]) if st.size() > 4 else Vector2.ZERO
+			if Geometry2D.get_closest_point_to_segment(q, a, b).distance_to(q) < 8.0 and side.dot(right) > -.5 and (on.is_empty() or on[on.size() - 1] != q): on.append(q)
+	var first := path.size() - 3  # the node before the first stop
+	for i in path.size() - 2:
+		if not on.is_empty() and nodes[path[i]].p.distance_to(on[0]) < 40.0:
+			first = i
+			var run := 0.0
+			while first > 0 and run < 80.0:  # room to brake for it
+				run += nodes[path[first]].p.distance_to(nodes[path[first - 1]].p)
+				first -= 1
+			break
+	var i0 := 0
+	for i in range(mini(first, path.size() - 3), -1, -1):
+		if nodes[path[i]].p.distance_to(Vector2(cam.x, cam.z)) > bus_far:
+			i0 = i
+			break
+	var k: Vector2i = path[i0]
+	for o in cars: if o.pos.distance_to(nodes[k].p) < 30.0: return false
+	var net: String = gen.out.get("bus_network", "")
+	var model := "jonkoping_coach" if "Jönköping" in net else "kronoberg_coach" if "Kronoberg" in net else "coach"  # the county's regional coach (the user's choice, 2026-12-19), else one with no county's livery
+	# shortcut: skane and the low-entry town buses are not used
+	var node := world.glb("res://assets/buses/%s.glb" % model)
+	var e := _edge(k, path[i0 + 1])
+	var c := {type = model, from = k, to = e.k, cls = e.cls, w = e.w, d = 0.0, speed = 0.0, off = e.w / 4.0, path = path, pi = i0, stops = on, dwell = 0.0, node = node, ref = line.ref, signs = signs, sign = -1}
+	_boards(c)
+	c.next = _edge(e.k, path[i0 + 2])
+	c.yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)
+	c.pos = nodes[k].p + Vector2(-cos(c.yaw), sin(c.yaw)) * c.off
+	c.half = (node.get_node("Body") as MeshInstance3D).get_aabb().size.z / 2.0
+	c.ext = c.half - 2.2  # longer than a car
+	c.spin = PackedFloat32Array([0, 0, 0, 0])
+	c.curvature = 0.0
+	var axles := 0
+	for w: Node3D in node.get_children(): if w.name.begins_with("Wheel_"): axles = maxi(axles, int(w.name.split("_")[1]))
+	var hub := PackedVector3Array()  # as a car's: rear -X, rear +X, front -X, front +X (L is +X)
+	for ax in [axles, 1]:
+		for side in ["R", "L"]: hub.append((node.get_node("Wheel_%d_%s" % [ax, side]) as Node3D).position)
+	hubs[model] = hub
+	c.wheels = []  # [node, its rest transform, its spin (rear/front, side), steers]
+	for w: Node3D in node.get_children():
+		if not w.name.begins_with("Wheel_"): continue
+		var front := w.name.begins_with("Wheel_1_")
+		c.wheels.append([w, w.transform, (2 if front else 0) + (1 if w.name.ends_with("_L") else 0), front])
+	var pl := AudioStreamPlayer3D.new()
+	pl.stream = sound
+	pl.unit_size = 14.0
+	pl.max_distance = 220.0
+	pl.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
+	pl.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
+	node.add_child(pl)
+	c.player = pl
+	add_child(node)
+	pl.play(rng.randf() * sound.get_length())
+	cars.append(c)
+	return true
+
+
+const BOARD := {"Board_F": Vector2(2.1, .4), "Board_B": Vector2(.72, .36), "Board_L": Vector2(.78, .28), "Board_R": Vector2(.78, .28)}  # their LED area, m (regional_buses.py)
+func _boards(c: Dictionary) -> void:  # the line and where it is going on the bus's boards; the destination changes at the terminus
+	var s := -1
+	for i in c.signs.size(): if c.pi >= c.signs[i][0]: s = i
+	if s == c.sign: return
+	c.sign = s
+	var to: String = c.signs[s][1].to_upper() if s >= 0 else ""
+	for b in BOARD:
+		var board := c.node.get_node_or_null(b) as Node3D
+		if board == null: continue
+		var label := board.get_node_or_null("Text") as Label3D
+		if label == null:
+			label = Label3D.new()
+			label.name = "Text"
+			label.font_size = 48
+			label.outline_size = 0
+			label.modulate = Color("ffbf52")
+			label.shaded = false
+			label.double_sided = false
+			label.alpha_cut = Label3D.ALPHA_CUT_DISCARD  # in the opaque pass, under the post-process (the sky and other transparents are drawn after)
+			label.position.z = .01
+			board.add_child(label)
+		label.text = "%s  %s" % [c.ref, to] if b == "Board_F" and to != "" else c.ref
+		var size := ThemeDB.fallback_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size)
+		label.pixel_size = minf(BOARD[b].y * .7 / size.y, BOARD[b].x / maxf(size.x, 1.0))  # as tall as fits, narrower if it is long
 
 
 func _spawn(cam: Vector3) -> bool:
@@ -128,14 +352,17 @@ func _spawn(cam: Vector3) -> bool:
 	return false
 
 
-func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
+func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 	if nodes.is_empty(): return
 	spawn_t -= dt
 	if cars.size() < N and spawn_t <= 0.0 and dt > 0.0:  # dt 0: the walk is paused, nothing new arrives
 		spawn_t = 1.5 if _spawn(cam) else 3.0
+	bus_t -= dt
+	if not lines.is_empty() and bus_t <= 0.0 and dt > 0.0 and hour >= 5.5 and hour < 23.0:  # no buses in the small hours
+		bus_t = rng.randf_range(BUS_GAP.x, BUS_GAP.y) if _bus(cam) else 10.0
 	var cam2 := Vector2(cam.x, cam.z)
 	for c in cars.duplicate():
-		if c.pos.distance_to(cam2) > FAR:
+		if c.get("end", false) or (not c.has("path") and c.pos.distance_to(cam2) > FAR):
 			c.node.queue_free()
 			cars.erase(c)
 			continue
@@ -146,6 +373,9 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
 			_drive(c, dt)
 			_roll(c, hubs[c.type], start, heading, dt)
 			_pose(c, hubs[c.type], dt, (c.speed - speed) / dt, angle_difference(heading, c.yaw) / dt)
+			for w in c.get("wheels", []):  # a bus's own wheel nodes, under its body
+				var turn := _turn(c.curvature, w[1].origin, hubs[c.type][0].z) if w[3] else 0.0
+				w[0].transform = Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, c.spin[w[2]]) * w[1].basis, w[1].origin)
 		elif not c.has("ride"):
 			_pose(c, hubs[c.type], 0, 0, 0)
 	var by_type := {}
@@ -154,11 +384,12 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool) -> void:
 		if not by_type.has(c.type): by_type[c.type] = []
 		by_type[c.type].append(c)
 		var v: float = c.speed
-		c.player.pitch_scale = .75 + v * .04
-		c.player.volume_db = -14.0 + 7.0 * clampf(v / 12.0, 0.0, 1.0)
+		var bus: bool = c.has("path")
+		c.player.pitch_scale = (.5 + v * .03) if bus else (.75 + v * .04)  # a bus: a deeper diesel, louder
+		c.player.volume_db = (-9.0 if bus else -14.0) + 7.0 * clampf(v / 12.0, 0.0, 1.0)
 		c.player.stream_paused = mute
 		if c.has("spot"): c.spot.visible = lit
-		if lit and c.pos.distance_to(cam2) < 90.0:
+		if lit and not bus and c.pos.distance_to(cam2) < 90.0:  # shortcut: buses have no beams or lamps yet
 			var body: Transform3D = c.node.transform
 			var beam := body.basis * Vector3(0, -.05, 1).normalized()
 			beams.append([[body * Vector3(.62, .75, NOSE), beam], [body * Vector3(-.62, .75, NOSE), beam]])
@@ -304,14 +535,27 @@ func _drive(c: Dictionary, dt: float) -> void:
 		if o == c: continue
 		var rel: Vector2 = o.pos - c.pos
 		var ahead := rel.dot(fwd)
-		if ahead > 0.0 and ahead < gap and absf(rel.dot(right) - c.off) < 1.7 and Vector2(sin(o.yaw), cos(o.yaw)).dot(fwd) > .3: gap = ahead
+		var behind: float = ahead - o.get("ext", 0.0)  # to its rear: a bus is longer
+		if ahead > 0.0 and behind < gap and absf(rel.dot(right) - c.off) < 1.7 and Vector2(sin(o.yaw), cos(o.yaw)).dot(fwd) > .3: gap = behind
 	var left: float = L - c.d
 	if left < 12.0:  # at a junction, give way: to a car just through it, and to one nearer to it from another street
 		for o in cars:
 			if o == c: continue
 			if o.from == c.to and o.to != c.from and o.d < 6.0: gap = minf(gap, left + o.d)
 			elif o.to == c.to and o.from != c.from and nodes[o.from].p.distance_to(nodes[o.to].p) - o.d < left: gap = minf(gap, left)
-	want = minf(want, maxf(0.0, gap - 7.0) * .7)
+	want = minf(want, maxf(0.0, gap - 7.0 - c.get("ext", 0.0)) * .7)
+	if c.has("stops"):  # a bus: brake to the stop with its front door at the shelter, wait, go on
+		if c.dwell > 0.0:
+			c.dwell -= dt
+			want = 0.0
+			if c.dwell <= 0.0: c.stops.pop_front()
+		elif not c.stops.is_empty():
+			var to_stop: Vector2 = c.stops[0] - c.pos
+			var door: float = to_stop.dot(fwd) - c.half + 2.0
+			if absf(to_stop.dot(right)) < 6.0 and door > -3.0 and door < 60.0:
+				want = minf(want, sqrt(2.4 * maxf(door, 0.0)))
+				if door < .5 and c.speed < .4: c.dwell = DWELL
+			elif door <= -3.0 and to_stop.length() < c.half + 10.0: c.stops.pop_front()  # passed it (came in from the side)
 	var lane: float = c.w / 4.0  # round a parked car: a little towards the middle and slow
 	for dx in [-1, 0, 1]:
 		for dz in [-1, 0, 1]:
@@ -334,7 +578,7 @@ func _drive(c: Dictionary, dt: float) -> void:
 		c.to = nk.k
 		c.cls = nk.cls
 		c.w = nk.w
-		c.next = _pick(c.to, c.from)
+		c.next = _ahead(c)
 		if c.d >= nodes[c.from].p.distance_to(nodes[c.to].p): c.d = 0.0
 		a = nodes[c.from].p
 		b = nodes[c.to].p
