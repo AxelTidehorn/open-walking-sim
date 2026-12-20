@@ -9,6 +9,7 @@ var actors := []
 var world: WorldView
 var summer := Node3D.new()
 var winter := Node3D.new()
+var amber: MeshInstance3D
 var time := 0.0
 var counts: Dictionary
 
@@ -21,6 +22,7 @@ func _init(view: WorldView) -> void:
 	for s in Places.new().plan(view):
 		var parent := winter if s.kind=="sno" else (summer if s.kind in SUMMER else view.root)
 		var a := models.spawn(view,s.kind,parent,s.at,s.yaw)
+		if a.parts.has("amber"): amber = a.parts.amber
 		if a.has("rig") or a.parts.has("head") or s.kind in SUMMER:
 			a.merge({phase=fposmod(s.at.x*1.72+s.at.z,TAU),path=s.path,travel=0.0,running=false,wait=0.0})
 			actors.append(a)
@@ -32,6 +34,8 @@ func tick(dt: float, eye: Vector3, season: int, cars: Array) -> void:
 	summer.visible = not winter.visible
 	if dt<=0: return
 	time += dt
+	# A warning flasher on the parked signal cart, independent of traffic.
+	if amber: amber.visible = fmod(time, 1.0) < .5
 	for a in actors:
 		var node: Node3D = a.node
 		var distance := eye.distance_to(node.position)

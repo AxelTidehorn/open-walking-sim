@@ -24,6 +24,7 @@ func plan(view: WorldView) -> Array:
 	driveways()
 	yards()
 	rivers()
+	worksites()
 	roadsides()
 	fields()
 	return sites
@@ -59,6 +60,64 @@ func place(kind: String, p: Vector2, yaw: float, solid := false, y := INF, path 
 	if y==INF: y = g.height(p.x,p.y)
 	sites.append({kind=kind,at=Vector3(p.x,y,p.y),yaw=yaw,path=path})
 	counts[kind] += 1
+
+
+# Staged equipment behind the pavement. Layout entries give the prop,
+# metres along the road, metres back from the verge and yaw offset.
+const WORKS := [
+	[["gravmaskin", -.95, 4.95, 1.33], ["rorpaket", 2.87, 8.19, -.19],
+	 ["bygggrind", -2.35, 1.16, -.09], ["bygggrind", .17, 1.16, .09],
+	 ["trafikkon", 2.23, 1.33, 0], ["kabeltrumma", -4.27, 1.92, .21]],
+	[["hjullastare", -2.53, 4.86, .51], ["byggbod", 2.73, 7.98, -.13],
+	 ["byggflak", 3.45, 3.02, -.22], ["trafikkon", 1.13, 1.05, 0]],
+	[["byggsignal", -2.42, 1.09, .49], ["bygggrind", 0, 1.46, 0],
+	 ["vagmarke", 2.34, 1.08, -.57], ["markvibrator", .81, 3.12, .59],
+	 ["sidomarkering", -1.68, 2.21, .22], ["trafikkon", 1.67, .81, 0]]
+]
+
+
+func worksites() -> void:
+	var plots := []
+	var spawn := Vector2(world.spawn.x,world.spawn.y)
+	for road in g.drive_ways:
+		if road[0] not in ["service","unclassified","secondary","tertiary"]: continue
+		var line: PackedVector2Array = road[1]
+		for i in range(1, line.size()):
+			var dir := line[i-1].direction_to(line[i])
+			for j in range(4, int(line[i-1].distance_to(line[i])), 7):
+				var mid := line[i-1] + dir*j
+				for side in [-1,1]:
+					var n: Vector2 = dir.orthogonal()*side
+					var verge := mid + n*WorldGenerator._verge(road[0],.67)
+					var p := verge + n*5
+					if not g.industrial.any(func(zone): return zone[1].has_point(p) and WorldGenerator.in_poly(p,zone[0])): continue
+					plots.append([verge,atan2(-n.x,-n.y),p.distance_squared_to(spawn)])
+	plots.sort_custom(func(a,b): return a[2] < b[2])
+	var used: Array[Vector2] = []
+	for layout in WORKS:
+		for plot in plots:
+			if used.any(func(p): return p.distance_to(plot[0]) < 30): continue
+			if work_plot(plot[0], plot[1], layout):
+				used.append(plot[0])
+				break
+
+
+func work_plot(edge: Vector2, yaw: float, layout: Array) -> bool:
+	var group := []
+	for prop in layout:
+		var p := edge + Vector2(prop[1], -prop[2]).rotated(-yaw)
+		var turn: float = yaw + prop[3]
+		if not fits(p, SIZE[prop[0]], turn, false, .137): return false
+		group.append([prop[0],p,turn])
+	for prop in group:
+		var at: Vector2 = prop[1]
+		var turn: float = prop[2]
+		place(prop[0], at, turn, prop[0] != "gravmaskin")
+		if prop[0] == "gravmaskin":
+			# Walk beneath the boom, but stop at the tracks and the bucket.
+			obstacle(at + Vector2(0,-1.89).rotated(-turn), Vector2(2.61,3.54), turn)
+			obstacle(at + Vector2(.307,2.935).rotated(-turn), Vector2(1.17,1.51), turn)
+	return true
 
 
 func graveyards() -> void:
