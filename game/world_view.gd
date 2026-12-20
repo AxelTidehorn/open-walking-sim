@@ -152,6 +152,7 @@ func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of th
 		c.resize(m.verts.size())
 		c.fill(Color("#26282c"))
 		m.pieces = _cut(Mesh.PRIMITIVE_LINES, m.verts, c)
+	t.ao = _ao_image(W, g)
 	var out := {t = t, W = W, ms = 0}
 	if not water.is_empty():  # streamed: the mirror's height grid with this tile's water too, done here rather than in a frame
 		water[0].append_array(t.water)
@@ -181,6 +182,13 @@ func _finish(job: Dictionary) -> void:  # a built tile into the scene; streamed,
 	await _add(job.W, t)
 	if closed: return
 	t.mats = world_mats.slice(m0)
+	if t.ao[0]:
+		var tex := ImageTexture.create_from_image(t.ao[0])
+		var r: Vector4 = t.ao[1] + Vector4(t.o.x, t.o.y, 0, 0)
+		for m in t.mats:
+			m.set_shader_parameter("ao_map", tex)
+			m.set_shader_parameter("ao_rect", r)
+		t.ao[0] = null
 	for mi in chunks.get(t.k, []): mi.visible = false  # the ring's piece under it, now that the tile is all there
 	if job.has("water"): _apply_water(job.water)
 	lamps_at = Vector3.INF  # its lamps and lit windows are found with the rest
@@ -529,6 +537,62 @@ static func _water_image(now: Array) -> Array:  # the water surface's height on 
 					if best > tol: continue  # the edge test alone lets a sliver's tip reach far out (its offset edges meet far away)
 				img.set_pixel(px, pz, Color(v[i].y + (v[i + 1].y - v[i].y) * wb + (v[i + 2].y - v[i].y) * wc, 0, 0))
 	return [img, Vector4(lo.x, lo.y, 1.0 / (w * cell), 1.0 / (h * cell))] + _flow_image(now[1]) + [_shore_image(img, cell)]
+
+
+const AO_CELL := 1.0  # metres per texel of the sky-light map
+
+
+# How much sky the ground sees by the houses and under the trees, for world.gdshader's ambient light (Experiment, 2026-12-19). Per texel (RG8), R: the
+# height above the ground of what stands there (a house to its wall top, a tree's crown), /25.5 m; G: a house's base level mod 25.6 m, 1 for a crown. The shader
+# averages R over growing squares from the mipmaps: the ground by a wall, between houses and under a crown sees less sky. Plain work, on the thread
+static func _ao_image(W: Dictionary, g: WorldGenerator) -> Array:  # [Image or null, rect x0, z0, 1/width, 1/depth in metres (the tile's own)]
+	if W.solid_h.is_empty(): return [null, Vector4.ZERO]
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	for i: int in W.solid_h:
+		for q: Vector2 in W.solids[i]:
+			lo = lo.min(q)
+			hi = hi.max(q)
+	lo -= Vector2.ONE * 32.0
+	hi += Vector2.ONE * 32.0
+	var w := ceili((hi.x - lo.x) / AO_CELL)
+	var h := ceili((hi.y - lo.y) / AO_CELL)
+	var img := Image.create(w, h, false, Image.FORMAT_RG8)  # half floats took 47 MB of video memory in Moheda (stored as four channels)
+	var area := Rect2(lo, hi - lo)
+	for grp: Dictionary in W.inst:  # tree crowns first: a house drawn over one wins
+		if (grp.cls != WorldGenerator.LEAF and grp.cls != WorldGenerator.VEG) or grp.xforms.is_empty(): continue
+		var box := AABB(grp.verts[0], Vector3.ZERO)
+		for v: Vector3 in grp.verts: box = box.expand(v)
+		for x: Transform3D in grp.xforms:
+			if not area.has_point(Vector2(x.origin.x, x.origin.z)): continue
+			var b := x * box
+			var gy := g.height(x.origin.x, x.origin.z)
+			if b.position.y - gy < 1.0: break  # bushes, hedges and ground plants: the group is not a tree's crown
+			var c := Vector2(b.get_center().x, b.get_center().z)
+			var r := (b.size.x + b.size.z) * .25 * .7  # the clumps fill a little of their box
+			img.fill_rect(Rect2i(Vector2i(((c - lo) / AO_CELL - Vector2(r, r)).round()), Vector2i(ceili(2 * r), ceili(2 * r))), Color((b.end.y - gy) / 25.5, 1.0, 0))
+	for i: int in W.solid_h:  # each footprint filled row by row
+		var p: PackedVector2Array = W.solids[i]
+		var col := Color((W.solid_h[i][1] - W.solid_h[i][0]) / 25.5, fposmod(W.solid_h[i][0], 25.6) / 25.6 * .99, 0)
+		var z0 := INF
+		var z1 := -INF
+		for q in p:
+			z0 = minf(z0, q.y)
+			z1 = maxf(z1, q.y)
+		for row in range(floori((z0 - lo.y) / AO_CELL), ceili((z1 - lo.y) / AO_CELL)):
+			var y := lo.y + (row + .5) * AO_CELL
+			var xs := []
+			for k in p.size():
+				var a := p[k]
+				var e := p[(k + 1) % p.size()]
+				if (a.y <= y) != (e.y <= y): xs.append(a.x + (y - a.y) / (e.y - a.y) * (e.x - a.x))
+			xs.sort()
+			for k in range(0, xs.size() - 1, 2):
+				var c0 := roundi((xs[k] - lo.x) / AO_CELL)
+				var c1 := roundi((xs[k + 1] - lo.x) / AO_CELL)
+				if c1 > c0: img.fill_rect(Rect2i(c0, row, c1 - c0, 1), col)
+	img.generate_mipmaps()
+	return [img, Vector4(lo.x, lo.y, 1.0 / (w * AO_CELL), 1.0 / (h * AO_CELL))]
 
 
 # how far the ground is from the water, 0 in it to 1 at SHORE_M and beyond, on the water image's grid: world.gdshader draws wet earth and

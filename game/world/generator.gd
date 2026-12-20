@@ -78,7 +78,7 @@ var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keepin
 var poi := []  # OSM's named places, [kind, name, x, z]: _archetype reads them before the buildings are drawn
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = []}
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], solid_h = {}}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
@@ -614,6 +614,8 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 	var len := d.length()
 	if len < .3: return
 	var by: float = fc.y  # floor level
+	var si: int = out.solids.size() - 1  # _wall draws the building last added
+	out.solid_h[si] = [fc.low + .3, maxf(by + (1 if one else floors) * FH, out.solid_h.get(si, [0.0, -INF])[1])]
 	var nrm := Vector2(d.y, -d.x) / len
 	if ((a + b) / 2 - Vector2(cx, cz)).dot(nrm) < 0: nrm = -nrm
 	var u := d / len
