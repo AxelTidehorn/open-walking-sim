@@ -2803,6 +2803,616 @@
       "edition_note": "Track quality categories",
       "reuse": "reference_only",
       "name": "OSM Wiki tracktype tagging"
+    },
+    {
+      "id": "se_bromolla_postwar",
+      "name": "Bromölla municipality: Bebyggelseutveckling",
+      "url": "https://www.bromolla.se/globalassets/bo-bygga-miljo/planer/bebyggelseutveckling_webb.pdf#page=27",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Postwar residential building descriptions; pp. 26 onward",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "se_jonkoping_1967",
+      "name": "Jönköping municipality: historical building documentation",
+      "url": "https://www.jonkoping.se/download/18.225c355d15ca06908e19788/1499677960308/Kulturhistorisk%20bebyggelsedokumentation%202016-08-10.pdf#page=16",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "2016; 1967 house example",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "se_vatternas_heritage",
+      "name": "Jönköping municipality: Vättersnäs building history",
+      "url": "https://www.jonkoping.se/download/18.74fef9ab15548f0b8003e0ce/1465890097827/Bebyggelsehistoria%20V%C3%A4ttersn%C3%A4s.pdf#page=23",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "1970s neighbourhood types",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fi_sudetti_guide",
+      "name": "Karkkila: Sudetti building design guide",
+      "url": "https://karkkila2.fi/wp-content/uploads/2025/11/134_RAKTAPAO_Sudetti_Rakennustapaohjeet.pdf#page=11",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "2016; local heritage types",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fi_archmuseum_reconstruction",
+      "name": "Finnish Architecture Museum: teaching material",
+      "url": "https://admuseo.fi/wp-content/uploads/2025/06/opetuspaketti_opettajalle_2019.pdf#page=25",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "2019; reconstruction-era homes",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fi_pargas_2019",
+      "name": "Pargas townscape study",
+      "url": "https://www.pargas.fi/documents/41921/251486/Kaupunkikuvallinen%2Bselvitys_2019.pdf/58dfc855-8480-68ed-1afa-b9ac807e87a2?t=1593082785451#page=15",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "2019; suburban residential types",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "no_byggogbevar_windows",
+      "name": "Bygg og Bevar: residential building guide",
+      "url": "https://byggogbevar.no/media/1002/innmat___cover.pdf#page=13",
+      "type": "heritage_reference",
+      "scope": "NO",
+      "edition_note": "1960–1980 detached houses",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "no_osterdal_guide",
+      "name": "Building practice guide for Middle and Northern Østerdal",
+      "url": "https://byggogbevar.no/media/6560/byggeskikkveileder-m-og-n-osterdal.pdf#page=21",
+      "type": "heritage_reference",
+      "scope": "NO",
+      "edition_note": "1950–70s building development",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "dk_parcelhus_heritage",
+      "name": "Danish heritage agency: Building Council strategy",
+      "url": "https://slks.dk/fileadmin/user_upload/SLKS/Omraader/Kulturarv/Bygningsfredning/Fredede_bygninger/Det_Saerlige_Bygningssyn_-_Strategi_2022_-_Skaerm.pdf#page=67",
+      "type": "heritage_reference",
+      "scope": "DK",
+      "edition_note": "2022; parcelhus discussion",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "de_nrw_postwar_guide",
+      "name": "NRW: Healthy modernisation guide",
+      "url": "https://www.umweltportal.nrw.de/documents/20121/118852/Leitfaden_Gesundheitsbewusst_modernisieren.pdf#page=26",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "Postwar construction-period descriptions",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fr_caue_postwar_individual",
+      "name": "CAUE Occitanie: individual houses 1945–1975",
+      "url": "https://www.les-caue-occitanie.fr/sites/default/files/fichiers/ressource/field_fichiers/maison_individuelle_1945_1975.pdf#page=1",
+      "type": "heritage_reference",
+      "scope": "FR",
+      "edition_note": "Regional architectural reference",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "be_wallonia_renovation",
+      "name": "Walloon long-term building renovation strategy",
+      "url": "https://energie.wallonie.be/files/PEB/B%C3%A2timents%20non%20r%C3%A9sidentiels/Obligation/SRLT/strategie-wallonne-a-long-terme-pour-la-renovation-energetique-des-batiment.pdf#page=148",
+      "type": "research_report",
+      "scope": "BE",
+      "edition_note": "Residential construction-period typologies",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "nl_hengelo_wederopbouw",
+      "name": "RCE: Hengelo Klein Driene reconstruction neighbourhood",
+      "url": "https://www.cultureelerfgoed.nl/site/binaries/site-content/collections/documents/2016/01/01/hengelo-klein-driene-i-ii-een-toonbeeld-van-wederopbouw/12_klein_driene_hengelo.pdf#page=4",
+      "type": "heritage_reference",
+      "scope": "NL",
+      "edition_note": "2016; documented local district",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "nl_post65_guidance",
+      "name": "RCE: Post-65 heritage guidance",
+      "url": "https://www.cultureelerfgoed.nl/site/binaries/site-content/collections/documents/2023/01/01/handreiking-borging-van-post-65-erfgoed/RCE22_007_borgingsladder_post65.pdf#page=41",
+      "type": "heritage_reference",
+      "scope": "NL",
+      "edition_note": "2023; neighbourhood examples",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "ie_workers_villages",
+      "name": "Creative Ireland: Workers Villages",
+      "url": "https://www.creativeireland.gov.ie/app/uploads/2023/11/Creative-Climate-Action-Workers-Villages.pdf#page=27",
+      "type": "heritage_reference",
+      "scope": "IE",
+      "edition_note": "2023; Cloontuskert case",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "hu_archive_kadar_houses",
+      "name": "Hungarian National Archives: single-storey houses",
+      "url": "https://mnl.gov.hu/mnl/keml/foldszintes_hazak",
+      "type": "heritage_reference",
+      "scope": "HU",
+      "edition_note": "Kádár-era housing overview",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "hu_kany_character_guide",
+      "name": "Kány local architectural character guide",
+      "url": "https://kkoh.hu/wp-content/uploads/2020/11/kany_tak.pdf#page=21",
+      "type": "heritage_reference",
+      "scope": "HU",
+      "edition_note": "Kereszte case",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "cz_litomysl_atlas_type_v",
+      "name": "Litomyšl architectural atlas: standardized Type V houses",
+      "url": "https://lam.litomysl.cz/en/object/03-196-family-house-type-v-so-called-sumperak",
+      "type": "heritage_reference",
+      "scope": "CZ",
+      "edition_note": "1969–71 local examples",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "cz_retro_museum_house",
+      "name": "Retro Museum: Šumperák housing type",
+      "url": "https://www.retro-muzeum.cz/%C5%BEivot-v-%C4%8Dssr/%C5%A1umper%C3%A1k",
+      "type": "heritage_reference",
+      "scope": "CZ",
+      "edition_note": "Historical type description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "es_andalucia_colonisation",
+      "name": "Andalucía archives: agricultural colonisation settlements",
+      "url": "https://www.juntadeandalucia.es/cultura/archivos/web_es/contenido?id=bf5ca759-05c0-11e8-9467-000ae4865a5f&idActivo=&idArchivo=e5d316c0-58a4-11dd-b44b-31450f5b9dd5",
+      "type": "heritage_reference",
+      "scope": "ES",
+      "edition_note": "Historical planned rural settlement descriptions",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "lt_mo_industrialization",
+      "name": "MO museum cultural history: industrialization and urbanization",
+      "url": "https://www.mmcentras.lt/cultural-history/cultural-history/architecture/19551959-the-beginnings-of-modernism/industrialization-and-urbanization/78786",
+      "type": "heritage_reference",
+      "scope": "LT",
+      "edition_note": "1955–59; Skaistgiris",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "lt_mo_urban_development",
+      "name": "MO museum cultural history: residential architecture",
+      "url": "https://www.mmcentras.lt/cultural-history/cultural-history/architecture/19701979-the-lithuanian-architecture-schoolyears-of-triumph/urban-development-and-residential-architecture/78850",
+      "type": "heritage_reference",
+      "scope": "LT",
+      "edition_note": "1970–79; Dainava near Ukmergė",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "lt_alytus_rural_timber",
+      "name": "Vilnius University publication: rural Alytus houses",
+      "url": "https://epublications.vu.lt/object/elaba%3A170769237/170769237.pdf#page=4",
+      "type": "research_report",
+      "scope": "LT",
+      "edition_note": "Historic rural construction study",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "ee_collective_farms_atlas",
+      "name": "Middle Class Mass Housing atlas: collective farm settlements",
+      "url": "https://mcmh.eu/wp-content/uploads/2023/12/wg2-atlas_complete_rev04.pdf#page=22",
+      "type": "research_report",
+      "scope": "EE",
+      "edition_note": "2023; rural collective centre types",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "ee_museum_eke",
+      "name": "Estonian Museum of Architecture: EKE Projekt collection",
+      "url": "https://arhitektuurimuuseum.ee/eng/varamu/kogude-paevik/page/8/?field=1980s&getby=field",
+      "type": "heritage_reference",
+      "scope": "EE",
+      "edition_note": "1970–80s project examples",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "lv_balozi_encyclopedia",
+      "name": "Latvian National Encyclopedia: Baloži",
+      "url": "https://enciklopedija.lv/skirklis/155614-Balo%C5%BEi",
+      "type": "heritage_reference",
+      "scope": "LV",
+      "edition_note": "Local residential development",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "ro_oar_transylvanian_plain",
+      "name": "Order of Architects Romania: Transylvanian Plain guide",
+      "url": "https://oar.archi/wp-content/uploads/2021/02/ghid_de_arhitectura_zona_campia_transilvaniei_pdf_1510928076.pdf#page=10",
+      "type": "heritage_reference",
+      "scope": "RO",
+      "edition_note": "Regional rural building guide",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "ro_oar_fagaras",
+      "name": "Order of Architects Romania: Făgăraș guide",
+      "url": "https://oar.archi/wp-content/uploads/2021/02/ghid_de_arhitectura_tara_fagarasului_pdf_1513159253.pdf#page=17",
+      "type": "heritage_reference",
+      "scope": "RO",
+      "edition_note": "Regional rural building guide",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "ro_oar_arad",
+      "name": "Order of Architects Romania: Arad guide",
+      "url": "https://oar.archi/wp-content/uploads/2026/02/ghid_de_arhitectura_Zona_Arad.pdf#page=38",
+      "type": "heritage_reference",
+      "scope": "RO",
+      "edition_note": "Regional architecture guide",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "rs_family_house_atlas",
+      "name": "University of Belgrade: Atlas of family housing in Serbia",
+      "url": "https://www.arh.bg.ac.rs/wp-content/uploads/201415_docs/SAS_EEZA_publikacije/Atlas_of_family_housing_in_Serbia.pdf#page=14",
+      "type": "research_report",
+      "scope": "RS",
+      "edition_note": "Historical national typology discussion",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "rs_typology_1978_case",
+      "name": "Serbian residential building typology atlas",
+      "url": "https://stanovanje.gov.rs/doc/energetska-efikasnost/Nacionalna%20tipologija%20stambenih%20zgrada%20sa%20energetskim%20karakteristikama/Atlas%20porodicnih%20kuca%20Srbije.pdf#page=84",
+      "type": "research_report",
+      "scope": "RS",
+      "edition_note": "1978 case example",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "si_podravska_rural_pattern",
+      "name": "Research article: Recording building development patterns in rural areas",
+      "url": "https://scispace.com/pdf/recording-of-building-development-patterns-in-rural-areas-2bp5fxekzf.pdf#page=5",
+      "type": "research_report",
+      "scope": "SI",
+      "edition_note": "Podravska case",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "is_heritage_postwar",
+      "name": "Iceland heritage agency: Ágrip íslenskrar húsagerðar",
+      "url": "https://www.minjastofnun.is/static/files/skjol-i-grein/agripislhusagG.pdf#page=41",
+      "type": "heritage_reference",
+      "scope": "IS",
+      "edition_note": "1950–70 house development",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "se_bitumen_1994",
+      "name": "Swedish road authority: Bitumenbundna lager",
+      "url": "https://bransch.trafikverket.se/contentassets/46aaaeff7d264c71b8ec953091e24ace/1994_26_bitumenbundna_lager.pdf#page=28",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "1994; §6.5.4 historical reference",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fi_pavement_patching_2019",
+      "name": "Finnish Transport Infrastructure Agency: pavement patching",
+      "url": "https://aineistot.vayla.fi/api/file/ava/Julkaisut/Vaylavirasto/vo_2019-27_paallysteiden_paikkaus_web.pdf#page=25",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "2019; pavement and patch categories",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "no_v230_pavement",
+      "name": "Statens vegvesen V230: road strengthening",
+      "url": "https://www.vegvesen.no/globalassets/fag/handboker/v230.pdf#page=34",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "Table A4.1 pavement damage descriptions",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "gb_devon_surface_dressing",
+      "name": "Devon County Council: surface dressing",
+      "url": "https://www.devon.gov.uk/roads-and-transport/maintaining-roads/managing-the-network/surface-dressing/",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Operational road maintenance description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "ie_tii_surface_dressing",
+      "name": "Transport Infrastructure Ireland: pavement maintenance",
+      "url": "https://cdn.tii.ie/publications/AM-GEN-00003-01.pdf#page=33",
+      "type": "authority_guide",
+      "scope": "IE",
+      "edition_note": "2022; surface dressing description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fi_tiehallinto_bus_shelter_2002",
+      "name": "Tiehallinto: bus stop guidance",
+      "url": "https://aineistot.vayla.fi/?path=ava%2FJulkaisut%2FTiehallinto%2Fpdf%2F2100015-02lautopys.pdf#page=39",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "2002 archived guide, shelter dimensions",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fi_tiehallinto_bus_flag_2002",
+      "name": "Tiehallinto: bus stop guidance",
+      "url": "https://aineistot.vayla.fi/?path=ava%2FJulkaisut%2FTiehallinto%2Fpdf%2F2100015-02lautopys.pdf#page=36",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "2002 archived guide, sign position",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "no_bus_accessibility",
+      "name": "Statens vegvesen: accessible bus stops",
+      "url": "https://www.vegvesen.no/globalassets/fag/fokusomrader/universell-utforming/universell-utforming-av-bussholdeplasser.pdf?v=49944a#page=5",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "Rural short platform guidance",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "gb_gloucestershire_bus_spec",
+      "name": "Gloucestershire bus stop design specification",
+      "url": "https://www.gloucestershire.gov.uk/media/f31gshed/appendix-e-bus-stop-design-specification.pdf#page=5",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Local shelter guidance",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "gb_edinburgh_bus_spec",
+      "name": "Edinburgh street design guidance PT2",
+      "url": "https://www.edinburgh.gov.uk/downloads/file/24985/pt-2---bus-stops#page=6",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Bus stop furniture dimensions",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "ie_nta_cost_bus_stop",
+      "name": "NTA active travel infrastructure cost booklet",
+      "url": "https://www.nationaltransport.ie/wp-content/uploads/2024/11/Active-Travel-Infrastructure_Cost-Information-Booklet-.pdf#page=101",
+      "type": "authority_guide",
+      "scope": "IE",
+      "edition_note": "2024; rural bus stop example",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "dk_vejregler_rural_bus",
+      "name": "Vejregler: rural junction layout handbook",
+      "url": "https://vejregler.dk/api/Portals%286a8179a8-e164-4fc9-a59b-191699ffa1ee%29/Documents/Variant%28Pdf%29/Content/h/7e0fba84-06dd-483b-898a-c7b3e3affaa1/c605f0c6b81c4eea84931ff6f927eb1b#page=80",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "Rural junction bus-stop positioning",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "dk_bbr_schema",
+      "name": "Datafordeler BBR building object specification",
+      "url": "https://grunddatamodel.datafordeler.dk/objekttypekatalog/Bygninger%20og%20boliger/Bygning.html",
+      "type": "dataset_metadata",
+      "scope": "DK",
+      "edition_note": "Field definitions",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "dk_bbr_code_lists",
+      "name": "BBR code lists",
+      "url": "https://bbr.dk/kodelister",
+      "type": "dataset_metadata",
+      "scope": "DK",
+      "edition_note": "Current public code list; verify version before extraction",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "dk_bbr_file_download",
+      "name": "Datafordeler BBR file downloads",
+      "url": "https://datafordeler.dk/dataoversigt/bygnings-og-boligregistret-bbr/bbr-fildownload/",
+      "type": "dataset_metadata",
+      "scope": "DK",
+      "edition_note": "Access requirements; API credentials",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "nl_3dbag_attributes",
+      "name": "3DBAG attribute documentation",
+      "url": "https://docs.3dbag.nl/en/schema/attributes/",
+      "type": "dataset_metadata",
+      "scope": "NL",
+      "edition_note": "Roof type, elevation and quality attributes",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fr_bdnb_group_schema",
+      "name": "BDNB building-group fiscal data schema",
+      "url": "https://www.bdnb.io/schema/latest/bdnb_v07/tables/batiment_groupe_ffo_bat.html",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Group-level mat_mur and mat_toit definitions",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fr_bdnb_access",
+      "name": "BDNB data access tutorial",
+      "url": "https://docs.bdnb.io/tutoriels/comment_utiliser_les_fichiers_bdnb.html",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Open versus expert delivery",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "se_scb_dwelling_stock_2025",
+      "name": "SCB housing stock 31 December 2025",
+      "url": "https://www.scb.se/hitta-statistik/statistik-efter-amne/boende-bebyggelse-och-mark/bostader-och-boende/bostadsbestand/pong/statistiknyhet/bostadsbestandet-31-december-2025/",
+      "type": "statistical_source",
+      "scope": "SE",
+      "edition_note": "Construction period by dwelling type",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "ie_cso_urban_rural_housing",
+      "name": "CSO Urban and Rural Life in Ireland 2025: housing",
+      "url": "https://www.cso.ie/en/releasesandpublications/ep/p-urli/urbanandrurallifeinireland2025/housing/",
+      "type": "statistical_source",
+      "scope": "IE",
+      "edition_note": "Census 2022; six urban/rural classes plus national total",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "dk_dst_roof_area_2025",
+      "name": "Statistics Denmark: building stock 2025",
+      "url": "https://www.dst.dk/Site/Dst/Udgivelser/nyt/GetPdf.aspx?cid=48242#page=2",
+      "type": "statistical_source",
+      "scope": "DK",
+      "edition_note": "Table: roof-covered area 2015–25, million m²",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "lt_census_dwellings_2021",
+      "name": "Lithuania 2021 census: dwellings",
+      "url": "https://osp.stat.gov.lt/en_GB/2021-gyventoju-ir-bustu-surasymo-rezultatai/bustai",
+      "type": "statistical_source",
+      "scope": "LT",
+      "edition_note": "Conventional dwellings, urban and rural",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "eu_census_dwelling_types",
+      "name": "Eurostat 2021 census dwelling types",
+      "url": "https://ec.europa.eu/eurostat/databrowser/view/cens_21dwbo_r2/default/table?lang=en",
+      "scope": "Europe",
+      "type": "dataset_metadata",
+      "edition_note": "NUTS2 table cens_21dwbo_r2",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "overture_places_202610",
+      "name": "Overture Maps places release notes",
+      "url": "https://docs.overturemaps.org/blog/2026/10/21/release-notes/",
+      "scope": "Europe",
+      "type": "dataset_metadata",
+      "edition_note": "October 2026; source coverage changes",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "se_trafiklab_gtfs_overview",
+      "name": "Trafiklab GTFS datasets",
+      "url": "https://www.trafiklab.se/api/gtfs-datasets/overview/",
+      "scope": "SE",
+      "type": "dataset_metadata",
+      "edition_note": "GTFS Sverige 2, regional, Sweden 3",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "no_entur_stop_register",
+      "name": "Entur national stop register",
+      "url": "https://om.entur.no/kom-i-gang/stoppestedregister/",
+      "scope": "NO",
+      "type": "dataset_metadata",
+      "edition_note": "National stops metadata",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "gb_naptan_guide",
+      "name": "DfT bus open data implementation guide",
+      "url": "https://www.gov.uk/government/publications/bus-open-data-implementation-guide/bus-open-data-implementation-guide",
+      "scope": "GB",
+      "type": "dataset_metadata",
+      "edition_note": "NaPTAN reference",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fr_stop_export",
+      "name": "French National Access Point: public transport stops",
+      "url": "https://transport.data.gouv.fr/datasets/arrets-de-transport-en-france",
+      "scope": "FR",
+      "type": "dataset_metadata",
+      "edition_note": "National aggregated GTFS stops export",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
     }
   ],
   "records": [
@@ -10026,6 +10636,1384 @@
       ],
       "note": "Provider service guidance, not law; physical type and arrangement are alternatives.",
       "limitations": "No observed prevalence, installed height, or product-specific artwork.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_bromolla_1940_60",
+      "country": "SE",
+      "region": "bromolla",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "compact steep gable",
+          "tile roof",
+          "restrained eaves",
+          "wood render or red/yellow brick",
+          "raised basement plinth",
+          "one or two light windows"
+        ]
+      },
+      "note": "Early postwar houses",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "se_bromolla_postwar"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "se_bromolla_1960s_offset",
+      "country": "SE",
+      "region": "bromolla",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "single-storey offset volumes",
+          "shallow tile roof",
+          "brick walls and contrasting trim",
+          "irregular window rhythm",
+          "large living room window"
+        ]
+      },
+      "note": "Later low-rise examples",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "se_bromolla_postwar"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "se_bromolla_1960s",
+      "country": "SE",
+      "region": "bromolla",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "low simple volumes",
+          "flat shallow gable or shed roof",
+          "fibre cement concrete brick or sand-lime masonry",
+          "dark vertical timber in gables",
+          "single-light windows"
+        ]
+      },
+      "note": "1960s examples",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "se_bromolla_postwar"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "se_bromolla_1970s",
+      "country": "SE",
+      "region": "bromolla",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "light masonry with dark timber",
+          "steeper concrete tile roof",
+          "deep eaves",
+          "slab or basement"
+        ]
+      },
+      "note": "1970s examples",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "se_bromolla_postwar"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "se_bromolla_1980s",
+      "country": "SE",
+      "region": "bromolla",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "projecting shallow roof",
+          "brick or render",
+          "bay-window variation",
+          "shutters or arched openings",
+          "pale pastel facades"
+        ]
+      },
+      "note": "1980s examples",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "se_bromolla_postwar"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "se_bromolla_cement_fences",
+      "country": "SE",
+      "region": "bromolla",
+      "context": "residential",
+      "feature": "plot_edge",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "cast cement fence",
+          "local manufacturing history"
+        ]
+      },
+      "note": "Cement fences associated with industrial material reuse from the 1930s to 1970s.",
+      "limitations": "Local heritage feature; do not model as a national default.",
+      "source_ids": [
+        "se_bromolla_postwar"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "se_nymolla_factory_settlement",
+      "country": "SE",
+      "region": "nymolla",
+      "context": "industrial_settlement",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "planned factory settlement",
+          "detached and linked homes",
+          "small two-storey apartment buildings",
+          "basement garages"
+        ]
+      },
+      "note": "Local residential expansion around 1962.",
+      "limitations": "Named historical case; use general building families, not a reconstruction.",
+      "source_ids": [
+        "se_bromolla_postwar"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "se_jonkoping_catalog_house",
+      "country": "SE",
+      "region": "jonkoping",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "single storey",
+          "yellow brick",
+          "double-profile clay tile",
+          "concrete plinth",
+          "partial basement"
+        ]
+      },
+      "note": "Example of a 1967 catalogue-built house.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "se_jonkoping_1967"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "se_vatternas_1970s",
+      "country": "SE",
+      "region": "vatternas",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "low or steep gable",
+          "hip or flat alternative",
+          "pronounced roof edge",
+          "red brick or white sand-lime with dark timber",
+          "recessed gable balcony"
+        ]
+      },
+      "note": "Mixture of 1970s housing types.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "se_vatternas_heritage"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_sudetti_wood_house",
+      "country": "FI",
+      "region": "karkkila",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "one storey",
+          "shallow attic",
+          "two street-facing windows",
+          "small attic gable window",
+          "vertical timber"
+        ]
+      },
+      "note": "Local wooden house type.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "fi_sudetti_guide"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_sudetti_hogfors",
+      "country": "FI",
+      "region": "karkkila",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "two storeys",
+          "light smooth plaster",
+          "low roof slope",
+          "single-storey wooden wing"
+        ]
+      },
+      "note": "Local Högfors example.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "fi_sudetti_guide"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_reconstruction_house",
+      "country": "FI",
+      "region": null,
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "timber construction",
+          "steep roof",
+          "usable attic"
+        ]
+      },
+      "note": "1940–50s reconstruction-era house family.",
+      "limitations": "Historical type; does not determine every Finnish house.",
+      "source_ids": [
+        "fi_archmuseum_reconstruction"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_pargas_low_ranch",
+      "country": "FI",
+      "region": "pargas",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "low rectangular or L-shaped volume",
+          "brick cladding",
+          "flat or concealed shallow roof",
+          "low plinth",
+          "protected yard"
+        ]
+      },
+      "note": "Low-rise postwar housing examples.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "fi_pargas_2019"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "no_postwar_window_rhythm",
+      "country": "NO",
+      "region": null,
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "principal living floor on masonry basement",
+          "three large living room windows",
+          "smaller square kitchen and bedroom windows",
+          "unmullioned glazing"
+        ]
+      },
+      "note": "Postwar window hierarchy; contrast between main living room and subsidiary rooms.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "no_byggogbevar_windows"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "no_osterdal_1950_70",
+      "country": "NO",
+      "region": "osterdal",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "restrained one or two storey housing",
+          "basement variants"
+        ]
+      },
+      "note": "Local postwar house family.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "no_osterdal_guide"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "dk_parcelhus_1960_70",
+      "country": "DK",
+      "region": null,
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "single-level brick houses",
+          "large insulating glazing",
+          "corrugated fibre-cement roof alternative",
+          "carports garages and conservatories added over time"
+        ]
+      },
+      "note": "Postwar detached house family.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "dk_parcelhus_heritage"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "dk_village_parcelhus_edges",
+      "country": "DK",
+      "region": null,
+      "context": "village_expansion",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "clusters of postwar detached houses around older villages",
+          "later additions to plots"
+        ]
+      },
+      "note": "New suburban fabric can coexist with older village streets.",
+      "limitations": "Historical description, no frequency.",
+      "source_ids": [
+        "dk_parcelhus_heritage"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "de_nrw_1950_60_house",
+      "country": "DE",
+      "region": "north_rhine_westphalia",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "simple plaster facade",
+          "gable roof",
+          "detached family house"
+        ]
+      },
+      "note": "Early postwar family housing.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "de_nrw_postwar_guide"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "de_nrw_1950_60_blocks",
+      "country": "DE",
+      "region": "north_rhine_westphalia",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "plastered multi-family block",
+          "gable roof",
+          "row or infill form",
+          "usually no more than four or five storeys"
+        ]
+      },
+      "note": "Early postwar multi-family examples.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "de_nrw_postwar_guide"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "de_nrw_1960_75_blocks",
+      "country": "DE",
+      "region": "north_rhine_westphalia",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "flat-roof forms",
+          "prefabricated structural variants",
+          "taller residential blocks"
+        ]
+      },
+      "note": "1960–75 development contrast.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "de_nrw_postwar_guide"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_occitanie_postwar_house",
+      "country": "FR",
+      "region": "occitanie",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "compact cubic mass",
+          "stone at ground level",
+          "white render",
+          "concrete balcony or terrace",
+          "external stair",
+          "strong roof overhang",
+          "upper principal living level"
+        ]
+      },
+      "note": "Postwar rural and suburban house families.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "fr_caue_postwar_individual"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_occitanie_postwar_plots",
+      "country": "FR",
+      "region": "occitanie",
+      "context": "village_expansion",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "garden setback and fence",
+          "street-facing principal facade",
+          "new subdivisions at settlement edge or scattered construction"
+        ]
+      },
+      "note": "Postwar patterns of village expansion.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "fr_caue_postwar_individual"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "be_wallonia_1922_45",
+      "country": "BE",
+      "region": "wallonia",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "simple larger building masses",
+          "industrial brick or concrete materials"
+        ]
+      },
+      "note": "Interwar housing descriptions.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "be_wallonia_renovation"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "be_wallonia_1946_70",
+      "country": "BE",
+      "region": "wallonia",
+      "context": "postwar_expansion",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "expansion of detached villa areas"
+        ]
+      },
+      "note": "Postwar development description.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "be_wallonia_renovation"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "nl_hengelo_open_blocks",
+      "country": "NL",
+      "region": "hengelo",
+      "context": "postwar_residential",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "repeated open blocks",
+          "rowhouses",
+          "stacked multi-family volumes"
+        ]
+      },
+      "note": "Named postwar neighbourhood structure.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "nl_hengelo_wederopbouw"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "nl_post65_open_lowrise",
+      "country": "NL",
+      "region": null,
+      "context": "postwar_residential",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "open orthogonal repetitive block layouts",
+          "low-rise alternatives"
+        ]
+      },
+      "note": "Documented layout family, not a rule.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "nl_post65_guidance"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "ie_cloontuskert_worker_village",
+      "country": "IE",
+      "region": "cloontuskert",
+      "context": "workers_village",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "horseshoe layout",
+          "single-storey semi-detached and terrace homes",
+          "unenclosed shared front gardens",
+          "tree-lined approach",
+          "central former shop and school"
+        ]
+      },
+      "note": "70-house documented workers' village; no exact geometry reconstruction.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "ie_workers_villages"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "hu_kadar_cube",
+      "country": "HU",
+      "region": null,
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "roughly square footprint",
+          "single storey",
+          "simple street facade with two triple-casement groups",
+          "pyramidal hip roof"
+        ]
+      },
+      "note": "Kádár cube family of the 1960s–80s.",
+      "limitations": "Approximately 10 by 10 metres in source description; not an exact generation size or universal Hungarian form.",
+      "source_ids": [
+        "hu_archive_kadar_houses"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "hu_kereszte_cube_counterexample",
+      "country": "HU",
+      "region": "kereszte",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Kádár cube variants uncommon within the documented locality"
+        ]
+      },
+      "note": "Guide identifies only two local examples; do not infer national prevalence.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "hu_kany_character_guide"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "cz_litomysl_type_v",
+      "country": "CZ",
+      "region": "litomysl",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "flat roof",
+          "asymmetric facade",
+          "standardized detached family-house massing"
+        ]
+      },
+      "note": "Four documented local examples; traits only, not a reconstruction.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "cz_litomysl_atlas_type_v"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "cz_postwar_raised_living",
+      "country": "CZ",
+      "region": null,
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "main living level above ground-level garage",
+          "asymmetric form"
+        ]
+      },
+      "note": "Historical standardized house family; not all housing.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "cz_retro_museum_house"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "es_andalucia_planned_agrarian",
+      "country": "ES",
+      "region": "andalusia",
+      "context": "agrarian_settlement",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "low rectangular or square house volumes",
+          "narrow streets",
+          "planned agricultural settlement layout"
+        ]
+      },
+      "note": "Historic planned rural settlements, distinct from older towns.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "es_andalucia_colonisation"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "lt_skaistgiris_grid",
+      "country": "LT",
+      "region": "skaistgiris",
+      "context": "postwar_rural",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "grid with community centre",
+          "freestanding one or two storey homes",
+          "large garden plots"
+        ]
+      },
+      "note": "Local example with reported plots of 1,500–2,500 m²; not a national plot-size rule.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "lt_mo_industrialization"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "lt_dainava_collective",
+      "country": "LT",
+      "region": "dainava_ukmerge",
+      "context": "rural_experiment",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "multi-storey prefabricated residential volumes",
+          "public and commercial centre"
+        ]
+      },
+      "note": "Documented experimental rural settlement from 1965–69.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "lt_mo_urban_development"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "lt_alytus_panel_house",
+      "country": "LT",
+      "region": "alytus",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "industrial timber-frame panel construction",
+          "traditional-looking house form"
+        ]
+      },
+      "note": "1970s industrial rural housing family.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "lt_alytus_rural_timber"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "ee_collective_farm_centre",
+      "country": "EE",
+      "region": null,
+      "context": "collective_farm_settlement",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "central public buildings",
+          "apartment blocks nearby",
+          "gardens and barns at edge",
+          "detached and semi-detached homes"
+        ]
+      },
+      "note": "1960s–80s settlement patterns, not every Estonian village.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "ee_collective_farms_atlas"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "ee_eke_combined_use",
+      "country": "EE",
+      "region": null,
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "mixed house and shop volume",
+          "garage alternative",
+          "separate root-cellar structure"
+        ]
+      },
+      "note": "Catalog design possibilities, not built-stock frequencies.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "ee_museum_eke"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "lv_balozi_apartments_services",
+      "country": "LV",
+      "region": "balozi",
+      "context": "postwar_small_town",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "five-storey apartment volumes",
+          "service buildings",
+          "later residential expansion with shops"
+        ]
+      },
+      "note": "Local small-town and Titurga example.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "lv_balozi_encyclopedia"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "ro_transylvanian_postwar_yard",
+      "country": "RO",
+      "region": "transylvanian_plain",
+      "context": "postwar_rural",
+      "feature": "plot_layout",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "standardized house form alongside retained barn layout",
+          "yard access",
+          "entry canopy in metal and glass",
+          "attic storage"
+        ]
+      },
+      "note": "Adaptation of 1960s houses within older yards.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "ro_oar_transylvanian_plain"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "ro_fagaras_l_plan",
+      "country": "RO",
+      "region": "fagaras",
+      "context": "rural_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "L-shaped house",
+          "two rooms facing street",
+          "older houses modified"
+        ]
+      },
+      "note": "Scoped rural house family.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "ro_oar_fagaras"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "ro_arad_worker_blocks",
+      "country": "RO",
+      "region": "arad",
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "two or three storeys",
+          "simple forms",
+          "profiled tiled roofs"
+        ]
+      },
+      "note": "Collective worker housing examples.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "ro_oar_arad"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "rs_late_postwar_variation",
+      "country": "RS",
+      "region": null,
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "weaker local architectural distinctions in later postwar housing"
+        ]
+      },
+      "note": "Source describes weakening regional distinctions in the 1970s; avoid exaggerated local stereotypes.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "rs_family_house_atlas"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "rs_1978_house_case",
+      "country": "RS",
+      "region": null,
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "compact one-storey form",
+          "complex tiled hip roof",
+          "brick veneer as atypical option"
+        ]
+      },
+      "note": "Individual example in atlas; not prevalence.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "rs_typology_1978_case"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "si_podravska_plot_change",
+      "country": "SI",
+      "region": "podravska",
+      "context": "post_1970_rural",
+      "feature": "plot_layout",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "house nearer middle of lot",
+          "balcony",
+          "exterior stair",
+          "fence",
+          "less space for agricultural ancillary buildings"
+        ]
+      },
+      "note": "Changes described in study area, not throughout Slovenia.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "si_podravska_rural_pattern"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "is_postwar_concrete",
+      "country": "IS",
+      "region": null,
+      "context": "postwar_residential",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "light exterior",
+          "contrasting panels below windows",
+          "concrete with timber steel or glass",
+          "large windows",
+          "low shed gable inward or flat roof alternatives"
+        ]
+      },
+      "note": "Postwar design families.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "is_heritage_postwar"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "se_y1b_y1g",
+      "country": "SE",
+      "region": null,
+      "context": "rural_road",
+      "feature": "road_surface",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "single surface dressing over bound pavement (Y1B)",
+          "single surface dressing over gravel substrate (Y1G)",
+          "stone chips retained by bituminous binder"
+        ]
+      },
+      "note": "Both are bituminous surfacings; substrate differs.",
+      "limitations": "Historical nomenclature, not current contract guidance or surface occurrence.",
+      "source_ids": [
+        "se_bitumen_1994"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "se_y2_spy",
+      "country": "SE",
+      "region": null,
+      "context": "rural_road",
+      "feature": "road_surface",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "two-layer surface dressing (Y2)",
+          "wheel-track surface treatment (SPY)",
+          "aggregate-influenced fresh colour"
+        ]
+      },
+      "note": "Distinguish surface treatment from whole-road base material.",
+      "limitations": "Historical reference; no location or abundance implied.",
+      "source_ids": [
+        "se_bitumen_1994"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_rural_paving_families",
+      "country": "FI",
+      "region": null,
+      "context": "rural_road",
+      "feature": "road_surface",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "AB asphalt concrete",
+          "PAB soft asphalt",
+          "SOP chip treatment on gravel"
+        ]
+      },
+      "note": "Separate paved appearance families from unbound gravel.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "fi_pavement_patching_2019"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_patch_geometry",
+      "country": "FI",
+      "region": null,
+      "context": "maintained_road",
+      "feature": "road_surface",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "local wheel-track repairs",
+          "edge patches",
+          "point pothole repairs"
+        ]
+      },
+      "note": "Distinguish elongated and localized repair geometry.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "fi_pavement_patching_2019"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "no_longitudinal_cracks",
+      "country": "NO",
+      "region": null,
+      "context": "maintained_road",
+      "feature": "road_surface",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "longitudinal crack in wheel track",
+          "edge crack",
+          "construction-joint crack",
+          "frost-related longitudinal crack"
+        ]
+      },
+      "note": "Alternative geometries associated with different conditions.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "no_v230_pavement"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "no_transverse_cracks",
+      "country": "NO",
+      "region": null,
+      "context": "maintained_road",
+      "feature": "road_surface",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "transverse frost cracks",
+          "shrinkage cracks"
+        ]
+      },
+      "note": "Crack orientations are distinct.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "no_v230_pavement"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "no_alligator_damage",
+      "country": "NO",
+      "region": null,
+      "context": "maintained_road",
+      "feature": "road_surface",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "intersecting crack mesh",
+          "drainage-related damage",
+          "pothole development"
+        ]
+      },
+      "note": "Condition cues cannot be inferred merely from country.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "no_v230_pavement"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_devon_chip_seal",
+      "country": "GB",
+      "region": "devon",
+      "context": "maintained_road",
+      "feature": "road_surface",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "stone chippings in binder",
+          "temporary loose chips before sweeping"
+        ]
+      },
+      "note": "Post-treatment surfaces change over time.",
+      "limitations": "Local maintenance process, not permanent loose gravel.",
+      "source_ids": [
+        "gb_devon_surface_dressing"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "ie_surface_dressing",
+      "country": "IE",
+      "region": null,
+      "context": "maintained_road",
+      "feature": "road_surface",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "surface-dressed roads",
+          "aggregate-rich visible road surface"
+        ]
+      },
+      "note": "Documented treatment, no quantified prevalence.",
+      "limitations": "Scoped examples, not prevalence or an automatic regional default.",
+      "source_ids": [
+        "ie_tii_surface_dressing"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_bus_shelter_dimensions",
+      "country": "FI",
+      "region": null,
+      "context": "bus_stop",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "bus_shelter",
+        "reference_basis": "historical_guidance",
+        "interior_length_min_m": 2,
+        "interior_length_recommended_m": 3,
+        "interior_width_min_m": 1,
+        "interior_width_recommended_m": 1.5,
+        "interior_height_min_m": 2.15
+      },
+      "note": "Shelter interior minima and preferred dimensions.",
+      "limitations": "Historical guidance; not contemporary compliance, not all installed shelters.",
+      "source_ids": [
+        "fi_tiehallinto_bus_shelter_2002"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_bus_flag_position",
+      "country": "FI",
+      "region": null,
+      "context": "bus_stop",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "bus_stop_flag",
+        "reference_basis": "historical_guidance",
+        "traits": [
+          "approximately five metres before departure taper",
+          "at shelter approach end"
+        ]
+      },
+      "note": "Flag placement relative to shelter and road.",
+      "limitations": "Historical guidance; context-dependent, not a universal coordinate offset.",
+      "source_ids": [
+        "fi_tiehallinto_bus_flag_2002"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "no_bus_rural_platform",
+      "country": "NO",
+      "region": null,
+      "context": "rural_bus_stop",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "bus_platform",
+        "reference_basis": "design_guidance",
+        "platform_length_m": 15,
+        "boarding_kerb_height_m": 0.18,
+        "traits": [
+          "length includes ramps",
+          "raised kerb near both bus doors"
+        ]
+      },
+      "note": "Short rural platform reference.",
+      "limitations": "Does not establish the kerb height along the full platform or current universal design compliance.",
+      "source_ids": [
+        "no_bus_accessibility"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_gloucestershire_shelter",
+      "country": "GB",
+      "region": "gloucestershire",
+      "context": "bus_stop",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "bus_shelter",
+        "reference_basis": "design_guidance",
+        "flag_to_shelter_nominal_m": 2,
+        "traits": [
+          "cantilever end-panel option",
+          "shelter downstream of stop pole",
+          "restrained rural colours"
+        ]
+      },
+      "note": "Local design reference.",
+      "limitations": "Not nationwide; no transfer of specific shelter designs.",
+      "source_ids": [
+        "gb_gloucestershire_bus_spec"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_edinburgh_bus_pole",
+      "country": "GB",
+      "region": "edinburgh",
+      "context": "bus_stop",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "bus_stop_pole",
+        "reference_basis": "design_guidance",
+        "pole_height_range_m": [
+          2.3,
+          2.8
+        ],
+        "pole_kerb_clearance_m": 0.5,
+        "boarding_area_length_m": 2,
+        "boarding_area_width_m": 2
+      },
+      "note": "Local pole and boarding-area reference.",
+      "limitations": "Not a rural UK default.",
+      "source_ids": [
+        "gb_edinburgh_bus_spec"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "ie_bus_hardstanding_example",
+      "country": "IE",
+      "region": null,
+      "context": "rural_bus_stop",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "bus_platform",
+        "reference_basis": "documented_case",
+        "hardstanding_length_range_m": [
+          8,
+          12
+        ],
+        "boarding_kerb_height_m": 0.125
+      },
+      "note": "Illustrative cost-estimating example for hardstanding.",
+      "limitations": "Not a legal or universal bus stop dimension.",
+      "source_ids": [
+        "ie_nta_cost_bus_stop"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "dk_rural_junction_bus_stop",
+      "country": "DK",
+      "region": null,
+      "context": "rural_bus_stop",
+      "feature": "roadside_object",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "bus_stop_layout",
+        "reference_basis": "design_guidance",
+        "traits": [
+          "lay-by after junction",
+          "shelter outside sight area"
+        ]
+      },
+      "note": "Context-dependent junction guidance.",
+      "limitations": "No default distance; verify edition before use.",
+      "source_ids": [
+        "dk_vejregler_rural_bus"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r5_community_se_building",
+      "country": "SE",
+      "region": "skane_blekinge",
+      "feature": "building",
+      "context": "rural_or_residential",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "moss on corrugated square metal roof panels"
+        ]
+      },
+      "note": "Visual recognition hypothesis; compare authority or mapped evidence.",
+      "limitations": "Community report, no measured prevalence, not a rule. The Czech guide explicitly discusses shared Czech and Slovak traits.",
+      "source_ids": [
+        "plonkit_se"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r5_community_cz_utility_pole",
+      "country": "CZ",
+      "region": null,
+      "feature": "utility_pole",
+      "context": "rural_or_residential",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "wide round concrete pole",
+          "paired installation",
+          "short metal insulator bars"
+        ]
+      },
+      "note": "Visual recognition hypothesis; compare authority or mapped evidence.",
+      "limitations": "Community report, no measured prevalence, not a rule. The Czech guide explicitly discusses shared Czech and Slovak traits.",
+      "source_ids": [
+        "plonkit_cz"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r5_community_sk_utility_pole",
+      "country": "SK",
+      "region": null,
+      "feature": "utility_pole",
+      "context": "rural_or_residential",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "wide round concrete pole",
+          "paired installation",
+          "short metal insulator bars"
+        ]
+      },
+      "note": "Visual recognition hypothesis; compare authority or mapped evidence.",
+      "limitations": "Community report, no measured prevalence, not a rule. The Czech guide explicitly discusses shared Czech and Slovak traits.",
+      "source_ids": [
+        "plonkit_cz"
+      ],
       "activation": "research_only"
     }
   ]

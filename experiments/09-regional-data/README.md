@@ -14,10 +14,10 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
   candidates, including the candidate road-sign package's reported metadata.
   The reported 13,826 records and 13,541 vector entries include aliases; no
   vectors have been imported, and the counts are not independently validated.
-- `catalog.json`: 280 source references and 324 small, independently written
+- `catalog.json`: 341 source references and 388 small, independently written
   factual or candidate records across all 51 inventory jurisdiction keys. Of the
-  324, 113 are scoped reference geometry or standards, 139 are documented landscape or heritage
-  observations and 72 are community hypotheses (not verified prevalence).
+  388, 120 are scoped reference geometry or standards, 193 are documented landscape or heritage
+  observations and 75 are community hypotheses (not verified prevalence).
   Many more entries in the source registry are leads, not extracted data.
 - `landscape_index.json`: 159 Natural England National Character Area IDs
   and 45 NIBIO Norwegian landscape-region IDs (204 names and identifiers,
@@ -28,7 +28,7 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
 - `data_samples.json`: 33 scoped reported street-tree distributions (Stockholm,
   Berlin's seven Charlottenburg-Wilmersdorf subdistricts, Vienna overall and 23
   municipal districts, plus Vienna citywide age groups), 20 crop classification
-  validation scores for two years, 21 scoped road-length samples and 22 dataset
+  validation scores for two years, 21 scoped road-length samples, 46 building-stock statistical slices, 3 source-code mapping examples and 31 dataset
   metadata leads. No raw
   GIS layers or production spawn weights have been imported.
 - `urban_followup.md`: parked questions for a later dense-city experiment,
@@ -61,6 +61,10 @@ python3 experiments/09-regional-data/lookup.py lookup --country SE --region mohe
 python3 experiments/09-regional-data/lookup.py lookup --country SE --feature roadside_object
 python3 experiments/09-regional-data/lookup.py lookup --country NO --feature road_geometry
 python3 experiments/09-regional-data/lookup.py samples --country LV
+python3 experiments/09-regional-data/lookup.py samples --country DK
+python3 experiments/09-regional-data/lookup.py samples --country IE
+python3 experiments/09-regional-data/lookup.py lookup --country SE --region bromolla --feature building
+python3 experiments/09-regional-data/lookup.py lookup --country FI --feature roadside_object
 python3 experiments/09-regional-data/lookup.py samples
 ```
 
@@ -247,6 +251,73 @@ scope to actual dense-city architecture until the existing baseline and
 development gates are satisfied. Current standards, dataset coverage/licences
 and geometry-to-game mappings still need further verification.
 
+## Fifth extraction: everyday buildings, road surfaces and local transport
+
+Ordinary postwar housing matters just as much as historical monuments.
+The catalogue adds scoped architectural descriptions for 19 countries,
+including Bromölla's 1940s–80s house families, local Jönköping catalogue
+houses, Finland's reconstruction housing and low-rise suburban forms,
+Norwegian window rhythm, Danish parcelhuse, Dutch postwar open blocks,
+Hungarian square hipped-roof houses, and different rural/industrial settlements
+in Ireland, Lithuania, Estonia, Romania and elsewhere. Treat these as
+combinations of roof, massing, facade, plinth, window rhythm, ancillary
+structures and plot layout rather than unique authored meshes.
+
+New building-related evidence has different statistical populations:
+
+| Source / context | Reported observation | What it is NOT |
+|---|---|---|
+| CSO Ireland, 2022, cities | 10.5% detached homes | Physical detached-building share |
+| CSO Ireland, highly rural/remote | 80.1% detached homes | National house probability |
+| Lithuania census, 2021, rural | 78.8% one-apartment houses | Footprint share |
+| Denmark, 2025 | 205.2 million m² of roof-covered area reported as fibre cement including asbestos | House count or identified individual roof |
+| Denmark, 2025 | 108.9 million m² agricultural operating-building floor area | Agricultural building count |
+
+CSO has independent type and construction-period tables for six urban/rural
+area types plus national totals. The Swedish SCB stock table is counts of
+*dwellings*, not individual buildings. Denmark's 11 annual roof-area samples
+and 17 building-use floor-area slices preserve original units, selected
+categories and rounding residuals. The Lithuanian figures preserve the stated
+category only; the remainder is not a classified type. None are spawn
+weights, and independent marginal tables cannot be multiplied to obtain a
+joint house-age/type distribution.
+
+The Danish BBR schema provides material, age and use fields at building
+level, including supplemental wall and roof material fields. The 3DBAG
+schema documents roof classification, height percentiles, roof face
+direction/angle, quality and floor estimates (up to five estimated floors).
+BDNB fiscal material attributes belong to building groups rather than
+individual footprints. The three compact field-mapping examples preserve
+unmapped, missing, explicitly absent and “other” semantics; a 3DBAG slanted
+roof is not necessarily a gable, and “no points” does not mean a flat roof.
+Licence, actual data access, version, coverage and matching remain open.
+No register extracts or geometry have been downloaded.
+
+For smaller roads, distinguish bituminous surface dressing from unbound
+gravel; use historical Swedish Y1B/Y1G/Y2/SPY terms as reference only,
+Finnish pavement and patch families, Norwegian damage orientations, and
+British/Irish dressing descriptions. These are condition/maintenance clues,
+not national road textures. Map evidence, road class and actual repair/season
+context must precede any procedural choice.
+
+Scoped bus-stop guidance shows reusable components: shelter, sign pole,
+hardstanding, boarding kerb and lay-by. Finland's archived 2002 guidance
+provides shelter minima (2 m length, 1 m depth, 2.15 m height),
+with 3 m and 1.5 m preferred interior length/depth. Norway, Denmark,
+Gloucestershire, Edinburgh and Ireland supply separate context-specific
+examples. National/aggregated stop data leads for Sweden, Norway,
+Great Britain and France can help place actual stops; a stop area or scheduled
+service does not demonstrate shelter presence. Overture Places is a source lead
+for actual named services, not store branding, logos or a visual asset library.
+
+Future investigation: local materials joined to building footprints in an
+already-examined development settlement; sample one small area with licence
+clearance; compare known, missing and contradictory attributes. Then check
+which parameters the existing renderer actually supports. Keep details
+as part of existing procedural mesh families, with no automatic new geometry
+budget. Do not lift the baseline gate or encode subjective guesses as measured
+rates.
+
 ## How to add research
 
 1. Add the source with its URL, type, scope, checked date and edition/locator.
@@ -261,7 +332,7 @@ and geometry-to-game mappings still need further verification.
    parameters (or explicitly identified mailbox service-provider guidance);
    distinguish historical, maintenance, funding, regulatory and other bases.
    Use `documented_character` for professional landscape assessments
-   or scoped cultural heritage descriptions, and `community_hypothesis` for
+   or scoped cultural heritage descriptions, research reports and categorical authority guidance for buildings or road surfaces, and `community_hypothesis` for
    community observations. The latter two have
    categorical traits, **not numeric occurrence rates**. For actual reported
    aggregates use `data_samples.json`: keep population, time, source, denominator

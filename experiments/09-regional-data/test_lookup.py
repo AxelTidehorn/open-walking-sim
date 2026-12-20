@@ -126,8 +126,11 @@ class ResearchCatalogueTest(unittest.TestCase):
         rows = lookup(self.catalog, self.inventory, "EE", "koguva_muhu", "building",
                       "documented_character")["records"]
         self.assertTrue(any("thatched_roofs" in r["parameters"]["candidate_traits"] for r in rows))
-        self.assertEqual(lookup(self.catalog, self.inventory, "EE", "tallinn", "building",
-                                "documented_character")["records"], [])
+        tallinn = lookup(self.catalog, self.inventory, "EE", "tallinn", "building",
+                         "documented_character")["records"]
+        self.assertFalse(any(r["region"] == "koguva_muhu" or
+                             "thatched_roofs" in r["parameters"]["candidate_traits"]
+                             for r in tallinn))
 
     def test_scoped_furniture_geometry(self):
         rows = lookup(self.catalog, self.inventory, "ES", "barcelona", "street_furniture",
@@ -247,6 +250,69 @@ class ResearchCatalogueTest(unittest.TestCase):
         rows["r4_se_gravel_length_only"]["unreconciled_length"] = 0
         with self.assertRaises(ValueError):
             validate_data_samples(data, self.catalog, self.inventory)
+
+    def test_building_stock_denominators(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = {r["id"]: r for r in data["building_stock_samples"]}
+        irish_city = rows["ie_housing_type_city_2022"]
+        rural = rows["ie_housing_type_highly_rural_remote_2022"]
+        self.assertEqual(irish_city["unit"], "household_count")
+        self.assertEqual(irish_city["reported_total"], 630193)
+        self.assertEqual(rural["categories"][0]["value"], 134903)
+        self.assertEqual(rows["se_small_house_dwellings_age_2025"]["unit"], "dwelling_count")
+        self.assertEqual(rows["dk_roof_area_2025"]["unit"], "million_m2_roof_area")
+        self.assertEqual(rows["dk_roof_area_2025"]["unreconciled_value"], 0.1)
+        self.assertEqual(rows["lt_rural_single_apartment_share"]["unreconciled_value"], 21.2)
+        self.assertEqual(rows["dk_building_use_area_2025"]["unit"], "million_m2_floor_area")
+
+    def test_stock_corruption_and_wrong_unit_rejected(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        row = data["building_stock_samples"][0]
+        row["categories"][0]["value"] += 1
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
+        row["categories"][0]["value"] -= 1
+        row["unit"] = "million_m2_roof_area"
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
+
+    def test_field_mapping_keeps_unknown_and_missing_geometry_distinct(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = {r["id"]: r for r in data["field_mapping_samples"]}
+        codes = {e["code"]: e["meaning"] for e in rows["nl_3dbag_roof_type"]["entries"]}
+        self.assertEqual(rows["nl_3dbag_roof_type"]["source_field"], "b3_dak_type")
+        self.assertNotEqual(codes["no points"], codes["horizontal"])
+        self.assertNotEqual(codes["no planes"], codes["unknown"])
+        wall = {e["code"]: e["meaning"] for e in rows["dk_bbr_wall_codes"]["entries"]}
+        self.assertEqual(wall[80], "none")
+        self.assertEqual(wall[90], "other")
+        rows["dk_bbr_wall_codes"]["entries"].append({"code": 80, "meaning": "unknown"})
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
+
+    def test_bus_shelter_guidance_not_general_default(self):
+        records = {r["id"]: r for r in self.catalog["records"]}
+        fi = records["fi_bus_shelter_dimensions"]["parameters"]
+        self.assertEqual(fi["reference_basis"], "historical_guidance")
+        self.assertEqual(fi["interior_length_min_m"], 2)
+        self.assertEqual(fi["interior_length_recommended_m"], 3)
+        self.assertEqual(records["ie_bus_hardstanding_example"]["parameters"]["reference_basis"],
+                         "documented_case")
+        self.assertNotIn("gb_edinburgh_bus_pole", {r["id"] for r in lookup(
+            self.catalog, self.inventory, "GB", "devon")["records"]})
+        bad = copy.deepcopy(self.catalog)
+        row = next(r for r in bad["records"] if r["id"] == "fi_bus_shelter_dimensions")
+        row["parameters"]["interior_length_recommended_m"] = 1
+        with self.assertRaises(ValueError):
+            validate(bad, self.inventory)
+
+    def test_postwar_and_road_surface_context(self):
+        rows = lookup(self.catalog, self.inventory, "SE", "bromolla", "building")["records"]
+        self.assertIn("se_bromolla_1970s", {r["id"] for r in rows})
+        self.assertNotIn("se_vatternas_1970s", {r["id"] for r in rows})
+        road = lookup(self.catalog, self.inventory, "SE", feature="road_surface")["records"]
+        self.assertTrue(all(r["evidence"] == "documented_character" for r in road))
+        self.assertTrue(any(r["id"] == "se_y1b_y1g" for r in road))
 
     def test_road_length_corruption_rejected(self):
         data = read_data_samples(self.catalog, self.inventory)

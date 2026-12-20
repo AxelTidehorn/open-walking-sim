@@ -2174,6 +2174,162 @@
       "limitations": "Community tagging metadata; unknown is distinct from unpaved, tracktype is not an exact material.",
       "status": "metadata_only",
       "reuse": "reference_only"
+    },
+    {
+      "id": "dk_bbr_building_materials",
+      "scope": "DK",
+      "status": "metadata_only",
+      "reuse": "reference_only",
+      "source_ids": [
+        "dk_bbr_schema",
+        "dk_bbr_code_lists",
+        "dk_bbr_file_download"
+      ],
+      "data_fields": [
+        "byg026Opførelsesår",
+        "byg021BygningensAnvendelse",
+        "byg032YdervæggensMateriale",
+        "byg033Tagdækningsmateriale",
+        "byg034SupplerendeYdervæggensMateriale",
+        "byg035SupplerendeTagdækningsMateriale"
+      ],
+      "possible_use": "Join building identifiers/geometry with categorical material hints.",
+      "limitations": "Metadata only; access credentials, terms, attribute currency and join coverage not verified. Do not equate reported age with a roof shape."
+    },
+    {
+      "id": "nl_3dbag_geometry_attributes",
+      "scope": "NL",
+      "status": "metadata_only",
+      "reuse": "reference_only",
+      "source_ids": [
+        "nl_3dbag_attributes"
+      ],
+      "data_fields": [
+        "b3_dak_type",
+        "b3_h_50p",
+        "b3_h_70p",
+        "b3_azimut",
+        "b3_hellingshoek",
+        "b3_kwaliteitsindicator",
+        "b3_bouwlagen",
+        "oorspronkelijkbouwjaar"
+      ],
+      "possible_use": "Estimate building silhouette and identify uncertain model geometry.",
+      "limitations": "Do not import 3D assets or infer roof topology from broad classes; licence, edition and coverage check still required. Floor-count estimates only available up to five estimated floors."
+    },
+    {
+      "id": "fr_bdnb_material_group",
+      "scope": "FR",
+      "status": "metadata_only",
+      "reuse": "reference_only",
+      "source_ids": [
+        "fr_bdnb_group_schema",
+        "fr_bdnb_access"
+      ],
+      "data_fields": [
+        "mat_mur",
+        "mat_toit",
+        "fiscal building group ID"
+      ],
+      "possible_use": "Potential material observations for groups of buildings.",
+      "limitations": "Group-level fiscal data is not one-to-one individual building material. Access tier and reuse unverified."
+    },
+    {
+      "id": "eu_census_dwelling_types_candidate",
+      "scope": "Europe",
+      "source_ids": [
+        "eu_census_dwelling_types"
+      ],
+      "data_fields": [
+        "NUTS2",
+        "dwelling type",
+        "reported count"
+      ],
+      "possible_use": "Compare regional stock types with national tables.",
+      "limitations": "Dwellings are not physical buildings; local coverage and statistical definitions must be verified.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "overture_places_202610_candidate",
+      "scope": "Europe",
+      "source_ids": [
+        "overture_places_202610"
+      ],
+      "data_fields": [
+        "place identifiers",
+        "named venues",
+        "source metadata"
+      ],
+      "possible_use": "Candidate supplement for real-world shops, cafés and services.",
+      "limitations": "Release notes not a licence clearance. Source coverage varies; duplicate and closure checks required; names not logos or model assets.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "se_trafiklab_gtfs_overview_candidate",
+      "scope": "SE",
+      "source_ids": [
+        "se_trafiklab_gtfs_overview"
+      ],
+      "data_fields": [
+        "stop areas",
+        "regional stop points",
+        "route data",
+        "service data"
+      ],
+      "possible_use": "Real stop locations and route contexts for village transport.",
+      "limitations": "National feed records stop areas rather than exact stop points; regional completeness varies; actual shelter not inferred from service.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "no_entur_stop_register_candidate",
+      "scope": "NO",
+      "source_ids": [
+        "no_entur_stop_register"
+      ],
+      "data_fields": [
+        "stop identifiers",
+        "public transport stop locations",
+        "stop categories"
+      ],
+      "possible_use": "Place mapped stops in rural landscapes.",
+      "limitations": "No assumed shelter design, shelter presence, or departure frequency; verify licence and stop-level fields.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "gb_naptan_guide_candidate",
+      "scope": "GB",
+      "source_ids": [
+        "gb_naptan_guide"
+      ],
+      "data_fields": [
+        "stop point identifier",
+        "stop type",
+        "stop location"
+      ],
+      "possible_use": "Match rural named stops to road network.",
+      "limitations": "Scope and currency must be checked; precise roadside orientation not guaranteed.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "fr_stop_export_candidate",
+      "scope": "FR",
+      "source_ids": [
+        "fr_stop_export"
+      ],
+      "data_fields": [
+        "stop names",
+        "stop coordinates",
+        "source feeds"
+      ],
+      "possible_use": "Add mapped bus stop nodes and signs in villages.",
+      "limitations": "Aggregation can retain duplicates and stop-area coordinates; check feed-specific licence and validity.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
     }
   ],
   "road_length_samples": [
@@ -2802,6 +2958,2248 @@
       ],
       "limitations": "Rounded reported miles; no surface or lane information. Not Northern Ireland.",
       "activation": "research_only"
+    }
+  ],
+  "building_stock_samples": [
+    {
+      "id": "se_small_house_dwellings_age_2025",
+      "country": "SE",
+      "region": "national",
+      "observed_on": "2025",
+      "population": "Dwellings in small houses, not count of physical houses",
+      "measure": "construction_period",
+      "unit": "dwelling_count",
+      "categories": [
+        {
+          "group": "through_1930",
+          "value": 416541
+        },
+        {
+          "group": "1931_1940",
+          "value": 139716
+        },
+        {
+          "group": "1941_1950",
+          "value": 136742
+        },
+        {
+          "group": "1951_1960",
+          "value": 163959
+        },
+        {
+          "group": "1961_1970",
+          "value": 289627
+        },
+        {
+          "group": "1971_1980",
+          "value": 425262
+        },
+        {
+          "group": "1981_1990",
+          "value": 215567
+        },
+        {
+          "group": "1991_2000",
+          "value": 99402
+        },
+        {
+          "group": "2001_2010",
+          "value": 115660
+        },
+        {
+          "group": "2011_2020",
+          "value": 95679
+        },
+        {
+          "group": "2021_or_later",
+          "value": 37614
+        },
+        {
+          "group": "not_reported",
+          "value": 8594
+        }
+      ],
+      "reported_total": 2144363,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_dwelling_stock_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Dwelling counts are not footprints, plot counts or occurrence rates."
+    },
+    {
+      "id": "se_multifamily_dwellings_age_2025",
+      "country": "SE",
+      "region": "national",
+      "observed_on": "2025",
+      "population": "Dwellings in multifamily buildings",
+      "measure": "construction_period",
+      "unit": "dwelling_count",
+      "categories": [
+        {
+          "group": "through_1930",
+          "value": 216457
+        },
+        {
+          "group": "1931_1940",
+          "value": 158823
+        },
+        {
+          "group": "1941_1950",
+          "value": 246179
+        },
+        {
+          "group": "1951_1960",
+          "value": 400098
+        },
+        {
+          "group": "1961_1970",
+          "value": 584838
+        },
+        {
+          "group": "1971_1980",
+          "value": 300040
+        },
+        {
+          "group": "1981_1990",
+          "value": 197762
+        },
+        {
+          "group": "1991_2000",
+          "value": 127569
+        },
+        {
+          "group": "2001_2010",
+          "value": 115130
+        },
+        {
+          "group": "2011_2020",
+          "value": 267617
+        },
+        {
+          "group": "2021_or_later",
+          "value": 153735
+        },
+        {
+          "group": "not_reported",
+          "value": 9021
+        }
+      ],
+      "reported_total": 2777269,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_dwelling_stock_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Many dwellings share one building. Do not turn into building generation weights."
+    },
+    {
+      "id": "ie_housing_type_city_2022",
+      "country": "IE",
+      "region": "city",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; city",
+      "measure": "dwelling_type",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "detached",
+          "value": 66284
+        },
+        {
+          "group": "semi_detached",
+          "value": 190878
+        },
+        {
+          "group": "terraced",
+          "value": 208103
+        },
+        {
+          "group": "purpose_built_flat",
+          "value": 133325
+        },
+        {
+          "group": "converted_flat",
+          "value": 30283
+        },
+        {
+          "group": "bedsit",
+          "value": 1320
+        }
+      ],
+      "reported_total": 630193,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not building counts. Do not infer joint age/type distribution from independent marginal tables."
+    },
+    {
+      "id": "ie_housing_age_city_2022",
+      "country": "IE",
+      "region": "city",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; city",
+      "measure": "construction_period",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "before_1919",
+          "value": 52368
+        },
+        {
+          "group": "1919_1945",
+          "value": 45992
+        },
+        {
+          "group": "1946_1960",
+          "value": 65596
+        },
+        {
+          "group": "1961_1970",
+          "value": 60002
+        },
+        {
+          "group": "1971_1980",
+          "value": 82331
+        },
+        {
+          "group": "1981_1990",
+          "value": 63972
+        },
+        {
+          "group": "1991_2000",
+          "value": 85152
+        },
+        {
+          "group": "2001_2010",
+          "value": 113566
+        },
+        {
+          "group": "2011_2016",
+          "value": 12853
+        },
+        {
+          "group": "2017_or_later",
+          "value": 31169
+        },
+        {
+          "group": "not_stated",
+          "value": 17192
+        }
+      ],
+      "reported_total": 630193,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not buildings. Age marginal independent of dwelling type marginal; retain not stated."
+    },
+    {
+      "id": "ie_housing_type_satellite_urban_2022",
+      "country": "IE",
+      "region": "satellite_urban",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; satellite_urban",
+      "measure": "dwelling_type",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "detached",
+          "value": 54725
+        },
+        {
+          "group": "semi_detached",
+          "value": 95572
+        },
+        {
+          "group": "terraced",
+          "value": 52160
+        },
+        {
+          "group": "purpose_built_flat",
+          "value": 24297
+        },
+        {
+          "group": "converted_flat",
+          "value": 3961
+        },
+        {
+          "group": "bedsit",
+          "value": 89
+        }
+      ],
+      "reported_total": 230804,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not building counts. Do not infer joint age/type distribution from independent marginal tables."
+    },
+    {
+      "id": "ie_housing_age_satellite_urban_2022",
+      "country": "IE",
+      "region": "satellite_urban",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; satellite_urban",
+      "measure": "construction_period",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "before_1919",
+          "value": 7754
+        },
+        {
+          "group": "1919_1945",
+          "value": 5654
+        },
+        {
+          "group": "1946_1960",
+          "value": 6924
+        },
+        {
+          "group": "1961_1970",
+          "value": 10639
+        },
+        {
+          "group": "1971_1980",
+          "value": 28960
+        },
+        {
+          "group": "1981_1990",
+          "value": 22444
+        },
+        {
+          "group": "1991_2000",
+          "value": 42983
+        },
+        {
+          "group": "2001_2010",
+          "value": 71794
+        },
+        {
+          "group": "2011_2016",
+          "value": 7185
+        },
+        {
+          "group": "2017_or_later",
+          "value": 22163
+        },
+        {
+          "group": "not_stated",
+          "value": 4304
+        }
+      ],
+      "reported_total": 230804,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not buildings. Age marginal independent of dwelling type marginal; retain not stated."
+    },
+    {
+      "id": "ie_housing_type_independent_urban_2022",
+      "country": "IE",
+      "region": "independent_urban",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; independent_urban",
+      "measure": "dwelling_type",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "detached",
+          "value": 83303
+        },
+        {
+          "group": "semi_detached",
+          "value": 121266
+        },
+        {
+          "group": "terraced",
+          "value": 84413
+        },
+        {
+          "group": "purpose_built_flat",
+          "value": 27110
+        },
+        {
+          "group": "converted_flat",
+          "value": 9666
+        },
+        {
+          "group": "bedsit",
+          "value": 90
+        }
+      ],
+      "reported_total": 325848,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not building counts. Do not infer joint age/type distribution from independent marginal tables."
+    },
+    {
+      "id": "ie_housing_age_independent_urban_2022",
+      "country": "IE",
+      "region": "independent_urban",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; independent_urban",
+      "measure": "construction_period",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "before_1919",
+          "value": 17102
+        },
+        {
+          "group": "1919_1945",
+          "value": 17204
+        },
+        {
+          "group": "1946_1960",
+          "value": 20336
+        },
+        {
+          "group": "1961_1970",
+          "value": 20756
+        },
+        {
+          "group": "1971_1980",
+          "value": 36763
+        },
+        {
+          "group": "1981_1990",
+          "value": 29029
+        },
+        {
+          "group": "1991_2000",
+          "value": 54457
+        },
+        {
+          "group": "2001_2010",
+          "value": 99455
+        },
+        {
+          "group": "2011_2016",
+          "value": 7856
+        },
+        {
+          "group": "2017_or_later",
+          "value": 13588
+        },
+        {
+          "group": "not_stated",
+          "value": 9302
+        }
+      ],
+      "reported_total": 325848,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not buildings. Age marginal independent of dwelling type marginal; retain not stated."
+    },
+    {
+      "id": "ie_housing_type_rural_high_urban_influence_2022",
+      "country": "IE",
+      "region": "rural_high_urban_influence",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; rural_high_urban_influence",
+      "measure": "dwelling_type",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "detached",
+          "value": 233077
+        },
+        {
+          "group": "semi_detached",
+          "value": 21149
+        },
+        {
+          "group": "terraced",
+          "value": 8473
+        },
+        {
+          "group": "purpose_built_flat",
+          "value": 2402
+        },
+        {
+          "group": "converted_flat",
+          "value": 2248
+        },
+        {
+          "group": "bedsit",
+          "value": 73
+        }
+      ],
+      "reported_total": 267422,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not building counts. Do not infer joint age/type distribution from independent marginal tables."
+    },
+    {
+      "id": "ie_housing_age_rural_high_urban_influence_2022",
+      "country": "IE",
+      "region": "rural_high_urban_influence",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; rural_high_urban_influence",
+      "measure": "construction_period",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "before_1919",
+          "value": 28762
+        },
+        {
+          "group": "1919_1945",
+          "value": 16032
+        },
+        {
+          "group": "1946_1960",
+          "value": 14380
+        },
+        {
+          "group": "1961_1970",
+          "value": 12204
+        },
+        {
+          "group": "1971_1980",
+          "value": 32557
+        },
+        {
+          "group": "1981_1990",
+          "value": 28274
+        },
+        {
+          "group": "1991_2000",
+          "value": 36131
+        },
+        {
+          "group": "2001_2010",
+          "value": 71403
+        },
+        {
+          "group": "2011_2016",
+          "value": 9460
+        },
+        {
+          "group": "2017_or_later",
+          "value": 13651
+        },
+        {
+          "group": "not_stated",
+          "value": 4568
+        }
+      ],
+      "reported_total": 267422,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not buildings. Age marginal independent of dwelling type marginal; retain not stated."
+    },
+    {
+      "id": "ie_housing_type_rural_moderate_urban_influence_2022",
+      "country": "IE",
+      "region": "rural_moderate_urban_influence",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; rural_moderate_urban_influence",
+      "measure": "dwelling_type",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "detached",
+          "value": 184368
+        },
+        {
+          "group": "semi_detached",
+          "value": 18881
+        },
+        {
+          "group": "terraced",
+          "value": 8256
+        },
+        {
+          "group": "purpose_built_flat",
+          "value": 1198
+        },
+        {
+          "group": "converted_flat",
+          "value": 1306
+        },
+        {
+          "group": "bedsit",
+          "value": 40
+        }
+      ],
+      "reported_total": 214049,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not building counts. Do not infer joint age/type distribution from independent marginal tables."
+    },
+    {
+      "id": "ie_housing_age_rural_moderate_urban_influence_2022",
+      "country": "IE",
+      "region": "rural_moderate_urban_influence",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; rural_moderate_urban_influence",
+      "measure": "construction_period",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "before_1919",
+          "value": 26489
+        },
+        {
+          "group": "1919_1945",
+          "value": 15420
+        },
+        {
+          "group": "1946_1960",
+          "value": 13507
+        },
+        {
+          "group": "1961_1970",
+          "value": 10077
+        },
+        {
+          "group": "1971_1980",
+          "value": 24448
+        },
+        {
+          "group": "1981_1990",
+          "value": 22743
+        },
+        {
+          "group": "1991_2000",
+          "value": 27314
+        },
+        {
+          "group": "2001_2010",
+          "value": 55446
+        },
+        {
+          "group": "2011_2016",
+          "value": 6831
+        },
+        {
+          "group": "2017_or_later",
+          "value": 7846
+        },
+        {
+          "group": "not_stated",
+          "value": 3928
+        }
+      ],
+      "reported_total": 214049,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not buildings. Age marginal independent of dwelling type marginal; retain not stated."
+    },
+    {
+      "id": "ie_housing_type_highly_rural_remote_2022",
+      "country": "IE",
+      "region": "highly_rural_remote",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; highly_rural_remote",
+      "measure": "dwelling_type",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "detached",
+          "value": 134903
+        },
+        {
+          "group": "semi_detached",
+          "value": 18515
+        },
+        {
+          "group": "terraced",
+          "value": 11444
+        },
+        {
+          "group": "purpose_built_flat",
+          "value": 1865
+        },
+        {
+          "group": "converted_flat",
+          "value": 1638
+        },
+        {
+          "group": "bedsit",
+          "value": 47
+        }
+      ],
+      "reported_total": 168412,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not building counts. Do not infer joint age/type distribution from independent marginal tables."
+    },
+    {
+      "id": "ie_housing_age_highly_rural_remote_2022",
+      "country": "IE",
+      "region": "highly_rural_remote",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; highly_rural_remote",
+      "measure": "construction_period",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "before_1919",
+          "value": 21815
+        },
+        {
+          "group": "1919_1945",
+          "value": 13486
+        },
+        {
+          "group": "1946_1960",
+          "value": 11533
+        },
+        {
+          "group": "1961_1970",
+          "value": 9007
+        },
+        {
+          "group": "1971_1980",
+          "value": 19674
+        },
+        {
+          "group": "1981_1990",
+          "value": 19094
+        },
+        {
+          "group": "1991_2000",
+          "value": 21149
+        },
+        {
+          "group": "2001_2010",
+          "value": 39153
+        },
+        {
+          "group": "2011_2016",
+          "value": 4975
+        },
+        {
+          "group": "2017_or_later",
+          "value": 4711
+        },
+        {
+          "group": "not_stated",
+          "value": 3815
+        }
+      ],
+      "reported_total": 168412,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not buildings. Age marginal independent of dwelling type marginal; retain not stated."
+    },
+    {
+      "id": "ie_housing_type_national_2022",
+      "country": "IE",
+      "region": "national",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; national",
+      "measure": "dwelling_type",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "detached",
+          "value": 756660
+        },
+        {
+          "group": "semi_detached",
+          "value": 466261
+        },
+        {
+          "group": "terraced",
+          "value": 372849
+        },
+        {
+          "group": "purpose_built_flat",
+          "value": 190197
+        },
+        {
+          "group": "converted_flat",
+          "value": 49102
+        },
+        {
+          "group": "bedsit",
+          "value": 1659
+        }
+      ],
+      "reported_total": 1836728,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not building counts. Do not infer joint age/type distribution from independent marginal tables."
+    },
+    {
+      "id": "ie_housing_age_national_2022",
+      "country": "IE",
+      "region": "national",
+      "observed_on": "2022",
+      "population": "Private households in permanent housing by urban/rural class; national",
+      "measure": "construction_period",
+      "unit": "household_count",
+      "categories": [
+        {
+          "group": "before_1919",
+          "value": 154290
+        },
+        {
+          "group": "1919_1945",
+          "value": 113788
+        },
+        {
+          "group": "1946_1960",
+          "value": 132276
+        },
+        {
+          "group": "1961_1970",
+          "value": 122685
+        },
+        {
+          "group": "1971_1980",
+          "value": 224733
+        },
+        {
+          "group": "1981_1990",
+          "value": 185556
+        },
+        {
+          "group": "1991_2000",
+          "value": 267186
+        },
+        {
+          "group": "2001_2010",
+          "value": 450817
+        },
+        {
+          "group": "2011_2016",
+          "value": 49160
+        },
+        {
+          "group": "2017_or_later",
+          "value": 93128
+        },
+        {
+          "group": "not_stated",
+          "value": 43109
+        }
+      ],
+      "reported_total": 1836728,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "ie_cso_urban_rural_housing"
+      ],
+      "activation": "research_only",
+      "limitations": "Not buildings. Age marginal independent of dwelling type marginal; retain not stated."
+    },
+    {
+      "id": "dk_roof_area_2015",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2015",
+      "population": "All building types, reported roof-covered area",
+      "measure": "roof_material",
+      "unit": "million_m2_roof_area",
+      "categories": [
+        {
+          "group": "built_up_flat_roof",
+          "value": 47.9
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 228.1
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 34.7
+        },
+        {
+          "group": "green_roof",
+          "value": 0.1
+        },
+        {
+          "group": "clay_tile",
+          "value": 78.6
+        },
+        {
+          "group": "other_reported",
+          "value": 187.3
+        }
+      ],
+      "reported_total": 576.8,
+      "unreconciled_value": 0.1,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Rounded table values; residual preserves rounding. 2025 table total 627.1 differs from introductory text 627.0. Not a count of houses or roofs; sloped-area definition not independently confirmed."
+    },
+    {
+      "id": "dk_roof_area_2016",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2016",
+      "population": "All building types, reported roof-covered area",
+      "measure": "roof_material",
+      "unit": "million_m2_roof_area",
+      "categories": [
+        {
+          "group": "built_up_flat_roof",
+          "value": 48.4
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 226.9
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 36
+        },
+        {
+          "group": "green_roof",
+          "value": 0.2
+        },
+        {
+          "group": "clay_tile",
+          "value": 79
+        },
+        {
+          "group": "other_reported",
+          "value": 189.4
+        }
+      ],
+      "reported_total": 579.8,
+      "unreconciled_value": -0.1,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Rounded table values; residual preserves rounding. 2025 table total 627.1 differs from introductory text 627.0. Not a count of houses or roofs; sloped-area definition not independently confirmed."
+    },
+    {
+      "id": "dk_roof_area_2017",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2017",
+      "population": "All building types, reported roof-covered area",
+      "measure": "roof_material",
+      "unit": "million_m2_roof_area",
+      "categories": [
+        {
+          "group": "built_up_flat_roof",
+          "value": 49.1
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 225.6
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 37.1
+        },
+        {
+          "group": "green_roof",
+          "value": 0.2
+        },
+        {
+          "group": "clay_tile",
+          "value": 79.3
+        },
+        {
+          "group": "other_reported",
+          "value": 191.7
+        }
+      ],
+      "reported_total": 583,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Rounded table values; residual preserves rounding. 2025 table total 627.1 differs from introductory text 627.0. Not a count of houses or roofs; sloped-area definition not independently confirmed."
+    },
+    {
+      "id": "dk_roof_area_2018",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2018",
+      "population": "All building types, reported roof-covered area",
+      "measure": "roof_material",
+      "unit": "million_m2_roof_area",
+      "categories": [
+        {
+          "group": "built_up_flat_roof",
+          "value": 50.3
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 224.7
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 39.7
+        },
+        {
+          "group": "green_roof",
+          "value": 0.3
+        },
+        {
+          "group": "clay_tile",
+          "value": 80
+        },
+        {
+          "group": "other_reported",
+          "value": 198
+        }
+      ],
+      "reported_total": 593,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Rounded table values; residual preserves rounding. 2025 table total 627.1 differs from introductory text 627.0. Not a count of houses or roofs; sloped-area definition not independently confirmed."
+    },
+    {
+      "id": "dk_roof_area_2019",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2019",
+      "population": "All building types, reported roof-covered area",
+      "measure": "roof_material",
+      "unit": "million_m2_roof_area",
+      "categories": [
+        {
+          "group": "built_up_flat_roof",
+          "value": 50.8
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 223.6
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 40.2
+        },
+        {
+          "group": "green_roof",
+          "value": 0.4
+        },
+        {
+          "group": "clay_tile",
+          "value": 80.2
+        },
+        {
+          "group": "other_reported",
+          "value": 199.4
+        }
+      ],
+      "reported_total": 594.6,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Rounded table values; residual preserves rounding. 2025 table total 627.1 differs from introductory text 627.0. Not a count of houses or roofs; sloped-area definition not independently confirmed."
+    },
+    {
+      "id": "dk_roof_area_2020",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2020",
+      "population": "All building types, reported roof-covered area",
+      "measure": "roof_material",
+      "unit": "million_m2_roof_area",
+      "categories": [
+        {
+          "group": "built_up_flat_roof",
+          "value": 51.7
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 221.9
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 41.8
+        },
+        {
+          "group": "green_roof",
+          "value": 0.5
+        },
+        {
+          "group": "clay_tile",
+          "value": 80.7
+        },
+        {
+          "group": "other_reported",
+          "value": 202.4
+        }
+      ],
+      "reported_total": 598.9,
+      "unreconciled_value": -0.1,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Rounded table values; residual preserves rounding. 2025 table total 627.1 differs from introductory text 627.0. Not a count of houses or roofs; sloped-area definition not independently confirmed."
+    },
+    {
+      "id": "dk_roof_area_2021",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2021",
+      "population": "All building types, reported roof-covered area",
+      "measure": "roof_material",
+      "unit": "million_m2_roof_area",
+      "categories": [
+        {
+          "group": "built_up_flat_roof",
+          "value": 54.3
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 220.3
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 43.6
+        },
+        {
+          "group": "green_roof",
+          "value": 0.7
+        },
+        {
+          "group": "clay_tile",
+          "value": 81.5
+        },
+        {
+          "group": "other_reported",
+          "value": 209.5
+        }
+      ],
+      "reported_total": 609.9,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Rounded table values; residual preserves rounding. 2025 table total 627.1 differs from introductory text 627.0. Not a count of houses or roofs; sloped-area definition not independently confirmed."
+    },
+    {
+      "id": "dk_roof_area_2022",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2022",
+      "population": "All building types, reported roof-covered area",
+      "measure": "roof_material",
+      "unit": "million_m2_roof_area",
+      "categories": [
+        {
+          "group": "built_up_flat_roof",
+          "value": 56.4
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 218
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 44.9
+        },
+        {
+          "group": "green_roof",
+          "value": 0.8
+        },
+        {
+          "group": "clay_tile",
+          "value": 82
+        },
+        {
+          "group": "other_reported",
+          "value": 212.6
+        }
+      ],
+      "reported_total": 614.7,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Rounded table values; residual preserves rounding. 2025 table total 627.1 differs from introductory text 627.0. Not a count of houses or roofs; sloped-area definition not independently confirmed."
+    },
+    {
+      "id": "dk_roof_area_2023",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2023",
+      "population": "All building types, reported roof-covered area",
+      "measure": "roof_material",
+      "unit": "million_m2_roof_area",
+      "categories": [
+        {
+          "group": "built_up_flat_roof",
+          "value": 59
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 215.2
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 46.2
+        },
+        {
+          "group": "green_roof",
+          "value": 0.9
+        },
+        {
+          "group": "clay_tile",
+          "value": 82.5
+        },
+        {
+          "group": "other_reported",
+          "value": 215.3
+        }
+      ],
+      "reported_total": 619.2,
+      "unreconciled_value": 0.1,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Rounded table values; residual preserves rounding. 2025 table total 627.1 differs from introductory text 627.0. Not a count of houses or roofs; sloped-area definition not independently confirmed."
+    },
+    {
+      "id": "dk_roof_area_2024",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2024",
+      "population": "All building types, reported roof-covered area",
+      "measure": "roof_material",
+      "unit": "million_m2_roof_area",
+      "categories": [
+        {
+          "group": "built_up_flat_roof",
+          "value": 61.7
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 210.5
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 48.7
+        },
+        {
+          "group": "green_roof",
+          "value": 1
+        },
+        {
+          "group": "clay_tile",
+          "value": 83.1
+        },
+        {
+          "group": "other_reported",
+          "value": 218.6
+        }
+      ],
+      "reported_total": 623.7,
+      "unreconciled_value": 0.1,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Rounded table values; residual preserves rounding. 2025 table total 627.1 differs from introductory text 627.0. Not a count of houses or roofs; sloped-area definition not independently confirmed."
+    },
+    {
+      "id": "dk_roof_area_2025",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2025",
+      "population": "All building types, reported roof-covered area",
+      "measure": "roof_material",
+      "unit": "million_m2_roof_area",
+      "categories": [
+        {
+          "group": "built_up_flat_roof",
+          "value": 63.6
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 205.2
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 51.4
+        },
+        {
+          "group": "green_roof",
+          "value": 1.1
+        },
+        {
+          "group": "clay_tile",
+          "value": 83.7
+        },
+        {
+          "group": "other_reported",
+          "value": 222
+        }
+      ],
+      "reported_total": 627.1,
+      "unreconciled_value": 0.1,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Rounded table values; residual preserves rounding. 2025 table total 627.1 differs from introductory text 627.0. Not a count of houses or roofs; sloped-area definition not independently confirmed."
+    },
+    {
+      "id": "lt_rural_single_apartment_share",
+      "country": "LT",
+      "region": "rural",
+      "observed_on": "2021",
+      "population": "Conventional dwellings in rural areas",
+      "measure": "dwelling_type",
+      "unit": "percent_dwellings",
+      "categories": [
+        {
+          "group": "one_apartment_house",
+          "value": 78.8
+        }
+      ],
+      "reported_total": 100,
+      "unreconciled_value": 21.2,
+      "source_ids": [
+        "lt_census_dwellings_2021"
+      ],
+      "activation": "research_only",
+      "limitations": "Only stated category; arithmetic residual is not a classified building type."
+    },
+    {
+      "id": "lt_urban_apartment_share",
+      "country": "LT",
+      "region": "urban",
+      "observed_on": "2021",
+      "population": "Conventional dwellings in urban areas",
+      "measure": "dwelling_type",
+      "unit": "percent_dwellings",
+      "categories": [
+        {
+          "group": "apartments_in_two_or_more_dwelling_or_nonresidential_buildings",
+          "value": 82.7
+        }
+      ],
+      "reported_total": 100,
+      "unreconciled_value": 17.3,
+      "source_ids": [
+        "lt_census_dwellings_2021"
+      ],
+      "activation": "research_only",
+      "limitations": "Only stated category; arithmetic residual is not a classified building type."
+    },
+    {
+      "id": "dk_building_use_area_1986",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "1986",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 293.8
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 121.7
+        },
+        {
+          "group": "factories_workshops",
+          "value": 41.7
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 43.5
+        },
+        {
+          "group": "institution_culture",
+          "value": 32.9
+        },
+        {
+          "group": "summerhouses",
+          "value": 11.3
+        }
+      ],
+      "reported_total": 566.4,
+      "unreconciled_value": 21.5,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_1991",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "1991",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 308.2
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 127.4
+        },
+        {
+          "group": "factories_workshops",
+          "value": 47.3
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 51.3
+        },
+        {
+          "group": "institution_culture",
+          "value": 35.1
+        },
+        {
+          "group": "summerhouses",
+          "value": 12.1
+        }
+      ],
+      "reported_total": 606.1,
+      "unreconciled_value": 24.7,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_1996",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "1996",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 317.0
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 130.9
+        },
+        {
+          "group": "factories_workshops",
+          "value": 49.9
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 54.8
+        },
+        {
+          "group": "institution_culture",
+          "value": 36.9
+        },
+        {
+          "group": "summerhouses",
+          "value": 12.8
+        }
+      ],
+      "reported_total": 629.1,
+      "unreconciled_value": 26.8,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2001",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2001",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 329.3
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 130.8
+        },
+        {
+          "group": "factories_workshops",
+          "value": 52.9
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 58.9
+        },
+        {
+          "group": "institution_culture",
+          "value": 39.2
+        },
+        {
+          "group": "summerhouses",
+          "value": 13.5
+        }
+      ],
+      "reported_total": 653.0,
+      "unreconciled_value": 28.4,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2006",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2006",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 344.5
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 134.6
+        },
+        {
+          "group": "factories_workshops",
+          "value": 55.3
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 64.9
+        },
+        {
+          "group": "institution_culture",
+          "value": 41.7
+        },
+        {
+          "group": "summerhouses",
+          "value": 14.9
+        }
+      ],
+      "reported_total": 686.8,
+      "unreconciled_value": 30.9,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2011",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2011",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 362.5
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 137.6
+        },
+        {
+          "group": "factories_workshops",
+          "value": 55.9
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 71.8
+        },
+        {
+          "group": "institution_culture",
+          "value": 41.2
+        },
+        {
+          "group": "summerhouses",
+          "value": 16.7
+        }
+      ],
+      "reported_total": 778.8,
+      "unreconciled_value": 93.1,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2015",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2015",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 372.4
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 137.0
+        },
+        {
+          "group": "factories_workshops",
+          "value": 55.6
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 75.1
+        },
+        {
+          "group": "institution_culture",
+          "value": 43.0
+        },
+        {
+          "group": "summerhouses",
+          "value": 17.4
+        }
+      ],
+      "reported_total": 798.0,
+      "unreconciled_value": 97.5,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2016",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2016",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 374.8
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 136.7
+        },
+        {
+          "group": "factories_workshops",
+          "value": 55.5
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 75.8
+        },
+        {
+          "group": "institution_culture",
+          "value": 43.3
+        },
+        {
+          "group": "summerhouses",
+          "value": 17.6
+        }
+      ],
+      "reported_total": 802.8,
+      "unreconciled_value": 99.1,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2017",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2017",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 377.8
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 136.7
+        },
+        {
+          "group": "factories_workshops",
+          "value": 55.4
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 76.7
+        },
+        {
+          "group": "institution_culture",
+          "value": 43.7
+        },
+        {
+          "group": "summerhouses",
+          "value": 17.7
+        }
+      ],
+      "reported_total": 808.1,
+      "unreconciled_value": 100.1,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2018",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2018",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 378.6
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 136.7
+        },
+        {
+          "group": "factories_workshops",
+          "value": 50.8
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 81.1
+        },
+        {
+          "group": "institution_culture",
+          "value": 43.6
+        },
+        {
+          "group": "summerhouses",
+          "value": 17.8
+        }
+      ],
+      "reported_total": 808.8,
+      "unreconciled_value": 100.2,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2019",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2019",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 381.9
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 134.0
+        },
+        {
+          "group": "factories_workshops",
+          "value": 44.8
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 88.4
+        },
+        {
+          "group": "institution_culture",
+          "value": 44.4
+        },
+        {
+          "group": "summerhouses",
+          "value": 18.0
+        }
+      ],
+      "reported_total": 813.7,
+      "unreconciled_value": 102.2,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2020",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2020",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 386.4
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 125.5
+        },
+        {
+          "group": "factories_workshops",
+          "value": 43.2
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 91.9
+        },
+        {
+          "group": "institution_culture",
+          "value": 44.7
+        },
+        {
+          "group": "summerhouses",
+          "value": 18.2
+        }
+      ],
+      "reported_total": 820.5,
+      "unreconciled_value": 110.6,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2021",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2021",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 390.7
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 122.7
+        },
+        {
+          "group": "factories_workshops",
+          "value": 42.7
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 93.2
+        },
+        {
+          "group": "institution_culture",
+          "value": 44.8
+        },
+        {
+          "group": "summerhouses",
+          "value": 18.3
+        }
+      ],
+      "reported_total": 826.4,
+      "unreconciled_value": 114.0,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2022",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2022",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 395.1
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 114.1
+        },
+        {
+          "group": "factories_workshops",
+          "value": 42.4
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 93.8
+        },
+        {
+          "group": "institution_culture",
+          "value": 45.0
+        },
+        {
+          "group": "summerhouses",
+          "value": 18.5
+        }
+      ],
+      "reported_total": 831.6,
+      "unreconciled_value": 122.7,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2023",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2023",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 399.6
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 110.5
+        },
+        {
+          "group": "factories_workshops",
+          "value": 42.3
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 95.3
+        },
+        {
+          "group": "institution_culture",
+          "value": 45.2
+        },
+        {
+          "group": "summerhouses",
+          "value": 18.8
+        }
+      ],
+      "reported_total": 838.0,
+      "unreconciled_value": 126.3,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2024",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2024",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 403.8
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 109.8
+        },
+        {
+          "group": "factories_workshops",
+          "value": 42.4
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 97.5
+        },
+        {
+          "group": "institution_culture",
+          "value": 45.6
+        },
+        {
+          "group": "summerhouses",
+          "value": 19.0
+        }
+      ],
+      "reported_total": 846.4,
+      "unreconciled_value": 128.3,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "dk_building_use_area_2025",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2025",
+      "population": "All building floor area including basement; selected use groups",
+      "measure": "building_use",
+      "unit": "million_m2_floor_area",
+      "categories": [
+        {
+          "group": "permanent_residence",
+          "value": 406.9
+        },
+        {
+          "group": "agricultural_operating_buildings",
+          "value": 108.9
+        },
+        {
+          "group": "factories_workshops",
+          "value": 42.4
+        },
+        {
+          "group": "office_trade_administration",
+          "value": 99.0
+        },
+        {
+          "group": "institution_culture",
+          "value": 46.0
+        },
+        {
+          "group": "summerhouses",
+          "value": 19.2
+        }
+      ],
+      "reported_total": 852.0,
+      "unreconciled_value": 129.6,
+      "source_ids": [
+        "dk_dst_roof_area_2025"
+      ],
+      "activation": "research_only",
+      "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    }
+  ],
+  "field_mapping_samples": [
+    {
+      "id": "dk_bbr_wall_codes",
+      "country": "DK",
+      "source_ids": [
+        "dk_bbr_schema",
+        "dk_bbr_code_lists"
+      ],
+      "source_field": "byg032YdervæggensMateriale",
+      "entries": [
+        {
+          "code": 1,
+          "meaning": "masonry_brick_category_including_lime_sand_and_cement_units"
+        },
+        {
+          "code": 2,
+          "meaning": "lightweight_concrete_blocks"
+        },
+        {
+          "code": 3,
+          "meaning": "fibre_cement_including_asbestos"
+        },
+        {
+          "code": 4,
+          "meaning": "timber_frame"
+        },
+        {
+          "code": 5,
+          "meaning": "wood"
+        },
+        {
+          "code": 6,
+          "meaning": "concrete_elements"
+        },
+        {
+          "code": 8,
+          "meaning": "metal"
+        },
+        {
+          "code": 10,
+          "meaning": "fibre_cement_without_asbestos"
+        },
+        {
+          "code": 11,
+          "meaning": "plastic"
+        },
+        {
+          "code": 12,
+          "meaning": "glass"
+        },
+        {
+          "code": 80,
+          "meaning": "none"
+        },
+        {
+          "code": 90,
+          "meaning": "other"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Raw code semantics only; missing/null differs from explicit none and other. Do not create a material palette from codes alone. Verify version and supplemental field."
+    },
+    {
+      "id": "dk_bbr_roof_codes",
+      "country": "DK",
+      "source_ids": [
+        "dk_bbr_schema",
+        "dk_bbr_code_lists"
+      ],
+      "source_field": "byg033Tagdækningsmateriale",
+      "entries": [
+        {
+          "code": 1,
+          "meaning": "roofing_felt_low_slope"
+        },
+        {
+          "code": 2,
+          "meaning": "roofing_felt_steep_slope"
+        },
+        {
+          "code": 3,
+          "meaning": "fibre_cement_including_asbestos"
+        },
+        {
+          "code": 4,
+          "meaning": "concrete_tiles"
+        },
+        {
+          "code": 5,
+          "meaning": "clay_tiles"
+        },
+        {
+          "code": 6,
+          "meaning": "metal"
+        },
+        {
+          "code": 7,
+          "meaning": "thatch"
+        },
+        {
+          "code": 10,
+          "meaning": "fibre_cement_without_asbestos"
+        },
+        {
+          "code": 11,
+          "meaning": "plastic"
+        },
+        {
+          "code": 12,
+          "meaning": "glass"
+        },
+        {
+          "code": 20,
+          "meaning": "living_roof"
+        },
+        {
+          "code": 90,
+          "meaning": "other"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Raw code semantics only; no roof geometry inferred apart from explicitly coded slope description. Historical code lists can differ."
+    },
+    {
+      "id": "nl_3dbag_roof_type",
+      "country": "NL",
+      "source_ids": [
+        "nl_3dbag_attributes"
+      ],
+      "source_field": "b3_dak_type",
+      "entries": [
+        {
+          "code": "unknown",
+          "meaning": "unknown"
+        },
+        {
+          "code": "slanted",
+          "meaning": "sloped_roof_generic"
+        },
+        {
+          "code": "multiple horizontal",
+          "meaning": "multiple_horizontal_levels"
+        },
+        {
+          "code": "horizontal",
+          "meaning": "horizontal"
+        },
+        {
+          "code": "no points",
+          "meaning": "no_points"
+        },
+        {
+          "code": "no planes",
+          "meaning": "no_planes"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "No points or planes is not evidence that a roof is flat or absent. Slanted does not identify a gable."
     }
   ]
 }

@@ -88,7 +88,8 @@ def validate_data_samples(data, catalog, inventory):
         require(bool(row["limitations"]), "missing sample limitation")
 
     unique_index(data["distributions"] + data["road_length_samples"] +
-                 data["dataset_candidates"], "id")
+                 data["dataset_candidates"] + data["building_stock_samples"] +
+                 data["field_mapping_samples"], "id")
     for row in data["distributions"]:
         sources(row)
         require(row["country"] in countries and row["region"] and row["population"]
@@ -133,6 +134,48 @@ def validate_data_samples(data, catalog, inventory):
                         total - sum(c["length"] for c in categories), residual,
                         rel_tol=0, abs_tol=0.00001), "road length total mismatch")
         require("weights" not in row, "aggregate lengths are not spawn weights")
+    for row in data["building_stock_samples"]:
+        sources(row)
+        require(row["country"] in countries and row["region"] and row["population"]
+                and row["observed_on"] and row["activation"] == "research_only",
+                "invalid building stock scope or activation")
+        measures = {
+            "construction_period": {"dwelling_count", "household_count"},
+            "dwelling_type": {"dwelling_count", "household_count", "percent_dwellings"},
+            "roof_material": {"million_m2_roof_area"},
+            "building_use": {"million_m2_floor_area"},
+        }
+        require(row["unit"] in measures.get(row["measure"], set()),
+                "incompatible stock measure/unit")
+        categories = row["categories"]
+        unique_index(categories, "group")
+        require(categories and all(set(c) == {"group", "value"} and
+                type(c["value"]) in (int, float) and math.isfinite(c["value"])
+                and c["value"] >= 0 for c in categories), "invalid stock values")
+        total, residual = row["reported_total"], row["unreconciled_value"]
+        require(positive_number(total) and type(residual) in (int, float)
+                and math.isfinite(residual) and math.isclose(
+                    total - sum(c["value"] for c in categories), residual,
+                    rel_tol=0, abs_tol=0.00001), "stock total mismatch")
+        if row["unit"].endswith("_count"):
+            require(type(total) is int and residual == 0 and
+                    all(type(c["value"]) is int for c in categories),
+                    "stock counts must be integer and reconcile")
+        if row["unit"] == "percent_dwellings":
+            require(total == 100 and residual >= 0, "invalid dwelling shares")
+        require("weights" not in row, "aggregate stock is not spawn weights")
+    for row in data["field_mapping_samples"]:
+        sources(row)
+        require(row["country"] in countries and row["activation"] == "research_only"
+                and isinstance(row["source_field"], str) and row["source_field"],
+                "invalid field mapping scope or activation")
+        entries = row["entries"]
+        require(entries and all(set(e) == {"code", "meaning"} and
+                (type(e["code"]) is int or (isinstance(e["code"], str) and e["code"]))
+                and isinstance(e["meaning"], str) and e["meaning"] for e in entries),
+                "invalid source code semantics")
+        require(len({e["code"] for e in entries}) == len(entries), "duplicate source code")
+        require("weights" not in row, "field semantics are not spawn weights")
     crop = data["crop_validation"]
     sources(crop)
     require(crop["metric"] == "class_f1_percent" and crop["activation"] == "research_only",
@@ -278,9 +321,15 @@ def validate(catalog, inventory):
                         {"height_m", "diameter_m", "diameter_min_m", "reflector_height_m",
                          "reflector_bottom_height_m", "spacing_nominal_m", "spacing_max_m",
                          "curve_spacing_max_m", "offset_max_m", "visible_min_each_side",
-                         "body_width_min_m", "body_depth_min_m", "body_height_min_m"},
+                         "body_width_min_m", "body_depth_min_m", "body_height_min_m",
+                         "interior_length_min_m", "interior_length_recommended_m",
+                         "interior_width_min_m", "interior_width_recommended_m",
+                         "interior_height_min_m", "platform_length_m", "boarding_kerb_height_m",
+                         "flag_to_shelter_nominal_m", "pole_kerb_clearance_m",
+                         "boarding_area_length_m", "boarding_area_width_m"},
                         {"reflector_position_height_range_m", "lean_outward_range_deg",
-                         "opening_height_range_m", "top_height_range_m", "band_height_range_m"},
+                         "opening_height_range_m", "top_height_range_m", "band_height_range_m",
+                         "pole_height_range_m", "hardstanding_length_range_m"},
                         {"traits", "materials", "body_colour_options", "reflector_colour_options"})
                 }[record["feature"]]
                 date_fields = {"installation_by_mm_dd", "removal_by_mm_dd"} if (
@@ -308,6 +357,13 @@ def validate(catalog, inventory):
                     require(isinstance(params[key], str) and
                             re.fullmatch(r"(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])", params[key]),
                             f"{rid}: invalid seasonal date")
+                if params["kind"] == "bus_shelter":
+                    for dimension in ("length", "width"):
+                        minimum = f"interior_{dimension}_min_m"
+                        preferred = f"interior_{dimension}_recommended_m"
+                        if preferred in params:
+                            require(minimum in params and params[minimum] <= params[preferred],
+                                    f"{rid}: shelter recommendation below minimum")
                 if {"passing_length_m", "widened_length_m", "passing_transition_each_m"} <= set(params):
                     require(math.isclose(params["passing_length_m"],
                             params["widened_length_m"] + 2 * params["passing_transition_each_m"]),
@@ -321,8 +377,10 @@ def validate(catalog, inventory):
                     all(isinstance(v, str) and v for v in params["candidate_traits"]),
                     f"{rid}: observations must be categorical; no invented numeric weights")
             if record["evidence"] == "documented_character":
-                require(kinds & {"landscape_assessment", "heritage_reference"},
-                        f"{rid}: missing professional landscape or heritage reference")
+                require(kinds & {"landscape_assessment", "heritage_reference", "research_report"}
+                        or (record["feature"] in {"road_surface", "building"}
+                            and kinds == {"authority_guide"}),
+                        f"{rid}: missing professional character or technical reference")
             else:
                 require(kinds & {"community_guide", "forum"}, f"{rid}: missing community source")
 
@@ -380,6 +438,8 @@ def main():
                               "indexed_landscape_areas": sum(len(c["entries"]) for c in index["collections"]),
                               "measured_distributions": len(data["distributions"]),
                               "road_length_samples": len(data["road_length_samples"]),
+                              "building_stock_samples": len(data["building_stock_samples"]),
+                              "field_mapping_samples": len(data["field_mapping_samples"]),
                               "crop_validation_classes": len(data["crop_validation"]["classes"]),
                               "dataset_metadata_candidates": len(data["dataset_candidates"]),
                               "record_countries": len({r["country"] for r in catalog["records"]}),
@@ -392,11 +452,16 @@ def main():
                                                   if r["country"] == country],
                             road_length_samples=[r for r in data["road_length_samples"]
                                                  if r["country"] == country],
+                            building_stock_samples=[r for r in data["building_stock_samples"]
+                                                    if r["country"] == country],
+                            field_mapping_samples=[r for r in data["field_mapping_samples"]
+                                                   if r["country"] == country],
                             dataset_candidates=[r for r in data["dataset_candidates"]
                                                 if r["scope"] == country],
                             crop_validation=None)
             ids = {sid for row in data["distributions"] + data["road_length_samples"] +
-                   data["dataset_candidates"]
+                   data["dataset_candidates"] + data["building_stock_samples"] +
+                   data["field_mapping_samples"]
                    for sid in row["source_ids"]}
             if data["crop_validation"]:
                 ids.update(data["crop_validation"]["source_ids"])
