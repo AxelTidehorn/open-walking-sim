@@ -1,6 +1,8 @@
 # Så växer en svensk ort fram i Somewhere
 
-**Del 1 av placeringshandboken · Arbetsförslag (Candidate)** · [Läs som PDF](VARLDSBYGGE.pdf)
+**Del 1 av placeringshandboken · Arbetsförslag (Candidate)** · [Illustrerad PDF](https://github.com/AxelTidehorn/open-walking-sim/blob/140e0f739950e388d1570926f4ea50408fb02d91/docs/VARLDSBYGGE.pdf) (ögonblicksbild, Markdown är källan)
+
+> **Inspiration och granskningsstöd, ingen backlog.** Reglerna beskriver hur en trovärdig plats hänger ihop. En regel som kräver ett nytt system, till exempel slitage som minns över tid, dygnsrutiner för människor eller pölar och plogning, blir inte arbete förrän den ryms i [produktinriktningen](PRODUCT_DIRECTION.md) och har en egen issue.
 
 En sliten remsa i gräset går från en radhuslänga mot en busshållplats. Halvvägs viker den av runt en låg punkt och delar sig på var sida om en björk. På andra sidan är den bara ett spår igen. När det regnar syns det varför den svänger.
 

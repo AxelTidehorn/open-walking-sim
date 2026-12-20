@@ -35,7 +35,7 @@ En tom yta kan vara en infart, en köplats eller vägen till sjön. Börja med a
 
 ## 02 · Vad spelet redan gör
 
-Genomgången gäller huvudgrenen vid `1386d54`. Badplats, gårdsbod, centrum och vägarbete ingår som fiktiva tillägg i spelvärlden.
+Genomgången gäller huvudgrenen vid `114f7f5`. Badplats, gårdsbod, centrum och vägarbete ingår som fiktiva tillägg i spelvärlden.
 
 | Här finns stödet | Vad det faktiskt ger |
 | --- | --- |
@@ -45,6 +45,8 @@ Genomgången gäller huvudgrenen vid `1386d54`. Badplats, gårdsbod, centrum och
 | `fits()` | Provar ett vridet fotavtryck med högst 0,6 m mellan proven. Normal tolerans är 0,14 m från mitthöjden. En tunn stolpe eller ett enskilt bordsben kan hamna mellan proven. |
 | [WorldView](../game/world_view.gd) | `blocked()` tar hänsyn till spelarens radie på 0,30 m. `walk_height()` kan skilja brodäcket från marken under det. |
 | [Grödkalendern](../game/world/crops.gd) | Anger grödans höjd, färg, skördeskede och när vallbalar kan synas. Tidpunkterna varierar med breddgrad och är uppskattningar. |
+| `crop_at()` i WorldGenerator | Ger skiftets gröda i en punkt, eller -1 utanför åker och på vändtegen. Gårdsrekvisita och hagar används bara på vall, bete och vändteg. |
+| [Pick](../game/world/pick.gd) | Stabila val per ort, funktion, rutnätscell och kanal (#49). Åkerskiftena använder det; övriga placeringar i Places drar ännu ur en gemensam slumpföljd i fast ordning. |
 | [Life](../game/world/town/life.gd) och [StreetWear](../game/world/street_wear.gd) | Styr bland annat djurrörelse, synlighet för vissa årstidsdetaljer och lokala spår av slitage. |
 
 **Fyra luckor att börja med**
