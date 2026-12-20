@@ -28,6 +28,18 @@ func _initialize() -> void:
 	var start := Time.get_ticks_msec()
 	var life := Life.new(view)
 	print("town: %d models, %d actors, placement and meshes in %d ms" % [Models.SIZE.size(),life.actors.size(),Time.get_ticks_msec()-start])
+	for layout in Life.Places.FARMS:
+		for item in layout:
+			var kind: String = item[0]
+			var prop := view.root.get_node_or_null(NodePath(kind)) as Node3D
+			check(prop != null, "missing farm prop " + kind)
+			if prop == null: continue
+			var at := prop.position
+			check(view.blocked(at.x, at.z), kind + " lacks walker collision")
+			check(view.gen.cover_at(at.x, at.z) in Life.Places.FIELD, kind + " outside field")
+			if kind in ["gardsbod", "honung"]:
+				var front: Vector3 = at + prop.basis.z * (Models.SIZE[kind].y*.5 + .8)
+				check(not view.blocked(front.x, front.z), kind + " approach blocked")
 	var first := {}
 	for a in life.actors:
 		if not first.has(a.kind): first[a.kind] = a

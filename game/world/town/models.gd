@@ -4,10 +4,16 @@ const Outdoors := preload("outdoors.gd")
 const Props := preload("props.gd")
 const Vehicles := preload("vehicles.gd")
 const Hoofed := preload("hoofed.gd")
+const Farm := preload("farm.gd")
 const Wildlife := preload("wildlife.gd")
 
 # Local X/Z extents in metres, including the drawbar on trailers.
 const SIZE := {
+	"gardsbod": Vector2(2.94, 1.98), "griffel": Vector2(.76, .68),
+	"blomtunna": Vector2(.8, .68), "appellador": Vector2(1.48, .68),
+	"bikupor": Vector2(2.05, 1.03), "honung": Vector2(1.1, .84),
+	"balvagn": Vector2(2.46, 6.16), "ensilage": Vector2(3.84, 1.48),
+	"hassja": Vector2(5.4, 1.38), "vattentank": Vector2(2.12, 4.22),
 	"postnord": Vector2(2.48,5.9), "dhl": Vector2(2.48,5.9), "glassbil": Vector2(2.48,5.9),
 	"timmerbil": Vector2(2.94,18.3), "sopbil": Vector2(2.94,9.5), "traktor": Vector2(2.55,4.4),
 	"epa": Vector2(2.32,5), "slap": Vector2(1.86,4), "batslap": Vector2(1.86,5), "husvagn": Vector2(2.35,6),
@@ -57,6 +63,8 @@ static func build(kind: String, alternate := false) -> Dictionary:
 				p.skiff()
 				v.current.v.append_array(Transform3D(Basis(),Vector3(0,.775,-.46))*p.current.v)
 				v.current.c.append_array(p.current.c)
+		"gardsbod","griffel","blomtunna","appellador","bikupor","honung","balvagn","ensilage","hassja","vattentank":
+			return Farm.new().make(kind)
 		"atervinning": p.recycling()
 		"anslag": p.notice()
 		"trafo","vaxthus","vedbod": p.hut(kind)
