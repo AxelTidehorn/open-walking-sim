@@ -2,7 +2,7 @@
 
 Målet är en svensk småort där någon lagade vägen i våras och någon annan glömde sitt kvitto i går. På promenadavstånd ska ljuset, husen och vägen dominera. På nära håll ska man kunna upptäcka spår av människorna som använder platsen.
 
-I [Så bygger vi en trovärdig plats](PLACERINGSREGLER.md) finns förslag på hur placering, användning och väder avgör var sådana spår hör hemma.
+I [Så växer en svensk ort fram](VARLDSBYGGE.md) följer vi spåren från bron till badplatsen och tillbaka efter första snön. [Del 2](PLACERINGSREGLER.md) går igenom hur enskilda placeringar kan granskas.
 
 ## Titta i spelet
 

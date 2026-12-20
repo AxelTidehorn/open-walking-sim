@@ -1,6 +1,8 @@
 # Så bygger vi en trovärdig plats i Somewhere
 
-**Arbetsförslag · Candidate · Svensk ort och landsbygd**
+**Del 2 av placeringshandboken · Arbetsförslag (Candidate)**
+
+Börja med [Så växer en svensk ort fram](VARLDSBYGGE.md) för sambanden mellan landskap, bebyggelse och vardagsliv. Här går vi närmare enskilda placeringar och hur de kan granskas. Kapitelnumren börjar om i varje del.
 
 En cykel lutar mot väggen vid bageriet. Det är tomt i cykelstället runt hörnet. Den som bara ska in och köpa en fralla har valt den kortaste vägen. Cykeln står så att dörren fortfarande går att öppna.
 

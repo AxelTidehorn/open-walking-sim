@@ -48,7 +48,7 @@ The repository started documentation-first (research, architectural alternatives
 
 See docs/PRODUCT_DIRECTION.md for current product scope, docs/ for the working design and prompts/ for instructions intended for Claude and other development/research agents.
 
-See the [Swedish placement guide](docs/PLACERINGSREGLER.md) for proposed rules and review examples for believable streets, homes and landscapes.
+The Swedish worldbuilding handbook starts with [how a place grows](docs/VARLDSBYGGE.md) ([illustrated PDF](docs/VARLDSBYGGE.pdf)). [Part two](docs/PLACERINGSREGLER.md) covers placement, measurements and review examples. Both are design proposals.
 
 ## Important
 
