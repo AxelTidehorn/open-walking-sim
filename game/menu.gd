@@ -7,11 +7,12 @@ signal resume
 signal save
 signal to_start
 signal revisit(rec: Dictionary, compose: bool)  # back to where a photo was taken (#41); compose: its aim and camera too
+signal lens_chosen(i: int)  # the lens picker: index into PhotoCamera.CAM_LENSES
 signal changed  # shown or hidden: main hides its HUD and buttons behind a menu
 
 const PHOTOS := "user://photos"
 
-var screen := ""  # "", "start", "pause", "gallery", "viewer"
+var screen := ""  # "", "start", "pause", "gallery", "viewer", "lenses"
 var has_save := false
 var box: VBoxContainer
 const VERSION := "7"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
@@ -137,6 +138,21 @@ func show_pause() -> void:
 	_status(v)
 	_show("pause")
 
+
+
+func show_lenses(current: int) -> void:  # pick a lens from a list sorted by focal length, instead of cycling through them
+	_clear()
+	_shade(.55)
+	var v := _column("Objektiv", "")
+	var order := range(PhotoCamera.CAM_LENSES.size())
+	order.sort_custom(func(a: int, b: int) -> bool: return PhotoCamera.CAM_LENSES[a].f < PhotoCamera.CAM_LENSES[b].f)
+	for i: int in order:
+		var L: Dictionary = PhotoCamera.CAM_LENSES[i]
+		var b := _button("%s%s  ·  %s" % ["● " if i == current else "", L.name, L.desc], func() -> void: close(); lens_chosen.emit(i), v)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(560, 44)
+	_button("Avbryt", close, v)
+	_show("lenses")
 
 func _back() -> void:
 	if back_to == "pause": show_pause()

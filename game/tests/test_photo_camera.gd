@@ -10,6 +10,7 @@ uniform float f_m;
 uniform float fnum;
 uniform bool af;
 uniform float prism;
+uniform float rf;
 uniform float focus_d;
 uniform vec2 af_uv;
 uniform float expo;
@@ -163,6 +164,17 @@ func _test_camera_bodies_and_focus() -> bool:
 	rig.photo.busy = true
 	rig.camera.apply(10.0)
 	ok = _check("split-prism is hidden while the shutter is busy", is_equal_approx(rig.post.get_shader_parameter("prism"), 0.0)) and ok
+
+	rig.photo.body = 2
+	rig.photo.busy = false
+	rig.camera.apply(10.0)
+	ok = _check("rangefinder finder shows the patch", is_equal_approx(rig.post.get_shader_parameter("rf"), 1.0)) and ok
+	ok = _check("rangefinder finder has no depth of field", rig.post.get_shader_parameter("fnum") > 100.0) and ok
+	ok = _check("rangefinder finder has no lens vignetting on screen", is_equal_approx(rig.view.get_shader_parameter("vig"), 0.0)) and ok
+	ok = _check("rangefinder photo keeps the lens vignetting", rig.accumulator_material.get_shader_parameter("vig") > 0.0) and ok
+	rig.photo.busy = true
+	rig.camera.apply(10.0)
+	ok = _check("rangefinder exposes through the lens", is_equal_approx(rig.post.get_shader_parameter("rf"), 0.0) and rig.post.get_shader_parameter("fnum") < 100.0) and ok
 	_dispose_rig(rig)
 	return ok
 
@@ -203,6 +215,8 @@ func _make_rig() -> Dictionary:
 		"photo": photo,
 		"camera": camera,
 		"post": post,
+		"view": view,
+		"accumulator_material": accumulator_material,
 		"accumulator": accumulator,
 		"accumulator_rect": accumulator_rect
 	}
@@ -212,7 +226,7 @@ func _test_saved_settings() -> bool:  # #36: a save from an older or damaged gam
 	var ok := true
 	var bad := {body = 7, lens = -3, ap = 99, sh = 40.0, iso = -1, afp = 15, auto = 1.0, af = true, focus = 0.0}
 	PhotoCameraScript.sane(bad)
-	ok = _check("indices clamped into their tables", bad.body == 1 and bad.lens == 0 and bad.ap == PhotoCameraScript.APERTURES.size() - 1
+	ok = _check("indices clamped into their tables", bad.body == PhotoCameraScript.BODIES.size() - 1 and bad.lens == 0 and bad.ap == PhotoCameraScript.APERTURES.size() - 1
 		and bad.sh == PhotoCameraScript.SHUTTERS.size() - 1 and bad.iso == 0 and bad.afp == PhotoCameraScript.AF_POINTS.size() - 1) and ok
 	ok = _check("MF-7 loads without autofocus, focus within the ring", bad.af == false and bad.focus == .4 and bad.auto == true) and ok
 	var good := {body = 0, lens = 2, ap = 4, sh = 6, iso = 1, afp = 3, auto = false, af = true, focus = 12.0}

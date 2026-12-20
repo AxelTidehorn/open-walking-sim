@@ -93,7 +93,7 @@ func _ready() -> void:
 	if shot.has("fog"): state.fog = float(shot.fog)
 	if shot.has("grain"): state.grain = int(shot.grain)
 	if shot.has("nohud"): state.hud = false  # --nohud: no text on the picture (posters, trailer)
-	if shot.has("photo"):  # --photo [--lens=i --ap=i --iso=i --mf=metres]: photo mode for verification; --shoot takes the picture into --shot
+	if shot.has("photo"):  # --photo [--lens=i --ap=i --iso=i --mf=metres]: photo mode for verification (--body=2: the rangefinder); --shoot takes the picture into --shot
 		photo.on = true
 		for k in ["lens", "ap", "iso"]: if shot.has(k): photo[k] = int(shot[k])
 		if shot.has("body"): photo.body = int(shot.body); photo.af = photo.body == 0  # --body=1: the manual camera
@@ -289,6 +289,10 @@ func _ready() -> void:
 		if photo.on: act(KEY_C)
 		menu.has_save = true
 		menu.show_start())
+	menu.lens_chosen.connect(func(i: int) -> void:
+		photo.lens = i
+		resize()
+		apply_tod())
 	menu.changed.connect(ui_refresh)
 	if shot.is_empty():
 		menu.has_save = FileAccess.file_exists(SAVE)
@@ -297,11 +301,12 @@ func _ready() -> void:
 	if shot.has("switch"):  # --switch=area: build another area after the first (verifies choosing a place from the menu)
 		set_area(shot.switch)
 		to_spawn()
-	if shot.has("menu"):  # --menu=start|pause|gallery: a menu screen for verification
+	if shot.has("menu"):  # --menu=start|pause|gallery|lenses: a menu screen for verification
 		match shot.menu:
 			"start": playing = false; menu.show_start()
 			"pause": menu.show_pause()
 			"gallery": menu.show_gallery()
+			"lenses": menu.show_lenses(photo.lens)
 
 
 func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was taken (#41): same place or another; today's light and weather stay
@@ -347,6 +352,7 @@ func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was
 		if not photo.af: photo.focus = num.call("focus_m", photo.focus)
 		PhotoCamera.sane(photo)
 		if not photo.on: act(KEY_C)
+		else: resize()  # the lens or body may have changed the field of view
 	menu.close()
 	play()
 	var off := q.distance_to(p)
@@ -490,7 +496,13 @@ func shoot() -> void:  # the picture is saved and shown for a moment
 	if photo.busy: return
 	audio.shutter(PhotoCamera.SHUTTERS[photo.sh])
 	var rec := capture_record()  # as the shutter opens: walking on during a long exposure does not move it
+	if photo.body == 2:  # the rangefinder takes the picture through the lens, not through its finder window
+		photo.busy = true
+		lens_fov()
+		apply_tod()
+		await RenderingServer.frame_post_draw
 	var img: Image = await camera.expose()
+	if photo.body == 2: lens_fov(); apply_tod()  # back to the finder window, also after a cancel
 	if resize_pending: resize_pending = false; resize()
 	if img == null: return  # cancelled: the walk ended or the place changed
 	if shot.has("shoot"): img.save_png(shot.shot); get_tree().quit(); return
@@ -574,14 +586,21 @@ func resize() -> void:
 	view.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	if menu: menu.size = ws
 	eye_to(photo.eye)
-	cam.fov = rad_to_deg(2 * atan(12.0 / (PhotoCamera.CAM_LENSES[photo.lens].f if photo.on else LENS[state.lens])))  # 24 mm high frame
 	acc.size = vp.size
-	RenderingServer.global_shader_parameter_set("g_pxk", 2 * tan(deg_to_rad(cam.fov) / 2) / th)  # metres per pixel per metre of distance
+	lens_fov()
+
+
+func lens_fov() -> void:  # the field of view: the lens's, or the rangefinder's window (wider for long lenses) except while the shutter is open
+	var f: float = PhotoCamera.CAM_LENSES[photo.lens].f
+	if photo.body == 2 and not photo.busy: f = minf(f, PhotoCamera.RF_FINDER_F)
+	cam.fov = rad_to_deg(2 * atan(12.0 / (f if photo.on else LENS[state.lens])))  # 24 mm high frame
+	RenderingServer.global_shader_parameter_set("g_pxk", 2 * tan(deg_to_rad(cam.fov) / 2) / vp.size.y)  # metres per pixel per metre of distance
 
 
 func _unhandled_input(e: InputEvent) -> void:
 	if menu and menu.visible:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "pause": menu.close(); play()
+		if e is InputEventKey and e.pressed and e.keycode in [KEY_ESCAPE, KEY_O] and menu.screen == "lenses": menu.close()
 		return
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -659,7 +678,7 @@ func act(key: int) -> void:
 		match key:
 			KEY_SPACE: shoot()
 			KEY_J: photo.slow = not photo.slow
-			KEY_O: photo.lens = (photo.lens + 1) % PhotoCamera.CAM_LENSES.size(); resize()
+			KEY_O: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu.show_lenses(photo.lens)
 			KEY_Q: photo.ap -= 1
 			KEY_E: photo.ap += 1
 			KEY_Z: photo.sh += 1; photo.auto = false
@@ -667,8 +686,9 @@ func act(key: int) -> void:
 			KEY_I: photo.iso = (photo.iso + 1) % PhotoCamera.ISOS.size()
 			KEY_M: photo.auto = not photo.auto
 			KEY_TAB:  # the other camera body: autofocus, or manual focus only with a split-prism screen
-				photo.body = 1 - photo.body
+				photo.body = (photo.body + 1) % PhotoCamera.BODIES.size()
 				photo.af = photo.body == 0
+				resize()
 			KEY_F: photo.af = not photo.af and photo.body == 0
 			KEY_BRACKETRIGHT, KEY_N: photo.afp = (photo.afp + 1) % PhotoCamera.AF_POINTS.size(); photo.af = photo.body == 0
 			KEY_BRACKETLEFT: photo.afp = (photo.afp + PhotoCamera.AF_POINTS.size() - 1) % PhotoCamera.AF_POINTS.size(); photo.af = photo.body == 0
@@ -747,7 +767,10 @@ func _process(dt: float) -> void:
 		player.yaw -= ri.turn
 		for k in ri.keys:
 			route.events.append([snappedf(route.t, .01), k, snappedf(player.x, .01), snappedf(player.z, .01)])
-			act(OS.find_keycode_from_string(k))
+			if k.begins_with("Lens "):  # a row of the lens menu, as a click on it: "Lens 135" picks the 135 mm
+				menu.close()
+				menu.lens_chosen.emit(PhotoCamera.CAM_LENSES.map(func(L: Dictionary) -> float: return L.f).find(float(k.substr(5))))
+			else: act(OS.find_keycode_from_string(k))
 		if route.done: end_route()
 	if playing and not menu.visible and clock_rate > 0:
 		sky.step(dt * (1.0 if photo.slow else clock_rate))
