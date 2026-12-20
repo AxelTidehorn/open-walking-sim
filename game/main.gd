@@ -429,13 +429,14 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 	if a == area and world: return
 	camera.cancel()
 	use_area(a)
-	if world:
+	if world:  # the old place goes before the new one is built, so the two are never in memory together (#60: Moheda then Jokkmokk peaked at 543 MiB)
 		world.close()
-		world.root.queue_free()
+		world.root.free()
 	traffic = null
 	train = null
 	ducks = null
 	town_life = null
+	world = null
 	world = WorldView.new(vp, post)
 	mist_at = Vector2.INF
 	world.sync = not shot.is_empty() and not shot.has("stream")  # automation: a tile you near is built in that frame, so every run draws the same; --stream: as in play
