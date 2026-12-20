@@ -37,6 +37,8 @@ const CARGLASS := 15  # car windows: the shader draws a cabin behind them; the i
 const SEATS := ["#3a3a3e", "#5a4a3a", "#2e3a52", "#6a6a66", "#4a2a2a"]
 const BIRD := 21  # feather colours on the mesh, head pivot, tempo and swimming radius in instance data
 const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a quad
+const Crops := preload("res://world/crops.gd")
+const CROP := 22  # what grows on a field (_fields): the crop's side at a parcel's edge, its top raised by the crop's height on the day (world.gdshader); wrapped bales (instanced) shown only in their months
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
 const FH := 2.8  # floor height
@@ -552,6 +554,8 @@ func build(D: Dictionary) -> Dictionary:
 	_vegetation(D)
 	_lap("fences, vegetation")
 	_stone_walls()
+	_fields()
+	_lap("walls, fields")
 	_snowbanks(D)
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
 	_traffic_signs(D)
@@ -560,7 +564,7 @@ func build(D: Dictionary) -> Dictionary:
 	_school_yards()
 	_free_cars()
 	_draw_cars()
-	_lap("walls, snow, props, signs")
+	_lap("snow, props, signs")
 	_clear_ways()
 	_ducks()
 	for species in perches:
@@ -3389,6 +3393,172 @@ func _stone_walls() -> void:
 		var b := Basis(Vector3.UP, it[3]) * Basis(Vector3.RIGHT, (_hash(it[0], it[1], 17) - .5) * .4)
 		return Transform3D(b * Basis.from_scale(Vector3(s * 1.4, s * .8, s)), Vector3(it[0], it[4], it[1])),
 		func(it: Array) -> Color: return _offset_l(Color(["#77786f", "#6a6c64", "#80807a", "#5f6656"][int(_hash(it[0], it[1], 18) * 4)]), (_hash(it[0], it[1], 19) - .5) * .1)).far = 320.0
+
+
+# ---------- fields (Experiment, 2026-12-20): the arable land split into parcels, each with a crop (Crops); hashes only, no random draws ----------
+const PARCEL := 150.0  # metres between parcel seeds: the highland's fields are a few hectares
+const MAX_PARCELS := 96  # world.gdshader FP
+const HEADLAND := .62  # the field mask where the crop starts; between .5 and this a strip of grass (world.gdshader the same)
+const CROP_TOP := 3.0  # a crop edge is built this tall; the shader lowers its top to the crop's height
+
+
+func field_mask(x: float, z: float) -> float:  # 0..1, bilinear over the land cover's arable points, as the shader samples field_map
+	if cover.is_empty(): return 0.0
+	var fx: float = (x - cover.x0) / cover.step
+	var fz: float = (z - cover.x0) / cover.step
+	var i := floori(fx)
+	var j := floori(fz)
+	var s := 0.0
+	for b in 4:
+		var ii := i + (b & 1)
+		var jj := j + (b >> 1)
+		if ii < 0 or jj < 0 or ii >= cover.n or jj >= cover.n or cover.c[jj * cover.n + ii] != 3: continue
+		s += (fx - i if b & 1 else 1.0 - (fx - i)) * (fz - j if b >> 1 else 1.0 - (fz - j))
+	return s
+
+
+func parcel_at(q: Vector2) -> int:  # the nearest seed's index in out.fields.seeds, -1 without fields
+	var best := -1
+	var bd := INF
+	var seeds: PackedVector4Array = out.get("fields", {}).get("seeds", PackedVector4Array())
+	for i in seeds.size():
+		var d := q.distance_squared_to(Vector2(seeds[i].x, seeds[i].y))
+		if d < bd:
+			bd = d
+			best = i
+	return best
+
+
+func _fields() -> void:
+	if cover.is_empty(): return
+	var st: float = cover.step
+	var lo: float = cover.x0
+	var hi: float = cover.x0 + (cover.n - 1) * st
+	var img := Image.create(cover.n, cover.n, false, Image.FORMAT_L8)
+	var any := false
+	for j in cover.n:
+		for i in cover.n:
+			if cover.c[j * cover.n + i] == 3:
+				img.set_pixel(i, j, Color.WHITE)
+				any = true
+	if not any: return
+	var pts_ := []
+	var size := PARCEL
+	while pts_.is_empty() or pts_.size() > MAX_PARCELS:  # more fields than the shader takes seeds for: bigger parcels
+		pts_.clear()
+		for gj in range(floori(lo / size), ceili(hi / size)):
+			for gi in range(floori(lo / size), ceili(hi / size)):
+				for t in 8:  # a few tries for a point well inside a field in this square
+					var q := Vector2((gi + .1 + .8 * _hash(gi * 8 + t, gj, 31)) * size, (gj + .1 + .8 * _hash(gi, gj * 8 + t, 32)) * size)
+					if field_mask(q.x, q.y) > .9:
+						pts_.append(q)
+						break
+		if pts_.is_empty(): return
+		size *= 1.1
+	var crops := Crops.assign(pts_.size(), Atmosphere.lat, func(i: int) -> float: return _hash(i, 7, 33))
+	var seeds := PackedVector4Array()
+	for i in pts_.size(): seeds.append(Vector4(pts_[i].x, pts_[i].y, crops[i], _hash(pts_[i].x, pts_[i].y, 34) * PI))
+	out.fields = {img = img, rect = Vector4(lo - st / 2, lo - st / 2, 1.0 / (cover.n * st), 1.0 / (cover.n * st)), seeds = seeds}
+	var v := PackedVector3Array()
+	var c := PackedColorArray()
+	var edge := func(a: Vector2, b: Vector2, k: int) -> void:  # a crop's side from a to b, in pieces that follow the ground
+		var n := maxi(1, ceili(a.distance_to(b) / 1.5))  # short pieces: the shader gives each top corner its own height, a ragged edge
+		for s in n:
+			var p := a.lerp(b, float(s) / n)
+			var q := a.lerp(b, float(s + 1) / n)
+			var pb := Vector3(p.x, height(p.x, p.y) - .1, p.y)
+			var qb := Vector3(q.x, height(q.x, q.y) - .1, q.y)
+			var lo_c := Color((k + .5) / 8.0, 0, 0, 0)
+			var hi_c := Color((k + .5) / 8.0, 0, 0, 1)
+			v.append_array([pb, qb, qb + Vector3.UP * CROP_TOP, pb, qb + Vector3.UP * CROP_TOP, pb + Vector3.UP * CROP_TOP])
+			c.append_array([lo_c, lo_c, hi_c, lo_c, hi_c, hi_c])
+	var rims := {}  # parcel -> its stretches of the field's outer edge [a, b, inward normal], for the bales
+	var cls := func(i: int, j: int) -> bool: return cover.c[j * cover.n + i] == 3
+	for j in cover.n - 1:  # the outer edge: where the mask crosses .5 (the midpoint of a square's side with a field point at one end), set in to HEADLAND
+		for i in cover.n - 1:
+			var f := 0
+			for b in 4: if cls.call(i + int(b == 1 or b == 2), j + int(b >= 2)): f |= 1 << b
+			if f == 0 or f == 15: continue
+			var corners := [Vector2(i, j), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]
+			var cut := []
+			for e in 4: if ((f >> e) & 1) != ((f >> ((e + 1) % 4)) & 1): cut.append(Vector2.ONE * lo + (corners[e] + corners[(e + 1) % 4]) / 2 * st)
+			for m in range(0, cut.size() - 1, 2):
+				var a: Vector2 = cut[m]
+				var b: Vector2 = cut[m + 1]
+				var mid := (a + b) / 2
+				var nrm := (b - a).orthogonal().normalized()
+				if field_mask(mid.x + nrm.x, mid.y + nrm.y) < field_mask(mid.x - nrm.x, mid.y - nrm.y): nrm = -nrm
+				a += nrm * 1.2
+				b += nrm * 1.2
+				var pi := parcel_at((a + b) / 2)
+				edge.call(a, b, int(seeds[pi].z))
+				if not rims.has(pi): rims[pi] = []
+				rims[pi].append([a, b, nrm])
+	for i in seeds.size():  # inside a field, where two parcels with different crops meet: each crop's side, back to back
+		var si := Vector2(seeds[i].x, seeds[i].y)
+		for j in range(i + 1, seeds.size()):
+			if seeds[i].z == seeds[j].z: continue
+			var sj := Vector2(seeds[j].x, seeds[j].y)
+			var mid := (si + sj) / 2
+			var d := (sj - si).orthogonal().normalized()
+			var t0 := -4000.0
+			var t1 := 4000.0
+			for k in seeds.size():  # the bisector, clipped to where i and j are the nearest seeds
+				if k == i or k == j: continue
+				var e := Vector2(seeds[k].x, seeds[k].y) - si
+				var off := (mid - (si + e / 2)).dot(e)
+				var rate := d.dot(e)
+				if absf(rate) < 1e-6:
+					if off > 0: t1 = t0 - 1
+				elif rate > 0: t1 = minf(t1, -off / rate)
+				else: t0 = maxf(t0, -off / rate)
+				if t0 >= t1: break
+			if t0 >= t1: continue
+			for ax in 2:  # and to the tile
+				if absf(d[ax]) < 1e-6: continue
+				var ta := (lo - mid[ax]) / d[ax]
+				var tb := (hi - mid[ax]) / d[ax]
+				t0 = maxf(t0, minf(ta, tb))
+				t1 = minf(t1, maxf(ta, tb))
+			var w := (sj - si).normalized() * .03
+			var run := -1.0
+			var t := t0
+			while t <= t1 + 2.0:  # the runs of it inside the fields
+				var q := mid + d * minf(t, t1)
+				var inside := t <= t1 and field_mask(q.x, q.y) > HEADLAND
+				if inside and run < 0: run = t
+				if not inside and run >= 0:
+					var a := mid + d * run
+					var b := mid + d * minf(t, t1)
+					edge.call(a - w, b - w, int(seeds[i].z))
+					edge.call(a + w, b + w, int(seeds[j].z))
+					run = -1.0
+				t += 2.0
+	if not v.is_empty(): out.meshes.append({cls = CROP, verts = v, cols = c})
+	var bales := []
+	for pi in rims:  # ley parcels: a row of wrapped bales along the longest stretch of their edge, away from roads and houses
+		var k := int(seeds[pi].z)
+		if k != 0 and k != 7: continue
+		var best: Array = rims[pi][0]
+		var score := -1.0
+		for r in rims[pi]:  # by a road if there is one, where they are fetched from; the longest stretch
+			var sc: float = r[0].distance_to(r[1]) + (100.0 if in_street((r[0] + r[1]) / 2, 15.0) else 0.0)
+			if sc > score:
+				score = sc
+				best = r
+		var a: Vector2 = best[0]
+		var b: Vector2 = best[1]
+		var l := a.distance_to(b)
+		if l < 5.0: continue
+		var u := (b - a) / l
+		var colour := Color("#e6e6de") if _hash(a.x, a.y, 35) < .7 else Color("#a8c09a") if _hash(a.x, a.y, 36) < .6 else Color("#2c2e2c")
+		for s in int(l / 1.25):
+			var q: Vector2 = a + u * (.6 + s * 1.25) + best[2] * -.6
+			if in_street(q, 1.5) or _house_dist(q, 5.0) < 5.0: continue
+			bales.append([q.x, q.y, atan2(u.x, u.y), Color(colour.r, colour.g, colour.b, (k + .5) / 8.0)])
+	var bale := MeshKit.xf(MeshKit.cylinder(.62, .62, 1.2, 12), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, .62, 0)))  # lying, its axis along z
+	inst(bale, bales, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1])),
+		func(it: Array) -> Color: return it[3], CROP).far = 500.0
 
 
 func _stone_row(a: Vector2, b: Vector2, stones: Array) -> void:

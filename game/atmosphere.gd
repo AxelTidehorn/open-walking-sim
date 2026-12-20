@@ -35,6 +35,7 @@ const GRANITE := ["#4a4e52", "#6c7074", "#8e9296", "#b4b8ba"]  # grey rock and b
 const SNOWR := ["#b8bcc4", "#e4e8ee"]
 # leaf / litter: falling leaves and leaves on the ground (0..1; the fjäll has only dwarf birch, so main.gd scales them down there)
 # dn: days earlier (-) or later (+) on the fjäll, where autumn comes in early September and the snow goes in late May; fgrass/fgm/fsnow: the fjäll's own look of the season
+const Crops := preload("res://world/crops.gd")
 const SEASONS := [
 	{name = "Sommar", day = 186},
 	{name = "Sensommar", leaf = 0.1, litter = 0.1, day = 232, dn = -17, fgrass = "#a8984a", fgm = .5, grass = "#a09a48", gm = .35, la = "#b4a040", lb = "#6a7a2a", lm = .3, ramps = [["#6a6a2a", "#9a9640", "#c8b85a"]]},
@@ -44,7 +45,7 @@ const SEASONS := [
 	{name = "Vinter", day = 20, grass = "#6a5e44", gm = .7, bare = 1.0, snow = 1.0, fall = .5, ramps = [["#9aa0ac", "#c4c8d0", "#eef0f4"]]},
 	{name = "Snösmältning", day = 84, dn = 51, fsnow = .55, grass = "#6a5e40", gm = .75, bare = 1.0, snow = .3, wet = .45, ramps = [["#42301c", "#66502c"], SNOWR]},
 	{name = "Vår", day = 115, dn = 35, fsnow = .4, grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, wet = .2, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
-	{name = "Försommar", day = 156, dn = 14, fsnow = .1, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"]]},
+	{name = "Försommar", day = 156, dn = 14, fsnow = .1, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"], ["#b4a42a", "#e4d03a"]]},  # second ramp: rape in flower (crops.gd)
 ]
 static func day_of(i: int) -> int: return SEASONS[i].day + (SEASONS[i].get("dn", 0) if fjall else 0)
 static var lat := 57.00436  # the map origin (tools/build_world.py, areas.gd): Moheda until the world says otherwise; the map has north at -z
@@ -275,6 +276,7 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_grass", _v(Color(S.get("fgrass", S.get("grass", "#000")) if fjall else S.get("grass", "#000"))))
 	RenderingServer.global_shader_parameter_set("g_leaf_a", _v(Color(S.get("la", "#000"))))
 	RenderingServer.global_shader_parameter_set("g_leaf_b", _v(Color(S.get("lb", "#000"))))
+	Crops.apply(day_of(state.season), lat)
 	for k in ["gm", "lm", "bare", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, S.get("f" + k, S.get(k, 0.0)) if fjall else S.get(k, 0.0))
 	post.set_shader_parameter("sun_dir", sd)
 	post.set_shader_parameter("sun_col", _a(T.sun))

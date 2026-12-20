@@ -216,6 +216,17 @@ func _finish(job: Dictionary) -> void:  # a built tile into the scene; streamed,
 			m.set_shader_parameter("ao_map", tex)
 			m.set_shader_parameter("ao_rect", r)
 		t.ao[0] = null
+	var F: Dictionary = job.W.get("fields", {})
+	if not F.is_empty():  # its fields' mask and parcels (generator.gd _fields), in world metres
+		var tex := ImageTexture.create_from_image(F.img)
+		var seeds := PackedVector4Array()
+		for q in F.seeds: seeds.append(q + Vector4(t.o.x, t.o.y, 0, 0))
+		seeds.resize(WorldGenerator.MAX_PARCELS)
+		for m in t.mats:
+			m.set_shader_parameter("field_map", tex)
+			m.set_shader_parameter("field_rect", F.rect + Vector4(t.o.x, t.o.y, 0, 0))
+			m.set_shader_parameter("FP", seeds)
+			m.set_shader_parameter("FPN", F.seeds.size())
 	for mi in chunks.get(t.k, []): mi.visible = false  # the ring's piece under it, now that the tile is all there
 	if job.has("water"): _apply_water(job.water)
 	lamps_at = Vector3.INF  # its lamps and lit windows are found with the rest
