@@ -3429,6 +3429,12 @@ func parcel_at(q: Vector2) -> int:  # the nearest seed's index in out.fields.see
 	return best
 
 
+func crop_at(q: Vector2) -> int:  # what grows here (Crops.NAMES), -1 off the fields and on their grass headland
+	if field_mask(q.x, q.y) < HEADLAND: return -1
+	var i := parcel_at(q)
+	return -1 if i < 0 else int(out.fields.seeds[i].z)
+
+
 func _fields() -> void:
 	if cover.is_empty(): return
 	var st: float = cover.step
