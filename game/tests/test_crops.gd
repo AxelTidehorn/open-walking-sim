@@ -19,13 +19,17 @@ func _init() -> void:
 		_check("shares sum to 1 at %.1f°" % lat, absf(sum - 1.0) < 1e-4)
 	var north := Crops.mix(66.6)
 	_check("no wheat, rape or maize in Norrland", north[3] == 0 and north[4] == 0 and north[5] == 0)
-	var got := Crops.assign(12, 57.0, func(i: int) -> float: return fposmod(sin(i * 12.9898) * 43758.5453, 1.0))
-	var kinds := {}
-	for k in got: kinds[k] = true
-	_check("every crop on a dozen parcels in Småland", kinds.size() == Crops.NAMES.size())
+	var n := PackedInt32Array()
+	n.resize(Crops.NAMES.size())
+	for i in 10000: n[Crops.pick((i + .5) / 10000.0, 57.0)] += 1
+	var w := Crops.mix(57.0)
+	var near := true
+	for k in n.size(): near = near and absf(n[k] / 10000.0 - w[k]) < .002
+	_check("pick() follows the shares in Småland", near)
 	var nk := {}
-	for k in Crops.assign(30, 66.6, func(i: int) -> float: return fposmod(sin(i * 3.1) * 43758.5453, 1.0)): nk[k] = true
+	for i in 1000: nk[Crops.pick(i / 1000.0, 66.6)] = true
 	_check("only northern crops in Norrland", not nk.has(3) and not nk.has(4) and not nk.has(5))
+	_check("pick() at the top of the range", Crops.pick(.9999999, 66.6) == 7)
 	# the game's seasons (Atmosphere.SEASONS days) against what a field looks like then in the highland
 	_check("rape in flower in Försommar (5 June)", _s("raps", 156)[5] > .5)
 	_check("rape not in flower in Sommar", _s("raps", 186)[5] < .2)

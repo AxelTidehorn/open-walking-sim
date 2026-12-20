@@ -46,7 +46,7 @@ func _init() -> void:
 		if G.field_mask(sd.x, sd.y) < .9: off_field += 1
 	ok = _check("field parcels (at least 20)", mini(seeds.size(), 20), 20) and ok
 	ok = _check("parcel seeds off the arable land", off_field, 0) and ok
-	ok = _check("crops grown (Crops.NAMES)", kinds.size(), 8) and ok
+	ok = _check("crops grown (of 8 Crops.NAMES; each parcel draws its own since #49, so a rare one may be missing; at least 6)", mini(kinds.size(), 6), 6) and ok
 	var edge_v := 0
 	for m in W.meshes: if m.cls == WorldGenerator.CROP: edge_v += m.verts.size()
 	var bales := 0

@@ -294,6 +294,7 @@ func fields() -> void:
 		if counts.hage>=4 and counts.radjur>=9: break
 		var p := Vector2(rng.randf_range(-limit,limit),rng.randf_range(-limit,limit))
 		if g.cover_at(p.x,p.y) not in FIELD or not clear(p): continue
+		if g.crop_at(p) not in [-1,0,7]: continue  # grazing and deer on ley or pasture, not in a standing crop
 		if counts.hage<4 and trial%4==0 and fits(p,SIZE.hage,0,false,.18):
 			place("hage",p,0)
 			var kind := "ko" if counts.hage%2 else "hast"
@@ -360,6 +361,7 @@ func farm_plot(edge: Vector2, yaw: float, layout: Array) -> bool:
 		var p := edge + Vector2(prop[1], -prop[2]).rotated(-yaw)
 		var angle: float = yaw + prop[3]
 		if g.cover_at(p.x, p.y) not in FIELD: return false
+		if g.crop_at(p) not in [-1, 0, 7]: return false  # on ley or the headland, not among grain, maize or potatoes (Crops)
 		var size: Vector2 = SIZE[prop[0]]
 		if not fits(p, size, angle, false, .115): return false
 		# Field animals already have routes. Keep the new solid props off them.
