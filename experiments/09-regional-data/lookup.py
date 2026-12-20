@@ -68,6 +68,67 @@ def validate_landscape_index(index):
                 "invalid landscape source lead")
 
 
+def read_data_samples(catalog, inventory, root=ROOT):
+    with (root / "data_samples.json").open(encoding="utf-8") as file:
+        data = json.load(file)
+    validate_data_samples(data, catalog, inventory)
+    return data
+
+
+def validate_data_samples(data, catalog, inventory):
+    require(data["schema_version"] == 1 and data["status"] == "research_samples"
+            and data["runtime_enabled"] is False, "invalid sample research status")
+    source_ids = {row["id"] for row in catalog["sources"]}
+    countries = {row["country"] for row in inventory["countries"]}
+
+    def sources(row):
+        ids = row["source_ids"]
+        require(ids and len(ids) == len(set(ids)) and set(ids) <= source_ids,
+                "missing or unknown sample source")
+        require(bool(row["limitations"]), "missing sample limitation")
+
+    unique_index(data["distributions"] + data["dataset_candidates"], "id")
+    for row in data["distributions"]:
+        sources(row)
+        require(row["country"] in countries and row["region"] and row["population"]
+                and row["observed_on"] and row["activation"] == "research_only",
+                "invalid distribution scope or activation")
+        require(row["measure"] in {"tree_group", "age_group"}, "invalid sample measure")
+        categories = row["categories"]
+        unique_index(categories, "group")
+        require(bool(categories), "empty categories")
+        if row["basis"] == "counts":
+            require(type(row["count_total"]) is int and row["count_total"] > 0
+                    and all(set(c) == {"group", "count"} and type(c["count"]) is int
+                            and c["count"] >= 0 for c in categories)
+                    and sum(c["count"] for c in categories) == row["count_total"],
+                    "invalid distribution denominator or counts")
+        else:
+            require(row["basis"] == "percent" and "count_total" not in row
+                    and all(set(c) == {"group", "percent"} and
+                            type(c["percent"]) in (int, float) and
+                            0 <= c["percent"] <= 100 for c in categories)
+                    and abs(sum(c["percent"] for c in categories) - 100) <= 0.1,
+                    "invalid reported percentages")
+    crop = data["crop_validation"]
+    sources(crop)
+    require(crop["metric"] == "class_f1_percent" and crop["activation"] == "research_only",
+            "crop validation is not occurrence data")
+    codes = [c["code"] for c in crop["classes"]]
+    require(len(codes) == len(set(codes)) and set(codes) ==
+            {0, 1110, 1120, 1130, 1140, 1150, 1210, 1220, 1310, 1320, 1410, 1420,
+             1430, 1440, 2100, 2200, 2310, 2320, 3100, 3200},
+            "invalid or missing crop validation codes")
+    for row in crop["classes"]:
+        require(type(row["code"]) is int and row["label"] and
+                all(type(row[k]) in (float, int) and 0 <= row[k] <= 100
+                    for k in ("f1_percent_2022", "f1_percent_2023")), "invalid F1 value")
+    for row in data["dataset_candidates"]:
+        sources(row)
+        require(row["status"] == "metadata_only" and row["reuse"] == "reference_only"
+                and row["scope"] and row["data_fields"] and row["possible_use"],
+                "invalid dataset metadata status")
+
 def validate(catalog, inventory):
     """Check the experimental records, not the truth of their source claims."""
     require(catalog["schema_version"] == 1 and inventory["schema_version"] == 1,
@@ -145,6 +206,32 @@ def validate(catalog, inventory):
                 require(params.get("shape") in {"triangle", "diamond"} and
                         all(params.get(key) for key in ("code", "background", "symbol_colour")),
                         f"{rid}: incomplete warning sign")
+            elif record["feature"] == "street_furniture":
+                scalar_fields = {"nominal_spacing_m", "wall_thickness_min_m",
+                                 "nominal_opening_height_m", "height_m"}
+                range_fields = {"spacing_range_m", "seat_height_range_m",
+                                "recommended_seat_height_range_m", "opening_height_range_m",
+                                "tap_height_range_m"}
+                list_fields = {"traits", "materials", "finishes"}
+                require(params.get("kind") and set(params) <=
+                        {"kind", "tile_size_m"} | scalar_fields | range_fields | list_fields,
+                        f"{rid}: unexpected furniture parameter")
+                for key in scalar_fields & set(params):
+                    require(positive_number(params[key]), f"{rid}: invalid {key}")
+                for key in (range_fields | {"tile_size_m"}) & set(params):
+                    v = params[key]
+                    require(isinstance(v, list) and len(v) == 2 and
+                            all(positive_number(x) for x in v) and
+                            (key == "tile_size_m" or v[0] <= v[1]), f"{rid}: invalid {key}")
+                for key in list_fields & set(params):
+                    require(isinstance(params[key], list) and params[key] and
+                            all(isinstance(v, str) and v for v in params[key]),
+                            f"{rid}: invalid {key}")
+                if "recommended_seat_height_range_m" in params:
+                    low, high = params["seat_height_range_m"]
+                    recommended = params["recommended_seat_height_range_m"]
+                    require(low <= recommended[0] <= recommended[1] <= high,
+                            f"{rid}: recommendation outside reference range")
             else:
                 require(record["feature"] == "direction_sign" and params["background"],
                         f"{rid}: unexpected normative feature")
@@ -188,9 +275,11 @@ def lookup(catalog, inventory, country, region=None, feature=None, evidence=None
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("validate", help="check the three local JSON files")
+    sub.add_parser("validate", help="check the four local JSON files")
     landscapes = sub.add_parser("landscapes", help="list indexed area identifiers, not a spatial query")
     landscapes.add_argument("--country", required=True, help="two-character country code")
+    samples = sub.add_parser("samples", help="list scoped statistical samples and dataset leads")
+    samples.add_argument("--country", help="filter distributions and country-specific leads")
     query = sub.add_parser("lookup", help="list scoped research records as JSON")
     query.add_argument("--country", required=True, help="two-character research inventory code")
     query.add_argument("--region", help="exact region key from a record (optional)")
@@ -200,6 +289,7 @@ def main():
     try:
         catalog, inventory = read_catalog()
         index = read_landscape_index()
+        data = read_data_samples(catalog, inventory)
         if args.command == "validate":
             counts = {key: sum(r["evidence"] == key for r in catalog["records"])
                       for key in sorted(EVIDENCE)}
@@ -208,8 +298,26 @@ def main():
                               "records": len(catalog["records"]),
                               "evidence_counts": counts,
                               "indexed_landscape_areas": sum(len(c["entries"]) for c in index["collections"]),
+                              "measured_distributions": len(data["distributions"]),
+                              "crop_validation_classes": len(data["crop_validation"]["classes"]),
+                              "dataset_metadata_candidates": len(data["dataset_candidates"]),
                               "record_countries": len({r["country"] for r in catalog["records"]}),
                               "runtime_enabled": False}, indent=2))
+        elif args.command == "samples":
+            if args.country:
+                require(re.fullmatch(r"[A-Za-z]{2}", args.country), "expected two-letter country code")
+                country = args.country.upper()
+                data = dict(data, distributions=[r for r in data["distributions"]
+                                                  if r["country"] == country],
+                            dataset_candidates=[r for r in data["dataset_candidates"]
+                                                if r["scope"] == country],
+                            crop_validation=None)
+            ids = {sid for row in data["distributions"] + data["dataset_candidates"]
+                   for sid in row["source_ids"]}
+            if data["crop_validation"]:
+                ids.update(data["crop_validation"]["source_ids"])
+            print(json.dumps(dict(data, sources=[r for r in catalog["sources"]
+                                                  if r["id"] in ids]), indent=2, ensure_ascii=False))
         elif args.command == "landscapes":
             require(re.fullmatch(r"[A-Za-z]{2}", args.country), "expected two-letter country code")
             print(json.dumps({"status": index["status"], "runtime_enabled": False,

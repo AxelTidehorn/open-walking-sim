@@ -1443,6 +1443,686 @@
       "edition_note": "Anecdotal, non-statistical community discussion.",
       "reuse": "reference_only",
       "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_se_catalog_0",
+      "name": "Sparsmakad finess i 1930-talets eleganta balkonger - Svenska Byggnadsvårdsföreningen",
+      "url": "https://byggnadsvard.se/sparsmakad-finess-i-1930-talets-eleganta-balkonger/",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_karrtorp",
+      "name": "# Arkövägen, Kärrtorp",
+      "url": "https://meetingspublic.stockholm.se/welcome-sv/namnder-styrelser/skonhetsradets-delegerade-i-plan-och-bygglovsarenden-naturvardsarenden-samt-kulturvardsarenden/mote-2021-02-15/agenda/illustrationsmaterial-kvarter-apdf?downloadMode=download#page=3",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "2021 planning material describing existing character",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_boverket_million",
+      "name": "Attraktiva miljonprogramsområden: platskvalitet med ökad delaktighet - Boverket",
+      "url": "https://www.boverket.se/sv/om-boverket/publikationer/2015/attraktiva-miljonprogramsomraden-platskvalitet-med-okad-delaktighet/",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Boverket 2015 publication",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_no_oslo_0",
+      "name": "Oslo Byantikvaren masonry apartment building guide",
+      "url": "https://www.oslo.kommune.no/get-file/111661/2399dbe645dc9e7e4c04839c1bd2ec1e2bf28fd70480dee35be501babf5e9871/#page=6",
+      "type": "heritage_reference",
+      "scope": "NO",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_helsinki_history",
+      "name": "Helsinki public-space appearance history",
+      "url": "https://kaupunkitilaohje.hel.fi/kortti/julkisen-kaupunkitilan-helsinki-ilmeen-historiaa/",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "Municipal public-space guide, historical periods",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_gb_terrace_0",
+      "name": "ELLISON TERRACE - Heritage Gateway Record | Historic England",
+      "url": "https://historicengland.org.uk/listing/heritage-gateway/results/record/8962707c-eed5-4e59-beb1-dce060dc26ba/MYO666",
+      "type": "heritage_reference",
+      "scope": "GB",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_gb_suburb_0",
+      "name": "Microsoft Word - 61034355_R01_SheernessCharacterisation_ProjectReport.docx",
+      "url": "https://historicengland.org.uk/research/results/reports/7063/ACharacterisationofSheernessKentProjectReport#page=117",
+      "type": "heritage_reference",
+      "scope": "GB",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_fr_paris_0",
+      "name": "Haussmann, l'homme qui a transformé Paris - Ville de Paris",
+      "url": "https://www.paris.fr/pages/haussmann-l-homme-qui-a-transforme-paris-23091",
+      "type": "heritage_reference",
+      "scope": "FR",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_fr_paris_1",
+      "name": "rapport presentation partie 1C corrigé",
+      "url": "https://regles-urbanisme.paris.fr/plu-bioclimatique/servlet/plugins/document/resource?id=431&id_attribute=93&working_content=true#page=27",
+      "type": "heritage_reference",
+      "scope": "FR",
+      "edition_note": "Paris bioclimatic plan presentation report",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_fr_lyon_0",
+      "name": "Mur des canuts | Ville de Lyon",
+      "url": "https://www.lyon.fr/lieu/contemporaine-19eme-20eme/mur-des-canuts",
+      "type": "heritage_reference",
+      "scope": "FR",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_nl_amsterdam_0",
+      "name": "De Gouden Bocht",
+      "url": "https://www.amsterdam.nl/stadsarchief/stukken/grachten-torens/gouden-bocht/",
+      "type": "heritage_reference",
+      "scope": "NL",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_de_berlin_0",
+      "name": "Besonders erhaltenswerte Bausubstanz - Einleger",
+      "url": "https://www.berlin.de/sen/stadtentwicklung/_assets/denkmal/beb-einleger_2021-12-20_web.pdf?ts=1754046281#page=1",
+      "type": "heritage_reference",
+      "scope": "DE",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_at_vienna_0",
+      "name": "Bedeutung des Fensters für Fassade und Stadtbild - Wissenswertes - Fenster im Wiener Stadtbild",
+      "url": "https://www.wien.gv.at/spezial/fenster-im-wiener-stadtbild/wissenswertes/bedeutung-des-fensters-fur-fassade-und-stadtbild/",
+      "type": "heritage_reference",
+      "scope": "AT",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_es_barcelona_0",
+      "name": "PROJECTES PRESENTATS",
+      "url": "https://ajuntament.barcelona.cat/superilles/sites/default/files/projectes_places_lot4.pdf#page=108",
+      "type": "heritage_reference",
+      "scope": "ES",
+      "edition_note": "Competition proposal describes existing grid; not a statutory dimensional specification",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_pt_lisbon_0",
+      "name": "Tipologias arquitectónicas",
+      "url": "https://www.lisboa.pt/fileadmin/portal/temas/urbanismo/planos_pormenor/baixa_pombalina/pecas_escritas/relatorio_anexos/pp_baixa_pombalina_relatorio_07_tipologias_arquitetonicas_construtivas.pdf#page=5",
+      "type": "heritage_reference",
+      "scope": "PT",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_be_brussels_0",
+      "name": "– Inventaire du patrimoine architectural",
+      "url": "https://monument.heritage.brussels/fr/Ixelles/Avenue_Gaeo_Bernier/9/19581",
+      "type": "heritage_reference",
+      "scope": "BE",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_pl_warsaw_0",
+      "name": "Warsaw municipal revitalisation study — Środkowa Street",
+      "url": "https://rewitalizacja.um.warszawa.pl/archiwum/sites/rewitalizacja.um.warszawa.pl/files/zalaczniki/artykul/bpl_1_1_zad_4_raport_rekomendacja_branz_i_profili_najemcow_0.pdf#page=49",
+      "type": "heritage_reference",
+      "scope": "PL",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_cz_prague_0",
+      "name": "Téma 200.3 | Portál ÚAP",
+      "url": "https://uap.iprpraha.cz/texty/200/3",
+      "type": "heritage_reference",
+      "scope": "CZ",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ee_tallinn_0",
+      "name": "16  EXPLORING TALLINN",
+      "url": "https://www.tourism.tallinn.ee/static/files/004/eng_cb_2009_2.pdf#page=18",
+      "type": "heritage_reference",
+      "scope": "EE",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_lt_vilnius_0",
+      "name": "Vilnius municipal heritage analysis — Žvėrynas",
+      "url": "https://vilnius.lt/rest/assets/f023f0de-5493-4556-b761-947540dd1ee6?download=#page=14",
+      "type": "heritage_reference",
+      "scope": "LT",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ro_saxon_0",
+      "name": "Villages with Fortified Churches in Transylvania - UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/list/596",
+      "type": "heritage_reference",
+      "scope": "RO",
+      "edition_note": "Local heritage or character description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_am_0",
+      "name": "CATHEDRAL  AND  CHURCHES  OF  ETCHMIATSIN  AND",
+      "url": "https://whc.unesco.org/document/223145#page=45",
+      "type": "heritage_reference",
+      "scope": "AM",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_az_0",
+      "name": "Historic Centre of Sheki with the Khan’s Palace - UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/list/1549/",
+      "type": "heritage_reference",
+      "scope": "AZ",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_by_0",
+      "name": "Worship wooden architecture (17th -18th centuries) in Polesye - UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/tentativelists/1901",
+      "type": "heritage_reference",
+      "scope": "BY",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ge_0",
+      "name": "Upper Svaneti - UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/pg.cfm?cid=31&id_site=709",
+      "type": "heritage_reference",
+      "scope": "GE",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_kz2_0",
+      "name": "Генеральный план г.Уральск (корректировка)",
+      "url": "https://www.gov.kz/uploads/2025/5/29/2bb2e54426ab279e7c846ae8d716a98a_original.993119.pdf#page=7",
+      "type": "heritage_reference",
+      "scope": "KZ",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_mc2_0",
+      "name": "Visit Monaco official city map",
+      "url": "https://www.visitmonaco.com/Documents-Site/Plan%20Officiel%20-%20City%20Map%20-%20Monaco.pdf#page=1",
+      "type": "heritage_reference",
+      "scope": "MC",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ru_0",
+      "name": "White Monuments of Vladimir and Suzdal - UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/pg.cfm?cid=31&id_site=633",
+      "type": "heritage_reference",
+      "scope": "RU",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_va_0",
+      "name": "Geography",
+      "url": "https://www.vaticanstate.va/en/state-and-government/general-informations/geography.html",
+      "type": "heritage_reference",
+      "scope": "VA",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_xk_0",
+      "name": "# Rural Heritage Sites on the road to Stan Terg/Stari Trg",
+      "url": "https://rm.coe.int/16806ae4fd#page=16",
+      "type": "heritage_reference",
+      "scope": "XK",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_is_rural_0",
+      "name": "Húsaskrá Akrahrepps. Yfirlit",
+      "url": "https://husaskraning.minjastofnun.is/Husakonnun_241.pdf#page=19",
+      "type": "heritage_reference",
+      "scope": "IS",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_hu2_0",
+      "name": "Adoption des déclarations rétrospectives de valeur universelle exceptionnelle",
+      "url": "https://whc.unesco.org/archive/2013/whc13-37com-8E-fr.pdf#page=245",
+      "type": "heritage_reference",
+      "scope": "HU",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_sk_rural_0",
+      "name": "Vlkolínec - UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/list/622",
+      "type": "heritage_reference",
+      "scope": "SK",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_si_rural_0",
+      "name": "The Tastiest Delicacies of Dolenjska | I feel Slovenia",
+      "url": "https://www.slovenia.info/en/press-centre/news-of-the-tourism-press-agency/5707-the-tastiest-delicacies-of-dolenjska",
+      "type": "heritage_reference",
+      "scope": "SI",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_al_rural_0",
+      "name": "Museum-City of Gjirokastra",
+      "url": "https://whc.unesco.org/uploads/nominations/569rev.pdf#page=129",
+      "type": "heritage_reference",
+      "scope": "AL",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_tr_rural_0",
+      "name": "# City of Safranbolu",
+      "url": "https://whc.unesco.org/uploads/activities/documents/activity-21-20.pdf#page=152",
+      "type": "heritage_reference",
+      "scope": "TR",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ua_rural_0",
+      "name": "Wooden Tserkvas of the Carpathian Region in Poland and Ukraine - UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/list/1424",
+      "type": "heritage_reference",
+      "scope": "UA",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ro_rural_0",
+      "name": "GOSPODĂRIA BERBEȘTI - Muzeul Național al Satului „Dimitrie Gusti”",
+      "url": "https://muzeul-satului.ro/en/despre-noi/patrimoniul-muzeului/expozitia-permanenta-in-aer-liber/gospodaria-berbesti/",
+      "type": "heritage_reference",
+      "scope": "RO",
+      "edition_note": "Scoped heritage or landscape documentation",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_no_species_0",
+      "name": "Bytrær til glede og besvær - Byplan - Oslo kommune",
+      "url": "https://magasin.oslo.kommune.no/byplan/bytraer-til-glede-og-besvaer",
+      "type": "landscape_assessment",
+      "scope": "NO",
+      "edition_note": "Local authority, research or agricultural guidance",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_fi_species_1",
+      "name": "# 1.4. Helsingille tyypillisiä kasvilajeja",
+      "url": "https://www.hel.fi/hel2/hkr/julkaisut/ohjeet/kasvienkaytto_taustaselvitys.pdf#page=23",
+      "type": "landscape_assessment",
+      "scope": "FI",
+      "edition_note": "Local authority, research or agricultural guidance",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_fr_species_0",
+      "name": "Les arbres parisiens ont eux aussi leur carte - Ville de Paris",
+      "url": "https://www.paris.fr/pages/le-saviez-vous-chaque-arbre-de-paris-a-une-carte-d-identite-6597/",
+      "type": "landscape_assessment",
+      "scope": "FR",
+      "edition_note": "Local authority, research or agricultural guidance",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_hedges_ireland_0",
+      "name": "7058 Teagasc farmHedges",
+      "url": "https://teagasc.ie/wp-content/uploads/2025/05/new_farm_hedgerows-1.pdf#page=2",
+      "type": "landscape_assessment",
+      "scope": "IE",
+      "edition_note": "Local authority, research or agricultural guidance",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_de_hedge_0",
+      "name": "Schleswig-Holstein landscape framework plan, planning area II",
+      "url": "https://schleswig-holstein.de/mm/downloads/MELUND/Landschaftsrahmenplanung/LRPIIHauptteil.pdf#page=107",
+      "type": "landscape_assessment",
+      "scope": "DE",
+      "edition_note": "Local authority, research or agricultural guidance",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_gb_hedge_0",
+      "name": "Hedgerow survey handbook",
+      "url": "https://assets.publishing.service.gov.uk/media/6863a03d08bf2f5376121a64/hedgerow-survey-handbook__corrected_01.07.25_.pdf#page=140",
+      "type": "landscape_assessment",
+      "scope": "GB",
+      "edition_note": "Local authority, research or agricultural guidance",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_hel_racks",
+      "name": "G1 Kaariteline, kapea ja leveä - Helsingin kaupunkitilaohje",
+      "url": "https://kaupunkitilaohje.hel.fi/kortti/kaariteline-kapea-levea-g1/",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "G1, updated 24 Sep 2026",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_hel_bollard",
+      "name": "B2 Teräspollari, kiinteä ja irrotettava malli - Helsingin kaupunkitilaohje",
+      "url": "https://kaupunkitilaohje.hel.fi/kortti/teraspollari-kiintea-irrotettava-malli-b2/",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "B2, updated 11 Sep 2024",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_got_bin",
+      "name": "Val av papperskorgar",
+      "url": "https://tekniskhandbok.goteborg.se/wp-content/uploads/1D_140_Stadens-Mobler-Riktlinjer_hq.pdf#page=11",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "2014 technical handbook, p11; current edition not established",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_got_seating",
+      "name": "Göteborg Stadens möbler — sofa placement",
+      "url": "https://tekniskhandbok.goteborg.se/wp-content/uploads/1D_140_Stadens-Mobler-Riktlinjer_hq.pdf#page=6",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "2014 technical handbook, p6; current edition not established",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_berlin_racks",
+      "name": "3. GESTALTUNGSREGELN",
+      "url": "https://www.berlin.de/sen/bauen/_assets/baukultur/regelwerke-stadtgestaltung/regelwerk-strassenraumgestaltung-fdf_online_2025.pdf?ts=1765872919#page=47",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "Street design 2025, p47",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_bcn_furniture",
+      "name": "# Mobiliari",
+      "url": "https://www.barcelona.cat/lesportinclou/pdf/GuiaLesportInclouWEB.pdf#page=20",
+      "type": "authority_guide",
+      "scope": "ES",
+      "edition_note": "Municipal accessibility guide, p20; historical edition, current rules not established",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ams_furniture",
+      "name": "Beleidskader Puccinimethode 2023",
+      "url": "https://assets.amsterdam.nl/publish/pages/910820/beleidskader_puccinimethode_2024_.pdf#page=30",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "Puccini policy framework 2023/2024, p58",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ams_paving",
+      "name": "# 3.6 klinkers in Puccini",
+      "url": "https://hior.amsterdam.nl/documenten/Handleiding%20Geleidelijnen%20Amsterdam%20%282014%29.pdf#page=41",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "2014 guide to tactile guidance lines, p41; historical edition",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_paris_furniture",
+      "name": "# Le manifeste de l’esthétique parisienne",
+      "url": "https://cdn.paris.fr/paris/2023/07/28/reunion_information_ville-de-paris_ombrieres-Qi65.pdf#page=27",
+      "type": "heritage_reference",
+      "scope": "FR",
+      "edition_note": "Municipal aesthetic manifesto visual examples, 2023",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_stockholm_tree_distribution",
+      "name": "Stockholm street-tree reinvestment plan 2024–2027",
+      "url": "https://meetingspublic.stockholm.se/welcome-sv/namnder-styrelser/kommunstyrelsens-ekonomi-och-trygghetsutskott/mote-2024-03-27/agenda/bilaga-1-reinvesteringsprogram-och-investeringar-for-gatutrad-2024-2027-inriktningsbeslut-trafiknamnden-2024-02-15pdf?downloadMode=open#page=7",
+      "type": "dataset_reference",
+      "scope": "SE",
+      "edition_note": "T2023-03461, 2024, figure 1",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_berlin_tree_distribution",
+      "name": "Charlottenburg-Wilmersdorf street tree distribution, 2024",
+      "url": "https://www.berlin.de/ba-charlottenburg-wilmersdorf/ueber-den-bezirk/freiflaechen/3_baumarten_strassenbaeume_prozentuale_verteilung.pdf?ts=1752710433#page=1",
+      "type": "dataset_reference",
+      "scope": "DE",
+      "edition_note": "Charlottenburg-Wilmersdorf, 2 Dec 2024, pages 1–4",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_vienna_tree_distribution",
+      "name": "Vienna statistical yearbook — street trees 2023",
+      "url": "https://www.wien.gv.at/pdf/ma23/jahrbuch.pdf#page=19",
+      "type": "dataset_reference",
+      "scope": "AT",
+      "edition_note": "2023 public municipal street trees, tables 1.1.7–1.1.9; excludes parks",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_crop_validation",
+      "name": "Validation Report - High-Resolution Layers Croplands - Crop Types 2022, 2023 and Cropping Patterns 2017-2021",
+      "url": "https://land.copernicus.eu/en/technical-library/validation-report-crop-types-2022-2023-cropping-patterns-2017-2021/%40%40download/file#page=27",
+      "type": "dataset_reference",
+      "scope": "Europe",
+      "edition_note": "CLMS validation report crop types 2022 and 2023; aggregated analysis, class-level F1",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ds_eubucco",
+      "name": "Schema - EUBUCCO Docs",
+      "url": "https://docs.eubucco.com/latest/data-format/schema/",
+      "type": "dataset_reference",
+      "scope": "Europe",
+      "edition_note": "Verified schema page (release-specific)",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ds_tabula",
+      "name": "WebTool  –  User Guide",
+      "url": "https://episcope.eu/fileadmin/tabula/public/docs/TABULA_WebTool_UserGuide.pdf#page=2",
+      "type": "dataset_reference",
+      "scope": "Europe",
+      "edition_note": "TABULA WebTool user guide",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ds_small_woody",
+      "name": "High Resolution Layer Small Landscape Features 2021 – Product User Manual – Technical Library",
+      "url": "https://library.land.copernicus.eu/products/High_Resolution_Layer_Small_Landscape_Features_2021_PUM_v1.html",
+      "type": "dataset_reference",
+      "scope": "Europe",
+      "edition_note": "CLMS 2021 product user manual",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ds_urban_atlas",
+      "name": "Urban Atlas — Copernicus Land Monitoring Service",
+      "url": "https://land.copernicus.eu/en/products/urban-atlas?tab=street_tree_layer",
+      "type": "dataset_reference",
+      "scope": "Europe",
+      "edition_note": "CLMS Urban Atlas street tree layer",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ds_paris_trees",
+      "name": "Arbres — Paris Data",
+      "url": "https://opendata.paris.fr/explore/assets/les-arbres/view/",
+      "type": "dataset_reference",
+      "scope": "FR",
+      "edition_note": "Paris Data tree registry",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ds_berlin_trees",
+      "name": "Berlin tree inventory data format description",
+      "url": "https://gdi.berlin.de/data/baumbestand/docs/Datenformatbeschreibung_Baeume.pdf#page=2",
+      "type": "dataset_reference",
+      "scope": "DE",
+      "edition_note": "Berlin tree stock format description",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ds_tallinn_furniture",
+      "name": "Layer: linnamööbel (ID: 0)",
+      "url": "https://gis.tallinn.ee/arcgis/rest/services/Hosted/linnam%C3%B6%C3%B6bel/FeatureServer/0",
+      "type": "dataset_reference",
+      "scope": "EE",
+      "edition_note": "Tallinn GIS linnamööbel point layer",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ds_helsinki_furniture_3d",
+      "name": "Kaupunkikalusteiden 3D mallit - Helsingin kaupunkitilaohje",
+      "url": "https://kaupunkitilaohje.hel.fi/kortti/kaupunkikalusteiden-3d-mallit/",
+      "type": "dataset_reference",
+      "scope": "FI",
+      "edition_note": "Helsinki municipal public-space design guide",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ds_swedish_nmd",
+      "name": "Ladda ner Nationella Marktäckedata",
+      "url": "https://www.naturvardsverket.se/verktyg-och-tjanster/kartor-och-karttjanster/nationella-marktackedata/ladda-ner-nationella-marktackedata/",
+      "type": "dataset_reference",
+      "scope": "SE",
+      "edition_note": "Nationella Marktäckedata download portal",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ds_swedish_forest",
+      "name": "Skogsstyrelsens geodata - beskrivningar",
+      "url": "https://www.skogsstyrelsen.se/e-tjanster-och-kartor/karttjanster/skogsstyrelsens-geodata/",
+      "type": "dataset_reference",
+      "scope": "SE",
+      "edition_note": "Skogsstyrelsen forest geodata descriptions",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "r3_ds_london_trees",
+      "name": "London public realm tree map | London City Hall",
+      "url": "https://www.london.gov.uk/what-we-do/environment/parks-green-spaces-and-biodiversity/trees-and-woodlands/london-tree-map",
+      "type": "dataset_reference",
+      "scope": "GB",
+      "edition_note": "London public realm tree map",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
     }
   ],
   "records": [
@@ -5573,6 +6253,1353 @@
       ],
       "note": "Independent categorical observation; candidate for review.",
       "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_stockholm_1930s_balconies_building",
+      "country": "SE",
+      "region": "stockholm",
+      "context": "1930s_balconies",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "simple_balcony_profiles",
+          "restrained_detail",
+          "light_metal_railings"
+        ]
+      },
+      "source_ids": [
+        "r3_se_catalog_0"
+      ],
+      "note": "1930s balcony design examples, not current construction standard.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_karrtorp_1950s_housing_building",
+      "country": "SE",
+      "region": "karrtorp",
+      "context": "1950s_housing",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "slab_apartment_blocks",
+          "earth_tone_render"
+        ]
+      },
+      "source_ids": [
+        "r3_karrtorp"
+      ],
+      "note": "Existing 1950s setting described by project material; new proposals excluded.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_miljonprogram_1965_1974_housing_building",
+      "country": "SE",
+      "region": "miljonprogram",
+      "context": "1965_1974_housing",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "mixed_housing_forms",
+          "not_only_tower_blocks"
+        ]
+      },
+      "source_ids": [
+        "r3_boverket_million"
+      ],
+      "note": "The housing programme included different house types, including small homes; age does not alone identify geometry.",
+      "limitations": "National programme cohort, not a geographical region; no building-age inference from appearance.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_oslo_1860_1915_masonry_building",
+      "country": "NO",
+      "region": "oslo",
+      "context": "1860_1915_masonry",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "masonry_apartment_blocks",
+          "early_restrained_ornament",
+          "1890s_sculpted_stucco"
+        ]
+      },
+      "source_ids": [
+        "r3_no_oslo_0"
+      ],
+      "note": "Oslo heritage guide traces changing façade ornament in masonry apartment blocks.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_helsinki_1800s_paving",
+      "country": "FI",
+      "region": "helsinki",
+      "context": "1800s",
+      "feature": "paving",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "red_black_streaked_local_granite",
+          "stone_kerbs",
+          "stone_steps",
+          "granite_plinths"
+        ]
+      },
+      "source_ids": [
+        "r3_helsinki_history"
+      ],
+      "note": "Historical material examples.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_helsinki_1900_1920_paving",
+      "country": "FI",
+      "region": "helsinki",
+      "context": "1900_1920",
+      "feature": "paving",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "stone_setts",
+          "staggered_transverse_rows",
+          "gutter_line",
+          "raised_kerb"
+        ]
+      },
+      "source_ids": [
+        "r3_helsinki_history"
+      ],
+      "note": "Historical street surface treatment.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_helsinki_1920_1940_building",
+      "country": "FI",
+      "region": "helsinki",
+      "context": "1920_1940",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "continuous_street_wall",
+          "green_inner_courtyards",
+          "smooth_render",
+          "regular_window_spacing",
+          "rounded_balconies"
+        ]
+      },
+      "source_ids": [
+        "r3_helsinki_history"
+      ],
+      "note": "Interwar perimeter blocks and functionalist details; distinguish street and courtyard faces.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_helsinki_1950s_building",
+      "country": "FI",
+      "region": "helsinki",
+      "context": "1950s",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "free_form_terrain_following_housing",
+          "park_like_yards",
+          "wooden_small_house_fronts",
+          "warm_restrained_materials"
+        ]
+      },
+      "source_ids": [
+        "r3_helsinki_history"
+      ],
+      "note": "Postwar residential character.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_helsinki_1960_1970_building",
+      "country": "FI",
+      "region": "helsinki",
+      "context": "1960_1970",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "prefabricated_concrete_facades",
+          "long_horizontal_rhythm"
+        ]
+      },
+      "source_ids": [
+        "r3_helsinki_history"
+      ],
+      "note": "Industrialized construction examples.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_helsinki_1970s_street_furniture",
+      "country": "FI",
+      "region": "helsinki",
+      "context": "1970s",
+      "feature": "street_furniture",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "angular_forms",
+          "neutral_grey",
+          "concrete_planters",
+          "concrete_bench_support",
+          "galvanised_steel",
+          "timber"
+        ]
+      },
+      "source_ids": [
+        "r3_helsinki_history"
+      ],
+      "note": "Public-space furniture of the period.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_helsinki_1980_1990_street_furniture",
+      "country": "FI",
+      "region": "helsinki",
+      "context": "1980_1990",
+      "feature": "street_furniture",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "dark_green_painted_steel",
+          "stainless_steel_accents"
+        ]
+      },
+      "source_ids": [
+        "r3_helsinki_history"
+      ],
+      "note": "Historical furniture colour trend, not a present rule.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_york_historic_terrace_building",
+      "country": "GB",
+      "region": "york",
+      "context": "historic_terrace",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "brick_front",
+          "slate_roof",
+          "two_storeys",
+          "flat_brick_arch",
+          "sash_windows"
+        ]
+      },
+      "source_ids": [
+        "r3_gb_terrace_0"
+      ],
+      "note": "Listed terrace example; not a typicality estimate.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_sheerness_1930s_suburb_building",
+      "country": "GB",
+      "region": "sheerness",
+      "context": "1930s_suburb",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "semi_detached_houses",
+          "rounded_bay_windows"
+        ]
+      },
+      "source_ids": [
+        "r3_gb_suburb_0"
+      ],
+      "note": "Historic England area study distinguishes suburban and earlier terrace forms.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_paris_haussmann_building",
+      "country": "FR",
+      "region": "paris",
+      "context": "haussmann",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "ground_floor_shops",
+          "second_and_fifth_floor_balconies",
+          "mansard_roof",
+          "continuous_street_wall"
+        ]
+      },
+      "source_ids": [
+        "r3_fr_paris_0"
+      ],
+      "note": "Municipal account of historic Haussmann construction; floor numbering as described in source.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_paris_haussmann_material_building",
+      "country": "FR",
+      "region": "paris",
+      "context": "haussmann_material",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "ashlar_stone",
+          "horizontal_rustication_at_base"
+        ]
+      },
+      "source_ids": [
+        "r3_fr_paris_1"
+      ],
+      "note": "Historic façade composition from municipal planning documentation.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_croix_rousse_canut_building",
+      "country": "FR",
+      "region": "croix_rousse",
+      "context": "canut",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "tall_windows"
+        ]
+      },
+      "source_ids": [
+        "r3_fr_lyon_0"
+      ],
+      "note": "Architectural cue associated with weaving; do not reproduce the mural.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "nl_gouden_bocht_canal_fronts_building",
+      "country": "NL",
+      "region": "gouden_bocht",
+      "context": "canal_fronts",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "earlier_narrow_fronts",
+          "stepped_or_bell_gables",
+          "later_wider_17c_fronts"
+        ]
+      },
+      "source_ids": [
+        "r3_nl_amsterdam_0"
+      ],
+      "note": "Canal-front evolution in this named area.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "de_berlin_inner_ring_historic_blocks_building",
+      "country": "DE",
+      "region": "berlin_inner_ring",
+      "context": "historic_blocks",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "perimeter_blocks",
+          "stucco_street_front",
+          "side_wings",
+          "rear_wings",
+          "inner_courtyards"
+        ]
+      },
+      "source_ids": [
+        "r3_de_berlin_0"
+      ],
+      "note": "Historic inner-ring urban fabric.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "de_berlin_outer_ring_historic_blocks_building",
+      "country": "DE",
+      "region": "berlin_outer_ring",
+      "context": "historic_blocks",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "more_open_blocks",
+          "front_gardens",
+          "garden_courtyards"
+        ]
+      },
+      "source_ids": [
+        "r3_de_berlin_0"
+      ],
+      "note": "Contrast to inner-ring blocks in same heritage reference.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "at_vienna_gruenderzeit_building",
+      "country": "AT",
+      "region": "vienna",
+      "context": "gruenderzeit",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "slender_window_profiles",
+          "double_casement_box_windows"
+        ]
+      },
+      "source_ids": [
+        "r3_at_vienna_0"
+      ],
+      "note": "Municipal window heritage guidance.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "es_eixample_block_form_building",
+      "country": "ES",
+      "region": "eixample",
+      "context": "block_form",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "chamfered_block_corners"
+        ]
+      },
+      "source_ids": [
+        "r3_es_barcelona_0"
+      ],
+      "note": "Competition material describes Eixample corner geometry; use mapped footprint where known.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "pt_baixa_late_19c_building",
+      "country": "PT",
+      "region": "baixa",
+      "context": "late_19c",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "aligned_openings",
+          "glazed_patterned_tiles",
+          "iron_balconies",
+          "mansard_or_tiled_roofs"
+        ]
+      },
+      "source_ids": [
+        "r3_pt_lisbon_0"
+      ],
+      "note": "Municipal typology guide describes several styles; do not assume all features co-occur.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "be_ixelles_beaux_arts_example_building",
+      "country": "BE",
+      "region": "ixelles",
+      "context": "beaux_arts_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "light_imitation_stone",
+          "orange_brick",
+          "iron_rails"
+        ]
+      },
+      "source_ids": [
+        "r3_be_brussels_0"
+      ],
+      "note": "Documented individual example from architectural inventory.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "pl_srodkowa_street_example_building",
+      "country": "PL",
+      "region": "srodkowa",
+      "context": "street_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "brick_or_render",
+          "balconies",
+          "ground_floor_commercial_fronts"
+        ]
+      },
+      "source_ids": [
+        "r3_pl_warsaw_0"
+      ],
+      "note": "Visual cues from municipal street rehabilitation report; individual examples.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "cz_prague_block_fabric_building",
+      "country": "CZ",
+      "region": "prague",
+      "context": "block_fabric",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "regular_grid",
+          "closed_street_wall",
+          "inner_courtyards"
+        ]
+      },
+      "source_ids": [
+        "r3_cz_prague_0"
+      ],
+      "note": "Municipal analytical planning reference for block fabric.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ee_kalamaja_1920_1930_housing_building",
+      "country": "EE",
+      "region": "kalamaja",
+      "context": "1920_1930_housing",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "two_or_three_storeys",
+          "symmetrical_timber_wings",
+          "masonry_stair_core"
+        ]
+      },
+      "source_ids": [
+        "r3_ee_tallinn_0"
+      ],
+      "note": "Documented Tallinn house type; not all Kalamaja houses.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "lt_zverynas_historic_timber_building",
+      "country": "LT",
+      "region": "zverynas",
+      "context": "historic_timber",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "decorative_gables",
+          "carved_timber",
+          "varied_roof_forms"
+        ]
+      },
+      "source_ids": [
+        "r3_lt_vilnius_0"
+      ],
+      "note": "Municipal heritage characterization.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ro_transylvania_fortified_villages_building",
+      "country": "RO",
+      "region": "transylvania",
+      "context": "fortified_villages",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "fortified_church_centres",
+          "historic_village_layout"
+        ]
+      },
+      "source_ids": [
+        "r3_ro_saxon_0"
+      ],
+      "note": "UNESCO settlement character, not contemporary national default.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "am_etchmiadzin_heritage_example_building",
+      "country": "AM",
+      "region": "etchmiadzin",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "volcanic_tuff_masonry",
+          "church_monument"
+        ]
+      },
+      "source_ids": [
+        "r3_am_0"
+      ],
+      "note": "Church heritage; no general residential inference.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "az_sheki_heritage_example_building",
+      "country": "AZ",
+      "region": "sheki",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "high_gabled_roofs",
+          "mountain_and_river_valley_setting"
+        ]
+      },
+      "source_ids": [
+        "r3_az_0"
+      ],
+      "note": "Historic center and its landscape.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "by_polesye_heritage_example_building",
+      "country": "BY",
+      "region": "polesye",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "wooden_religious_buildings"
+        ]
+      },
+      "source_ids": [
+        "r3_by_0"
+      ],
+      "note": "17th–18th century worship architecture; UNESCO tentative list.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ge_upper_svaneti_heritage_example_building",
+      "country": "GE",
+      "region": "upper_svaneti",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "mountain_villages",
+          "stone_tower_houses"
+        ]
+      },
+      "source_ids": [
+        "r3_ge_0"
+      ],
+      "note": "Historic mountain village ensembles.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "kz_oral_heritage_example_building",
+      "country": "KZ",
+      "region": "oral",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "historic_boulevard_grid",
+          "estate_houses",
+          "tree_lined_median"
+        ]
+      },
+      "source_ids": [
+        "r3_kz2_0"
+      ],
+      "note": "Geographic edge case; historic urban plan, not present-day country default.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "mc_monaco_ville_heritage_example_settlement",
+      "country": "MC",
+      "region": "monaco_ville",
+      "context": "heritage_example",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "colourful_pedestrian_alleys"
+        ]
+      },
+      "source_ids": [
+        "r3_mc2_0"
+      ],
+      "note": "Old-town visitor map; only local character.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ru_vladimir_suzdal_heritage_example_building",
+      "country": "RU",
+      "region": "vladimir_suzdal",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "light_stone_monuments"
+        ]
+      },
+      "source_ids": [
+        "r3_ru_0"
+      ],
+      "note": "UNESCO-listed monuments; no generic Russian residential inference.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "va_vatican_heritage_example_settlement",
+      "country": "VA",
+      "region": "vatican",
+      "context": "heritage_example",
+      "feature": "settlement",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "enclosing_walls",
+          "monumental_colonnade"
+        ]
+      },
+      "source_ids": [
+        "r3_va_0"
+      ],
+      "note": "State geography describes monumental setting.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "xk_shupkovac_heritage_example_building",
+      "country": "XK",
+      "region": "shupkovac",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "stone_courtyard_kulla"
+        ]
+      },
+      "source_ids": [
+        "r3_xk_0"
+      ],
+      "note": "Council of Europe documented rural heritage example.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "is_storu_okrum_heritage_example_building",
+      "country": "IS",
+      "region": "storu_okrum",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "steep_grass_roof",
+          "weathered_timber_gables"
+        ]
+      },
+      "source_ids": [
+        "r3_is_rural_0"
+      ],
+      "note": "Historic building inventory example.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "hu_holloko_heritage_example_building",
+      "country": "HU",
+      "region": "holloko",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "stone_base",
+          "white_roughcast",
+          "timber_pillared_porch"
+        ]
+      },
+      "source_ids": [
+        "r3_hu2_0"
+      ],
+      "note": "Historic village house example.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "sk_vlkolinec_heritage_example_building",
+      "country": "SK",
+      "region": "vlkolinec",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "traditional_log_houses"
+        ]
+      },
+      "source_ids": [
+        "r3_sk_rural_0"
+      ],
+      "note": "Protected historic village.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "si_dolenjska_heritage_example_landscape",
+      "country": "SI",
+      "region": "dolenjska",
+      "context": "heritage_example",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "timber_hay_drying_racks",
+          "vineyards",
+          "orchards",
+          "pasture"
+        ]
+      },
+      "source_ids": [
+        "r3_si_rural_0"
+      ],
+      "note": "Tourism authority landscape description; not statistical sample.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "al_gjirokastra_heritage_example_building",
+      "country": "AL",
+      "region": "gjirokastra",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "narrow_cobbled_streets",
+          "light_render",
+          "projecting_bays",
+          "slate_or_tile_roofs"
+        ]
+      },
+      "source_ids": [
+        "r3_al_rural_0"
+      ],
+      "note": "Historic town description.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "tr_safranbolu_heritage_example_building",
+      "country": "TR",
+      "region": "safranbolu",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "hillside_town",
+          "multi_storey_timber_frame"
+        ]
+      },
+      "source_ids": [
+        "r3_tr_rural_0"
+      ],
+      "note": "Historic town example in Anatolia, outside geographic Europe but included in wider jurisdiction scope.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ua_carpathians_heritage_example_building",
+      "country": "UA",
+      "region": "carpathians",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "horizontal_log_churches"
+        ]
+      },
+      "source_ids": [
+        "r3_ua_rural_0"
+      ],
+      "note": "Transboundary wooden churches; building type is religious, not residential.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ro_berbesti_heritage_example_building",
+      "country": "RO",
+      "region": "berbesti",
+      "context": "heritage_example",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "stone_foundation",
+          "oak_beams",
+          "steep_shingle_roof",
+          "woven_fence"
+        ]
+      },
+      "source_ids": [
+        "r3_ro_rural_0"
+      ],
+      "note": "Open-air museum farmstead; historical reference only.",
+      "limitations": "Scoped historical or local example; not a country-wide default or occurrence rate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_oslo_urban_trees_vegetation",
+      "country": "NO",
+      "region": "oslo",
+      "context": "urban_trees",
+      "feature": "vegetation",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "lime",
+          "norway_maple",
+          "birch"
+        ]
+      },
+      "source_ids": [
+        "r3_no_species_0"
+      ],
+      "note": "Local urban tree examples.",
+      "limitations": "Qualitative source, not a frequency distribution; do not apply to all land cover or locations.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_helsinki_native_vegetation_vegetation",
+      "country": "FI",
+      "region": "helsinki",
+      "context": "native_vegetation",
+      "feature": "vegetation",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "pine",
+          "spruce",
+          "birch",
+          "aspen",
+          "alder",
+          "rowan",
+          "maple"
+        ]
+      },
+      "source_ids": [
+        "r3_fi_species_1"
+      ],
+      "note": "Municipal plant-use background; native species cues, not street-tree counts.",
+      "limitations": "Qualitative source, not a frequency distribution; do not apply to all land cover or locations.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_paris_urban_trees_vegetation",
+      "country": "FR",
+      "region": "paris",
+      "context": "urban_trees",
+      "feature": "vegetation",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "plane",
+          "horse_chestnut",
+          "lime",
+          "pagoda_tree",
+          "maple",
+          "ash"
+        ]
+      },
+      "source_ids": [
+        "r3_fr_species_0"
+      ],
+      "note": "Municipal tree description, not weights.",
+      "limitations": "Qualitative source, not a frequency distribution; do not apply to all land cover or locations.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ie_irish_farmland_hedgerow_vegetation",
+      "country": "IE",
+      "region": "irish_farmland",
+      "context": "hedgerow",
+      "feature": "vegetation",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "hawthorn",
+          "blackthorn"
+        ]
+      },
+      "source_ids": [
+        "r3_hedges_ireland_0"
+      ],
+      "note": "Agricultural extension guidance treats hawthorn as common, blackthorn as useful for stockproof hedges.",
+      "limitations": "Qualitative source, not a frequency distribution; do not apply to all land cover or locations.",
+      "activation": "research_only"
+    },
+    {
+      "id": "de_schleswig_holstein_knick_vegetation",
+      "country": "DE",
+      "region": "schleswig_holstein",
+      "context": "knick",
+      "feature": "vegetation",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "raised_earth_bank",
+          "oak",
+          "beech",
+          "hazel",
+          "blackthorn",
+          "hawthorn"
+        ]
+      },
+      "source_ids": [
+        "r3_de_hedge_0"
+      ],
+      "note": "Regional hedgerow landscape character.",
+      "limitations": "Qualitative source, not a frequency distribution; do not apply to all land cover or locations.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_british_farmland_hedgerow_vegetation",
+      "country": "GB",
+      "region": "british_farmland",
+      "context": "hedgerow",
+      "feature": "vegetation",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "field_maple",
+          "hazel",
+          "hawthorn",
+          "blackthorn"
+        ]
+      },
+      "source_ids": [
+        "r3_gb_hedge_0"
+      ],
+      "note": "Survey handbook native group examples, not occurrence rates.",
+      "limitations": "Qualitative source, not a frequency distribution; do not apply to all land cover or locations.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_hel_rack",
+      "country": "FI",
+      "region": "helsinki",
+      "context": "municipal_bicycle_parking",
+      "feature": "street_furniture",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "bicycle_rack",
+        "nominal_spacing_m": 1,
+        "materials": [
+          "stainless_steel_preferred",
+          "steel"
+        ],
+        "finishes": [
+          "galvanised",
+          "brushed_stainless",
+          "exception_RAL7021",
+          "exception_RAL6012"
+        ],
+        "traits": [
+          "arch_shape",
+          "frame_locking"
+        ]
+      },
+      "source_ids": [
+        "r3_hel_racks"
+      ],
+      "note": "Typical rack spacing; stainless steel primary citywide; painted alternatives exceptional. No proprietary model geometry.",
+      "limitations": "Authority reference, not a measured installed asset. Use generic original geometry and game palette; no licence clearance.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_hel_bollard",
+      "country": "FI",
+      "region": "helsinki",
+      "context": "municipal_fixed_or_removable",
+      "feature": "street_furniture",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "bollard",
+        "wall_thickness_min_m": 0.003,
+        "materials": [
+          "steel_tube",
+          "stainless_steel_tube"
+        ],
+        "traits": [
+          "narrow_tall_or_wide_low",
+          "optional_reflective_strip"
+        ]
+      },
+      "source_ids": [
+        "r3_hel_bollard"
+      ],
+      "note": "Generic alternatives; exact supplier drawings not extracted.",
+      "limitations": "Authority reference, not a measured installed asset. Use generic original geometry and game palette; no licence clearance.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_got_bin",
+      "country": "SE",
+      "region": "goteborg",
+      "context": "public_realm_2014",
+      "feature": "street_furniture",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "waste_bin",
+        "nominal_opening_height_m": 0.8,
+        "traits": [
+          "hooded",
+          "side_emptying",
+          "anchored"
+        ]
+      },
+      "source_ids": [
+        "r3_got_bin"
+      ],
+      "note": "Recommendations from historical municipal handbook; not necessarily current.",
+      "limitations": "Authority reference, not a measured installed asset. Use generic original geometry and game palette; no licence clearance.",
+      "activation": "research_only"
+    },
+    {
+      "id": "se_got_seat",
+      "country": "SE",
+      "region": "goteborg",
+      "context": "primary_walkway_2014",
+      "feature": "street_furniture",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "bench",
+        "nominal_spacing_m": 50,
+        "traits": [
+          "off_main_walkway",
+          "hardstanding",
+          "adjacent_clear_space"
+        ]
+      },
+      "source_ids": [
+        "r3_got_seating"
+      ],
+      "note": "Suggested interval for seats on primary walking routes, not automatic placement or measured density.",
+      "limitations": "Authority reference, not a measured installed asset. Use generic original geometry and game palette; no licence clearance.",
+      "activation": "research_only"
+    },
+    {
+      "id": "de_berlin_rack",
+      "country": "DE",
+      "region": "berlin",
+      "context": "street_bicycle_parking",
+      "feature": "street_furniture",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "bicycle_rack",
+        "spacing_range_m": [
+          1.2,
+          1.5
+        ],
+        "height_m": 0.8,
+        "traits": [
+          "preferred_45_or_90_degrees_to_walking_direction",
+          "street_furnishing_zone"
+        ]
+      },
+      "source_ids": [
+        "r3_berlin_racks"
+      ],
+      "note": "Municipal design recommendation; do not copy exact rack design.",
+      "limitations": "Authority reference, not a measured installed asset. Use generic original geometry and game palette; no licence clearance.",
+      "activation": "research_only"
+    },
+    {
+      "id": "es_bcn_bench",
+      "country": "ES",
+      "region": "barcelona",
+      "context": "accessibility_guide",
+      "feature": "street_furniture",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "bench",
+        "seat_height_range_m": [
+          0.4,
+          0.45
+        ],
+        "recommended_seat_height_range_m": [
+          0.43,
+          0.45
+        ],
+        "traits": [
+          "armrests_at_both_ends",
+          "fixed_backrest"
+        ]
+      },
+      "source_ids": [
+        "r3_bcn_furniture"
+      ],
+      "note": "Guide's stated range and narrower recommendation are distinct.",
+      "limitations": "Authority reference, not a measured installed asset. Use generic original geometry and game palette; no licence clearance.",
+      "activation": "research_only"
+    },
+    {
+      "id": "es_bcn_bin",
+      "country": "ES",
+      "region": "barcelona",
+      "context": "accessibility_guide",
+      "feature": "street_furniture",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "waste_bin",
+        "opening_height_range_m": [
+          0.7,
+          0.9
+        ]
+      },
+      "source_ids": [
+        "r3_bcn_furniture"
+      ],
+      "note": "Guide's opening-height range.",
+      "limitations": "Authority reference, not a measured installed asset. Use generic original geometry and game palette; no licence clearance.",
+      "activation": "research_only"
+    },
+    {
+      "id": "es_bcn_fountain",
+      "country": "ES",
+      "region": "barcelona",
+      "context": "accessibility_guide",
+      "feature": "street_furniture",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "drinking_fountain",
+        "tap_height_range_m": [
+          0.8,
+          0.9
+        ],
+        "traits": [
+          "drainage",
+          "clear_approach"
+        ]
+      },
+      "source_ids": [
+        "r3_bcn_furniture"
+      ],
+      "note": "Guide's tap-height range.",
+      "limitations": "Authority reference, not a measured installed asset. Use generic original geometry and game palette; no licence clearance.",
+      "activation": "research_only"
+    },
+    {
+      "id": "nl_weesp_furniture",
+      "country": "NL",
+      "region": "weesp_historic_centre",
+      "context": "local_furniture_family",
+      "feature": "street_furniture",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "furniture_family",
+        "finishes": [
+          "dark_green_RAL6009"
+        ],
+        "traits": [
+          "no_cross_emblem",
+          "bins_bollards_wayfinding"
+        ]
+      },
+      "source_ids": [
+        "r3_ams_furniture"
+      ],
+      "note": "Local exception to Amsterdam furniture family; no logos reproduced.",
+      "limitations": "Authority reference, not a measured installed asset. Use generic original geometry and game palette; no licence clearance.",
+      "activation": "research_only"
+    },
+    {
+      "id": "nl_ams_tactile",
+      "country": "NL",
+      "region": "amsterdam",
+      "context": "brick_pavement_guidance_2014",
+      "feature": "street_furniture",
+      "evidence": "normative_reference",
+      "parameters": {
+        "kind": "tactile_paving",
+        "tile_size_m": [
+          0.3,
+          0.3
+        ],
+        "materials": [
+          "concrete",
+          "surrounding_brick"
+        ],
+        "traits": [
+          "ribbed_or_studded_surface",
+          "base_colour_blends_with_brick"
+        ]
+      },
+      "source_ids": [
+        "r3_ams_paving"
+      ],
+      "note": "Guidance tiles embedded in brick pavement; no automatic placement or accessibility compliance claim.",
+      "limitations": "Authority reference, not a measured installed asset. Use generic original geometry and game palette; no licence clearance.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_paris_traditional_bench",
+      "country": "FR",
+      "region": "paris",
+      "context": "historic_public_realm",
+      "feature": "street_furniture",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "dark_green_slats",
+          "light_cast_iron_supports",
+          "traditional_park_bench"
+        ]
+      },
+      "source_ids": [
+        "r3_paris_furniture"
+      ],
+      "note": "Visual material/colour cue from a historical bench example.",
+      "limitations": "Not universal or mandatory; no exact model reproduction.",
       "activation": "research_only"
     }
   ]

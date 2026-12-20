@@ -1,7 +1,8 @@
 import copy
 import unittest
 
-from lookup import lookup, read_catalog, read_landscape_index, validate, validate_landscape_index
+from lookup import (lookup, read_catalog, read_landscape_index, validate, validate_landscape_index,
+                    read_data_samples, validate_data_samples)
 
 
 class ResearchCatalogueTest(unittest.TestCase):
@@ -14,7 +15,8 @@ class ResearchCatalogueTest(unittest.TestCase):
         validate(self.catalog, self.inventory)
         self.assertTrue(all(r["activation"] == "research_only"
                             for r in self.catalog["records"]))
-        self.assertGreaterEqual(len({r["country"] for r in self.catalog["records"]}), 42)
+        self.assertEqual({r["country"] for r in self.catalog["records"]},
+                         {r["country"] for r in self.inventory["countries"]})
 
     def test_swedish_marking_example(self):
         result = lookup(self.catalog, self.inventory, "se", feature="road_marking",
@@ -126,6 +128,66 @@ class ResearchCatalogueTest(unittest.TestCase):
         self.assertTrue(any("thatched_roofs" in r["parameters"]["candidate_traits"] for r in rows))
         self.assertEqual(lookup(self.catalog, self.inventory, "EE", "tallinn", "building",
                                 "documented_character")["records"], [])
+
+    def test_scoped_furniture_geometry(self):
+        rows = lookup(self.catalog, self.inventory, "ES", "barcelona", "street_furniture",
+                      "normative_reference")["records"]
+        bench = next(r["parameters"] for r in rows if r["id"] == "es_bcn_bench")
+        self.assertEqual(bench["seat_height_range_m"], [0.4, 0.45])
+        self.assertEqual(bench["recommended_seat_height_range_m"], [0.43, 0.45])
+        self.assertEqual(lookup(self.catalog, self.inventory, "ES", "madrid",
+                                "street_furniture", "normative_reference")["records"], [])
+        broken = copy.deepcopy(self.catalog)
+        row = next(r for r in broken["records"] if r["id"] == "es_bcn_bench")
+        row["parameters"]["seat_height_range_m"] = [0.45, 0.4]
+        with self.assertRaises(ValueError):
+            validate(broken, self.inventory)
+
+    def test_urban_era_records_not_universal(self):
+        rows = lookup(self.catalog, self.inventory, "FI", "helsinki", "building",
+                      "documented_character")["records"]
+        self.assertTrue(any(r["context"] == "1920_1940" for r in rows))
+        self.assertTrue(any(r["context"] == "1960_1970" for r in rows))
+        self.assertFalse(any(r["region"] == "helsinki" for r in lookup(
+            self.catalog, self.inventory, "FI", "turku", "building")["records"]))
+
+    def test_measured_samples_preserve_basis_and_scope(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = {r["id"]: r for r in data["distributions"]}
+        self.assertEqual(len(rows), 33)
+        self.assertEqual(rows["stockholm_street_tree_groups_2024"]["basis"], "percent")
+        self.assertNotIn("count_total", rows["stockholm_street_tree_groups_2024"])
+        self.assertEqual(rows["berlin_halensee_street_tree_groups_2024"]["count_total"], 891)
+        self.assertEqual(rows["vienna_street_tree_ages_2023"]["count_total"], 99382)
+        district_rows = [r for r in rows.values() if r["region"].startswith("vienna_district_")]
+        self.assertEqual(sum(r["count_total"] for r in district_rows), 99382)
+        self.assertEqual(len(district_rows), 23)
+
+    def test_invalid_distribution_and_runtime_activation_rejected(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        data["distributions"][0]["categories"][0]["percent"] += 1
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
+        data = read_data_samples(self.catalog, self.inventory)
+        data["distributions"][1]["count_total"] += 1
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
+        data = read_data_samples(self.catalog, self.inventory)
+        data["distributions"][0]["activation"] = "runtime"
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
+
+    def test_crop_f1_not_probability(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        crop = data["crop_validation"]
+        rows = {r["code"]: r for r in crop["classes"]}
+        self.assertEqual(crop["metric"], "class_f1_percent")
+        self.assertEqual(rows[1430]["f1_percent_2023"], 89.9)
+        self.assertEqual(rows[2200]["f1_percent_2023"], 24.6)
+        self.assertEqual(len(rows), 20)
+        crop["metric"] = "spawn_probability"
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
 
 
 if __name__ == "__main__":

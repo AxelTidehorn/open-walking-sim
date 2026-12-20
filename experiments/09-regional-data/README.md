@@ -14,9 +14,9 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
   candidates, including the candidate road-sign package's reported metadata.
   The reported 13,826 records and 13,541 vector entries include aliases; no
   vectors have been imported, and the counts are not independently validated.
-- `catalog.json`: 144 source references and 186 small, independently written
-  factual or candidate records covering 42 countries. Of the 186, 77 are
-  scoped normative references, 46 are documented landscape or heritage
+- `catalog.json`: 212 source references and 248 small, independently written
+  factual or candidate records across all 51 inventory jurisdiction keys. Of the
+  248, 87 are scoped normative references, 98 are documented landscape or heritage
   observations and 63 are community hypotheses (not verified prevalence).
   Many more entries in the source registry are leads, not extracted data.
 - `landscape_index.json`: 159 Natural England National Character Area IDs
@@ -25,6 +25,13 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
   leads: German BfN (858 landscapes), Spanish national atlas (1,263 units
   in the 2014 inventory) and Scottish NatureScot (390 character types, not
   390 spatial polygons). These three collections are not imported.
+- `data_samples.json`: 33 scoped reported street-tree distributions (Stockholm,
+  Berlin's seven Charlottenburg-Wilmersdorf subdistricts, Vienna overall and 23
+  municipal districts, plus Vienna citywide age groups), 20 crop classification
+  validation scores for two years, and 11 dataset metadata leads. No raw
+  GIS layers or production spawn weights have been imported.
+- `urban_followup.md`: parked questions for a later dense-city experiment,
+  following existing issue dependencies rather than changing the roadmap.
 - `lookup.py` and `test_lookup.py`: a standard-library Python lookup and
   integrity checks. Both work offline.
 
@@ -47,6 +54,9 @@ python3 experiments/09-regional-data/lookup.py lookup --country PL --feature uti
 python3 experiments/09-regional-data/lookup.py lookup --country FI --feature delineator --evidence normative_reference
 python3 experiments/09-regional-data/lookup.py lookup --country SE --region siljan
 python3 experiments/09-regional-data/lookup.py landscapes --country NO
+python3 experiments/09-regional-data/lookup.py lookup --country FI --region helsinki --feature building
+python3 experiments/09-regional-data/lookup.py samples --country DE
+python3 experiments/09-regional-data/lookup.py samples
 ```
 
 The output includes the actual research records, limitations and linked source
@@ -107,6 +117,58 @@ selects the correct geographic area from coordinates (a later GIS experiment
 must establish that link). Existing and new sources still require verification
 of reuse terms before any bulk import or redistribution.
 
+## Third extraction: urban layers, common objects and measured vegetation
+
+The new records add the remaining nine inventory jurisdiction keys (AM, AZ, BY,
+GE, KZ, MC, RU, VA, XK), primarily through strictly scoped historic places.
+This is jurisdiction **coverage of at least one observation**, not complete
+country profiles. Several cases are geographic edge cases of the Europe
+inventory. A church, tower house, or named historic street does not describe
+ordinary modern houses in that country.
+
+Cities are deliberately divided by era and locality. Helsinki's municipal
+history, for example, describes 1920–40 continuous street walls and courtyards,
+1950s housing shaped by terrain and yards, and 1960–70 industrialized concrete
+construction. The Helsinki labels do not imply that another Finnish city
+shares the same architecture. Other new examples cover Stockholm, Oslo, York,
+Paris, Lyon, Amsterdam, Berlin, Vienna, Barcelona, Lisbon, Brussels, Warsaw,
+Prague, Tallinn and Vilnius as named local observations only.
+
+Municipal public-space guides give real parameter inputs, including approximate
+Helsinki rack interval (1 m), Berlin rack spacing (1.2–1.5 m), Göteborg's 2014
+bin opening guidance (about 0.8 m) and the historical Barcelona accessibility
+guide's seat and bin opening ranges (0.40–0.45 m and 0.70–0.90 m respectively).
+Recommendations are not installed measurements. Historical publications are
+not asserted to be current rules. Colours are reference material descriptions,
+not direct shader values. Don't reproduce proprietary products, logos or CAD.
+
+Measured vegetation is separate from documented and community observations:
+
+| Example | Reported or derived share | Population |
+|---|---:|---|
+| Stockholm lime | 31% reported | Street trees, 2024 report |
+| Berlin Charlottenburg lime | 5,233 / 10,729 (48.8%) | Street tree register, Dec 2024 |
+| Berlin Halensee lime | 577 / 891 (64.8%) | Same register, other subdistrict |
+| Vienna maple | 25,506 / 99,382 (25.7%) | Municipal street trees, 2023 |
+
+Totals and categories are preserved; top-group selection and residual are
+explicit. The Vienna age distribution contains an unknown age bucket, and
+its source estimates older ages via trunk girth. These are aggregate samples,
+not planting prescriptions, global prevalence or placements. For a known
+mapped tree, actual information is preferable to a sampled district share.
+The Copernicus crop validation scores are class F1, not probabilities that
+crops occur in a particular place. Use local map evidence and an explicitly
+unknown class; never sample crop type from F1. The dataset leads include
+EUBUCCO/schema, TABULA, CLMS layers, municipal tree inventories, municipal
+furniture data and Swedish forest layers. No release or licence has been
+approved for game distribution.
+
+The next research pass should expand modern everyday housing and neighborhood
+typologies, paving, boundaries, roof materials and roadside objects rather than
+overrepresent preserved monuments. The existing community source leads remain
+hypotheses; prioritize contradictory or discriminating comparisons and official
+checks over duplicating more country tips.
+
 ## How to add research
 
 1. Add the source with its URL, type, scope, checked date and edition/locator.
@@ -121,13 +183,15 @@ of reuse terms before any bulk import or redistribution.
    parameters; use `documented_character` for professional landscape assessments
    or scoped cultural heritage descriptions, and `community_hypothesis` for
    community observations. The latter two have
-   categorical traits, **not numeric occurrence rates**.
+   categorical traits, **not numeric occurrence rates**. For actual reported
+   aggregates use `data_samples.json`: keep population, time, source, denominator
+   (if known), original grouping, unknowns, and explicitly aggregated remainder.
 4. Every record remains `activation: research_only` until a later, separately
    reviewed build-time pilot. For research leads, `reuse: reference_only` means
    no redistribution clearance is asserted. Check terms, attribution, licence,
    exact edition and coverage before any extraction/distribution. Treat mapped
    absence and missing attributes separately.
-5. Run both commands above. Passing validation means structurally consistent
+5. Run the validate and test commands above. Passing validation means structurally consistent
    evidence, not that every observation is empirically validated.
 
 ## Next small extraction, without a new engine architecture
