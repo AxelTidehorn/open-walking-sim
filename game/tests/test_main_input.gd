@@ -64,6 +64,69 @@ func _init() -> void:
 	m.menu.close(); m.play()
 	for i in 30: await process_frame
 	_check(m.traffic.cars.map(func(c: Dictionary) -> Vector2: return c.pos) != paused[0] and Vector2(m.player.x, m.player.z) == Vector2(paused[2], paused[3]), "after resume: cars still or walker moved")
+	# #39: a quiet HUD: place and weather for a moment on arrival or a change (not each clock minute), help (F1) and diagnostics (F3) on demand, a save message always
+	_check(m.hud.visible and m.hud.text.begins_with("Moheda · ") and not m.hud.text.contains("fps"), "arrival HUD: %s" % m.hud.text)
+	m.info_until = 0; m.seen = m.info_key(); m.draw_hud()
+	_check(not m.hud.visible, "the HUD did not go quiet: %s" % m.hud.text)
+	m.state.hour += 1.0 / 60.0; m.apply_tod()
+	_check(not m.hud.visible, "a clock minute spoke: %s" % m.hud.text)
+	m.info_until = -61000; m.state.season = 1; m.apply_tod()
+	_check(m.hud.visible and m.hud.text.contains("Sensommar"), "a new season said nothing: %s" % m.hud.text)
+	m.state.season = 0; m.apply_tod(); m.info_until = 0; m.seen = m.info_key(); m.draw_hud()
+	m.act(KEY_F1)
+	_check(m.hud.text.contains("M karta") and m.hud.text.contains("C kamera") and not m.hud.text.contains("fps"), "walking help: %s" % m.hud.text)
+	m.photo.on = true; m.draw_hud()
+	_check(m.hud.text.contains("Tab kamerahus") and m.hud.text.contains("O objektiv") and m.hud.text.contains("M auto/manuell"), "photo help: %s" % m.hud.text)
+	m.photo.on = false; m.act(KEY_F1); m.act(KEY_F3)
+	_check(m.hud.text.contains("fps") and m.hud.text.contains("P upplösning") and not m.hud.text.contains("M karta"), "diagnostics: %s" % m.hud.text)
+	m.act(KEY_F3); m.act(KEY_H); m.note = "Kunde inte spara bilden"; m.draw_hud()
+	_check(m.hud.visible and m.hud.text == m.note, "a save failure under a clean picture: %s" % m.hud.text)
+	m.act(KEY_H); m.note = ""; m.draw_hud()
+	_check(not m.hud.visible, "HUD after help, diagnostics and H off again: %s" % m.hud.text)
+	# touch: each mode its own few controls, the rest behind Mer; no overlaps, nothing off screen or over the picture's centre at three sizes;
+	# every former button's key still on one; a touch on a button presses it and neither walks, looks nor focuses
+	m.build_touch()
+	var shown := func() -> Array: return m.touch_ui.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree())
+	var reach := {}
+	for s: Vector2i in [Vector2i(1024, 768), Vector2i(1280, 720), Vector2i(1600, 900)]:
+		sv.size = s
+		for v in 4:  # walking, photo mode; Mer shut, then open
+			var ph := v % 2 == 1
+			m.photo.on = ph; m.photo.eye = 1.0 if ph else 0.0; m.diag = true; m.more_open = v > 1
+			m.resize(); m.touch_refresh()
+			await process_frame
+			var bs: Array = shown.call()
+			var fr0: Rect2 = m.vf.frame_rect()
+			var mid := Rect2(fr0.position + fr0.size * .3, fr0.size * .4)  # the centre: round the inner nine AF points
+			for i in bs.size():
+				var r: Rect2 = bs[i].get_global_rect()
+				reach[bs[i].get_meta("key")] = true
+				_check(Rect2(Vector2.ZERO, Vector2(s)).encloses(r), "%s at %s: %s off screen %s" % [bs[i].text, s, "photo" if ph else "walk", r])
+				_check(not (ph and r.intersects(Rect2(fr0.position.x, fr0.end.y, fr0.size.x, fr0.size.y * .1))), "%s covers the LCD strip at %s" % [bs[i].text, s])
+				_check(not r.intersects(mid) or (m.more_open and not ph), "%s covers the picture's centre at %s" % [bs[i].text, s])  # an open Mer may, while walking
+				for j in i: _check(not r.intersects(bs[j].get_global_rect()), "%s and %s overlap at %s" % [bs[i].text, bs[j].text, s])
+			var names: Array = bs.map(func(b: Button) -> String: return b.text)
+			_check(("Karta" in names) != ph and ("Auto / Man." in names) == (ph and m.more_open) and ("Ta bild" in names) == ph and ("Kamera" in names) != ph, "%s buttons: %s" % ["photo" if ph else "walk", names])
+	for k in [KEY_ESCAPE, KEY_PERIOD, KEY_CTRL, KEY_ALT, KEY_C, KEY_M, KEY_T, KEY_U, KEY_Y, KEY_L, KEY_K, KEY_G, KEY_P, KEY_H, KEY_SPACE, KEY_O, KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_TAB, KEY_F, KEY_N, KEY_J, KEY_R, KEY_V, KEY_F1, KEY_F3]:
+		_check(reach.has(k), "no button presses %s" % OS.get_keycode_string(k))
+	m.diag = false; m.more_open = false; m.touch_refresh()
+	_check(shown.call().all(func(b: Button) -> bool: return b.get_meta("mode", "") != "d"), "look keys shown without the diagnostics")
+	var press := func(label: String) -> void:  # a finger on the button, through the GUI as a device sends it
+		var b: Button = shown.call().filter(func(x: Button) -> bool: return x.text == label)[0]
+		for down: bool in [true, false]:
+			var e := InputEventScreenTouch.new(); e.position = b.get_global_rect().get_center(); e.pressed = down
+			sv.push_input(e)
+	var ap: int = m.photo.ap
+	m.photo.afp = 7
+	press.call("f +")
+	_check(m.photo.ap == ap + 1 and m.photo.afp == 7 and m.touch.look == -1 and m.touch.move == -1, "f + by touch: ap %d, afp %d, look %d" % [m.photo.ap, m.photo.afp, m.touch.look])
+	m.photo.ap = ap
+	m.photo.on = false; m.photo.eye = 0.0; m.resize(); m.touch_refresh()
+	await process_frame
+	press.call("Karta")
+	_check(m.map.open and m.touch.move == -1 and m.touch.look == -1, "Karta by touch")
+	press.call("Karta")
+	_check(not m.map.open, "Karta did not put the map away")
 	# #40: the note holds where and how, in units, not table indices
 	m.walker.stance = 1; m.photo.lens = 2; m.photo.sh = 14; m.photo.af = false; m.photo.focus = 12.0
 	var r: Dictionary = m.capture_record()
