@@ -36,6 +36,45 @@ func _init() -> void:
 	_check("mean near one half", absf(sum / 20000 - .5) < .01)
 	_check("tenths evenly filled", Array(buckets).all(func(n: int) -> bool: return absf(n - 2000) < 150))
 	_check("channels independent", absf(same / 20000.0 - .5) < .02)
+	_fields_local()
 	print("pick checks passed" if ok else "PICK CHECKS FAILED")
 	quit(0 if ok else 1)
 
+
+# The pilot (#49): the fields' parcel seeds. A synthetic land cover, so no place needs building.
+func _cover(x0: float, blocks: Array) -> Dictionary:  # 10 m cells, 240 a side; blocks: world rects that are arable
+	var c := PackedInt32Array()
+	c.resize(240 * 240)
+	for j in 240:
+		for i in 240:
+			for b: Rect2 in blocks: if b.has_point(Vector2(x0 + i * 10.0, x0 + j * 10.0)): c[j * 240 + i] = 3
+	return {x0 = x0, step = 10.0, n = 240, c = c}
+
+
+func _world(seeds: PackedVector4Array, o: Vector2) -> Dictionary:  # world cell of a seed -> [x, z, crop, angle] in world metres
+	var out := {}
+	for s in seeds: out[Vector2i(roundi(s.x + o.x), roundi(s.y + o.y))] = Vector4(snappedf(s.x + o.x, .001), snappedf(s.y + o.y, .001), s.z, s.w)
+	return out
+
+
+func _fields_local() -> void:
+	var g := WorldGenerator.new()
+	var pk := Pick.key("test", "fields")
+	var base := [Rect2(-900, -700, 600, 400), Rect2(100, 200, 500, 700), Rect2(-1100, 600, 300, 300)]
+	g.cover = _cover(-1195.0, base)
+	var a := _world(g.field_seeds(pk, Vector2.ZERO, 57.0), Vector2.ZERO)
+	_check("fields: seeds found", a.size() > 10)
+	g.cover = _cover(-1195.0, base + [Rect2(700, -1100, 300, 300)])  # a new field far from the others
+	var b := _world(g.field_seeds(pk, Vector2.ZERO, 57.0), Vector2.ZERO)
+	var kept := true
+	for k in a: kept = kept and b.has(k) and b[k] == a[k]
+	var extra := true
+	for k in b: if not a.has(k): extra = extra and Rect2(700, -1100, 300, 300).grow(150).has_point(Vector2(k))
+	_check("fields: a new field leaves every other parcel, its crop and rows as they were", kept and b.size() > a.size())
+	_check("fields: the new parcels lie in the new field", extra)
+	var o := Vector2(300, 300)  # the same world as a tile whose origin is o: its local grid starts o earlier, so its points are the same world points
+	var shifted := []
+	for r: Rect2 in base: shifted.append(Rect2(r.position - o, r.size))
+	g.cover = _cover(-1195.0 - 300.0, shifted)
+	var c := _world(g.field_seeds(pk, o, 57.0), o)
+	_check("fields: a tile with another origin picks the same parcels, crops and rows (%d of %d)" % [c.size(), a.size()], c == a)

@@ -554,7 +554,7 @@ func build(D: Dictionary) -> Dictionary:
 	_vegetation(D)
 	_lap("fences, vegetation")
 	_stone_walls()
-	_fields()
+	_fields(D)
 	_lap("walls, fields")
 	_snowbanks(D)
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
@@ -3397,7 +3397,11 @@ func _stone_walls() -> void:
 
 # ---------- fields (Experiment, 2026-12-20): the arable land split into parcels, each with a crop (Crops); hashes only, no random draws ----------
 const PARCEL := 150.0  # metres between parcel seeds: the highland's fields are a few hectares
-const MAX_PARCELS := 96  # world.gdshader FP
+const MAX_PARCELS := 128  # world.gdshader FP
+const CH_SPOT := 0  # Pick channels of the fields: 0-7 a seed's x on each try, 8-15 its z
+const CH_CROP := 16
+const CH_ROWS := 17
+const CH_WRAP := 18  # and 19
 const HEADLAND := .62  # the field mask where the crop starts; between .5 and this a strip of grass (world.gdshader the same)
 const CROP_TOP := 3.0  # a crop edge is built this tall; the shader lowers its top to the crop's height
 
@@ -3435,7 +3439,27 @@ func crop_at(q: Vector2) -> int:  # what grows here (Crops.NAMES), -1 off the fi
 	return -1 if i < 0 else int(out.fields.seeds[i].z)
 
 
-func _fields() -> void:
+func field_seeds(pk: int, o: Vector2, lat: float) -> PackedVector4Array:  # the parcels' seeds [x, z, crop, row angle], tile-local
+	# One try per PARCEL square of the world (Pick, #49): a square's seed, crop and rows depend on that square alone, so a field
+	# added or taken away elsewhere moves nothing, and both tiles at a seam pick the same.
+	var lo: float = cover.x0
+	var hi: float = cover.x0 + (cover.n - 1) * cover.step
+	var seeds := PackedVector4Array()
+	for gj in range(Pick.cell(lo + o.y, PARCEL), Pick.cell(hi + o.y, PARCEL) + 1):
+		for gi in range(Pick.cell(lo + o.x, PARCEL), Pick.cell(hi + o.x, PARCEL) + 1):
+			for t in 8:  # a few tries for a point well inside a field in this square
+				var q := Vector2((gi + .1 + .8 * Pick.unit(pk, gi, gj, CH_SPOT + t)) * PARCEL, (gj + .1 + .8 * Pick.unit(pk, gi, gj, CH_SPOT + 8 + t)) * PARCEL) - o
+				if field_mask(q.x, q.y) > .9:
+					seeds.append(Vector4(q.x, q.y, Crops.pick(Pick.unit(pk, gi, gj, CH_CROP), lat), Pick.unit(pk, gi, gj, CH_ROWS) * PI))
+					break
+	if seeds.size() > MAX_PARCELS:  # shortcut: the shader holds MAX_PARCELS; a tile with more keeps those nearest its middle (none does yet)
+		var a := Array(seeds)
+		a.sort_custom(func(x: Vector4, y: Vector4) -> bool: return x.x * x.x + x.y * x.y < y.x * y.x + y.y * y.y)
+		seeds = PackedVector4Array(a.slice(0, MAX_PARCELS))
+	return seeds
+
+
+func _fields(D: Dictionary) -> void:
 	if cover.is_empty(): return
 	var st: float = cover.step
 	var lo: float = cover.x0
@@ -3448,22 +3472,11 @@ func _fields() -> void:
 				img.set_pixel(i, j, Color.WHITE)
 				any = true
 	if not any: return
-	var pts_ := []
-	var size := PARCEL
-	while pts_.is_empty() or pts_.size() > MAX_PARCELS:  # more fields than the shader takes seeds for: bigger parcels
-		pts_.clear()
-		for gj in range(floori(lo / size), ceili(hi / size)):
-			for gi in range(floori(lo / size), ceili(hi / size)):
-				for t in 8:  # a few tries for a point well inside a field in this square
-					var q := Vector2((gi + .1 + .8 * _hash(gi * 8 + t, gj, 31)) * size, (gj + .1 + .8 * _hash(gi, gj * 8 + t, 32)) * size)
-					if field_mask(q.x, q.y) > .9:
-						pts_.append(q)
-						break
-		if pts_.is_empty(): return
-		size *= 1.1
-	var crops := Crops.assign(pts_.size(), Atmosphere.lat, func(i: int) -> float: return _hash(i, 7, 33))
-	var seeds := PackedVector4Array()
-	for i in pts_.size(): seeds.append(Vector4(pts_[i].x, pts_[i].y, crops[i], _hash(pts_[i].x, pts_[i].y, 34) * PI))
+	var oa: Array = D.get("area", {}).get("origin", [0, 0])
+	var o := Vector2(oa[0], oa[1])
+	var pk := Pick.key(String(D.get("area", {}).get("name", "")), "fields")
+	var seeds := field_seeds(pk, o, float(D.get("area", {}).get("lat", Atmosphere.lat)))
+	if seeds.is_empty(): return
 	out.fields = {img = img, rect = Vector4(lo - st / 2, lo - st / 2, 1.0 / (cover.n * st), 1.0 / (cover.n * st)), seeds = seeds}
 	var v := PackedVector3Array()
 	var c := PackedColorArray()
@@ -3557,7 +3570,7 @@ func _fields() -> void:
 		var l := a.distance_to(b)
 		if l < 5.0: continue
 		var u := (b - a) / l
-		var colour := Color("#e6e6de") if _hash(a.x, a.y, 35) < .7 else Color("#a8c09a") if _hash(a.x, a.y, 36) < .6 else Color("#2c2e2c")
+		var colour := Color("#e6e6de") if Pick.at(pk, a + o, 1.0, CH_WRAP) < .7 else Color("#a8c09a") if Pick.at(pk, a + o, 1.0, CH_WRAP + 1) < .6 else Color("#2c2e2c")
 		for s in int(l / 1.25):
 			var q: Vector2 = a + u * (.6 + s * 1.25) + best[2] * -.6
 			if in_street(q, 1.5) or _house_dist(q, 5.0) < 5.0: continue

@@ -49,7 +49,7 @@ uniform vec4 ao_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: 
 uniform vec4 WN[32];  // nearest lit ground-floor windows: centre, outward angle (main.gd)
 uniform sampler2D field_map : filter_linear, repeat_disable;  // this tile's arable land (generator.gd _fields): 1 on the land cover's arable points
 uniform vec4 field_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no fields
-uniform vec4 FP[96];  // the parcels' seeds: x, z, crop (Crops.NAMES), row angle; a point belongs to the nearest
+uniform vec4 FP[128];  // the parcels' seeds: x, z, crop (Crops.NAMES), row angle; a point belongs to the nearest
 uniform int FPN = 0;
 global uniform sampler2D g_crops : filter_nearest;  // each crop's state on the day (crops.gd image)
 const int BAYER[16]=int[](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
@@ -246,7 +246,7 @@ float folds(vec3 P,vec3 N,float dist){  // soft, uneven vertical folds in fabric
 vec3 field(vec3 a,vec3 P,float fm,float px){
   if(fm+(vn(P.xz*.4)-.5)*.08<.62)return a;  // the headland: the ground's own grass
   float bd=1e12;int bi=0;
-  for(int i=0;i<96;i++){if(i>=FPN)break;vec2 d=P.xz-FP[i].xy;float dd=dot(d,d);if(dd<bd){bd=dd;bi=i;}}
+  for(int i=0;i<128;i++){if(i>=FPN)break;vec2 d=P.xz-FP[i].xy;float dd=dot(d,d);if(dd<bd){bd=dd;bi=i;}}
   vec4 fp=FP[bi];int k=int(fp.z+.5);
   vec4 c0=texelFetch(g_crops,ivec2(k,0),0),c1=texelFetch(g_crops,ivec2(k,1),0);
   vec2 rd=vec2(cos(fp.w),sin(fp.w)),q=P.xz-fp.xy,u=vec2(dot(q,vec2(-rd.y,rd.x)),dot(q,rd));  // u.x across the rows, u.y along them

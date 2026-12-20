@@ -1,6 +1,6 @@
 # Crops (preloaded where used: world/generator.gd, atmosphere.gd, tests)
 # What grows on the arable fields (NMD class 3), and how each crop looks through the year (Experiment, 2026-12-20).
-# The generator splits a tile's fields into parcels and gives each a crop from mix(); the shader (world.gdshader) draws a parcel from
+# The generator splits a tile's fields into parcels and gives each a crop by pick() from mix() (world/pick.gd draws); the shader (world.gdshader) draws a parcel from
 # its crop's state on the day, which apply() puts in the g_crops texture: one column per crop, three rows
 #   0: rgb what you see from above, a height / 3 m      1: r bare soil showing, g rows showing, b stubble or cut swaths, a flowers
 #   2: r wrapped bales at the field's edge
@@ -78,22 +78,13 @@ static func mix(lat: float) -> PackedFloat32Array:  # each crop's share of the a
 	return PackedFloat32Array([.4, .15, .03, 0, 0, 0, .06, .36])  # Norrland: ley, barley, a little oats and potatoes
 
 
-static func assign(n: int, lat: float, h: Callable) -> PackedInt32Array:  # crops for n parcels: one of every crop grown here first, then by share
+static func pick(u: float, lat: float) -> int:  # the crop for a parcel whose draw (Pick) is u in [0, 1): by the shares here
 	var w := mix(lat)
-	var out := PackedInt32Array()
-	for k in w.size(): if w[k] > 0 and out.size() < n: out.append(k)
-	while out.size() < n:
-		var r: float = h.call(out.size())
-		var k := 0
-		while k < w.size() - 1 and r >= w[k]:
-			r -= w[k]
-			k += 1
-		out.append(k)
-	var order := range(n)  # the guaranteed ones spread over the fields, not on the first parcels
-	order.sort_custom(func(x: int, y: int) -> bool: return h.call(x + 1000) < h.call(y + 1000))
-	var shuffled := PackedInt32Array()
-	for i in order: shuffled.append(out[i])
-	return shuffled
+	for k in w.size():
+		if u < w[k]: return k
+		u -= w[k]
+	for k in range(w.size() - 1, -1, -1): if w[k] > 0: return k  # rounding past the last share
+	return 0
 
 
 static func image(day: int, lat: float) -> Image:
