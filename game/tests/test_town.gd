@@ -96,6 +96,7 @@ func _initialize() -> void:
 	life.tick(.1,hare.origin,0,[])
 	check(hare.running and hare.node.position.y>view.height(hare.node.position.x,hare.node.position.z),"hare leaps")
 	for actor in first.values(): life.tick(.1,actor.origin,0,[])
+	check_centre(view, life)
 	view.close()
 	print("town checks ", "failed" if failed else "passed")
 	quit(1 if failed else 0)
@@ -127,3 +128,21 @@ func check_grazing(rig: Models.Hoofed, kind: String) -> void:
 		if skull_weight > .95: low = minf(low, height)
 	check(low >= 0.0 and low < .04, kind + " grazing height " + str(low))
 	rig.reset()
+
+
+func check_centre(view: WorldView, life: Life) -> void:
+	check(life.counts.get("kafebord",0) == 2, "missing second cafe table")
+	for block in Life.Places.CENTRE:
+		for item in block.props:
+			var kind: String = item[0]
+			var prop := view.root.get_node_or_null(NodePath(kind)) as Node3D
+			if prop == null:
+				check(false, "missing " + kind)
+				continue
+			var p := prop.position
+			check(view.blocked(p.x, p.z), kind + " lacks walker collision")
+			check(not view.gen.in_street(Vector2(p.x,p.z), .16), kind + " on street")
+			if kind in ["korvkiosk","torgstand","pantstation","kafebord"]:
+				var reach: float = 1.03 if kind == "kafebord" else Models.SIZE[kind].y*.5+.7
+				var front := p + prop.basis.z * reach
+				check(not view.blocked(front.x, front.z), kind + " approach blocked")
