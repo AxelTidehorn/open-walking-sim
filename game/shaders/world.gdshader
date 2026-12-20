@@ -175,7 +175,24 @@ vec3 cabin(vec3 o,vec3 d,vec3 l,vec3 seat,out float glow,out float sun){
   sun=l.y>0.?smoothstep(.84,.9,q.y)*smoothstep(1.39,1.34,q.y):0.;
   return c*.6;}
 
+vec2 duck_at(vec2 o,float R,float t,vec2 u,float k){  // a duck's place about its spot: slow uneven loops on still water, and in a current (k, u upstream) a sway across it, a little up and back
+  float ph=h1(o)*6.283,a=(h1(o+3.)<.5?-.15:.15)*t/R+ph;
+  vec2 still=R*(.65+.35*sin(.43*a+ph))*vec2(cos(a),sin(a)),n=vec2(u.y,-u.x);
+  return mix(still,n*R*sin(.05*t+ph)+u*R*.4*sin(.031*t+2.*ph),k);}
+
+#include "res://shaders/birds.gdshaderinc"
+
 void vertex(){
+  if(cls==21&&instanced){
+    float phase=h1(MODEL_MATRIX[3].xz);
+    if(INSTANCE_CUSTOM.a>0.)VERTEX=swan_pose(VERTEX,COLOR.a,TIME+phase*19.);
+    else VERTEX=perch_pose(VERTEX,COLOR.a,INSTANCE_CUSTOM.xyz,TIME,phase);}
+  if(instanced&&cls==21&&INSTANCE_CUSTOM.a>0.){  // swans turn to where they paddle and leave when the water freezes (ducks: ducks.gd)
+    vec2 o=MODEL_MATRIX[3].xz,fl=flow(o);float s=length(MODEL_MATRIX[0].xyz),R=max(INSTANCE_CUSTOM.a*4.,.5),k=smoothstep(.05,.2,length(fl));
+    vec2 u=-fl/max(length(fl),1e-4),p=duck_at(o,R,TIME,u,k),h=normalize(duck_at(o,R,TIME+1.,u,k)-p+u*.15*k+vec2(1e-5,0.));
+    VERTEX.xz=vec2(VERTEX.x*h.y+VERTEX.z*h.x,-VERTEX.x*h.x+VERTEX.z*h.y);NORMAL.xz=vec2(NORMAL.x*h.y+NORMAL.z*h.x,-NORMAL.x*h.x+NORMAL.z*h.y);
+    VERTEX.xz+=p/s;VERTEX.y+=.006*sin(TIME*1.7+h1(o)*9.)/s;
+    if(g_snow>.6)VERTEX=vec3(0.);}
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
     const vec4 CT[7]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
@@ -184,7 +201,7 @@ void vertex(){
     lp=VERTEX;lc=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;
     lp=vec3(lp.x,(lp.y-k.z)*k.w+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-k.z)*k.w+.86,-1.45+(lc.z-k.x)*k.y);
     ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.w,ls.z*k.y));}
-  col=instanced?INSTANCE_CUSTOM:COLOR;
+  col=instanced&&cls!=21?INSTANCE_CUSTOM:COLOR;
   if(instanced && cls==6 && col.a<.95){ // picket_colour: board centres at .185 + .2*i, rails sit behind them
     float centre=.185+.2*(round(col.a*10.)-1.);
     if(VERTEX.z>0. && abs(VERTEX.x-centre)<.045)
@@ -270,7 +287,7 @@ void fragment(){
     float bw=mix(.3,1.8,smoothstep(.25,.75,vn(P.xz*.07+9.)));  // a wide bare bank here, the grass down to the water there
     a=mix(a,soil,1.-smoothstep(bw,bw+1.,d));a*=1.-.3*(1.-smoothstep(.2,1.,d));}}  // darker where it is wet
   if(m==16)a=col.rgb*(.93+.07*h1(floor(P.xz*7.)));
-  if(g_snow>0.&&m!=1&&m!=18&&m!=13&&m!=15&&m!=16&&m!=17&&m!=19){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
+  if(g_snow>0.&&m!=21&&m!=1&&m!=18&&m!=13&&m!=15&&m!=16&&m!=17&&m!=19){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
     float cov=smoothstep(th-.05,th+.05,n)*(m==4||(m>5&&m<9)?smoothstep(.75,.92,N.y):smoothstep(.3,.7,N.y));
     if(m==5||m==12)cov*=step(.42,vn3(P*2.2));
     if(m==2)cov*=.8+.15*vn(P.xz*.15);  // packed snow on the road, a little greyer in soft patches; a hard-edged pattern showed the road polygons as lilac planes

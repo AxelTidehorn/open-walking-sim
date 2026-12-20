@@ -12,6 +12,7 @@
 class_name WorldGenerator
 extends RefCounted
 
+const Birds := preload("res://world/birds.gd")
 const StreetWear := preload("res://world/street_wear.gd")
 
 # material classes (world.gdshader reads them as `cls`)
@@ -33,6 +34,7 @@ const SHOPGLASS := 19  # shop windows: the shader draws a lit shop behind the pa
 const SNOWBANK := 16  # plough ridges: always built, the shader sinks them under the ground until there is snow (world.gdshader); vertex alpha = height above the ground
 const CARGLASS := 15  # car windows: the shader draws a cabin behind them; the instance colour is the seat colour
 const SEATS := ["#3a3a3e", "#5a4a3a", "#2e3a52", "#6a6a66", "#4a2a2a"]
+const BIRD := 21  # feather colours on the mesh, head pivot, tempo and swimming radius in instance data
 const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a quad
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
@@ -71,6 +73,7 @@ var to_near := false
 const NEAR_CELL := 24.0
 const NEAR_RANGE := 70.0  # from the tile's centre: furniture shows within some 55 m, beyond that only the rooms' floors, ceilings and walls  # the current building's open ground-floor windows (world xz), so _rooms knows which rooms are seen
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
+var perches := {}  # species -> positions on actual fence posts and street furniture
 var lamp_src := []  # [x, z, yaw] per street lamp, and the instance groups and head positions built from it (moved by _nudge_lamps once the hedges exist)
 var lamp_groups := []
 var lamp_heads := []
@@ -553,7 +556,10 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("walls, snow, props, signs")
 	_clear_ways()
 	_ducks()
-	_lap("clear ways, ducks")
+	for species in perches:
+		_bird_group(species, perches[species])
+	perches.clear()
+	_lap("clear ways, birds")
 	for cls in geo:
 		var m := {cls = cls, verts = geo[cls][0], cols = geo[cls][1]}
 		out.meshes.append(m)
@@ -562,7 +568,42 @@ func build(D: Dictionary) -> Dictionary:
 	return out
 
 
-# ---------- life on the water: ducks ----------
+# Perches use the supporting prop's ground sample. No draws from the town's random stream.
+func _perch(items: Array, top: float, chance: float, species: Array) -> void:
+	for it in items:
+		var x: float = it[0]
+		var z: float = it[1]
+		if _hash(x, z, 401) >= chance: continue
+		var kind: String = species[int(_hash(x, z, 402) * species.size())]
+		if not perches.has(kind): perches[kind] = []
+		perches[kind].append(Vector3(x, height(x, z) + top, z))
+
+
+func _bird_group(species: String, points: Array) -> void:
+	if points.is_empty(): return
+	var model := Birds.new()
+	model.build(species)
+	var swims := species == "knolsvan"
+	var place := func(p: Vector3, _i: int) -> Transform3D:
+		var yaw := 0.0 if swims else TAU * _hash(p.x, p.z, 403)
+		return Transform3D(Basis(Vector3.UP, yaw), p)
+	var data := Color(model.neck.x, model.neck.y, model.tempo, 1.5 / 4.0 if swims else 0)
+	var colour := func(_p: Vector3) -> Color: return data
+	var group := inst(model.verts, points, place, colour, BIRD, false)
+	group.vertex_colors = model.colors
+	group.species = species
+	group.far = 250.0 if swims else 85.0
+	if not swims: group.tile = 32.0
+
+
+# ---------- life on the water: ducks and swans ----------
+func _near_bridge(p: Vector2, gap: float) -> bool:
+	for span in terrain.bridge_spans:
+		if Geometry2D.get_closest_point_to_segment(p, span[0], span[1]).distance_to(p) < gap: return true
+	return false
+
+
+
 # mallards in twos to fives on rivers and lakes, as plain surroundings (nothing counts them). Picked by place (_hash) and built last,
 # so nothing else moves: [x, z, water level, loop radius, drake, group] each in out.ducks, for ducks.gd, which swims and flies them
 func _ducks() -> void:
@@ -581,14 +622,22 @@ func _ducks() -> void:
 		for x in range(ceili(r.position.x / 60), floori(r.end.x / 60) + 1):
 			for z in range(ceili(r.position.y / 60), floori(r.end.y / 60) + 1): spots.append(Vector2(x * 60, z * 60))
 	var ducks := []
+	var swans := []
 	for c in spots:
-		if _hash(c.x, c.y, 71) > .3: continue
+		var roll := _hash(c.x, c.y, 71)
+		if roll > .3:  # swans take unused stretches with room for a 1.5 m loop and the long neck
+			if roll < .49:
+				var water := terrain.near_water(c)
+				if not water.is_empty() and water[0] < -3.2 and not _near_bridge(c, 10.0):
+					swans.append(Vector3(c.x, water[1], c.y))
+			continue
 		for k in 2 + int(_hash(c.x, c.y, 72) * 4):
 			var at: Vector2 = c + Vector2(_hash(c.x, c.y, 73 + k) - .5, _hash(c.x, c.y, 83 + k) - .5) * 8.0
 			var nw := terrain.near_water(at)
-			if nw.is_empty() or nw[0] > -1.7 or terrain.bridge_spans.any(func(bs: Array) -> bool: return Geometry2D.get_closest_point_to_segment(at, bs[0], bs[1]).distance_to(at) < 8.0): continue
+			if nw.is_empty() or nw[0] > -1.7 or _near_bridge(at, 8.0): continue
 			ducks.append([at.x, at.y, nw[1], clampf(-nw[0] - 1.2, .5, 3.0), _hash(at.x, at.y, 74) < .5, spots.find(c)])
 	out.ducks = ducks
+	_bird_group("knolsvan", swans)  # swans stay instanced: the shader paddles them (world.gdshader, BIRD)
 
 
 # ---------- buildings ----------
@@ -1560,6 +1609,7 @@ func _plots() -> void:
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, 1, 1)), Vector3(it[0], 0, it[1]))
 	var colour := func(it: Array) -> Color: return it[4]
 	inst(picket, fences, place, colour, WOOD).far = 220.0
+	_perch(fences, 1.0, .009, ["talgoxe", "blames", "domherre", "koltrast"])
 	inst(hedge, hedges, place, colour, LEAF).far = 320.0
 
 
@@ -3170,6 +3220,9 @@ func _props(D: Dictionary, lamps: Array) -> void:
 	var put := func(verts: PackedVector3Array, key: String, colour: Callable) -> void:
 		var g := inst(verts, items[key], place, colour)
 		if not g.is_empty(): g.far = 150.0
+	_perch(items.mail, 1.2, .075, ["talgoxe", "blames", "domherre", "koltrast"])
+	_perch(items.bin, 1.05, .04, ["skata", "koltrast"])
+	_perch(items.cab, 1.58, .08, ["skata", "koltrast"])
 	var M := StreetProps.mailbox()
 	put.call(M.P, "mail", wood)
 	put.call(M.B, "mail", body)
