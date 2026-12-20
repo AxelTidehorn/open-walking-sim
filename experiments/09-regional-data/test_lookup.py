@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from lookup import lookup, read_catalog, validate
+from lookup import lookup, read_catalog, read_landscape_index, validate, validate_landscape_index
 
 
 class ResearchCatalogueTest(unittest.TestCase):
@@ -14,7 +14,7 @@ class ResearchCatalogueTest(unittest.TestCase):
         validate(self.catalog, self.inventory)
         self.assertTrue(all(r["activation"] == "research_only"
                             for r in self.catalog["records"]))
-        self.assertEqual(len({r["country"] for r in self.catalog["records"]}), 32)
+        self.assertGreaterEqual(len({r["country"] for r in self.catalog["records"]}), 42)
 
     def test_swedish_marking_example(self):
         result = lookup(self.catalog, self.inventory, "se", feature="road_marking",
@@ -30,7 +30,7 @@ class ResearchCatalogueTest(unittest.TestCase):
 
     def test_great_britain_not_northern_ireland(self):
         rows = lookup(self.catalog, self.inventory, "GB", "great_britain", "road_marking")["records"]
-        self.assertEqual({r["parameters"]["code"] for r in rows}, {"1008", "1008.1"})
+        self.assertEqual({r["parameters"]["code"] for r in rows}, {"1008", "1008.1", "1005", "1005.1"})
         self.assertEqual(lookup(self.catalog, self.inventory, "GB", "northern_ireland",
                                 "road_marking")["records"], [])
 
@@ -81,6 +81,51 @@ class ResearchCatalogueTest(unittest.TestCase):
                              sources=list(reversed(self.catalog["sources"])))
         self.assertEqual(lookup(self.catalog, self.inventory, "SE"),
                          lookup(reversed_data, self.inventory, "SE"))
+
+    def test_numeric_width_basis_and_solid_lines(self):
+        rows = {r["id"]: r["parameters"] for r in self.catalog["records"]}
+        self.assertEqual(rows["fi_k1"]["dash_m"], 1)
+        self.assertEqual(rows["fi_k1_2"]["gap_m"], 9)
+        self.assertEqual(rows["fi_k6_1"]["shape"], "solid_line")
+        self.assertNotIn("gap_m", rows["fi_k6_1"])
+        self.assertEqual(rows["at_leitlinie_motorway"]["width_min_m"], 0.15)
+        self.assertEqual(rows["fr_iisr_t1"]["width_basis"], "not_extracted")
+        data = copy.deepcopy(self.catalog)
+        row = next(r for r in data["records"] if r["id"] == "fr_iisr_t1")
+        row["parameters"]["width_options_m"] = [0.1]
+        with self.assertRaises(ValueError):
+            validate(data, self.inventory)
+
+    def test_norwegian_colour_depends_on_direction(self):
+        rows = {r["id"]: r["parameters"] for r in self.catalog["records"]}
+        centre = rows["no_1000_centre_line_speed_le_50_kmh"]
+        lane = rows["no_1000_lane_line_speed_le_50_kmh"]
+        self.assertEqual(centre["colour"], "yellow")
+        self.assertEqual(lane["colour"], "white")
+        self.assertEqual(centre["dash_m"], lane["dash_m"])
+
+    def test_finnish_delineator_sides(self):
+        rows = lookup(self.catalog, self.inventory, "FI", feature="delineator",
+                      evidence="normative_reference")["records"]
+        self.assertEqual({r["parameters"]["side"]: r["parameters"]["reflector_shape"]
+                          for r in rows}, {"left": "two_vertical_circles", "right": "rectangle"})
+
+    def test_landscape_index_complete_and_not_spatial(self):
+        index = read_landscape_index()
+        self.assertFalse(index["runtime_enabled"])
+        counts = {c["id"]: len(c["entries"]) for c in index["collections"]}
+        self.assertEqual(counts, {"england_nca": 159, "norway_landscape_regions": 45})
+        bad = copy.deepcopy(index)
+        bad["collections"][0]["entries"][1]["id"] = 1
+        with self.assertRaises(ValueError):
+            validate_landscape_index(bad)
+
+    def test_local_heritage_not_country_default(self):
+        rows = lookup(self.catalog, self.inventory, "EE", "koguva_muhu", "building",
+                      "documented_character")["records"]
+        self.assertTrue(any("thatched_roofs" in r["parameters"]["candidate_traits"] for r in rows))
+        self.assertEqual(lookup(self.catalog, self.inventory, "EE", "tallinn", "building",
+                                "documented_character")["records"], [])
 
 
 if __name__ == "__main__":

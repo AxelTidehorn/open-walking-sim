@@ -1,0 +1,873 @@
+{
+  "schema_version": 1,
+  "status": "research_index",
+  "runtime_enabled": false,
+  "checked_on": "2026-12-20",
+  "scope_note": "Geographic identifiers and labels only. No polygons, profiles, coordinates, spatial joins or runtime rules imported. Check licensing before bulk dataset ingestion.",
+  "collections": [
+    {
+      "id": "england_nca",
+      "country": "GB",
+      "region": "england",
+      "publisher": "Natural England",
+      "source_url": "https://nationalcharacterareas.co.uk/",
+      "boundary_reference": "https://www.gov.uk/guidance/national-character-area-profiles-information-for-local-decision-making",
+      "reported_count": 159,
+      "entries": [
+        {
+          "id": 1,
+          "name": "North Northumberland Coastal Plain"
+        },
+        {
+          "id": 2,
+          "name": "Northumberland Sandstone Hills"
+        },
+        {
+          "id": 3,
+          "name": "Cheviot Fringe"
+        },
+        {
+          "id": 4,
+          "name": "Cheviots"
+        },
+        {
+          "id": 5,
+          "name": "Border Moors and Forests"
+        },
+        {
+          "id": 6,
+          "name": "Solway Basin"
+        },
+        {
+          "id": 7,
+          "name": "West Cumbria Coastal Plain"
+        },
+        {
+          "id": 8,
+          "name": "Cumbria High Fells"
+        },
+        {
+          "id": 9,
+          "name": "Eden Valley"
+        },
+        {
+          "id": 10,
+          "name": "North Pennines"
+        },
+        {
+          "id": 11,
+          "name": "Tyne Gap and Hadrian’s Wall"
+        },
+        {
+          "id": 12,
+          "name": "Mid Northumberland"
+        },
+        {
+          "id": 13,
+          "name": "South East Northumberland Coastal Plain"
+        },
+        {
+          "id": 14,
+          "name": "Tyne and Wear Lowlands"
+        },
+        {
+          "id": 15,
+          "name": "Durham Magnesian Limestone Plateau"
+        },
+        {
+          "id": 16,
+          "name": "Durham Coalfield Pennine Fringe"
+        },
+        {
+          "id": 17,
+          "name": "Orton Fells"
+        },
+        {
+          "id": 18,
+          "name": "Howgill Fells"
+        },
+        {
+          "id": 19,
+          "name": "South Cumbria Low Fells"
+        },
+        {
+          "id": 20,
+          "name": "Morecambe Bay Limestones"
+        },
+        {
+          "id": 21,
+          "name": "Yorkshire Dales"
+        },
+        {
+          "id": 22,
+          "name": "Pennine Dales Fringe"
+        },
+        {
+          "id": 23,
+          "name": "Tees Lowlands"
+        },
+        {
+          "id": 24,
+          "name": "Vale of Mowbray"
+        },
+        {
+          "id": 25,
+          "name": "North York Moors and Cleveland Hills"
+        },
+        {
+          "id": 26,
+          "name": "Vale of Pickering"
+        },
+        {
+          "id": 27,
+          "name": "Yorkshire Wolds"
+        },
+        {
+          "id": 28,
+          "name": "Vale of York"
+        },
+        {
+          "id": 29,
+          "name": "Howardian Hills"
+        },
+        {
+          "id": 30,
+          "name": "Southern Magnesian Limestone"
+        },
+        {
+          "id": 31,
+          "name": "Morecambe Coast and Lune Estuary"
+        },
+        {
+          "id": 32,
+          "name": "Lancashire and Amounderness Plain"
+        },
+        {
+          "id": 33,
+          "name": "Bowland Fringe and Pendle Hill"
+        },
+        {
+          "id": 34,
+          "name": "Bowland Fells"
+        },
+        {
+          "id": 35,
+          "name": "Lancashire Valleys"
+        },
+        {
+          "id": 36,
+          "name": "Southern Pennines"
+        },
+        {
+          "id": 37,
+          "name": "Yorkshire Southern Pennine Fringe"
+        },
+        {
+          "id": 38,
+          "name": "Nottinghamshire, Derbyshire and Yorkshire Coalfield"
+        },
+        {
+          "id": 39,
+          "name": "Humberhead Levels"
+        },
+        {
+          "id": 40,
+          "name": "Holderness"
+        },
+        {
+          "id": 41,
+          "name": "Humber Estuary"
+        },
+        {
+          "id": 42,
+          "name": "Lincolnshire Coast and Marshes"
+        },
+        {
+          "id": 43,
+          "name": "Lincolnshire Wolds"
+        },
+        {
+          "id": 44,
+          "name": "Central Lincolnshire Vale"
+        },
+        {
+          "id": 45,
+          "name": "Northern Lincolnshire Edge with Coversands"
+        },
+        {
+          "id": 46,
+          "name": "The Fens"
+        },
+        {
+          "id": 47,
+          "name": "Southern Lincolnshire Edge"
+        },
+        {
+          "id": 48,
+          "name": "Trent and Belvoir Vales"
+        },
+        {
+          "id": 49,
+          "name": "Sherwood"
+        },
+        {
+          "id": 50,
+          "name": "Derbyshire Peak Fringe and Lower Derwent"
+        },
+        {
+          "id": 51,
+          "name": "Dark Peak"
+        },
+        {
+          "id": 52,
+          "name": "White Peak"
+        },
+        {
+          "id": 53,
+          "name": "South West Peak"
+        },
+        {
+          "id": 54,
+          "name": "Manchester Pennine Fringe"
+        },
+        {
+          "id": 55,
+          "name": "Manchester Conurbation"
+        },
+        {
+          "id": 56,
+          "name": "Lancashire Coal Measures"
+        },
+        {
+          "id": 57,
+          "name": "Sefton Coast"
+        },
+        {
+          "id": 58,
+          "name": "Merseyside Conurbation"
+        },
+        {
+          "id": 59,
+          "name": "Wirral"
+        },
+        {
+          "id": 60,
+          "name": "Mersey Valley"
+        },
+        {
+          "id": 61,
+          "name": "Shropshire, Cheshire and Staffordshire Plain"
+        },
+        {
+          "id": 62,
+          "name": "Cheshire Sandstone Ridge"
+        },
+        {
+          "id": 63,
+          "name": "Oswestry Uplands"
+        },
+        {
+          "id": 64,
+          "name": "Potteries and Churnet Valley"
+        },
+        {
+          "id": 65,
+          "name": "Shropshire Hills"
+        },
+        {
+          "id": 66,
+          "name": "Mid Severn Sandstone Plateau"
+        },
+        {
+          "id": 67,
+          "name": "Cannock Chase and Cank Wood"
+        },
+        {
+          "id": 68,
+          "name": "Needwood and South Derbyshire Claylands"
+        },
+        {
+          "id": 69,
+          "name": "Trent Valley Washlands"
+        },
+        {
+          "id": 70,
+          "name": "Melbourne Parklands"
+        },
+        {
+          "id": 71,
+          "name": "Leicestershire and South Derbyshire Coalfield"
+        },
+        {
+          "id": 72,
+          "name": "Mease/Sence Lowlands"
+        },
+        {
+          "id": 73,
+          "name": "Charnwood"
+        },
+        {
+          "id": 74,
+          "name": "Leicestershire and Nottinghamshire Wolds"
+        },
+        {
+          "id": 75,
+          "name": "Kesteven Uplands"
+        },
+        {
+          "id": 76,
+          "name": "North West Norfolk"
+        },
+        {
+          "id": 77,
+          "name": "North Norfolk Coast"
+        },
+        {
+          "id": 78,
+          "name": "Central North Norfolk"
+        },
+        {
+          "id": 79,
+          "name": "North East Norfolk and Flegg"
+        },
+        {
+          "id": 80,
+          "name": "The Broads"
+        },
+        {
+          "id": 81,
+          "name": "Greater Thames Estuary"
+        },
+        {
+          "id": 82,
+          "name": "Suffolk Coast and Heaths"
+        },
+        {
+          "id": 83,
+          "name": "South Norfolk and High Suffolk Claylands"
+        },
+        {
+          "id": 84,
+          "name": "Mid Norfolk"
+        },
+        {
+          "id": 85,
+          "name": "The Brecks"
+        },
+        {
+          "id": 86,
+          "name": "South Suffolk and North Essex Clayland"
+        },
+        {
+          "id": 87,
+          "name": "East Anglian Chalk"
+        },
+        {
+          "id": 88,
+          "name": "Bedfordshire and Cambridgeshire Claylands"
+        },
+        {
+          "id": 89,
+          "name": "Northamptonshire Vales"
+        },
+        {
+          "id": 90,
+          "name": "Bedfordshire Greensand Ridge"
+        },
+        {
+          "id": 91,
+          "name": "Yardley-Whittlewood Ridge"
+        },
+        {
+          "id": 92,
+          "name": "Rockingham Forest"
+        },
+        {
+          "id": 93,
+          "name": "High Leicestershire"
+        },
+        {
+          "id": 94,
+          "name": "Leicestershire Vales"
+        },
+        {
+          "id": 95,
+          "name": "Northamptonshire Uplands"
+        },
+        {
+          "id": 96,
+          "name": "Dunsmore and Feldon"
+        },
+        {
+          "id": 97,
+          "name": "Arden"
+        },
+        {
+          "id": 98,
+          "name": "Clun and North West Herefordshire Hills"
+        },
+        {
+          "id": 99,
+          "name": "Black Mountains and Golden Valley"
+        },
+        {
+          "id": 100,
+          "name": "Herefordshire Lowlands"
+        },
+        {
+          "id": 101,
+          "name": "Herefordshire Plateau"
+        },
+        {
+          "id": 102,
+          "name": "Teme Valley"
+        },
+        {
+          "id": 103,
+          "name": "Malvern Hills"
+        },
+        {
+          "id": 104,
+          "name": "South Herefordshire and Over Severn"
+        },
+        {
+          "id": 105,
+          "name": "Forest of Dean and Lower Wye"
+        },
+        {
+          "id": 106,
+          "name": "Severn and Avon Vales"
+        },
+        {
+          "id": 107,
+          "name": "Cotswolds"
+        },
+        {
+          "id": 108,
+          "name": "Upper Thames Clay Vales"
+        },
+        {
+          "id": 109,
+          "name": "Midvale Ridge"
+        },
+        {
+          "id": 110,
+          "name": "Chilterns"
+        },
+        {
+          "id": 111,
+          "name": "Northern Thames Basin"
+        },
+        {
+          "id": 112,
+          "name": "Inner London"
+        },
+        {
+          "id": 113,
+          "name": "North Kent Plain"
+        },
+        {
+          "id": 114,
+          "name": "Thames Basin Lowlands"
+        },
+        {
+          "id": 115,
+          "name": "Thames Valley"
+        },
+        {
+          "id": 116,
+          "name": "Berkshire and Marlborough Downs"
+        },
+        {
+          "id": 117,
+          "name": "Avon Vales"
+        },
+        {
+          "id": 118,
+          "name": "Bristol, Avon Valleys and Ridges"
+        },
+        {
+          "id": 119,
+          "name": "North Downs"
+        },
+        {
+          "id": 120,
+          "name": "Wealden Greensand"
+        },
+        {
+          "id": 121,
+          "name": "Low Weald"
+        },
+        {
+          "id": 122,
+          "name": "High Weald"
+        },
+        {
+          "id": 123,
+          "name": "Romney Marshes"
+        },
+        {
+          "id": 124,
+          "name": "Pevensey Levels"
+        },
+        {
+          "id": 125,
+          "name": "South Downs"
+        },
+        {
+          "id": 126,
+          "name": "South Coast Plain"
+        },
+        {
+          "id": 127,
+          "name": "Isle of Wight"
+        },
+        {
+          "id": 128,
+          "name": "South Hampshire Lowlands"
+        },
+        {
+          "id": 129,
+          "name": "Thames Basin Heaths"
+        },
+        {
+          "id": 130,
+          "name": "Hampshire Downs"
+        },
+        {
+          "id": 131,
+          "name": "New Forest"
+        },
+        {
+          "id": 132,
+          "name": "Salisbury Plain and West Wiltshire Downs"
+        },
+        {
+          "id": 133,
+          "name": "Blackmore Vale and Vale of Wardour"
+        },
+        {
+          "id": 134,
+          "name": "Dorset Downs and Cranborne Chase"
+        },
+        {
+          "id": 135,
+          "name": "Dorset Heaths"
+        },
+        {
+          "id": 136,
+          "name": "South Purbeck"
+        },
+        {
+          "id": 137,
+          "name": "Isle of Portland"
+        },
+        {
+          "id": 138,
+          "name": "Weymouth Lowlands"
+        },
+        {
+          "id": 139,
+          "name": "Marshwood and Powerstock Vales"
+        },
+        {
+          "id": 140,
+          "name": "Yeovil Scarplands"
+        },
+        {
+          "id": 141,
+          "name": "Mendip Hills"
+        },
+        {
+          "id": 142,
+          "name": "Somerset Levels and Moors"
+        },
+        {
+          "id": 143,
+          "name": "Mid Somerset Hills"
+        },
+        {
+          "id": 144,
+          "name": "Quantock Hills"
+        },
+        {
+          "id": 145,
+          "name": "Exmoor"
+        },
+        {
+          "id": 146,
+          "name": "Vale of Taunton and Quantock Fringes"
+        },
+        {
+          "id": 147,
+          "name": "Blackdowns"
+        },
+        {
+          "id": 148,
+          "name": "Devon Redlands"
+        },
+        {
+          "id": 149,
+          "name": "The Culm"
+        },
+        {
+          "id": 150,
+          "name": "Dartmoor"
+        },
+        {
+          "id": 151,
+          "name": "South Devon"
+        },
+        {
+          "id": 152,
+          "name": "Cornish Killas"
+        },
+        {
+          "id": 153,
+          "name": "Bodmin Moor"
+        },
+        {
+          "id": 154,
+          "name": "Hensbarrow"
+        },
+        {
+          "id": 155,
+          "name": "Carnmenellis"
+        },
+        {
+          "id": 156,
+          "name": "West Penwith"
+        },
+        {
+          "id": 157,
+          "name": "The Lizard"
+        },
+        {
+          "id": 158,
+          "name": "Isles of Scilly"
+        },
+        {
+          "id": 159,
+          "name": "Lundy"
+        }
+      ]
+    },
+    {
+      "id": "norway_landscape_regions",
+      "country": "NO",
+      "region": null,
+      "publisher": "NIBIO",
+      "source_url": "https://kart13.nibio.no/landskap/Landskapskart/kart_LregNorge_A1.pdf",
+      "boundary_reference": "https://nibio.no/tema/landskap/landskapskart/nasjonalt-referansesystem-for-landskap/landskapsregioner",
+      "reported_count": 45,
+      "entries": [
+        {
+          "id": 1,
+          "name": "Skagerrakkysten"
+        },
+        {
+          "id": 2,
+          "name": "Oslofjorden"
+        },
+        {
+          "id": 3,
+          "name": "Leirjordsbygdene på Østlandet"
+        },
+        {
+          "id": 4,
+          "name": "Låglandsdalføra i Telemark, Buskerud og Vestfold"
+        },
+        {
+          "id": 5,
+          "name": "Skog- og heibygdene på Sørlandet"
+        },
+        {
+          "id": 6,
+          "name": "Dalsland"
+        },
+        {
+          "id": 7,
+          "name": "Skogtraktene på Østlandet"
+        },
+        {
+          "id": 8,
+          "name": "Innsjø- og silurbygdene på Østlandet"
+        },
+        {
+          "id": 9,
+          "name": "Østerdalene"
+        },
+        {
+          "id": 10,
+          "name": "Nedre dalbygder på Østlandet"
+        },
+        {
+          "id": 11,
+          "name": "Øvre dal- og fjellbygder i Oppland og Buskerud"
+        },
+        {
+          "id": 12,
+          "name": "Dal- og fjellbygder i Telemark og Aust-Agder"
+        },
+        {
+          "id": 13,
+          "name": "Viddebygdene i Sør-Trøndelag og Hedmark"
+        },
+        {
+          "id": 14,
+          "name": "Fjellskogen i Sør-Norge"
+        },
+        {
+          "id": 15,
+          "name": "Lågfjellet i Sør-Norge"
+        },
+        {
+          "id": 16,
+          "name": "Høgfjellet i Sør-Norge"
+        },
+        {
+          "id": 17,
+          "name": "Breene"
+        },
+        {
+          "id": 18,
+          "name": "Heibygdene i Dalane og Jæren"
+        },
+        {
+          "id": 19,
+          "name": "Jæren og Lista"
+        },
+        {
+          "id": 20,
+          "name": "Kystbygdene på Vestlandet"
+        },
+        {
+          "id": 21,
+          "name": "Ytre fjordbygder på Vestlandet"
+        },
+        {
+          "id": 22,
+          "name": "Midtre bygder på Vestlandet"
+        },
+        {
+          "id": 23,
+          "name": "Indre bygder på Vestlandet"
+        },
+        {
+          "id": 24,
+          "name": "Kystbygdene på Nordmøre og i Trøndelag"
+        },
+        {
+          "id": 25,
+          "name": "Fjordbygdene på Møre og i Trøndelag"
+        },
+        {
+          "id": 26,
+          "name": "Jordbruksbygdene ved Trondheimsfjorden"
+        },
+        {
+          "id": 27,
+          "name": "Dal- og fjellbygdene i Trøndelag"
+        },
+        {
+          "id": 28,
+          "name": "Skog- og innlandsbygdene i Nord-Trøndelag"
+        },
+        {
+          "id": 29,
+          "name": "Kystbygdene i Helgeland og Salten"
+        },
+        {
+          "id": 30,
+          "name": "Nordlandsverran"
+        },
+        {
+          "id": 31,
+          "name": "Lofoten og Vesterålen"
+        },
+        {
+          "id": 32,
+          "name": "Fjordbygdene i Nordland og Troms"
+        },
+        {
+          "id": 33,
+          "name": "Innlandsbygdene i Nordland"
+        },
+        {
+          "id": 34,
+          "name": "Indre bygder i Troms"
+        },
+        {
+          "id": 35,
+          "name": "Lågfjellet i Nordland og Troms"
+        },
+        {
+          "id": 36,
+          "name": "Høgfjellet i Nordland og Troms"
+        },
+        {
+          "id": 37,
+          "name": "Kystbygdene i Troms"
+        },
+        {
+          "id": 38,
+          "name": "Kystbygdene i Vest-Finnmark"
+        },
+        {
+          "id": 39,
+          "name": "Kystbygdene i Øst-Finnmark"
+        },
+        {
+          "id": 40,
+          "name": "Fjordene i Finnmark"
+        },
+        {
+          "id": 41,
+          "name": "Dalbygdene i Finnmark"
+        },
+        {
+          "id": 42,
+          "name": "Pasvik"
+        },
+        {
+          "id": 43,
+          "name": "Finnmarksvidda"
+        },
+        {
+          "id": 44,
+          "name": "Gaissane i Finnmark"
+        },
+        {
+          "id": 45,
+          "name": "Varangervidda"
+        }
+      ]
+    }
+  ],
+  "additional_collections": [
+    {
+      "id": "germany_bfn",
+      "country": "DE",
+      "source_url": "https://www.bfn.de/daten-und-fakten/kartenanwendung-landschaften-deutschland",
+      "reported_count": 858,
+      "unit": "landscapes",
+      "status": "source_lead_only"
+    },
+    {
+      "id": "spain_landscape_atlas",
+      "country": "ES",
+      "source_url": "https://www.miteco.gob.es/content/dam/miteco/es/biodiversidad/temas/inventarios-nacionales/inventario-espanol-patrimonio-natural-biodiv/informe-anual/iepnb_2014_tcm30-196687.pdf",
+      "reported_count": 1263,
+      "unit": "landscape_units_in_2014_report",
+      "status": "source_lead_only"
+    },
+    {
+      "id": "scotland_lct",
+      "country": "GB",
+      "source_url": "https://www.nature.scot/sites/default/files/LCA/LCT%20135%20-%20Rounded%20Hills%20-%20Caithness%20%26%20Sutherland%20-%20Final%20pdf.pdf",
+      "reported_count": 390,
+      "unit": "landscape_character_types_not_geographic_areas",
+      "status": "source_lead_only"
+    }
+  ]
+}

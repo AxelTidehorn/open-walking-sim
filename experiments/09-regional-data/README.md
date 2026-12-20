@@ -1,4 +1,4 @@
-# Regional data and place character — first research experiment
+# Regional data and place character — research experiment
 
 Status: **Experiment, not accepted architecture** (2026-12-20).
 Tracks [#120](https://github.com/AxelTidehorn/open-walking-sim/issues/120);
@@ -8,17 +8,23 @@ and [place-character research](https://github.com/AxelTidehorn/open-walking-sim/
 ## What this proves
 
 We can collect visual place knowledge in text and retrieve it locally without
-calling an AI, loading images or launching Godot. This first catalogue contains:
+calling an AI, loading images or launching Godot. The expanded catalogue contains:
 
 - `road_sign_inventory.json`: source leads for 51 European country/territory
   candidates, including the candidate road-sign package's reported metadata.
   The reported 13,826 records and 13,541 vector entries include aliases; no
   vectors have been imported, and the counts are not independently validated.
-- `catalog.json`: 87 source references and 60 small, independently written
-  factual or candidate records covering 32 countries. Of the 60, 14 are
-  scoped normative references, five are professional landscape-character
-  observations and 41 are community hypotheses (not verified prevalence).
+- `catalog.json`: 144 source references and 186 small, independently written
+  factual or candidate records covering 42 countries. Of the 186, 77 are
+  scoped normative references, 46 are documented landscape or heritage
+  observations and 63 are community hypotheses (not verified prevalence).
   Many more entries in the source registry are leads, not extracted data.
+- `landscape_index.json`: 159 Natural England National Character Area IDs
+  and 45 NIBIO Norwegian landscape-region IDs (204 names and identifiers,
+  **not** geometries or complete landscape profiles). Additional collection
+  leads: German BfN (858 landscapes), Spanish national atlas (1,263 units
+  in the 2014 inventory) and Scottish NatureScot (390 character types, not
+  390 spatial polygons). These three collections are not imported.
 - `lookup.py` and `test_lookup.py`: a standard-library Python lookup and
   integrity checks. Both work offline.
 
@@ -38,6 +44,9 @@ python3 experiments/09-regional-data/lookup.py lookup --country SE --feature roa
 python3 experiments/09-regional-data/lookup.py lookup --country GB --region great_britain --feature direction_sign
 python3 experiments/09-regional-data/lookup.py lookup --country SE --region smaland --feature landscape
 python3 experiments/09-regional-data/lookup.py lookup --country PL --feature utility_pole --evidence community_hypothesis
+python3 experiments/09-regional-data/lookup.py lookup --country FI --feature delineator --evidence normative_reference
+python3 experiments/09-regional-data/lookup.py lookup --country SE --region siljan
+python3 experiments/09-regional-data/lookup.py landscapes --country NO
 ```
 
 The output includes the actual research records, limitations and linked source
@@ -73,6 +82,31 @@ observations such as local limestone masonry/field walls in the Cotswolds or
 historic building patterns in the Sillon de Bretagne. These are not universal
 British or French defaults.
 
+## Second extraction: new feature families and source quality
+
+- Finnish K1/K2/K4/K6 variants; Norwegian N302 2025 longitudinal markings;
+  Austrian §5, Croatian H03 subtypes, Polish P-1a/b, French T modulation,
+  British lane lines and Irish RRM examples. The catalogue distinguishes
+  minimum widths, alternatives, continuous lines and widths not extracted.
+  French modulation references are not complete draw specifications.
+- Finland I12 left/right roadside posts and selected warning sign geometry.
+  Vehicle plate colours, reflector shapes, guardrail and utility pole traits
+  from player guides are kept separate as candidate observations.
+- Regional character beyond the road: Öland row villages, Siljan courtyard
+  farms, Norman hedgerows, Dutch polders and South Limburg farm forms,
+  Crete Senesi, Galician granaries, Alentejo montado, Murgia dei Trulli,
+  plus named examples in Malta, Cyprus, Bosnia, Montenegro, North Macedonia,
+  Moldova, Andorra, Luxembourg, Liechtenstein and San Marino.
+- A Danish historical annex (2510/2021) is retained as a **source lead only**.
+  The base 426/2023 order has later amendments, including 1154/2026; the
+  current dimensional annex still needs extraction. Do not silently use the
+  old values as today's specification.
+
+The index has only factual area identifiers. Neither it nor the local lookup
+selects the correct geographic area from coordinates (a later GIS experiment
+must establish that link). Existing and new sources still require verification
+of reuse terms before any bulk import or redistribution.
+
 ## How to add research
 
 1. Add the source with its URL, type, scope, checked date and edition/locator.
@@ -85,7 +119,8 @@ British or French defaults.
    exceptions and current edition. Don't copy article passages or imagery.
 3. Use `normative_reference` only for documented authority geometry/colour
    parameters; use `documented_character` for professional landscape assessments
-   and `community_hypothesis` for community observations. The latter two have
+   or scoped cultural heritage descriptions, and `community_hypothesis` for
+   community observations. The latter two have
    categorical traits, **not numeric occurrence rates**.
 4. Every record remains `activation: research_only` until a later, separately
    reviewed build-time pilot. For research leads, `reuse: reference_only` means

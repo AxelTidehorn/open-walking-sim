@@ -873,6 +873,576 @@
       "edition_note": "National official IDs where mapped; no inferred sign presence",
       "reuse": "reference_only",
       "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fi_traficom_annex14",
+      "name": "Traficom road-marking dimensional annex 14",
+      "url": "https://www.finlex.fi/api/media/authority-regulation/535823/media/LIITE%2014%20Tieliikennelain%20merkkiryhm%C3%A4n%20K%20tiemerkint%C3%B6jen%20mitoitus.pdf?timestamp=2025-04-16T17%3A37%3A01.000Z&typeDiscriminator=traficom-transport-road",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "Annex 14; index of dimensions and K-series drawings; 2021/2023 figure dates.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fi_road_traffic_act",
+      "name": "Finnish Road Traffic Act 729/2018",
+      "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
+      "type": "regulation",
+      "scope": "FI",
+      "edition_note": "Annexes I and K; sign and marking definitions.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "no_n302_2025",
+      "name": "Statens vegvesen N302 Vegoppmerking",
+      "url": "https://kudos.dfo.no/documents/348110/files/45332.pdf",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "2025-02-21; table 3.1-1 and footnotes.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "no_n302_colour",
+      "name": "Statens vegvesen N302 colour reference",
+      "url": "https://www.vegvesen.no/globalassets/fag/handboker/hb-n302.pdf",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "Earlier PDF, §2.2 cites skiltforskriften §21; compare 2025 edition.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "at_bodenmarkierung_5",
+      "name": "Austria Bodenmarkierungsverordnung §5",
+      "url": "https://www.ris.bka.gv.at/eli/bgbl/1995/848/P5/NOR12156334",
+      "type": "regulation",
+      "scope": "AT",
+      "edition_note": "Federal regulation §5; line lengths and minimum widths.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "hr_2019_marking_dimensions",
+      "name": "Croatia road-marking technical specifications",
+      "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/dodatni/461404.pdf",
+      "type": "regulation",
+      "scope": "HR",
+      "edition_note": "2019 annex 2, §6.1 and tables 1–3.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "hr_2019_marking_colour",
+      "name": "Croatia road traffic signs, signalling and equipment ordinance",
+      "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2019_09_92_1823.html",
+      "type": "regulation",
+      "scope": "HR",
+      "edition_note": "92/2019, article 55 and annex 2.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "pl_2019_2311_markings",
+      "name": "Poland technical conditions for signs and road markings",
+      "url": "https://isap.sejm.gov.pl/isap.nsf/download.xsp/WDU20190002311/O/D20192311-c2.pdf",
+      "type": "regulation",
+      "scope": "PL",
+      "edition_note": "2019 consolidated annex 2, §§2.2.1.1–2.2.1.2 and drawings.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fr_iisr_7_2023",
+      "name": "French IISR part 7, road markings",
+      "url": "https://equipementsdelaroute.cerema.fr/IMG/pdf/iisr_7epartie_vc_20230411_cle25b6d4.pdf",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "2023-04-11 consolidated version, article 113-1; width multiplier depends on detailed use.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "ie_tsm7_2024",
+      "name": "Ireland Department of Transport Traffic Signs Manual chapter 7",
+      "url": "https://meetings.southdublin.ie/Home/ViewReply/87030",
+      "type": "authority_guide",
+      "scope": "IE",
+      "edition_note": "December 2024 edition, §7.3; government document hosted by South Dublin County Council.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "dk_2021_marking_historical",
+      "name": "Denmark marking application order 2510/2021 (historical)",
+      "url": "https://www.retsinformation.dk/eli/lta/2021/2510/pdf",
+      "type": "regulation",
+      "scope": "DK",
+      "edition_note": "Superseded; historical lead only, no current record extracted.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "dk_2023_marking_order",
+      "name": "Denmark marking application order 426/2023",
+      "url": "https://www.retsinformation.dk/eli/lta/2023/426",
+      "type": "regulation",
+      "scope": "DK",
+      "edition_note": "Base order; amended 2023, 2025 and 2026; dimensional annex extraction pending.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "dk_2026_marking_amendment",
+      "name": "Denmark marking application amendment 1154/2026",
+      "url": "https://www.retsinformation.dk/eli/lta/2026/1154",
+      "type": "regulation",
+      "scope": "DK",
+      "edition_note": "Amends order 426/2023; latest effect on dimensional annex not verified.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "fi_i12_statute",
+      "name": "Finland Road Traffic Act annex I, delineator signs",
+      "url": "https://www.finlex.fi/api/media/statute/49525/mainPdf/main.pdf#page=150",
+      "type": "regulation",
+      "scope": "FI",
+      "edition_note": "729/2018 annex I, code I12; also annex A9.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "ie_tsm5_warning",
+      "name": "Ireland Traffic Signs Manual chapter 5",
+      "url": "https://assets.gov.ie/315459/b9b79603-56bd-40d2-b7b3-9adaed28499b.pdf",
+      "type": "authority_guide",
+      "scope": "IE",
+      "edition_note": "Chapter 5, W-series warnings.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_se_skane",
+      "name": "Trafikverket southern Sweden landscape character assessment",
+      "url": "https://bransch.trafikverket.se/contentassets/60ecb96cb94a4cac994aae8bea032992/oversiktlig_landskapskaraktarsanalys_rapport.pdf#page=26",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_se_oland",
+      "name": "Länsstyrelsen Kalmar: agricultural landscape of southern Öland",
+      "url": "https://www.lansstyrelsen.se/download/18.1b1d393819324610c374b9a4/1732522054725/S%C3%B6dra%20%C3%96lands%20odlingslandskap%20-%20ett%20enast%C3%A5ende%20landskap.pdf#page=3",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_se_dalarna",
+      "name": "Länsstyrelsen Dalarna landscape character assessment",
+      "url": "https://filutforskaren.lansstyrelsen.se/w/filer/Landskapsanalys/Landskapskaraktarsanalys_webb.pdf#page=126",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_se_norrland",
+      "name": "Trafikverket Malandstriangeln landscape analysis",
+      "url": "https://bransch.trafikverket.se/contentassets/336db8d8b06840999702d515195f5240/lokaliseringsutredning/lokaliseringsutredning_malandstriangeln_del14_160406.pdf#page=24",
+      "type": "landscape_assessment",
+      "scope": "SE",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_gb_fens",
+      "name": "Natural England NCA The Fens",
+      "url": "https://nationalcharacterareas.co.uk/the-fens/summary/",
+      "type": "landscape_assessment",
+      "scope": "GB",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_gb_weald",
+      "name": "Natural England NCA High Weald",
+      "url": "https://nationalcharacterareas.co.uk/high-weald/description/",
+      "type": "landscape_assessment",
+      "scope": "GB",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_gb_cornwall",
+      "name": "Natural England NCA Cornish Killas",
+      "url": "https://nationalcharacterareas.co.uk/cornish-killas/key-characteristics/",
+      "type": "landscape_assessment",
+      "scope": "GB",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_scotland",
+      "name": "NatureScot low-lying crofting landscape character type 320",
+      "url": "https://www.nature.scot/sites/default/files/LCA/LCT%20320%20-%20Low%20Lying%20Crofting%20-%20final%20pdf.pdf#page=1",
+      "type": "landscape_assessment",
+      "scope": "GB",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_ie_burren",
+      "name": "Heritage Council landscape character assessment report",
+      "url": "https://www.heritagecouncil.ie/content/files/landscape_character_assessment_final_report_2006_1mb.pdf#page=23",
+      "type": "landscape_assessment",
+      "scope": "IE",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_ie_donegal",
+      "name": "Donegal County Council landscape character assessment",
+      "url": "https://www.donegalcoco.ie/media/fwjj1dp5/landscape-character-assessment-of-county-donegal-may-2016-reduced.pdf#page=47",
+      "type": "landscape_assessment",
+      "scope": "IE",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_fr_normandy",
+      "name": "Normandy landscape atlas",
+      "url": "https://webissimo.developpement-durable.gouv.fr/IMG/pdf/up16_cle5461a1.pdf#page=26",
+      "type": "landscape_assessment",
+      "scope": "FR",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_fr_provence",
+      "name": "Alpes-Maritimes landscape atlas",
+      "url": "https://objectif-paysages.developpement-durable.gouv.fr/sites/default/files/2020-02/Atlas-des-paysages-des%20Alpes-Maritimes.pdf#page=99",
+      "type": "landscape_assessment",
+      "scope": "FR",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_fr_alsace",
+      "name": "Alsace landscape atlas: Piémont Nord",
+      "url": "https://www.paysages.alsace.developpement-durable.gouv.fr/IMG/pdf/Piemont_Nord_1.pdf#page=25",
+      "type": "landscape_assessment",
+      "scope": "FR",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_nl_polder",
+      "name": "Rijksdienst voor het Cultureel Erfgoed: Nederland Waterland",
+      "url": "https://www.cultureelerfgoed.nl/site/binaries/site-content/collections/documents/2016/01/01/nederland-waterland/rce-tijdlijn-nederlandwaterland_v7.pdf#page=20",
+      "type": "heritage_reference",
+      "scope": "NL",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_nl_limburg",
+      "name": "RCE panorama landscape structural features",
+      "url": "https://www.cultureelerfgoed.nl/site/binaries/site-content/collections/documents/2019/01/01/bijlagen-bij-panorama-landschap/verantwoordingsdocument_structuurdragers.pdf#page=6",
+      "type": "landscape_assessment",
+      "scope": "NL",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_no_fjord",
+      "name": "Artsdatabanken NiN fjord landform",
+      "url": "https://artsdatabanken.no/naturtyper/natur-i-norge/NIN-3.0-T-A-LV-FL-0-L-H09/beskrivelse",
+      "type": "landscape_assessment",
+      "scope": "NO",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_es_galicia",
+      "name": "Xunta educational heritage reference: hórreos",
+      "url": "https://recursos.edu.xunta.gal/sites/default/files/recurso/1639064428/36_hrreos.html?nav=false",
+      "type": "heritage_reference",
+      "scope": "ES",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_es_andalucia",
+      "name": "Junta de Andalucía Marchena landscape sheet",
+      "url": "https://www.juntadeandalucia.es/medioambiente/portal/documents/20151/528752/SE_06.pdf/de5e391e-09e1-64ff-8607-567414f54e69?t=1434626600000#page=2",
+      "type": "landscape_assessment",
+      "scope": "ES",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_es_basque",
+      "name": "Euskadi landscape cartography",
+      "url": "https://www.euskadi.eus/contenidos/documentacion/cartografia_paisaje/es_doc/adjuntos/tomo_i.pdf#page=188",
+      "type": "landscape_assessment",
+      "scope": "ES",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_pt_alentejo",
+      "name": "Portugal regional spatial plan RCM 53/2010",
+      "url": "https://snit-mais.dgterritorio.gov.pt/SNIT/Diplomas/RCM%2053_2010.pdf#page=22",
+      "type": "landscape_assessment",
+      "scope": "PT",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_it_puglia",
+      "name": "Puglia regional landscape plan Murgia dei Trulli",
+      "url": "https://pugliacon.regione.puglia.it/documents/96721/745001/5.7_murgia.trulli.pdf/3f6a24bb-60dd-4bf3-8c21-30cc8b8f7a14#page=29",
+      "type": "landscape_assessment",
+      "scope": "IT",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_it_tuscany",
+      "name": "Tuscany landscape plan: Crete Senesi",
+      "url": "https://www.regione.toscana.it/documents/10180/70960/Schede%20dei%20paesaggi%20e%20individuazione%20degli%20obiettivi%20di%20qualita%60/943c9349-7c8d-49ee-92d8-b1bff5103b7d#page=414",
+      "type": "landscape_assessment",
+      "scope": "IT",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_at_wien",
+      "name": "Umweltbundesamt landscape typology",
+      "url": "https://www.umweltbundesamt.at/fileadmin/site/publikationen/m173.pdf#page=38",
+      "type": "landscape_assessment",
+      "scope": "AT",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_cz_vern",
+      "name": "Czech National Heritage Institute Holašovice",
+      "url": "https://www.npu.cz/cs/pamatkova-pece/pamatkovy-fond/pamatky-s-mezinarodnim-statusem/holasovice",
+      "type": "heritage_reference",
+      "scope": "CZ",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_pl_zalipie",
+      "name": "Polish local authority Zalipie heritage guide",
+      "url": "https://samorzad.gov.pl/attachment/1afa7748-e48c-4840-9c8c-73bbecd33776#page=8",
+      "type": "heritage_reference",
+      "scope": "PL",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_ee_heritage",
+      "name": "Estonian National Heritage Board Koguva guide",
+      "url": "https://www.muinsuskaitseamet.ee/media/2942/download#page=31",
+      "type": "heritage_reference",
+      "scope": "EE",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_hr_heritage",
+      "name": "Croatian Ministry of Culture dry-stone walling",
+      "url": "https://min-kulture.gov.hr/print.aspx?id=16754&url=print",
+      "type": "heritage_reference",
+      "scope": "HR",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_gr_cyclades",
+      "name": "Ephorate of Antiquities of Cyclades Kythnos dry walls",
+      "url": "https://cyclades.culture.gov.gr/en/location/the-dry-stone-walls-of-kythnos/",
+      "type": "heritage_reference",
+      "scope": "GR",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_de_marsch",
+      "name": "BfN Dithmarscher Marsch landscape profile",
+      "url": "https://www.bfn.de/landschaftssteckbriefe/dithmarscher-marsch",
+      "type": "landscape_assessment",
+      "scope": "DE",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_de_alps",
+      "name": "BfN Pfänder landscape profile",
+      "url": "https://www.bfn.de/landschaftssteckbriefe/pfaender",
+      "type": "landscape_assessment",
+      "scope": "DE",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_mt",
+      "name": "Gozo Album: Għasri square",
+      "url": "https://gozoalbum.gov.mt/album/photo/building-in-ghasri-square/689fcff3a2bd05a",
+      "type": "heritage_reference",
+      "scope": "MT",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_ad",
+      "name": "Govern d’Andorra Casa de la Vall protected setting",
+      "url": "https://www.govern.ad/documents/1898932/3090167/PPT_entorn_proteccio_Casa_la_Vall_St.Esteve.pdf/9d1b0508-731d-61f2-660a-2edaf555b699?t=1732247370090#page=8",
+      "type": "heritage_reference",
+      "scope": "AD",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_cy",
+      "name": "Cyprus rural heritage accommodation guide",
+      "url": "https://www.mfa.gov.cy/mfa/Embassies/Embassy_Warsaw.nsf/All/B9D0F858EAC8D03EC12588AA002E4045/%24file/6.%20RURAL%20CYPRUS.%20A%20GUIDE%20TO%20TRADITIONAL%20ACCOMODATION.pdf#page=80",
+      "type": "heritage_reference",
+      "scope": "CY",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_ba",
+      "name": "UNESCO Mostar historic city",
+      "url": "https://whc.unesco.org/en/sustainable-tourism-covid-Bosnia/",
+      "type": "heritage_reference",
+      "scope": "BA",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_me",
+      "name": "UNESCO Natural and Culturo-Historical Region of Kotor",
+      "url": "https://whc.unesco.org/en/list/125",
+      "type": "heritage_reference",
+      "scope": "ME",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_mk",
+      "name": "UNESCO Ohrid conservation document",
+      "url": "https://whc.unesco.org/document/187543#page=84",
+      "type": "heritage_reference",
+      "scope": "MK",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_md",
+      "name": "Moldovan public administration publication on Furceni and Butuceni vernacular buildings",
+      "url": "https://old.aap.gov.md/files/publicatii/ziar/22/6245.pdf#page=16",
+      "type": "heritage_reference",
+      "scope": "MD",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_lu",
+      "name": "Luxembourg geography guide",
+      "url": "https://luxembourg.public.lu/dam-assets/publications/foreign-researchers-guide/euraxess-guidechercheurs-EN.pdf#page=7",
+      "type": "landscape_assessment",
+      "scope": "LU",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_sm",
+      "name": "UNESCO San Marino Historic Centre and Mount Titano",
+      "url": "https://whc.unesco.org/en/list/1245",
+      "type": "heritage_reference",
+      "scope": "SM",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "char_li",
+      "name": "Liechtenstein government Triesenberg geographic context",
+      "url": "https://www.liechtenstein.li/liechtenstein_news/triesenberg-zaehlt-zu-den-schoensten-doerfern-der-welt",
+      "type": "heritage_reference",
+      "scope": "LI",
+      "edition_note": "Named local character or heritage description; page/section in URL where available.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "reddit_architecture_2025",
+      "name": "r/geoguessr architecture tips discussion (2025)",
+      "url": "https://www.reddit.com/r/geoguessr/comments/1m8sn9l",
+      "type": "forum",
+      "scope": "Europe",
+      "edition_note": "Anecdotal, non-statistical community discussion.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "reddit_europe_clues_2022",
+      "name": "r/geoguessr European visual clues discussion (2022)",
+      "url": "https://www.reddit.com/r/geoguessr/comments/uyof8z",
+      "type": "forum",
+      "scope": "Europe",
+      "edition_note": "Anecdotal, non-statistical community discussion.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-20"
     }
   ],
   "records": [
@@ -2127,6 +2697,2882 @@
       ],
       "note": "Comparative discussion suggests testing recognisability through bundles of material and geometry instead of a one-country filter.",
       "limitations": "Research method lead, not a description of a single country.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k1",
+      "country": "FI",
+      "region": null,
+      "context": "speed_le_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K1",
+        "role": "centre_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 1,
+        "gap_m": 3,
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K1.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k1_2",
+      "country": "FI",
+      "region": null,
+      "context": "speed_gt_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K1_2",
+        "role": "centre_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 9,
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K1_2.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k1_3",
+      "country": "FI",
+      "region": null,
+      "context": "speed_gt_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K1_3",
+        "role": "centre_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 9,
+        "width_options_m": [
+          0.15
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K1_3.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k2_1",
+      "country": "FI",
+      "region": null,
+      "context": "speed_le_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K2_1",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 1,
+        "gap_m": 3,
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K2_1.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k2_2",
+      "country": "FI",
+      "region": null,
+      "context": "speed_le_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K2_2",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 1,
+        "gap_m": 1,
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K2_2.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k2_2_2",
+      "country": "FI",
+      "region": null,
+      "context": "speed_le_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K2_2_2",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 1,
+        "gap_m": 1,
+        "width_options_m": [
+          0.2
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K2_2_2.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k2_1_2",
+      "country": "FI",
+      "region": null,
+      "context": "speed_gt_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K2_1_2",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 9,
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K2_1_2.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k2_1_3",
+      "country": "FI",
+      "region": null,
+      "context": "speed_gt_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K2_1_3",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 9,
+        "width_options_m": [
+          0.15
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K2_1_3.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k2_2_3",
+      "country": "FI",
+      "region": null,
+      "context": "speed_gt_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K2_2_3",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 3,
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K2_2_3.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k2_2_4",
+      "country": "FI",
+      "region": null,
+      "context": "speed_gt_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K2_2_4",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 3,
+        "width_options_m": [
+          0.15
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K2_2_4.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k2_2_5",
+      "country": "FI",
+      "region": null,
+      "context": "speed_gt_50_kmh_or_bus_tram_lane",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K2_2_5",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 3,
+        "width_options_m": [
+          0.2
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K2_2_5.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k2_2_6",
+      "country": "FI",
+      "region": null,
+      "context": "speed_gt_50_kmh_grouping_area_only",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K2_2_6",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 3,
+        "width_options_m": [
+          0.3
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K2_2_6.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k2_2_7",
+      "country": "FI",
+      "region": null,
+      "context": "speed_gt_50_kmh_grouping_area_only",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K2_2_7",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 3,
+        "width_options_m": [
+          0.4
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K2_2_7.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k2_2_8",
+      "country": "FI",
+      "region": null,
+      "context": "speed_gt_50_kmh_grouping_area_only",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K2_2_8",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 3,
+        "width_options_m": [
+          0.6
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K2_2_8.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k4",
+      "country": "FI",
+      "region": null,
+      "context": "speed_gt_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K4",
+        "role": "warning_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 9,
+        "gap_m": 3,
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K4.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k4_2",
+      "country": "FI",
+      "region": null,
+      "context": "speed_le_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K4_2",
+        "role": "warning_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 1,
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K4_2.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k4_3",
+      "country": "FI",
+      "region": null,
+      "context": "speed_gt_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K4_3",
+        "role": "warning_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 9,
+        "gap_m": 3,
+        "width_options_m": [
+          0.15
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 dimension table, K4_3.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Multiple variants share a speed band; deployment must be resolved separately.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k6_1",
+      "country": "FI",
+      "region": null,
+      "context": "continuous_edge_variant",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K6_1",
+        "role": "edge_line",
+        "shape": "solid_line",
+        "colour": "white",
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 K6 dimension table.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width selection not extracted.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k6_2",
+      "country": "FI",
+      "region": null,
+      "context": "continuous_edge_variant",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K6_2",
+        "role": "edge_line",
+        "shape": "solid_line",
+        "colour": "white",
+        "width_options_m": [
+          0.15
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 K6 dimension table.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width selection not extracted.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k6_3",
+      "country": "FI",
+      "region": null,
+      "context": "continuous_edge_variant",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K6_3",
+        "role": "edge_line",
+        "shape": "solid_line",
+        "colour": "white",
+        "width_options_m": [
+          0.2
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 K6 dimension table.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width selection not extracted.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_k6_4",
+      "country": "FI",
+      "region": null,
+      "context": "continuous_edge_variant",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "K6_4",
+        "role": "edge_line",
+        "shape": "solid_line",
+        "colour": "white",
+        "width_options_m": [
+          0.3
+        ]
+      },
+      "source_ids": [
+        "fi_traficom_annex14",
+        "fi_road_traffic_act"
+      ],
+      "note": "Annex 14 K6 dimension table.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width selection not extracted.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_1000_centre_line_speed_le_50_kmh",
+      "country": "NO",
+      "region": null,
+      "context": "speed_le_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1000",
+        "role": "centre_line",
+        "shape": "broken_line",
+        "colour": "yellow",
+        "dash_m": 1,
+        "gap_m": 3,
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "no_n302_2025",
+        "no_n302_colour"
+      ],
+      "note": "N302 table 3.1-1; colour based on traffic direction, not code alone.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Cycle-only subvariants excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_1000_centre_line_speed_60_to_80_kmh",
+      "country": "NO",
+      "region": null,
+      "context": "speed_60_to_80_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1000",
+        "role": "centre_line",
+        "shape": "broken_line",
+        "colour": "yellow",
+        "dash_m": 3,
+        "gap_m": 9,
+        "width_options_m": [
+          0.1,
+          0.15
+        ]
+      },
+      "source_ids": [
+        "no_n302_2025",
+        "no_n302_colour"
+      ],
+      "note": "N302 table 3.1-1; colour based on traffic direction, not code alone.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. The 0.15 m alternative has footnote a road-width/multi-lane conditions. Cycle-only subvariants excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_1000_centre_line_speed_ge_90_kmh",
+      "country": "NO",
+      "region": null,
+      "context": "speed_ge_90_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1000",
+        "role": "centre_line",
+        "shape": "broken_line",
+        "colour": "yellow",
+        "dash_m": 3,
+        "gap_m": 9,
+        "width_options_m": [
+          0.15
+        ]
+      },
+      "source_ids": [
+        "no_n302_2025",
+        "no_n302_colour"
+      ],
+      "note": "N302 table 3.1-1; colour based on traffic direction, not code alone.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Cycle-only subvariants excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_1002_centre_line_speed_le_50_kmh",
+      "country": "NO",
+      "region": null,
+      "context": "speed_le_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1002",
+        "role": "centre_line_warning",
+        "shape": "broken_line",
+        "colour": "yellow",
+        "dash_m": 3,
+        "gap_m": 1,
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "no_n302_2025",
+        "no_n302_colour"
+      ],
+      "note": "N302 table 3.1-1; colour based on traffic direction, not code alone.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Cycle-only subvariants excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_1002_centre_line_speed_60_to_80_kmh",
+      "country": "NO",
+      "region": null,
+      "context": "speed_60_to_80_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1002",
+        "role": "centre_line_warning",
+        "shape": "broken_line",
+        "colour": "yellow",
+        "dash_m": 9,
+        "gap_m": 3,
+        "width_options_m": [
+          0.1,
+          0.15
+        ]
+      },
+      "source_ids": [
+        "no_n302_2025",
+        "no_n302_colour"
+      ],
+      "note": "N302 table 3.1-1; colour based on traffic direction, not code alone.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. The 0.15 m alternative has footnote a road-width/multi-lane conditions. Cycle-only subvariants excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_1002_centre_line_speed_ge_90_kmh",
+      "country": "NO",
+      "region": null,
+      "context": "speed_ge_90_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1002",
+        "role": "centre_line_warning",
+        "shape": "broken_line",
+        "colour": "yellow",
+        "dash_m": 9,
+        "gap_m": 3,
+        "width_options_m": [
+          0.15
+        ]
+      },
+      "source_ids": [
+        "no_n302_2025",
+        "no_n302_colour"
+      ],
+      "note": "N302 table 3.1-1; colour based on traffic direction, not code alone.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Cycle-only subvariants excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_1000_lane_line_speed_le_50_kmh",
+      "country": "NO",
+      "region": null,
+      "context": "speed_le_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1000",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 1,
+        "gap_m": 3,
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "no_n302_2025",
+        "no_n302_colour"
+      ],
+      "note": "N302 table 3.1-1; colour based on traffic direction, not code alone.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Cycle-only subvariants excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_1000_lane_line_speed_60_to_80_kmh",
+      "country": "NO",
+      "region": null,
+      "context": "speed_60_to_80_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1000",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 9,
+        "width_options_m": [
+          0.1,
+          0.15
+        ]
+      },
+      "source_ids": [
+        "no_n302_2025",
+        "no_n302_colour"
+      ],
+      "note": "N302 table 3.1-1; colour based on traffic direction, not code alone.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. The 0.15 m alternative has footnote a road-width/multi-lane conditions. Cycle-only subvariants excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_1000_lane_line_speed_ge_90_kmh",
+      "country": "NO",
+      "region": null,
+      "context": "speed_ge_90_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1000",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 9,
+        "width_options_m": [
+          0.15
+        ]
+      },
+      "source_ids": [
+        "no_n302_2025",
+        "no_n302_colour"
+      ],
+      "note": "N302 table 3.1-1; colour based on traffic direction, not code alone.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Cycle-only subvariants excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_1002_lane_line_speed_le_50_kmh",
+      "country": "NO",
+      "region": null,
+      "context": "speed_le_50_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1002",
+        "role": "lane_line_warning",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 1,
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "no_n302_2025",
+        "no_n302_colour"
+      ],
+      "note": "N302 table 3.1-1; colour based on traffic direction, not code alone.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Cycle-only subvariants excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_1002_lane_line_speed_60_to_80_kmh",
+      "country": "NO",
+      "region": null,
+      "context": "speed_60_to_80_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1002",
+        "role": "lane_line_warning",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 9,
+        "gap_m": 3,
+        "width_options_m": [
+          0.1,
+          0.15
+        ]
+      },
+      "source_ids": [
+        "no_n302_2025",
+        "no_n302_colour"
+      ],
+      "note": "N302 table 3.1-1; colour based on traffic direction, not code alone.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. The 0.15 m alternative has footnote a road-width/multi-lane conditions. Cycle-only subvariants excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "no_1002_lane_line_speed_ge_90_kmh",
+      "country": "NO",
+      "region": null,
+      "context": "speed_ge_90_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1002",
+        "role": "lane_line_warning",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 9,
+        "gap_m": 3,
+        "width_options_m": [
+          0.15
+        ]
+      },
+      "source_ids": [
+        "no_n302_2025",
+        "no_n302_colour"
+      ],
+      "note": "N302 table 3.1-1; colour based on traffic direction, not code alone.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Cycle-only subvariants excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "at_leitlinie_motorway",
+      "country": "AT",
+      "region": null,
+      "context": "motorway_or_motor_traffic_road",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "§5(1)",
+        "role": "guide_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 6,
+        "gap_m": 12,
+        "width_min_m": 0.15
+      },
+      "source_ids": [
+        "at_bodenmarkierung_5"
+      ],
+      "note": "Numeric prescription in §5.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width is a minimum, not a sole permitted value.",
+      "activation": "research_only"
+    },
+    {
+      "id": "at_leitlinie_undivided_exception",
+      "country": "AT",
+      "region": null,
+      "context": "undivided_motor_traffic_road_exception",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "§5(1)",
+        "role": "guide_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 6,
+        "gap_m": 9,
+        "width_min_m": 0.1
+      },
+      "source_ids": [
+        "at_bodenmarkierung_5"
+      ],
+      "note": "Numeric prescription in §5.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width is a minimum, not a sole permitted value. Exception is conditional.",
+      "activation": "research_only"
+    },
+    {
+      "id": "at_leitlinie_rural",
+      "country": "AT",
+      "region": null,
+      "context": "other_rural_road",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "§5(1)",
+        "role": "guide_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 6,
+        "gap_m": 9,
+        "width_min_m": 0.1
+      },
+      "source_ids": [
+        "at_bodenmarkierung_5"
+      ],
+      "note": "Numeric prescription in §5.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width is a minimum, not a sole permitted value.",
+      "activation": "research_only"
+    },
+    {
+      "id": "at_leitlinie_builtup",
+      "country": "AT",
+      "region": null,
+      "context": "built_up_or_before_junction",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "§5(1)",
+        "role": "guide_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 3,
+        "width_basis": "not_extracted"
+      },
+      "source_ids": [
+        "at_bodenmarkierung_5"
+      ],
+      "note": "Numeric prescription in §5.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width not extracted for this case.",
+      "activation": "research_only"
+    },
+    {
+      "id": "at_warnlinie_main",
+      "country": "AT",
+      "region": null,
+      "context": "warning_line_general",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "§5(2)",
+        "role": "warning_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 6,
+        "gap_m": 1.5,
+        "width_basis": "not_extracted"
+      },
+      "source_ids": [
+        "at_bodenmarkierung_5"
+      ],
+      "note": "Numeric prescription in §5.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width not extracted for this case.",
+      "activation": "research_only"
+    },
+    {
+      "id": "at_warnlinie_short",
+      "country": "AT",
+      "region": null,
+      "context": "warning_line_built_up_or_local_exception",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "§5(2)",
+        "role": "warning_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 1.5,
+        "gap_m": 1.5,
+        "width_basis": "not_extracted"
+      },
+      "source_ids": [
+        "at_bodenmarkierung_5"
+      ],
+      "note": "Numeric prescription in §5.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width not extracted for this case.",
+      "activation": "research_only"
+    },
+    {
+      "id": "hr_h03_a",
+      "country": "HR",
+      "region": null,
+      "context": "built_up_equal_dash_gap",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "H03 subtype A",
+        "role": "dividing_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 1,
+        "gap_m": 1,
+        "width_options_m": [
+          0.1,
+          0.12,
+          0.15,
+          0.2
+        ]
+      },
+      "source_ids": [
+        "hr_2019_marking_dimensions",
+        "hr_2019_marking_colour"
+      ],
+      "note": "Annex 2 table 2; normal white markings per art.55.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Pooled widths: motorway/expressway 0.20; other public/main urban 0.12 or 0.15; other roads 0.10 or 0.12. Conditional wider options; special markings excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "hr_h03_b",
+      "country": "HR",
+      "region": null,
+      "context": "built_up_equal_dash_gap",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "H03 subtype B",
+        "role": "dividing_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 3,
+        "width_options_m": [
+          0.1,
+          0.12,
+          0.15,
+          0.2
+        ]
+      },
+      "source_ids": [
+        "hr_2019_marking_dimensions",
+        "hr_2019_marking_colour"
+      ],
+      "note": "Annex 2 table 2; normal white markings per art.55.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Pooled widths: motorway/expressway 0.20; other public/main urban 0.12 or 0.15; other roads 0.10 or 0.12. Conditional wider options; special markings excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "hr_h03_c",
+      "country": "HR",
+      "region": null,
+      "context": "built_up_equal_dash_gap",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "H03 subtype C",
+        "role": "dividing_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 5,
+        "gap_m": 5,
+        "width_options_m": [
+          0.1,
+          0.12,
+          0.15,
+          0.2
+        ]
+      },
+      "source_ids": [
+        "hr_2019_marking_dimensions",
+        "hr_2019_marking_colour"
+      ],
+      "note": "Annex 2 table 2; normal white markings per art.55.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Pooled widths: motorway/expressway 0.20; other public/main urban 0.12 or 0.15; other roads 0.10 or 0.12. Conditional wider options; special markings excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "hr_h03_d",
+      "country": "HR",
+      "region": null,
+      "context": "outside_built_up_double_gap",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "H03 subtype D",
+        "role": "dividing_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 6,
+        "width_options_m": [
+          0.1,
+          0.12,
+          0.15,
+          0.2
+        ]
+      },
+      "source_ids": [
+        "hr_2019_marking_dimensions",
+        "hr_2019_marking_colour"
+      ],
+      "note": "Annex 2 table 2; normal white markings per art.55.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Pooled widths: motorway/expressway 0.20; other public/main urban 0.12 or 0.15; other roads 0.10 or 0.12. Conditional wider options; special markings excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "hr_h03_e",
+      "country": "HR",
+      "region": null,
+      "context": "outside_built_up_double_gap",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "H03 subtype E",
+        "role": "dividing_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 5,
+        "gap_m": 10,
+        "width_options_m": [
+          0.1,
+          0.12,
+          0.15,
+          0.2
+        ]
+      },
+      "source_ids": [
+        "hr_2019_marking_dimensions",
+        "hr_2019_marking_colour"
+      ],
+      "note": "Annex 2 table 2; normal white markings per art.55.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Pooled widths: motorway/expressway 0.20; other public/main urban 0.12 or 0.15; other roads 0.10 or 0.12. Conditional wider options; special markings excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "hr_h03_f",
+      "country": "HR",
+      "region": null,
+      "context": "outside_built_up_double_gap",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "H03 subtype F",
+        "role": "dividing_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 6,
+        "gap_m": 12,
+        "width_options_m": [
+          0.1,
+          0.12,
+          0.15,
+          0.2
+        ]
+      },
+      "source_ids": [
+        "hr_2019_marking_dimensions",
+        "hr_2019_marking_colour"
+      ],
+      "note": "Annex 2 table 2; normal white markings per art.55.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Pooled widths: motorway/expressway 0.20; other public/main urban 0.12 or 0.15; other roads 0.10 or 0.12. Conditional wider options; special markings excluded.",
+      "activation": "research_only"
+    },
+    {
+      "id": "hr_h02_1_narrow",
+      "country": "HR",
+      "region": null,
+      "context": "carriageway_lt_5_m",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "H02-1",
+        "role": "edge_line",
+        "shape": "solid_line",
+        "colour": "white",
+        "width_options_m": [
+          0.1
+        ]
+      },
+      "source_ids": [
+        "hr_2019_marking_dimensions",
+        "hr_2019_marking_colour"
+      ],
+      "note": "Annex 2 §6.1; edges on both sides and no dividing line in this narrow-road case.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use.",
+      "activation": "research_only"
+    },
+    {
+      "id": "pl_p1a",
+      "country": "PL",
+      "region": null,
+      "context": "between_junctions_speed_gt_70_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "P-1a",
+        "role": "lane_dividing_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 4,
+        "gap_m": 8,
+        "width_options_m": [
+          0.12
+        ]
+      },
+      "source_ids": [
+        "pl_2019_2311_markings"
+      ],
+      "note": "Figures 2.2.1.1–2.2.1.2.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. The 70 km/h threshold is from the cited edition.",
+      "activation": "research_only"
+    },
+    {
+      "id": "pl_p1b",
+      "country": "PL",
+      "region": null,
+      "context": "between_junctions_speed_le_70_kmh",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "P-1b",
+        "role": "lane_dividing_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 2,
+        "gap_m": 4,
+        "width_options_m": [
+          0.12
+        ]
+      },
+      "source_ids": [
+        "pl_2019_2311_markings"
+      ],
+      "note": "Figures 2.2.1.1–2.2.1.2.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. The 70 km/h threshold is from the cited edition.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_iisr_t1",
+      "country": "FR",
+      "region": null,
+      "context": "article_113_1_modulation",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "T1",
+        "role": "axial_modulation",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 10,
+        "width_basis": "not_extracted"
+      },
+      "source_ids": [
+        "fr_iisr_7_2023"
+      ],
+      "note": "Article 113-1 B. Dash/gap fact only.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width is a role-specific multiple of unit u: 0.075 m motorway, divided and rural four-lane roads; 0.06 m important roads; 0.05 m other roads; 0.03 m cycle tracks. Multiplier not extracted.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_iisr_tprime1",
+      "country": "FR",
+      "region": null,
+      "context": "article_113_1_modulation",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "T'1",
+        "role": "axial_modulation",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 1.5,
+        "gap_m": 5,
+        "width_basis": "not_extracted"
+      },
+      "source_ids": [
+        "fr_iisr_7_2023"
+      ],
+      "note": "Article 113-1 B. Dash/gap fact only.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width is a role-specific multiple of unit u: 0.075 m motorway, divided and rural four-lane roads; 0.06 m important roads; 0.05 m other roads; 0.03 m cycle tracks. Multiplier not extracted.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_iisr_t3",
+      "country": "FR",
+      "region": null,
+      "context": "article_113_1_modulation",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "T3",
+        "role": "axial_modulation",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 1.33,
+        "width_basis": "not_extracted"
+      },
+      "source_ids": [
+        "fr_iisr_7_2023"
+      ],
+      "note": "Article 113-1 B. Dash/gap fact only.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width is a role-specific multiple of unit u: 0.075 m motorway, divided and rural four-lane roads; 0.06 m important roads; 0.05 m other roads; 0.03 m cycle tracks. Multiplier not extracted.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_iisr_t2",
+      "country": "FR",
+      "region": null,
+      "context": "article_113_1_modulation",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "T2",
+        "role": "edge_modulation",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 3.5,
+        "width_basis": "not_extracted"
+      },
+      "source_ids": [
+        "fr_iisr_7_2023"
+      ],
+      "note": "Article 113-1 B. Dash/gap fact only.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width is a role-specific multiple of unit u: 0.075 m motorway, divided and rural four-lane roads; 0.06 m important roads; 0.05 m other roads; 0.03 m cycle tracks. Multiplier not extracted.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_iisr_tprime3",
+      "country": "FR",
+      "region": null,
+      "context": "article_113_1_modulation",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "T'3",
+        "role": "edge_modulation",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 20,
+        "gap_m": 6,
+        "width_basis": "not_extracted"
+      },
+      "source_ids": [
+        "fr_iisr_7_2023"
+      ],
+      "note": "Article 113-1 B. Dash/gap fact only.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width is a role-specific multiple of unit u: 0.075 m motorway, divided and rural four-lane roads; 0.06 m important roads; 0.05 m other roads; 0.03 m cycle tracks. Multiplier not extracted.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_iisr_t4",
+      "country": "FR",
+      "region": null,
+      "context": "article_113_1_modulation",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "T4",
+        "role": "edge_modulation",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 39,
+        "gap_m": 13,
+        "width_basis": "not_extracted"
+      },
+      "source_ids": [
+        "fr_iisr_7_2023"
+      ],
+      "note": "Article 113-1 B. Dash/gap fact only.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width is a role-specific multiple of unit u: 0.075 m motorway, divided and rural four-lane roads; 0.06 m important roads; 0.05 m other roads; 0.03 m cycle tracks. Multiplier not extracted.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_1005_lane",
+      "country": "GB",
+      "region": "great_britain",
+      "context": "speed_le_40_mph",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1005",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 1,
+        "gap_m": 5,
+        "width_options_m": [
+          0.1,
+          0.15
+        ]
+      },
+      "source_ids": [
+        "gb_ch5"
+      ],
+      "note": "Chapter 5, figure 2-3/table 2-2.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Same direction lanes; larger width recommended for motorway or 70 mph dual carriageways; excludes Northern Ireland.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_1005_1_lane",
+      "country": "GB",
+      "region": "great_britain",
+      "context": "speed_gt_40_mph",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "1005.1",
+        "role": "lane_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 2,
+        "gap_m": 7,
+        "width_options_m": [
+          0.1,
+          0.15
+        ]
+      },
+      "source_ids": [
+        "gb_ch5"
+      ],
+      "note": "Chapter 5, figure 2-3/table 2-2.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Same direction lanes; larger width recommended for motorway or 70 mph dual carriageways; excludes Northern Ireland.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ie_rrm_002a",
+      "country": "IE",
+      "region": null,
+      "context": "rural_road",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "RRM 002A",
+        "role": "centre_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 9,
+        "width_options_m": [
+          0.1,
+          0.15
+        ]
+      },
+      "source_ids": [
+        "ie_tsm7_2024"
+      ],
+      "note": "Table 7.1 and Figure RRM 002.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width and use depend on §§7.3.12–16; no centre line below 5 m road width in general.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ie_rrm_002b",
+      "country": "IE",
+      "region": null,
+      "context": "urban_road",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "RRM 002B",
+        "role": "centre_line",
+        "shape": "broken_line",
+        "colour": "white",
+        "dash_m": 3,
+        "gap_m": 3,
+        "width_options_m": [
+          0.1,
+          0.15
+        ]
+      },
+      "source_ids": [
+        "ie_tsm7_2024"
+      ],
+      "note": "Table 7.1 and Figure RRM 002.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width and use depend on §§7.3.12–16; no centre line below 5 m road width in general.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ie_rrm_025_edge",
+      "country": "IE",
+      "region": null,
+      "context": "broken_edge_where_appropriate",
+      "feature": "road_marking",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "RRM 025",
+        "role": "edge_line",
+        "shape": "broken_line",
+        "colour": "yellow",
+        "dash_m": 2,
+        "gap_m": 2,
+        "width_options_m": [
+          0.1,
+          0.15
+        ]
+      },
+      "source_ids": [
+        "ie_tsm7_2024"
+      ],
+      "note": "Figures 7.9–7.11 and §7.3 (edge examples).",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Width depends on road layout; not all roads receive edge lines.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_i12_left",
+      "country": "FI",
+      "region": null,
+      "context": "left_side_of_carriageway",
+      "feature": "delineator",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "I12.1",
+        "body_colour": "white",
+        "panel_colour": "black",
+        "reflector_shape": "two_vertical_circles",
+        "reflector_colour": "white",
+        "side": "left"
+      },
+      "source_ids": [
+        "fi_i12_statute"
+      ],
+      "note": "Annex I drawing and placement definition.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Dimensions not extracted.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_i12_right",
+      "country": "FI",
+      "region": null,
+      "context": "right_side_of_carriageway",
+      "feature": "delineator",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "I12.2",
+        "body_colour": "white",
+        "panel_colour": "black",
+        "reflector_shape": "rectangle",
+        "reflector_colour": "white",
+        "side": "right"
+      },
+      "source_ids": [
+        "fi_i12_statute"
+      ],
+      "note": "Annex I drawing and placement definition.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Dimensions not extracted.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fi_a9_warning",
+      "country": "FI",
+      "region": null,
+      "context": "uneven_road_warning",
+      "feature": "warning_sign",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "A9",
+        "shape": "triangle",
+        "background": "yellow",
+        "border_colour": "red",
+        "symbol_colour": "black"
+      },
+      "source_ids": [
+        "fi_i12_statute"
+      ],
+      "note": "Annex A9 illustration; colour and shape only.",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. No copied symbol artwork.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ie_w141_warning",
+      "country": "IE",
+      "region": null,
+      "context": "school_warning",
+      "feature": "warning_sign",
+      "evidence": "normative_reference",
+      "parameters": {
+        "code": "W141",
+        "shape": "diamond",
+        "background": "yellow",
+        "symbol_colour": "black"
+      },
+      "source_ids": [
+        "ie_tsm5_warning"
+      ],
+      "note": "School warning sign visual geometry (not copied artwork).",
+      "limitations": "Dimensions describe a marking, not evidence that it is installed. Verify edition and local road context before use. Dimensions not extracted.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_se_skane_landscape",
+      "country": "SE",
+      "region": "northwest_skane",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "flat_cultivated_land_beside_ridges",
+          "steep_north_facing_ridge_edges",
+          "historic_farm_and_estate_transition"
+        ]
+      },
+      "source_ids": [
+        "char_se_skane"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_se_oland_landscape",
+      "country": "SE",
+      "region": "southern_oland",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "historic_stone_field_boundaries",
+          "linear_village_below_western_limestone_ridge"
+        ]
+      },
+      "source_ids": [
+        "char_se_oland"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_se_dalarna_building",
+      "country": "SE",
+      "region": "siljan",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "clustered_villages",
+          "farm_buildings_around_enclosed_yards",
+          "log_construction"
+        ]
+      },
+      "source_ids": [
+        "char_se_dalarna"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_se_norrland_landscape",
+      "country": "SE",
+      "region": "vasternorrland_river_valleys",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "cultivation_settlements_in_coastal_and_river_valleys",
+          "long_river_valley_axes"
+        ]
+      },
+      "source_ids": [
+        "char_se_norrland"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_gb_fens_landscape",
+      "country": "GB",
+      "region": "england_nca_46",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "very_flat_lowland",
+          "drainage_ditches",
+          "dykes",
+          "slow_watercourses"
+        ]
+      },
+      "source_ids": [
+        "char_gb_fens"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_gb_weald_landscape",
+      "country": "GB",
+      "region": "england_nca_122",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "wooded_countryside",
+          "irregular_field_patchwork",
+          "woodland_enclosed_fields"
+        ]
+      },
+      "source_ids": [
+        "char_gb_weald"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_gb_cornwall_landscape",
+      "country": "GB",
+      "region": "england_nca_152",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "rocky_steep_coastal_cliffs",
+          "sandy_beaches",
+          "north_coast_dunes"
+        ]
+      },
+      "source_ids": [
+        "char_gb_cornwall"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_scotland_landscape",
+      "country": "GB",
+      "region": "uists_low_lying_crofting",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "gentle_rolling_land",
+          "spaced_croft_settlements",
+          "machair_near_west_coast"
+        ]
+      },
+      "source_ids": [
+        "char_scotland"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_ie_burren_landscape",
+      "country": "IE",
+      "region": "burren",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "exposed_limestone_pavement"
+        ]
+      },
+      "source_ids": [
+        "char_ie_burren"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_ie_donegal_building",
+      "country": "IE",
+      "region": "donegal_heritage",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "local_roisin_slate",
+          "donegal_granite",
+          "local_stone_material_variation"
+        ]
+      },
+      "source_ids": [
+        "char_ie_donegal"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Materials are documented heritage examples, not current county-wide frequencies.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_fr_normandy_landscape",
+      "country": "FR",
+      "region": "normandy_agricultural_hills",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "rounded_agricultural_hills",
+          "hedge_network",
+          "open_cereal_fields_near_caen",
+          "dispersed_traditional_and_new_housing"
+        ]
+      },
+      "source_ids": [
+        "char_fr_normandy"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_fr_provence_building",
+      "country": "FR",
+      "region": "alpes_maritimes_village_slopes",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "slope_hugging_villages",
+          "curved_clay_roof_tiles",
+          "dry_stone_retaining_walls",
+          "olive_trees"
+        ]
+      },
+      "source_ids": [
+        "char_fr_provence"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_fr_alsace_building",
+      "country": "FR",
+      "region": "alsace_piemont_nord",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "timber_framed_facades",
+          "stone_building_elements",
+          "densely_settled_foothill_area"
+        ]
+      },
+      "source_ids": [
+        "char_fr_alsace"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_nl_polder_landscape",
+      "country": "NL",
+      "region": "holland_droogmakerijen",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "drained_land_parcels",
+          "ditches_and_waterways",
+          "tree_rows_along_linear_ways"
+        ]
+      },
+      "source_ids": [
+        "char_nl_polder"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_nl_limburg_landscape",
+      "country": "NL",
+      "region": "south_limburg",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "enclosed_small_scale_valleys",
+          "open_plateaus",
+          "wooded_slopes"
+        ]
+      },
+      "source_ids": [
+        "char_nl_limburg"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_nl_limburg_building",
+      "country": "NL",
+      "region": "south_limburg",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "closed_courtyard_farm",
+          "u_shaped_farm",
+          "half_timber_farm_buildings"
+        ]
+      },
+      "source_ids": [
+        "char_nl_limburg"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Specific traditional form; not a whole-country default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_no_fjord_landscape",
+      "country": "NO",
+      "region": "fjord_landform",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "glacial_u_shaped_valley",
+          "overdeepened_water_filled_basin",
+          "fjord_threshold"
+        ]
+      },
+      "source_ids": [
+        "char_no_fjord"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_es_galicia_building",
+      "country": "ES",
+      "region": "galicia_horreos",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "raised_granary_on_pillars",
+          "flat_rodent_barrier_stones_above_pillars"
+        ]
+      },
+      "source_ids": [
+        "char_es_galicia"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_es_andalucia_landscape",
+      "country": "ES",
+      "region": "marchena",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "rolling_farmland",
+          "olive_rows_on_hills",
+          "town_silhouette_above_fields"
+        ]
+      },
+      "source_ids": [
+        "char_es_andalucia"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_es_basque_landscape",
+      "country": "ES",
+      "region": "basque_atlantic_valleys",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "gently_rolling_green_valleys",
+          "scattered_caserios",
+          "hedges_and_access_paths",
+          "pasture_patchwork"
+        ]
+      },
+      "source_ids": [
+        "char_es_basque"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_pt_alentejo_landscape",
+      "country": "PT",
+      "region": "alentejo",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "large_agricultural_parcels",
+          "open_southern_and_interior_fields",
+          "oak_montado_in_rougher_areas",
+          "cork_and_holm_oak"
+        ]
+      },
+      "source_ids": [
+        "char_pt_alentejo"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_it_puglia_landscape",
+      "country": "IT",
+      "region": "murgia_dei_trulli",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "dry_stone_boundary_network",
+          "small_traditional_stone_structures",
+          "vine_olive_woodland_arable_mosaic"
+        ]
+      },
+      "source_ids": [
+        "char_it_puglia"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_it_tuscany_landscape",
+      "country": "IT",
+      "region": "crete_senesi",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "clay_eroded_gullies",
+          "fields_with_contrasting_riparian_vegetation",
+          "locally_cypress_olive_vines_near_monteoliveto"
+        ]
+      },
+      "source_ids": [
+        "char_it_tuscany"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_at_wien_landscape",
+      "country": "AT",
+      "region": "eastern_viticultural_landscapes",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "dry_warm_eastern_vineyard_landscape",
+          "regular_vineyard_patterns"
+        ]
+      },
+      "source_ids": [
+        "char_at_wien"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_cz_vern_building",
+      "country": "CZ",
+      "region": "holasovice",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "farmhouses_around_rectangular_green",
+          "chapel_in_village_green",
+          "decorative_stucco_frontages"
+        ]
+      },
+      "source_ids": [
+        "char_cz_vern"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Specific protected village; not representative of all Czech villages.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_pl_zalipie_building",
+      "country": "PL",
+      "region": "zalipie",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "painted_floral_decoration_on_houses_barns_and_fences"
+        ]
+      },
+      "source_ids": [
+        "char_pl_zalipie"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Specific cultural tradition; do not make a national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_ee_heritage_building",
+      "country": "EE",
+      "region": "koguva_muhu",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "stone_wall_lined_farm_lanes",
+          "historic_conifer_log_buildings",
+          "thatched_roofs"
+        ]
+      },
+      "source_ids": [
+        "char_ee_heritage"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Historic preserved village, not all of Muhu or Estonia.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_hr_heritage_landscape",
+      "country": "HR",
+      "region": "adriatic_dinara",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "unmortared_stacked_rough_stone_walls"
+        ]
+      },
+      "source_ids": [
+        "char_hr_heritage"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_gr_cyclades_landscape",
+      "country": "GR",
+      "region": "kythnos",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "rough_fieldstone_terrace_walls",
+          "stone_bordered_paths",
+          "dry_stone_courtyard_boundaries"
+        ]
+      },
+      "source_ids": [
+        "char_gr_cyclades"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_de_marsch_landscape",
+      "country": "DE",
+      "region": "dithmarscher_marsch",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "north_sea_coastal_historic_marsh_landscape"
+        ]
+      },
+      "source_ids": [
+        "char_de_marsch"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_de_alps_landscape",
+      "country": "DE",
+      "region": "pfaender",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "grassland_with_trees_and_woodland"
+        ]
+      },
+      "source_ids": [
+        "char_de_alps"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Local character documented in the cited assessment; not universal or a frequency estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_mt_building",
+      "country": "MT",
+      "region": "ghasri_gozo",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "limestone_facade",
+          "enclosed_wooden_balcony",
+          "arched_doorways"
+        ]
+      },
+      "source_ids": [
+        "char_mt"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Specific local or heritage example, not a national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_ad_building",
+      "country": "AD",
+      "region": "andorra_la_vella_casa_de_la_vall",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "stone_facade",
+          "slate_roof",
+          "stone_arch_with_wood_door"
+        ]
+      },
+      "source_ids": [
+        "char_ad"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Specific local or heritage example, not a national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_cy_street_context",
+      "country": "CY",
+      "region": "lefkara",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "street_context",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "cobbled_lanes",
+          "pale_local_limestone_landform",
+          "foothill_village"
+        ]
+      },
+      "source_ids": [
+        "char_cy"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Specific local or heritage example, not a national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_ba_street_context",
+      "country": "BA",
+      "region": "mostar_old_town",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "street_context",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "historic_ottoman_houses",
+          "deep_neretva_valley",
+          "river_bridge_landmark"
+        ]
+      },
+      "source_ids": [
+        "char_ba"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Specific local or heritage example, not a national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_me_landscape",
+      "country": "ME",
+      "region": "boka_kotorska",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "two_connected_bays",
+          "rapidly_rising_mountains_around_water",
+          "historic_coastal_masonry_towns"
+        ]
+      },
+      "source_ids": [
+        "char_me"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Specific local or heritage example, not a national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_mk_building",
+      "country": "MK",
+      "region": "ohrid_old_town",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "narrow_cobbled_streets",
+          "pale_walls_with_dark_wood_trim",
+          "stone_lower_wall_elements"
+        ]
+      },
+      "source_ids": [
+        "char_mk"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Specific local or heritage example, not a national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_md_building",
+      "country": "MD",
+      "region": "orheiul_vechi",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "white_plastered_walls",
+          "blue_decorated_frames_and_veranda",
+          "hipped_tile_roof"
+        ]
+      },
+      "source_ids": [
+        "char_md"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Specific local or heritage example, not a national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_lu_landscape",
+      "country": "LU",
+      "region": "oesling",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "wooded_ardennes_hills",
+          "river_valley_castles"
+        ]
+      },
+      "source_ids": [
+        "char_lu"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Specific local or heritage example, not a national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_sm_street_context",
+      "country": "SM",
+      "region": "san_marino_historic_centre",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "street_context",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "mountaintop_historic_town",
+          "fortification_towers",
+          "walls_and_gates"
+        ]
+      },
+      "source_ids": [
+        "char_sm"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Specific local or heritage example, not a national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "char_li_landscape",
+      "country": "LI",
+      "region": "triesenberg",
+      "context": "named_landscape_or_heritage_context",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "mountain_village_high_above_rhine_valley"
+        ]
+      },
+      "source_ids": [
+        "char_li"
+      ],
+      "note": "Independent categorical interpretation for procedural asset research.",
+      "limitations": "Specific local or heritage example, not a national default.",
+      "activation": "research_only"
+    },
+    {
+      "id": "pl_community_delineator",
+      "country": "PL",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "delineator",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "white_post_with_wraparound_red_band",
+          "red_front_white_reverse_reflectors"
+        ]
+      },
+      "source_ids": [
+        "plonkit_pl"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "nl_community_delineator",
+      "country": "NL",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "delineator",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "simple_white_post",
+          "red_reflector"
+        ]
+      },
+      "source_ids": [
+        "plonkit_nl"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "lv_community_delineator",
+      "country": "LV",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "delineator",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "slim_curved_post",
+          "sloping_black_panel",
+          "rectangular_reflector_one_face_two_round_other_face"
+        ]
+      },
+      "source_ids": [
+        "plonkit_lv"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "lv_community_insulator",
+      "country": "LV",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "utility_pole",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "hook_insulators_alternating_sides"
+        ]
+      },
+      "source_ids": [
+        "plonkit_lv"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "dk_community_road_edge",
+      "country": "DK",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "road_marking",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "small_white_square_edge_marks",
+          "paired_centre_lines"
+        ]
+      },
+      "source_ids": [
+        "plonkit_dk"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "es_community_andalucia_markers",
+      "country": "ES",
+      "region": "andalusia",
+      "context": "community_visual_cue",
+      "feature": "distance_marker",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "tall_distance_marker",
+          "additional_authority_name_strip"
+        ]
+      },
+      "source_ids": [
+        "plonkit_es"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "es_community_gipuzkoa_edge",
+      "country": "ES",
+      "region": "gipuzkoa",
+      "context": "community_visual_cue",
+      "feature": "road_marking",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "long_broken_edge_marks_on_roads_with_centre_marking"
+        ]
+      },
+      "source_ids": [
+        "plonkit_es"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "be_community_delineator",
+      "country": "BE",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "delineator",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "white_post_yellow_rectangular_reflector",
+          "white_reverse_reflector",
+          "alternative_dark_post_red_top_bands"
+        ]
+      },
+      "source_ids": [
+        "plonkit_be"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "be_community_guardrail",
+      "country": "BE",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "guardrail",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "a_profile_guardrail",
+          "yellow_reflectors"
+        ]
+      },
+      "source_ids": [
+        "plonkit_be"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "be_community_poles",
+      "country": "BE",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "utility_pole",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "square_concrete_pole_small_holes",
+          "alternative_oval_openings",
+          "metal_wraps"
+        ]
+      },
+      "source_ids": [
+        "plonkit_be"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "gb_community_plates",
+      "country": "GB",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "vehicle_plate",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "white_front_plate",
+          "yellow_rear_plate"
+        ]
+      },
+      "source_ids": [
+        "plonkit_gb"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "dk_community_vehicle_plates",
+      "country": "DK",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "vehicle_plate",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "white_private_plate",
+          "yellow_commercial_plate",
+          "some_part_yellow_plates"
+        ]
+      },
+      "source_ids": [
+        "plonkit_dk"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "nl_community_vehicle_plates",
+      "country": "NL",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "vehicle_plate",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "yellow_standard_plate",
+          "blue_taxi_plate"
+        ]
+      },
+      "source_ids": [
+        "plonkit_nl"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "be_community_vehicle_plates",
+      "country": "BE",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "vehicle_plate",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "red_plate_text"
+        ]
+      },
+      "source_ids": [
+        "plonkit_be"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ad_community_stone_base",
+      "country": "AD",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "stone_cladding_at_house_base"
+        ]
+      },
+      "source_ids": [
+        "reddit_architecture_2025"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "nl_community_limburg_material",
+      "country": "NL",
+      "region": "south_limburg",
+      "context": "community_visual_cue",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "older_stone_buildings_as_alternative_to_brick"
+        ]
+      },
+      "source_ids": [
+        "reddit_architecture_2025"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "be_community_flat_river_valley",
+      "country": "BE",
+      "region": "ijzer_leie_valleys",
+      "context": "community_visual_cue",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "older_brick_houses_in_flat_river_valleys"
+        ]
+      },
+      "source_ids": [
+        "reddit_architecture_2025"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "fr_community_somme_valley",
+      "country": "FR",
+      "region": "somme_valley",
+      "context": "community_visual_cue",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "older_brick_houses_in_flat_river_valley"
+        ]
+      },
+      "source_ids": [
+        "reddit_architecture_2025"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ro_community_km_stone",
+      "country": "RO",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "distance_marker",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "red_topped_distance_marker"
+        ]
+      },
+      "source_ids": [
+        "reddit_europe_clues_2022"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ro_community_pole_stripe",
+      "country": "RO",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "utility_pole",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "perforated_pole_with_yellow_stripe"
+        ]
+      },
+      "source_ids": [
+        "reddit_europe_clues_2022"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "sk_community_town_sign",
+      "country": "SK",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "settlement_sign",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "white_background",
+          "bold_dark_letters"
+        ]
+      },
+      "source_ids": [
+        "reddit_europe_clues_2022"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
+      "activation": "research_only"
+    },
+    {
+      "id": "lu_community_vehicle_plates",
+      "country": "LU",
+      "region": null,
+      "context": "community_visual_cue",
+      "feature": "vehicle_plate",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "yellow_plate_background"
+        ]
+      },
+      "source_ids": [
+        "reddit_europe_clues_2022"
+      ],
+      "note": "Independent categorical observation; candidate for review.",
+      "limitations": "Community observation, not regulatory evidence. Cross-border variants and frequencies unresolved; no automatic placement or country identification.",
       "activation": "research_only"
     }
   ]

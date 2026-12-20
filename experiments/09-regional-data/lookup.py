@@ -40,6 +40,34 @@ def read_catalog(root=ROOT):
     return catalog, inventory
 
 
+def read_landscape_index(root=ROOT):
+    with (root / "landscape_index.json").open(encoding="utf-8") as file:
+        index = json.load(file)
+    validate_landscape_index(index)
+    return index
+
+
+def validate_landscape_index(index):
+    require(index["schema_version"] == 1 and index["status"] == "research_index"
+            and index["runtime_enabled"] is False, "invalid landscape research index")
+    unique_index(index["collections"] + index["additional_collections"], "id")
+    for collection in index["collections"]:
+        entries = collection["entries"]
+        require(collection["source_url"].startswith("https://") and
+                collection["boundary_reference"].startswith("https://"),
+                "missing landscape source")
+        require(len(entries) == collection["reported_count"] and
+                sorted(r["id"] for r in entries) == list(range(1, len(entries) + 1)),
+                f'{collection["id"]}: incomplete or duplicate IDs')
+        require(all(type(r["id"]) is int and isinstance(r["name"], str) and
+                    r["name"].strip() for r in entries), "invalid landscape label")
+    for lead in index["additional_collections"]:
+        require(lead["status"] == "source_lead_only" and "entries" not in lead
+                and lead["source_url"].startswith("https://") and
+                type(lead["reported_count"]) is int and lead["reported_count"] > 0,
+                "invalid landscape source lead")
+
+
 def validate(catalog, inventory):
     """Check the experimental records, not the truth of their source claims."""
     require(catalog["schema_version"] == 1 and inventory["schema_version"] == 1,
@@ -87,14 +115,36 @@ def validate(catalog, inventory):
             require(kinds <= {"regulation", "authority_guide"},
                     f"{rid}: normative reference needs primary authority sources")
             if record["feature"] == "road_marking":
-                require(params["shape"] == "broken_line", f"{rid}: unexpected marking shape")
-                require(all(positive_number(params[key]) for key in ("dash_m", "gap_m")),
-                        f"{rid}: dash/gap must be positive metre values")
-                widths = params["width_options_m"]
-                require(widths and all(positive_number(v) for v in widths) and
-                        len(widths) == len(set(widths)), f"{rid}: invalid width options")
+                require(params["shape"] in {"broken_line", "solid_line"}, f"{rid}: unexpected marking shape")
+                if params["shape"] == "broken_line":
+                    require(all(positive_number(params[key]) for key in ("dash_m", "gap_m")),
+                            f"{rid}: dash/gap must be positive metre values")
+                else:
+                    require("dash_m" not in params and "gap_m" not in params,
+                            f"{rid}: continuous line must not have a dash/gap")
+                width_keys = {"width_options_m", "width_min_m", "width_basis"} & set(params)
+                require(len(width_keys) == 1, f"{rid}: exactly one width basis needed")
+                if "width_options_m" in params:
+                    widths = params["width_options_m"]
+                    require(isinstance(widths, list) and widths and
+                            all(positive_number(v) for v in widths) and
+                            len(widths) == len(set(widths)), f"{rid}: invalid width options")
+                elif "width_min_m" in params:
+                    require(positive_number(params["width_min_m"]), f"{rid}: invalid minimum width")
+                else:
+                    require(params["width_basis"] == "not_extracted",
+                            f"{rid}: unknown width must be explicit")
                 require(params["colour"] and params["code"] and params["role"],
                         f"{rid}: incomplete marking parameters")
+            elif record["feature"] == "delineator":
+                require(all(params.get(key) for key in ("code", "body_colour", "panel_colour",
+                            "reflector_shape", "reflector_colour")) and
+                        params.get("side") in {"left", "right"},
+                        f"{rid}: incomplete delineator description")
+            elif record["feature"] == "warning_sign":
+                require(params.get("shape") in {"triangle", "diamond"} and
+                        all(params.get(key) for key in ("code", "background", "symbol_colour")),
+                        f"{rid}: incomplete warning sign")
             else:
                 require(record["feature"] == "direction_sign" and params["background"],
                         f"{rid}: unexpected normative feature")
@@ -104,7 +154,8 @@ def validate(catalog, inventory):
                     all(isinstance(v, str) and v for v in params["candidate_traits"]),
                     f"{rid}: observations must be categorical; no invented numeric weights")
             if record["evidence"] == "documented_character":
-                require("landscape_assessment" in kinds, f"{rid}: missing landscape assessment")
+                require(kinds & {"landscape_assessment", "heritage_reference"},
+                        f"{rid}: missing professional landscape or heritage reference")
             else:
                 require(kinds & {"community_guide", "forum"}, f"{rid}: missing community source")
 
@@ -137,7 +188,9 @@ def lookup(catalog, inventory, country, region=None, feature=None, evidence=None
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("validate", help="check the two local JSON files")
+    sub.add_parser("validate", help="check the three local JSON files")
+    landscapes = sub.add_parser("landscapes", help="list indexed area identifiers, not a spatial query")
+    landscapes.add_argument("--country", required=True, help="two-character country code")
     query = sub.add_parser("lookup", help="list scoped research records as JSON")
     query.add_argument("--country", required=True, help="two-character research inventory code")
     query.add_argument("--region", help="exact region key from a record (optional)")
@@ -146,6 +199,7 @@ def main():
     args = parser.parse_args()
     try:
         catalog, inventory = read_catalog()
+        index = read_landscape_index()
         if args.command == "validate":
             counts = {key: sum(r["evidence"] == key for r in catalog["records"])
                       for key in sorted(EVIDENCE)}
@@ -153,7 +207,18 @@ def main():
                               "sources": len(catalog["sources"]),
                               "records": len(catalog["records"]),
                               "evidence_counts": counts,
+                              "indexed_landscape_areas": sum(len(c["entries"]) for c in index["collections"]),
+                              "record_countries": len({r["country"] for r in catalog["records"]}),
                               "runtime_enabled": False}, indent=2))
+        elif args.command == "landscapes":
+            require(re.fullmatch(r"[A-Za-z]{2}", args.country), "expected two-letter country code")
+            print(json.dumps({"status": index["status"], "runtime_enabled": False,
+                              "scope_note": index["scope_note"],
+                              "collections": [c for c in index["collections"]
+                                              if c["country"] == args.country.upper()],
+                              "additional_collections": [c for c in index["additional_collections"]
+                                                         if c["country"] == args.country.upper()]},
+                             indent=2, ensure_ascii=False))
         else:
             require(re.fullmatch(r"[A-Za-z]{2}", args.country), "expected two-letter country code")
             print(json.dumps(lookup(catalog, inventory, args.country, args.region,
