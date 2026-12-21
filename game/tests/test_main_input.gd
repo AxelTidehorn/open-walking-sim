@@ -44,7 +44,21 @@ func _init() -> void:
 	_check(m.menu.screen == "gallery", "gallery before a world")
 	m.menu.show_start()
 	_check(m.saved_area(null) == m.area and m.saved_area({area = "salka"}) == "salka" and m.saved_area({area = "nowhere"}) == m.area and m.saved_area({area = 5}) == m.area, "saved_area")
-	m.menu.new_walk.emit("moheda")
+	# #129: a selection (or Escape) must leave the world and save untouched until explicit confirmation.
+	var save_before := FileAccess.get_file_as_bytes(m.SAVE) if FileAccess.file_exists(m.SAVE) else PackedByteArray()
+	m.menu.show_places()
+	m.menu._select_place("salka")
+	_check(m.world == null and not m.playing, "browsing built a world")
+	var escape := InputEventKey.new()
+	escape.pressed = true; escape.keycode = KEY_ESCAPE
+	m._unhandled_input(escape)
+	_check(m.menu.screen == "start" and m.world == null, "escape did not return to start")
+	var save_after := FileAccess.get_file_as_bytes(m.SAVE) if FileAccess.file_exists(m.SAVE) else PackedByteArray()
+	_check(save_before == save_after, "browsing changed the save")
+	m.menu.show_places()
+	m.menu._select_place("moheda")
+	m.menu._confirm_place()
+	m.menu._confirm_place()  # a rapid second confirmation cannot start a second build
 	for i in 600:
 		if m.playing: break
 		await process_frame
