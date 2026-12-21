@@ -29,6 +29,8 @@ uniform float mist = 0.;  // ground mist (atmosphere.gd): 0 none, 1 thick
 uniform vec2 mist_y = vec2(0., 6.);  // its floor, an absolute height: the low ground around the walker (main.gd), and how fast it thins upward (m)
 uniform float lamp_i;
 uniform float stars;
+uniform mat3 sky_m = mat3(1.);  // world direction to the celestial frame (atmosphere.gd celestial): the stars turn with the night
+uniform vec3 moon_dir = vec3(0., -1., 0.);  // where the moon is, in the world
 uniform float halo;
 uniform float pal_on = 1.;
 uniform float dith = 1.;
@@ -137,7 +139,26 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
     float cl=cloud(cam.xz+cq*(DECK-cam.y),0.)*smoothstep(0.,.18,y);
     vec3 cc=mix(sky_hor*1.08,sun_col*.8+sky_hor*.4,pow(sun_up,14.)*sun_i)*(1.-.18*g_cover*cl);  // heavy cover darkens underneath
     c=mix(c,cc,cl*mix(.55,.9,g_cover));
-    c+=vec3(step(.9985,h1(floor(cq*8.))))*stars*(1.-cl)*step(.06,y);
+    if(stars>0.&&y>0.){  // stars: ~1300 points on the celestial sphere, one cell each, a pixel across, turning with the night; the Milky Way a faint band
+      vec3 e=sky_m*rd;float px=2.*abs(IP[1][1])/res.y,S=70.;vec3 q=e*S,ci=floor(q);
+      float hs=h1(ci.xz*2.1+ci.y*9.7+31.);
+      float fade=smoothstep(0.,.14,y)*(1.-cl);
+      if(hs>.93){vec3 hh=vec3(h1(ci.xy+ci.z*17.3),h1(ci.yz*1.3+ci.x*7.1+5.),h1(ci.zx*.7+ci.y*3.3+11.));
+        float b=.45+.55*pow(h1(ci.xy*3.7+ci.z),2.),r=px*S*(1.3+.7*b);
+        float st=(1.-smoothstep(r*.4,r*1.5,length(q-(ci+.15+.7*hh))))*(.85+.15*sin(t*3.+hh.x*40.));
+        c+=mix(vec3(.8,.88,1.),vec3(1.,.9,.72),hh.z)*st*b*clamp(stars*1.8,0.,1.)*fade;}
+      float band=exp(-pow(dot(e,vec3(-.868,-.198,.456))/.16,2.));
+      c+=vec3(.75,.82,1.)*band*(.3+.7*(vn(e.xy*7.+e.z*5.)*.6+vn(e.xz*17.)*.4))*stars*.16*fade;}
+    // the moon: a disc about 1.1 degrees across (twice the real one, so it reads in a picture), lit by the sun's real direction, so it shows its phase
+    {float R=.02,mc=dot(rd,moon_dir);
+     if(mc>.98){vec3 mr=normalize(cross(vec3(0.,1.,0.),moon_dir)),mu=cross(moon_dir,mr);
+      vec2 mp=vec2(dot(rd,mr),dot(rd,mu))/R;float r2=dot(mp,mp);
+      float full=(1.-dot(moon_dir,sun_dir))*.5,vis=(.55+.45*clamp(stars*2.,0.,1.))*(1.-cl*mix(.7,.95,g_cover));
+      if(r2<1.){vec3 n=mp.x*mr+mp.y*mu-sqrt(1.-r2)*moon_dir;
+        float lit=smoothstep(-.04,.25,dot(n,sun_dir)),alb=mix(.6,1.,smoothstep(.35,.6,vn(mp*2.6+3.)*.7+vn(mp*6.)*.3));
+        vec3 mcol=(vec3(1.,.96,.86)*alb*lit*1.3+vec3(.5,.6,.8)*.05)*mix(1.,.8,r2);
+        c=mix(c,mcol,(1.-smoothstep(.9,1.,sqrt(r2)))*vis);}
+      c+=vec3(.8,.86,1.)*pow(max(mc,0.),500.)*.25*full*vis;}}
     c+=sun_col*sun_i*(pow(sun_up,80.)*.5+pow(sun_up,16.)*.08)*(1.-cl*mix(.55,.9,g_cover));  // the disc behind the deck
     dist=1e4;
     if(mist>0.){float fm=1.-exp(-mist_tau(cam,rd,dist)+mist_tau(cam,rd,40.));c=mix(c,mist_col(cam,rd,dist,sun_up),floor(fm*6.+.5)/6.);}  // the far mist only, so its top lies along the horizon and not as a veil round the walker
