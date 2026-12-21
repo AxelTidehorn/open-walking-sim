@@ -24,6 +24,7 @@ uniform vec3 lamp_col = vec3(1., .6, .26);
 uniform float rays;
 uniform float srays;
 uniform float sun_i;
+uniform float glare = 1.;  // atmosphere.gd GLARE_K
 uniform float fog_d = 300.;
 uniform float mist = 0.;  // ground mist (atmosphere.gd): 0 none, 1 thick
 uniform vec2 mist_y = vec2(0., 6.);  // its floor, an absolute height: the low ground around the walker (main.gd), and how fast it thins upward (m)
@@ -125,19 +126,22 @@ vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,floa
 // ground mist: density exp(-(y-floor)/H), flat below the floor, integrated exactly along the straight view ray from the camera
 float mist_tau(vec3 cam,vec3 rd,float dist){
   float a=max(cam.y-mist_y.x,0.)/mist_y.y,b=max(cam.y+rd.y*dist-mist_y.x,0.)/mist_y.y,x=b-a;
+  // only the first 800 m: the mist is a near valley layer, not a wall in front of the mountains
+  x=max(cam.y+rd.y*min(dist,800.)-mist_y.x,0.)/mist_y.y-a;b=a+x;dist=min(dist,800.);
   return mist*.016*dist*(abs(x)<1e-3?exp(-a):(exp(-a)-exp(-b))/x);}
 vec3 mist_col(vec3 cam,vec3 rd,float dist,float sun_up){  // lit by the sky, the sun through the cloud deck (shadow as world.gdshader), brightest toward the sun
   vec3 P=cam+rd*min(dist,200.)*.5;float cs=1.-.8*cloud(P.xz+sun_dir.xz*(DECK-P.y)/max(sun_dir.y,.08),.12);
-  return mix(fog_col,sky_hor,.65)*1.12+sun_col*sun_i*cs*(.12+pow(sun_up,8.)*.4);}
+  return mix(fog_col,sky_hor,.65)*1.12+sun_col*sun_i*cs*(.12+pow(sun_up,8.)*.4*glare);}
 
 vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,float zk,float zo,float t,int steps,float lit,out float dist){
   vec3 rd=normalize(WPOS(uv,.5)-cam);
   float sun_up=max(dot(rd,sun_dir),0.);vec3 c;
   if(sky(d)){
-    float y=rd.y;c=mix(sky_hor,sky_top,smoothstep(-.02,.5,y));
+    float y=rd.y;float k=smoothstep(-.02,.5,y),warm=clamp((sky_hor.r-sky_hor.b)*3.,0.,1.);
+    c=mix(sky_hor,sky_top,mix(vec3(k),vec3(k*k,k,sqrt(k)),warm));  // under a warm horizon red leaves last and blue comes first, so the way up goes through rose, not grey
     vec2 cq=rd.xz/max(y,.035);  // flat deck: the sky ray meets it DECK metres up, so clouds stretch into streaks toward the horizon
     float cl=cloud(cam.xz+cq*(DECK-cam.y),0.)*smoothstep(0.,.18,y);
-    vec3 cc=mix(sky_hor*1.08,sun_col*.8+sky_hor*.4,pow(sun_up,14.)*sun_i)*(1.-.18*g_cover*cl);  // heavy cover darkens underneath
+    vec3 cc=mix(sky_hor*1.08,sun_col*.8+sky_hor*.4,pow(sun_up,14.)*sun_i*glare)*(1.-.18*g_cover*cl);  // heavy cover darkens underneath
     c=mix(c,cc,cl*mix(.55,.9,g_cover));
     if(stars>0.&&y>0.){  // stars: ~1300 points on the celestial sphere, one cell each, a pixel across, turning with the night; the Milky Way a faint band
       vec3 e=sky_m*rd;float px=2.*abs(IP[1][1])/res.y,S=70.;vec3 q=e*S,ci=floor(q);
@@ -159,7 +163,7 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
         vec3 mcol=(vec3(1.,.96,.86)*alb*lit*1.3+vec3(.5,.6,.8)*.05)*mix(1.,.8,r2);
         c=mix(c,mcol,(1.-smoothstep(.9,1.,sqrt(r2)))*vis);}
       c+=vec3(.8,.86,1.)*pow(max(mc,0.),500.)*.25*full*vis;}}
-    c+=sun_col*sun_i*(pow(sun_up,80.)*.5+pow(sun_up,16.)*.08)*(1.-cl*mix(.55,.9,g_cover));  // the disc behind the deck
+    c+=sun_col*sun_i*glare*(pow(sun_up,80.)*.5+pow(sun_up,16.)*.08)*(1.-cl*mix(.55,.9,g_cover));  // the disc behind the deck
     dist=1e4;
     if(mist>0.){float fm=1.-exp(-mist_tau(cam,rd,dist)+mist_tau(cam,rd,40.));c=mix(c,mist_col(cam,rd,dist,sun_up),floor(fm*6.+.5)/6.);}  // the far mist only, so its top lies along the horizon and not as a veil round the walker
   }else{
@@ -172,7 +176,7 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
     if(sky(du)||length(WPOS(uu,du)-cam)>dist*1.25+2.)c+=mix(sky_hor,sun_col,.5*sun_i)*.3*fx;
     float th=dist/fog_d,tm=mist>0.?max(mist_tau(cam,rd,dist)-.08,0.):0.;  // -.08: thin mist only shows over distance, and the first band does not cut across things near by
     float f=1.-exp(-th-tm);f=floor(f*6.+.5)/6.;if(emis)f*=.55;  // haze and mist in flat layers, like stage flats; the mist lies low, so roofs and crowns stand out of it
-    vec3 fc=mix(fog_col,sun_col*.75+fog_col*.35,pow(sun_up,5.)*sun_i*.7*(.3+.7*lit));  // air in shadow glows less toward the sun
+    vec3 fc=mix(fog_col,sun_col*.75+fog_col*.35,pow(sun_up,5.)*sun_i*glare*(.3+.7*lit));  // air in shadow glows less toward the sun
     if(tm>0.)fc=mix(fc,mist_col(cam,rd,dist,sun_up),tm/(th+tm));
     c=mix(c,fc,f);
   }

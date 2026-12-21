@@ -126,6 +126,7 @@ var zebra_at := []  # [middle, along the side street, across it, way index]: whe
 var junction_arms := []  # [node, arms] where two or more level car ways meet (_junctions); an arm is [angle, direction, way, first length, index, step]
 var pedestrian_edges := []  # [centre, centre, surface offsets, marked crossing]
 var turning_circles := 0
+var moved_houses := 0  # stepped back off a carriageway (_off_road)
 const SIGHT := 10.0  # a sight triangle at each street corner: this far along both streets from where their edges meet
 var sight := []  # the triangles, kept clear of hedges, fences, bushes and spruce (anything over ~80 cm that hides traffic)
 var sight_grid := {}
@@ -326,6 +327,46 @@ func _index_roads(R: Array) -> void:
 			for c in _cells(Rect2(p[i], Vector2.ZERO).expand(p[i + 1]).grow(5 + walk)):
 				if not seg_grid.has(c): seg_grid[c] = []
 				seg_grid[c].append([p[i], p[i + 1], e[0], wi, walk])
+
+
+# how far a footprint reaches into the nearest carriageway (plus a 30 cm verge): [depth, the way out], out towards the house's side
+func _road_overlap(poly: PackedVector2Array) -> Array:
+	var c := _centre(poly)
+	var best := [0.0, Vector2.ZERO]
+	for j in poly.size():
+		var a := poly[j]
+		var b := poly[(j + 1) % poly.size()]
+		var k := maxi(1, ceili(a.distance_to(b) / .5))
+		for i in k:
+			var q := a.lerp(b, float(i) / k)
+			for s in seg_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
+				if not CARS.has(s[2]) or s[2] == "service": continue  # a service road runs right up to halls
+				var on := Geometry2D.get_closest_point_to_segment(q, s[0], s[1])
+				if on.distance_to(s[0]) < .01 or on.distance_to(s[1]) < .01: continue  # past the end: the next piece has it
+				var n: Vector2 = (s[1] - s[0]).normalized().orthogonal()
+				if n.dot(c - s[0]) < 0: n = -n
+				var deep: float = float(RW[s[2]]) / 2 + .3 - n.dot(q - on)
+				if deep > best[0] and deep < float(RW[s[2]]) + .3: best = [deep, n]
+	return best
+
+
+# OSM's footprints and our road widths disagree by up to a few metres: the whole house steps back off the carriageway.
+# It stays where it was if that takes more than 3.5 m or puts it into a neighbour (_extents then narrows the road).
+func _off_road(poly: PackedVector2Array, bi: int, raw: Array) -> PackedVector2Array:
+	if poly.size() < 3: return poly
+	var moved := poly
+	var shift := Vector2.ZERO
+	for i in 4:
+		var o := _road_overlap(moved)
+		if o[0] < .05: break
+		shift += o[1] * o[0]
+		moved = Transform2D(0.0, shift) * poly
+	if shift == Vector2.ZERO or shift.length() > 3.5 or _road_overlap(moved)[0] > .3: return poly
+	for j in raw.size():
+		if j == bi or raw[j].size() < 3 or raw[j][0].distance_squared_to(poly[0]) > 14400.0: continue
+		if not Geometry2D.intersect_polygons(moved, raw[j]).is_empty() and Geometry2D.intersect_polygons(poly, raw[j]).is_empty(): return poly
+	moved_houses += 1
+	return moved
 
 
 # where a road's centre line runs into a footprint, one of them is mapped wrong and the road wins: the carriageway is cut
@@ -955,10 +996,10 @@ static func _steps(rise: float) -> int: return 0 if rise <= .1 else ceili(rise /
 
 
 # How deep the clear ground in front of a door must be, or -1 where it cannot go. p: the sill's middle on the wall, n: out.
-# A loading door's sill is at the ground (.25 m); a door may be up to 1 m above it, with a stoop and steps down (0.3 m a step).
+# A loading door's sill is at the ground (.25 m); a door may be up to .55 m above it, with a stoop and steps down (0.3 m a step).
 func _door_ok(p: Vector2, n: Vector2, by: float, hw: float, loading: bool, walls: Dictionary) -> float:
 	var g := height(p.x + n.x * .4, p.y + n.y * .4)
-	if by - g > (.25 if loading else 1.0) or g - by > .1: return -1.0
+	if by - g > (.25 if loading else .55) or g - by > .1: return -1.0
 	var depth := 6.0 if loading else 2.1 + .3 * _steps(by - g)
 	var t := n.orthogonal()
 	var k := ceili(depth / .5)
@@ -1031,7 +1072,7 @@ func _coping(poly: PackedVector2Array, h: float, col: Color) -> void:  # #70: sh
 		var a := poly[i]
 		var b := poly[(i + 1) % poly.size()]
 		var l := a.distance_to(b)
-		if l < .05: continue
+		if l < .5: continue
 		var u := (b - a) / l
 		var n := _out(poly, i)
 		var a0 := a - u * .07 + n * .07
@@ -1375,6 +1416,7 @@ func _out(poly: PackedVector2Array, i: int) -> Vector2:  # the outward normal of
 
 func _buildings(B: Array) -> void:
 	var poi_of := _match_pois(B)
+	var raw := B.map(func(e: Array) -> PackedVector2Array: return pts(e[1]))  # every footprint, as moved so far
 	var big_re := RegEx.create_from_string("industrial|retail|supermarket|commercial|school")
 	for bi in B.size():
 		var e: Array = B[bi]
@@ -1382,7 +1424,8 @@ func _buildings(B: Array) -> void:
 		var type: String = e[0]
 		var poly := pts(e[1])
 		if poly.size() > 1 and poly[0] == poly[poly.size() - 1]: poly.remove_at(poly.size() - 1)
-		poly = _clear_of_roads(poly)
+		poly = _clear_of_roads(_off_road(poly, bi, raw))
+		raw[bi] = poly
 		if poly.size() < 3: continue
 		var A := area(poly)
 		out.solids.append(poly)
@@ -1793,7 +1836,7 @@ func _plots() -> void:
 			var a: Vector2 = plot[k]
 			var b: Vector2 = plot[(k + 1) % plot.size()]
 			var l := a.distance_to(b)
-			if l < .05: continue  # a doubled corner: it drew a fence post on its own (Vrigstad: in the street, at a parking area's corner)
+			if l < .5: continue  # a clipped corner: a stub of hedge or fence drew as a post on its own (round turning circles, at parking corners)
 			var m := maxi(1, ceili(l / 2.0))
 			for j in m:
 				var e0 := a.lerp(b, float(j) / m)
