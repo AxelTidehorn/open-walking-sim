@@ -206,7 +206,7 @@ func _ready() -> void:
 	add_child(music)
 	get_viewport().size_changed.connect(resize)
 	resize()
-	if not shot.is_empty() and shot.get("menu", "") != "start":  # automation starts in its place; a player chooses one first and only that is built (#47)
+	if not shot.is_empty() and not ["start", "places"].has(shot.get("menu", "")):  # automation starts in its place; a player chooses one first and only that is built (#47)
 		set_area(area)
 		if traffic and shot.has("trafficnear"): traffic.near = float(shot.trafficnear)
 		to_spawn()
@@ -285,9 +285,10 @@ func _ready() -> void:
 	if shot.has("switch"):  # --switch=area: build another area after the first (verifies choosing a place from the menu)
 		set_area(shot.switch)
 		to_spawn()
-	if shot.has("menu"):  # --menu=start|pause|gallery|lenses: a menu screen for verification
+	if shot.has("menu"):  # --menu=start|places|pause|gallery|lenses: a menu screen for verification
 		match shot.menu:
 			"start": playing = false; menu.show_start()
+			"places": playing = false; menu.show_places()
 			"pause": menu.show_pause()
 			"gallery": menu.show_gallery()
 			"lenses": menu.show_lenses(photo.lens)
@@ -677,6 +678,7 @@ func lens_fov() -> void:  # the field of view: the lens's, or the rangefinder's 
 func _unhandled_input(e: InputEvent) -> void:
 	if menu and menu.visible:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "pause": menu.close(); play()
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "places": menu.show_start()
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_ESCAPE, KEY_O] and menu.screen == "lenses": menu.close()
 		return
 	if e is InputEventMouseButton and e.pressed:

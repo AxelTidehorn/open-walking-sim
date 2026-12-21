@@ -171,3 +171,13 @@ Do not rewrite history to make an old decision look inevitable.
 - Consequences: Do not build iPad-specific work, device tiers or minimum-device budgets. Optimise what is cheap and does not worsen the look; do not trade visual quality for mobile performance. #11 is deferred; its iPad measurements (and the dependent "guesses" in #45, #14, #19, #16, #12, #13, #46, #67) wait for a PC-based measurement or a reason to measure. `tests/bench.sh` budgets stay as alarms, not device limits.
 - What remains uncertain: the actual performance on a typical PC; whether anyone else's hardware will matter once the game is shared (web export).
 
+---
+
+## D-011 — Existing places first; separate place picker (#129)
+
+- Date: 2026-12-21
+- Status: Accepted (direction, by the owner); picker implementation is an Experiment until played.
+- Decision: Pause new place generation, including additional D-008 one-shot exam places (#71), until the owner explicitly lifts the pause. The four playable places are enough for the current phase; Bräcke remains a regression/held-out place only. The main menu must not grow with the number of places: New walk opens a separate picker using the existing playable-place list, with a preview and explicit confirmation. No world load or save mutation just for browsing. An atlas is a future option, not today's scope.
+- Order: stabilise startup, place switching, saves/photos and PC performance (D-010); clean up UI and polish existing locations; independent journeys (#79), then clock/calendar/weather (#80, #72); then discovery, field journal and optional activities. Preserve the summer-to-winter photo milestone (#41, #59). Moheda and Sälka are the contrasting player experience; Vrigstad and Jokkmokk continue to exercise general rules.
+- Evidence to seek: people want to spend time (~30 minutes as a qualitative playtest goal) exploring an existing place and voluntarily revisit in different conditions. This is a product review, not a hard timer or an automatic release gate.
+- Consequences: D-007 and D-008's long-term goals and the regional/urban research are retained; runtime expansion (#120, #128) is deferred. No new location is added in this phase without owner approval. Do not trade the visual direction away for an iPad-specific target. No new persistence architecture is decided by this picker.
