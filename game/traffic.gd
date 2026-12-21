@@ -18,8 +18,10 @@ const TRUCKS := {  # roads it keeps to (else any), top speed m/s, how far before
 }
 const TRUCK_GAP := Vector2(120, 300)  # real seconds between trucks
 
-const PARTS := [["B", 23], ["Gl", 15], ["K", 4], ["C", 4], ["Pl", 4], ["T", 13], ["H", 17], ["W", 4], ["R", 4]]  # model part, material class (generator.gd; 17 = headlamps)
+const PARTS := [["S", 4], ["Q", 4], ["B", 23], ["Gl", 15], ["K", 4], ["C", 4], ["Pl", 4], ["T", 13], ["H", 17], ["W", 4], ["R", 4]]  # model part, material class (generator.gd; 17 = headlamps)
 const WHEEL_PARTS := ["W", "R"]
+const CONTACT := ["S", "Q"]  # the dark footprint on the road under a moving car (as a parked one has, generator._car_contact): outer step, inner step
+const CONTACT_COL := {"S": "#2c2e34", "Q": "#1c1d21"}
 const N := 8
 const FAR := 230.0
 const SPEED := {storgata = 12.0, tertiary = 12.0, secondary = 13.0, residential = 8.0, unclassified = 8.0, living_street = 4.5, service = 4.5}
@@ -83,6 +85,8 @@ func _init(world_: WorldView) -> void:
 	var mats := {}
 	for t in CarModels.TYPES:
 		var model := CarModels.model(t, true)
+		model.S = _footprint(2.55, 1.2)
+		model.Q = _footprint(2.2, 1.0)
 		hubs[t] = model.hubs
 		tail_z[t] = model.tl
 		groups[t] = {}
@@ -107,6 +111,17 @@ func _init(world_: WorldView) -> void:
 	stops = gen.out.get("stops", [])
 	_lines()
 	world.root.add_child(self)
+
+
+static func _footprint(hl: float, hw: float) -> PackedVector3Array:  # a rounded rectangle (cut corners), flat, facing up: a fan from its middle
+	var c := .45
+	var ring := [[-hl, -(hw - c)], [-(hl - c), -hw], [hl - c, -hw], [hl, -(hw - c)], [hl, hw - c], [hl - c, hw], [-(hl - c), hw], [-hl, hw - c]]
+	var v := PackedVector3Array()
+	for i in ring.size():
+		var a: Array = ring[i]
+		var b: Array = ring[(i + 1) % ring.size()]
+		v.append_array([Vector3.ZERO, Vector3(b[0], 0, b[1]), Vector3(a[0], 0, a[1]), Vector3.ZERO, Vector3(a[0], 0, a[1]), Vector3(b[0], 0, b[1])])
+	return v
 
 
 func _key(p: Vector2) -> Vector2i: return Vector2i(roundi(p.x * 10.0), roundi(p.y * 10.0))
@@ -612,7 +627,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 			mm.visible_instance_count = list.size()
 			for i in list.size():
 				var c: Dictionary = list[i]
-				mm.set_instance_transform(i, c.node.transform)
+				mm.set_instance_transform(i, c.road * Transform3D(Basis(), Vector3(0, -.012 + (.004 if part[0] == "Q" else 0.0), 0)) if part[0] in CONTACT else c.node.transform)
 				mm.set_instance_custom_data(i, _colour(part[0], c, lit))
 
 		for i in list.size():
@@ -673,7 +688,12 @@ func _pose(c: Dictionary, wheels: PackedVector3Array, dt: float, acceleration: f
 static func _spring(c: Dictionary, wheels: PackedVector3Array, dt: float, acceleration: float, lateral: float) -> void:
 	# Positive pitch lowers the nose (+Z), positive roll loads the -X side.
 	var softness := 1.18 if c.type == "suv00" else (.82 if c.type == "coupe" else 1.0)
-	var target := Vector3(-.0045 * acceleration, 0, .0065 * clampf(lateral, -6, 6)) * softness
+	var target := Vector3(-.0062 * acceleration, 0, .009 * clampf(lateral, -6, 6)) * softness
+	# the road is never smooth: a slow wander of heave and pitch that grows with speed (a few Hz, as the springs let it through)
+	var rough := clampf(float(c.get("speed", 0.0)) / 9.0, 0.0, 1.0)
+	var t: float = Time.get_ticks_msec() * .001 + float(c.get("dirt", 0.0)) * 61.0
+	target.y += .004 * rough * (sin(t * 11.0) + .6 * sin(t * 17.3 + 1.7))
+	target.x += .0014 * rough * sin(t * 7.3 + 2.1)
 	var frequency := 9.0 / softness  # angular frequency in rad/s
 	var steps := maxi(1, ceili(dt * 120.0))
 	var h := dt / steps
@@ -718,6 +738,7 @@ func _colour(part: String, c: Dictionary, lit: bool) -> Color:
 			var s := Color(WorldGenerator.SEATS[int(absf(c.pos.x * 3.1 + c.pos.y * 1.7)) % WorldGenerator.SEATS.size()])
 			s.a = CarModels.TYPES.find(c.type) / float(CarModels.TYPES.size() - 1) - .04  # a little under the type's step: the shader knows it is moving (no frost)
 			return s
+		"S", "Q": return Color(CONTACT_COL[part])
 		"K", "W": return Color("#101114")
 		"C", "R": return Color("#c4c8cc")
 		"Pl": return Color("#e4e2d8")
