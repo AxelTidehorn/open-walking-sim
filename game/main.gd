@@ -41,9 +41,6 @@ var sky: Atmosphere  # the look: sun, seasons, clock, weather
 var clock_rate := Atmosphere.RATE  # 0 in screenshot mode
 var tick := 0.0
 var note := ""  # the last photo's save result, shown under the HUD for a moment
-const START_VIDEO := "res://assets/start.ogv"
-var reel: VideoStreamPlayer
-var backdrop: TextureRect
 const Route := preload("res://route.gd")
 var route = null  # a walk being replayed through the input path (#63): --route=<fixture>, or start_route() from a test
 var route_out := {}  # the last replay's result
@@ -149,6 +146,8 @@ func _ready() -> void:
 	add_child(review)
 	hud = Label.new()
 	hud.position = Vector2(12, 10)
+	hud.theme = preload("res://ui/camera.tres")
+	hud.theme_type_variation = &"CameraReadout"
 	hud.add_theme_color_override("font_color", Color("#eef0ee"))
 	hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .8))
 	hud.add_theme_font_size_override("font_size", 13)
@@ -245,23 +244,6 @@ func _ready() -> void:
 				player.yaw = atan2(player.x - c.pos.x, player.z - c.pos.y)
 		if fixture: start_route(fixture)
 	apply_tod()
-	reel = VideoStreamPlayer.new()  # the start screen's moving picture, made by tools/start_video.sh; drawn through backdrop
-	reel.stream = load(START_VIDEO) if ResourceLoader.exists(START_VIDEO) else null
-	reel.loop = true
-	reel.visible = false
-	add_child(reel)
-	backdrop = TextureRect.new()  # covers the screen without stretching, in the game's own pixels and grain
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	backdrop.material = view.material
-	backdrop.visible = false
-	add_child(backdrop)
-	move_child(backdrop, view.get_index() + 1)
-	if reel.stream:
-		reel.play()
-		backdrop.texture = reel.get_video_texture()
 	menu = Menu.new()
 	add_child(menu)
 	menu.new_walk.connect(func(a: String) -> void:
@@ -607,11 +589,7 @@ func touch_button(text: String, key: int, size: Vector2) -> Button:  # key -1: t
 	btn.set_meta("key", key)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = size
-	for st in ["normal", "hover", "pressed", "hover_pressed"]:  # a dark ground of their own, so a label stays readable over a white road line or snow
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(.22, .26, .3, .92) if st.ends_with("pressed") else Color(.06, .07, .09, .9)
-		sb.set_corner_radius_all(6)
-		btn.add_theme_stylebox_override(st, sb)
+	btn.theme = preload("res://ui/camera.tres")
 	if key < 0:
 		btn.toggle_mode = true
 		more_btns.append(btn)
@@ -804,8 +782,6 @@ func play() -> void:
 
 func ui_refresh() -> void:  # a menu covers the HUD, the viewfinder marks and the touch buttons
 	var free: bool = not menu.visible
-	backdrop.visible = not playing and reel.stream != null  # the start screen: the film, not a world (none may be built yet)
-	reel.paused = not backdrop.visible
 	touch_refresh()
 	vf.visible = free
 	draw_hud()

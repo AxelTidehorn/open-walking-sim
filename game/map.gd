@@ -215,6 +215,14 @@ func _draw_top() -> void:  # the folds, the paper's darker edge and the dot that
 		top.draw_line(f, f + along, Color(0, 0, 0, .07), 2.0)
 		top.draw_line(f + Vector2(1, 1), f + along + Vector2(1, 1), Color(1, 1, 1, .25), 1.0)
 	for i in 6: top.draw_rect(Rect2(Vector2(i, i), S - Vector2(i, i) * 2), Color(.35, .3, .2, .05), false, 1.0)
+	# A printed scale on the map margin follows the actual pixels per metre.
+	var origin := Vector2(12, S.y - 14)
+	var bar := 250.0 * k
+	var ink := Color("#34382f")
+	top.draw_rect(Rect2(origin - Vector2(5, 23), Vector2(maxf(bar, 42) + 10, 31)), PAPER)
+	top.draw_string(ThemeDB.fallback_font, origin - Vector2(0, 5), "250 m", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
+	top.draw_rect(Rect2(origin, Vector2(bar, 4)), ink, false, 1)
+	top.draw_rect(Rect2(origin, Vector2(bar * .5, 4)), ink)
 	var p := S / 2 + (Vector2(you.x, you.y) - centre) * k
 	var f := Vector2(-sin(you.z), -cos(you.z))  # where you face: north is up
 	top.draw_colored_polygon(PackedVector2Array([p + f * 14, p + f.orthogonal() * 5, p - f.orthogonal() * 5]), Color("#c0201a"))
