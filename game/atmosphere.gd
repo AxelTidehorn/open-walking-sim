@@ -341,7 +341,10 @@ func apply() -> void:
 	var cel := celestial(day_of(state.season), state.hour)
 	post.set_shader_parameter("sky_m", cel.m.transposed())  # world to celestial
 	post.set_shader_parameter("moon_dir", cel.moon)
+	var morning: bool = state.hour < 12.0
+	post.set_shader_parameter("moon_k", 1.0 - smoothstep(-6.0, 0.0, sp.x) if morning else 1.0)  # gone by sunrise; in the evening it shows as before
 	for k in ["rays", "srays", "lamp_i", "stars", "halo"]: post.set_shader_parameter(k, T[k] * (GLARE_K if k in ["rays", "srays", "halo"] else 1.0))
+	if morning: post.set_shader_parameter("stars", T.stars * (1.0 - smoothstep(-11.0, -6.0, sp.x)))  # the stars go out before dawn has coloured the sky
 	fall = S.get("fall", 0.0) * 1.6 * state.precip  # the season's figure was its constant snowfall; as a peak it may be heavier
 	rain = 0.0 if cold(state.season) else state.precip
 	drop = RAINS[state.get("rain_kind", 1)].drop

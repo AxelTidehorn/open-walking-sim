@@ -31,6 +31,7 @@ uniform vec2 mist_y = vec2(0., 6.);  // its floor, an absolute height: the low g
 uniform float lamp_i;
 uniform float stars;
 uniform mat3 sky_m = mat3(1.);  // world direction to the celestial frame (atmosphere.gd celestial): the stars turn with the night
+uniform float moon_k = 1.;  // the moon fades out early on a morning (atmosphere.gd)
 uniform vec3 moon_dir = vec3(0., -1., 0.);  // where the moon is, in the world
 uniform float halo;
 uniform float pal_on = 1.;
@@ -133,9 +134,9 @@ vec3 mist_col(vec3 cam,vec3 rd,float dist,float sun_up){  // lit by the sky, the
   vec3 P=cam+rd*min(dist,200.)*.5;float cs=1.-.8*cloud(P.xz+sun_dir.xz*(DECK-P.y)/max(sun_dir.y,.08),.12);
   return mix(fog_col,sky_hor,.65)*1.12+sun_col*sun_i*cs*(.12+pow(sun_up,8.)*.4*glare);}
 
-vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,float zk,float zo,float t,int steps,float lit,out float dist){
+vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,float zk,float zo,float t,int steps,float lit,out float dist,out float clean){  // clean: how much of the pixel is a star or the moon, which skip the dither and palette
   vec3 rd=normalize(WPOS(uv,.5)-cam);
-  float sun_up=max(dot(rd,sun_dir),0.);vec3 c;
+  float sun_up=max(dot(rd,sun_dir),0.);vec3 c;clean=0.;
   if(sky(d)){
     float y=rd.y;float k=smoothstep(-.02,.5,y),warm=clamp((sky_hor.r-sky_hor.b)*3.,0.,1.);
     c=mix(sky_hor,sky_top,mix(vec3(k),vec3(k*k,k,sqrt(k)),warm));  // under a warm horizon red leaves last and blue comes first, so the way up goes through rose, not grey
@@ -148,20 +149,22 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
       float hs=h1(ci.xz*2.1+ci.y*9.7+31.);
       float fade=smoothstep(0.,.14,y)*(1.-cl);
       if(hs>.93){vec3 hh=vec3(h1(ci.xy+ci.z*17.3),h1(ci.yz*1.3+ci.x*7.1+5.),h1(ci.zx*.7+ci.y*3.3+11.));
-        float b=.45+.55*pow(h1(ci.xy*3.7+ci.z),2.),r=px*S*(1.3+.7*b);
-        float st=(1.-smoothstep(r*.4,r*1.5,length(q-(ci+.15+.7*hh))))*(.85+.15*sin(t*3.+hh.x*40.));
-        c+=mix(vec3(.8,.88,1.),vec3(1.,.9,.72),hh.z)*st*b*clamp(stars*1.8,0.,1.)*fade;}
+        float b=.45+.55*pow(h1(ci.xy*3.7+ci.z),2.),r=px*S*(.6+.4*b);  // a soft point, about two pixels
+        vec3 sd=q-(ci+.15+.7*hh);sd-=e*dot(sd,e);  // across the view ray: how far the cell's star sits along it does not dim it
+        float st=exp(-dot(sd,sd)/(r*r))*(.85+.15*sin(t*3.+hh.x*40.));
+        float a=st*b*clamp(stars*1.8,0.,1.)*fade;c+=mix(vec3(.8,.88,1.),vec3(1.,.9,.72),hh.z)*a;clean=max(clean,min(a*3.,1.));}
       float band=exp(-pow(dot(e,vec3(-.868,-.198,.456))/.16,2.));
       c+=vec3(.75,.82,1.)*band*(.3+.7*(vn(e.xy*7.+e.z*5.)*.6+vn(e.xz*17.)*.4))*stars*.16*fade;}
     // the moon: a disc about 1.1 degrees across (twice the real one, so it reads in a picture), lit by the sun's real direction, so it shows its phase
-    {float R=.02,mc=dot(rd,moon_dir);
+    {float R=.025,mc=dot(rd,moon_dir),pm=2.*abs(IP[1][1])/res.y/R;  // pm: a pixel, in moon radii
      if(mc>.98){vec3 mr=normalize(cross(vec3(0.,1.,0.),moon_dir)),mu=cross(moon_dir,mr);
       vec2 mp=vec2(dot(rd,mr),dot(rd,mu))/R;float r2=dot(mp,mp);
-      float full=(1.-dot(moon_dir,sun_dir))*.5,vis=(.55+.45*clamp(stars*2.,0.,1.))*(1.-cl*mix(.7,.95,g_cover));
-      if(r2<1.){vec3 n=mp.x*mr+mp.y*mu-sqrt(1.-r2)*moon_dir;
+      float full=(1.-dot(moon_dir,sun_dir))*.5,vis=moon_k*(.55+.45*clamp(stars*2.,0.,1.))*(1.-cl*mix(.7,.95,g_cover));
+      float edge=(1.-smoothstep(1.-pm,1.+pm,sqrt(r2)))*vis;
+      if(edge>0.){vec3 n=mp.x*mr+mp.y*mu-sqrt(max(1.-r2,0.))*moon_dir;
         float lit=smoothstep(-.04,.25,dot(n,sun_dir)),alb=mix(.6,1.,smoothstep(.35,.6,vn(mp*2.6+3.)*.7+vn(mp*6.)*.3));
         vec3 mcol=(vec3(1.,.96,.86)*alb*lit*1.3+vec3(.5,.6,.8)*.05)*mix(1.,.8,r2);
-        c=mix(c,mcol,(1.-smoothstep(.9,1.,sqrt(r2)))*vis);}
+        c=mix(c,mcol,edge);clean=max(clean,edge);}
       c+=vec3(.8,.86,1.)*pow(max(mc,0.),500.)*.25*full*vis;}}
     c+=sun_col*sun_i*glare*(pow(sun_up,80.)*.5+pow(sun_up,16.)*.08)*(1.-cl*mix(.55,.9,g_cover));  // the disc behind the deck
     dist=1e4;
@@ -209,7 +212,7 @@ void fragment(){
   vec2 uv0=(p+.5)/res,uv=(vec2(clamp(p.x+jx,0.,res.x-1.),p.y)+.5)/res;
   float d0=texture(dep,uv0).x,dj=texture(dep,uv).x;
   bool same;
-  if(sky(d0))same=sky(dj);
+  if(sky(d0))same=sky(dj)&&stars<=0.&&dot(normalize(WPOS(uv0,.5)-cam),moon_dir)<.999;  // no strokes on a starry sky or round the moon: they tear small discs
   else{float l0=length(WPOS(uv0,d0)-cam);vec3 e=abs(texture(scr,uv).rgb-texture(scr,uv0).rgb);same=!sky(dj)&&max(e.r,max(e.g,e.b))<.12&&abs(length(WPOS(uv,dj)-cam)-l0)<.03*l0+.05;}
   if(!same)uv=uv0;
   float d=texture(dep,uv).x;
@@ -231,7 +234,8 @@ void fragment(){
         if(lo<tm)for(int i=int(sqrt(lo/tm)*12.);i<=int(sqrt(min(hi/tm,1.))*11.99);i++)sh[i]=1.;}
       ap=a;lp=l;}
     lit=12.;for(int i=0;i<12;i++)lit-=sh[i];lit=floor(lit/2.+.5)/6.;}  // six clean bands, never dithered
-  vec3 c=shade(uv,d,IP,IV,VP,cam,UP,res,zk,zo,TIME,24,lit,dist);
+  float clean,other;
+  vec3 c=shade(uv,d,IP,IV,VP,cam,UP,res,zk,zo,TIME,24,lit,dist,clean);
   // photo mode: circle of confusion = f^2/(N(S-f)) |D-S|/D on a 24 mm high frame, gathered over a disc of pixels
   float S=focus_d;
   if(af){float da=texture(dep,af_uv).x;S=sky(da)?1e4:length(WPOS(af_uv,da)-cam);}
@@ -244,7 +248,7 @@ void fragment(){
     for(int i=1;i<20;i++){float r=sqrt(float(i)/19.)*cc,a=float(i)*2.39996;
       vec2 o=vec2(cos(a),sin(a))*r;o-=rn*dot(o,rn)*swirl*rr*.8;  // swirl: the disc flattens along the radius, more toward the edges
       vec2 su=clamp((p+.5+o)/res,0.,1.);float ds=texture(dep,su).x,Ds;
-      vec3 cs=shade(su,ds,IP,IV,VP,cam,UP,res,zk,zo,TIME,8,lit,Ds);
+      vec3 cs=shade(su,ds,IP,IV,VP,cam,UP,res,zk,zo,TIME,8,lit,Ds,other);
       float cs_=COC(Ds);if(Ds>dist)cs_=min(cs_,cc);  // what lies behind may not blur over what is in front
       float w=clamp(cs_-r+1.,0.,1.)*mix(1.,.3+1.6*r/cc,bubble);acc+=cs*w;wsum+=w;}
     c=acc/wsum;}
@@ -301,13 +305,15 @@ void fragment(){
   if(prism>0.&&cam_on>.5){if(abs(prq-.1)<.0035||abs(prq-.2)<.003||(prq<.1&&abs(pq.y)<.0016))c*=.35;else if(prq<.2)c*=1.06;}  // the rings and the split line, and the screen's slightly brighter centre
   if(rf>0.&&abs(pq.x)<.07&&abs(pq.y)<.05){float dr=texture(dep,uv0).x,Dr=sky(dr)?1e4:length(WPOS(uv0,dr)-cam);  // the second image, shifted by the parallax of a short base
     float shr=clamp((1./Dr-1./max(focus_d,.3))*.25*res.y,-80.,80.);vec2 uvr=(vec2(clamp(p.x+shr,0.,res.x-1.),p.y)+.5)/res;float distr;
-    c=mix(c,shade(uvr,texture(dep,uvr).x,IP,IV,VP,cam,UP,res,zk,zo,TIME,8,lit,distr)*vec3(1.06,1.,.78),.5)*1.1;}  // the patch's gold mirror
+    c=mix(c,shade(uvr,texture(dep,uvr).x,IP,IV,VP,cam,UP,res,zk,zo,TIME,8,lit,distr,other)*vec3(1.06,1.,.78),.5)*1.1;}  // the patch's gold mirror
   vec3 bl=min(max(c-1.15,0.),vec3(1.2));  // what is brighter than 1.15 (the sun, lamps, sun glints, lit windows) glows: it is added over 1 after the palette (the world environment's glow takes it)
   c=mix(c,.85+.15*(1.-exp(-(c-.85)/.15)),step(.85,c));  // tone mapping: a soft shoulder over .85 instead of clipping, so what the sun lights keeps its gradation
   c=clamp(c,0.,1.);
+  vec3 smooth_c=c;
   if(dith>0.)c+=(b4(p)-.5)*.06;
   // palette snap: hue and colourfulness cost twice lightness, so a muted colour takes a step of its own hue, not a grey as light as it
   if(pal_on>.5){bool two=pal_w>b4(p+vec2(1.,2.))*1.0667+.02;vec3 best=pal[0];float bd=1e9;
     for(int i=0;i<NP;i++){vec3 pc=two?pal2[i]:pal[i],e=c-pc;float l=dot(e,vec3(.32,.5,.18));vec3 k=e-l;float dd=l*l+2.*dot(k*k,vec3(.32,.5,.18));if(dd<bd){bd=dd;best=pc;}}c=best;}
+  c=mix(c,smooth_c,clean);
   ALBEDO=lin(clamp(c,0.,1.))+bl;
 }
