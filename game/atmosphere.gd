@@ -124,6 +124,30 @@ static func sun_pos(day: int, hour: float) -> Vector2:
 	var az := atan2(sin(ha), cos(ha) * sin(la) - tan(decl) * cos(la)) + PI
 	return Vector2(rad_to_deg(el), fposmod(rad_to_deg(az), 360))
 
+# The stars and the moon as the sky shows them (Experiment). `m` takes a direction in the celestial frame (x to the vernal equinox, z to the pole) to the game's world
+# (x east, -z north, y up) when read as `m.transposed() * e`; the post shader uses its inverse, `m * world`, to find which star lies in a view direction.
+# `moon`: the moon's direction in the world, `phase`: 0 new .. .5 full. Circular orbits, no parallax: good to about a degree, which is plenty for a picture.
+static func celestial(day: int, hour: float) -> Dictionary:
+	var tz := 2.0 if day >= 87 and day < 301 else 1.0
+	var g := TAU / 365.0 * (day - 1 + (hour - 12) / 24.0)
+	var eqt := 229.18 * (.000075 + .001868 * cos(g) - .032077 * sin(g) - .014615 * cos(2 * g) - .040849 * sin(2 * g))
+	var ha := deg_to_rad((hour * 60 + eqt + 4 * lon - 60 * tz) / 4 - 180)  # the sun's hour angle
+	var eps := deg_to_rad(23.44)
+	var ls := TAU * (day - 80 + (hour - tz) / 24.0) / 365.25 + .0334 * sin(TAU * (day - 4) / 365.25)  # the sun's ecliptic longitude
+	var ra_s := atan2(cos(eps) * sin(ls), cos(ls))
+	var lst := ha + ra_s  # local sidereal time
+	var phi := deg_to_rad(lat)
+	var cl := cos(lst)
+	var sl := sin(lst)
+	var rows := [Vector3(-sl, cl, 0), Vector3(cos(phi) * cl, cos(phi) * sl, sin(phi)), Vector3(sin(phi) * cl, sin(phi) * sl, -cos(phi))]
+	var m := Basis(rows[0], rows[1], rows[2])  # its columns are the rows of the matrix that takes celestial to world: this is that matrix transposed
+	var jd := 2461041.5 + (day - 1) + (hour - tz) / 24.0  # 2026
+	var age := fposmod(jd - 2451550.26, 29.530588)
+	var lm := ls + TAU * age / 29.530588
+	var bm := deg_to_rad(5.1) * sin(TAU * (jd - 2451550.26) / 27.2122)  # the orbit leans 5 degrees to the ecliptic
+	var e := Vector3(cos(bm) * cos(lm), cos(bm) * sin(lm) * cos(eps) - sin(bm) * sin(eps), cos(bm) * sin(lm) * sin(eps) + sin(bm) * cos(eps))
+	return {m = m, moon = m.transposed() * e, phase = age / 29.530588, sun = m.transposed() * Vector3(cos(ls), cos(eps) * sin(ls), sin(eps) * sin(ls))}
+
 
 # a look for a sun height and cloud cover: the presets blended (numbers and colours mix; palettes dither over in post.gdshader)
 func look(el: float, cover: float) -> Dictionary:
@@ -312,6 +336,9 @@ func apply() -> void:
 	post.set_shader_parameter("fog_col", _v(Color(T.fog)))
 	post.set_shader_parameter("sky_top", _v(Color(T.top)))
 	post.set_shader_parameter("sky_hor", _v(Color(T.hor)))
+	var cel := celestial(day_of(state.season), state.hour)
+	post.set_shader_parameter("sky_m", cel.m.transposed())  # world to celestial
+	post.set_shader_parameter("moon_dir", cel.moon)
 	for k in ["rays", "srays", "lamp_i", "stars", "halo"]: post.set_shader_parameter(k, T[k] * (GLARE_K if k in ["rays", "srays", "halo"] else 1.0))
 	fall = S.get("fall", 0.0) * 1.6 * state.precip  # the season's figure was its constant snowfall; as a peak it may be heavier
 	rain = 0.0 if cold(state.season) else state.precip
