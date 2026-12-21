@@ -3,12 +3,14 @@ extends RefCounted
 const Models := preload("models.gd")
 const Places := preload("places.gd")
 const SUMMER := ["humla","fjaril","trollslanda","fisk","klippare","eka"]
+const WARM := ["torgstand","gardsbod","appellador","blomlada","blomtunna","snittblommor","kafebord","glasskylt","badhytt","kanotstall","livboj","badskylt","badflotte"]  # props of the warm months: they stand packed away in the cold seasons (hidden by tick)
 
 
 var actors := []
 var world: WorldView
 var summer := Node3D.new()
 var winter := Node3D.new()
+var warm: Array[Node3D] = []  # the WARM props, which stay under the view's root (the walker's collision and the tests look them up there)
 var amber: MeshInstance3D
 var time := 0.0
 var counts: Dictionary
@@ -25,6 +27,7 @@ func _init(view: WorldView) -> void:
 		var parent := winter if s.kind=="sno" else (summer if s.kind in SUMMER else view.root)
 		var a := models.spawn(view,s.kind,parent,s.at,s.yaw)
 		if a.parts.has("amber"): amber = a.parts.amber
+		if s.kind in WARM: warm.append(a.node)
 		if a.has("rig") or a.parts.has("head") or s.kind in SUMMER:
 			a.merge({phase=fposmod(s.at.x*1.72+s.at.z,TAU),path=s.path,travel=0.0,running=false,wait=0.0})
 			actors.append(a)
@@ -34,6 +37,7 @@ func _init(view: WorldView) -> void:
 func tick(dt: float, eye: Vector3, season: int, cars: Array) -> void:
 	winter.visible = Atmosphere.cold(season)
 	summer.visible = not winter.visible
+	for n in warm: n.visible = summer.visible
 	if dt<=0: return
 	time += dt
 	# A warning flasher on the parked signal cart, independent of traffic.

@@ -34,6 +34,12 @@ global uniform float g_lamp_i;
 global uniform float g_wet;
 global uniform float g_fx;
 global uniform float g_shader_lamps;
+global uniform float g_frost;  // frost on parked cars' glass (atmosphere.gd): cold seasons, nights and mornings
+global uniform vec4 g_ibl_r;  // the sky as light, first order per colour channel: mean, then direction (atmosphere.gd _ibl)
+global uniform vec4 g_ibl_g;
+global uniform vec4 g_ibl_b;
+global uniform vec2 g_wind;  // the wind now, m/s on x, z (atmosphere.gd): crowns and bushes sway with it
+global uniform float g_dew;  // dew on the grass, 0..1 (atmosphere.gd): clear, mild mornings
 global uniform float g_dirt;  // how dirty the season leaves the cars (atmosphere.gd SEASONS dirt): dust in summer, mud and road salt in the cold months
 global uniform float g_puddle;  // the ground's wetness after rain (atmosphere.gd moist): puddles on roads and gravel
 global uniform float g_rain;
@@ -64,6 +70,7 @@ varying vec3 wp;
 varying vec4 col;
 varying vec3 lp;  // car glass (cls 15): the vertex and the camera in car space, for the cabin seen through the pane
 varying vec3 lc;
+varying float car_h;  // a car's own number from where it stands (glass frost)
 varying vec3 ls;  // the sun's direction in the same (stretched) car space
 
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -204,8 +211,16 @@ void vertex(){
     VERTEX.xz+=p/s;VERTEX.y+=.006*sin(TIME*1.7+h1(o)*9.)/s;
     if(g_snow>.6)VERTEX=vec3(0.);}
   if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*8.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
+  if(instanced&&(cls==5||cls==12)){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
+    vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),sp=length(g_wind),s=clamp(sp/6.,.15,1.6);
+    float ph=h1(MODEL_MATRIX[3].xz)*6.283;
+    float sw=sin(TIME*(.9+.25*s)+ph)*.6+sin(TIME*2.3+ph*1.7)*.4+.7;  // gusts: a lean with the wind that comes and goes
+    vec2 dir=sp>.1?g_wind/sp:vec2(1.,0.);
+    vec3 d=vec3(dir.x,0.,dir.y)*(hh*hh*.0025*s*sw)+vec3(sin(TIME*3.1+dot(w0,vec3(1.3,2.1,1.7))),sin(TIME*2.7+dot(w0,vec3(2.2,1.1,1.9)))*.5,sin(TIME*2.9+dot(w0,vec3(1.7,1.4,2.3))))*(.02*s*clamp(hh*.3,.2,1.));
+    VERTEX+=inverse(mat3(MODEL_MATRIX))*d;}
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   if(cls==23)lp=VERTEX;  // a car's paint: its own space, so the dirt rides with it
+  if(cls==15)car_h=h1(MODEL_MATRIX[3].xz);
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
     const vec4 CT[7]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
       vec4(-2.13,.837,1.01,.839),vec4(-1.29,1.172,.90,1.266),vec4(-1.73,.944,1.15,1.202));  // tail z, z scale, belt y, y scale: printed by tools/bake_car.py
@@ -332,7 +347,9 @@ void fragment(){
   float lmp=0.;  // a room's lamps (generator.gd _lamp): on with its window's lit share; 1 lights the room, 2 a glowing shade
   if(cls==18&&col.a>.755&&col.a<.975){bool sh=col.a>.865;lmp=(col.a-(sh?.87:.76))*10.<g_win?(sh?2.:1.):0.;}
   float cgl=0.,csun=0.;
-  if(m==15)a=cabin(lp,normalize(lp-lc),ls,col.rgb,cgl,csun);
+  if(m==15){a=cabin(lp,normalize(lp-lc),ls,col.rgb,cgl,csun);
+    float fr=g_frost*step(.3,car_h)*step(.4,fract(col.a*6.+.5));  // parked cars only (traffic.gd marks a moving car's alpha), most of them
+    a=mix(a,vec3(.92,.95,.98),clamp(fr*(.8+1.4*vn(lp.zy*5.+lp.x*3.)-.5),0.,.95));}  // frost: patchy, thickest in the corners
   if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, not yellow
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
@@ -351,6 +368,7 @@ void fragment(){
     float lo=1.-smoothstep(.25,1.,lp.y),n=vn(lp.xz*vec2(2.3,1.1)+lp.y*1.7)*.6+vn(lp.xz*9.)*.4*fd(.1,dist*g_pxk);
     float d=clamp(g_dirt*col.a*.42*(.55+.9*lo)*(.75+.5*n)*(1.-.5*g_puddle),0.,.7);
     a=mix(a,mix(vec3(.5,.45,.38),vec3(.56,.57,.58),smoothstep(.1,.5,g_snow)),d);  // beige dust, grey road salt where there is snow
+    a*=mix(.55,1.,smoothstep(.12,.6,lp.y));  // the underside sits in its own shade: sills and wheel arches are dark where the body meets the ground
     m=4;}  // then it takes snow on the roof and bonnet like any solid
   if(g_snow>0.&&m!=21&&m!=1&&m!=18&&m!=13&&m!=15&&m!=16&&m!=17&&m!=19&&m!=20){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
     float cov=smoothstep(th-.05,th+.05,n)*(m==4||(m>5&&m<9)?smoothstep(.75,.92,N.y):smoothstep(.3,.7,N.y));
@@ -360,6 +378,9 @@ void fragment(){
     a=mix(a,vec3(.92,.94,.98)*(.95+.05*h1(floor(P.xz*9.))),cov);}
   bool emis=m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
   vec3 li=g_amb*(.62+.38*N.y)+g_gnd*(.5-.5*N.y);  // sky/ground ambient, as in 04
+  vec3 ib=max(vec3(g_ibl_r.x+dot(g_ibl_r.yzw,N),g_ibl_g.x+dot(g_ibl_g.yzw,N),g_ibl_b.x+dot(g_ibl_b.yzw,N)),vec3(.02));
+  vec3 ib0=vec3(g_ibl_r.x,g_ibl_g.x,g_ibl_b.x);
+  li*=mix(vec3(1.),(ib/dot(ib,vec3(.3,.59,.11)))/(ib0/dot(ib0,vec3(.3,.59,.11))),.6);  // image based: how the sky's colour differs where the surface faces (g_amb is already the sky's mean), at the ambient's own brightness
   if(!instanced&&(m==2||m==10||m==11||m==16||((m==4||(m>5&&m<9))&&abs(N.y)<.7)))li*=1.-AO_K*floor(occl(P,N)*4.+.5)/4.;
   if(m!=18&&g_bounce.r>0.)li+=g_bounce*(.5-.5*N.y)*(1.-.8*cloud(P.xz+g_sun_dir.xz*(DECK-P.y)/max(g_sun_dir.y,.08),.12));  // the ground round about lies under the same cloud shadow as this point
   vec3 ex=vec3(0.);
@@ -408,6 +429,15 @@ void fragment(){
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
       float w=clamp(30./M.w,1.,4.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
       ex+=tail_col*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*step(.3,h1(vec2(p.y,float(i)+40.)))*1.2;}}
+  if(m==10&&g_dew>.01&&N.y>.9){  // dew: drops on the grass, each a tiny mirror of its own tilt, so they twinkle as you move and glow where the sun lines up
+    vec2 dc=floor(P.xz*14.);float dh=h1(dc+7.),dh2=h1(dc+13.);
+    if(dh>.62){vec3 dn=normalize(vec3((dh-.8)*1.4,1.,(dh2-.5)*1.4));vec3 Rd=reflect(-normalize(CAMERA_POSITION_WORLD-P),dn);
+      ex+=vec3(1.,.98,.92)*g_sun*pow(max(dot(Rd,g_sun_dir),0.),50.)*g_dew*3.*fd(.07,dist*g_pxk)*(1.-occl(P,N));}}
+  float gs=(m==15||m==1)&&!emis?.9:cls==23?.4:m==2?refl:0.;  // glossy: the sun in glass, car paint and wet road; it glows (post.gdshader's bloom)
+  if(gs>.01&&g_sun_dir.y>0.){vec3 Vg=normalize(CAMERA_POSITION_WORLD-P),Rg=reflect(-Vg,N);
+    float cs=1.-.8*cloud(P.xz+g_sun_dir.xz*(DECK-P.y)/max(g_sun_dir.y,.08),.12);
+    float gp=pow(max(dot(Rg,g_sun_dir),0.),m==2?24.:cls==23?60.:150.)*(m==2?.6+.8*vn(P.xz*1.7):1.);
+    ex+=g_sun*gs*gp*cs*(1.-occl(P,N))*3.;}
   if(m==18)keep*=smoothstep(145.,115.,dist);  // past the sun's shadow distance (main.gd) rooms would be sunlit through their walls
   ALBEDO=emis?vec3(0.):a*keep;  // engine lights (sun, Forward+ lamps) land on ALBEDO; keep scales them like 04's mix()
   EMISSION=emis?a:a*li*keep+ex;

@@ -39,6 +39,7 @@ var lamp_lights: Array[SpotLight3D] = []
 var tail_lights: Array[OmniLight3D] = []
 var heads: Array[Vector3] = []
 var tails: Array[Vector3] = []
+var chimneys: Array[Vector3] = []  # the houses' chimney tops (smoke.gd)
 var windows := []  # ground-floor windows [centre, outward angle, lit value]; lit ones throw light on the ground
 var dyn_tails: Array[Vector3] = []  # the lit tail lamps of moving cars and trucks (traffic.gd): with the parked ones, the nearest NT take TL
 var tails_lit := false
@@ -301,6 +302,7 @@ func _drop(t: Dictionary) -> void:  # a tile left behind: its nodes, collision a
 	var mine := func(q: Vector3) -> bool: return maxf(absf(q.x - t.o.x), absf(q.z - t.o.y)) <= float(t.half)
 	heads.assign(heads.filter(func(q: Vector3) -> bool: return not mine.call(q)))
 	tails.assign(tails.filter(func(q: Vector3) -> bool: return not mine.call(q)))
+	chimneys.assign(chimneys.filter(func(q: Vector3) -> bool: return not mine.call(q)))
 	windows = windows.filter(func(w: Array) -> bool: return not mine.call(w[0]))
 	obstacles = obstacles.filter(func(b: Dictionary) -> bool: return not mine.call(Vector3(float(b.x), 0, float(b.z))))
 	lamp_lights.assign(lamp_lights.filter(func(l: SpotLight3D) -> bool: return not node.is_ancestor_of(l)))
@@ -382,6 +384,7 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 		s.distance_fade_length = 30
 		into.add_child(s)
 		lamp_lights.append(s)
+	for p in W.chimneys: chimneys.append(p + o3)
 	for w in W.windows: windows.append([w[0] + o3] + w.slice(1))
 	for p in W.tails:
 		tails.append(p + o3)
