@@ -8,6 +8,8 @@ global uniform vec3 g_sun_dir;
 global uniform vec3 g_sun;
 varying float glow;
 uniform float amount;
+uniform float ground = 0.;  // the ground under the walker (world y): swarms keep to it, not to the eye, so lying down puts you under them
+uniform float wet = 0.;  // 0..1, near water: more of the swarms hang low there
 const float CELL = 6.;
 const float SWARMS = 25.;  // the 5 x 5 cells
 
@@ -22,7 +24,9 @@ void vertex() {
 	vec3 hs = vec3(h1(ck + 3.1), h1(ck + 17.3), h1(ck + 41.9));  // the cell's own: whether it has a swarm, where in it, how high
 	vec3 hi = vec3(h1(id + .7), h1(id + 9.2), h1(id + 27.5));
 	vec3 rel = vec3((cell.x + hs.z) * CELL - cam.x, 0., (cell.y + fract(hs.x * 7.7)) * CELL - cam.z);  // the spot, fixed in the world
-	rel.y = -.6 + hs.y * 1.6 + sin(TIME * (.4 + hs.z * .5) + s) * .35;  // head height or so (the eye is ~1.6 m up), drifting up and down
+	bool low = fract(hs.z * 31.7) < mix(.15, .6, wet);  // a few hang low, more by water
+	float h = low ? .15 + hs.y * .8 : 1.2 + hs.y * .8;  // low: knee height and under; else about head height of a standing person (1.2-2.0 m), whatever the stance
+	rel.y = ground + h + sin(TIME * (.4 + hs.z * .5) + s) * (low ? .15 : .3) - cam.y;  // drifting up and down
 	float r = .15 + hi.x * .35;
 	vec3 dart = vec3(sin(TIME * (2.1 + hi.y * 3.) + id), sin(TIME * (3.3 + hi.z * 2.) + id * 1.7) * .6, cos(TIME * (2.7 + hi.x * 3.) + id * 2.3)) * r;
 	bool head = id < 8.;
