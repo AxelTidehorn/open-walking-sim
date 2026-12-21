@@ -7,14 +7,14 @@ extends RefCounted
 
 # The five looks, keyed by the sun's height (look()): night, blue hour, golden hour, midday; overcast is weather and blends in by cloud cover.
 const TOD := [
-	{name = "Gyllene timme", ev = 12, sun = [1.3, .88, .56], sun_i = 1.0, amb = [.5, .5, .66], gnd = [.3, .24, .18], fog = "#c9a98e", fog_d = 380.0,
+	{name = "Gyllene timme", ev = 12, sun = [1.3, .88, .56], sun_i = 1.0, amb = [.6, .57, .68], gnd = [.3, .24, .18], fog = "#c9a98e", fog_d = 380.0,
 	 top = "#46639c", hor = "#efb47e", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .75, srays = 1.2, halo = 1.0, win = .1,
 	 pal = [["#1e2236", "#3a3a58", "#5e5674", "#8a7488"], ["#2e3a2a", "#4e5e34", "#7a8240", "#b0a85a"],
-			["#5a3026", "#9a4a32", "#d07a44", "#f0aa5a", "#ffd890", "#fff4d8"], ["#5a6a90", "#8aa0c0"], ["#8a6a7c", "#c08a84"]]},
-	{name = "Mitt på dagen", ev = 15, sun = [1.25, 1.08, .74], sun_i = 1.0, amb = [.5, .58, .74], gnd = [.25, .25, .2], fog = "#a2bfdc", fog_d = 620.0,
+			["#5a3026", "#9a4a32", "#d07a44", "#f0aa5a", "#ffd890", "#fff4d8"], ["#5a6a90", "#8aa0c0"], ["#8a6a7c", "#c08a84"], ["#40462e", "#62663e", "#867c58", "#ac9470"]]},
+	{name = "Mitt på dagen", ev = 15, sun = [1.25, 1.08, .74], sun_i = 1.0, amb = [.6, .66, .76], gnd = [.25, .25, .2], fog = "#a2bfdc", fog_d = 620.0,
 	 top = "#2c64c0", hor = "#98c0e8", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .25, srays = .5, halo = .6, win = 0.0,  # clear summer day: deep blue sky, yellow sun
 	 pal = [["#1e2630", "#34404c", "#566270", "#7e8a96", "#aab4bc", "#dfe4e6"], ["#26361e", "#3e5428", "#62763a", "#94a058", "#c4c068"],
-			["#5a3428", "#8a4c38", "#b88a5c", "#e0c08a", "#f6e2a0"], ["#24509c", "#2c64c0", "#4e82d0", "#78a4dc", "#a6c6ec"]]},
+			["#5a3428", "#8a4c38", "#b88a5c", "#e0c08a", "#f6e2a0"], ["#24509c", "#2c64c0", "#4e82d0", "#78a4dc", "#a6c6ec"], ["#45542e", "#68783f", "#8a9658", "#acb478"], ["#64261e", "#8c3426"], ["#62666a", "#828688", "#a2a4a2"]]},
 	{name = "Mulet", ev = 12, sun = [0, 0, 0], sun_i = 0.0, amb = [.86, .88, .9], gnd = [.2, .2, .2], fog = "#9aa2a8", fog_d = 260.0,
 	 top = "#868e95", hor = "#babebe", lamp_i = 0.0, wet = .1, stars = 0.0, rays = 0.0, srays = 0.0, halo = 0.0, win = .06,
 	 pal = [["#22262a", "#383e44", "#525a60", "#6e767c", "#8e9498", "#b4b8ba", "#d6d8d8"], ["#2a3428", "#40503a", "#5c6c50", "#82904e"], ["#4e3632", "#764a40", "#a08060"],
@@ -54,10 +54,10 @@ static var lon := 14.57281
 static var fjall := false  # which closing ramps the palette takes: sheet metal for Moheda's halls, granite for the fjäll
 static var haze_k := 1.0  # the air's clearness: Moheda 1, the fjäll several times that (areas.gd)
 const SUN_K := .75  # the sun's strength on surfaces, of the look's own (the looks were tuned for a sun that overwhelms; 1 is as before)
-const GLARE_K := .4  # and of its glare in the post pass: shafts, halo, and the sky, haze and mist round the disc
+const GLARE_K := .25  # and of its glare in the post pass: shafts, halo, and the sky, haze and mist round the disc
 const RATE := 20.0  # game seconds per real second: an hour passes in three minutes; the camera's slow-time button makes it 1
 const MONTHS := ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
-const NP := 64
+const NP := 88
 const LAMP_COL := Color(1, .6, .26)  # high-pressure sodium, about 2000 K (04 used a cream 1, .84, .58)
 
 var state: Dictionary
