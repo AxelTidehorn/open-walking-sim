@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Import the project once (including its class_name cache), then run every non-rendering GDScript self-check.
 # Usage from the repository root: bash game/tests/run_all.sh
+# CI splits the run: SHARD=1, 2 or 3 runs that shard's slow tests, SHARD=4 everything else (so a new test lands there).
 # Screenshot comparisons stay in regression.sh because they need a display/renderer.
 
 set -euo pipefail
@@ -46,9 +47,25 @@ tests=(
   test_weather.gd
 )
 
-echo
-echo "===== test_review_views.py ====="
-python3 "$TEST_DIR/test_review_views.py"
+# Balanced on CI times of 2026-12-21, about 5 minutes each.
+shard1="test_generator.gd test_town.gd"
+shard2="test_routes.gd test_tile_stream.gd"
+shard3="test_release.gd test_traffic.gd test_grids.gd"
+shard="${SHARD:-}"
+case "$shard" in
+  "") ;;
+  1|2|3) name="shard$shard"; read -ra tests <<< "${!name}" ;;
+  4) rest=(); for test in "${tests[@]}"; do
+       [[ " $shard1 $shard2 $shard3 " == *" $test "* ]] || rest+=("$test")
+     done; tests=("${rest[@]}") ;;
+  *) echo "Unknown SHARD: $shard" >&2; exit 1 ;;
+esac
+
+if [[ -z "$shard" || "$shard" == 4 ]]; then
+  echo
+  echo "===== test_review_views.py ====="
+  python3 "$TEST_DIR/test_review_views.py"
+fi
 
 for test in "${tests[@]}"; do
   echo
