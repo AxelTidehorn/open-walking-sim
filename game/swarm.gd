@@ -30,6 +30,12 @@ func _init() -> void:
 	visible = false
 
 
+func set_ground(y: float, near_water: float) -> void:
+	var m := multimesh.mesh.material as ShaderMaterial
+	m.set_shader_parameter("ground", y)
+	m.set_shader_parameter("wet", near_water)
+
+
 func set_amount(a: float) -> void:
 	visible = a > .01
 	(multimesh.mesh.material as ShaderMaterial).set_shader_parameter("amount", a)
