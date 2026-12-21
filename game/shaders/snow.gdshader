@@ -31,7 +31,7 @@ void vertex() {
 	vec3 rel = mod(base - cam, BOX) - BOX * .5;
 	float d = length(rel);
 	float dense = clamp(fall * mix(1.6 * mix(.6, 1.3, drop), mix(.3, 1., drop * drop), rain), 0., 1.);  // drizzle: few faint streaks in its haze; a cloudburst: the most and longest
-	float on = step(h.z, dense) * step(.7, d);
+	float on = step(h1(id + 41.7), dense) * step(.7, d);  // its own number: h.z is where the drop is, and thinning by it left the rain in one slab of the world
 	vec3 c = cam + rel;
 	if (rain > .5) {
 		vec3 dir = normalize(vec3(side.x, -v, side.y));

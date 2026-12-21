@@ -17,7 +17,8 @@ const TOD := [
 			["#5a3428", "#8a4c38", "#b88a5c", "#e0c08a", "#f6e2a0"], ["#24509c", "#2c64c0", "#4e82d0", "#78a4dc", "#a6c6ec"]]},
 	{name = "Mulet", ev = 12, sun = [0, 0, 0], sun_i = 0.0, amb = [.86, .88, .9], gnd = [.2, .2, .2], fog = "#9aa2a8", fog_d = 260.0,
 	 top = "#868e95", hor = "#babebe", lamp_i = 0.0, wet = .1, stars = 0.0, rays = 0.0, srays = 0.0, halo = 0.0, win = .06,
-	 pal = [["#22262a", "#383e44", "#525a60", "#6e767c", "#8e9498", "#b4b8ba", "#d6d8d8"], ["#2a3428", "#40503a", "#5c6c50"], ["#4e3632", "#764a40", "#a08060"]]},
+	 pal = [["#22262a", "#383e44", "#525a60", "#6e767c", "#8e9498", "#b4b8ba", "#d6d8d8"], ["#2a3428", "#40503a", "#5c6c50", "#82904e"], ["#4e3632", "#764a40", "#a08060"],
+			["#6a2e28", "#8e4034"], ["#7a6434", "#a68c4a", "#c8b270", "#e0d09a"], ["#3c5068", "#587290", "#8098b0"]]},
 	{name = "Blå timme", ev = 9, sun = [0, 0, 0], sun_i = 0.0, amb = [.3, .34, .56], gnd = [.1, .1, .14], fog = "#4c5272", fog_d = 300.0,
 	 top = "#1e2a50", hor = "#8c7a98", lamp_i = 1.3, wet = .25, stars = .3, rays = 0.0, srays = 0.0, halo = 1.0, win = .5,
 	 pal = [["#161a30", "#262a4a", "#3a3e66", "#565a84", "#7a7ca4", "#a8a4c4"], ["#1e2a2e", "#344440"],
@@ -52,8 +53,8 @@ static var lat := 57.00436  # the map origin (tools/build_world.py, areas.gd): M
 static var lon := 14.57281
 static var fjall := false  # which closing ramps the palette takes: sheet metal for Moheda's halls, granite for the fjäll
 static var haze_k := 1.0  # the air's clearness: Moheda 1, the fjäll several times that (areas.gd)
-const SUN_K := .85  # the sun's strength on surfaces, of the look's own (the looks were tuned for a sun that overwhelms; 1 is as before)
-const GLARE_K := .65  # and of its glare in the post pass: shafts, halo and the haze round the disc
+const SUN_K := .75  # the sun's strength on surfaces, of the look's own (the looks were tuned for a sun that overwhelms; 1 is as before)
+const GLARE_K := .4  # and of its glare in the post pass: shafts, halo, and the sky, haze and mist round the disc
 const RATE := 20.0  # game seconds per real second: an hour passes in three minutes; the camera's slow-time button makes it 1
 const MONTHS := ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
 const NP := 64
@@ -308,6 +309,7 @@ func apply() -> void:
 	post.set_shader_parameter("sun_dir", sd)
 	post.set_shader_parameter("sun_col", _a(T.sun))
 	post.set_shader_parameter("sun_i", T.sun_i)
+	post.set_shader_parameter("glare", GLARE_K)
 	post.set_shader_parameter("amb", _a(T.amb))
 	post.set_shader_parameter("fog_col", _v(Color(T.fog)))
 	post.set_shader_parameter("sky_top", _v(Color(T.top)))
@@ -334,7 +336,7 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_fx", 1.0 if state.light else 0.0)
 	post.set_shader_parameter("fog_d", T.fog_d * haze_k * (1.0 - (.3 + .25 * drop) * minf(fall, 1.0) - (.45 + .1 * drop) * minf(rain / maxf(RAINS[state.get("rain_kind", 1)].precip, .01), 1.0)) * (1.0 - .55 * haze) * (1.0 - .92 * state.fog))  # snowfall, rain, morning mist and fog thicken the haze
 	var dusk: float = smoothstep(14.0, -4.0, sp.x) * (1.0 - .4 * state.cover)  # from late afternoon the ground cools and mist gathers in the low ground, most under a clear sky
-	post.set_shader_parameter("mist", minf(maxf(1.3 * haze, .8 * dusk) + .5 * state.fog + .35 * moist + .25 * rain + .25 * minf(fall, 1.0), 1.2) / sqrt(haze_k))  # ground mist (post.gdshader); the fjäll's clear air carries less
+	post.set_shader_parameter("mist", minf(maxf(1.3 * haze, .8 * dusk) + .5 * state.fog + .35 * moist + .25 * rain + .25 * minf(fall, 1.0), 1.2) / pow(haze_k, .75))  # ground mist (post.gdshader); the fjäll's clear air carries less
 	post.set_shader_parameter("lamp_col", _v(LAMP_COL))
 	post.set_shader_parameter("pal", palette(T.pal + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT] + ([ALPINE] if fjall else [])))
 	post.set_shader_parameter("pal2", palette(T.pal2 + S.get("ramps", []) + [GRANITE if fjall else METAL, PEAT] + ([ALPINE] if fjall else [])))
