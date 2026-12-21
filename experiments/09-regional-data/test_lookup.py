@@ -368,6 +368,78 @@ class ResearchCatalogueTest(unittest.TestCase):
         self.assertTrue(any(r["id"].startswith("r6_farm_") for r in
                             lookup(self.catalog, self.inventory, "SE", feature="farmyard")["records"]))
 
+    def test_built_land_units_and_published_rounding(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = data["land_use_area_samples"]
+        self.assertEqual(len(rows), 22)
+        national = next(r for r in rows if r["region"] == "riket")
+        self.assertEqual(national["unit"], "hectare")
+        self.assertEqual(national["reported_total"], 1282628)
+        self.assertEqual(national["unreconciled_value"], -1)
+        self.assertEqual(next(c["value"] for c in national["categories"]
+                              if c["group"] == "manufacturing_land"), 61033)
+        national["unit"] = "building_count"
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
+
+    def test_activity_area_count_not_buildings(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = data["activity_area_samples"]
+        self.assertEqual(len(rows), 22)
+        national = next(r for r in rows if r["region"] == "riket")
+        self.assertEqual(national["area_count"], 3743)
+        self.assertIsNone(national["employee_count"])
+        self.assertIsNone(national["workplace_count"])
+        d = data["activity_area_type_samples"][0]
+        self.assertEqual(d["reported_total"], 3743)
+        self.assertEqual(d["unit"], "statistical_area_count")
+        d["weights"] = [1, 0, 0, 0, 0]
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
+
+    def test_cross_regional_field_mappings_no_data_and_mixed_use(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        mappings = {r["id"]: r for r in data["field_mapping_samples"]}
+        a = mappings["eu_ua_2021_code"]
+        self.assertNotIn("country", a)
+        self.assertEqual(a["scope"], "Europe")
+        classes = {e["code"]: e["meaning"] for e in a["entries"]}
+        self.assertNotIn("14100", classes)
+        self.assertEqual(classes["14130"], "green_urban_unknown_access")
+        self.assertEqual(classes["92000"], "no_data_missing_imagery")
+        imd = {r["code"]: r["meaning"] for r in mappings["eu_imd_2021_boundary_values"]["entries"]}
+        self.assertEqual(imd[0], "non_impervious")
+        self.assertEqual(imd[255], "outside_area")
+        use = {r["code"]: r["meaning"] for r in mappings["fr_ocs_ge_ng_use"]["entries"]}
+        self.assertNotEqual(use["US6.2"], use["US6.6"])
+        self.assertNotEqual(use["US235"], use["US5"])
+        a["country"] = "SE"
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
+
+    def test_culvert_inlet_and_outlet_are_not_collapsed(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        mappings = {r["id"]: r for r in data["field_mapping_samples"]}
+        self.assertNotEqual(mappings["se_culvert_inlet_type"]["source_field"],
+                            mappings["se_culvert_outlet_type"]["source_field"])
+        k = {r["code"]: r["meaning"] for r in mappings["se_culvert_inlet_type"]["entries"]}
+        self.assertEqual(k[6], "arch")
+        self.assertEqual(k[7], "likely_location")
+        self.assertEqual(k[9], "unknown")
+        q = {r["code"]: r["meaning"] for r in mappings["se_culvert_outlet_protection"]["entries"]}
+        self.assertNotEqual(q[2], q[3])
+        self.assertNotEqual(q[2], q[9])
+
+    def test_fringe_local_scope_and_road_edge_evidence(self):
+        rows = lookup(self.catalog, self.inventory, "NL", "elspeet", "industrial_site")["records"]
+        self.assertTrue(any(r["id"].startswith("r7_") for r in rows))
+        self.assertFalse(any(r["region"] == "elspeet" for r in lookup(
+            self.catalog, self.inventory, "NL", "unrelated", "industrial_site")["records"]))
+        edge = lookup(self.catalog, self.inventory, "IE", feature="road_edge")["records"]
+        self.assertTrue(any(r["id"].startswith("r7_road_edge") for r in edge))
+        self.assertTrue(all(r["activation"] == "research_only" for r in edge))
+
+
 
 if __name__ == "__main__":
     unittest.main()

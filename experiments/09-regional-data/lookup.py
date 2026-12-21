@@ -89,7 +89,9 @@ def validate_data_samples(data, catalog, inventory):
 
     unique_index(data["distributions"] + data["road_length_samples"] +
                  data["dataset_candidates"] + data["building_stock_samples"] +
-                 data["field_mapping_samples"] + data["service_access_samples"], "id")
+                 data["field_mapping_samples"] + data["service_access_samples"] +
+                 data["land_use_area_samples"] + data["activity_area_samples"] +
+                 data["activity_area_type_samples"], "id")
     for row in data["distributions"]:
         sources(row)
         require(row["country"] in countries and row["region"] and row["population"]
@@ -198,9 +200,56 @@ def validate_data_samples(data, catalog, inventory):
                     and math.isclose(100 - sum(values), residual, abs_tol=0.00001)
                     and abs(residual) <= 0.21, "service percentage rounding mismatch")
         require("weights" not in row, "access distances are not spawn weights")
+    built_land_groups = {"small_house_land", "multi_dwelling_land", "manufacturing_land",
+                         "commerce_business_land", "public_administration_service_land",
+                         "recreation_facilities_land", "transport_infrastructure_land",
+                         "technical_installations_land", "farm_outbuildings_and_other_buildings_land",
+                         "quarries_and_mines_land"}
+    for row in data["land_use_area_samples"]:
+        sources(row)
+        require(row["country"] in countries and row["region"] and row["population"]
+                and row["observed_on"] and row["activation"] == "research_only"
+                and row["measure"] == "built_and_developed_land_use_area"
+                and row["unit"] == "hectare" and re.fullmatch(r"[0-9]{2}", row["region_code"]),
+                "invalid land-use area scope or unit")
+        categories = row["categories"]
+        require(set(unique_index(categories, "group")) == built_land_groups and
+                all(set(c) == {"group", "value"} and type(c["value"]) is int and c["value"] >= 0
+                    for c in categories), "invalid land-use area classes")
+        total, residual = row["reported_total"], row["unreconciled_value"]
+        require(type(total) is int and total > 0 and type(residual) is int
+                and total - sum(c["value"] for c in categories) == residual
+                and abs(residual) <= 5, "invalid whole-hectare rounding residual")
+        require("weights" not in row, "aggregate land use is not spawn weights")
+    for row in data["activity_area_samples"]:
+        sources(row)
+        require(row["country"] in countries and row["region"] and row["population"]
+                and row["observed_on"] and row["activation"] == "research_only"
+                and row["area_type"] == "statistical_activity_area"
+                and type(row["area_count"]) is int and row["area_count"] > 0
+                and type(row["area_hectare"]) is int and row["area_hectare"] > 0,
+                "invalid activity-area scale or measure")
+        require(all(row[k] is None or (type(row[k]) is int and row[k] >= 0)
+                    for k in ("workplace_count", "employee_count")), "invalid activity-area counts")
+        require("weights" not in row, "statistical areas are not spawn weights")
+    for row in data["activity_area_type_samples"]:
+        sources(row)
+        require(row["country"] in countries and row["region"] and row["population"]
+                and row["observed_on"] and row["activation"] == "research_only"
+                and row["unit"] == "statistical_area_count", "invalid activity-area type scope")
+        categories = row["categories"]
+        require(categories and len(unique_index(categories, "group")) == len(categories)
+                and all(set(c) == {"group", "count"} and type(c["count"]) is int
+                        and c["count"] >= 0 for c in categories)
+                and type(row["reported_total"]) is int and row["reported_total"] > 0
+                and sum(c["count"] for c in categories) == row["reported_total"],
+                "invalid statistical-area type counts")
+        require("weights" not in row, "statistical areas are not spawn weights")
     for row in data["field_mapping_samples"]:
         sources(row)
-        require(row["country"] in countries and row["activation"] == "research_only"
+        require((("country" in row and "scope" not in row and row["country"] in countries)
+                 or ("country" not in row and row.get("scope") == "Europe"))
+                and row["activation"] == "research_only"
                 and isinstance(row["source_field"], str) and row["source_field"],
                 "invalid field mapping scope or activation")
         entries = row["entries"]
@@ -413,7 +462,9 @@ def validate(catalog, inventory):
             if record["evidence"] == "documented_character":
                 require(kinds & {"landscape_assessment", "heritage_reference", "research_report"}
                         or (record["feature"] in {"road_surface", "building", "shopfront", "commercial_building",
-                                                   "service_context", "rail_station", "rail_crossing"}
+                                                   "service_context", "rail_station", "rail_crossing",
+                                                   "industrial_site", "parking_area", "residential_fringe",
+                                                   "road_edge", "access_crossing"}
                             and kinds == {"authority_guide"}),
                         f"{rid}: missing professional character or technical reference")
             else:
@@ -476,6 +527,9 @@ def main():
                               "building_stock_samples": len(data["building_stock_samples"]),
                               "field_mapping_samples": len(data["field_mapping_samples"]),
                               "service_access_samples": len(data["service_access_samples"]),
+                              "land_use_area_samples": len(data["land_use_area_samples"]),
+                              "activity_area_samples": len(data["activity_area_samples"]),
+                              "activity_area_type_samples": len(data["activity_area_type_samples"]),
                               "crop_validation_classes": len(data["crop_validation"]["classes"]),
                               "dataset_metadata_candidates": len(data["dataset_candidates"]),
                               "record_countries": len({r["country"] for r in catalog["records"]}),
@@ -491,7 +545,13 @@ def main():
                             building_stock_samples=[r for r in data["building_stock_samples"]
                                                     if r["country"] == country],
                             field_mapping_samples=[r for r in data["field_mapping_samples"]
+                                                   if r.get("country") == country],
+                            land_use_area_samples=[r for r in data["land_use_area_samples"]
                                                    if r["country"] == country],
+                            activity_area_samples=[r for r in data["activity_area_samples"]
+                                                   if r["country"] == country],
+                            activity_area_type_samples=[r for r in data["activity_area_type_samples"]
+                                                        if r["country"] == country],
                             service_access_samples=[r for r in data["service_access_samples"]
                                                     if r["country"] == country],
                             dataset_candidates=[r for r in data["dataset_candidates"]
@@ -499,7 +559,9 @@ def main():
                             crop_validation=None)
             ids = {sid for row in data["distributions"] + data["road_length_samples"] +
                    data["dataset_candidates"] + data["building_stock_samples"] +
-                   data["field_mapping_samples"] + data["service_access_samples"]
+                   data["field_mapping_samples"] + data["service_access_samples"] +
+                   data["land_use_area_samples"] + data["activity_area_samples"] +
+                   data["activity_area_type_samples"]
                    for sid in row["source_ids"]}
             if data["crop_validation"]:
                 ids.update(data["crop_validation"]["source_ids"])

@@ -1861,14 +1861,22 @@
       "id": "urban_atlas",
       "scope": "Europe",
       "source_ids": [
-        "r3_ds_urban_atlas"
+        "r3_ds_urban_atlas",
+        "r7_ua_2021_pum",
+        "r7_ua_2021_code",
+        "r7_ua_2021_fields"
       ],
       "data_fields": [
         "street-tree patches",
-        "urban land-use classes"
+        "urban land-use classes",
+        "code_2021",
+        "class_2021",
+        "fua_code",
+        "urban density by sealed land class",
+        "associated transport land"
       ],
-      "possible_use": "Distinguish urban land cover and tree-lined corridors.",
-      "limitations": "Not an individual-tree or species registry.",
+      "possible_use": "Broad context for urban fringe, non-residential zones and green areas; keep street-tree layer distinct.",
+      "limitations": "790 FUA over 50000 inhabitants in 2021, not coverage of every village; MMU 0.25 ha urban / 1 ha rural, no individual buildings, parking spaces, trees or species. Class 12100 combines multiple uses; not an industrial-only classifier. Copernicus attribution and modification notice required; inspect coverage and quality sheet.",
       "status": "metadata_only",
       "reuse": "reference_only"
     },
@@ -2442,13 +2450,18 @@
       "id": "se_scb_commercial_areas_candidate",
       "scope": "SE",
       "source_ids": [
-        "se_scb_commercial_areas"
+        "se_scb_commercial_areas",
+        "se_scb_activity_geo",
+        "se_scb_retail_geo"
       ],
       "data_fields": [
-        "statistical retail or business area"
+        "statistical retail or business area",
+        "activity polygon",
+        "retail polygon",
+        "reference year"
       ],
       "possible_use": "Zone context for mapped businesses.",
-      "limitations": "Statistical area is not individual premises or building use.",
+      "limitations": "Statistical area polygons, not specific premises or building use. Activity zones >=3 ha include sites beyond commerce/industry; retail zones can overlap. Open geodata access is described, exact attribution/version review pending.",
       "status": "metadata_only",
       "reuse": "reference_only"
     },
@@ -2634,6 +2647,322 @@
       ],
       "possible_use": "Small woody strips and patches.",
       "limitations": "Not stone walls, ditches, grass margins or artificial plantations. No tree/shrub height distinction; validation and policy check pending.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "eu_imd_2024_candidate",
+      "scope": "Europe",
+      "source_ids": [
+        "eu_imd_2024"
+      ],
+      "data_fields": [
+        "10m and 100m raster 0–100 percent sealed",
+        "confidence layer 10m"
+      ],
+      "possible_use": "Compare hard/soft surface mass and avoid treating complete zone polygons as asphalt.",
+      "limitations": "Validation pending as listed; not direct paving material, road or building outline; compare dates and attribution policy.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "eu_ibu_2024_candidate",
+      "scope": "Europe",
+      "source_ids": [
+        "eu_ibu_2024"
+      ],
+      "data_fields": [
+        "10m binary built-up presence",
+        "100m share of built-up",
+        "10m confidence layer"
+      ],
+      "possible_use": "Separate built-up and other impervious surfaces at broad raster scale.",
+      "limitations": "Not footprint accuracy, height, room count or use; validation pending. Same reference year as IMD but compare raw encoding before calculation.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "eu_degurba_2021_candidate",
+      "scope": "Europe",
+      "source_ids": [
+        "eu_degurba_2021"
+      ],
+      "data_fields": [
+        "1km population grid classification",
+        "seven level-2 types",
+        "LAU level-1 types",
+        "EPSG:3035 grid"
+      ],
+      "possible_use": "Classify broad settlement context: towns, suburbs, villages, dispersed or mostly uninhabited.",
+      "limitations": "Download/use rules must be accepted. Population cluster does not map buildings, affluence, architectural style or exact density of objects; not same geography as Urban Atlas.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "fr_fusac_candidate",
+      "scope": "FR",
+      "source_ids": [
+        "fr_fusac"
+      ],
+      "data_fields": [
+        "economic site contours",
+        "plots within sites",
+        "establishments on plots",
+        "site vocation and intensity"
+      ],
+      "possible_use": "Use zone and plot context distinct from individual business names and geometry.",
+      "limitations": "Licence Ouverte v2.0 metadata; no vacancy or agricultural activity in current version. Metadata last updated 2026-12-20; not extracted.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "fr_cartofriches_candidate",
+      "scope": "FR",
+      "source_ids": [
+        "fr_cartofriches"
+      ],
+      "data_fields": [
+        "brownfield status",
+        "site type",
+        "area and location"
+      ],
+      "possible_use": "Support independently evidenced redevelopment/vacant site context.",
+      "limitations": "Potential/confirmed/redeveloped status differs; check version and terms; vacant business register not visual proof.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "fr_ocs_ge_ng_candidate",
+      "scope": "FR",
+      "source_ids": [
+        "fr_ocs_ge_ng"
+      ],
+      "data_fields": [
+        "CODE_CS physical cover",
+        "CODE_US land use",
+        "MILLESIME",
+        "ZONE_CONSTRUITE"
+      ],
+      "possible_use": "Separate industrial use, construction, transport and physical cover; distinguish built vs other sealed cover.",
+      "limitations": "Contains mixed use and no-use/unknown classes. Departmental extent and reference year vary. Product resolution and source/license need review before extraction.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "de_lbm_2021_candidate",
+      "scope": "DE",
+      "source_ids": [
+        "de_lbm_2021"
+      ],
+      "data_fields": [
+        "land-cover and land-use classes",
+        "minimum mapped area 1ha",
+        "GeoPackage and WMS"
+      ],
+      "possible_use": "Context where urban atlas not available.",
+      "limitations": "CC BY 4.0 with required source/modification notice; 2021, 1:25000 reference scale, no detailed curbs or parking bays.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "nl_rdw_parking_area_candidate",
+      "scope": "NL",
+      "source_ids": [
+        "nl_rdw_parking_area"
+      ],
+      "data_fields": [
+        "areamanagerid",
+        "areaid",
+        "areadesc",
+        "startdatearea",
+        "enddatearea"
+      ],
+      "possible_use": "Join active parking area records to actual mapped outlines and entrances.",
+      "limitations": "CC0 declared; administrative parking area/facility is not a physical parking lot. Check date and duplicates; coverage not all private sites.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "nl_rdw_parking_geometry_candidate",
+      "scope": "NL",
+      "source_ids": [
+        "nl_rdw_parking_geometry"
+      ],
+      "data_fields": [
+        "area geometry",
+        "area identifier",
+        "manager identifier",
+        "EPSG:4326"
+      ],
+      "possible_use": "Cross-check extent of parking areas.",
+      "limitations": "CC0 declared; may represent regulated zone, not physical surface or individual bays.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "nl_rdw_parking_access_candidate",
+      "scope": "NL",
+      "source_ids": [
+        "nl_rdw_parking_access"
+      ],
+      "data_fields": [
+        "entrance exit or point-of-sale coordinates",
+        "location reference",
+        "EPSG:4326"
+      ],
+      "possible_use": "Cross-check actual mapped entrance type where match is explicit.",
+      "limitations": "CC0 declared; point can be payment location, not entrance; geometry is not floor count, availability or physical surface.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "fr_bnls_obsolete_candidate",
+      "scope": "FR",
+      "source_ids": [
+        "fr_bnls_obsolete"
+      ],
+      "data_fields": [
+        "historical capacity and parking location metadata"
+      ],
+      "possible_use": "Negative source lead: use current local feed instead.",
+      "limitations": "Marked obsolete/unmaintained by publisher, not exhaustive; do not use as active inventory.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "nl_bgt_road_fringe_candidate",
+      "scope": "NL",
+      "source_ids": [
+        "nl_bgt_road_fringe",
+        "nl_bgt_licence",
+        "nl_bgt_legacy_yard",
+        "nl_bgt_verge"
+      ],
+      "data_fields": [
+        "road part",
+        "supporting road part",
+        "unvegetated terrain",
+        "supporting water part",
+        "boundary and street fixture classes",
+        "yard category",
+        "grass verge",
+        "permeable grass-block paving"
+      ],
+      "possible_use": "Spatially distinguish verge, island, roadside bank and associated terrain.",
+      "limitations": "Endpoint says CC0 1.0; verify exact download and current schema. Historical BGT and IMGeo version documentation; extension fields optional. Road part is not lane markings; physical yard not cadastral ownership or detailed garden contents.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "fi_cadastral_index_candidate",
+      "scope": "FI",
+      "source_ids": [
+        "fi_cadastral_index"
+      ],
+      "data_fields": [
+        "property and register-unit boundaries",
+        "boundary markers",
+        "EPSG:3067"
+      ],
+      "possible_use": "Measure observed plot morphology and setbacks where valid.",
+      "limitations": "CC BY 4.0 with NLS dataset and delivery date; boundaries are not visible fences, precision varies; omit identifiers from render data.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "fr_pci_cadastre_candidate",
+      "scope": "FR",
+      "source_ids": [
+        "fr_pci_cadastre"
+      ],
+      "data_fields": [
+        "parcel polygon",
+        "building context",
+        "vector and scanned delivery"
+      ],
+      "possible_use": "Review plot division and house placement.",
+      "limitations": "Strasbourg and neighbouring communes excluded; exact current licence pending; cadastral boundaries do not mean visible barrier or access. Exclude owner details.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "ee_basic_map_candidate",
+      "scope": "EE",
+      "source_ids": [
+        "ee_basic_map"
+      ],
+      "data_fields": [
+        "settlement",
+        "land use",
+        "roads"
+      ],
+      "possible_use": "Cross-check built-field transition.",
+      "limitations": "Open data policy described by agency, verify particular product/export licence. Mapping scale not centimetre-level fences.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "se_road_culvert_candidate",
+      "scope": "SE",
+      "source_ids": [
+        "se_road_culvert"
+      ],
+      "data_fields": [
+        "inlet/outlet shape and material",
+        "inlet opening width and height in mm",
+        "inlet protection",
+        "coordinate location",
+        "UTLOPPSBR and UTLOPPSHJD in millimetres",
+        "SKYDDUTLOP",
+        "INLOPPSTYP and UTLOPPSTYP",
+        "INLOPPSMTR and UTLOPPMTR"
+      ],
+      "possible_use": "Instantiate simple visual culvert mouths only when supported.",
+      "limitations": "CC0 1.0 metadata; state-managed vehicle-road subset, county-level deliveries, no condition data. Unknown/zero not physical zero; verify delivery extent.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "no_nvdb_drainage_candidate",
+      "scope": "NO",
+      "source_ids": [
+        "no_nvdb_drainage"
+      ],
+      "data_fields": [
+        "road drainage object types",
+        "ditch/culvert category",
+        "geometry"
+      ],
+      "possible_use": "Locate roadside drainage context, check specific objects.",
+      "limitations": "NLOD metadata; coverage varies by road manager and object type; restricted subsets excluded. Actual delivery schema and completeness to test.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "gb_devon_grips_candidate",
+      "scope": "GB",
+      "source_ids": [
+        "gb_devon_grips"
+      ],
+      "data_fields": [
+        "grip position and ditch context"
+      ],
+      "possible_use": "Visual cut between roadside and drainage ditch.",
+      "limitations": "OGL metadata from 2015; county scope and old delivery, check current link.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "gb_norfolk_gullies_candidate",
+      "scope": "GB",
+      "source_ids": [
+        "gb_norfolk_gullies"
+      ],
+      "data_fields": [
+        "recorded gully position"
+      ],
+      "possible_use": "Placement of drain fixtures.",
+      "limitations": "OGL 3.0 except as stated, updated March 2026; county-maintained roads, no exact grate shape.",
       "status": "metadata_only",
       "reuse": "reference_only"
     }
@@ -5678,6 +6007,507 @@
       ],
       "activation": "research_only",
       "limitations": "Historical code examples, not current 2025 meanings until checked. Separate service from building."
+    },
+    {
+      "id": "eu_ua_2021_code",
+      "source_ids": [
+        "r7_ua_2021_code",
+        "r7_ua_2021_fields"
+      ],
+      "source_field": "code_2021",
+      "entries": [
+        {
+          "code": "11100",
+          "meaning": "continuous_urban_fabric"
+        },
+        {
+          "code": "11210",
+          "meaning": "discontinuous_dense_urban_fabric"
+        },
+        {
+          "code": "11220",
+          "meaning": "discontinuous_medium_density_urban_fabric"
+        },
+        {
+          "code": "11230",
+          "meaning": "discontinuous_low_density_urban_fabric"
+        },
+        {
+          "code": "11240",
+          "meaning": "discontinuous_very_low_density_urban_fabric"
+        },
+        {
+          "code": "11300",
+          "meaning": "isolated_structures"
+        },
+        {
+          "code": "12100",
+          "meaning": "industrial_commercial_public_military_private_units"
+        },
+        {
+          "code": "12210",
+          "meaning": "fast_transit_roads_and_associated_land"
+        },
+        {
+          "code": "12220",
+          "meaning": "other_roads_and_associated_land"
+        },
+        {
+          "code": "12230",
+          "meaning": "railways_and_associated_land"
+        },
+        {
+          "code": "12300",
+          "meaning": "ports"
+        },
+        {
+          "code": "12400",
+          "meaning": "airports"
+        },
+        {
+          "code": "13100",
+          "meaning": "mineral_extraction_and_dump_sites"
+        },
+        {
+          "code": "13300",
+          "meaning": "construction_sites"
+        },
+        {
+          "code": "13400",
+          "meaning": "land_without_current_use"
+        },
+        {
+          "code": "14110",
+          "meaning": "green_urban_public_access"
+        },
+        {
+          "code": "14120",
+          "meaning": "green_urban_private_access"
+        },
+        {
+          "code": "14130",
+          "meaning": "green_urban_unknown_access"
+        },
+        {
+          "code": "14200",
+          "meaning": "sports_and_leisure"
+        },
+        {
+          "code": "21000",
+          "meaning": "arable_annual_crops"
+        },
+        {
+          "code": "22000",
+          "meaning": "permanent_crops"
+        },
+        {
+          "code": "23000",
+          "meaning": "pastures"
+        },
+        {
+          "code": "24000",
+          "meaning": "complex_mixed_cultivation"
+        },
+        {
+          "code": "31000",
+          "meaning": "forest"
+        },
+        {
+          "code": "32000",
+          "meaning": "herbaceous_vegetation"
+        },
+        {
+          "code": "33000",
+          "meaning": "open_little_or_no_vegetation"
+        },
+        {
+          "code": "40000",
+          "meaning": "wetland"
+        },
+        {
+          "code": "50000",
+          "meaning": "water"
+        },
+        {
+          "code": "91000",
+          "meaning": "no_data_clouds_or_shadows"
+        },
+        {
+          "code": "92000",
+          "meaning": "no_data_missing_imagery"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "2021 code semantics from official Annex 2; code_2018 14100 not a 2021 category. No data never interpreted as vacant land. Mixed 12100 cannot identify specific business or restricted land use. FUA only; no physical-object counts.",
+      "scope": "Europe"
+    },
+    {
+      "id": "fr_ocs_ge_ng_cover",
+      "source_ids": [
+        "fr_ocs_ge_ng"
+      ],
+      "source_field": "CODE_CS",
+      "entries": [
+        {
+          "code": "CS1.1.1.1",
+          "meaning": "impervious_built"
+        },
+        {
+          "code": "CS1.1.1.2",
+          "meaning": "impervious_unbuilt"
+        },
+        {
+          "code": "CS1.1.2.1",
+          "meaning": "permeable_mineral_material"
+        },
+        {
+          "code": "CS1.1.2.2",
+          "meaning": "permeable_other_composite_material"
+        },
+        {
+          "code": "CS1.2.1",
+          "meaning": "natural_bare_soil"
+        },
+        {
+          "code": "CS1.2.2",
+          "meaning": "water"
+        },
+        {
+          "code": "CS2.1.1",
+          "meaning": "tree_formation"
+        },
+        {
+          "code": "CS2.2.1",
+          "meaning": "herbaceous_formation"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Selected April 2025 NG physical cover codes. Unbuilt impervious could be road, square or parking; mineral material could be track, worksite or farmyard. Not exact mesh or material.",
+      "country": "FR"
+    },
+    {
+      "id": "fr_ocs_ge_ng_use",
+      "source_ids": [
+        "fr_ocs_ge_ng"
+      ],
+      "source_field": "CODE_US",
+      "entries": [
+        {
+          "code": "US1.1",
+          "meaning": "agriculture"
+        },
+        {
+          "code": "US1.2",
+          "meaning": "forestry"
+        },
+        {
+          "code": "US1.3",
+          "meaning": "extraction"
+        },
+        {
+          "code": "US2",
+          "meaning": "secondary_production"
+        },
+        {
+          "code": "US3",
+          "meaning": "tertiary_production"
+        },
+        {
+          "code": "US5",
+          "meaning": "residential"
+        },
+        {
+          "code": "US235",
+          "meaning": "mixed_secondary_tertiary_residential"
+        },
+        {
+          "code": "US4.1.1",
+          "meaning": "road_and_associated_transport"
+        },
+        {
+          "code": "US4.1.2",
+          "meaning": "rail_and_associated_transport"
+        },
+        {
+          "code": "US4.2",
+          "meaning": "logistics_storage_services"
+        },
+        {
+          "code": "US4.3",
+          "meaning": "public_utility_networks"
+        },
+        {
+          "code": "US6.1",
+          "meaning": "transition"
+        },
+        {
+          "code": "US6.2",
+          "meaning": "abandoned"
+        },
+        {
+          "code": "US6.3",
+          "meaning": "no_use"
+        },
+        {
+          "code": "US6.6",
+          "meaning": "unknown_use"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Selected April 2025 NG usage codes. The older data combined US2/US3/US5 as US235; some new areas retain mixed class. Unknown, no use, transition and abandoned remain distinct; no inference of physical condition.",
+      "country": "FR"
+    },
+    {
+      "id": "eu_imd_2021_boundary_values",
+      "source_ids": [
+        "r7_imd_2021_pum"
+      ],
+      "source_field": "IMD raster pixel",
+      "entries": [
+        {
+          "code": 0,
+          "meaning": "non_impervious"
+        },
+        {
+          "code": 1,
+          "meaning": "one_percent_impervious"
+        },
+        {
+          "code": 100,
+          "meaning": "one_hundred_percent_impervious"
+        },
+        {
+          "code": 255,
+          "meaning": "outside_area"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Boundary examples only, integers 1–100 encode percent imperviousness. 255 is outside, not 255% or absence. 2021 encoding; check 2024 edition independently.",
+      "scope": "Europe"
+    },
+    {
+      "id": "se_culvert_inlet_type",
+      "country": "SE",
+      "source_ids": [
+        "se_road_culvert_fields"
+      ],
+      "source_field": "INLOPPSTYP",
+      "entries": [
+        {
+          "code": 1,
+          "meaning": "circular"
+        },
+        {
+          "code": 2,
+          "meaning": "rectangular"
+        },
+        {
+          "code": 3,
+          "meaning": "height_width_modified"
+        },
+        {
+          "code": 4,
+          "meaning": "well_or_shaft"
+        },
+        {
+          "code": 5,
+          "meaning": "not_inspectable"
+        },
+        {
+          "code": 6,
+          "meaning": "arch"
+        },
+        {
+          "code": 7,
+          "meaning": "likely_location"
+        },
+        {
+          "code": 9,
+          "meaning": "unknown"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "v14.0 documented categorical code meaning; ends can differ, unknown and likely location are not geometry."
+    },
+    {
+      "id": "se_culvert_outlet_type",
+      "country": "SE",
+      "source_ids": [
+        "se_road_culvert_fields"
+      ],
+      "source_field": "UTLOPPSTYP",
+      "entries": [
+        {
+          "code": 1,
+          "meaning": "circular"
+        },
+        {
+          "code": 2,
+          "meaning": "rectangular"
+        },
+        {
+          "code": 3,
+          "meaning": "height_width_modified"
+        },
+        {
+          "code": 4,
+          "meaning": "well_or_shaft"
+        },
+        {
+          "code": 5,
+          "meaning": "not_inspectable"
+        },
+        {
+          "code": 6,
+          "meaning": "arch"
+        },
+        {
+          "code": 7,
+          "meaning": "likely_location"
+        },
+        {
+          "code": 9,
+          "meaning": "unknown"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "v14.0 documented categorical code meaning; ends can differ, unknown and likely location are not geometry."
+    },
+    {
+      "id": "se_culvert_inlet_material",
+      "country": "SE",
+      "source_ids": [
+        "se_road_culvert_fields"
+      ],
+      "source_field": "INLOPPSMTR",
+      "entries": [
+        {
+          "code": 1,
+          "meaning": "concrete"
+        },
+        {
+          "code": 2,
+          "meaning": "sheet_metal"
+        },
+        {
+          "code": 3,
+          "meaning": "plastic"
+        },
+        {
+          "code": 4,
+          "meaning": "stone"
+        },
+        {
+          "code": 5,
+          "meaning": "trenchcoat_raw_class"
+        },
+        {
+          "code": 6,
+          "meaning": "brick"
+        },
+        {
+          "code": 9,
+          "meaning": "unknown"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "v14.0 documented material class; retain raw special class, do not infer surface appearance; distinguish inlet/outlet."
+    },
+    {
+      "id": "se_culvert_outlet_material",
+      "country": "SE",
+      "source_ids": [
+        "se_road_culvert_fields"
+      ],
+      "source_field": "UTLOPPMTR",
+      "entries": [
+        {
+          "code": 1,
+          "meaning": "concrete"
+        },
+        {
+          "code": 2,
+          "meaning": "sheet_metal"
+        },
+        {
+          "code": 3,
+          "meaning": "plastic"
+        },
+        {
+          "code": 4,
+          "meaning": "stone"
+        },
+        {
+          "code": 5,
+          "meaning": "trenchcoat_raw_class"
+        },
+        {
+          "code": 6,
+          "meaning": "brick"
+        },
+        {
+          "code": 9,
+          "meaning": "unknown"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "v14.0 documented material class; retain raw special class, do not infer surface appearance; distinguish inlet/outlet."
+    },
+    {
+      "id": "se_culvert_inlet_protection",
+      "country": "SE",
+      "source_ids": [
+        "se_road_culvert_fields"
+      ],
+      "source_field": "SKYDDINLOP",
+      "entries": [
+        {
+          "code": 1,
+          "meaning": "yes"
+        },
+        {
+          "code": 2,
+          "meaning": "no"
+        },
+        {
+          "code": 3,
+          "meaning": "not_inspectable"
+        },
+        {
+          "code": 9,
+          "meaning": "unknown"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "v14.0 protected does not identify grate shape; not inspectable and unknown are not no."
+    },
+    {
+      "id": "se_culvert_outlet_protection",
+      "country": "SE",
+      "source_ids": [
+        "se_road_culvert_fields"
+      ],
+      "source_field": "SKYDDUTLOP",
+      "entries": [
+        {
+          "code": 1,
+          "meaning": "yes"
+        },
+        {
+          "code": 2,
+          "meaning": "no"
+        },
+        {
+          "code": 3,
+          "meaning": "not_inspectable"
+        },
+        {
+          "code": 9,
+          "meaning": "unknown"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "v14.0 outlet protection, independent of inlet; protected does not identify grate shape; not inspectable and unknown are not no."
     }
   ],
   "service_access_samples": [
@@ -9970,6 +10800,1742 @@
       ],
       "activation": "research_only",
       "limitations": "Resident access-distance distribution; not service-object prevalence, location, building count or spawn weight. Blank cells preserved as null; reported decimal rounding retained. Changes are percentage points, not rates. National and county populations as printed may differ between tables."
+    }
+  ],
+  "land_use_area_samples": [
+    {
+      "id": "se_built_land_stockholm_2020",
+      "country": "SE",
+      "region": "stockholm",
+      "region_code": "01",
+      "population": "Built and developed land and associated land, Stockholms län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 49145
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 6575
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 3608
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 3433
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 3884
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 5571
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 20345
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 1303
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 2245
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 1779
+        }
+      ],
+      "reported_total": 97888,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_uppsala_2020",
+      "country": "SE",
+      "region": "uppsala",
+      "region_code": "03",
+      "population": "Built and developed land and associated land, Uppsala län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 16372
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 1398
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 1483
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 795
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 1111
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 1321
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 14656
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 712
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 2928
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 1869
+        }
+      ],
+      "reported_total": 42645,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_sodermanland_2020",
+      "country": "SE",
+      "region": "sodermanland",
+      "region_code": "04",
+      "population": "Built and developed land and associated land, Södermanlands län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 14334
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 1126
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 1894
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 671
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 1015
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 1463
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 13308
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 456
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 2248
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 866
+        }
+      ],
+      "reported_total": 37381,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_ostergotland_2020",
+      "country": "SE",
+      "region": "ostergotland",
+      "region_code": "05",
+      "population": "Built and developed land and associated land, Östergötlands län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 18197
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 1725
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 2697
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 1137
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 1447
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 1985
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 20890
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 766
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 4156
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 1213
+        }
+      ],
+      "reported_total": 54214,
+      "unreconciled_value": 1,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_jonkoping_2020",
+      "country": "SE",
+      "region": "jonkoping",
+      "region_code": "06",
+      "population": "Built and developed land and associated land, Jönköpings län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 14997
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 1291
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 4166
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 797
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 1453
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 1826
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 22882
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 704
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 3677
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 4561
+        }
+      ],
+      "reported_total": 56354,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_kronoberg_2020",
+      "country": "SE",
+      "region": "kronoberg",
+      "region_code": "07",
+      "population": "Built and developed land and associated land, Kronobergs län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 11515
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 737
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 2109
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 575
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 874
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 683
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 17555
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 454
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 2736
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 3382
+        }
+      ],
+      "reported_total": 40620,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_kalmar_2020",
+      "country": "SE",
+      "region": "kalmar",
+      "region_code": "08",
+      "population": "Built and developed land and associated land, Kalmar län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 17061
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 922
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 2469
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 798
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 1117
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 1450
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 21198
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 786
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 3778
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 1134
+        }
+      ],
+      "reported_total": 50713,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_gotland_2020",
+      "country": "SE",
+      "region": "gotland",
+      "region_code": "09",
+      "population": "Built and developed land and associated land, Gotlands län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 6924
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 248
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 491
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 352
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 336
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 529
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 5101
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 165
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 1661
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 1413
+        }
+      ],
+      "reported_total": 17219,
+      "unreconciled_value": -1,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_blekinge_2020",
+      "country": "SE",
+      "region": "blekinge",
+      "region_code": "10",
+      "population": "Built and developed land and associated land, Blekinge län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 9512
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 427
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 1174
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 382
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 626
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 605
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 7957
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 341
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 1757
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 352
+        }
+      ],
+      "reported_total": 23132,
+      "unreconciled_value": -1,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_skane_2020",
+      "country": "SE",
+      "region": "skane",
+      "region_code": "12",
+      "population": "Built and developed land and associated land, Skåne län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 38372
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 3735
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 7507
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 2749
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 3566
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 5520
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 33347
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 1608
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 10167
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 4019
+        }
+      ],
+      "reported_total": 110589,
+      "unreconciled_value": -1,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_halland_2020",
+      "country": "SE",
+      "region": "halland",
+      "region_code": "13",
+      "population": "Built and developed land and associated land, Hallands län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 15284
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 935
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 2198
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 727
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 1073
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 2245
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 14248
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 594
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 3590
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 1067
+        }
+      ],
+      "reported_total": 41962,
+      "unreconciled_value": 1,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_vastra_gotaland_2020",
+      "country": "SE",
+      "region": "vastra_gotaland",
+      "region_code": "14",
+      "population": "Built and developed land and associated land, Västra Götalands län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 60985
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 5390
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 10335
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 4097
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 5205
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 5860
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 54417
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 2119
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 12281
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 4990
+        }
+      ],
+      "reported_total": 165680,
+      "unreconciled_value": 1,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_varmland_2020",
+      "country": "SE",
+      "region": "varmland",
+      "region_code": "17",
+      "population": "Built and developed land and associated land, Värmlands län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 20130
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 1136
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 2387
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 902
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 1250
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 1764
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 24197
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 824
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 3952
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 1461
+        }
+      ],
+      "reported_total": 58003,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_orebro_2020",
+      "country": "SE",
+      "region": "orebro",
+      "region_code": "18",
+      "population": "Built and developed land and associated land, Örebro län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 14881
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 1191
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 2578
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 813
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 1094
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 1025
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 15337
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 606
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 2572
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 3648
+        }
+      ],
+      "reported_total": 43745,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_vastmanland_2020",
+      "country": "SE",
+      "region": "vastmanland",
+      "region_code": "19",
+      "population": "Built and developed land and associated land, Västmanlands län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 9566
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 1104
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 1892
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 772
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 840
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 1080
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 9876
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 400
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 1688
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 1231
+        }
+      ],
+      "reported_total": 28449,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_dalarna_2020",
+      "country": "SE",
+      "region": "dalarna",
+      "region_code": "20",
+      "population": "Built and developed land and associated land, Dalarnas län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 25759
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 1307
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 2773
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 1111
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 1341
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 3639
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 29946
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 846
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 2914
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 2525
+        }
+      ],
+      "reported_total": 72161,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_gavleborg_2020",
+      "country": "SE",
+      "region": "gavleborg",
+      "region_code": "21",
+      "population": "Built and developed land and associated land, Gävleborgs län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 17546
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 1201
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 2599
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 1023
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 1109
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 1511
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 24754
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 788
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 2544
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 3591
+        }
+      ],
+      "reported_total": 56666,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_vasternorrland_2020",
+      "country": "SE",
+      "region": "vasternorrland",
+      "region_code": "22",
+      "population": "Built and developed land and associated land, Västernorrlands län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 16708
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 1132
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 2289
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 773
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 1200
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 1226
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 26548
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 970
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 2780
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 2481
+        }
+      ],
+      "reported_total": 56108,
+      "unreconciled_value": 1,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_jamtland_2020",
+      "country": "SE",
+      "region": "jamtland",
+      "region_code": "23",
+      "population": "Built and developed land and associated land, Jämtlands län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 13170
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 734
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 1130
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 711
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 733
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 4742
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 33081
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 797
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 2538
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 5015
+        }
+      ],
+      "reported_total": 62651,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_vasterbotten_2020",
+      "country": "SE",
+      "region": "vasterbotten",
+      "region_code": "24",
+      "population": "Built and developed land and associated land, Västerbottens län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 18136
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 1204
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 2312
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 748
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 1206
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 2061
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 41499
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 1115
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 3610
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 6617
+        }
+      ],
+      "reported_total": 78509,
+      "unreconciled_value": 1,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_norrbotten_2020",
+      "country": "SE",
+      "region": "norrbotten",
+      "region_code": "25",
+      "population": "Built and developed land and associated land, Norrbottens län",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 17705
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 1078
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 2941
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 1027
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 1140
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 2050
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 41055
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 1668
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 2353
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 16921
+        }
+      ],
+      "reported_total": 87937,
+      "unreconciled_value": -1,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    },
+    {
+      "id": "se_built_land_riket_2020",
+      "country": "SE",
+      "region": "riket",
+      "region_code": "00",
+      "population": "Built and developed land and associated land, Hela riket",
+      "observed_on": "2020",
+      "unit": "hectare",
+      "measure": "built_and_developed_land_use_area",
+      "categories": [
+        {
+          "group": "small_house_land",
+          "value": 426300
+        },
+        {
+          "group": "multi_dwelling_land",
+          "value": 34595
+        },
+        {
+          "group": "manufacturing_land",
+          "value": 61033
+        },
+        {
+          "group": "commerce_business_land",
+          "value": 24393
+        },
+        {
+          "group": "public_administration_service_land",
+          "value": 31619
+        },
+        {
+          "group": "recreation_facilities_land",
+          "value": 48156
+        },
+        {
+          "group": "transport_infrastructure_land",
+          "value": 492197
+        },
+        {
+          "group": "technical_installations_land",
+          "value": 18023
+        },
+        {
+          "group": "farm_outbuildings_and_other_buildings_land",
+          "value": 76176
+        },
+        {
+          "group": "quarries_and_mines_land",
+          "value": 70137
+        }
+      ],
+      "reported_total": 1282628,
+      "unreconciled_value": -1,
+      "source_ids": [
+        "se_scb_built_land_2020"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB area including associated yards, gardens and infrastructure, not building footprint, sealed surface area or building count. Published whole hectares; rounding residual retained. County or country scale, not spawn weights."
+    }
+  ],
+  "activity_area_samples": [
+    {
+      "id": "se_scb_work_area_stockholm_2020",
+      "country": "SE",
+      "region": "stockholm",
+      "population": "SCB statistical activity areas in Stockholms län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 345,
+      "workplace_count": 16566,
+      "employee_count": 440550,
+      "area_hectare": 10396,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_uppsala_2020",
+      "country": "SE",
+      "region": "uppsala",
+      "population": "SCB statistical activity areas in Uppsala län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 106,
+      "workplace_count": 2718,
+      "employee_count": 70000,
+      "area_hectare": 4677,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_sodermanland_2020",
+      "country": "SE",
+      "region": "sodermanland",
+      "population": "SCB statistical activity areas in Södermanlands län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 117,
+      "workplace_count": 2089,
+      "employee_count": 44350,
+      "area_hectare": 3570,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_ostergotland_2020",
+      "country": "SE",
+      "region": "ostergotland",
+      "population": "SCB statistical activity areas in Östergötlands län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 160,
+      "workplace_count": 3836,
+      "employee_count": 96350,
+      "area_hectare": 5105,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_jonkoping_2020",
+      "country": "SE",
+      "region": "jonkoping",
+      "population": "SCB statistical activity areas in Jönköpings län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 243,
+      "workplace_count": 3671,
+      "employee_count": 85350,
+      "area_hectare": 5441,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_kronoberg_2020",
+      "country": "SE",
+      "region": "kronoberg",
+      "population": "SCB statistical activity areas in Kronobergs län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 125,
+      "workplace_count": 1793,
+      "employee_count": 45450,
+      "area_hectare": 2792,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_kalmar_2020",
+      "country": "SE",
+      "region": "kalmar",
+      "population": "SCB statistical activity areas in Kalmar län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 164,
+      "workplace_count": 2006,
+      "employee_count": 44250,
+      "area_hectare": 4131,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_gotland_2020",
+      "country": "SE",
+      "region": "gotland",
+      "population": "SCB statistical activity areas in Gotlands län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 26,
+      "workplace_count": 348,
+      "employee_count": 6950,
+      "area_hectare": 2143,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_blekinge_2020",
+      "country": "SE",
+      "region": "blekinge",
+      "population": "SCB statistical activity areas in Blekinge län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 83,
+      "workplace_count": 963,
+      "employee_count": 24650,
+      "area_hectare": 2820,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_skane_2020",
+      "country": "SE",
+      "region": "skane",
+      "population": "SCB statistical activity areas in Skåne län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 432,
+      "workplace_count": 11103,
+      "employee_count": 242250,
+      "area_hectare": 13165,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_halland_2020",
+      "country": "SE",
+      "region": "halland",
+      "population": "SCB statistical activity areas in Hallands län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 133,
+      "workplace_count": 3130,
+      "employee_count": 58000,
+      "area_hectare": 3307,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_vastra_gotaland_2020",
+      "country": "SE",
+      "region": "vastra_gotaland",
+      "population": "SCB statistical activity areas in Västra Götalands län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 613,
+      "workplace_count": 15579,
+      "employee_count": 369350,
+      "area_hectare": 16993,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_varmland_2020",
+      "country": "SE",
+      "region": "varmland",
+      "population": "SCB statistical activity areas in Värmlands län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 153,
+      "workplace_count": 2477,
+      "employee_count": 48750,
+      "area_hectare": 3637,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_orebro_2020",
+      "country": "SE",
+      "region": "orebro",
+      "population": "SCB statistical activity areas in Örebro län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 144,
+      "workplace_count": 2428,
+      "employee_count": 59750,
+      "area_hectare": 4115,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_vastmanland_2020",
+      "country": "SE",
+      "region": "vastmanland",
+      "population": "SCB statistical activity areas in Västmanlands län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 105,
+      "workplace_count": 2395,
+      "employee_count": 53350,
+      "area_hectare": 3250,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_dalarna_2020",
+      "country": "SE",
+      "region": "dalarna",
+      "population": "SCB statistical activity areas in Dalarnas län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 170,
+      "workplace_count": 2102,
+      "employee_count": 47450,
+      "area_hectare": 4387,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_gavleborg_2020",
+      "country": "SE",
+      "region": "gavleborg",
+      "population": "SCB statistical activity areas in Gävleborgs län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 138,
+      "workplace_count": 2159,
+      "employee_count": 47200,
+      "area_hectare": 3895,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_vasternorrland_2020",
+      "country": "SE",
+      "region": "vasternorrland",
+      "population": "SCB statistical activity areas in Västernorrlands län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 130,
+      "workplace_count": 1798,
+      "employee_count": 37250,
+      "area_hectare": 3234,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_jamtland_2020",
+      "country": "SE",
+      "region": "jamtland",
+      "population": "SCB statistical activity areas in Jämtlands län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 58,
+      "workplace_count": 791,
+      "employee_count": 14600,
+      "area_hectare": 1519,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_vasterbotten_2020",
+      "country": "SE",
+      "region": "vasterbotten",
+      "population": "SCB statistical activity areas in Västerbottens län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 151,
+      "workplace_count": 2032,
+      "employee_count": 49550,
+      "area_hectare": 5595,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_norrbotten_2020",
+      "country": "SE",
+      "region": "norrbotten",
+      "population": "SCB statistical activity areas in Norrbottens län",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 147,
+      "workplace_count": 1929,
+      "employee_count": 44850,
+      "area_hectare": 17817,
+      "source_ids": [
+        "se_scb_activity_areas_by_county",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "SCB activity areas are statistical zones of at least 3 ha, not individual buildings or purely industrial sites. Statistical boundaries can cross administrative boundaries; use SCB published county totals and separately published national totals. Employment as published, not physical geometry or spawn count."
+    },
+    {
+      "id": "se_scb_work_area_riket_2020",
+      "country": "SE",
+      "region": "riket",
+      "population": "SCB statistical activity areas in Sweden",
+      "observed_on": "2020",
+      "area_type": "statistical_activity_area",
+      "area_count": 3743,
+      "workplace_count": null,
+      "employee_count": null,
+      "area_hectare": 121989,
+      "source_ids": [
+        "se_scb_activity_areas_national",
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "Published national count and area; exact workplace and employee counts not extracted here. Statistical areas are not buildings or purely industrial sites."
+    }
+  ],
+  "activity_area_type_samples": [
+    {
+      "id": "se_scb_work_area_types_riket_2020",
+      "country": "SE",
+      "region": "riket",
+      "population": "SCB statistical activity areas, national count by area type",
+      "observed_on": "2020",
+      "unit": "statistical_area_count",
+      "categories": [
+        {
+          "group": "zoo_and_amusement_park",
+          "count": 35
+        },
+        {
+          "group": "airport",
+          "count": 58
+        },
+        {
+          "group": "higher_education_and_health",
+          "count": 176
+        },
+        {
+          "group": "industry_commerce_business_technical_logistics",
+          "count": 3333
+        },
+        {
+          "group": "quarry_and_mine",
+          "count": 141
+        }
+      ],
+      "reported_total": 3743,
+      "source_ids": [
+        "se_scb_activity_areas_definition"
+      ],
+      "activation": "research_only",
+      "limitations": "Class count for statistical activity areas, not area share, building counts or probability. Retail areas can overlap activity areas."
     }
   ]
 }

@@ -4333,6 +4333,1056 @@
       "edition_note": "Historical 2021 dictionary.",
       "reuse": "reference_only",
       "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_1",
+      "name": "Haninge Fors verksamhetsområde design attachment",
+      "url": "https://www.haninge.se/4a7b25/siteassets/bygga-bo-och-miljo/oversiktsplanering-och-detaljplaner/detaljplaner/vasterhaninge-arsta-havsbad/arsta-14/antagande-arsta-14/bilaga-1.-gestaltningsbilaga.pdf#page=1",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Proposed illustration, not survey of completed development.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_2",
+      "name": "Vara gestaltningsprogram",
+      "url": "https://vara.se/download/18.5248df2a19d42e5f7082bdcc/1778831696492/Gestaltningsprogram.pdf#page=20",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Local proposal requirements, not a typical Swedish car park. For this plan >10 spaces require planted zones and at least 50% permeable ground parking.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_3",
+      "name": "Klövberga etapp 3 consultation design programme",
+      "url": "https://www.upplands-bro.se/download/18.62419b3118a932c845535a8/1695034959899/Gestaltningsprogram%20samr%C3%A5d%20Kl%C3%B6vberga%20etapp%203#page=17",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Planned design options, not real installed parking structure.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_4",
+      "name": "Botkyrka business park design programme",
+      "url": "https://www.botkyrka.se/download/18.4b4928d418529a086ba4e1d7/1674731415387/2023-01-31%20Handlingar%20samh%C3%A4llsbyggnadsn%C3%A4mnd%20del%205.pdf#page=6",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Project document; actual elevations and existing forest should govern.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_5",
+      "name": "Sunne gestaltningsprogram",
+      "url": "https://www.sunne.se/globalassets/dokument/7.-kommun-och-politik/kommunfakta/forfattningssamling/bygga-bo-och-miljo/gestaltningsprogram-for-sunne-kommun-kf-2022-03-21-ny-mall.pdf#page=28",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Municipal design recommendation.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_6",
+      "name": "Hollola industrial building design guidelines",
+      "url": "https://hollola.cloudnc.fi/download/Rakennustapaohjeet_2322023/a3d54c5a-07dd-4946-a671-969f2097ce16/94933#page=3",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "Local guidance, contrasted with local permeable paving options elsewhere; not nationwide.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_7",
+      "name": "Haderslev local plan 19-1 Arnum",
+      "url": "https://www.haderslev.dk/media/npkdxvai/lp-19_1_erhvervsomraade-ved-stensbaekvej-arnum.pdf#page=29",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "Plan refers to specific subarea; reference max height 8.5m and roof slope <=40 degrees are constraints, not observed building dimensions.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_8",
+      "name": "Gladsaxe business district design manual",
+      "url": "https://gladsaxe.dk/p/BMF-Filer/Byggesag/Designmanual.pdf#page=51",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "Historic design manual, local plan frontage line 10m; not national or current occurrence.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_9",
+      "name": "Holbæk Svinninge local plan 1010",
+      "url": "https://holbaek.cowiplan.dk/lokalplan/1010-erhvervsomraade-ved-nordgaarde-i-svinninge/bestemmelser/",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "Specific plan requires 10m planted belt; not automatically present at all Danish industrial sites.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_10",
+      "name": "Rebild draft local plan 336",
+      "url": "https://rebild.dk/sites/default/files/sbsys_rebild/Dagsordener/Byraadet%282021%29/28-04-2021/Dagsorden%28ID2160%29/Bilag/Punkt%2084%20Bilag%203%20Udkast_til_lokalplan_nr_336.pdf#page=10",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "Draft plan, specifically does not generally require screening planting; contrast with fully screened sites.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_11",
+      "name": "Østfold aesthetic guide",
+      "url": "https://www.io.kommune.no/_f/ia3d3e671-891c-4ea2-823c-0547146340c9/101-estetikkveileder-for-ostfold.pdf#page=17",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "Regional recommendations, not existing coverage.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_12",
+      "name": "Yorkshire Dales buildings for business design guide",
+      "url": "https://www.yorkshiredales.org.uk/uploads/documents/FINAL_YDNPA-Design-Guide.pdf#page=57",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "National Park-specific design guidance, not UK-wide stock.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_13",
+      "name": "Trafford design code commercial sheds",
+      "url": "https://trafforddesigncode.uk/landscape-and-nature/industrial-and-commercial-sheds/",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Local code limits uninterrupted rows to ten spaces; not existing parking census.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_14",
+      "name": "Bromley urban design guide",
+      "url": "https://www.bromley.gov.uk/downloads/file/2284/urban-design-guide-spd#page=95",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Suburban London guidance, not small village default.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_15",
+      "name": "South Pennines landscape study",
+      "url": "https://burnley.gov.uk/wp-content/uploads/2022/02/South-Pennines-Wind-Energy-Landscape-Study-Final.pdf#page=96",
+      "type": "landscape_assessment",
+      "scope": "GB",
+      "edition_note": "Observed landscape distinction between historic industry and later sheds.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_16",
+      "name": "Cumbria urban and fringe landscape study",
+      "url": "https://www.cumberland.gov.uk/sites/default/files/2025-03/allerdale_local_plan_wind_energy_spd_part_2.pdf#page=88",
+      "type": "landscape_assessment",
+      "scope": "GB",
+      "edition_note": "Landscape assessment of named regional types; date of study, not present-day measurement.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_17",
+      "name": "PNR Médoc activity-zone guide",
+      "url": "https://www.pnr-medoc.fr/media/11772/Guide-pratique-Valoriser-et-amenager-les-zones-d-activites_web.pdf#page=33",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "Design section diagrams, not an observed standard-width buffer.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_18",
+      "name": "Atlas des paysages Saône-et-Loire",
+      "url": "https://www.atlas-paysages.saone-et-loire.developpement-durable.gouv.fr/les-enjeux-paysagers-lies-a-l-urbanisme-a114.html",
+      "type": "landscape_assessment",
+      "scope": "FR",
+      "edition_note": "Regional observation of actual landscapes, not siting prescription.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_19",
+      "name": "Pays de la Loire landscape atlas",
+      "url": "https://www.paysages.pays-de-la-loire.developpement-durable.gouv.fr/incidence-paysagere-des-nouvelles-zones-d-a928.html",
+      "type": "landscape_assessment",
+      "scope": "FR",
+      "edition_note": "Regional critical landscape assessment; no franchise or actual signs to copy.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_20",
+      "name": "Hamburg Vier- und Marschlanden design guide",
+      "url": "https://www.hamburg.de/resource/blob/57958/ed0fdf6badfed670d932334349016df3/gestaltungsleitfaden-bauen-in-den-vier-und-marschlanden-pdf-data.pdf#page=35",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "Local historic guide; not national geometry.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_21",
+      "name": "Sömmerda urban development concept",
+      "url": "https://www.soemmerda.de/fileadmin/user_upload/wohnen/SEK/Staedtebauliches_Gesamtkonzept/Die_Gewerbestandorte.pdf#page=1",
+      "type": "landscape_assessment",
+      "scope": "DE",
+      "edition_note": "Explicitly identifies existing undesirable edge form as well as aspiration; do not generate only beautified sites.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_22",
+      "name": "Weimarer Land commercial land inventory",
+      "url": "https://weimarerland.de/datei/anzeigen/id/10668%2C31/gewerberflaechenentwicklungskonzept_wl_teil1_klein.pdf#page=48",
+      "type": "research_report",
+      "scope": "DE",
+      "edition_note": "Named photographed inventory site, generic components only.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_23",
+      "name": "Borsele spatial quality guide",
+      "url": "https://www.borsele.nl/sites/borsele/files/2021-11/Beeldkwaliteitsnota%20januari%202013.pdf#page=242",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "2013 municipal design criteria with existing estates at larger settlement edges.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_24",
+      "name": "Nunspeet Elspeet business estate design plan",
+      "url": "https://www.nunspeet.nl/fileadmin/Nunspeet_documenten/Producten/Ondernemen/Bedrijvenkavels_Elspeet/1.8_Beeldkwaliteitsplan_2023.pdf#page=31",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "2023 local guide; height max 9m and front setback >=12m for reference only.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_25",
+      "name": "Bergen op Zoom spatial quality guide",
+      "url": "https://simcms.bergenopzoom.nl/_flysystem/media/nota_ruimtelijke_kwaliteit_bergen_op_zoom.pdf#page=72",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "Sketch of desired qualities, not observed prevalence.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_26",
+      "name": "Cantabria landscape integration guide",
+      "url": "https://www.upv.es/contenidos/CAMUNISO/info/U0670150.pdf#page=112",
+      "type": "authority_guide",
+      "scope": "ES",
+      "edition_note": "Regional design guide hosted by university; not current widespread form.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_27",
+      "name": "Marinha Grande industrial extension regulation",
+      "url": "https://www.cm-mgrande.pt/cmmgrande/uploads/document/file/8051/6__anexo_iv_regulamento_loteamento.pdf#page=4",
+      "type": "authority_guide",
+      "scope": "PT",
+      "edition_note": "Municipal regulations, height max 10m with exceptional functional allowance; not actual stock.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_fringe_28",
+      "name": "Czech Ministry of Industry industrial zone evaluation methodology",
+      "url": "https://mpo.gov.cz/assets/cz/podnikani/dotace-a-podpora-podnikani/investicni-pobidky-a-prumyslove-zony/prumyslove-zony/2018/5/Metodika-vyhodnoceni-uzemnich-naroku-prumyslovych-zon.pdf#page=123",
+      "type": "research_report",
+      "scope": "CZ",
+      "edition_note": "2018 methodology describes physical character, not category frequency or presence at a particular place.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_scb_built_land_2020",
+      "name": "SCB built and developed land 2020 by county",
+      "url": "https://www.scb.se/hitta-statistik/statistik-efter-amne/boende-bebyggelse-och-mark/markanvandning/markanvandningen-i-sverige/pong/tabell-och-diagram/bebyggd-mark-och-tillhorande-mark-2020/",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "2020 values published 2022-09-20, whole hectares including associated land.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_scb_activity_areas_by_county",
+      "name": "SCB activity areas 2020 by county",
+      "url": "https://www.scb.se/hitta-statistik/statistik-efter-amne/boende-bebyggelse-och-mark/bebyggelseomraden/verksamhetsomraden-och-handelsomraden/pong/tabell-och-diagram/verksamhetsomraden-i-sverige-2020-per-lan/",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "2020 values published 2023-12-18, county counts and areas.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_scb_activity_areas_definition",
+      "name": "SCB activity areas and retail areas 2020 statistical definitions",
+      "url": "https://www.scb.se/hitta-statistik/statistik-efter-amne/boende-bebyggelse-och-mark/bebyggelseomraden/verksamhetsomraden-och-handelsomraden/pong/statistiknyhet/verksamhetsomraden-2020/",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "2020; national area type counts and definitions.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_scb_activity_areas_national",
+      "name": "SCB statistical table TAB5863",
+      "url": "https://statistikdatabasen2.scb.se/sv/table/TAB5863",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "2020 national count and area, updated 2023-12-18.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_ua_2021_pum",
+      "name": "Copernicus Urban Atlas land-use 2021 product",
+      "url": "https://land.copernicus.eu/en/products/urban-atlas?tab=land_coverland_use",
+      "type": "dataset_metadata",
+      "scope": "Europe",
+      "edition_note": "2021 reference year, 790 FUA with >50,000 inhabitants; 0.25ha urban / 1ha rural MMU.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_ua_2021_code",
+      "name": "Copernicus Urban Atlas 2021 ATBD",
+      "url": "https://library.land.copernicus.eu/products/Urban_Atlas_CLMS_UA2021_LULC_ATBD_v1.html",
+      "type": "dataset_metadata",
+      "scope": "Europe",
+      "edition_note": "Annex 2 Table 6, 2021 class semantics, terms of use §6.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_ua_2021_fields",
+      "name": "Copernicus Urban Atlas 2021 product user manual",
+      "url": "https://library.land.copernicus.eu/products/Urban_Atlas_CLMS_UA2021_LULC_PUM_v1.html",
+      "type": "dataset_metadata",
+      "scope": "Europe",
+      "edition_note": "Delivery schema code_2021, class_2021; distinguish 2018 and 2021 access classes.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "eu_imd_2024",
+      "name": "Copernicus imperviousness density 2024",
+      "url": "https://land.copernicus.eu/en/products/high-resolution-layer-imperviousness/imperviousness-density-2024",
+      "type": "dataset_metadata",
+      "scope": "Europe",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "eu_ibu_2024",
+      "name": "Copernicus impervious built-up 2024",
+      "url": "https://land.copernicus.eu/en/products/high-resolution-layer-imperviousness/impervious-built-up-2024",
+      "type": "dataset_metadata",
+      "scope": "Europe",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "eu_degurba_2021",
+      "name": "Eurostat GISCO degree of urbanisation 2021",
+      "url": "https://ec.europa.eu/eurostat/web/gisco/geodata/population-distribution/degree-urbanisation",
+      "type": "dataset_metadata",
+      "scope": "Europe",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fr_fusac",
+      "name": "Cerema FUSAC national economic-land metadata",
+      "url": "https://www.data.gouv.fr/datasets/fusac-base-nationale-des-fonciers-a-usage-dactivites",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fr_cartofriches",
+      "name": "Cerema Cartofriches access guide",
+      "url": "https://doc-datafoncier.cerema.fr/doc/guide/friches/comment-acceder-aux-donnees-de-cartofriches",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fr_ocs_ge_ng",
+      "name": "IGN OCS GE new generation description",
+      "url": "https://geoservices.ign.fr/sites/default/files/2025-10/DC_OCSGE_NG.pdf",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "de_lbm_2021",
+      "name": "BKG LBM-DE 2021",
+      "url": "https://gdz.bkg.bund.de/index.php/default/open-data/digitales-landbedeckungsmodell-deutschland-stand-2021-lbm-de.html",
+      "type": "dataset_metadata",
+      "scope": "DE",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "nl_rdw_parking_area",
+      "name": "RDW parking area and validity metadata",
+      "url": "https://opendata.rdw.nl/en/Parkeren/Open-Data-Parkeren-GEBIED/adw6-9hsg",
+      "type": "dataset_metadata",
+      "scope": "NL",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "nl_rdw_parking_geometry",
+      "name": "RDW parking-area geometry",
+      "url": "https://opendata.rdw.nl/Parkeren/Open-Data-Parkeren-GEOMETRIE-GEBIED/nsk3-v9n7",
+      "type": "dataset_metadata",
+      "scope": "NL",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "nl_rdw_parking_access",
+      "name": "RDW parking access point metadata",
+      "url": "https://opendata.rdw.nl/Parkeren/Open-Data-Parkeren-GPS-CO-RDINATEN-PARKEERLOCATIE/k3dr-ge3w",
+      "type": "dataset_metadata",
+      "scope": "NL",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fr_bnls_obsolete",
+      "name": "Obsolete French national parking aggregation",
+      "url": "https://www.data.gouv.fr/datasets/base-nationale-des-lieux-de-stationnement",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "nl_bgt_road_fringe",
+      "name": "PDOK BGT detailed topography",
+      "url": "https://api.pdok.nl/kadaster/bgt/ogc/v1/collections?f=html&lang=en",
+      "type": "dataset_metadata",
+      "scope": "NL",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_scb_activity_geo",
+      "name": "SCB open statistical activity area polygons",
+      "url": "https://www.scb.se/vara-tjanster/oppna-data/oppna-geodata/statistiska-verksamhetsomraden/",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "edition_note": "2015 and later, open downloadable polygons, WMS/WFS; earlier workplace areas not comparable.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_scb_retail_geo",
+      "name": "SCB open statistical retail area polygons",
+      "url": "https://www.scb.se/vara-tjanster/oppna-data/oppna-geodata/statistiska-handelsomraden/",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "edition_note": "2015 and 2020 downloadable GPKG, WFS/WMS; explicit overlap with activity polygons.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_imd_2021_pum",
+      "name": "Copernicus IMD 2021 product user manual",
+      "url": "https://land.copernicus.eu/en/technical-library/product-user-manual-high-resolution-layer-imperviousness-2021/%40%40download/file#page=22",
+      "type": "dataset_metadata",
+      "scope": "Europe",
+      "edition_note": "Table 9; 2021 raster coding.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_1_1",
+      "name": "Helsingborg preservation report, Laröd",
+      "url": "https://media.helsingborg.se/uploads/networks/1/2015/02/Bevprogram_Lar-d_2012_sbf.pdf#page=62",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Laröd, Råbelöv, Helsingborg; existing 1950s–60s fabric, inventory 2012; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_2_1",
+      "name": "Helsingborg preservation report, Eskilsminne",
+      "url": "https://media.helsingborg.se/uploads/networks/1/2015/10/bevarandeprogram_eskilsminne_2017_webb.pdf#page=26",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Eskilsminne, Helsingborg; documented 1970s group development; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_3_1",
+      "name": "Same inventory",
+      "url": "https://media.helsingborg.se/uploads/networks/1/2015/10/bevarandeprogram_eskilsminne_2017_webb.pdf#page=26",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Eskilsminne, later infill; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_4_1",
+      "name": "Aarhus municipal archive, Gammel Harlev",
+      "url": "https://stadsarkiv.aarhus.dk/nyheder/2023/ugens-aarhushistorie-gammel-harlev-en-velbevaret-landsbyperle",
+      "type": "heritage_reference",
+      "scope": "DK",
+      "edition_note": "Harlev and Gammel Harlev, Aarhus; historical development documented in 2023; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_5_1",
+      "name": "Helsinki construction guidance, Aidat",
+      "url": "https://www.hel.fi/static/rakvv/ohjeet/Aidat.pdf#page=5",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "Helsinki; published fence guidance; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_6_1",
+      "name": "Helsinki, Rukatunturi construction guide",
+      "url": "https://www.hel.fi/static/kv/tontti/jatkuvatonttihaku/omakotitalotontit/rukatunturi-rakentamistapaohje.pdf#page=3",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "Helsinki, Rukatunturi; lot-specific design guidance; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_7_1",
+      "name": "Tønsberg, Slik skal vi bygge og bo",
+      "url": "https://www.tonsberg.kommune.no/_f/p1/idc86fbb6-a7e3-43ac-825d-abb95e058642/veileder-slik-skal-vi-bygge-og-bo-i-tonsberg.pdf#page=20",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "Tønsberg; 2019 densification guide; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_8_1",
+      "name": "Trondheim, Heimdal place identity consultation",
+      "url": "https://www.trondheim.kommune.no/globalassets/10-bilder-og-filer/10-byutvikling/byplankontoret/1b_off-ettersyn/2022/heimdal-strategi-for-bevaring-av-stedsidentitet/3.-tabell-endringer-og-konsekvenser.pdf#page=3",
+      "type": "heritage_reference",
+      "scope": "NO",
+      "edition_note": "Heimdal, Trondheim; documented historic garden-town character and 2022 consultation; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_9_1",
+      "name": "Silchester Design Code",
+      "url": "https://consult.basingstoke.gov.uk/system/files/materials/4495/Design%20Code.pdf#page=37",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Silchester; fringe character area in local design code; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_10_1",
+      "name": "Street permeability design code",
+      "url": "https://www.cheshirewestandchester.gov.uk/design-code/3-movement/3-2-street-network/3-2-3-permeability-and-walkability",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Cheshire West and Chester; design code; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_10_2",
+      "name": "Boundary walls and fences",
+      "url": "https://www.cheshirewestandchester.gov.uk/design-code/6-identity/6-8-boundary-walls-and-fences",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Cheshire West and Chester; design code; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_11_1",
+      "name": "West Suffolk masterplan",
+      "url": "https://www.westsuffolk.gov.uk/planning/Planning_Policies/upload/Adopted-Masterplan-Documentnwhaverhill.pdf#page=96",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "North-West Haverhill, West Suffolk; masterplan proposal; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_12_1",
+      "name": "Bavaria planning guidance, settlement and landscape",
+      "url": "https://www.planungshilfen.bayern.de/kapitel/fachliche-planungsvorgaben/siedlung-landschaft-und-umwelt",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "Bavaria; regional planning guidance; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_13_1",
+      "name": "Intermunicipal landscape plan",
+      "url": "https://bi.schwaebisch-gmuend.de/getfile.asp?id=134406&type=do#page=141",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "Schwäbisch Gmünd and Waldstetten; landscape plan; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_14_1",
+      "name": "CPDT, Renforcer les centralités wallonnes",
+      "url": "https://cpdt.wallonie.be/wp-content/uploads/2023/03/Guide_RenforcerLesCentralitesWallonnes.pdf#page=40",
+      "type": "authority_guide",
+      "scope": "BE",
+      "edition_note": "Wallonia; regional planning guidance; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_15_1",
+      "name": "Flemish planning document",
+      "url": "https://themis.vlaanderen.be/files/4ca43120-a43b-11f0-9b44-3797f8128cc9/download#page=31",
+      "type": "authority_guide",
+      "scope": "BE",
+      "edition_note": "Doel, Flanders; polder planning document; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_16_1",
+      "name": "Čakov spatial plan",
+      "url": "https://old.chopos.cz/images/cakov/529478_text.pdf#page=24",
+      "type": "authority_guide",
+      "scope": "CZ",
+      "edition_note": "Čakov; local spatial plan; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_17_1",
+      "name": "Kiili municipality, detailed plan memorandum",
+      "url": "https://www.kiilivald.ee/documents/1704870/1762101/Annuksemaa%2BDP%2BSELETUSKIRI.pdf/a9df9499-d021-46b7-812b-1763720da7f3?version=1.0#page=12",
+      "type": "authority_guide",
+      "scope": "EE",
+      "edition_note": "Lähtse, Annuksemaa, Kiili; detailed plot plan; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_settlement_18_1",
+      "name": "Wiesing landscape planning document",
+      "url": "https://www.wiesing.gv.at/system/web/getDocument.ashx?cts=1746617551&fileid=2682979#page=23",
+      "type": "authority_guide",
+      "scope": "AT",
+      "edition_note": "Wiesing, Tyrol; local landscape planning document; see settlement_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_1_1",
+      "name": "Trafikverket design programme, §3.2–3.3, fig. 12–13",
+      "url": "https://bransch.trafikverket.se/contentassets/e31e448fefa3435c8cc60c736737c33e/vag_66_soderbarke_smedjebacken_gestaltningsprog.pdf#page=17",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Väg 66 Söderbärke–Smedjebacken project; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_2_1",
+      "name": "Liikennevirasto 29/2013, fig. 2.1, p. 11",
+      "url": "https://aineistot.vayla.fi/api/file/ava/Julkaisut/Liikennevirasto/lo_2013-29_tien_poikkileikkauksen_web.pdf#page=13",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "single-carriageway cross section; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_3_1",
+      "name": "Väylävirasto 93/2023, fig. 25 discussion, p. 68",
+      "url": "https://aineistot.vayla.fi/api/file/ava/Julkaisut/Vaylavirasto/vo_2023-93_teiden_ratojen_kuivatuksen_suunnittelu_web.pdf#page=68",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "road-access drainage; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_4_1",
+      "name": "Statens vegvesen, 2023 project plan §6.2.3",
+      "url": "https://www.vegvesen.no/globalassets/vegprosjekter/europavei/e39liadal/e39-liadal-planomtale-02-11-23.pdf?v=4ab463#page=61",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "E39 Liadal project; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_5_1",
+      "name": "Vejregler, Prioriterede vejkryds i åbent land, §7.1",
+      "url": "https://vejregler.dk/api/Portals%286a8179a8-e164-4fc9-a59b-191699ffa1ee%29/Documents/Variant%28Pdf%29/Content/h/7e0fba84-06dd-483b-898a-c7b3e3affaa1/c605f0c6b81c4eea84931ff6f927eb1b#page=88",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "priority junction outside built-up area; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_6_1",
+      "name": "Polish Ministry, WR-D-71-2 drainage guidance",
+      "url": "https://www.gov.pl/attachment/4df2780b-ed0d-4b40-8b99-979ebd1fa8ec#page=53",
+      "type": "authority_guide",
+      "scope": "PL",
+      "edition_note": "rounded roadside ditch family; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_7_1",
+      "name": "Ministry ordinary-access guide, §8.2 and annex Z.2",
+      "url": "https://www.gov.pl/attachment/4878ff2d-ab22-4adc-b22d-6e149fd0810c#page=36",
+      "type": "authority_guide",
+      "scope": "PL",
+      "edition_note": "ordinary rural driveway without footpath/cycleway; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_8_1",
+      "name": "Dorset Council, agricultural dropped-kerb access specification",
+      "url": "https://app.dorsetcouncil.gov.uk/licences/dropped-kerb-access-specifications.jsp",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Dorset agricultural access; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_9_1",
+      "name": "Same Dorset specification, heavy-duty section",
+      "url": "https://app.dorsetcouncil.gov.uk/licences/dropped-kerb-access-specifications.jsp",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Dorset heavy-duty access; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_10_1",
+      "name": "Cerema technical sheet SCR V.2, 2010",
+      "url": "https://demarches-securite-routes.cerema.fr/IMG/pdf/fichetechnique_pms_interurbain_cle72e81f.pdf#page=21",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "interurban Type R road; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_11_1",
+      "name": "Bavarian official rule, §3.4",
+      "url": "https://www.gesetze-bayern.de/Content/Document/BayVV_913_B_13389-5",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "Bavaria; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_12_1",
+      "name": "Gemeinde Panketal Grundstückszufahrt",
+      "url": "https://panketal.de/rathaus/kommunale-bauprojekte/strassenbau/grundstueckszufahrt",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "Panketal, Brandenburg local property access; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_13_1",
+      "name": "CROW rural road design handbook, Tussenberm",
+      "url": "https://kennisbank.crow.nl/public/gastgebruiker/WOBU/Handboek_wegontwerp_buiten_de_bebouwde_kom/Tussenberm/116439",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "outside built-up areas; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_14_1",
+      "name": "ASTRA 11001 §7.9",
+      "url": "https://www.astra.admin.ch/dam/astra/de/dokumente/standards_fuer_nationalstrassen/richtlinien/astra_11001_normalprofilerastplaetzeundraststaettendernationalst.pdf.download.pdf/astra%2011001d.pdf#page=77",
+      "type": "authority_guide",
+      "scope": "CH",
+      "edition_note": "national-road rest areas; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_15_1",
+      "name": "TII DN-GEO-03084 July 2021, §4 and fig. 4.1",
+      "url": "https://cdn.tii.ie/publications/DN-GEO-03084-02.pdf#page=32",
+      "type": "authority_guide",
+      "scope": "IE",
+      "edition_note": "national-route village entrance; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_16_1",
+      "name": "TII DN-GEO-03084, §5, figs. 5.3–5.4",
+      "url": "https://cdn.tii.ie/publications/DN-GEO-03084-02.pdf#page=38",
+      "type": "authority_guide",
+      "scope": "IE",
+      "edition_note": "national-route transition zone; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_17_1",
+      "name": "CD 169 v1.1.0, §4.1–4.6, fig. 4.6Na",
+      "url": "https://www.standardsforhighways.co.uk/tses/attachments/d0c173e3-7a75-4bce-b535-1c11d3b90b61#page=29",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "DMRB parking lay-by A; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_18_1",
+      "name": "CD 169 v1.1.0, §4.24–4.30, fig. 4.30N",
+      "url": "https://www.standardsforhighways.co.uk/tses/attachments/d0c173e3-7a75-4bce-b535-1c11d3b90b61#page=33",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "DMRB parking lay-by B; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_19_1",
+      "name": "Malmö technical manual, crossings",
+      "url": "https://malmo.se/Teknisk-handbok/Om-Teknisk-handbok/Kontakt-och-revideringar/Teknisk-handbok-version-juni-2025/Gatubyggnad/Overgangsstallen-och-andra-passager.html",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Malmö, uninterrupted footway; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_19_2",
+      "name": "surfacing guidance",
+      "url": "https://malmo.se/Teknisk-handbok/Gatubyggnad/Belaggning/Allmant.html",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Malmö, uninterrupted footway; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_20_1",
+      "name": "Vejregler urban junction handbook §4.19",
+      "url": "https://vejregler.dk/api/Portals%286a8179a8-e164-4fc9-a59b-191699ffa1ee%29/Documents/Variant%28Pdf%29/Content/h/7e0fba84-06dd-483b-898a-c7b3e3affaa1/eef29c08094445ffa0b6c21c939cfab0#page=80",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "urban side-road crossing; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_20_2",
+      "name": "historic example photo fig. 8.19",
+      "url": "https://vejregler.dk/api/Portals%286a8179a8-e164-4fc9-a59b-191699ffa1ee%29/Documents/Variant%28Pdf%29/h/7e0fba84-06dd-483b-898a-c7b3e3affaa1/vd-2017-0086?partName=vd-2017-0086.pdf#page=61",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "urban side-road crossing; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_21_1",
+      "name": "Cerema, carrefours cyclables",
+      "url": "https://www.cerema.fr/fr/actualites/carrefours-cyclables-milieu-urbain-regles-conception",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "local access off cycle-track street; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_21_2",
+      "name": "8 recommandations",
+      "url": "https://www.cerema.fr/fr/actualites/8-recommandations-reussir-votre-piste-cyclable",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "local access off cycle-track street; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r7_road_edge_22_1",
+      "name": "Active Travel England: side road crossings",
+      "url": "https://www.activetravelengland.gov.uk/planning-active-places/side-road-crossings",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "England active-travel guidance; see road_edge_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fi_cadastral_index",
+      "name": "National Land Survey cadastral index map",
+      "url": "https://www.maanmittauslaitos.fi/en/maps-and-spatial-data/datasets-and-interfaces/product-descriptions/cadastral-index-map-vector",
+      "type": "dataset_metadata",
+      "scope": "FI",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fr_pci_cadastre",
+      "name": "DGFiP Plan Cadastral Informatisé",
+      "url": "https://cadastre.data.gouv.fr/datasets/plan-cadastral-informatise",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "ee_basic_map",
+      "name": "Estonian basic map 1:10000",
+      "url": "https://geoportaal.maaamet.ee/eng/spatial-data/topographic-maps/estonian-basic-map-1-10-000-p306.html",
+      "type": "dataset_metadata",
+      "scope": "EE",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "nl_bgt_licence",
+      "name": "PDOK BGT OGC API metadata",
+      "url": "https://api.pdok.nl/kadaster/bgt/ogc/v1?f=html",
+      "type": "dataset_metadata",
+      "scope": "NL",
+      "edition_note": "Endpoint metadata states CC0 1.0, verify exact delivery.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "nl_bgt_legacy_yard",
+      "name": "Geonovum BGT data catalogue v1.1.1",
+      "url": "https://www.geonovum.nl/uploads/standards/downloads/BGTGegevenscatalogus111.pdf#page=75",
+      "type": "dataset_metadata",
+      "scope": "NL",
+      "edition_note": "Historic schema, yard category; validate current schema.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "nl_bgt_verge",
+      "name": "Geonovum IMGeo 2.1.1 data catalogue",
+      "url": "https://www.geonovum.nl/uploads/standards/downloads/IMGeoGegevenscatalogus211.pdf#page=101",
+      "type": "dataset_metadata",
+      "scope": "NL",
+      "edition_note": "Historic schema; supporting road objects by physical appearance.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_road_culvert",
+      "name": "Trafikverket Vägtrumma DPS v14.0",
+      "url": "https://bransch.trafikverket.se/TrvSeFiler/Dataproduktspecifikationer/V%C3%A4gdataprodukter/DPS_U-%C3%96/1076V%C3%A4gtrumma.pdf#page=7",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_road_culvert_fields",
+      "name": "Trafikverket Vägtrumma DPS v14.0 attribute table",
+      "url": "https://bransch.trafikverket.se/TrvSeFiler/Dataproduktspecifikationer/V%C3%A4gdataprodukter/DPS_U-%C3%96/1076V%C3%A4gtrumma.pdf#page=11",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "edition_note": "Section 4 attribute semantics; source notes inlet/outlet separate.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "no_nvdb_drainage",
+      "name": "Statens vegvesen National Road Data Bank",
+      "url": "https://dataut.vegvesen.no/dataset/nasjonal-vegdatabank",
+      "type": "dataset_metadata",
+      "scope": "NO",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "gb_devon_grips",
+      "name": "Devon drainage grips open data",
+      "url": "https://www.data.gov.uk/dataset/9f5068d0-0149-459b-9a73-36bb8bab7379/drainage-grips-in-devon",
+      "type": "dataset_metadata",
+      "scope": "GB",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "gb_norfolk_gullies",
+      "name": "Norfolk highway gullies",
+      "url": "https://www.data.gov.uk/dataset/68c7cb23-82f1-4bfa-84b3-6af70289e7c7/norfolk-highways-gullies",
+      "type": "dataset_metadata",
+      "scope": "GB",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
     }
   ],
   "records": [
@@ -14119,6 +15169,1366 @@
       "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
       "source_ids": [
         "r6_commercial_26"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_1",
+      "country": "SE",
+      "region": "fors_haninge",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "large joined volumes with roof-height variation",
+          "red cladding with light vertical accents",
+          "hardstanding for truck movements",
+          "perimeter fence and grassy tree edge"
+        ]
+      },
+      "note": "Proposed illustration, not survey of completed development.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_2",
+      "country": "SE",
+      "region": "vara",
+      "feature": "parking_area",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "parking between or behind buildings",
+          "planting islands or permeable surface",
+          "cycle parking beside entrances",
+          "distinct loading zone"
+        ]
+      },
+      "note": "Local proposal requirements, not a typical Swedish car park. For this plan >10 spaces require planted zones and at least 50% permeable ground parking.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_2"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_3",
+      "country": "SE",
+      "region": "klovberga_upplands_bro",
+      "feature": "parking_area",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "open multilevel parking structure stepping with terrain",
+          "possible timber facade",
+          "possible climbing plants and planted roof"
+        ]
+      },
+      "note": "Planned design options, not real installed parking structure.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_3"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_4",
+      "country": "SE",
+      "region": "botkyrka",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "level operational plateaus for long halls",
+          "rock cuts or planted slopes toward existing woods",
+          "multilayer forest edge planting"
+        ]
+      },
+      "note": "Project document; actual elevations and existing forest should govern.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_4"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_5",
+      "country": "SE",
+      "region": "sunne",
+      "feature": "parking_area",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "permeable parking surfaces",
+          "vegetation splitting large hard surfaces",
+          "parking aligned with settlement street network"
+        ]
+      },
+      "note": "Municipal design recommendation.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_5"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_6",
+      "country": "FI",
+      "region": "hollola",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "asphalt access and parking",
+          "parking in interior of plot or screened at road edge",
+          "planting separating pedestrian route and parking",
+          "retain natural trees"
+        ]
+      },
+      "note": "Local guidance, contrasted with local permeable paving options elsewhere; not nationwide.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_6"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_7",
+      "country": "DK",
+      "region": "arnum",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "brick steel or timber facade",
+          "mostly one-storey hall with two-storey office option",
+          "flat mono-pitch or gable roof",
+          "matte smaller facade parts"
+        ]
+      },
+      "note": "Plan refers to specific subarea; reference max height 8.5m and roof slope <=40 degrees are constraints, not observed building dimensions.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_7"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_8",
+      "country": "DK",
+      "region": "gladsaxe",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "open green frontage",
+          "aligned roadside facade",
+          "fence pushed back to facade line",
+          "storage behind visible frontage"
+        ]
+      },
+      "note": "Historic design manual, local plan frontage line 10m; not national or current occurrence.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_8"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_9",
+      "country": "DK",
+      "region": "svinninge",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "mixed deciduous trees and shrub belt",
+          "truck and car parking on individual parcel"
+        ]
+      },
+      "note": "Specific plan requires 10m planted belt; not automatically present at all Danish industrial sites.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_9"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_10",
+      "country": "DK",
+      "region": "rebild",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "direct plot access along elongated site",
+          "road-facing retail display with screened storage",
+          "muted facade and roof colours",
+          "possible water retention basin"
+        ]
+      },
+      "note": "Draft plan, specifically does not generally require screening planting; contrast with fully screened sites.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_10"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_11",
+      "country": "NO",
+      "region": "ostfold",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "large parking or storage areas separated by curbs",
+          "vegetation and changes in grade",
+          "three-layer vegetation or park buffer"
+        ]
+      },
+      "note": "Regional recommendations, not existing coverage.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_11"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_12",
+      "country": "GB",
+      "region": "yorkshire_dales",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "small functional workshop grouped near existing disturbance",
+          "muted timber or metal facade",
+          "dark roof and stone plinth",
+          "setback screened servicing area"
+        ]
+      },
+      "note": "National Park-specific design guidance, not UK-wide stock.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_12"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_13",
+      "country": "GB",
+      "region": "trafford",
+      "feature": "parking_area",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "tree and hedge breaks in parking rows",
+          "buffer planting facing sensitive uses",
+          "differentiated front parking and service-yard layouts"
+        ]
+      },
+      "note": "Local code limits uninterrupted rows to ten spaces; not existing parking census.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_13"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_14",
+      "country": "GB",
+      "region": "bromley",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "principal elevation toward street",
+          "service yard inside or behind plot",
+          "side/rear parking screened by hedges or gabion walls"
+        ]
+      },
+      "note": "Suburban London guidance, not small village default.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_14"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_15",
+      "country": "GB",
+      "region": "south_pennines",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "older local stone or brick mills with consistent scale",
+          "new large sheds distribution and retail buildings",
+          "discrete fringe estates"
+        ]
+      },
+      "note": "Observed landscape distinction between historic industry and later sheds.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_15"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_16",
+      "country": "GB",
+      "region": "cumbria_fringe",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "spacious post-1930 suburban edges",
+          "low houses gardens and communal grass",
+          "occasional light industry or commercial uses"
+        ]
+      },
+      "note": "Landscape assessment of named regional types; date of study, not present-day measurement.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_16"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_17",
+      "country": "FR",
+      "region": "medoc",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "tree filter between entrance road and sheds",
+          "planted transition between commercial district and housing"
+        ]
+      },
+      "note": "Design section diagrams, not an observed standard-width buffer.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_17"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_18",
+      "country": "FR",
+      "region": "saone_et_loire",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "activity zones along main approach roads or intersections",
+          "sometimes separate from towns",
+          "long visible runs of wide facades and large volumes"
+        ]
+      },
+      "note": "Regional observation of actual landscapes, not siting prescription.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_18"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_19",
+      "country": "FR",
+      "region": "pays_de_la_loire",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "irregular peripheral retail development",
+          "simple architecture and repetitive commercial shapes"
+        ]
+      },
+      "note": "Regional critical landscape assessment; no franchise or actual signs to copy.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_19"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_20",
+      "country": "DE",
+      "region": "vier_und_marschlande",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "small street-facing office or customer reception",
+          "larger service hall behind",
+          "planted side setbacks instead of all-asphalt forecourt"
+        ]
+      },
+      "note": "Local historic guide; not national geometry.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_20"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_21",
+      "country": "DE",
+      "region": "soemmerda",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "large unbroken halls directly facing open fields",
+          "proposed planted soft edges as contrasting scenario"
+        ]
+      },
+      "note": "Explicitly identifies existing undesirable edge form as well as aspiration; do not generate only beautified sites.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_21"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_22",
+      "country": "DE",
+      "region": "heusdorf",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "elongated pale and blue warehouse halls",
+          "tall grass in unused foreground",
+          "green parcels and low hills behind"
+        ]
+      },
+      "note": "Named photographed inventory site, generic components only.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_22"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_23",
+      "country": "NL",
+      "region": "borsele",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "side or rear parking on parcel",
+          "storage behind mass",
+          "consistent fencing across estate",
+          "native screening vegetation"
+        ]
+      },
+      "note": "2013 municipal design criteria with existing estates at larger settlement edges.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_23"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_24",
+      "country": "NL",
+      "region": "elspeet",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "dark simple flat-roof hall",
+          "road-facing representative facade",
+          "low hedge optionally with fence",
+          "rear external storage",
+          "front car parking option"
+        ]
+      },
+      "note": "2023 local guide; height max 9m and front setback >=12m for reference only.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_24"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_25",
+      "country": "NL",
+      "region": "bergen_op_zoom",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "long rectangular two-level business facade with upper glazing",
+          "ground-level loading/access doors",
+          "wide planted street profile",
+          "parking screened by vegetation"
+        ]
+      },
+      "note": "Sketch of desired qualities, not observed prevalence.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_25"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_26",
+      "country": "ES",
+      "region": "cantabria",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "off-street parking pockets",
+          "side or rear loading",
+          "avoid exposed materials storage",
+          "coordinate surfaces with street character"
+        ]
+      },
+      "note": "Regional design guide hosted by university; not current widespread form.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_26"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_27",
+      "country": "PT",
+      "region": "marinha_grande",
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "level industrial plots",
+          "separate internal parking and pedestrian passages",
+          "permeable lot areas"
+        ]
+      },
+      "note": "Municipal regulations, height max 10m with exceptional functional allowance; not actual stock.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_27"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_fringe_28",
+      "country": "CZ",
+      "region": null,
+      "feature": "industrial_site",
+      "context": "settlement_edge_industry_or_parking",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "large industrial masses",
+          "occasional taller technical silhouettes",
+          "scale contrast against adjoining village fabric"
+        ]
+      },
+      "note": "2018 methodology describes physical character, not category frequency or presence at a particular place.",
+      "limitations": "Scoped candidate traits. Local guidance describes intended design, not actual site state or national prevalence; assessments are source- and era-specific. No third-party artwork or production weights.",
+      "source_ids": [
+        "r7_fringe_28"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_1",
+      "country": "SE",
+      "region": "larod_rabelov_helsingborg",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Detached builder/architect houses, some subsequently altered; low fences, walls or hedges along streets; lawns and evergreen bushes."
+        ]
+      },
+      "note": "Low frontage boundary + lawn + shrub layer; independently age façades and garden. Inventory is local, not a census of Swedish suburbs.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_1_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_2",
+      "country": "SE",
+      "region": "eskilsminne_helsingborg",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "One scheme contains 32 dwellings, detached and semi-detached two-storey houses grouped around two greens, with shared central parking and carports. White brick, timber and large asymmetrical pitched roofs."
+        ]
+      },
+      "note": "Generate coherent groups with shared facilities rather than driveway per dwelling; common architectural palette with house-type variants. Count only applies to this scheme.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_2_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_3",
+      "country": "SE",
+      "region": "eskilsminne_later_infill",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Older detached-house plots subdivided, including lots accessed by narrow stems."
+        ]
+      },
+      "note": "Flag-lot frontage/access geometry distinct from simple street-facing rectangular plot; preserve access rather than assuming every house touches street.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_3_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_4",
+      "country": "DK",
+      "region": "harlev_and_gammel_harlev_aarhus",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Modern detached-house settlement and central school developed apart from older village, approximately a kilometre distant to the southeast, with open fields between."
+        ]
+      },
+      "note": "Historic village and newer suburban cluster can be spatially discontinuous, not a single radial town. Preserve actual green gaps.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_4_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_5",
+      "country": "FI",
+      "region": "helsinki",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Fence materials, colour and height are considered relative to the house and neighbours; where hedges dominate, wooden fences can be visually disruptive. Prefabricated panels are suited to flat terrain, while slope requires site-specific construction."
+        ]
+      },
+      "note": "Distinct hedge and fence families, terrain-aware stepped/raked placement; boundary harmonisation as optional neighbourhood rule, never uniform Finnish fence rule.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_5_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_6",
+      "country": "FI",
+      "region": "helsinki_rukatunturi",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Street boundary options include natural-stone walls or raised banks of 20–60 cm with vegetation; illustrated combined arrangements have 160 cm hedge and 120 cm stone-wall/fence examples."
+        ]
+      },
+      "note": "Low stone or raised earth base with hedge; separate material/height parameters, especially small retaining edges. Values only for this guide, not national standards or observed distributions.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_6_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_7",
+      "country": "NO",
+      "region": "tnsberg",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Retain the relationship between street frontage, setback and hedge/fence; paving the whole setback changes character. Housing cooperatives distinguish immediate private grounds and common central greens."
+        ]
+      },
+      "note": "Render part-private/part-shared green rather than paving all setbacks; use existing street section and site layout before adding car shelters.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_7_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_8",
+      "country": "NO",
+      "region": "heimdal_trondheim",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Early railway suburb with gaps between wooden houses and gardens facing streets. Consultation proposes retaining low-rise character along Stavs veg and retaining a cross-neighbourhood green pedestrian connection."
+        ]
+      },
+      "note": "Historic detached-house spacing and front greenery; model pedestrian through-route separately from vehicle network if supported. Consultation proposal is not evidence that new path has been built.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_8_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_9",
+      "country": "GB",
+      "region": "silchester",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Code identifies cul-de-sac examples in the fringe and allows this form when it supports a straightforward rural layout."
+        ]
+      },
+      "note": "Distinct road-network type for small fringe development; preserve existing dead ends when mapped, no deduction from nationality.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_9_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_10",
+      "country": "GB",
+      "region": "cheshire_west_and_chester",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Discourages suburban branching road networks where they impede walking/cycling; boundary guide differentiates frontage materials and discourages close-boarded timber on public-facing edges."
+        ]
+      },
+      "note": "Vehicle cul-de-sac need not imply walking dead end. Frontage can be hedge/masonry while privacy fencing is private-side. New design guidance is not inventory.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_10_1",
+        "r7_settlement_10_2"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_11",
+      "country": "GB",
+      "region": "north_west_haverhill_west_suffolk",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Field-edge lanes specified with lower density, larger setbacks, interrupted frontage and up to 2.5 storeys; shared-surface lane and native hedge/tree planting."
+        ]
+      },
+      "note": "Candidate edge profile with broken frontage and hedged lane, explicitly prospective. Do not assume scheme built as proposed. Storey limit only local proposal.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_11_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_12",
+      "country": "DE",
+      "region": "bavaria",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Natural settlement edges should respond to terrain and vegetation, preserving features such as orchard belts and grassland near farms."
+        ]
+      },
+      "note": "Transition bands can be open grass, orchard, or irregular woody edge, not always fencing every field side; derive from mapped land use first.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_12_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_13",
+      "country": "DE",
+      "region": "schwabisch_gmund_and_waldstetten",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Local orchard belts and varied/staged vegetation associated with settlement margins, with landscape planning measures to soften edges."
+        ]
+      },
+      "note": "Orchard and tree/shrub gradient with grass understorey; distinguish documented site from proposed planting.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_13_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_14",
+      "country": "BE",
+      "region": "wallonia",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Rear garden vegetation and hedges can integrate settlement into countryside. Guidance considers ridge silhouettes and trees at village entrances, with visibility constraints."
+        ]
+      },
+      "note": "Rear gardens opening toward fields, trees marking town entrance, no automatic continuous opaque hedge.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_14_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_15",
+      "country": "BE",
+      "region": "doel_flanders",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Existing house/garden relationships with the open polder; narrow paved access between houses edged by hedges, with proposed green path treatment."
+        ]
+      },
+      "note": "Small lane/pedestrian link distinct from collector road; do not populate every gap with proposed green-path geometry.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_15_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_16",
+      "country": "CZ",
+      "region": "cakov",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Specifies gable-facing street frontage and gardens toward landscape, local hedge species and simple wire or slatted fencing with no foundation or low base up to 30 cm, frontage fencing up to 160 cm."
+        ]
+      },
+      "note": "Plot orientation and boundary construction as local candidate, exact dimensions not a Czech national rule; require local date/revision verification before legal use.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_16_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_17",
+      "country": "EE",
+      "region": "lahtse_annuksemaa_kiili",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Continuous street-facing alignment, colours compatible with the house, spaced timber slats or metal rods; mesh allowed concealed by decorative hedge."
+        ]
+      },
+      "note": "Street-facing open slat/rod panel with hidden mesh or hedge alternate; align neighbouring panels without sealing property access. Local plan only.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_17_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_settlement_18",
+      "country": "AT",
+      "region": "wiesing_tyrol",
+      "feature": "residential_fringe",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Ecologically important wooded margins and orchard meadows at village edges documented by landscape plan."
+        ]
+      },
+      "note": "Keep an orchard meadow or wooded transition where supported, rather than a hard continuous line of housing behind a fence.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See settlement_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_settlement_18_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_1",
+      "country": "SE",
+      "region": "vag_66_soderbarkesmedjebacken_project",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Gently curved cut/fill slope joins the natural ground, retained topsoil and native ground vegetation on embankment, rounded ditch bottom. Culvert mouth may have an oblique cut flush with the slope; straight cut is also depicted as an option in the text."
+        ]
+      },
+      "note": "SE, Väg 66 Söderbärke–Smedjebacken project; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_1_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_2",
+      "country": "FI",
+      "region": "single_carriageway_cross_section",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Distinct paved shoulder, 0.25 m supporting gravel shoulder in reference figure, inner slope, open ditch bottom, outer slope, then soft edge transition. Separate parallel path and its 0.25 m supporting shoulder are other members of the cross-section grammar, not vehicle lanes."
+        ]
+      },
+      "note": "FI, single-carriageway cross section; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_2_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_3",
+      "country": "FI",
+      "region": "road_access_drainage",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Culvert at a side-road access need not lie exactly on the ditch alignment: guide depicts alternate ditch/entrance geometries. Some access crossings have no culvert at all; do not generate pipe at every driveway."
+        ]
+      },
+      "note": "FI, road-access drainage; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_3_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_4",
+      "country": "NO",
+      "region": "e39_liadal_project",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Side-running path 3 m overall: travel surface 2.5 m, shoulders 0.25 m each. Roadside barrier separates one side; ditch alongside retaining wall on the other has space for drainage and snow storage."
+        ]
+      },
+      "note": "NO, E39 Liadal project; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_4_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_5",
+      "country": "DK",
+      "region": "priority_junction_outside_built_up_area",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Distinguish outer verge from separating strip between road and cycle path. Outer verge 2 m recommendation; 1 m option where cycle/pedestrian areas exist in the junction."
+        ]
+      },
+      "note": "DK, priority junction outside built-up area; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_5_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_6",
+      "country": "PL",
+      "region": "rounded_roadside_ditch_family",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Cross-section figure 4.6.2.6 describes rounded trough depth 0.3–0.5 m, indicated width at least 1.5 m, curved base and softened transitions. Width label belongs to diagram, not a measured channel polygon."
+        ]
+      },
+      "note": "PL, rounded roadside ditch family; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_6_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_7",
+      "country": "PL",
+      "region": "ordinary_rural_driveway_without_footpath_cycleway",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Rounded/flared connection with shoulders on both sides: 0.75 m minimum in normal case, 0.50 m special constrained case. Separate figure depicts driveway crossing the roadside ditch atop a culvert."
+        ]
+      },
+      "note": "PL, ordinary rural driveway without footpath/cycleway; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_7_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_8",
+      "country": "GB",
+      "region": "dorset_agricultural_access",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Bituminous foreground apron on farm entry, gate recessed from public road; where an existing frontage ditch crosses the entry, a culvert may be present (225 mm stated minimum reference)."
+        ]
+      },
+      "note": "GB, Dorset agricultural access; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_8_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_9",
+      "country": "GB",
+      "region": "dorset_heavy_duty_access",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Tapered dropped concrete kerbs join a low bullnose kerb, 125 by 150 mm nominal section and 25 mm exposed upstand. Concrete edge units can border access across verge. Crossing a slab footway may use concrete block paving or concrete."
+        ]
+      },
+      "note": "GB, Dorset heavy-duty access; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_9_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_10",
+      "country": "FR",
+      "region": "interurban_type_r_road",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Historical inspection sheet describes several drainage families: flat/shallow channel, covered ditch, shallow open channel (at most 0.2 m in example), concrete-lined channel at property entry, moderately deep ditch (<0.5 m), deeper ditch."
+        ]
+      },
+      "note": "FR, interurban Type R road; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_10_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_11",
+      "country": "DE",
+      "region": "bavaria",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "REwS adoption provisions distinguish deeper roadside ditches interrupted by pipes under entries from shallow drainage troughs; document prefers the shallow trough design where applicable."
+        ]
+      },
+      "note": "DE, Bavaria; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_11_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_12",
+      "country": "DE",
+      "region": "panketal_brandenburg_local_property_access",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Common municipal driveway reference narrows from 5 m at road edge to 3 m at the lot boundary. Different paving choices are constrained locally; expressly not a Germany-wide driveway default."
+        ]
+      },
+      "note": "DE, Panketal, Brandenburg local property access; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_12_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_13",
+      "country": "NL",
+      "region": "outside_built_up_areas",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Separating verge (tussenberm) distinguishes parallel cycle/moped path or agricultural/local access road from main distributor road. When a cycle path is present on a type-1 local access road, adjacent space is separately classified."
+        ]
+      },
+      "note": "NL, outside built-up areas; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_13_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_14",
+      "country": "CH",
+      "region": "national_road_rest_areas",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Transition from constructed road shoulder to natural ground can be continuous in height rather than a hard roadside ledge, then shallow swale/slope. Exact width and slope depend on site."
+        ]
+      },
+      "note": "CH, national-road rest areas; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_14_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_15",
+      "country": "IE",
+      "region": "national_route_village_entrance",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Three conceptual environments: open rural fringe, more sparsely built transition zone, and visually enclosed town centre. The same road runs through all three; gradual change in landscape formality, shrub/tree composition, verge mowing; hard shoulder may taper away with edge hatching; signs and vertical features distinguish village gateway."
+        ]
+      },
+      "note": "IE, national-route village entrance; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_15_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_16",
+      "country": "IE",
+      "region": "national_route_transition_zone",
+      "feature": "road_edge",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Footpath provision varies with building/community activity. Documented old N55 Cavan photo shows red cycling surface alongside footpath, hedges/walls and houses; a second photo series documents segregated path in Killarney."
+        ]
+      },
+      "note": "IE, national-route transition zone; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_16_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_17",
+      "country": "GB",
+      "region": "dmrb_parking_lay_by_a",
+      "feature": "parking_area",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Dedicated kerbed separation island between main road and lay-by, pavement parking width at least 3.5 m, central parking area length at least 45 m (other access/taper lengths excluded), footway at back."
+        ]
+      },
+      "note": "GB, DMRB parking lay-by A; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_17_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_18",
+      "country": "GB",
+      "region": "dmrb_parking_lay_by_b",
+      "feature": "parking_area",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Directly adjacent to road without separator island, parking width at least 3.5 m, length 30–100 m; distinct widened pocket rather than a continuous hard shoulder."
+        ]
+      },
+      "note": "GB, DMRB parking lay-by B; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_18_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_19",
+      "country": "SE",
+      "region": "malmo_uninterrupted_footway",
+      "feature": "access_crossing",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Side-street entry keeps walking-surface material continuous through the crossing on raised section; no uninterrupted-radius kerb boundary across it. Driveway entries can show small sett paving or concrete block paving. General guidance differentiates slab paths, industrial asphalt paths and residential gravel paths."
+        ]
+      },
+      "note": "SE, Malmö, uninterrupted footway; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_19_1",
+        "r7_road_edge_19_2"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_20",
+      "country": "DK",
+      "region": "urban_side_road_crossing",
+      "feature": "access_crossing",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Raised crossing with different surface from side road; continuous footpath and/or cycle surface aligned to main road. Kerb-separated cycle track can visually remain distinct from separate footway at junction."
+        ]
+      },
+      "note": "DK, urban side-road crossing; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_20_1",
+        "r7_road_edge_20_2"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_21",
+      "country": "FR",
+      "region": "local_access_off_cycle_track_street",
+      "feature": "access_crossing",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "A through footway and cycleway can remain continuous over low-traffic access intersections; crossing the sidewalk and cycleway is also a documented entry arrangement for individual properties."
+        ]
+      },
+      "note": "FR, local access off cycle-track street; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_21_1",
+        "r7_road_edge_21_2"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r7_road_edge_22",
+      "country": "GB",
+      "region": "england_active_travel_guidance",
+      "feature": "access_crossing",
+      "context": "settlement_edge_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Side-road mouth may be a raised continuous footway surface rather than a lowered sidewalk terminating at car lanes."
+        ]
+      },
+      "note": "GB, England active-travel guidance; see source-specific limits in note.",
+      "limitations": "Scoped reference, not an occurrence rate, national default, current legal advice or mapped location. See road_edge_followup.md for exact edition and limitations; no copying of source illustrations.",
+      "source_ids": [
+        "r7_road_edge_22_1"
       ],
       "activation": "research_only"
     }
