@@ -34,6 +34,7 @@ global uniform float g_lamp_i;
 global uniform float g_wet;
 global uniform float g_fx;
 global uniform float g_shader_lamps;
+global uniform float g_dirt;  // how dirty the season leaves the cars (atmosphere.gd SEASONS dirt): dust in summer, mud and road salt in the cold months
 global uniform float g_puddle;  // the ground's wetness after rain (atmosphere.gd moist): puddles on roads and gravel
 global uniform float g_rain;
 global uniform sampler2D g_flow : filter_linear, repeat_disable;  // the rivers' flow / 1.5 m/s around .5 (world_view.gd _flow_image)
@@ -204,6 +205,7 @@ void vertex(){
     if(g_snow>.6)VERTEX=vec3(0.);}
   if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*8.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+  if(cls==23)lp=VERTEX;  // a car's paint: its own space, so the dirt rides with it
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
     const vec4 CT[7]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
       vec4(-2.13,.837,1.01,.839),vec4(-1.29,1.172,.90,1.266),vec4(-1.73,.944,1.15,1.202));  // tail z, z scale, belt y, y scale: printed by tools/bake_car.py
@@ -345,6 +347,11 @@ void fragment(){
     float bw=mix(.3,1.8,smoothstep(.25,.75,vn(P.xz*.07+9.)));  // a wide bare bank here, the grass down to the water there
     a=mix(a,soil,1.-smoothstep(bw,bw+1.,d));a*=1.-.3*(1.-smoothstep(.2,1.,d));}}  // darker where it is wet
   if(m==16)a=col.rgb*(.93+.07*h1(floor(P.xz*7.)));
+  if(m==23){  // a car's paint (alpha: this car's dirtiness): a dusty or salty film, thickest low on the doors where the road splashes up, washed off by rain
+    float lo=1.-smoothstep(.25,1.,lp.y),n=vn(lp.xz*vec2(2.3,1.1)+lp.y*1.7)*.6+vn(lp.xz*9.)*.4*fd(.1,dist*g_pxk);
+    float d=clamp(g_dirt*col.a*.42*(.55+.9*lo)*(.75+.5*n)*(1.-.5*g_puddle),0.,.7);
+    a=mix(a,mix(vec3(.5,.45,.38),vec3(.56,.57,.58),smoothstep(.1,.5,g_snow)),d);  // beige dust, grey road salt where there is snow
+    m=4;}  // then it takes snow on the roof and bonnet like any solid
   if(g_snow>0.&&m!=21&&m!=1&&m!=18&&m!=13&&m!=15&&m!=16&&m!=17&&m!=19&&m!=20){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
     float cov=smoothstep(th-.05,th+.05,n)*(m==4||(m>5&&m<9)?smoothstep(.75,.92,N.y):smoothstep(.3,.7,N.y));
     if(m==5||m==12)cov*=step(.42,vn3(P*2.2));
