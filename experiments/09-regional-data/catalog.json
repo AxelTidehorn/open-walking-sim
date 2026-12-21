@@ -5383,6 +5383,626 @@
       "edition_note": "Source-scoped research reference; no asset or artwork imported.",
       "reuse": "reference_only",
       "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_se_topo10",
+      "name": "Lantmäteriet Topografi 10, anläggningsområde",
+      "url": "https://geotorget.lantmateriet.se/dokumentation/GEODOK/51/latest/informationsinnehall/tema-anlaeggningsomrade.html",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Facility geometry, code lists, selection rules; product documentation checked 2026-12-21.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_se_topo10_licence",
+      "name": "Lantmäteriet Topografi 10, 2026.05",
+      "url": "https://geotorget.lantmateriet.se/dokument/projects/topografi-10-nedladdning-vektor/released/2026.05/",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "edition_note": "CC BY 4.0 stated; download via order; verify conditions for the actual extract and attribution.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_gb_os_greenspace",
+      "name": "OS Open Greenspace product details",
+      "url": "https://docs.os.uk/os-downloads/products/land-and-terrain-portfolio/os-open-greenspace/os-open-greenspace-overview/product-details",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Feature types, functions, IDs, nesting and geometry.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_gb_os_opendata",
+      "name": "Ordnance Survey OpenData portfolio",
+      "url": "https://www.ordnancesurvey.co.uk/products/open-data",
+      "type": "dataset_metadata",
+      "scope": "GB",
+      "edition_note": "OGL for OS OpenData; actual release terms/attribution still needed.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_gb_os_greenspace_spec",
+      "name": "OS Open Greenspace technical specification",
+      "url": "https://www.ordnancesurvey.co.uk/documents/product-support/tech-spec/os-open-greenspace-technical-specification.pdf#page=4",
+      "type": "dataset_metadata",
+      "scope": "GB",
+      "edition_note": "April 2023, explicitly an OS OpenData product.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_nl_imgeo22",
+      "name": "Geonovum IMGeo 2.2 data catalogue",
+      "url": "https://docs.geostandaarden.nl/imgeo/catalogus/imgeo/",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "Sections 8.18, 8.24, 8.28, 8.34; optional non-BGT classes; not guaranteed nationwide.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_nl_imgeo_optional",
+      "name": "Geonovum IMGeo 2.1.1 optional extension",
+      "url": "https://www.geonovum.nl/uploads/standards/downloads/IMGeoGegevenscatalogus211.pdf#page=9",
+      "type": "dataset_metadata",
+      "scope": "NL",
+      "edition_note": "Older edition establishes optional plus topography; compare current v2.2.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_fr_bdtopo_sport",
+      "name": "IGN BD TOPO 3.5 sports field class",
+      "url": "https://geoservices.ign.fr/sites/default/files/2025-08/DC_BDTOPO_3-5.pdf#page=114",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "July 2025, section 8.11, NATURE.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_fr_bdtopo_sport_detail",
+      "name": "IGN BD TOPO 3.5 detailed sports field fields",
+      "url": "https://geoservices.ign.fr/sites/default/files/2025-08/DC_BDTOPO_3-5.pdf#page=117",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "July 2025, nature_detaillee and tennis/padel selection.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_fr_bdtopo_licence",
+      "name": "IGN BD TOPO product metadata",
+      "url": "https://www.data.gouv.fr/datasets/bd-topo-r",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Licence Ouverte 2.0; v3.5; metadata updated 2026-11-12.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_fr_data_es",
+      "name": "Ministère des Sports Data ES full dataset",
+      "url": "https://www.data.gouv.fr/datasets/data-es-recensement-des-equipements-sportifs-et-lieux-de-pratique-complet-1",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Licence Ouverte / Etalab 2.0, update 2026-12-18; metropolitan and overseas, activities joined to equipment and installations.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_fr_data_es_api",
+      "name": "Data ES API metadata",
+      "url": "https://www.data.gouv.fr/dataservices/api-data-es",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Equipment and site attributes, including dimensions, stands and accessibility; distinct identifier for each facility.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_fr_data_es_method",
+      "name": "Data ES methodological guide",
+      "url": "https://equipements.sports.gouv.fr/pages/guide-methodologique/",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "Section 4.4 surface and dimensional definitions; guide not a measured facility.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_fi_lipas_api",
+      "name": "LIPAS API v2 documentation",
+      "url": "https://github.com/lipas-liikuntapaikat/lipas/blob/master/docs/api-v2.md",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "Sports Sites and LOIs; type.type-code, status, geometries and activities; retrieved docs, pin API/version for import.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_fi_lipas_licence",
+      "name": "University of Jyväskylä LIPAS data policy",
+      "url": "https://www.jyu.fi/en/node/129134/lipas-liikunnan-paikkatietojarjestelma",
+      "type": "dataset_metadata",
+      "scope": "FI",
+      "edition_note": "CC BY 4.0; named source and sample date; local mirror recommended.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_no_fkb_arealbruk",
+      "name": "FKB-Arealbruk registry",
+      "url": "https://data.norge.no/en/datasets/c10d0a84-65f1-3183-8c4f-25f1da1f1794/fkb-arealbruk",
+      "type": "dataset_metadata",
+      "scope": "NO",
+      "edition_note": "Physical use, not comprehensive; open described but exact licence/export eligibility to verify.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_no_ssb_areal",
+      "name": "Statistics Norway land use methodology",
+      "url": "https://www.ssb.no/natur-og-miljo/areal/statistikk/arealbruk-og-arealressurser",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "Section 1.4 source object types; includes FKB and N50; land-use statistics not an asset inventory.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_cz_zabaged_cemetery",
+      "name": "ZABAGED older object catalogue",
+      "url": "https://geoportal.cuzk.cz/Dokumenty/KATALOG_OBJEKTU_ZABAGED_2022.pdf#page=40",
+      "type": "authority_guide",
+      "scope": "CZ",
+      "edition_note": "2022, p.38 class 1.24 historical example; current schema not verified.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_cz_zabaged_licence",
+      "name": "Czech public administration ZABAGED data access",
+      "url": "https://portal.gov.cz/sluzby-vs/poskytnuti-udaju-zakladni-baze-geografickych-dat-cr-zabaged-S2470",
+      "type": "dataset_metadata",
+      "scope": "CZ",
+      "edition_note": "CC BY 4.0 published spatial data, exceptions for archival/aerial survey imagery.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_pl_bdot10k",
+      "name": "Polish Geoportal BDOT10k data",
+      "url": "https://www.geoportal.gov.pl/en/data/topographic-objects-database-bdot10k/",
+      "type": "dataset_metadata",
+      "scope": "PL",
+      "edition_note": "Free for any purpose stated, county/voivodeship/national downloads; verify attribution and exact conditions.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_pl_bdot10k_parquet",
+      "name": "GUGiK BDOT10k by object class",
+      "url": "https://www.gov.pl/web/gugik/nowy-sposob-udostepniania-danych-bdot10k",
+      "type": "dataset_metadata",
+      "scope": "PL",
+      "edition_note": "2026-04-16; per-class GPKG/GeoParquet.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_pl_complex_categories",
+      "name": "Statistics Poland statistical data variable packages",
+      "url": "https://bip.stat.gov.pl/dzialalnosc-statystyki-publicznej/pakiety-zmiennych-ujete-w-zakresie-przekazywanych-danych/",
+      "type": "authority_guide",
+      "scope": "PL",
+      "edition_note": "Land-use complex categories, not a BDOT10k code dictionary.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_at_vienna_play",
+      "name": "Vienna playground locations",
+      "url": "https://www.data.gv.at/katalog/datasets/bd8b518b-d812-46f9-b367-4c1b660cfc99",
+      "type": "dataset_metadata",
+      "scope": "AT",
+      "edition_note": "CC BY 4.0; TYP_DETAIL, SPIELPLATZ_DETAIL, STANDORT, BEZIRK; updated 2025-11-20.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_at_vienna_collection",
+      "name": "Vienna recyclable material collection sites",
+      "url": "https://www.data.gv.at/katalog/datasets/8d482810-26da-4bbc-8599-6b1fd1ab8743",
+      "type": "dataset_metadata",
+      "scope": "AT",
+      "edition_note": "Point metadata; full field list and licence still need direct distribution verification.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_at_vienna_mist",
+      "name": "Vienna larger waste reception sites",
+      "url": "https://www.data.gv.at/katalog/datasets/54fc7750-8540-4c22-8d46-9a6a2641c41a",
+      "type": "dataset_metadata",
+      "scope": "AT",
+      "edition_note": "CC BY 4.0, OBJEKT and access context; sites not bins.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_es_madrid_play",
+      "name": "Madrid individual playground equipment",
+      "url": "https://datos.gob.es/es/catalogo/l01280796-mobiliario-urbano-juegos-en-areas-infantiles",
+      "type": "dataset_metadata",
+      "scope": "ES",
+      "edition_note": "2026 CSV, CC BY 4.0 metadata; type and coordinates; schema changed in 2019.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_es_pamplona_play",
+      "name": "Pamplona municipal play areas",
+      "url": "https://datos.gob.es/es/catalogo/a15002917-parques-de-juegos-infantiles-ayuntamiento-de-pamplona-iruneko-udala1",
+      "type": "dataset_metadata",
+      "scope": "ES",
+      "edition_note": "Municipal park location/info, SHP; distribution licence not extracted.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_es_vigo_glass",
+      "name": "Vigo green glass collection receptacles",
+      "url": "https://datos.gob.es/en/catalogo/l01360577-situacion-de-los-contenedores-de-recogida-de-reciclaje-de-vidrio-iglu-verde",
+      "type": "dataset_metadata",
+      "scope": "ES",
+      "edition_note": "CSV 2026; source identifies green igloo category; check exact distribution licence.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_es_biscay_waste",
+      "name": "Biscay waste collection containers",
+      "url": "https://opendatabizkaia.eus/en/dataset/contenedores",
+      "type": "dataset_metadata",
+      "scope": "ES",
+      "edition_note": "Garbiker-managed types and different years; not necessarily all operators/materials; check terms.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_ie_dlr_bringbanks",
+      "name": "Dún Laoghaire-Rathdown bring banks",
+      "url": "https://data.gov.ie/dataset/bring-banks-dlr/resource/b6e0ec93-fcd8-424d-801b-26d7d5bbc544",
+      "type": "dataset_metadata",
+      "scope": "IE",
+      "edition_note": "2025 SHP with location and accepted materials, CC BY 4.0.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_ie_monaghan_bringbanks",
+      "name": "Monaghan County bring bank locations",
+      "url": "https://data.gov.ie/dataset/d83a4b0c-1a75-4291-8c41-d92f9ff64e61/resource/40c01461-2631-4567-9cf8-56f8c95e8341",
+      "type": "dataset_metadata",
+      "scope": "IE",
+      "edition_note": "GeoJSON WGS84; exact release licence needs independent check.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_se_sopinfo",
+      "name": "Sopinfo station data export",
+      "url": "https://sopinfo.se/verktyg/export/",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "edition_note": "Third-party aggregator; claims personal/commercial use; upstream provenance, coverage and redistribution conditions unverified.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_de_berlin_allotment_stock",
+      "name": "Berlin allotment stock 2025",
+      "url": "https://www.berlin.de/sen/uvk/_assets/natur-gruen/stadtgruen/daten-und-fakten/kleingartenbestand_berlin_2025.pdf?ts=1796806758#page=1",
+      "type": "statistical_report",
+      "scope": "DE",
+      "edition_note": "31 December 2025; count of sites, parcels and hectares, subset with fixed development plan.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_de_berlin_gardens",
+      "name": "Berlin gardening: allotments",
+      "url": "https://www.berlin.de/gaertnern/vielfalt-der-gaerten/kleingaerten-1518019.php",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "General city description; typical size range is descriptive, not measured distribution.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_de_berlin_cemetery",
+      "name": "Berlin cemeteries and biodiversity",
+      "url": "https://www.berlin.de/sen/uvk/natur-und-gruen/biologische-vielfalt/berliner-beispiele/urbane-vielfalt/friedhoefe/",
+      "type": "landscape_assessment",
+      "scope": "DE",
+      "edition_note": "Luisenstädtischer Friedhof local vegetation and form.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_de_berlin_play",
+      "name": "Berlin public playground data and facts",
+      "url": "https://www.berlin.de/sen/uvk/natur-und-gruen/stadtgruen/daten-und-fakten/spielplaetze/",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "Gross area contains paths and planted edges; 2025 stock summary.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_dk_cph_havelodder",
+      "name": "Copenhagen cultural traces survey, garden plots",
+      "url": "https://www.kk.dk/sites/default/files/2021-10/18032021_-_bilag_til_klaus_myginds_svar_-_kulturspor_-_kortlaegning_af_kulturhistoriske.pdf#page=42",
+      "type": "landscape_assessment",
+      "scope": "DK",
+      "edition_note": "2021, p.42, 20 remaining plots near Kløvermarken, not citywide.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_fi_herttoniemi_allotment",
+      "name": "Helsinki Herttoniemi allotment garden",
+      "url": "https://tpr.hel.fi/TPRalusta/en/notification/info/3315/",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "Local city platform description; founded 1934, 7.5 ha and 182 cottages; no current parcel survey.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_fi_marjaniemi_allotment",
+      "name": "Helsinki Marjaniemi allotment garden",
+      "url": "https://tpr.hel.fi/TPRalusta/notification/info/3149/",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "Founded 1946; published 320 cottages, no geometry.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_fi_kivinokka",
+      "name": "Helsinki Kivinokka recreation area",
+      "url": "https://www.hel.fi/en/culture-and-leisure/outdoor-activities-parks-and-nature-destinations/outdoor-recreation-areas/kivinokka-outdoor-recreation-area",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "Public recreation area with privately rented cottage and allotment plots; access not uniform.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_gb_hildenborough",
+      "name": "Hildenborough conservation area appraisal",
+      "url": "https://www.tmbc.gov.uk/downloads/file/1594/hildenborough-conservation-area-appraisal#page=10",
+      "type": "landscape_assessment",
+      "scope": "GB",
+      "edition_note": "p.10 churchyard local boundary and trees, historic appraisal.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_gb_aberdeenshire_allotment",
+      "name": "Aberdeenshire planning advice allotments",
+      "url": "https://www.aberdeenshire.gov.uk/acblobstorage/b1c00f59-defc-4c4d-9789-07266815fcdf/pa2023-02---planning-advice---allotments.pdf#page=3",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "2023 planning advice; typical approximate 250 m², shape depends on site.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_ie_tullaroan",
+      "name": "Heritage Ireland Tullaroan church",
+      "url": "https://heritageireland.ie/unguided-sites/tullaroan-church/",
+      "type": "heritage_reference",
+      "scope": "IE",
+      "edition_note": "Co. Kilkenny named historic site, not typical modern cemetery.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_ie_annagh",
+      "name": "Heritage Ireland Annagh church",
+      "url": "https://heritageireland.ie/unguided-sites/annagh-church/",
+      "type": "heritage_reference",
+      "scope": "IE",
+      "edition_note": "Co. Kerry named ruined church with old and modern cemetery.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_ie_kilcash",
+      "name": "Heritage Ireland Kilcash church",
+      "url": "https://heritageireland.ie/unguided-sites/kilcash-church/",
+      "type": "heritage_reference",
+      "scope": "IE",
+      "edition_note": "Named village monument, historic grave markers and mausoleum; no inscriptions reproduced.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_se_frinnaryd",
+      "name": "Frinnaryd church description",
+      "url": "https://www.svenskakyrkan.se/filer/561291/Kyrkobeskrivning%20Frinnaryd%202023_PS%20WEB.pdf#page=15",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "2023 description p.15, Jönköping county, cemetery boundary and planting.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_se_kvibille",
+      "name": "Kvibille cemetery",
+      "url": "https://www.svenskakyrkan.se/getinge-oskarstrom/kvibille-kyrkogard",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Named village cemetery, includes 2023 additions.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_se_moheda_cemetery",
+      "name": "Moheda parish cemeteries and seasonal maintenance",
+      "url": "https://www.svenskakyrkan.se/mohedapastorat/kyrkogardar",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Parish describes seasonal care service, not every grave.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_se_vrigstad_cemetery",
+      "name": "Sävsjö parish magazine summer 2018",
+      "url": "https://www.svenskakyrkan.se/filer/887598/2-2018.pdf?id=2711956#page=10",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "2018 p.10, burial forms including shared ash memorial and memorial grove in Vrigstad.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_se_alvesta_play",
+      "name": "Alvesta municipal playground list",
+      "url": "https://www.alvesta.se/uppleva-och-gora/idrott-motion-och-friluftsliv/friluftsliv-och-motion/lekplatser/",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Municipal public list; four named Moheda sites, no apparatus or date per site.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_se_alvesta_pitches",
+      "name": "Alvesta municipal football fields",
+      "url": "https://www.alvesta.se/uppleva-och-gora/idrott-motion-och-friluftsliv/friluftsliv-och-motion/fotbollsplaner/",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Last updated 4 March 2024; municipal bookable pitches, excludes association-run sites.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_se_savsjo_play",
+      "name": "Sävsjö playground classes",
+      "url": "https://savsjo.se/kultur-och-fritid/friluftsliv-och-motion/lekplatser-och-aktivitetsytor.html",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Undated page, contains inconsistent totals/list counts; do not extract complete stock.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_se_savsjo_play_phaseout",
+      "name": "Sävsjö playground phaseout notice",
+      "url": "https://www.savsjo.se/nyheter-och-driftmeddelanden/nyheter/2025-06-18-kommunen-minskar-antalet-lekplatser.html",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "18 June 2025; gradual removal, not proof of present absence.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_se_jonkoping_play",
+      "name": "Jönköping playgrounds",
+      "url": "https://www.jonkoping.se/fritid-kultur--natur/friluftsliv-natur-och-parker/lekplatser-och-lekparker",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Current municipal description and named examples; no detailed geospatial export verified.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_pt_ecoponto",
+      "name": "Portuguese government sustainability guide",
+      "url": "https://www.sg.pcm.gov.pt/media/14hdk4ph/guia-de-boas-pr%C3%A1ticas-sustentabilidade.pdf#page=6",
+      "type": "authority_guide",
+      "scope": "PT",
+      "edition_note": "p.6 office waste separation example; label colours not container-shape law.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_se_waste_sign",
+      "name": "Avfall Sverige guide for waste spaces",
+      "url": "https://www.avfallsverige.se/media/21ad300b/handbok-fo-r-avfallsutrymmen.pdf#page=17",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "2023 figure, industry guidance; sign palette not body colours; no copied symbols.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_gb_brent_cabinets",
+      "name": "Brent placemaking guide",
+      "url": "https://www-prod.brent.gov.uk/media/8403005/brent-placemaking-guide.pdf#page=57",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "p.57 street cabinet exterior finish and placement recommendations, not installed inventory.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_gb_croydon_cabinets",
+      "name": "Croydon public realm guide",
+      "url": "https://www.croydon.gov.uk/sites/default/files/Planning/Croydon%20Public%20Realm%20Design%20Guide%202019.pdf#page=86",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "2019 p.82 utilities cabinets, local guidance; not installed inventory.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_nl_msr_typology",
+      "name": "Stimuleringsfonds Architectuur onder Spanning",
+      "url": "https://www.stimuleringsfonds.nl/en/projects/projects-envisioning-an-urban-future-no-longer-driven-by-economic-growth",
+      "type": "research_report",
+      "scope": "NL",
+      "edition_note": "Design research, freestanding/integrated external forms; proposals not existing inventory.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_pl_allotment_law",
+      "name": "Polish allotment act consolidated text",
+      "url": "https://api.sejm.gov.pl/eli/acts/DU/2021/1073/text.html",
+      "type": "authority_guide",
+      "scope": "PL",
+      "edition_note": "2021 consolidated text, art.2; historical dimensional reference, verify current edition before use.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_int_ifab_pitch",
+      "name": "IFAB Law 1 field of play",
+      "url": "https://www.theifab.com/laws/latest/the-field-of-play/",
+      "type": "authority_guide",
+      "scope": "Europe",
+      "edition_note": "Dimensions for competition football; no automatic application to informal play or polygons.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r8_ie_gaa_pitch",
+      "name": "GAA rules of specification",
+      "url": "https://www.gaa.ie/api/images/image/upload/t_q-best/prd/brrkask6svudmn1i7nyf.pdf#page=5",
+      "type": "authority_guide",
+      "scope": "IE",
+      "edition_note": "Rule 1, p.5. Historic reference of available edition; verify current sport variant before use.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
     }
   ],
   "records": [
@@ -16530,6 +17150,862 @@
       "source_ids": [
         "r7_road_edge_22_1"
       ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_moheda_play",
+      "country": "SE",
+      "region": "moheda",
+      "context": "documented_local_example",
+      "feature": "playground",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Municipality lists four public play sites in Moheda; park name or listed site is a site, not a precise equipment count."
+        ]
+      },
+      "source_ids": [
+        "r8_se_alvesta_play"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "No plan or equipment specification in listing. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_moheda_gravel_pitch",
+      "country": "SE",
+      "region": "moheda",
+      "context": "documented_local_example",
+      "feature": "sports_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Vegbyplanen is listed under gravel football fields, distinct from the grass pitches in Alvesta."
+        ]
+      },
+      "source_ids": [
+        "r8_se_alvesta_pitches"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "2024 listing; association fields not included. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_savsjo_neighbourhood_play",
+      "country": "SE",
+      "region": "savsjo_municipality",
+      "context": "documented_local_example",
+      "feature": "playground",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Small B-category sites have less equipment than A-category sites; A sites themselves vary with service area and available space."
+        ]
+      },
+      "source_ids": [
+        "r8_se_savsjo_play"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Page totals and individual list counts disagree. Do not assign equipment count or derive a complete stock. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_savsjo_activity_surface",
+      "country": "SE",
+      "region": "savsjo_municipality",
+      "context": "documented_local_example",
+      "feature": "sports_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Informal sport area can combine ball play, boards, goals and basketball hoops."
+        ]
+      },
+      "source_ids": [
+        "r8_se_savsjo_play"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Examples, not all features at every site. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_vrigstad_play_phaseout",
+      "country": "SE",
+      "region": "vrigstad",
+      "context": "planned_change",
+      "feature": "playground",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "A small local play area was named in a phased closure programme; failed equipment will not be replaced and mowing is reduced before removal."
+        ]
+      },
+      "source_ids": [
+        "r8_se_savsjo_play_phaseout"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "2025 announcement not evidence that the site is already removed. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_jonkoping_play_cluster",
+      "country": "SE",
+      "region": "jonkoping",
+      "context": "documented_local_example",
+      "feature": "playground",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Friaredalen separates a play area, ball fields, outdoor exercise and skate/parkour zones in a shared recreational setting."
+        ]
+      },
+      "source_ids": [
+        "r8_se_jonkoping_play"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Named site; no inference that all towns have these elements. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_kalgarden_play",
+      "country": "SE",
+      "region": "jonkoping_kalgarden",
+      "context": "documented_local_example",
+      "feature": "playground",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Mix of climbing walls, low landforms, swings and trampoline on accessible impact surface; a public toilet is listed nearby."
+        ]
+      },
+      "source_ids": [
+        "r8_se_jonkoping_play"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Named site only. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_moheda_grave_season",
+      "country": "SE",
+      "region": "moheda",
+      "context": "documented_local_example",
+      "feature": "cemetery",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Care service describes spring/summer flowers, autumn/winter greenery and memorial lights near All Saints."
+        ]
+      },
+      "source_ids": [
+        "r8_se_moheda_cemetery"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Seasonal care option, not all graves or actual placement. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_vrigstad_memorial",
+      "country": "SE",
+      "region": "vrigstad",
+      "context": "documented_local_example",
+      "feature": "cemetery",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Parish publication distinguishes personal grave plots from collective ash memorial and memorial grove."
+        ]
+      },
+      "source_ids": [
+        "r8_se_vrigstad_cemetery"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "2018 reference; no current location or layout asserted; omit real names. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_frinnaryd_cemetery",
+      "country": "SE",
+      "region": "frinnaryd",
+      "context": "documented_local_example",
+      "feature": "cemetery",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Dry-laid stone perimeter, metal gates, mature deciduous tree ring; hedge and gravel path divisions between grave sections."
+        ]
+      },
+      "source_ids": [
+        "r8_se_frinnaryd"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Named historical site; use original simplified forms. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_kvibille_cemetery",
+      "country": "SE",
+      "region": "kvibille",
+      "context": "documented_local_example",
+      "feature": "cemetery",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Village-centre rectangular cemetery, gravel paths between sections, stone boundary to west, hedges elsewhere; newer memorial area distinct."
+        ]
+      },
+      "source_ids": [
+        "r8_se_kvibille"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Named local reference. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_allotment_types",
+      "country": "SE",
+      "region": "swedish_topography_guidance",
+      "context": "mapping_reference",
+      "feature": "allotment",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Separate possible cottage/greenhouse plots from growing plots with optional small shed."
+        ]
+      },
+      "source_ids": [
+        "r8_se_topo10"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Categorical definition, not prevalence or proof of a shed. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_activity_park_scope",
+      "country": "SE",
+      "region": "swedish_topography_guidance",
+      "context": "mapping_reference",
+      "feature": "playground",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Activity park may represent larger playground, outdoor gym, skate or pumptrack; small private or nested facilities can be omitted."
+        ]
+      },
+      "source_ids": [
+        "r8_se_topo10"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Map class not a specific equipment inventory. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_sport_site_vs_pitch",
+      "country": "SE",
+      "region": "swedish_topography_guidance",
+      "context": "mapping_reference",
+      "feature": "sports_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Sports complex can contain clubhouse, spectator area, parking and greenery; individual playing fields are separate geometries."
+        ]
+      },
+      "source_ids": [
+        "r8_se_topo10"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Definition only; no automatic additions. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_waste_site_selection",
+      "country": "SE",
+      "region": "swedish_topography_guidance",
+      "context": "mapping_reference",
+      "feature": "waste_collection",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Waste facility includes larger recycling centres and landfill, explicitly excludes smaller recycling stations."
+        ]
+      },
+      "source_ids": [
+        "r8_se_topo10"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Missing mapped point cannot prove absence. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_se_waste_sign_role",
+      "country": "SE",
+      "region": "swedish_waste_guidance",
+      "context": "design_guidance",
+      "feature": "waste_collection",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Industry sign examples distinguish garden waste, food waste and coloured glass packaging with distinct green-family label colours."
+        ]
+      },
+      "source_ids": [
+        "r8_se_waste_sign"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "2023 guidance; label colours, not container paint; no reproduction of pictograms. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_gb_hildenborough_churchyard",
+      "country": "GB",
+      "region": "hildenborough",
+      "context": "documented_local_example",
+      "feature": "cemetery",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Low local stone roadside wall, mature yews/hedges around other sides, historic roofed gate, an open edge adjoining a hall and parking."
+        ]
+      },
+      "source_ids": [
+        "r8_gb_hildenborough"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Conservation appraisal, no modern field verification. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_gb_allotment_advice",
+      "country": "GB",
+      "region": "aberdeenshire",
+      "context": "design_guidance",
+      "feature": "allotment",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Traditional full plot is described as approximately 250 square metres; actual geometry varies by fit within the site."
+        ]
+      },
+      "source_ids": [
+        "r8_gb_aberdeenshire_allotment"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Local planning advice, not a national installed distribution. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_gb_greenspace_nested",
+      "country": "GB",
+      "region": "great_britain_greenspace",
+      "context": "mapping_reference",
+      "feature": "playground",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Play area polygons may overlap encompassing park polygons; smaller function site is not duplicate land cover."
+        ]
+      },
+      "source_ids": [
+        "r8_gb_os_greenspace"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Generalised site geometry not play item location. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_gb_religious_greenspace",
+      "country": "GB",
+      "region": "great_britain_greenspace",
+      "context": "mapping_reference",
+      "feature": "cemetery",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Cemetery and religious grounds are distinct OS functions; accessible natural surface threshold affects religious grounds selection."
+        ]
+      },
+      "source_ids": [
+        "r8_gb_os_greenspace"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Public-oriented selection; no claim that unlisted burial grounds absent. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_gb_brent_cabinet",
+      "country": "GB",
+      "region": "brent",
+      "context": "design_guidance",
+      "feature": "utility_cabinet",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Guide prefers dark-painted galvanised exterior cabinet, placed against back of footway where feasible."
+        ]
+      },
+      "source_ids": [
+        "r8_gb_brent_cabinets"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Local proposed design practice, no location, internals or installed inventory. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_gb_croydon_cabinet",
+      "country": "GB",
+      "region": "croydon",
+      "context": "design_guidance",
+      "feature": "utility_cabinet",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Ground-level boxes can be dark and have ribbed panels; local guidance prefers existing vertical boundary features over free placement."
+        ]
+      },
+      "source_ids": [
+        "r8_gb_croydon_cabinets"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "2019 design guidance rather than installed count. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_ie_tullaroan_graveyard",
+      "country": "IE",
+      "region": "tullaroan",
+      "context": "documented_local_example",
+      "feature": "cemetery",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Rectangular burial enclosure around historic rubble-stone church."
+        ]
+      },
+      "source_ids": [
+        "r8_ie_tullaroan"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Specific national monument, no population inference. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_ie_annagh_graveyard",
+      "country": "IE",
+      "region": "annagh_kerry",
+      "context": "documented_local_example",
+      "feature": "cemetery",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "A medieval church ruin sits within both older and newer cemetery areas."
+        ]
+      },
+      "source_ids": [
+        "r8_ie_annagh"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Named heritage site. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_ie_kilcash_graveyard",
+      "country": "IE",
+      "region": "kilcash",
+      "context": "documented_local_example",
+      "feature": "cemetery",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Historic village church grounds combine old standing memorial stones with a family mausoleum."
+        ]
+      },
+      "source_ids": [
+        "r8_ie_kilcash"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Named heritage place; no exact monument or names duplicated. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_ie_gaa_field",
+      "country": "IE",
+      "region": "gaa_reference",
+      "context": "design_guidance",
+      "feature": "sports_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Gaelic games field has a different elongated rectangular geometry and transverse marking layout from association football; youth sizes may be smaller."
+        ]
+      },
+      "source_ids": [
+        "r8_ie_gaa_pitch"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Competition reference, see numeric notes; do not apply to all Irish green fields. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_fi_herttoniemi_gardens",
+      "country": "FI",
+      "region": "helsinki_herttoniemi",
+      "context": "documented_local_example",
+      "feature": "allotment",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Small cottages and gardens arranged within a hillside allotment settlement with older cottages present."
+        ]
+      },
+      "source_ids": [
+        "r8_fi_herttoniemi_allotment"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Named garden with area and cottage count as reported, not exact plot dimensions. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_fi_marjaniemi_gardens",
+      "country": "FI",
+      "region": "helsinki_marjaniemi",
+      "context": "documented_local_example",
+      "feature": "allotment",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Postwar allotment colony has many small cottages concentrated together."
+        ]
+      },
+      "source_ids": [
+        "r8_fi_marjaniemi_allotment"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Named garden; no measured materials or boundaries. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_fi_kivinokka_private_plots",
+      "country": "FI",
+      "region": "helsinki_kivinokka",
+      "context": "documented_local_example",
+      "feature": "allotment",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Public recreation and paths can coexist with private cottage lots and gardens; preserve the distinction."
+        ]
+      },
+      "source_ids": [
+        "r8_fi_kivinokka"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Site-specific access information; not all Finnish cottages publicly accessible. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_fi_lipas_loi",
+      "country": "FI",
+      "region": "finnish_lipas_schema",
+      "context": "mapping_reference",
+      "feature": "sports_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Purpose-built sports sites and points of recreational interest are separate categories in current API, with some legacy overlap."
+        ]
+      },
+      "source_ids": [
+        "r8_fi_lipas_api"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Classification, not installed facility traits. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_de_berlin_allotment",
+      "country": "DE",
+      "region": "berlin",
+      "context": "documented_local_example",
+      "feature": "allotment",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Individual cultivated gardens nested in association-managed sites; small house and terrace can be present; productive and ornamental planting can coexist."
+        ]
+      },
+      "source_ids": [
+        "r8_de_berlin_gardens"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "General city description; not every allotment has a house. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_de_berlin_cemetery_trees",
+      "country": "DE",
+      "region": "berlin_luisenstadt",
+      "context": "documented_local_example",
+      "feature": "cemetery",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Old canopy trees, irregular clusters of upright markers and planted plots amongst grassy spaces."
+        ]
+      },
+      "source_ids": [
+        "r8_de_berlin_cemetery"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Named biodiversity example, not generic Berlin cemetery. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_de_berlin_play_gross",
+      "country": "DE",
+      "region": "berlin",
+      "context": "mapping_reference",
+      "feature": "playground",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Municipal gross playground area includes peripheral greenery and circulation, not just play surface."
+        ]
+      },
+      "source_ids": [
+        "r8_de_berlin_play"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Statistical area definition, not individual equipment inventory. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_dk_cph_havelodders",
+      "country": "DK",
+      "region": "copenhagen_klovermarken",
+      "context": "documented_local_example",
+      "feature": "allotment",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Incrementally adapted small sheds/pavilions and garden rooms; ornate and simple lawns vary from plot to plot; high opaque hedge/fence boundaries."
+        ]
+      },
+      "source_ids": [
+        "r8_dk_cph_havelodder"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "2021 local survey of 20 plots, not representative of Danish allotments. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_pl_allotment_sheds",
+      "country": "PL",
+      "region": "polish_allotment_reference",
+      "context": "design_guidance",
+      "feature": "allotment",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Detached garden leisure structure, pitched and flat roof variants distinguished by dimensional limits in referenced act."
+        ]
+      },
+      "source_ids": [
+        "r8_pl_allotment_law"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "2021 consolidated law as research reference only; not actual size distribution or legal advice. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_fr_sport_small_multi",
+      "country": "FR",
+      "region": "french_bdtopo_schema",
+      "context": "mapping_reference",
+      "feature": "sports_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Small multipurpose court class differs from large sport field; detailed class may indicate a specific sport."
+        ]
+      },
+      "source_ids": [
+        "r8_fr_bdtopo_sport",
+        "r8_fr_bdtopo_sport_detail"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Class still does not determine actual line markings or equipment. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_fr_tennis_padel",
+      "country": "FR",
+      "region": "french_bdtopo_schema",
+      "context": "mapping_reference",
+      "feature": "sports_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Outdoor tennis category includes outdoor padel; detailed field distinguishes padel. Multi-use convertible tennis court can remain multi-sport."
+        ]
+      },
+      "source_ids": [
+        "r8_fr_bdtopo_sport_detail"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Metadata rule only; avoid rendering one type from broad class. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_fr_data_es_surface",
+      "country": "FR",
+      "region": "french_data_es_schema",
+      "context": "mapping_reference",
+      "feature": "sports_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Playing surface material distinct from the surrounding safety/clear area; a mixed surface is classified by predominant material."
+        ]
+      },
+      "source_ids": [
+        "r8_fr_data_es_method"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Field definition, not entire complex material or actual measurements. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_nl_cabinet_forms",
+      "country": "NL",
+      "region": "netherlands_msr_study",
+      "context": "design_guidance",
+      "feature": "utility_cabinet",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Design study distinguishes small freestanding utilitarian enclosure, larger walk-in shell, and unit integrated with a building frontage; older shells may have more architectural character."
+        ]
+      },
+      "source_ids": [
+        "r8_nl_msr_typology"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Typology/design research; no actual sites or operational information. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_nl_waste_container",
+      "country": "NL",
+      "region": "netherlands_imgeo",
+      "context": "mapping_reference",
+      "feature": "waste_collection",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "IMGeo distinguishes litter basket, fixed collection container and separate collection point that may have above-ground or below-ground container."
+        ]
+      },
+      "source_ids": [
+        "r8_nl_imgeo22"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Optional categories, no container count or body geometry. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_nl_play_furniture",
+      "country": "NL",
+      "region": "netherlands_imgeo",
+      "context": "mapping_reference",
+      "feature": "playground",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Play apparatus may be represented as individual fixed street-furniture points rather than playground site polygons."
+        ]
+      },
+      "source_ids": [
+        "r8_nl_imgeo22"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Optional geometry, subtype not specified. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_pt_waste_labels",
+      "country": "PT",
+      "region": "portuguese_office_waste_guide",
+      "context": "design_guidance",
+      "feature": "waste_collection",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Source example colour categories: blue paper/card, yellow plastics/metals and green glass."
+        ]
+      },
+      "source_ids": [
+        "r8_pt_ecoponto"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Office example; not a universal street-bin design or evidence of installed bins. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_no_recreation_classes",
+      "country": "NO",
+      "region": "norwegian_land_use_method",
+      "context": "mapping_reference",
+      "feature": "sports_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Norwegian area-use statistics use separate mapped types for parks, playgrounds, sport grounds, golf and ski areas."
+        ]
+      },
+      "source_ids": [
+        "r8_no_ssb_areal"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Land-use sources, no individual apparatus or coverage claim. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_cz_cemetery_point",
+      "country": "CZ",
+      "region": "czech_zabaged_2022",
+      "context": "mapping_reference",
+      "feature": "cemetery",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Older ZABAGED cemetery object may be represented by a centre point instead of site boundary."
+        ]
+      },
+      "source_ids": [
+        "r8_cz_zabaged_cemetery"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "2022 catalogue; verify active schema before ingest; centroid is not an entrance. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_pl_complexes",
+      "country": "PL",
+      "region": "polish_statistical_classification",
+      "context": "mapping_reference",
+      "feature": "sports_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Land-use complex classifications separate sport/recreation from religious/cemetery complexes."
+        ]
+      },
+      "source_ids": [
+        "r8_pl_complex_categories"
+      ],
+      "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
+      "limitations": "Statistical variable package, not exact active BDOT10k code mapping. Research only; not a prevalence, national style default or production placement rule.",
       "activation": "research_only"
     }
   ]

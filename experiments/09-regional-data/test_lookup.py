@@ -441,5 +441,86 @@ class ResearchCatalogueTest(unittest.TestCase):
 
 
 
+    def test_allotment_stock_published_subsets_and_district_totals(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = data["allotment_stock_samples"]
+        self.assertEqual(len(rows), 13)
+        overall = next(r for r in rows if r["region"] == "berlin")
+        self.assertEqual((overall["site_count"], overall["parcel_count"], overall["area_hectare"]),
+                         (869, 70500, 2879.9))
+        districts = [r for r in rows if r is not overall]
+        for field in ("site_count", "parcel_count", "area_hectare"):
+            self.assertAlmostEqual(sum(r[field] for r in districts), overall[field])
+            self.assertAlmostEqual(sum(r["permanent_plan_subset"][field] for r in districts),
+                                   overall["permanent_plan_subset"][field])
+        pankow = next(r for r in rows if r["region"] == "berlin_pankow")
+        self.assertEqual(pankow["parcel_count"], 10219)
+        self.assertEqual(pankow["permanent_plan_subset"]["parcel_count"], 0)
+
+    def test_invalid_allotment_subset_and_runtime_rejected(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        for key, value in (("parcel_count", 999999), ("area_hectare", -1),
+                           ("site_count", None)):
+            bad = copy.deepcopy(data)
+            bad["allotment_stock_samples"][0]["permanent_plan_subset"][key] = value
+            with self.assertRaises(ValueError):
+                validate_data_samples(bad, self.catalog, self.inventory)
+        bad = copy.deepcopy(data)
+        bad["allotment_stock_samples"][0]["activation"] = "runtime"
+        with self.assertRaises(ValueError):
+            validate_data_samples(bad, self.catalog, self.inventory)
+
+    def test_facility_extent_and_component_codes_distinct(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        mappings = {r["id"]: r for r in data["field_mapping_samples"]}
+        a = {e["code"]: e["meaning"] for e in mappings["r8_se_topo10_area_type"]["entries"]}
+        b = {e["code"]: e["meaning"] for e in mappings["r8_se_topo10_point_type"]["entries"]}
+        self.assertEqual(a[2833], "recreation_area")
+        self.assertEqual(a[2835], "sports_pitch_or_track")
+        self.assertEqual(b[2844], "sports_pitch_or_track_point")
+        self.assertFalse(set(a) & set(b))
+        use = {e["code"]: e["meaning"] for e in mappings["r8_se_topo10_civic_use"]["entries"]}
+        self.assertEqual(use["Avfallsanläggning"], "waste_facility_excluding_small_recycling_station")
+
+    def test_sport_detail_and_recycling_classes_preserve_unknowns(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        mappings = {r["id"]: r for r in data["field_mapping_samples"]}
+        broad = {e["code"]: e["meaning"] for e in mappings["r8_fr_bdtopo_sport_nature"]["entries"]}
+        detail = {e["code"]: e["meaning"] for e in mappings["r8_fr_bdtopo_sport_detail"]["entries"]}
+        self.assertEqual(broad["Terrain de tennis"], "tennis_or_padel")
+        self.assertEqual(detail["Terrain de padel"], "padel")
+        self.assertEqual(detail["Sans valeur"], "no_detail_value")
+        waste = {e["code"]: e["meaning"] for e in mappings["r8_nl_imgeo_bak_plus"]["entries"]}
+        self.assertEqual(len({waste["afvalbak"], waste["container"], waste["afval apart plaats"]}), 3)
+
+    def test_local_playground_phaseout_is_not_current_absence(self):
+        row = next(r for r in lookup(self.catalog, self.inventory, "SE", "vrigstad",
+                                     "playground")["records"] if r["id"] == "r8_se_vrigstad_play_phaseout")
+        self.assertEqual(row["context"], "planned_change")
+        self.assertIn("not evidence", row["limitations"])
+        unrelated = lookup(self.catalog, self.inventory, "SE", "moheda", "playground")["records"]
+        self.assertFalse(any(r["id"] == row["id"] for r in unrelated))
+        pitch = lookup(self.catalog, self.inventory, "SE", "moheda", "sports_facility")["records"]
+        self.assertTrue(any("gravel" in r["parameters"]["candidate_traits"][0]
+                            for r in pitch if r["id"] == "r8_se_moheda_gravel_pitch"))
+
+    def test_allotment_country_sample_filter_links_sources(self):
+        import json
+        import subprocess
+        import sys
+        from pathlib import Path
+        script = str(Path(__file__).with_name("lookup.py"))
+        def sample(country):
+            return json.loads(subprocess.check_output([sys.executable, script, "samples",
+                                                       "--country", country], text=True))
+        de = sample("DE")
+        self.assertEqual(len(de["allotment_stock_samples"]), 13)
+        self.assertIn("r8_de_berlin_allotment_stock", {r["id"] for r in de["sources"]})
+        se = sample("SE")
+        self.assertFalse(se["allotment_stock_samples"])
+        self.assertNotIn("r8_de_berlin_allotment_stock", {r["id"] for r in se["sources"]})
+        self.assertFalse(de["runtime_enabled"])
+
+
 if __name__ == "__main__":
     unittest.main()

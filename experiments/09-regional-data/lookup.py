@@ -91,7 +91,7 @@ def validate_data_samples(data, catalog, inventory):
                  data["dataset_candidates"] + data["building_stock_samples"] +
                  data["field_mapping_samples"] + data["service_access_samples"] +
                  data["land_use_area_samples"] + data["activity_area_samples"] +
-                 data["activity_area_type_samples"], "id")
+                 data["activity_area_type_samples"] + data["allotment_stock_samples"], "id")
     for row in data["distributions"]:
         sources(row)
         require(row["country"] in countries and row["region"] and row["population"]
@@ -245,6 +245,27 @@ def validate_data_samples(data, catalog, inventory):
                 and sum(c["count"] for c in categories) == row["reported_total"],
                 "invalid statistical-area type counts")
         require("weights" not in row, "statistical areas are not spawn weights")
+    for row in data["allotment_stock_samples"]:
+        sources(row)
+        require(row["country"] in countries and row["region"] and row["population"]
+                and row["observed_on"] and row["activation"] == "research_only",
+                "invalid allotment stock scope or activation")
+        fields = ("site_count", "parcel_count", "area_hectare")
+        subset = row["permanent_plan_subset"]
+        require(set(subset) == set(fields), "invalid permanent-plan subset")
+        for group in (row, subset):
+            require(all(type(group[k]) is int and group[k] >= 0
+                        for k in ("site_count", "parcel_count"))
+                    and type(group["area_hectare"]) in (int, float)
+                    and math.isfinite(group["area_hectare"])
+                    and group["area_hectare"] >= 0,
+                    "invalid allotment counts or area")
+            require(group["site_count"] <= group["parcel_count"],
+                    "more allotment sites than parcels")
+        require(all(subset[k] <= row[k] for k in fields),
+                "permanent-plan subset exceeds overall stock")
+        require("weights" not in row and "weights" not in subset,
+                "allotment stock is not spawn weights")
     for row in data["field_mapping_samples"]:
         sources(row)
         require((("country" in row and "scope" not in row and row["country"] in countries)
@@ -464,7 +485,8 @@ def validate(catalog, inventory):
                         or (record["feature"] in {"road_surface", "building", "shopfront", "commercial_building",
                                                    "service_context", "rail_station", "rail_crossing",
                                                    "industrial_site", "parking_area", "residential_fringe",
-                                                   "road_edge", "access_crossing"}
+                                                   "road_edge", "access_crossing", "playground", "sports_facility",
+                                                   "cemetery", "allotment", "utility_cabinet", "waste_collection"}
                             and kinds == {"authority_guide"}),
                         f"{rid}: missing professional character or technical reference")
             else:
@@ -530,6 +552,7 @@ def main():
                               "land_use_area_samples": len(data["land_use_area_samples"]),
                               "activity_area_samples": len(data["activity_area_samples"]),
                               "activity_area_type_samples": len(data["activity_area_type_samples"]),
+                              "allotment_stock_samples": len(data["allotment_stock_samples"]),
                               "crop_validation_classes": len(data["crop_validation"]["classes"]),
                               "dataset_metadata_candidates": len(data["dataset_candidates"]),
                               "record_countries": len({r["country"] for r in catalog["records"]}),
@@ -552,6 +575,8 @@ def main():
                                                    if r["country"] == country],
                             activity_area_type_samples=[r for r in data["activity_area_type_samples"]
                                                         if r["country"] == country],
+                            allotment_stock_samples=[r for r in data["allotment_stock_samples"]
+                                                     if r["country"] == country],
                             service_access_samples=[r for r in data["service_access_samples"]
                                                     if r["country"] == country],
                             dataset_candidates=[r for r in data["dataset_candidates"]
@@ -561,7 +586,7 @@ def main():
                    data["dataset_candidates"] + data["building_stock_samples"] +
                    data["field_mapping_samples"] + data["service_access_samples"] +
                    data["land_use_area_samples"] + data["activity_area_samples"] +
-                   data["activity_area_type_samples"]
+                   data["activity_area_type_samples"] + data["allotment_stock_samples"]
                    for sid in row["source_ids"]}
             if data["crop_validation"]:
                 ids.update(data["crop_validation"]["source_ids"])

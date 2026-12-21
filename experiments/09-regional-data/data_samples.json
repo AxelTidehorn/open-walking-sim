@@ -2965,6 +2965,348 @@
       "limitations": "OGL 3.0 except as stated, updated March 2026; county-maintained roads, no exact grate shape.",
       "status": "metadata_only",
       "reuse": "reference_only"
+    },
+    {
+      "id": "r8_se_topo10_facilities",
+      "scope": "SE",
+      "source_ids": [
+        "r8_se_topo10",
+        "r8_se_topo10_licence"
+      ],
+      "data_fields": [
+        "anlaggningsomrade",
+        "anlaggningsomradespunkt",
+        "objekttypnr",
+        "andamal",
+        "geometry",
+        "object identity"
+      ],
+      "possible_use": "Locate facility or pitch separately; respect point versus polygon.",
+      "limitations": "CC BY 4.0 stated; 5 m area/10 m point planimetric requirements; points low to medium completeness. Parks and small recycling stations excluded; larger play sites only. No equipment list.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_gb_open_greenspace",
+      "scope": "GB",
+      "source_ids": [
+        "r8_gb_os_greenspace",
+        "r8_gb_os_opendata",
+        "r8_gb_os_greenspace_spec"
+      ],
+      "data_fields": [
+        "site polygon",
+        "function",
+        "release-local site ID",
+        "access point",
+        "site reference",
+        "access type"
+      ],
+      "possible_use": "Separate place extent from entry and nested function.",
+      "limitations": "OpenData OGL; GB only. Site IDs can change per release, generalised polygons, public-oriented scope. School-only fields excluded. Overlap intentional; attribution required.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_nl_imgeo_optional_objects",
+      "scope": "NL",
+      "source_ids": [
+        "r8_nl_imgeo22",
+        "r8_nl_imgeo_optional",
+        "nl_bgt_licence"
+      ],
+      "data_fields": [
+        "type plus",
+        "point furniture",
+        "container type",
+        "cabinet type",
+        "hedge geometry"
+      ],
+      "possible_use": "Infer broad object family from known mapped classes, no exact asset.",
+      "limitations": "PDOK core BGT metadata CC0; optional IMGeo plus not nationwide/guaranteed in a specific BGT service; verify distribution and add-on terms, not-bgt differs from absence.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_fr_bdtopo_facilities",
+      "scope": "FR",
+      "source_ids": [
+        "r8_fr_bdtopo_sport",
+        "r8_fr_bdtopo_sport_detail",
+        "r8_fr_bdtopo_licence"
+      ],
+      "data_fields": [
+        "terrain_de_sport multipolygon",
+        "nature",
+        "nature_detaillee",
+        "stable object ID",
+        "precision"
+      ],
+      "possible_use": "Broad polygons and subtype choice.",
+      "limitations": "Licence Ouverte 2.0; selection criteria and unknown detailed class; not fairway or markings map.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_fr_data_es_sport",
+      "scope": "FR",
+      "source_ids": [
+        "r8_fr_data_es",
+        "r8_fr_data_es_api",
+        "r8_fr_data_es_method"
+      ],
+      "data_fields": [
+        "equipment ID",
+        "installation",
+        "activity",
+        "location",
+        "sport type",
+        "surface",
+        "dimensions",
+        "stands",
+        "amenagements"
+      ],
+      "possible_use": "Enrich identified pitch/sport site with actual facility properties.",
+      "limitations": "Licence Ouverte 2.0; mainland and overseas; aggregate joins can duplicate equipment per activity. Dimensions include reserved clearance, not marking dimensions. Exact release dictionary and geometry need sample.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_fi_lipas_sport",
+      "scope": "FI",
+      "source_ids": [
+        "r8_fi_lipas_api",
+        "r8_fi_lipas_licence"
+      ],
+      "data_fields": [
+        "lipas-id",
+        "type.type-code",
+        "status",
+        "location.geometries",
+        "properties",
+        "activity",
+        "LOI"
+      ],
+      "possible_use": "Reference sport routes, pitches and recreation facilities by geometry and type.",
+      "limitations": "CC BY 4.0; source and sample date plus contributor acknowledgements; separate historic sites and LOI; API version/status and per-type properties.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_no_fkb_recreation",
+      "scope": "NO",
+      "source_ids": [
+        "r8_no_fkb_arealbruk",
+        "r8_no_ssb_areal"
+      ],
+      "data_fields": [
+        "physical-use area type",
+        "cemetery",
+        "playground",
+        "sport ground",
+        "park"
+      ],
+      "possible_use": "Locate physical land-use zones.",
+      "limitations": "Provider describes data as open but not comprehensive; confirm exact release terms and access. No equipment or fence detail.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_cz_zabaged_facility",
+      "scope": "CZ",
+      "source_ids": [
+        "r8_cz_zabaged_cemetery",
+        "r8_cz_zabaged_licence"
+      ],
+      "data_fields": [
+        "cemetery object type",
+        "centroid or area",
+        "name",
+        "object ID"
+      ],
+      "possible_use": "Find known cemetery extent or coarse reference.",
+      "limitations": "CC BY 4.0 general spatial data; code from 2022 catalogue, current object schema unverified; point is not gate.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_pl_bdot10k_complex",
+      "scope": "PL",
+      "source_ids": [
+        "r8_pl_bdot10k",
+        "r8_pl_bdot10k_parquet",
+        "r8_pl_complex_categories"
+      ],
+      "data_fields": [
+        "topographic object class",
+        "land use complexes",
+        "GPKG/GeoParquet"
+      ],
+      "possible_use": "Potential recreation and cemetery site polygons.",
+      "limitations": "Portal states free for any purpose; check precise terms and attribution. Statistical class groups not exact BDOT codes; current schema not reviewed.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_at_vienna_play",
+      "scope": "AT",
+      "source_ids": [
+        "r8_at_vienna_play"
+      ],
+      "data_fields": [
+        "TYP_DETAIL",
+        "SPIELPLATZ_DETAIL",
+        "STANDORT",
+        "BEZIRK",
+        "location"
+      ],
+      "possible_use": "Identify play category and available kinds of play.",
+      "limitations": "CC BY 4.0. City only, no individual apparatus geometry implied; values not extracted.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_at_vienna_collection",
+      "scope": "AT",
+      "source_ids": [
+        "r8_at_vienna_collection"
+      ],
+      "data_fields": [
+        "site point",
+        "district",
+        "street reference"
+      ],
+      "possible_use": "Material collection station placement.",
+      "limitations": "Specific distribution terms and waste fraction fields still need verification; point does not count individual receptacles.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_at_vienna_reception",
+      "scope": "AT",
+      "source_ids": [
+        "r8_at_vienna_mist"
+      ],
+      "data_fields": [
+        "site point",
+        "OBJEKT",
+        "OEFFNUNGSZEIT"
+      ],
+      "possible_use": "Distinguish larger reception location from on-street bin group.",
+      "limitations": "CC BY 4.0; opening data does not describe actual layout.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_es_madrid_play_objects",
+      "scope": "ES",
+      "source_ids": [
+        "r8_es_madrid_play"
+      ],
+      "data_fields": [
+        "equipment type",
+        "coordinates"
+      ],
+      "possible_use": "Individual play apparatus distribution and original low-poly asset choices.",
+      "limitations": "2026 CSV CC BY 4.0 metadata; 2019 restructuring, city only. Do not reuse product images or infer exact geometry from type.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_es_pamplona_play",
+      "scope": "ES",
+      "source_ids": [
+        "r8_es_pamplona_play"
+      ],
+      "data_fields": [
+        "play area location",
+        "information",
+        "SHP"
+      ],
+      "possible_use": "Find municipal recreation polygons.",
+      "limitations": "Licence and schema unverified; areas not equipment counts.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_es_vigo_glass",
+      "scope": "ES",
+      "source_ids": [
+        "r8_es_vigo_glass"
+      ],
+      "data_fields": [
+        "green glass container category",
+        "location"
+      ],
+      "possible_use": "Use type-specific recycling family.",
+      "limitations": "2026 CSV metadata; licence and exact geometries unverified. Not general waste system.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_es_biscay_waste",
+      "scope": "ES",
+      "source_ids": [
+        "r8_es_biscay_waste"
+      ],
+      "data_fields": [
+        "container location",
+        "operator",
+        "container type",
+        "year"
+      ],
+      "possible_use": "Compare operator-covered waste objects by year.",
+      "limitations": "Garbiker-managed groups; dataset-specific licence and coverage unverified.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_ie_dlr_bringbanks",
+      "scope": "IE",
+      "source_ids": [
+        "r8_ie_dlr_bringbanks"
+      ],
+      "data_fields": [
+        "site location",
+        "accepted materials"
+      ],
+      "possible_use": "Assign supported recycling function without guessing container count.",
+      "limitations": "CC BY 4.0; county only, no dimensions or colour stated.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_ie_monaghan_bringbanks",
+      "scope": "IE",
+      "source_ids": [
+        "r8_ie_monaghan_bringbanks"
+      ],
+      "data_fields": [
+        "location",
+        "WGS84 GeoJSON"
+      ],
+      "possible_use": "Test small rural county collection-site placement.",
+      "limitations": "Exact licence and accepted-material fields unverified.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r8_se_sopinfo_export",
+      "scope": "SE",
+      "source_ids": [
+        "r8_se_sopinfo"
+      ],
+      "data_fields": [
+        "id",
+        "typ",
+        "lat",
+        "lng",
+        "kommun_id"
+      ],
+      "possible_use": "Compare larger ÅVC to smaller station entries.",
+      "limitations": "Third-party source claims free commercial/personal use; verify upstream methods, distribution and source rights. Not approved.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
     }
   ],
   "road_length_samples": [
@@ -6508,6 +6850,478 @@
       ],
       "activation": "research_only",
       "limitations": "v14.0 outlet protection, independent of inlet; protected does not identify grate shape; not inspectable and unknown are not no."
+    },
+    {
+      "id": "r8_se_topo10_area_type",
+      "country": "SE",
+      "source_ids": [
+        "r8_se_topo10"
+      ],
+      "source_field": "anlaggningsomrade.objekttypnr",
+      "entries": [
+        {
+          "code": 2831,
+          "meaning": "industrial_site"
+        },
+        {
+          "code": 2832,
+          "meaning": "public_service_area"
+        },
+        {
+          "code": 2833,
+          "meaning": "recreation_area"
+        },
+        {
+          "code": 2835,
+          "meaning": "sports_pitch_or_track"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Selected code list; not exhaustive. Point classes have separate codes. Neither category nor boundary reveals individual fixtures."
+    },
+    {
+      "id": "r8_se_topo10_point_type",
+      "country": "SE",
+      "source_ids": [
+        "r8_se_topo10"
+      ],
+      "source_field": "anlaggningsomradespunkt.objekttypnr",
+      "entries": [
+        {
+          "code": 2841,
+          "meaning": "industrial_site_point"
+        },
+        {
+          "code": 2842,
+          "meaning": "public_service_area_point"
+        },
+        {
+          "code": 2843,
+          "meaning": "recreation_area_point"
+        },
+        {
+          "code": 2844,
+          "meaning": "sports_pitch_or_track_point"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Separate point representation; point not exact gate or footprint."
+    },
+    {
+      "id": "r8_se_topo10_recreation_use",
+      "country": "SE",
+      "source_ids": [
+        "r8_se_topo10"
+      ],
+      "source_field": "anlaggningsomrade.andamal (objekttypnr=2833)",
+      "entries": [
+        {
+          "code": "Aktivitetspark",
+          "meaning": "activity_park"
+        },
+        {
+          "code": "Idrottsanläggning",
+          "meaning": "sport_complex"
+        },
+        {
+          "code": "Koloniområde",
+          "meaning": "allotment_area"
+        },
+        {
+          "code": "Parkområde",
+          "meaning": "park_area_not_collected"
+        },
+        {
+          "code": "Ospecificerad",
+          "meaning": "unspecified"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Selected values. Parkområde documented as not collected; activity park excludes smaller/private/nested cases. No default from missing."
+    },
+    {
+      "id": "r8_se_topo10_civic_use",
+      "country": "SE",
+      "source_ids": [
+        "r8_se_topo10"
+      ],
+      "source_field": "anlaggningsomrade.andamal (objekttypnr=2832)",
+      "entries": [
+        {
+          "code": "Avfallsanläggning",
+          "meaning": "waste_facility_excluding_small_recycling_station"
+        },
+        {
+          "code": "Begravningsplats",
+          "meaning": "burial_or_memorial_area"
+        },
+        {
+          "code": "Skolområde",
+          "meaning": "school_area"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Selected values, not exhaustive; burial class includes memorial grove, does not imply rows of graves."
+    },
+    {
+      "id": "r8_gb_os_green_function",
+      "country": "GB",
+      "source_ids": [
+        "r8_gb_os_greenspace"
+      ],
+      "source_field": "Greenspace Site.Function",
+      "entries": [
+        {
+          "code": "Allotments Or Community Growing Space",
+          "meaning": "allotment_or_community_growing"
+        },
+        {
+          "code": "Bowling Green",
+          "meaning": "bowling_green"
+        },
+        {
+          "code": "Cemetery",
+          "meaning": "cemetery"
+        },
+        {
+          "code": "Religious Grounds",
+          "meaning": "religious_grounds"
+        },
+        {
+          "code": "Golf Course",
+          "meaning": "golf_course"
+        },
+        {
+          "code": "Other Sports Facility",
+          "meaning": "other_sports_facility"
+        },
+        {
+          "code": "Play Space",
+          "meaning": "play_area"
+        },
+        {
+          "code": "Playing Field",
+          "meaning": "playing_field"
+        },
+        {
+          "code": "Public Park Or Garden",
+          "meaning": "public_park_or_garden"
+        },
+        {
+          "code": "Tennis Court",
+          "meaning": "tennis_court"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Semantic labels as documented in GML/product description; variant names in tile schema; verify actual format. Overlapping function areas valid."
+    },
+    {
+      "id": "r8_gb_os_green_access",
+      "country": "GB",
+      "source_ids": [
+        "r8_gb_os_greenspace"
+      ],
+      "source_field": "Access Point.Access Type",
+      "entries": [
+        {
+          "code": "Motor Vehicle",
+          "meaning": "vehicle"
+        },
+        {
+          "code": "Motor Vehicle and Pedestrian",
+          "meaning": "vehicle_and_pedestrian"
+        },
+        {
+          "code": "Pedestrian",
+          "meaning": "pedestrian"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Access point, not gate type, route, or current right of way."
+    },
+    {
+      "id": "r8_nl_imgeo_bak_plus",
+      "country": "NL",
+      "source_ids": [
+        "r8_nl_imgeo22"
+      ],
+      "source_field": "TypeBakPlus",
+      "entries": [
+        {
+          "code": "afval apart plaats",
+          "meaning": "separate_waste_collection_site"
+        },
+        {
+          "code": "afvalbak",
+          "meaning": "public_litter_bin"
+        },
+        {
+          "code": "drinkbak",
+          "meaning": "animal_drinking_trough"
+        },
+        {
+          "code": "bloembak",
+          "meaning": "planter"
+        },
+        {
+          "code": "zand- / zoutbak",
+          "meaning": "grit_or_salt_bin"
+        },
+        {
+          "code": "container",
+          "meaning": "fixed_waste_collection_container"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Enumeration labels not exact geometry. Optional plus objects. Missing class cannot prove object absence."
+    },
+    {
+      "id": "r8_nl_imgeo_furniture_plus",
+      "country": "NL",
+      "source_ids": [
+        "r8_nl_imgeo22"
+      ],
+      "source_field": "TypeStraatmeubilairPlus",
+      "entries": [
+        {
+          "code": "abri",
+          "meaning": "covered_public_transport_waiting_place"
+        },
+        {
+          "code": "brievenbus",
+          "meaning": "public_post_box"
+        },
+        {
+          "code": "fietsenrek",
+          "meaning": "bicycle_rack"
+        },
+        {
+          "code": "openbaar toilet",
+          "meaning": "non_building_public_toilet"
+        },
+        {
+          "code": "speelvoorziening",
+          "meaning": "fixed_play_apparatus"
+        },
+        {
+          "code": "bank",
+          "meaning": "bench"
+        },
+        {
+          "code": "picknicktafel",
+          "meaning": "picnic_table"
+        },
+        {
+          "code": "fontein",
+          "meaning": "fountain"
+        },
+        {
+          "code": "telefooncel",
+          "meaning": "phone_booth"
+        },
+        {
+          "code": "herdenkingsmonument",
+          "meaning": "memorial"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Selected codes, optional plus not full coverage. Point does not specify dimensions."
+    },
+    {
+      "id": "r8_nl_imgeo_kast_plus",
+      "country": "NL",
+      "source_ids": [
+        "r8_nl_imgeo22"
+      ],
+      "source_field": "TypeKastPlus",
+      "entries": [
+        {
+          "code": "elektrakast",
+          "meaning": "electricity_cabinet"
+        },
+        {
+          "code": "telecom kast",
+          "meaning": "telecom_cabinet"
+        },
+        {
+          "code": "openbare verlichtingkast",
+          "meaning": "public_lighting_cabinet"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Selected broad classes for symbolic exterior models only; no site coordinates, networks, internals or access."
+    },
+    {
+      "id": "r8_fr_bdtopo_sport_nature",
+      "country": "FR",
+      "source_ids": [
+        "r8_fr_bdtopo_sport"
+      ],
+      "source_field": "terrain_de_sport.nature",
+      "entries": [
+        {
+          "code": "Bassin de natation",
+          "meaning": "pool"
+        },
+        {
+          "code": "Carrière équestre",
+          "meaning": "equestrian_arena"
+        },
+        {
+          "code": "Grand terrain de sport",
+          "meaning": "large_sport_field"
+        },
+        {
+          "code": "Petit terrain multi-sports",
+          "meaning": "small_multisport_field"
+        },
+        {
+          "code": "Piste de sport",
+          "meaning": "sport_track"
+        },
+        {
+          "code": "Terrain de tennis",
+          "meaning": "tennis_or_padel"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Broad type; use nature_detaillee if present, no marking assumption."
+    },
+    {
+      "id": "r8_fr_bdtopo_sport_detail",
+      "country": "FR",
+      "source_ids": [
+        "r8_fr_bdtopo_sport_detail"
+      ],
+      "source_field": "terrain_de_sport.nature_detaillee",
+      "entries": [
+        {
+          "code": "Sans valeur",
+          "meaning": "no_detail_value"
+        },
+        {
+          "code": "City-stade",
+          "meaning": "multisport_court"
+        },
+        {
+          "code": "Stade d'athlétisme",
+          "meaning": "athletics_stadium"
+        },
+        {
+          "code": "Terrain de basket-ball",
+          "meaning": "basketball"
+        },
+        {
+          "code": "Terrain de football",
+          "meaning": "association_football"
+        },
+        {
+          "code": "Terrain de handball",
+          "meaning": "handball"
+        },
+        {
+          "code": "Terrain de padel",
+          "meaning": "padel"
+        },
+        {
+          "code": "Terrain de rugby",
+          "meaning": "rugby"
+        },
+        {
+          "code": "Terrain de volley-ball",
+          "meaning": "volleyball"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Selected detailed values, not exhaustive; Sans valeur is no detail and not no sport. Verify edition."
+    },
+    {
+      "id": "r8_fr_data_es_surface",
+      "country": "FR",
+      "source_ids": [
+        "r8_fr_data_es_method"
+      ],
+      "source_field": "Nature du sol (method guide label, API field pending)",
+      "entries": [
+        {
+          "code": "Béton",
+          "meaning": "concrete"
+        },
+        {
+          "code": "Bitume",
+          "meaning": "bitumen"
+        },
+        {
+          "code": "Terre battue",
+          "meaning": "clay"
+        },
+        {
+          "code": "Sable",
+          "meaning": "sand"
+        },
+        {
+          "code": "Gazon naturel",
+          "meaning": "natural_grass"
+        },
+        {
+          "code": "Gazon synthétique",
+          "meaning": "synthetic_grass"
+        },
+        {
+          "code": "Stabilisé/cendrée",
+          "meaning": "stabilised_or_cinder"
+        },
+        {
+          "code": "Surface naturelle",
+          "meaning": "natural_surface_unspecified"
+        },
+        {
+          "code": "Synthétique",
+          "meaning": "synthetic_other"
+        },
+        {
+          "code": "Terre artificielle",
+          "meaning": "artificial_clay"
+        },
+        {
+          "code": "Autre",
+          "meaning": "other"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Selected published labels; field name not verified in actual CSV. Predominant practice-surface material only; not whole site or inferred exact texture."
+    },
+    {
+      "id": "r8_fi_lipas_example_type",
+      "country": "FI",
+      "source_ids": [
+        "r8_fi_lipas_api"
+      ],
+      "source_field": "type.type-code",
+      "entries": [
+        {
+          "code": 1180,
+          "meaning": "disc_golf_course"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Single verified example from API docs; obtain full versioned category response before mapping other codes."
+    },
+    {
+      "id": "r8_cz_zabaged_2022_cemetery",
+      "country": "CZ",
+      "source_ids": [
+        "r8_cz_zabaged_cemetery"
+      ],
+      "source_field": "object type 2022 (catalogue reference)",
+      "entries": [
+        {
+          "code": "AL030 (NF126)",
+          "meaning": "cemetery"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Historical class 1.24; current schema unknown. Point or area; not location of each grave."
     }
   ],
   "service_access_samples": [
@@ -12536,6 +13350,268 @@
       ],
       "activation": "research_only",
       "limitations": "Class count for statistical activity areas, not area share, building counts or probability. Retail areas can overlap activity areas."
+    }
+  ],
+  "allotment_stock_samples": [
+    {
+      "id": "r8_berlin_allotment_stock_mitte",
+      "country": "DE",
+      "region": "berlin_mitte",
+      "observed_on": "2025-12-31",
+      "population": "Berlin GRIS published allotment stock, mitte",
+      "site_count": 29,
+      "parcel_count": 1979,
+      "area_hectare": 65.7,
+      "permanent_plan_subset": {
+        "site_count": 15,
+        "parcel_count": 939,
+        "area_hectare": 31.6
+      },
+      "source_ids": [
+        "r8_de_berlin_allotment_stock"
+      ],
+      "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_berlin_allotment_stock_friedrichshain_kreuzberg",
+      "country": "DE",
+      "region": "berlin_friedrichshain_kreuzberg",
+      "observed_on": "2025-12-31",
+      "population": "Berlin GRIS published allotment stock, friedrichshain_kreuzberg",
+      "site_count": 4,
+      "parcel_count": 228,
+      "area_hectare": 7.0,
+      "permanent_plan_subset": {
+        "site_count": 2,
+        "parcel_count": 121,
+        "area_hectare": 3.8
+      },
+      "source_ids": [
+        "r8_de_berlin_allotment_stock"
+      ],
+      "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_berlin_allotment_stock_pankow",
+      "country": "DE",
+      "region": "berlin_pankow",
+      "observed_on": "2025-12-31",
+      "population": "Berlin GRIS published allotment stock, pankow",
+      "site_count": 92,
+      "parcel_count": 10219,
+      "area_hectare": 478.5,
+      "permanent_plan_subset": {
+        "site_count": 0,
+        "parcel_count": 0,
+        "area_hectare": 0.0
+      },
+      "source_ids": [
+        "r8_de_berlin_allotment_stock"
+      ],
+      "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_berlin_allotment_stock_charlottenburg_wilmersdorf",
+      "country": "DE",
+      "region": "berlin_charlottenburg_wilmersdorf",
+      "observed_on": "2025-12-31",
+      "population": "Berlin GRIS published allotment stock, charlottenburg_wilmersdorf",
+      "site_count": 108,
+      "parcel_count": 8031,
+      "area_hectare": 279.6,
+      "permanent_plan_subset": {
+        "site_count": 5,
+        "parcel_count": 379,
+        "area_hectare": 10.7
+      },
+      "source_ids": [
+        "r8_de_berlin_allotment_stock"
+      ],
+      "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_berlin_allotment_stock_spandau",
+      "country": "DE",
+      "region": "berlin_spandau",
+      "observed_on": "2025-12-31",
+      "population": "Berlin GRIS published allotment stock, spandau",
+      "site_count": 73,
+      "parcel_count": 4361,
+      "area_hectare": 184.9,
+      "permanent_plan_subset": {
+        "site_count": 20,
+        "parcel_count": 1125,
+        "area_hectare": 43.8
+      },
+      "source_ids": [
+        "r8_de_berlin_allotment_stock"
+      ],
+      "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_berlin_allotment_stock_steglitz_zehlendorf",
+      "country": "DE",
+      "region": "berlin_steglitz_zehlendorf",
+      "observed_on": "2025-12-31",
+      "population": "Berlin GRIS published allotment stock, steglitz_zehlendorf",
+      "site_count": 69,
+      "parcel_count": 5295,
+      "area_hectare": 191.8,
+      "permanent_plan_subset": {
+        "site_count": 26,
+        "parcel_count": 3080,
+        "area_hectare": 109.9
+      },
+      "source_ids": [
+        "r8_de_berlin_allotment_stock"
+      ],
+      "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_berlin_allotment_stock_tempelhof_schoeneberg",
+      "country": "DE",
+      "region": "berlin_tempelhof_schoeneberg",
+      "observed_on": "2025-12-31",
+      "population": "Berlin GRIS published allotment stock, tempelhof_schoeneberg",
+      "site_count": 90,
+      "parcel_count": 6650,
+      "area_hectare": 224.9,
+      "permanent_plan_subset": {
+        "site_count": 25,
+        "parcel_count": 1472,
+        "area_hectare": 55.6
+      },
+      "source_ids": [
+        "r8_de_berlin_allotment_stock"
+      ],
+      "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_berlin_allotment_stock_neukoelln",
+      "country": "DE",
+      "region": "berlin_neukoelln",
+      "observed_on": "2025-12-31",
+      "population": "Berlin GRIS published allotment stock, neukoelln",
+      "site_count": 87,
+      "parcel_count": 9392,
+      "area_hectare": 388.5,
+      "permanent_plan_subset": {
+        "site_count": 9,
+        "parcel_count": 557,
+        "area_hectare": 22.8
+      },
+      "source_ids": [
+        "r8_de_berlin_allotment_stock"
+      ],
+      "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_berlin_allotment_stock_treptow_koepenick",
+      "country": "DE",
+      "region": "berlin_treptow_koepenick",
+      "observed_on": "2025-12-31",
+      "population": "Berlin GRIS published allotment stock, treptow_koepenick",
+      "site_count": 147,
+      "parcel_count": 9050,
+      "area_hectare": 400.5,
+      "permanent_plan_subset": {
+        "site_count": 3,
+        "parcel_count": 147,
+        "area_hectare": 6.4
+      },
+      "source_ids": [
+        "r8_de_berlin_allotment_stock"
+      ],
+      "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_berlin_allotment_stock_marzahn_hellersdorf",
+      "country": "DE",
+      "region": "berlin_marzahn_hellersdorf",
+      "observed_on": "2025-12-31",
+      "population": "Berlin GRIS published allotment stock, marzahn_hellersdorf",
+      "site_count": 36,
+      "parcel_count": 3179,
+      "area_hectare": 150.8,
+      "permanent_plan_subset": {
+        "site_count": 9,
+        "parcel_count": 1527,
+        "area_hectare": 76.0
+      },
+      "source_ids": [
+        "r8_de_berlin_allotment_stock"
+      ],
+      "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_berlin_allotment_stock_lichtenberg",
+      "country": "DE",
+      "region": "berlin_lichtenberg",
+      "observed_on": "2025-12-31",
+      "population": "Berlin GRIS published allotment stock, lichtenberg",
+      "site_count": 54,
+      "parcel_count": 5665,
+      "area_hectare": 259.3,
+      "permanent_plan_subset": {
+        "site_count": 4,
+        "parcel_count": 202,
+        "area_hectare": 9.2
+      },
+      "source_ids": [
+        "r8_de_berlin_allotment_stock"
+      ],
+      "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_berlin_allotment_stock_reinickendorf",
+      "country": "DE",
+      "region": "berlin_reinickendorf",
+      "observed_on": "2025-12-31",
+      "population": "Berlin GRIS published allotment stock, reinickendorf",
+      "site_count": 80,
+      "parcel_count": 6451,
+      "area_hectare": 248.4,
+      "permanent_plan_subset": {
+        "site_count": 26,
+        "parcel_count": 2066,
+        "area_hectare": 82.2
+      },
+      "source_ids": [
+        "r8_de_berlin_allotment_stock"
+      ],
+      "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r8_berlin_allotment_stock_berlin",
+      "country": "DE",
+      "region": "berlin",
+      "observed_on": "2025-12-31",
+      "population": "Berlin GRIS published allotment stock, berlin",
+      "site_count": 869,
+      "parcel_count": 70500,
+      "area_hectare": 2879.9,
+      "permanent_plan_subset": {
+        "site_count": 144,
+        "parcel_count": 11615,
+        "area_hectare": 452.0
+      },
+      "source_ids": [
+        "r8_de_berlin_allotment_stock"
+      ],
+      "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
     }
   ]
 }
