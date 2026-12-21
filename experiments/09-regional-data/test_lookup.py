@@ -522,5 +522,71 @@ class ResearchCatalogueTest(unittest.TestCase):
         self.assertFalse(de["runtime_enabled"])
 
 
+    def test_outdoor_codes_distinguish_coverage_and_components(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        mappings = {r["id"]: {e["code"]: e["meaning"] for e in r["entries"]}
+                    for r in data["field_mapping_samples"]}
+        pub = mappings["r9_se_nv_published"]
+        self.assertEqual(pub["Nej"], "not_approved_no_data_served")
+        self.assertEqual(mappings["r9_se_nv_facility_type"]["Rastplats"], "picnic_component")
+        self.assertEqual(mappings["r9_se_nv_picnic_subtype"]["Bänkbord"], "picnic_table_with_benches")
+        self.assertEqual(mappings["r9_se_lm_facility_purpose"]["Ställplats"], "motorhome_stop_not_collected")
+        self.assertNotEqual(mappings["r9_dk_geofa_facilities"][4],
+                            mappings["r9_dk_geofa_facilities"][5])
+
+    def test_route_and_water_geometry_semantics_are_distinct(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        mappings = {r["id"]: {e["code"]: e["meaning"] for e in r["entries"]}
+                    for r in data["field_mapping_samples"]}
+        trail = mappings["r9_se_nv_trail_type"]
+        self.assertEqual(trail["Roddpassage längs vandringsled"], "rowing_crossing")
+        self.assertNotEqual(trail["Vinterled"], trail["Vandringsled"])
+        hydro = mappings["r9_se_lm_hydro_line"]
+        self.assertEqual(len({hydro[1902], hydro[1905], hydro[1907]}), 3)
+        row = next(r for r in self.catalog["records"] if r["id"] == "r9_se_jetty_selection")
+        self.assertIn("20 m", row["parameters"]["candidate_traits"][0])
+        self.assertIn("10 m", row["parameters"]["candidate_traits"][1])
+
+    def test_small_lake_local_records_do_not_leak(self):
+        local = lookup(self.catalog, self.inventory, "SE", "vrigstad", "bathing_place")["records"]
+        self.assertTrue(any(r["id"] == "r9_se_slattsjon" for r in local))
+        self.assertFalse(any(r["id"] == "r9_se_sjoanas" for r in local))
+        salka = lookup(self.catalog, self.inventory, "SE", "salka", "outdoor_facility")
+        self.assertTrue(any(r["id"] == "r9_se_salka_hut" for r in salka["records"]))
+        self.assertFalse(salka["runtime_enabled"])
+
+    def test_nautical_capacity_denominators_and_units(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = {r["id"]: r for r in data["nautical_capacity_samples"]}
+        self.assertEqual(rows["r9_hr_facility_types_2025"]["reported_total"], 216)
+        self.assertEqual(rows["r9_hr_sea_mooring_capacity_2025"]["reported_total"], 18850)
+        self.assertEqual(rows["r9_hr_sea_mooring_capacity_2024"]["reported_total"], 19073)
+        facility = {r["group"]: r["count"] for r in rows["r9_hr_facility_types_2025"]["categories"]}
+        self.assertEqual(facility["water_marina"] + facility["land_marina"], 86)
+        for key, value in (("unit", "boat_count"), ("reported_total", 216000),
+                           ("measure", "sea_mooring_capacity_by_vessel_length"), ("weights", [1])):
+            broken = copy.deepcopy(data)
+            broken["nautical_capacity_samples"][0][key] = value
+            with self.assertRaises(ValueError):
+                validate_data_samples(broken, self.catalog, self.inventory)
+
+    def test_nautical_country_filter_includes_linked_source(self):
+        import json
+        import subprocess
+        import sys
+        from pathlib import Path
+        script = str(Path(__file__).with_name("lookup.py"))
+        def sample(country):
+            return json.loads(subprocess.check_output([sys.executable, script, "samples",
+                                                       "--country", country], text=True))
+        hr = sample("HR")
+        self.assertEqual(len(hr["nautical_capacity_samples"]), 3)
+        self.assertIn("r9_hr_nautical", {r["id"] for r in hr["sources"]})
+        se = sample("SE")
+        self.assertFalse(se["nautical_capacity_samples"])
+        self.assertNotIn("r9_hr_nautical", {r["id"] for r in se["sources"]})
+        self.assertFalse(hr["runtime_enabled"])
+
+
 if __name__ == "__main__":
     unittest.main()

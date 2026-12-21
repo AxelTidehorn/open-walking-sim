@@ -3307,6 +3307,346 @@
       "limitations": "Third-party source claims free commercial/personal use; verify upstream methods, distribution and source rights. Not approved.",
       "status": "metadata_only",
       "reuse": "reference_only"
+    },
+    {
+      "id": "r9_se_nv_amenities",
+      "scope": "SE",
+      "source_ids": [
+        "r9_se_nv_outdoor",
+        "r9_se_nv_download"
+      ],
+      "data_fields": [
+        "Anordning_ID",
+        "Typ",
+        "Undertyp",
+        "Skyddat_område_ID",
+        "Statlig_led_ID",
+        "Geometrikvalitet"
+      ],
+      "possible_use": "Place confirmed component types in protected-area fixtures with uncertainty.",
+      "limitations": "CC0 stated in product doc; incomplete target-area coverage and different manager usage. No files imported.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_se_nv_routes",
+      "scope": "SE",
+      "source_ids": [
+        "r9_se_nv_outdoor",
+        "r9_se_nv_download"
+      ],
+      "data_fields": [
+        "Led_ID",
+        "Ledmarkering",
+        "Typ_av_led",
+        "Ledkategori",
+        "Geometrikvalitet",
+        "Längd_på_delsträcka_m"
+      ],
+      "possible_use": "Attribute route style without duplicate path geometry; seasonal category.",
+      "limitations": "CC0 stated; STATLIG_LED is a subset of LED; static lengths may lag geometry.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_se_nv_publication",
+      "scope": "SE",
+      "source_ids": [
+        "r9_se_nv_outdoor",
+        "r9_se_nv_download"
+      ],
+      "data_fields": [
+        "ID",
+        "Data_friluftsliv_publicerat"
+      ],
+      "possible_use": "Explicit coverage/approval mask; distinguish unknown from absent.",
+      "limitations": "CC0 stated; approved does not prove complete inventory.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_se_lm_waterfront_lines",
+      "scope": "SE",
+      "source_ids": [
+        "r9_se_lm_hydro",
+        "r8_se_topo10_licence"
+      ],
+      "data_fields": [
+        "hydroanlaggningslinje",
+        "objekttypnr",
+        "mätläge"
+      ],
+      "possible_use": "Use verified line class and measurement-position semantics.",
+      "limitations": "Selection rules exclude many tiny jetties; verify exact geometry, rights and current source version.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_se_lm_waterfront_points",
+      "scope": "SE",
+      "source_ids": [
+        "r9_se_lm_area",
+        "r8_se_topo10_licence"
+      ],
+      "data_fields": [
+        "anläggningspunkt",
+        "andamal",
+        "objekttypnr"
+      ],
+      "possible_use": "Locate candidate harbour/bathing site anchor before resolving components.",
+      "limitations": "Motorhome stops not collected, point is not footprint; data rights verify per product.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_se_hav_api",
+      "scope": "SE",
+      "source_ids": [
+        "r9_se_hav_bathing"
+      ],
+      "data_fields": [
+        "registered bathing site ID",
+        "sampling coordinates",
+        "classification"
+      ],
+      "possible_use": "Locate registered bathing areas; join to actual site geometry only with evidence.",
+      "limitations": "EU and voluntary sites; API terms not cleared, sample coordinate is not beach centre. No safety claims.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_se_nvdb_rest",
+      "scope": "SE",
+      "source_ids": [
+        "r9_se_nvdb_rest"
+      ],
+      "data_fields": [
+        "road-linked location",
+        "equipment attributes"
+      ],
+      "possible_use": "Distinguish rest facilities on separate sides of roads.",
+      "limitations": "2020 spec; actual active attributes and licence unverified.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_fi_excursionmap",
+      "scope": "FI",
+      "source_ids": [
+        "r9_fi_excursionmap",
+        "r8_fi_lipas_api",
+        "r8_fi_lipas_licence"
+      ],
+      "data_fields": [
+        "state outdoor facilities",
+        "routes",
+        "municipal sports sites"
+      ],
+      "possible_use": "Cross-check state and municipal source families.",
+      "limitations": "Retkikartta contains LIPAS; deduplicate, explicit source-specific rights needed.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_no_turrute_wfs",
+      "scope": "NO",
+      "source_ids": [
+        "r9_no_turrute",
+        "r9_no_turrute_revision"
+      ],
+      "data_fields": [
+        "walking route",
+        "ski route",
+        "cycling route",
+        "other route",
+        "outdoor adaptation"
+      ],
+      "possible_use": "Route-purpose overlays without duplicated mesh, GML.",
+      "limitations": "API metadata noConditionsApply; confirm dataset and attribution, reconcile physical tracks.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_no_access_objects",
+      "scope": "NO",
+      "source_ids": [
+        "r9_no_outdoor_access"
+      ],
+      "data_fields": [
+        "points",
+        "route lines",
+        "area polygons"
+      ],
+      "possible_use": "Identify ramp, shelter, seating and accessible route candidates.",
+      "limitations": "2017 historical spec, live coverage and terms unverified.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_dk_geo_facilities",
+      "scope": "DK",
+      "source_ids": [
+        "r9_dk_geofa",
+        "r9_dk_geofa_download"
+      ],
+      "data_fields": [
+        "d_5106_faciliteter",
+        "faciliteter_kode",
+        "GeoJSON",
+        "CSV"
+      ],
+      "possible_use": "Translate discrete facility categories into candidate primitives.",
+      "limitations": "Version header/file naming discrepancy; verify active domain/theme and data terms.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_dk_lyst2",
+      "scope": "DK",
+      "source_ids": [
+        "r9_dk_marina_nights"
+      ],
+      "data_fields": [
+        "waters",
+        "nationality",
+        "period",
+        "overnight stays"
+      ],
+      "possible_use": "Seasonality/activity research, not marina stock.",
+      "limitations": "Overnight count does not equal berths or boats present; no cells imported.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_ch_tlm",
+      "scope": "CH",
+      "source_ids": [
+        "r9_ch_tlm",
+        "r9_ch_tlm_download"
+      ],
+      "data_fields": [
+        "hiking trails",
+        "roads and tracks",
+        "vector geometry"
+      ],
+      "possible_use": "Physical path backbone with hiking route class after checking schema.",
+      "limitations": "Also covers LI; verify category schema and OGD conditions; no GIS import.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_li_tlm",
+      "scope": "LI",
+      "source_ids": [
+        "r9_ch_tlm",
+        "r9_ch_tlm_download"
+      ],
+      "data_fields": [
+        "hiking trails",
+        "roads and tracks"
+      ],
+      "possible_use": "Same product covers Liechtenstein; separate territorial scope.",
+      "limitations": "Do not inherit Swiss marking rules without Liechtenstein reference.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_fr_marinas",
+      "scope": "FR",
+      "source_ids": [
+        "r9_fr_ports"
+      ],
+      "data_fields": [
+        "maritime leisure harbour",
+        "shapefile"
+      ],
+      "possible_use": "Find maritime marina anchor distribution.",
+      "limitations": "Licence not specified on portal; exclude from import pending clearance. Inland sites not claimed.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_fr_antibes",
+      "scope": "FR",
+      "source_ids": [
+        "r9_fr_antibes"
+      ],
+      "data_fields": [
+        "harbour locations",
+        "mooring rings count",
+        "management"
+      ],
+      "possible_use": "Compare local anchoring capacity to site footprint.",
+      "limitations": "Open Licence 2.0 listed; 2023 snapshot, not national stock.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_fr_camps",
+      "scope": "FR",
+      "source_ids": [
+        "r9_fr_camps"
+      ],
+      "data_fields": [
+        "classified campsite locations",
+        "classification"
+      ],
+      "possible_use": "Locate distinct classified campground anchors in Ile-de-France.",
+      "limitations": "Open Licence 2.0 listed; dated June 2017, not current stock.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_es_euskadi_marinas",
+      "scope": "ES",
+      "source_ids": [
+        "r9_es_euskadi_ports"
+      ],
+      "data_fields": [
+        "marina location",
+        "pontoons",
+        "facilities",
+        "berths"
+      ],
+      "possible_use": "Candidate local pier/berth count evidence.",
+      "limitations": "CC BY 4.0 listed; exact current links and field schema not checked; Basque Country only.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_hr_nautical_stock",
+      "scope": "HR",
+      "source_ids": [
+        "r9_hr_nautical"
+      ],
+      "data_fields": [
+        "facility category",
+        "mooring length class",
+        "water area",
+        "land storage capacity"
+      ],
+      "possible_use": "Compare commercial yacht-tourism capacity and boat scale classes.",
+      "limitations": "Aggregates only, excludes fishing/sports/industrial harbours; no coordinate or instantaneous occupancy.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r9_eu_bathing",
+      "scope": "Europe",
+      "source_ids": [
+        "r9_eu_bathing",
+        "r9_eu_bathing_report"
+      ],
+      "data_fields": [
+        "bathing water monitoring site",
+        "coastal/inland",
+        "year",
+        "classification"
+      ],
+      "possible_use": "Candidate independent bathing-location leads across covered countries.",
+      "limitations": "Monitoring point is not shoreline geometry or service inventory; classification is not visual water colour or real-time safety. Verify distribution rights.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
     }
   ],
   "road_length_samples": [
@@ -7322,6 +7662,362 @@
       ],
       "activation": "research_only",
       "limitations": "Historical class 1.24; current schema unknown. Point or area; not location of each grave."
+    },
+    {
+      "id": "r9_se_nv_published",
+      "country": "SE",
+      "source_ids": [
+        "r9_se_nv_outdoor"
+      ],
+      "source_field": "Data_friluftsliv_publicerat / PUBLICERAD",
+      "entries": [
+        {
+          "code": "Ja",
+          "meaning": "approved_for_publication"
+        },
+        {
+          "code": "Nej",
+          "meaning": "not_approved_no_data_served"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Publication approval is not inventory completeness or verified object absence."
+    },
+    {
+      "id": "r9_se_nv_trail_type",
+      "country": "SE",
+      "source_ids": [
+        "r9_se_nv_outdoor"
+      ],
+      "source_field": "Typ_av_led / LTYP (table 6)",
+      "entries": [
+        {
+          "code": "Vandringsled",
+          "meaning": "marked_walking_route"
+        },
+        {
+          "code": "Cykelled",
+          "meaning": "cycling_route"
+        },
+        {
+          "code": "Elljusspår",
+          "meaning": "lit_exercise_path"
+        },
+        {
+          "code": "Naturstig",
+          "meaning": "interpretive_path"
+        },
+        {
+          "code": "Omarkerad stig",
+          "meaning": "unmarked_path"
+        },
+        {
+          "code": "Ridled",
+          "meaning": "riding_route"
+        },
+        {
+          "code": "Vinterled",
+          "meaning": "winter_route"
+        },
+        {
+          "code": "Preparerat skidspår",
+          "meaning": "groomed_ski_track"
+        },
+        {
+          "code": "Skidled",
+          "meaning": "ski_route"
+        },
+        {
+          "code": "Skoterled",
+          "meaning": "snowmobile_route"
+        },
+        {
+          "code": "Båttrafikled",
+          "meaning": "boat_route"
+        },
+        {
+          "code": "Kanotled",
+          "meaning": "canoe_route"
+        },
+        {
+          "code": "Roddpassage längs vandringsled",
+          "meaning": "rowing_crossing"
+        },
+        {
+          "code": "Snorkelled",
+          "meaning": "snorkelling_route"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Table 6; an activity class is not a physical path surface or route geometry duplication."
+    },
+    {
+      "id": "r9_se_nv_trail_category",
+      "country": "SE",
+      "source_ids": [
+        "r9_se_nv_outdoor"
+      ],
+      "source_field": "Ledkategori / LKATEGORI (table 6)",
+      "entries": [
+        {
+          "code": "Barmarksled",
+          "meaning": "bare_ground_route"
+        },
+        {
+          "code": "Led på snö",
+          "meaning": "snow_route"
+        },
+        {
+          "code": "Leder på/i vatten",
+          "meaning": "water_route"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Table 6 category labels; table 4 prose uses slightly different labels; inspect actual export before parser."
+    },
+    {
+      "id": "r9_se_nv_facility_type",
+      "country": "SE",
+      "source_ids": [
+        "r9_se_nv_outdoor"
+      ],
+      "source_field": "Typ / TYP (selected table 5 values)",
+      "entries": [
+        {
+          "code": "Badplats",
+          "meaning": "bathing_site"
+        },
+        {
+          "code": "Brygga",
+          "meaning": "jetty"
+        },
+        {
+          "code": "Pir",
+          "meaning": "breakwater"
+        },
+        {
+          "code": "Kajakramp",
+          "meaning": "kayak_ramp"
+        },
+        {
+          "code": "Hamn",
+          "meaning": "harbour"
+        },
+        {
+          "code": "Dass",
+          "meaning": "dry_toilet"
+        },
+        {
+          "code": "Toalett",
+          "meaning": "toilet"
+        },
+        {
+          "code": "Dricksvatten",
+          "meaning": "drinking_water"
+        },
+        {
+          "code": "Eldstad",
+          "meaning": "fire_site"
+        },
+        {
+          "code": "Fågeltorn",
+          "meaning": "bird_tower"
+        },
+        {
+          "code": "Gömsle",
+          "meaning": "hide"
+        },
+        {
+          "code": "Rastplats",
+          "meaning": "picnic_component"
+        },
+        {
+          "code": "Rastskydd",
+          "meaning": "rest_shelter"
+        },
+        {
+          "code": "Raststuga",
+          "meaning": "day_rest_hut"
+        },
+        {
+          "code": "Vindskydd",
+          "meaning": "wind_shelter"
+        },
+        {
+          "code": "Övernattningsstuga",
+          "meaning": "overnight_hut"
+        },
+        {
+          "code": "Tältplats",
+          "meaning": "tent_site"
+        },
+        {
+          "code": "Vedförvaring/vedbod",
+          "meaning": "wood_storage"
+        },
+        {
+          "code": "Livboj",
+          "meaning": "lifebuoy"
+        },
+        {
+          "code": "Stätta",
+          "meaning": "stile"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Selected domain, not all codes; Rastplats does not mean road rest area."
+    },
+    {
+      "id": "r9_se_nv_picnic_subtype",
+      "country": "SE",
+      "source_ids": [
+        "r9_se_nv_outdoor"
+      ],
+      "source_field": "Undertyp / UNDERTYP conditional on Typ=Rastplats",
+      "entries": [
+        {
+          "code": "Bord",
+          "meaning": "table"
+        },
+        {
+          "code": "Bänk",
+          "meaning": "bench"
+        },
+        {
+          "code": "Bänkbord",
+          "meaning": "picnic_table_with_benches"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Only valid with parent type Rastplats; no road service inference."
+    },
+    {
+      "id": "r9_se_lm_hydro_line",
+      "country": "SE",
+      "source_ids": [
+        "r9_se_lm_hydro"
+      ],
+      "source_field": "hydroanlaggningslinje.objekttypnr",
+      "entries": [
+        {
+          "code": 1902,
+          "meaning": "jetty"
+        },
+        {
+          "code": 1907,
+          "meaning": "breakwater"
+        },
+        {
+          "code": 1905,
+          "meaning": "quay"
+        },
+        {
+          "code": 1901,
+          "meaning": "fender_structure"
+        },
+        {
+          "code": 1906,
+          "meaning": "guide_structure"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Scope selection and measurement-position differences; not width or material."
+    },
+    {
+      "id": "r9_se_lm_facility_purpose",
+      "country": "SE",
+      "source_ids": [
+        "r9_se_lm_area"
+      ],
+      "source_field": "anläggningspunkt.andamal (selected values)",
+      "entries": [
+        {
+          "code": "Hamn",
+          "meaning": "harbour_excluding_guest_marina"
+        },
+        {
+          "code": "Gästhamn",
+          "meaning": "guest_marina"
+        },
+        {
+          "code": "Småbåtshamn",
+          "meaning": "small_boat_harbour"
+        },
+        {
+          "code": "Badplats",
+          "meaning": "serviced_bathing_place"
+        },
+        {
+          "code": "Ställplats",
+          "meaning": "motorhome_stop_not_collected"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Not collected is distinct from observed absent. Field value is not a site extent."
+    },
+    {
+      "id": "r9_dk_geofa_facilities",
+      "country": "DK",
+      "source_ids": [
+        "r9_dk_geofa"
+      ],
+      "source_field": "d_5106_faciliteter.faciliteter_kode",
+      "entries": [
+        {
+          "code": 1,
+          "meaning": "map_table"
+        },
+        {
+          "code": 2,
+          "meaning": "bench"
+        },
+        {
+          "code": 3,
+          "meaning": "playground"
+        },
+        {
+          "code": 4,
+          "meaning": "dry_toilet"
+        },
+        {
+          "code": 5,
+          "meaning": "composting_or_separation_toilet"
+        },
+        {
+          "code": 6,
+          "meaning": "bird_tower"
+        },
+        {
+          "code": 7,
+          "meaning": "fixed_shelter"
+        },
+        {
+          "code": 8,
+          "meaning": "campfire_site"
+        },
+        {
+          "code": 9,
+          "meaning": "water_point"
+        },
+        {
+          "code": 10,
+          "meaning": "parking"
+        },
+        {
+          "code": 11,
+          "meaning": "picnic_table"
+        },
+        {
+          "code": 12,
+          "meaning": "waste_rack"
+        },
+        {
+          "code": 13,
+          "meaning": "canoe_day_rest"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Selected 1–13 domain values; current version and exact theme linkage require verification."
     }
   ],
   "service_access_samples": [
@@ -13611,6 +14307,135 @@
         "r8_de_berlin_allotment_stock"
       ],
       "limitations": "Published whole counts and hectares to one decimal. Subset is permanent allotments with fixed development plan, not all legally protected sites. Gross area includes communal space; not net parcel size, hut count, or spawn weights. Overall row retained independently; rounding can differ.",
+      "activation": "research_only"
+    }
+  ],
+  "nautical_capacity_samples": [
+    {
+      "id": "r9_hr_facility_types_2025",
+      "country": "HR",
+      "region": "adriatic_coast",
+      "observed_on": "2025",
+      "population": "Croatian nautical tourism reporting units; Table 1 and survey summary",
+      "measure": "nautical_tourism_facility_count",
+      "unit": "count",
+      "reported_total": 216,
+      "categories": [
+        {
+          "group": "water_marina",
+          "count": 65
+        },
+        {
+          "group": "land_marina",
+          "count": 21
+        },
+        {
+          "group": "anchorage",
+          "count": 71
+        },
+        {
+          "group": "berth_facility",
+          "count": 16
+        },
+        {
+          "group": "boat_storage",
+          "count": 43
+        }
+      ],
+      "source_ids": [
+        "r9_hr_nautical"
+      ],
+      "limitations": "65 derived from published 86 marinas including 21 land marinas. Berth here is a reporting facility, not one vessel space. National commercial tourist service survey, not a local berth, boat placement or spawn probability.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_hr_sea_mooring_capacity_2024",
+      "country": "HR",
+      "region": "adriatic_coast",
+      "observed_on": "2024-08-31",
+      "population": "Croatian nautical tourism reporting units; Table 1 and survey summary",
+      "measure": "sea_mooring_capacity_by_vessel_length",
+      "unit": "count",
+      "reported_total": 19073,
+      "categories": [
+        {
+          "group": "under_6_m",
+          "count": 800
+        },
+        {
+          "group": "6_to_8_m",
+          "count": 1623
+        },
+        {
+          "group": "8_to_10_m",
+          "count": 2270
+        },
+        {
+          "group": "10_to_12_m",
+          "count": 5151
+        },
+        {
+          "group": "12_to_15_m",
+          "count": 5657
+        },
+        {
+          "group": "15_to_20_m",
+          "count": 2586
+        },
+        {
+          "group": "over_20_m",
+          "count": 986
+        }
+      ],
+      "source_ids": [
+        "r9_hr_nautical"
+      ],
+      "limitations": "Published capacity by vessel length, not measured vessel lengths or occupancy. National commercial tourist service survey, not a local berth, boat placement or spawn probability.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_hr_sea_mooring_capacity_2025",
+      "country": "HR",
+      "region": "adriatic_coast",
+      "observed_on": "2025-08-31",
+      "population": "Croatian nautical tourism reporting units; Table 1 and survey summary",
+      "measure": "sea_mooring_capacity_by_vessel_length",
+      "unit": "count",
+      "reported_total": 18850,
+      "categories": [
+        {
+          "group": "under_6_m",
+          "count": 813
+        },
+        {
+          "group": "6_to_8_m",
+          "count": 1308
+        },
+        {
+          "group": "8_to_10_m",
+          "count": 2186
+        },
+        {
+          "group": "10_to_12_m",
+          "count": 4899
+        },
+        {
+          "group": "12_to_15_m",
+          "count": 5583
+        },
+        {
+          "group": "15_to_20_m",
+          "count": 3016
+        },
+        {
+          "group": "over_20_m",
+          "count": 1045
+        }
+      ],
+      "source_ids": [
+        "r9_hr_nautical"
+      ],
+      "limitations": "Published capacity by vessel length, not measured vessel lengths or occupancy. National commercial tourist service survey, not a local berth, boat placement or spawn probability.",
       "activation": "research_only"
     }
   ]

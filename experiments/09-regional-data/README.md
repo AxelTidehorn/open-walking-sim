@@ -14,9 +14,9 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
   candidates, including the candidate road-sign package's reported metadata.
   The reported 13,826 records and 13,541 vector entries include aliases; no
   vectors have been imported, and the counts are not independently validated.
-- `catalog.json`: 600 source references and 561 small, independently written
+- `catalog.json`: 638 source references and 600 small, independently written
   factual or candidate records across all 51 inventory jurisdiction keys. Of the
-  561, 120 are scoped reference geometry or standards, 366 are documented landscape or heritage
+  600, 120 are scoped reference geometry or standards, 405 are documented landscape or heritage
   observations and 75 are community hypotheses (not verified prevalence).
   Many more entries in the source registry are leads, not extracted data.
 - `landscape_index.json`: 159 Natural England National Character Area IDs
@@ -28,13 +28,14 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
 - `data_samples.json`: 33 scoped reported street-tree distributions (Stockholm,
   Berlin's seven Charlottenburg-Wilmersdorf subdistricts, Vienna overall and 23
   municipal districts, plus Vienna citywide age groups), 20 crop classification
-  validation scores for two years, 21 scoped road-length samples, 46 building-stock statistical slices, 30 source-code mapping examples (country-specific or explicitly Europe-wide), 110 service-access distance distributions, 22 built-land area samples, 22 activity-area rows and one national area-type distribution, 13 allotment-stock statistical rows, and 89 dataset
+  validation scores for two years, 21 scoped road-length samples, 46 building-stock statistical slices, 38 source-code mapping examples (country-specific or explicitly Europe-wide), 110 service-access distance distributions, 22 built-land area samples, 22 activity-area rows and one national area-type distribution, 13 allotment-stock statistical rows, three nautical-tourism capacity samples, and 109 dataset
   metadata leads. No raw
   GIS layers or production spawn weights have been imported.
 - `rural_farm_followup.md` and `rural_rail_followup.md`: 21 farm/field-edge observations and 13 railway-environment observations, with distinct dataset and rights leads. The exact region strings are research labels, not geographic polygon IDs.
 - `rural_services_followup.md`: service shapes, counts, access statistics and the distinction between premises and service functions.
 - `industrial_fringe_followup.md`, `settlement_edge_followup.md` and `road_edge_followup.md`: 68 scoped references for industrial/parking, housing plots and roadside transitions; spatial metadata, code semantics and measured regional aggregates. Planning proposals and observed character are distinct; exact geometry still needs a licensed fixture.
 - `everyday_facilities_followup.md`: 45 scoped references on play areas, sport, allotments, burial grounds, recycling and generic visible utility enclosures; 14 code mappings, 19 dataset leads and Berlin 2025 allotment aggregates. Distinguishes site, component and individual objects; excludes actual utility locations and real inscriptions.
+- `outdoor_waterfront_followup.md`: 39 scoped references on small harbours, bathing sites, campgrounds, trails, shelters and road rest areas; eight code mappings, 20 dataset leads and Croatian yacht-tourism capacity samples. Separates site geometry, components, coverage, season and physical route identity.
 - `urban_followup.md`: parked questions for a later dense-city experiment,
   following existing issue dependencies rather than changing the roadmap.
 - `lookup.py` and `test_lookup.py`: a standard-library Python lookup and
@@ -72,6 +73,8 @@ python3 experiments/09-regional-data/lookup.py lookup --country FI --feature roa
 python3 experiments/09-regional-data/lookup.py lookup --country SE --region moheda --feature sports_facility
 python3 experiments/09-regional-data/lookup.py lookup --country SE --region vrigstad --feature playground
 python3 experiments/09-regional-data/lookup.py samples --country DE
+python3 experiments/09-regional-data/lookup.py lookup --country SE --region vrigstad --feature bathing_place
+python3 experiments/09-regional-data/lookup.py samples --country HR
 python3 experiments/09-regional-data/lookup.py samples
 ```
 

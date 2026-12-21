@@ -6003,6 +6003,386 @@
       "edition_note": "Rule 1, p.5. Historic reference of available edition; verify current sport variant before use.",
       "reuse": "reference_only",
       "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_nv_outdoor",
+      "name": "Naturvårdsverket – Leder och friluftsanordningar",
+      "url": "https://geodata.naturvardsverket.se/nedladdning/friluftsliv/Leder_och_friluftsanordningar_beskrivning_av_oppna_data.pdf",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Edition 2.10, 2024-11-05; tables 3–6, §§1.1 and 2.1; product says CC0.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_nv_download",
+      "name": "Naturvårdsverket – friluftsliv download directory",
+      "url": "https://geodata.naturvardsverket.se/nedladdning/friluftsliv/",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "edition_note": "GeoJSON and other distributions listed; no data file retrieved.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_nv_mountain",
+      "name": "Naturvårdsverket – management guidance for state mountain trails",
+      "url": "https://www.naturvardsverket.se/contentassets/e67d2008b79a4716a26a983ca46b5bcf/vagledning-forvaltning-statliga-ledsystemet-fjallen.pdf",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "2019 guidance, pp. 26–27; verify current edition before implementation.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_lm_hydro",
+      "name": "Lantmäteriet – Topografi 10, hydrography",
+      "url": "https://geotorget.lantmateriet.se/dokumentation/GEODOK/51/latest/informationsinnehall/tema-hydrografi.html",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Latest online documentation consulted; Hydroanläggningslinje, extraction thresholds and measurement line.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_lm_area",
+      "name": "Lantmäteriet – Topografi 10, facility areas",
+      "url": "https://geotorget.lantmateriet.se/dokumentation/GEODOK/51/latest/informationsinnehall/tema-anlaeggningsomrade.html",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Latest online documentation; facility point purpose domain.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_hav_bathing",
+      "name": "HaV – API Badplatser och badvatten",
+      "url": "https://www.havochvatten.se/data-kartor-och-rapporter/data-och-statistik/data-och-apier/api-badplatser-och-badvatten.html",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "New API page; developer download and separate terms linked; sample coordinates, not beach footprints.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_trv_rest",
+      "name": "Trafikverket – Rastplatser",
+      "url": "https://www.trafikverket.se/resa-och-trafik/vag/Rastplatser/",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Public rest-area map description; applies to listed locations.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_nvdb_rest",
+      "name": "Trafikverket – NVDB Rastplats product specification",
+      "url": "https://bransch.trafikverket.se/TrvSeFiler/Dataproduktspecifikationer/V%C3%A4gdataprodukter/DPS_L-R/1050rastplats.pdf",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "2020 product specification pp. 6, 13; verify active schema.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_alvesta_bathing",
+      "name": "Alvesta kommun – Badplatser",
+      "url": "https://www.alvesta.se/uppleva-och-gora/idrott-motion-och-friluftsliv/friluftsliv-och-motion/badplatser/",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Municipal listings for Sjöanäs, Kojtet and Los; image captions only as text.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_lidnas",
+      "name": "Alvesta kommun – Lidnäs",
+      "url": "https://www.alvesta.se/bygga-bo-och-miljo/bostader-och-boendemiljo/tomter/lidnas/",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Municipal settlement description; sandy bathing shore on Stråken.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_vrigstad_bathing",
+      "name": "Sävsjö kommun – Slättsjöbadet",
+      "url": "https://savsjo.se/turism/nyhetsarkiv/nyheter/se-och-gora/2019-04-23-slattsjobadet-vrigstad.html",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Municipal tourism listing first published 2019; information is not a survey.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_vrigstad_camp",
+      "name": "Sävsjö kommun – Hagens Camping",
+      "url": "https://savsjo.se/turism/nyhetsarkiv/nyheter/boende/2019-04-12-hagens-camping.html",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Municipal visitor guide first published 2019, individual facility list.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_salka",
+      "name": "STF – Sälka Mountain cabin",
+      "url": "https://www.swedishtouristassociation.com/facilities/stf-salka-mountain-cabin/",
+      "type": "service_provider_guide",
+      "scope": "SE",
+      "edition_note": "Operator facility description, not a baseline comparison.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_se_padjelanta",
+      "name": "Laponiatjuottjudus – Laponia FAQs",
+      "url": "https://laponia.nu/foreskrifter-qr/",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Bridge and cabin FAQ; seasonal installation explicitly described. No individual sensitive coordinates recorded.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_fi_excursionmap",
+      "name": "Metsähallitus – Excursionmap.fi",
+      "url": "https://www.metsa.fi/en/lands-and-waters/state-owned-areas/excursionmap-fi/",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "State outdoor mapping service includes municipal sports facilities from LIPAS; not independent observations.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_fi_huts",
+      "name": "Metsähallitus – Hut types",
+      "url": "https://www.luontoon.fi/en/activities/hiking-and-outdoor-recreation/tips/visitor-guidelines/huts",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "Visitor guide distinguishes hut operation/access categories.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_fi_moronvuori",
+      "name": "Metsähallitus – Moronvuori Hill Trail",
+      "url": "https://www.luontoon.fi/en/trails/moronvuori-hill-trail-pyhtaa-169569-en",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "Named Pyhtää route description; text checked via search result.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_fi_martimoaapa",
+      "name": "Metsähallitus – Martimoaapa trail",
+      "url": "https://www.luontoon.fi/en/trails/martimoaapa-vaelluspolku-simo-10782-en",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "Named mire trail; reported length 12.7 km, ~8.5 km duckboards.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_no_turrute",
+      "name": "Kartverket – Turrutebasen WFS",
+      "url": "https://data.norge.no/nb/data-services/23121ee5-e389-3069-8021-d3eca08070e9/turrutebasen-wfs",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "WFS metadata 2026; GML; API metadata noConditionsApply, underlying conditions still to verify.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_no_turrute_revision",
+      "name": "Geonorge – Tur og friluftsruter 1.0",
+      "url": "https://www.geonorge.no/Geodataarbeid/standardisering/slik-jobber-vi-med-standardisering/prosjekter-og-horinger/tur-og-friluftsruter-1.0/",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "Revision project describes route geometry based on FKB-TraktorvegSti and Elveg.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_no_outdoor_access",
+      "name": "Kartverket – Tilgjengelighet friluft",
+      "url": "https://register.geonorge.no/data/documents/Produktspesifikasjoner_Tilgjengelighet%20-%20friluft_v1_produktspesifikasjon-tilgjengelighetfriluftsomrader-1_0_.pdf",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "March 2017 v1.0 §5.1.3; historical schema only.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_dk_geofa",
+      "name": "GeoDanmark – GeoFA specification",
+      "url": "https://www.geodanmark.dk/wp-content/uploads/2019/10/SPEC-GeoFA-specifikation-2.5.1.pdf#page=68",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "Document filename 2.5.1, header 2.1; §5.2.7.3.2 table 5106, verify active release.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_dk_geofa_download",
+      "name": "GeoDanmark – Hent GeoFA",
+      "url": "https://www.geodanmark.dk/home/vejledninger/geofa/hent-geofa/",
+      "type": "dataset_metadata",
+      "scope": "DK",
+      "edition_note": "GeoJSON, CSV, Excel and GIS access directions; verify specific themes and terms.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_dk_marina_nights",
+      "name": "Statistics Denmark – StatBank LYST2",
+      "url": "https://www.statistikbanken.dk/statbank5a/SelectVarVal/Define.asp?Maintable=LYST2&PLanguage=1",
+      "type": "authority_statistics",
+      "scope": "DK",
+      "edition_note": "Table marina nights by waters, nationality, year; not marina counts.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_ch_waymarks",
+      "name": "Schweizer Wanderwege – Der Wegweiser erklärt",
+      "url": "https://www.schweizer-wanderwege.ch/de/wissen/signalisation/der-wegweiser-erklaert",
+      "type": "service_provider_guide",
+      "scope": "CH",
+      "edition_note": "Association explanation of official signposting; use factual semantics, not artwork.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_ch_tlm",
+      "name": "swisstopo – swissTLM3D",
+      "url": "https://www.swisstopo.admin.ch/en/landscape-model-swisstlm3d",
+      "type": "authority_guide",
+      "scope": "CH, LI",
+      "edition_note": "2.4 product published February 2026; underlying vector model.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_ch_tlm_download",
+      "name": "swisstopo – swissTLM3D download",
+      "url": "https://ogd.swisstopo.admin.ch/ch.swisstopo.swisstlm3d",
+      "type": "dataset_metadata",
+      "scope": "CH, LI",
+      "edition_note": "OGD dataset distribution catalogue, February 2026 files.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_fr_ports",
+      "name": "Cerema – Ports de plaisance",
+      "url": "https://www.data.gouv.fr/datasets/ports-de-plaisance-metropole-et-outre-mer",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "2026-01-23 metadata; rights holder named but licence not specified.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_fr_antibes",
+      "name": "Ville d’Antibes – ports",
+      "url": "https://www.data.gouv.fr/datasets/ports-dantibes-juan-les-pins",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "10 January 2023 metadata; Open Licence 2.0; CSV/XLSX.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_fr_camps",
+      "name": "Île-de-France – Carte des campings classés",
+      "url": "https://www.data.gouv.fr/datasets/carte-des-campings-classes",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "June 2017 source records; Open Licence 2.0; historic classified sites only.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_fr_rest",
+      "name": "Cerema – ICTAAL",
+      "url": "https://dtrf.cerema.fr/pdf/pj/Dtrf/0008/Dtrf-0008477/DT9041.pdf?openerPage=resultats&qid=sdx_q0#page=43",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "Technical glossary p.43; rest versus service area classification.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_fr_waymark",
+      "name": "FFRandonnée Bretagne – Balisage",
+      "url": "https://bretagne.ffrandonnee.fr/balisage/",
+      "type": "service_provider_guide",
+      "scope": "FR",
+      "edition_note": "Association explicitly reserves marks and route reproduction; no graphic replication.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_es_euskadi_ports",
+      "name": "Euskadi – Puertos deportivos y clubs náuticos",
+      "url": "https://datos.gob.es/es/catalogo/a16003011-puertos-deportivos-y-clubs-nauticos-de-euskadi",
+      "type": "dataset_metadata",
+      "scope": "ES",
+      "edition_note": "Regional dataset metadata; CC BY 4.0 indicated; verify distribution link.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_hr_nautical",
+      "name": "Croatian Bureau of Statistics – TUR-2025-2-1",
+      "url": "https://podaci.dzs.hr/2025/en/97070",
+      "type": "authority_statistics",
+      "scope": "HR",
+      "edition_note": "30 April 2026; table 1 and methodology; reporting population commercial nautical tourism.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_gb_layby",
+      "name": "DMRB CD 169 v1.0.1 – lay-bys and rest areas",
+      "url": "https://nsip-documents.planninginspectorate.gov.uk/published-documents/TR010056-001694-Bruce%20Fowler%20on%20behald%20of%20Mr%20and%20Mrs%20Field%20-%20CD%20169%20revision%201.0.1%20The%20design%20of%20lay-bys%20-web.pdf#page=11",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Historical 2020 revision submitted to Planning Inspectorate; §2; verify active standards.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_ie_maritime",
+      "name": "Heritage Council – Audit of Maritime Collections",
+      "url": "https://www.heritagecouncil.ie/content/files/audit_maritime_collections_2006_709kb.pdf#page=63",
+      "type": "heritage_reference",
+      "scope": "IE",
+      "edition_note": "2006 inventory, Donegal observations p.63; historical, not current survey.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_eu_bathing",
+      "name": "EEA – Bathing water status 2025 v1",
+      "url": "https://www.eea.europa.eu/en/datahub/datahubitem-view/c3858959-90da-4c1b-b9ca-492db0e514df",
+      "type": "dataset_metadata",
+      "scope": "Europe",
+      "edition_note": "Datahub 1990–2025 Excel description; monitored locations, not all shore access. Verify distribution-specific licence.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r9_eu_bathing_report",
+      "name": "EEA – European bathing water quality in 2025",
+      "url": "https://www.eea.europa.eu/en/analysis/publications/european-bathing-water-quality-in-2025",
+      "type": "research_report",
+      "scope": "Europe",
+      "edition_note": "2025 reporting data; coastal and inland explicitly separated.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
     }
   ],
   "records": [
@@ -18006,6 +18386,758 @@
       ],
       "note": "Independent source-scoped observation; see everyday_facilities_followup.md.",
       "limitations": "Statistical variable package, not exact active BDOT10k code mapping. Research only; not a prevalence, national style default or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_outdoor_scope",
+      "country": "SE",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "outdoor_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Protected-area amenities and state mountain trails belong to separate layers.",
+          "Publication approval and geometry quality are recorded independently."
+        ]
+      },
+      "source_ids": [
+        "r9_se_nv_outdoor"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Coverage incomplete even within target areas; unpublished areas have no data. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_outdoor_component",
+      "country": "SE",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "outdoor_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Bird hide, observation tower, picnic bench, table, dry toilet, fire site and log shelter are discrete facility types."
+        ]
+      },
+      "source_ids": [
+        "r9_se_nv_outdoor"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "A type is not a documented material, quantity or size. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_outdoor_water",
+      "country": "SE",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "waterfront",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Jetty, pier, kayak ramp and bathing site are separate type values."
+        ]
+      },
+      "source_ids": [
+        "r9_se_nv_outdoor"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "No assumption of colocated types. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_outdoor_shelters",
+      "country": "SE",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "outdoor_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Wind shelter, rest hut, overnight hut, wood storage and sauna are distinct."
+        ]
+      },
+      "source_ids": [
+        "r9_se_nv_outdoor"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Do not infer sleeping service, material or opening status from name alone. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_trail_use",
+      "country": "SE",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "trail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Marked foot route, unmarked path, nature interpretation path and lit exercise path are different types."
+        ]
+      },
+      "source_ids": [
+        "r9_se_nv_outdoor"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "A lit path type does not provide pole coordinate or spacing. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_trail_season",
+      "country": "SE",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "trail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Snow routes, bare-ground routes and routes on water are distinct classes.",
+          "A rowing crossing on a walking route is not a walkable path segment."
+        ]
+      },
+      "source_ids": [
+        "r9_se_nv_outdoor"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "State trail is a responsibility subset, not an additional physical trail. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_crosses",
+      "country": "SE",
+      "region": "state_mountain_trails",
+      "context": "design_guidance",
+      "feature": "trail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Red crosses on posts denote winter routes; summer-only routes do not receive crosses.",
+          "A shared summer and winter route adds an orange band on the cross post."
+        ]
+      },
+      "source_ids": [
+        "r9_se_nv_mountain"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Guidance for state mountain network only; not navigation instructions. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_summer_marks",
+      "country": "SE",
+      "region": "state_mountain_trails",
+      "context": "design_guidance",
+      "feature": "trail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "On open mountain terrain summer waymarks can use orange-marked stones or cairns.",
+          "In woodland and mires orange painted bands distinguish the summer route."
+        ]
+      },
+      "source_ids": [
+        "r9_se_nv_mountain"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Historical guidance; not every trail has these installations. Do not disturb or reproduce a specific historic cairn. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_jetty_selection",
+      "country": "SE",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "waterfront",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "A jetty is represented by a construction line; normally at least 20 m from shore, excluding shoreline-parallel jetties.",
+          "Within NSL coverage the threshold is 10 m and parallel jetties can be recorded."
+        ]
+      },
+      "source_ids": [
+        "r9_se_lm_hydro"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Cartographic selection, not physical minimum size or evidence unrecorded jetties do not exist. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_pir_kaj",
+      "country": "SE",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "waterfront",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Breakwater and quay are separate from a jetty; edge versus centreline depends on width and coverage.",
+          "Large breakwaters outside NSL can be represented as shoreline instead."
+        ]
+      },
+      "source_ids": [
+        "r9_se_lm_hydro"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Line semantics do not establish width; no generic quay at every water edge. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_marina_types",
+      "country": "SE",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "marina",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Guest marina and small-boat harbour are distinct facility purposes; generic commercial harbour excludes guest marina."
+        ]
+      },
+      "source_ids": [
+        "r9_se_lm_area"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Point purpose does not imply a basin outline, berth count or boats. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_bathing_serviced",
+      "country": "SE",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "bathing_place",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Mapped bathing place generally describes a prepared service site, not every natural shoreline."
+        ]
+      },
+      "source_ids": [
+        "r9_se_lm_area"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Service examples do not assert all facilities present. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_motorhome_missing",
+      "country": "SE",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "campground",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Motorhome overnight stop is listed as a purpose but not collected in this product."
+        ]
+      },
+      "source_ids": [
+        "r9_se_lm_area"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Missing mapped point cannot be used to exclude a site. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_rest_components",
+      "country": "SE",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "rest_area",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Rest areas on the Trafikverket map have toilets, information boards, tables with seating and waste bins."
+        ]
+      },
+      "source_ids": [
+        "r9_se_trv_rest"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Restricted to listed map sites; other pull-offs may lack them. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_rest_link",
+      "country": "SE",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "rest_area",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Road-linked rest-area point describes a facility with possible equipment attributes.",
+          "Separate facilities on opposite road sides are separate features."
+        ]
+      },
+      "source_ids": [
+        "r9_se_nvdb_rest"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "2020 documentation; point is not area extent, direction-side match must be verified. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_sjoanas",
+      "country": "SE",
+      "region": "moheda",
+      "context": "documented_local_example",
+      "feature": "bathing_place",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Sjöanäs at Lake Furen: approach by gravel road past cabins, with a jetty and wooded shore."
+        ]
+      },
+      "source_ids": [
+        "r9_se_alvesta_bathing"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Named site only; not a surveyed footprint or object count. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_kojtet",
+      "country": "SE",
+      "region": "vislanda",
+      "context": "documented_local_example",
+      "feature": "bathing_place",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Kojtet bathing place occupies a former gravel pit; municipal caption describes a sandy beach and jetty."
+        ]
+      },
+      "source_ids": [
+        "r9_se_alvesta_bathing"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Not representative of every gravel pit; do not generate bathing access without evidence. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_los",
+      "country": "SE",
+      "region": "hjortsberga",
+      "context": "documented_local_example",
+      "feature": "bathing_place",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Los bathing place caption describes sand and two jetties, including one metal structure with railings."
+        ]
+      },
+      "source_ids": [
+        "r9_se_alvesta_bathing"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Exact dimensions and current inventory not verified. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_lidnas_sand",
+      "country": "SE",
+      "region": "lidnas",
+      "context": "documented_local_example",
+      "feature": "bathing_place",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Small settlement on the east part of Stråken has a sandy bathing shore."
+        ]
+      },
+      "source_ids": [
+        "r9_se_lidnas"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Local example, not a generic Småland beach. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_slattsjon",
+      "country": "SE",
+      "region": "vrigstad",
+      "context": "documented_local_example",
+      "feature": "bathing_place",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Municipality lists swim jetties, diving tower, changing cabin, cold-water shower, dry toilet, grass and beach volleyball net."
+        ]
+      },
+      "source_ids": [
+        "r9_se_vrigstad_bathing"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Listing may change; geometry, condition and exact quantities unknown. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_hagens",
+      "country": "SE",
+      "region": "vrigstad",
+      "context": "documented_local_example",
+      "feature": "campground",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Small campground outside Vrigstad has powered vehicle pitches, tent pitches, four cabins and fishing ponds."
+        ]
+      },
+      "source_ids": [
+        "r9_se_vrigstad_camp"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Operator information via municipality; no pitch layout/count inferred. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_salka_hut",
+      "country": "SE",
+      "region": "salka",
+      "context": "documented_local_example",
+      "feature": "outdoor_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Operator describes three guest accommodation cabins, separate host cabin/shop and sauna."
+        ]
+      },
+      "source_ids": [
+        "r9_se_salka"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Explicit local facility group; not a change to the prior Sälka test or hut footprint. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_se_padjelanta_bridge",
+      "country": "SE",
+      "region": "padjelanta",
+      "context": "documented_local_example",
+      "feature": "trail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Some bridges in Badjelánnda are seasonal structures installed for the bare-ground season and removed afterwards."
+        ]
+      },
+      "source_ids": [
+        "r9_se_padjelanta"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Installation varies; never infer a permanent crossing or live safety from historical description. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_fi_hut_use",
+      "country": "FI",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "outdoor_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Open wilderness hut, bookable shared hut, rental hut and day hut have different use categories."
+        ]
+      },
+      "source_ids": [
+        "r9_fi_huts"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Not a single model or a guarantee of amenities. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_fi_moronvuori",
+      "country": "FI",
+      "region": "pyhtaa",
+      "context": "documented_local_example",
+      "feature": "trail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Named route combines forest road, path and a stream setting; visitor description lists fire site, day hut and dry toilet."
+        ]
+      },
+      "source_ids": [
+        "r9_fi_moronvuori"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Site-specific; dry toilet is not an indoor serviced block. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_fi_martimoaapa",
+      "country": "FI",
+      "region": "martimoaapa",
+      "context": "documented_local_example",
+      "feature": "trail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Large stretches of duckboard cross mire terrain; wooded sections are marked with red paint."
+        ]
+      },
+      "source_ids": [
+        "r9_fi_martimoaapa"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Source reports 8.5 km duckboards on 12.7 km route; not a Finland-wide boardwalk fraction. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_no_routes",
+      "country": "NO",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "trail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Walking, cycling, skiing and other routes can share the physical road or track geometry.",
+          "Amenities can be retrieved separately."
+        ]
+      },
+      "source_ids": [
+        "r9_no_turrute",
+        "r9_no_turrute_revision"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Different route labels may refer to a single physical path; no parallel mesh per route. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_no_access",
+      "country": "NO",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "outdoor_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Historical accessible outdoor specification distinguishes ramp, fishing platform, lean-to, fire site, seating, toilet and paths."
+        ]
+      },
+      "source_ids": [
+        "r9_no_outdoor_access"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "2017 schema only; verify current availability and geometric representation. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_dk_shelter",
+      "country": "DK",
+      "region": null,
+      "context": "design_guidance",
+      "feature": "outdoor_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Shelter code denotes a low fixed timber shelter traditionally open on the long side, raised floor and substantial overhanging roof."
+        ]
+      },
+      "source_ids": [
+        "r9_dk_geofa"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Definition includes approximate 0.5 m raised floor, not a mandatory size for all shelters. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_dk_amenities",
+      "country": "DK",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "outdoor_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Map table, simple bench, picnic table, dry toilet and composting toilet have separate codes."
+        ]
+      },
+      "source_ids": [
+        "r9_dk_geofa"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Theme-specific domain; do not reuse numbers in other domains. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_dk_canoe",
+      "country": "DK",
+      "region": null,
+      "context": "mapping_reference",
+      "feature": "outdoor_facility",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Canoe day rest has a different code from an overnight shelter and from a general parking facility."
+        ]
+      },
+      "source_ids": [
+        "r9_dk_geofa"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "No assumption about boat launch or overnight accommodation. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_ch_waymark_classes",
+      "country": "CH",
+      "region": null,
+      "context": "design_guidance",
+      "feature": "trail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Ordinary walking route uses yellow; mountain walking category uses white-red-white; alpine category uses white-blue-white."
+        ]
+      },
+      "source_ids": [
+        "r9_ch_waymarks"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Category informs marking type, not terrain safety; do not copy published graphics. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_ch_waymark_junction",
+      "country": "CH",
+      "region": null,
+      "context": "design_guidance",
+      "feature": "trail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Direction signs indicate place, elevation, destinations and walking time.",
+          "Intermediate marks may be arrows, rhombuses or painted stripes on stones or trees."
+        ]
+      },
+      "source_ids": [
+        "r9_ch_waymarks"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Local variation exists; no copying real sign layouts or destinations without confirmed data. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_fr_camp_class",
+      "country": "FR",
+      "region": "ile_de_france",
+      "context": "mapping_reference",
+      "feature": "campground",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Historic classified-camp descriptions distinguish reception and shared recreation/service facilities from individual pitches."
+        ]
+      },
+      "source_ids": [
+        "r9_fr_camps"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "2017 metadata only; classification is not current existence, actual site layout, or a countrywide default. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_fr_rest_service",
+      "country": "FR",
+      "region": null,
+      "context": "design_guidance",
+      "feature": "rest_area",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "French motorway guidance distinguishes a stopping/rest area from a service area with permanent fuel provision."
+        ]
+      },
+      "source_ids": [
+        "r9_fr_rest"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Road category and documented site type matter; not all rest areas have shops. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_fr_waymark",
+      "country": "FR",
+      "region": null,
+      "context": "design_guidance",
+      "feature": "trail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Route families have different conventional colour combinations; physical supports include rocks, trees, walls and posts."
+        ]
+      },
+      "source_ids": [
+        "r9_fr_waymark"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Publisher explicitly states reproduction of marks and routes requires permission. Keep reference only; use original generic art pending rights review. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_gb_layby",
+      "country": "GB",
+      "region": "great_britain",
+      "context": "design_guidance",
+      "feature": "rest_area",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Motorway non-emergency stopping provision differs from ordinary roadside parking lay-bys.",
+          "Service areas and rest areas are distinct categories in the guidance."
+        ]
+      },
+      "source_ids": [
+        "r9_gb_layby"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Historical technical document, not a current requirement or Northern Ireland profile. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_ie_malin",
+      "country": "IE",
+      "region": "donegal_malin",
+      "context": "documented_local_example",
+      "feature": "marina",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "2006 audit describes two small fishing harbours approached by steep slipways, with fishing gear at harbour."
+        ]
+      },
+      "source_ids": [
+        "r9_ie_maritime"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Historical example, not tourism marina or present inventory. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r9_ie_greencastle",
+      "country": "IE",
+      "region": "donegal_greencastle",
+      "context": "documented_local_example",
+      "feature": "waterfront",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "2006 audit describes a working boatyard with clinker-built open boats and half-deckers represented."
+        ]
+      },
+      "source_ids": [
+        "r9_ie_maritime"
+      ],
+      "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
+      "limitations": "Historical maritime craft example; independent original generic hull only. Research only; not a national prevalence or production placement rule.",
       "activation": "research_only"
     }
   ]

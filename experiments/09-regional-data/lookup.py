@@ -91,7 +91,8 @@ def validate_data_samples(data, catalog, inventory):
                  data["dataset_candidates"] + data["building_stock_samples"] +
                  data["field_mapping_samples"] + data["service_access_samples"] +
                  data["land_use_area_samples"] + data["activity_area_samples"] +
-                 data["activity_area_type_samples"] + data["allotment_stock_samples"], "id")
+                 data["activity_area_type_samples"] + data["allotment_stock_samples"] +
+                 data["nautical_capacity_samples"], "id")
     for row in data["distributions"]:
         sources(row)
         require(row["country"] in countries and row["region"] and row["population"]
@@ -266,6 +267,27 @@ def validate_data_samples(data, catalog, inventory):
                 "permanent-plan subset exceeds overall stock")
         require("weights" not in row and "weights" not in subset,
                 "allotment stock is not spawn weights")
+    for row in data["nautical_capacity_samples"]:
+        sources(row)
+        require(row["country"] in countries and row["region"] and row["population"]
+                and row["observed_on"] and row["activation"] == "research_only"
+                and row["unit"] == "count", "invalid nautical sample scope or activation")
+        groups = {
+            "nautical_tourism_facility_count": {
+                "water_marina", "land_marina", "anchorage", "berth_facility", "boat_storage"},
+            "sea_mooring_capacity_by_vessel_length": {
+                "under_6_m", "6_to_8_m", "8_to_10_m", "10_to_12_m",
+                "12_to_15_m", "15_to_20_m", "over_20_m"},
+        }
+        categories = row["categories"]
+        require(row["measure"] in groups and categories
+                and set(unique_index(categories, "group")) == groups[row["measure"]]
+                and all(set(c) == {"group", "count"} and type(c["count"]) is int
+                        and c["count"] >= 0 for c in categories)
+                and type(row["reported_total"]) is int and row["reported_total"] > 0
+                and sum(c["count"] for c in categories) == row["reported_total"],
+                "invalid nautical capacity measure or denominator")
+        require("weights" not in row, "nautical capacity is not spawn weights")
     for row in data["field_mapping_samples"]:
         sources(row)
         require((("country" in row and "scope" not in row and row["country"] in countries)
@@ -486,8 +508,12 @@ def validate(catalog, inventory):
                                                    "service_context", "rail_station", "rail_crossing",
                                                    "industrial_site", "parking_area", "residential_fringe",
                                                    "road_edge", "access_crossing", "playground", "sports_facility",
-                                                   "cemetery", "allotment", "utility_cabinet", "waste_collection"}
-                            and kinds == {"authority_guide"}),
+                                                   "cemetery", "allotment", "utility_cabinet", "waste_collection",
+                                                   "marina", "waterfront", "bathing_place", "campground",
+                                                   "trail", "outdoor_facility", "rest_area"}
+                            and kinds == {"authority_guide"})
+                        or (record["feature"] in {"trail", "outdoor_facility"}
+                            and kinds == {"service_provider_guide"}),
                         f"{rid}: missing professional character or technical reference")
             else:
                 require(kinds & {"community_guide", "forum"}, f"{rid}: missing community source")
@@ -553,6 +579,7 @@ def main():
                               "activity_area_samples": len(data["activity_area_samples"]),
                               "activity_area_type_samples": len(data["activity_area_type_samples"]),
                               "allotment_stock_samples": len(data["allotment_stock_samples"]),
+                              "nautical_capacity_samples": len(data["nautical_capacity_samples"]),
                               "crop_validation_classes": len(data["crop_validation"]["classes"]),
                               "dataset_metadata_candidates": len(data["dataset_candidates"]),
                               "record_countries": len({r["country"] for r in catalog["records"]}),
@@ -577,6 +604,8 @@ def main():
                                                         if r["country"] == country],
                             allotment_stock_samples=[r for r in data["allotment_stock_samples"]
                                                      if r["country"] == country],
+                            nautical_capacity_samples=[r for r in data["nautical_capacity_samples"]
+                                                       if r["country"] == country],
                             service_access_samples=[r for r in data["service_access_samples"]
                                                     if r["country"] == country],
                             dataset_candidates=[r for r in data["dataset_candidates"]
@@ -586,7 +615,8 @@ def main():
                    data["dataset_candidates"] + data["building_stock_samples"] +
                    data["field_mapping_samples"] + data["service_access_samples"] +
                    data["land_use_area_samples"] + data["activity_area_samples"] +
-                   data["activity_area_type_samples"] + data["allotment_stock_samples"]
+                   data["activity_area_type_samples"] + data["allotment_stock_samples"] +
+                   data["nautical_capacity_samples"]
                    for sid in row["source_ids"]}
             if data["crop_validation"]:
                 ids.update(data["crop_validation"]["source_ids"])
