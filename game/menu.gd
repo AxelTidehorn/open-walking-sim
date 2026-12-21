@@ -130,7 +130,11 @@ func show_start() -> void:
 	_button("Ny promenad", show_places, v)
 	_button("Galleri", func() -> void: back_to = "start"; show_gallery(), v)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"): _button("Avsluta", func() -> void: get_tree().quit(), v)
+	var actions := v.find_children("*", "Button", false, false)
+	for action: Button in actions:
+		action.focus_mode = Control.FOCUS_ALL
 	_show("start")
+	actions[0].grab_focus()
 
 
 func show_places() -> void:
@@ -355,7 +359,8 @@ func show_gallery() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 12)
 	root.add_child(top)
-	_button("◀ Tillbaka", _back, top)
+	var back := _button("◀ Tillbaka", _back, top)
+	back.focus_mode = Control.FOCUS_ALL
 	if files.size(): _button("Exportera alla", func() -> void: export_files(files), top)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"): _button("Öppna mappen", func() -> void: OS.shell_open(ProjectSettings.globalize_path(PHOTOS)), top)
 	_status(top)
@@ -379,6 +384,7 @@ func show_gallery() -> void:
 		b.pressed.connect(show_viewer.bind(i))
 		grid.add_child(b)
 	_show("gallery")
+	back.grab_focus()
 
 
 func show_viewer(i: int) -> void:

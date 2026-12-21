@@ -19,6 +19,14 @@ func _button(menu: Control, label: String) -> Button:
 	return null
 
 
+func _key(vp: SubViewport, code: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = down
+		vp.push_input(event, true)
+
+
 func _init() -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(1600, 900)
@@ -36,7 +44,11 @@ func _init() -> void:
 		_check(_button(menu, "Galleri") != null, "gallery absent")
 		for a in Areas.ORDER:
 			_check(_button(menu, Areas.ALL[a].name) == null and _button(menu, "Ny promenad · %s" % Areas.ALL[a].name) == null, "place still on start page")
-		_button(menu, "Ny promenad").pressed.emit()
+		if saved:
+			_check(vp.gui_get_focus_owner() == _button(menu, "Fortsätt"), "saved walk lacks keyboard focus")
+			_key(vp, KEY_TAB)
+		_check(vp.gui_get_focus_owner() == _button(menu, "Ny promenad"), "new walk unreachable by keyboard")
+		_key(vp, KEY_ENTER)
 		_check(menu.screen == "places", "new-walk entry didn't open picker")
 		_check(menu.place_buttons.keys() == Areas.ORDER, "not exactly the playable places")
 		_check(not menu.place_buttons.has("bracke"), "held-out test leaked into menu")
@@ -59,6 +71,12 @@ func _init() -> void:
 				_check(viewport_rect.encloses(control.get_global_rect()), "control overflow at %s: %s %s" % [dims, control, control.get_global_rect()])
 		_button(menu, "Tillbaka").pressed.emit()
 		_check(menu.screen == "start" and walks.is_empty(), "back started a walk")
+		if saved: _key(vp, KEY_TAB)
+		_key(vp, KEY_TAB)
+		_key(vp, KEY_ENTER)
+		_check(menu.screen == "gallery", "gallery unreachable by keyboard")
+		_key(vp, KEY_ENTER)
+		_check(menu.screen == "start", "cannot leave gallery by keyboard")
 	# Resume remains a different action.
 	_button(menu, "Fortsätt").pressed.emit()
 	_check(resumes == 1 and walks.is_empty(), "continue used new walk")
