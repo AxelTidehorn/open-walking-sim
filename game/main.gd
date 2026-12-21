@@ -17,6 +17,7 @@ var midge := 0.0  # how thick the swarms are, 0..1 (Swarm.amount)
 var leaves: Leaves
 var smoke: Smoke
 var breath: Breath
+var motes: Motes
 var prints: Footprints
 var view: TextureRect
 var hud: Label
@@ -212,6 +213,8 @@ func _ready() -> void:
 	vp.add_child(smoke)
 	breath = Breath.new()
 	vp.add_child(breath)
+	motes = Motes.new()
+	vp.add_child(motes)
 	prints = Footprints.new()
 	vp.add_child(prints)
 	camera = PhotoCamera.new(photo, post, view.material, acc, acc_rect)
