@@ -17,6 +17,7 @@ var midge := 0.0  # how thick the swarms are, 0..1 (Swarm.amount)
 var leaves: Leaves
 var smoke: Smoke
 var breath: Breath
+var prints: Footprints
 var view: TextureRect
 var hud: Label
 var sun: DirectionalLight3D
@@ -211,6 +212,8 @@ func _ready() -> void:
 	vp.add_child(smoke)
 	breath = Breath.new()
 	vp.add_child(breath)
+	prints = Footprints.new()
+	vp.add_child(prints)
 	camera = PhotoCamera.new(photo, post, view.material, acc, acc_rect)
 
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
@@ -926,6 +929,7 @@ func _process(dt: float) -> void:
 	if not world.blocked(player.x, nz, foot): player.z = nz
 	else: walker.vel.y = 0.0
 	foot = world.walk_height(player.x, player.z, foot)
+	prints.tick(world, Vector3(player.x, foot, player.z), d, float(Atmosphere.SEASONS[state.season].get("fsnow" if Atmosphere.fjall else "snow", 0.0)) >= .8 and not held, snd.kind)
 	if route: route.record(frame_ms, Vector2(player.x, player.z), foot, fposmod(-rad_to_deg(player.yaw), 360.0))
 	map.tick(playing and not photo.on and not menu.visible, player.x, player.z, player.yaw, walker.phase, walker.vel.length())
 	var sw := walker.sway(photo.eye)

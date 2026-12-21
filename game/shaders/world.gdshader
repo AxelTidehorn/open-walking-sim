@@ -39,6 +39,7 @@ global uniform vec4 g_ibl_r;  // the sky as light, first order per colour channe
 global uniform vec4 g_ibl_g;
 global uniform vec4 g_ibl_b;
 global uniform vec2 g_wind;  // the wind now, m/s on x, z (atmosphere.gd): crowns and bushes sway with it
+global uniform float g_dew;  // dew on the grass, 0..1 (atmosphere.gd): clear, mild mornings
 global uniform float g_dirt;  // how dirty the season leaves the cars (atmosphere.gd SEASONS dirt): dust in summer, mud and road salt in the cold months
 global uniform float g_puddle;  // the ground's wetness after rain (atmosphere.gd moist): puddles on roads and gravel
 global uniform float g_rain;
@@ -427,6 +428,10 @@ void fragment(){
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
       float w=clamp(30./M.w,1.,4.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
       ex+=tail_col*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*step(.3,h1(vec2(p.y,float(i)+40.)))*1.2;}}
+  if(m==10&&g_dew>.01&&N.y>.9){  // dew: drops on the grass, each a tiny mirror of its own tilt, so they twinkle as you move and glow where the sun lines up
+    vec2 dc=floor(P.xz*14.);float dh=h1(dc+7.),dh2=h1(dc+13.);
+    if(dh>.62){vec3 dn=normalize(vec3((dh-.8)*1.4,1.,(dh2-.5)*1.4));vec3 Rd=reflect(-normalize(CAMERA_POSITION_WORLD-P),dn);
+      ex+=vec3(1.,.98,.92)*g_sun*pow(max(dot(Rd,g_sun_dir),0.),50.)*g_dew*3.*fd(.07,dist*g_pxk)*(1.-occl(P,N));}}
   float gs=(m==15||m==1)&&!emis?.9:cls==23?.4:m==2?refl:0.;  // glossy: the sun in glass, car paint and wet road; it glows (post.gdshader's bloom)
   if(gs>.01&&g_sun_dir.y>0.){vec3 Vg=normalize(CAMERA_POSITION_WORLD-P),Rg=reflect(-Vg,N);
     float cs=1.-.8*cloud(P.xz+g_sun_dir.xz*(DECK-P.y)/max(g_sun_dir.y,.08),.12);

@@ -37,5 +37,5 @@ void fragment() {
 	ivec2 f = ivec2(FRAGCOORD.xy) % 4;
 	float r = length(UV - .5) * 2.;
 	if ((float(BAYER[f.y * 4 + f.x]) + .5) / 16. > fade * (1. - r * r)) discard;
-	ALBEDO = clamp(g_amb * .9 + g_sun * .2, 0., 1.) * .8 + .12;
+	ALBEDO = mix(vec3(.82, .86, .93), clamp(g_amb * .9 + g_sun * .2, 0., 1.) * .8 + .12, .3);  // pale and cool whatever the light
 }
