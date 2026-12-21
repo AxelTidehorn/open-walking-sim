@@ -8,7 +8,7 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 #define NL 24
 #define NT 4
 #define NB 8
-#define NP 64
+#define NP 88
 
 global uniform float g_cover;
 global uniform vec2 g_cloud_off;  // metres the deck has drifted with the wind
@@ -306,7 +306,8 @@ void fragment(){
   c=mix(c,.85+.15*(1.-exp(-(c-.85)/.15)),step(.85,c));  // tone mapping: a soft shoulder over .85 instead of clipping, so what the sun lights keeps its gradation
   c=clamp(c,0.,1.);
   if(dith>0.)c+=(b4(p)-.5)*.06;
+  // palette snap: hue and colourfulness cost twice lightness, so a muted colour takes a step of its own hue, not a grey as light as it
   if(pal_on>.5){bool two=pal_w>b4(p+vec2(1.,2.))*1.0667+.02;vec3 best=pal[0];float bd=1e9;
-    for(int i=0;i<NP;i++){vec3 pc=two?pal2[i]:pal[i],e=c-pc;float dd=dot(e*e,vec3(.32,.5,.18));if(dd<bd){bd=dd;best=pc;}}c=best;}
+    for(int i=0;i<NP;i++){vec3 pc=two?pal2[i]:pal[i],e=c-pc;float l=dot(e,vec3(.32,.5,.18));vec3 k=e-l;float dd=l*l+2.*dot(k*k,vec3(.32,.5,.18));if(dd<bd){bd=dd;best=pc;}}c=best;}
   ALBEDO=lin(clamp(c,0.,1.))+bl;
 }
