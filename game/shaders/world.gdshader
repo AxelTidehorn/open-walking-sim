@@ -34,6 +34,7 @@ global uniform float g_lamp_i;
 global uniform float g_wet;
 global uniform float g_fx;
 global uniform float g_shader_lamps;
+global uniform float g_frost;  // frost on parked cars' glass (atmosphere.gd): cold seasons, nights and mornings
 global uniform float g_dirt;  // how dirty the season leaves the cars (atmosphere.gd SEASONS dirt): dust in summer, mud and road salt in the cold months
 global uniform float g_puddle;  // the ground's wetness after rain (atmosphere.gd moist): puddles on roads and gravel
 global uniform float g_rain;
@@ -64,6 +65,7 @@ varying vec3 wp;
 varying vec4 col;
 varying vec3 lp;  // car glass (cls 15): the vertex and the camera in car space, for the cabin seen through the pane
 varying vec3 lc;
+varying float car_h;  // a car's own number from where it stands (glass frost)
 varying vec3 ls;  // the sun's direction in the same (stretched) car space
 
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -206,6 +208,7 @@ void vertex(){
   if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*8.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   if(cls==23)lp=VERTEX;  // a car's paint: its own space, so the dirt rides with it
+  if(cls==15)car_h=h1(MODEL_MATRIX[3].xz);
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
     const vec4 CT[7]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
       vec4(-2.13,.837,1.01,.839),vec4(-1.29,1.172,.90,1.266),vec4(-1.73,.944,1.15,1.202));  // tail z, z scale, belt y, y scale: printed by tools/bake_car.py
@@ -332,7 +335,9 @@ void fragment(){
   float lmp=0.;  // a room's lamps (generator.gd _lamp): on with its window's lit share; 1 lights the room, 2 a glowing shade
   if(cls==18&&col.a>.755&&col.a<.975){bool sh=col.a>.865;lmp=(col.a-(sh?.87:.76))*10.<g_win?(sh?2.:1.):0.;}
   float cgl=0.,csun=0.;
-  if(m==15)a=cabin(lp,normalize(lp-lc),ls,col.rgb,cgl,csun);
+  if(m==15){a=cabin(lp,normalize(lp-lc),ls,col.rgb,cgl,csun);
+    float fr=g_frost*step(.3,car_h)*step(.4,fract(col.a*6.+.5));  // parked cars only (traffic.gd marks a moving car's alpha), most of them
+    a=mix(a,vec3(.92,.95,.98),clamp(fr*(.8+1.4*vn(lp.zy*5.+lp.x*3.)-.5),0.,.95));}  // frost: patchy, thickest in the corners
   if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, not yellow
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)

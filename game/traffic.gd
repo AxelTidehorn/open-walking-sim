@@ -716,7 +716,7 @@ func _colour(part: String, c: Dictionary, lit: bool) -> Color:
 		"B": return Color(Color(c.paint), c.get("dirt", .5))  # buses and trucks have none: a middling film
 		"Gl":
 			var s := Color(WorldGenerator.SEATS[int(absf(c.pos.x * 3.1 + c.pos.y * 1.7)) % WorldGenerator.SEATS.size()])
-			s.a = CarModels.TYPES.find(c.type) / float(CarModels.TYPES.size() - 1)
+			s.a = CarModels.TYPES.find(c.type) / float(CarModels.TYPES.size() - 1) - .04  # a little under the type's step: the shader knows it is moving (no frost)
 			return s
 		"K", "W": return Color("#101114")
 		"C", "R": return Color("#c4c8cc")

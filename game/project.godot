@@ -41,6 +41,7 @@ g_tail_on={"type":"float","value":0.0}
 g_flow={"type":"sampler2D","value":""}
 g_puddle={"type":"float","value":0.0}
 g_dirt={"type":"float","value":0.0}
+g_frost={"type":"float","value":0.0}
 g_rain={"type":"float","value":0.0}
 g_flow_rect={"type":"vec4","value":Vector4(0, 0, 0, 0)}
 g_shore={"type":"sampler2D","value":""}
