@@ -34,6 +34,7 @@ const INTERIOR := 18  # rooms behind the see-through windows: their own class so
 const SHOPGLASS := 19  # shop windows: the shader draws a lit shop behind the pane (interior mapping); vertex alpha = the floor's height mod 8 m, / 8
 const SNOWBANK := 16  # plough ridges: always built, the shader sinks them under the ground until there is snow (world.gdshader); vertex alpha = height above the ground
 const CARGLASS := 15  # car windows: the shader draws a cabin behind them; the instance colour is the seat colour
+const CARBODY := 23  # a car's paint: like SOLID, but the instance alpha is how dirty this car is (car_dirt), scaled by the season (g_dirt)
 const SEATS := ["#3a3a3e", "#5a4a3a", "#2e3a52", "#6a6a66", "#4a2a2a"]
 const BIRD := 21  # feather colours on the mesh, head pivot, tempo and swimming radius in instance data
 const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a quad
@@ -3181,7 +3182,7 @@ func _draw_cars() -> void:
 		var list: Array = cars[type]
 		if list.is_empty(): continue
 		var T: Dictionary = CarModels.model(type)
-		inst(T.B, list, place, func(it) -> Color: return Color(it[3]))
+		inst(T.B, list, place, func(it) -> Color: return Color(Color(it[3]), car_dirt(fposmod(sin(it[0] * 12.9898 + it[1] * 78.233) * 43758.5453, 1.0))), CARBODY)  # by position, so the random stream is untouched
 		inst(T.Gl, list, place, func(it) -> Color: return _seat(it, type), CARGLASS)  # the seat colour is picked by position, so the random stream is untouched
 		inst(T.K, list, place, func(_it) -> Color: return Color("#101114"))
 		inst(T.C, list, place, func(_it) -> Color: return Color("#c4c8cc"))
@@ -3194,6 +3195,10 @@ func _draw_cars() -> void:
 				out.tails.append(Vector3(it[0] + sx * cos(it[2]) + lz * sin(it[2]), TAIL_H + height(it[0], it[1]), it[1] - sx * sin(it[2]) + lz * cos(it[2])))
 		inst(T.H, list, place, func(_it) -> Color: return Color("#d8d6cc"))
 		for it in list: _car_contact(it[0], it[1], it[2])
+
+
+static func car_dirt(r: float) -> float:  # r in [0, 1): how dirty one car is, .15-1; skewed high, so about one in thirty is nearly clean
+	return .15 + .85 * sqrt(r)
 
 
 func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by position so the random stream is untouched; a: the car type, which the glass shader reads its cabin size from

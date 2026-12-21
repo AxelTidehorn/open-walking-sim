@@ -18,7 +18,7 @@ const TRUCKS := {  # roads it keeps to (else any), top speed m/s, how far before
 }
 const TRUCK_GAP := Vector2(120, 300)  # real seconds between trucks
 
-const PARTS := [["B", 4], ["Gl", 15], ["K", 4], ["C", 4], ["Pl", 4], ["T", 13], ["H", 17], ["W", 4], ["R", 4]]  # model part, material class (generator.gd; 17 = headlamps)
+const PARTS := [["B", 23], ["Gl", 15], ["K", 4], ["C", 4], ["Pl", 4], ["T", 13], ["H", 17], ["W", 4], ["R", 4]]  # model part, material class (generator.gd; 17 = headlamps)
 const WHEEL_PARTS := ["W", "R"]
 const N := 8
 const FAR := 230.0
@@ -46,6 +46,7 @@ var obst := {}  # 16 m cell -> obstacles (parked cars)
 var rng := RandomNumberGenerator.new()
 var sound: AudioStream
 var spawn_t := 0.0
+var spawned := 0
 var near := 70.0  # spawn no closer than this (main.gd --trafficnear=m brings them into a screenshot)
 var lines: Array = []  # bus lines: {path: node keys from the map edge to the map edge, stops: where it stops in order (null: any it passes, either way)}
 var stops: Array = []  # [x, z, name] where a bus stops, on the road (WorldGenerator out.stops)
@@ -510,6 +511,8 @@ func _spawn(cam: Vector3) -> bool:
 		c.spin = PackedFloat32Array([0, 0, 0, 0])
 		c.curvature = 0.0
 		c.paint = WorldGenerator.PAINT[c.type][rng.randi() % WorldGenerator.PAINT[c.type].size()]
+		spawned += 1  # its own hash, so rng (and the traffic it makes) is untouched
+		c.dirt = WorldGenerator.car_dirt(fposmod(sin(nodes[k].p.x * 12.9898 + nodes[k].p.y * 78.233 + spawned * 4.1) * 43758.5453, 1.0))
 		c.node = Node3D.new()
 		var pl := AudioStreamPlayer3D.new()
 		pl.stream = sound
@@ -710,7 +713,7 @@ static func _roll(c: Dictionary, wheels: PackedVector3Array, start: Vector2, hea
 
 func _colour(part: String, c: Dictionary, lit: bool) -> Color:
 	match part:
-		"B": return Color(c.paint)
+		"B": return Color(Color(c.paint), c.get("dirt", .5))  # buses and trucks have none: a middling film
 		"Gl":
 			var s := Color(WorldGenerator.SEATS[int(absf(c.pos.x * 3.1 + c.pos.y * 1.7)) % WorldGenerator.SEATS.size()])
 			s.a = CarModels.TYPES.find(c.type) / float(CarModels.TYPES.size() - 1)
