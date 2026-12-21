@@ -7663,6 +7663,336 @@
       "edition_note": "Regional roof-material hypothesis, not verified or a placement rule.",
       "reuse": "reference_only",
       "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_pl_audit_national",
+      "name": "Polish Ministry of Culture landscape audits",
+      "url": "https://www.gov.pl/web/kultura/audyt-krajobrazowy",
+      "type": "landscape_assessment",
+      "scope": "PL",
+      "edition_note": "Status list as of 2026-07-28: 12 adopted audits; statutory recurring inventory, not all regions completed.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_pl_wielkopolska",
+      "name": "Wielkopolskie planning office landscape audit",
+      "url": "https://wbpp.poznan.pl/187/audyt-krajobrazowy-wojewodztwa-wielkopolskiego.html",
+      "type": "landscape_assessment",
+      "scope": "PL",
+      "edition_note": "2023 audit; 2,486 landscape units, 13 types and 33 subtypes; priority subset photograph/cartography.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_pl_wielkopolska_map",
+      "name": "Wielkopolskie landscape audit map",
+      "url": "https://wbpp.poznan.pl/183/aplikacja-mapowa-audyt-krajobrazowy-wojewodztwa-wielkopolskiego.html",
+      "type": "landscape_assessment",
+      "scope": "PL",
+      "edition_note": "Map viewer for mapped landscape boundaries, designated areas and local architectural forms; raw GIS access not established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_ro_oar_index",
+      "name": "OAR regional rural architecture guides",
+      "url": "https://oar.archi/buna-practica/ghiduri-de-arhitectura/",
+      "type": "heritage_reference",
+      "scope": "RO",
+      "edition_note": "2020 map of 53 guides including 3 pending at stated date; local character and recommended construction separated.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_ro_chioar",
+      "name": "OAR Țara Chioarului",
+      "url": "https://oar.archi/wp-content/uploads/2021/02/ghid_de_arhitectura_tara_chioarului_pdf_1510849069.pdf",
+      "type": "heritage_reference",
+      "scope": "RO",
+      "edition_note": "2017, sections 2.3 and 5.1.1; PDF pp. 12,20.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_ro_oas",
+      "name": "OAR Țara Oașului",
+      "url": "https://oar.archi/wp-content/uploads/2021/02/ghid_de_arhitectura_zona_tara_oasului_pdf_1594966074.pdf",
+      "type": "heritage_reference",
+      "scope": "RO",
+      "edition_note": "Sections 3.2.1, 5.1.2; PDF pp. 15,32; recommendations distinct from existing housing.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_ro_lapus",
+      "name": "OAR Țara Lăpușului",
+      "url": "https://oar.archi/wp-content/uploads/2021/02/ghid_de_arhitectura_tara_lapusului_pdf_1510849209.pdf",
+      "type": "heritage_reference",
+      "scope": "RO",
+      "edition_note": "2017, PDF pp. 7,25,37,55; traditional and later coverings distinguished.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_hu_paks",
+      "name": "Paks municipal townscape handbook",
+      "url": "https://paks.hu/static/content/2021/01/Telepuleskepi_arculati_kezikonyv.pdf",
+      "type": "heritage_reference",
+      "scope": "HU",
+      "edition_note": "Printed pp. 188–189, village-like character area; scope a district type not whole municipality.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_fr_apur_emprises",
+      "name": "Apur Paris/metropolitan building footprints",
+      "url": "https://www.apur.org/fr/open-data-cartes/open-data/emprises-baties-paris-metropole-une-lecture-tissu-urbain",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "September 2024 metadata; Paris richer than metropolitan remainder; ODbL with use conditions.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_fr_apur_age",
+      "name": "Apur PLU territorial diagnosis, Paris stock",
+      "url": "https://www.apur.org/dataviz/plu-diagnostic-territorial/",
+      "type": "research_report",
+      "scope": "FR",
+      "edition_note": "2020 counts of 128,093 buildings by period; undated category retained.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_fr_paris_haussmann",
+      "name": "City of Paris Haussmann historical overview",
+      "url": "https://www.paris.fr/pages/haussmann-l-homme-qui-a-transforme-paris-23091",
+      "type": "heritage_reference",
+      "scope": "FR",
+      "edition_note": "Historical type; not all Paris buildings.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_fr_paris_typology",
+      "name": "Paris planning report facade typologies",
+      "url": "https://regles-urbanisme.paris.fr/plu-bioclimatique/servlet/plugins/document/resource?id=431&id_attribute=93&working_content=true",
+      "type": "heritage_reference",
+      "scope": "FR",
+      "edition_note": "PDF p.27, 1850–1870 Haussmann-era rental building description; historic typology.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_fi_helsinki_3d",
+      "name": "City of Helsinki urban data model",
+      "url": "https://www.hel.fi/en/decision-making/information-on-helsinki/maps-and-geospatial-data/helsinki-3d",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "CityGML 2.0 LoD1/LoD2; 4 km² attribute-bearing download sheets, other download geometry only; CC BY 4.0 stated.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_de_berlin_lod2",
+      "name": "Berlin statewide LoD2 data",
+      "url": "https://daten.berlin.de/datensaetze/3d-gebaudemodelle-im-level-of-detail-2-lod-2-3c7c49af",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "Metadata published 2026-03-26; generalized roof standard; dl-de-zero-2.0.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_de_berlin_height",
+      "name": "Berlin Umweltatlas building height method",
+      "url": "https://www.berlin.de/umweltatlas/nutzung/gebaeudehoehen/fortlaufend-aktualisiert/methode/",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "2022 methodology; some failed height derivations replaced with nominal 3 m.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_de_berlin_structure",
+      "name": "Berlin Umweltatlas 2020 urban structure",
+      "url": "https://www.berlin.de/umweltatlas/_assets/nutzung/stadtstruktur/de-texte/k607_2020.pdf",
+      "type": "landscape_assessment",
+      "scope": "DE",
+      "edition_note": "2020, table 9, PDF p.22, aggregate urban fabric types and characteristic free spaces.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_se_stockholm_order",
+      "name": "Stockholms byggnadsordning",
+      "url": "https://start.stockholm/globalassets/start/om-stockholms-stad/sa-arbetar-staden/stadsbyggnad/stockholms-byggnadsordning.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Printed p.89, city colors and roofs by era; municipal character description, not building inventory.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_se_stockholm_heritage",
+      "name": "Stadsmuseet cultural-historical classification",
+      "url": "https://stadsmuseet.stockholm/kunskap-och-samlingar/kulturmiljo/klassificering/",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Updated 2026-10-13; inventories varying completeness; classification colors mean value, not physical color.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_se_lm_building",
+      "name": "Lantmäteriet Byggnad Nedladdning vektor",
+      "url": "https://geotorget.lantmateriet.se/dokument/projects/byggnad-nedladdning-vektor/released/2025.02/",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "2025.02 product; API, building surfaces and use; free of charge not clearance.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_se_lm_handbook",
+      "name": "Lantmäteriet Handbok Byggnad",
+      "url": "https://www.lantmateriet.se/globalassets/om-lantmateriet/var-samverkan-med-andra/byggnad-adress-lagenhet/handbok_byggnad.pdf",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "p.10, roof-edge survey and outside-municipal collection >15 m²; not confirmation of height field in download.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_se_gbg_3d",
+      "name": "Gothenburg 3D-data",
+      "url": "https://goteborg.se/wps/portal?uri=gbglnk%3A20121107-131701",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Ordered static 2007–2012 limited central roof data; fee schedule, not open download.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_se_malmo_3d",
+      "name": "Malmö 3D city model",
+      "url": "https://malmo.se/Bo-och-leva/Bygga-och-bo/Lantmateri-kartor-och-matning/Stadens-kartor/3D-stadsmodell.html",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Updated 2026-06-10; city extracts ordered with charge; most buildings >30 m² built before 2020 represented.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_se_malmo_footprints",
+      "name": "Malmö primary map building areas",
+      "url": "https://opendata.malmo.se/%40malmo/byggnader-primarkarta",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "2026-12-13 export metadata: existing AND planned, incomplete coverage; GeoJSON 41.8 MB, GPKG 21.5 MB (published rounded sizes).",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_eu_eubucco_v02",
+      "name": "EUBUCCO v0.2 attribute coverage",
+      "url": "https://docs.eubucco.com/v0.2/",
+      "type": "research_report",
+      "scope": "Europe",
+      "edition_note": "v0.2, 322+ million footprints; source/merged/ML estimated distinctions.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_eu_eubucco_schema",
+      "name": "EUBUCCO v0.2 data format",
+      "url": "https://docs.eubucco.com/v0.2/data-format/",
+      "type": "authority_guide",
+      "scope": "Europe",
+      "edition_note": "Parquet/GPKG/SHP; EPSG:3035 WKB; source per attribute and uncertainties; NUTS2 partition.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_eu_eubucco_lic",
+      "name": "EUBUCCO licence metadata",
+      "url": "https://docs.eubucco.com/main/license/",
+      "type": "authority_guide",
+      "scope": "Europe",
+      "edition_note": "Main page describes v0.1 exceptions (Prague CC BY-SA; Abruzzo CC BY-NC). Do not apply to v0.2 without exact release review.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_eu_overture_building",
+      "name": "Overture Buildings schema",
+      "url": "https://docs.overturemaps.org/schema/reference/buildings/building/",
+      "type": "authority_guide",
+      "scope": "Europe",
+      "edition_note": "v2.0 schema; optional surface material/color and heights; roofprint warning.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_eu_overture_parts",
+      "name": "Overture BuildingPart schema",
+      "url": "https://docs.overturemaps.org/schema/reference/buildings/building_part/",
+      "type": "authority_guide",
+      "scope": "Europe",
+      "edition_note": "v2.0; parent relationship and vertical offsets; optional fields not completeness evidence.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_nl_3dbag_license",
+      "name": "3DBAG copyright and license",
+      "url": "https://docs.3dbag.nl/en/copyright/",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "CC BY 4.0, required attribution and change indication; no downloaded geometry.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_eu_cityjson",
+      "name": "OGC CityJSON community standard",
+      "url": "https://www.ogc.org/standards/cityjson/",
+      "type": "authority_guide",
+      "scope": "Europe",
+      "edition_note": "v2.0.0 subset of CityGML 3.0; exchange, not game format.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_eu_bmat",
+      "name": "BMAT data paper, Yin et al.",
+      "url": "https://essd.copernicus.org/articles/18/8191/2026/index.html",
+      "type": "research_report",
+      "scope": "Europe",
+      "edition_note": "2026-11-10; street-view ML labels; 22.09 million of 40.99 million buildings across 73 global cities; not exact physical facts.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_eu_bmat_review",
+      "name": "BMAT interactive peer review",
+      "url": "https://essd.copernicus.org/articles/18/8191/2026/essd-18-8191-2026-discussion.html",
+      "type": "research_report",
+      "scope": "Europe",
+      "edition_note": "Reviewer flags image-level vs building-level validation and correspondence limitations.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r12_eu_bmat_data",
+      "name": "BMAT archive DOI",
+      "url": "https://doi.org/10.6084/m9.figshare.31569370",
+      "type": "research_report",
+      "scope": "Europe",
+      "edition_note": "Data archive referenced by article; terms/underlying street-view rights not independently cleared. Quarantine lead.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
     }
   ],
   "records": [
@@ -22324,6 +22654,572 @@
       ],
       "note": "Scoped source reading; see building_detail_followup.md.",
       "limitations": "Hypothesis only; no east/west classifier or semantic inference from distant texture. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_chioar_plot",
+      "country": "RO",
+      "region": "tara_chioarului",
+      "context": "traditional farm layout",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "House perpendicular to road with rear farm annexes can form an L-shaped yard.",
+          "A U-shaped alternative adds buildings along the second long plot edge.",
+          "Relief influences parcel form."
+        ]
+      },
+      "source_ids": [
+        "r12_ro_chioar"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Do not change explicit parcel/building footprints. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_chioar_roof",
+      "country": "RO",
+      "region": "tara_chioarului",
+      "context": "traditional roof",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Steep hipped roofs, historically straw or wood shingles and tiles.",
+          "Hay storage buildings historically hipped; later gable variants.",
+          "Small entrance gable sometimes interrupts the main roof."
+        ]
+      },
+      "source_ids": [
+        "r12_ro_chioar"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Guide describes heritage forms, not complete present inventory. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_oas_plot",
+      "country": "RO",
+      "region": "tara_oasului",
+      "context": "traditional settlement layout",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Short plot end usually abuts street; homes toward road.",
+          "Fruit orchards and cultivated gaps occur between homesteads.",
+          "Relief shapes location of building volumes."
+        ]
+      },
+      "source_ids": [
+        "r12_ro_oas"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Use as scoped context only. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_oas_eaves",
+      "country": "RO",
+      "region": "tara_oasului",
+      "context": "new buildings matching regional character",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Simple gable/hip roof with projecting eave.",
+          "Porch and entry may have enlarged overhang.",
+          "Roof pitch depends on covering; large single volumes are treated separately."
+        ]
+      },
+      "source_ids": [
+        "r12_ro_oas"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Design recommendation rather than physical survey. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_eaves",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "context": "traditional steep hipped roofs",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Long and short roof sides may have different slopes.",
+          "Historic roof volume is notably taller than wall volume.",
+          "Usually no metal rainwater fittings on the traditional examples; sometimes a wooden gutter at entry.",
+          "Small roof vents and entrance gables."
+        ]
+      },
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Historical form; later altered buildings may have gutters or chimneys. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_material",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "context": "evolution of roof coverings",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Shingles and straw precede corrugated fibre cement.",
+          "Some villages in adjacent Sălaj and Cluj adopted tile during the communist period.",
+          "Later corrugated bituminous and metal sheets occur."
+        ]
+      },
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Guide's period descriptions are not measured distributions; cannot infer chemical contents from appearance. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_wall",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "context": "traditional wall construction",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Horizontal visible logs with clay-filled joints give striped finish.",
+          "Stone masonry base beneath timber wall.",
+          "Fully or partly plastered variants also occur."
+        ]
+      },
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Historical heritage examples only. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_gate",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "context": "covered traditional entrance gate",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Wooden covered gateway separates wider cart passage from lower pedestrian passage.",
+          "Optional sheltered bench bay.",
+          "Panels need not fill the entire framed opening."
+        ]
+      },
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Not a prescription for every gate; preserve mapped accesses. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_hu_paks_village",
+      "country": "HU",
+      "region": "paks_village_like",
+      "context": "local village-like character area",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Single-storey predominance described.",
+          "Suggested simple roofs echo neighbours.",
+          "Keep roof alterations back from street-facing historic facades."
+        ]
+      },
+      "source_ids": [
+        "r12_hu_paks"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Local handbook mixes description and future guidance; not actual building attributes. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_hu_paks_fence",
+      "country": "HU",
+      "region": "paks_village_like",
+      "context": "local village-like design advice",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Low open street fences suit narrow lanes.",
+          "Side boundaries may use slats or planted screens."
+        ]
+      },
+      "source_ids": [
+        "r12_hu_paks"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Design recommendation, not stock measurement. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_fr_paris_streetwall",
+      "country": "FR",
+      "region": "paris",
+      "context": "Haussmann-era perimeter block",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Street frontage forms a continuous wall of individually articulated buildings.",
+          "Higher-status lower residential floor and upper floor may carry horizontal balcony bands.",
+          "Street-level commerce, roof-level rooms and chimneys create vertical rhythm."
+        ]
+      },
+      "source_ids": [
+        "r12_fr_paris_haussmann",
+        "r12_fr_paris_typology"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Typological example, not inference for arbitrary Paris properties. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_fr_paris_facade",
+      "country": "FR",
+      "region": "paris",
+      "context": "1850–1870 rental building archetype",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Dressed stone facing with stronger horizontal base articulation.",
+          "Common five- or seven-bay rhythm; tall rectangular openings.",
+          "Mansard and zinc roof details occur; balconies align across neighbouring frontages."
+        ]
+      },
+      "source_ids": [
+        "r12_fr_paris_typology"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Do not force typological width or floors onto measured footprints. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_de_berlin_grunderzeit_dense",
+      "country": "DE",
+      "region": "berlin",
+      "context": "Gründerzeit dense block (type 1)",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Street perimeter with side wings and back houses.",
+          "Several tight courtyards, largely hard surfaced; occasional planting."
+        ]
+      },
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Block-level 2020 typology; no individual floor count or material guaranteed. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_de_berlin_grunderzeit_less_dense",
+      "country": "DE",
+      "region": "berlin",
+      "context": "Gründerzeit partial rear development (type 2)",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Street frontage with fewer rear wings; sheds may partition rear gardens.",
+          "Some front gardens and separate courtyard uses."
+        ]
+      },
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Block-level 2020 typology; no individual floor count or material guaranteed. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_de_berlin_grunderzeit_rebuilt",
+      "country": "DE",
+      "region": "berlin",
+      "context": "Heavily modified Gründerzeit block (type 3)",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Older frontages mixed with post-war infill.",
+          "Rear spaces less enclosed, shared green/play spaces or service/parking courts."
+        ]
+      },
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Block-level 2020 typology; no individual floor count or material guaranteed. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_de_berlin_interwar",
+      "country": "DE",
+      "region": "berlin",
+      "context": "1920s–1930s block/slab fabric (type 4)",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Partly closed blocks or aligned elongated slabs.",
+          "Common planted open space, lawns, hedges at entries and service locations."
+        ]
+      },
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Block-level 2020 typology; no individual floor count or material guaranteed. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_de_berlin_post1950_slabs",
+      "country": "DE",
+      "region": "berlin",
+      "context": "1950s onward slab fabric (type 5)",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Rows of slabs, staggered or arranged along curved roads.",
+          "Open lawns, parking, footpaths and play areas."
+        ]
+      },
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Block-level 2020 typology; no individual floor count or material guaranteed. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_de_berlin_postwar_high",
+      "country": "DE",
+      "region": "berlin",
+      "context": "Postwar high-rise fabric (type 6)",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Panel-construction rows interspersed with taller towers/slabs.",
+          "Broad access paths, parking courts and planting, relatively open space."
+        ]
+      },
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Block-level 2020 typology; no individual floor count or material guaranteed. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_de_berlin_recent",
+      "country": "DE",
+      "region": "berlin",
+      "context": "1990s and newer housing fabric (type 8)",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Mixed perimeter blocks, villas, slabs and townhouses in compact arrangements.",
+          "Internal courts or open spaces with access paths, parking and greenery."
+        ]
+      },
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Block-level 2020 typology; no individual floor count or material guaranteed. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_de_berlin_low_gardens",
+      "country": "DE",
+      "region": "berlin",
+      "context": "Low-rise garden housing (type 10)",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Detached, paired and terraced houses or small apartment houses.",
+          "Plots and garden enclosures structure open areas."
+        ]
+      },
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Block-level 2020 typology; no individual floor count or material guaranteed. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_se_stockholm_1880",
+      "country": "SE",
+      "region": "stockholm",
+      "context": "1880s stone city",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Light yellow render is characteristic of this era.",
+          "Low-sloping metal roofscape in late 19th-century stone blocks."
+        ]
+      },
+      "source_ids": [
+        "r12_se_stockholm_order"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Era and area character description; never interpret the heritage classification map colors as paint. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_se_stockholm_1890",
+      "country": "SE",
+      "region": "stockholm",
+      "context": "1890s stone city",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Stone finishes and brick become distinctive relative to earlier yellow plaster."
+        ]
+      },
+      "source_ids": [
+        "r12_se_stockholm_order"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Era and area character description; never interpret the heritage classification map colors as paint. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_se_stockholm_jugend",
+      "country": "SE",
+      "region": "stockholm",
+      "context": "Turn-of-century Jugend",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Smooth rendered surfaces with often light tones."
+        ]
+      },
+      "source_ids": [
+        "r12_se_stockholm_order"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Era and area character description; never interpret the heritage classification map colors as paint. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_se_stockholm_national_romantic",
+      "country": "SE",
+      "region": "stockholm",
+      "context": "National romantic period",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Dark brick fronts are characteristic."
+        ]
+      },
+      "source_ids": [
+        "r12_se_stockholm_order"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Era and area character description; never interpret the heritage classification map colors as paint. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_se_stockholm_1920",
+      "country": "SE",
+      "region": "stockholm",
+      "context": "1920s classicism",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Saturated render hues; early 20th-century steeper roofs may use tile or slate."
+        ]
+      },
+      "source_ids": [
+        "r12_se_stockholm_order"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Era and area character description; never interpret the heritage classification map colors as paint. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_se_stockholm_1930",
+      "country": "SE",
+      "region": "stockholm",
+      "context": "1930s narrow-house suburbs",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Light smooth render and brick; examples in Hammarbyhöjden and Hjorthagen."
+        ]
+      },
+      "source_ids": [
+        "r12_se_stockholm_order"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Era and area character description; never interpret the heritage classification map colors as paint. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_se_stockholm_garden",
+      "country": "SE",
+      "region": "stockholm",
+      "context": "Garden city districts",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Wood-clad houses in subdued varied tones and red tiled roofs."
+        ]
+      },
+      "source_ids": [
+        "r12_se_stockholm_order"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Era and area character description; never interpret the heritage classification map colors as paint. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_se_stockholm_roofscape",
+      "country": "SE",
+      "region": "stockholm",
+      "context": "Historic central roofscape",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Black, red or green metal roofs and some copper; repeated dormers and chimneys animate the roofline."
+        ]
+      },
+      "source_ids": [
+        "r12_se_stockholm_order"
+      ],
+      "note": "Independently paraphrased; see microregional_urban_research.md.",
+      "limitations": "Era and area character description; never interpret the heritage classification map colors as paint. Research only; no occurrence weights or activation.",
       "activation": "research_only"
     }
   ]

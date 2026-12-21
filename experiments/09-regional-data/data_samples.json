@@ -4240,6 +4240,280 @@
       "limitations": "Manual only; no diagrams or model geometry copied. Verify exact access, applicability and reuse terms before ingestion.",
       "status": "metadata_only",
       "reuse": "reference_only"
+    },
+    {
+      "id": "r12_pl_wielkopolska_map",
+      "scope": "PL",
+      "source_ids": [
+        "r12_pl_wielkopolska",
+        "r12_pl_wielkopolska_map"
+      ],
+      "data_fields": [
+        "landscape ID",
+        "type and subtype",
+        "boundary viewer",
+        "priority landscape documents",
+        "local architecture forms"
+      ],
+      "possible_use": "Join reviewed landscape polygons to local character context rather than guessing by town name.",
+      "limitations": "2,486 mapped landscapes in 2023 audit; priority architecture cards not all buildings. Raw access and terms unresolved.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r12_ro_oar_collection",
+      "scope": "RO",
+      "source_ids": [
+        "r12_ro_oar_index"
+      ],
+      "data_fields": [
+        "regional guide names",
+        "local morphology",
+        "traditional materials",
+        "design recommendations"
+      ],
+      "possible_use": "Extract scoped parameters and caveats for rural typologies.",
+      "limitations": "53 guides listed on 2020 map including three then pending; not census data, no images or diagrams copied.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r12_fr_apur_footprints",
+      "scope": "FR",
+      "source_ids": [
+        "r12_fr_apur_emprises"
+      ],
+      "data_fields": [
+        "footprint",
+        "construction and rehab period",
+        "height min/max/mean/median",
+        "roof material area",
+        "roof shape",
+        "morphology",
+        "urban fabric"
+      ],
+      "possible_use": "Use matched footprint and roof/age observations with street morphology.",
+      "limitations": "Paris one footprint may represent multiple buildings; outside Paris has fewer attributes; ODbL terms and coverage review.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r12_fi_citygml",
+      "scope": "FI",
+      "source_ids": [
+        "r12_fi_helsinki_3d"
+      ],
+      "data_fields": [
+        "GMLID",
+        "RATU",
+        "VTJ-PRT",
+        "LoD1/2",
+        "age",
+        "floors",
+        "roof surfaces",
+        "optional texture"
+      ],
+      "possible_use": "Select attribute-bearing sheets, derive envelope measurements without importing textures.",
+      "limitations": "ETRS-GK25/N2000. Area download lacks characteristics; direct CityGML tiles have them. CC BY 4.0; confirm terms for selected content.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r12_de_berlin_lod2",
+      "scope": "DE",
+      "source_ids": [
+        "r12_de_berlin_lod2",
+        "r12_de_berlin_height"
+      ],
+      "data_fields": [
+        "building footprint",
+        "generalized roof geometry",
+        "ridge height"
+      ],
+      "possible_use": "Measure height and roof silhouette; preserve ground/reference datum.",
+      "limitations": "Nominal 3 m when no height determined; do not mark defaults as observed. dl-de-zero-2.0 metadata; no actual geometry imported.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r12_de_berlin_blocks",
+      "scope": "DE",
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "data_fields": [
+        "urban fabric type",
+        "characteristic building heights/storeys",
+        "age bands",
+        "open space typology"
+      ],
+      "possible_use": "Resolve district/block context for missing attributes.",
+      "limitations": "2020 categories and descriptions at area level; raw map join and terms untested.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r12_se_stockholm_character",
+      "scope": "SE",
+      "source_ids": [
+        "r12_se_stockholm_order",
+        "r12_se_stockholm_heritage"
+      ],
+      "data_fields": [
+        "era-based visual descriptions",
+        "historic value classification",
+        "inventory references"
+      ],
+      "possible_use": "Curate material/window/roof recipes by district and era; prioritize landmarks for manual review.",
+      "limitations": "Heritage selection bias, not complete systematic attributes, colors of heritage map not facade colors. No personal data.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r12_se_lm_buildings",
+      "scope": "SE",
+      "source_ids": [
+        "r12_se_lm_building",
+        "r12_se_lm_handbook"
+      ],
+      "data_fields": [
+        "building surfaces",
+        "purpose",
+        "name if present",
+        "roof-edge survey method"
+      ],
+      "possible_use": "Supplement footprint/use and distinguish roofprint from wallprint.",
+      "limitations": "Free access requires authorization and product terms; height availability unconfirmed, use may be visually inferred. No register-owner data.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r12_se_gbg_roof",
+      "scope": "SE",
+      "source_ids": [
+        "r12_se_gbg_3d"
+      ],
+      "data_fields": [
+        "roof surfaces >15 m²",
+        "LoD3 dormers >2 m²",
+        "wireframe",
+        "LOD2/3"
+      ],
+      "possible_use": "Potential reference for central roof complexity.",
+      "limitations": "Limited central coverage, 2007–2012 static, ordered and fee-based; not cleared.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r12_se_malmo_geom",
+      "scope": "SE",
+      "source_ids": [
+        "r12_se_malmo_3d",
+        "r12_se_malmo_footprints"
+      ],
+      "data_fields": [
+        "existing/planned polygons",
+        "3D roof volumes by order",
+        "terrain DTM",
+        "surface DSM"
+      ],
+      "possible_use": "Free primary map footprint candidate; separately evaluate 3D access.",
+      "limitations": "Primary map incomplete and mixes planned; paid 3D extract is not assumed open.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r12_eu_eubucco_v02",
+      "scope": "Europe",
+      "source_ids": [
+        "r12_eu_eubucco_v02",
+        "r12_eu_eubucco_schema",
+        "r12_eu_eubucco_lic"
+      ],
+      "data_fields": [
+        "id",
+        "region_id",
+        "city_id",
+        "height",
+        "floors",
+        "construction_year",
+        "type",
+        "subtype",
+        "per-attribute sources",
+        "uncertainty",
+        "footprint WKB"
+      ],
+      "possible_use": "Filter regional Parquet for a bounded input, prioritize source-derived fields; separate estimated flags.",
+      "limitations": "Age available 15.9%; height ground truth 43.2%; floors ground truth 16.6%. ML estimates are not facts. Exact version and source-area rights review required.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r12_eu_overture_buildings",
+      "scope": "Europe",
+      "source_ids": [
+        "r12_eu_overture_building",
+        "r12_eu_overture_parts"
+      ],
+      "data_fields": [
+        "id",
+        "sources",
+        "geometry",
+        "height",
+        "num_floors",
+        "facade_material",
+        "facade_color",
+        "roof_material",
+        "roof_color",
+        "roof_shape",
+        "roof_orientation",
+        "roof_direction",
+        "roof_height",
+        "building_id",
+        "min_height"
+      ],
+      "possible_use": "Collect recorded optional fields by bbox; retain source, match and completeness flags, separate building parts.",
+      "limitations": "Optional fields not necessarily populated, footprint may be roofprint; release rights not cleared; avoid duplicate parent/part volume.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r12_nl_3dbag_license_geometry",
+      "scope": "NL",
+      "source_ids": [
+        "nl_3dbag_attributes",
+        "r12_nl_3dbag_license"
+      ],
+      "data_fields": [
+        "roof topology",
+        "height statistics",
+        "quality indicator",
+        "construction year",
+        "estimated floors"
+      ],
+      "possible_use": "Prefer roof semantics to imported triangles; use bounded local sample.",
+      "limitations": "CC BY 4.0 stated, attribution mandatory, estimate / known distinction. No wall texture or windows guaranteed.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r12_eu_bmat_quarantine",
+      "scope": "Europe",
+      "source_ids": [
+        "r12_eu_bmat",
+        "r12_eu_bmat_review",
+        "r12_eu_bmat_data"
+      ],
+      "data_fields": [
+        "building footprint join",
+        "latest dominant street-facing facade label",
+        "year-indexed labels",
+        "missing material"
+      ],
+      "possible_use": "Potential validation of broad cladding categories ONLY after rights review; no use in experiment.",
+      "limitations": "Derived from Google/Baidu street-view imagery via ML. Published F1 0.91 image task, 0.72 latest-record external agreement vs Overture; 54% covered globally. Not per-facade geometry, true colors or exact fact. Data and upstream rights unresolved; quarantine.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
     }
   ],
   "road_length_samples": [
@@ -7418,6 +7692,56 @@
       ],
       "limitations": "Only narrative-reported selected categories; residual unreported shares/rounding, not a fabricated other category. No current geography inference. Not spawn weights.",
       "activation": "research_only"
+    },
+    {
+      "id": "r12_fr_paris_age_2020",
+      "country": "FR",
+      "region": "paris",
+      "observed_on": "2020",
+      "population": "Paris building stock in Apur territorial diagnosis (not all metropolitan communes)",
+      "measure": "construction_period",
+      "unit": "building_count",
+      "categories": [
+        {
+          "group": "before_1800",
+          "value": 11266
+        },
+        {
+          "group": "1800_1850",
+          "value": 17813
+        },
+        {
+          "group": "1850_1914",
+          "value": 57260
+        },
+        {
+          "group": "1914_1939",
+          "value": 10265
+        },
+        {
+          "group": "1939_1975",
+          "value": 10632
+        },
+        {
+          "group": "1975_2000",
+          "value": 9108
+        },
+        {
+          "group": "after_2000",
+          "value": 3833
+        },
+        {
+          "group": "undated",
+          "value": 7916
+        }
+      ],
+      "reported_total": 128093,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "r12_fr_apur_age"
+      ],
+      "limitations": "Source period labels preserved; no exact boundary-year assignments inferred. Undated means elusive or modified history, not new construction. No Haussmann share inferred from broad period. Not spawn weights.",
+      "activation": "research_only"
     }
   ],
   "field_mapping_samples": [
@@ -9370,6 +9694,50 @@
       ],
       "activation": "research_only",
       "limitations": "Current BBR list marks code 80 phasing out; supplements earlier selected mapping. Not missing or unknown, not necessarily a physically roofless building."
+    },
+    {
+      "id": "r12_de_berlin_structure_codes",
+      "country": "DE",
+      "source_field": "2020 table 9 Strukturtyp",
+      "entries": [
+        {
+          "code": 1,
+          "meaning": "dense_grunderzeit_perimeter_side_rear"
+        },
+        {
+          "code": 2,
+          "meaning": "grunderzeit_fewer_rear_wings"
+        },
+        {
+          "code": 3,
+          "meaning": "heavily_altered_grunderzeit"
+        },
+        {
+          "code": 4,
+          "meaning": "interwar_perimeter_slabs"
+        },
+        {
+          "code": 5,
+          "meaning": "slabs_since_1950s"
+        },
+        {
+          "code": 6,
+          "meaning": "postwar_high_buildings"
+        },
+        {
+          "code": 8,
+          "meaning": "housing_since_1990s"
+        },
+        {
+          "code": 10,
+          "meaning": "low_garden_housing"
+        }
+      ],
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "limitations": "Selected residential types only; not exhaustive codebook and not individual building types. No implicit default.",
+      "activation": "research_only"
     }
   ],
   "service_access_samples": [
@@ -17788,6 +18156,453 @@
       ],
       "basis": "dataset_modeling",
       "limitations": "Downward extrusion to construct solids; not physical roof thickness. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_chioar_pitch",
+      "country": "RO",
+      "region": "tara_chioarului",
+      "typology": "traditional_roof",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "range",
+      "values": [
+        40,
+        50
+      ],
+      "source_ids": [
+        "r12_ro_chioar"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Traditional pitch not all contemporary roofs. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_oas_eave",
+      "country": "RO",
+      "region": "tara_oasului",
+      "typology": "recommended_pavilion_building",
+      "measure": "eave_projection",
+      "unit": "m",
+      "relation": "range",
+      "values": [
+        0.45,
+        0.9
+      ],
+      "source_ids": [
+        "r12_ro_oas"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Includes entry porch. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_oas_verge",
+      "country": "RO",
+      "region": "tara_oasului",
+      "typology": "recommended_pavilion_building",
+      "measure": "gable_verge_projection",
+      "unit": "m",
+      "relation": "range",
+      "values": [
+        0.3,
+        0.45
+      ],
+      "source_ids": [
+        "r12_ro_oas"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Gable projection separate. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_oas_tile_pitch",
+      "country": "RO",
+      "region": "tara_oasului",
+      "typology": "recommended_ceramic_tile_roof",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "range",
+      "values": [
+        45,
+        60
+      ],
+      "source_ids": [
+        "r12_ro_oas"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Specific to ceramic tile; not all roof materials. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_oas_wood_pitch",
+      "country": "RO",
+      "region": "tara_oasului",
+      "typology": "recommended_wood_or_thatch_roof",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "max_inclusive",
+      "values": [
+        70
+      ],
+      "source_ids": [
+        "r12_ro_oas"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Upper reference only; no lower limit inferred. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_long_pitch",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "typology": "traditional_hip_long_side",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "nominal",
+      "values": [
+        60
+      ],
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Slope of face along long walls. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_short_pitch",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "typology": "traditional_hip_short_side",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "nominal",
+      "values": [
+        70
+      ],
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Slope of face along short walls. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_roof_wall_ratio",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "typology": "traditional_very_steep_hip",
+      "measure": "roof_wall_height_ratio",
+      "unit": "ratio",
+      "relation": "nominal",
+      "values": [
+        2
+      ],
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Roof rise divided by ground-to-eave height. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_later_roof",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "typology": "early_20th_century_shingle_roof",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "range",
+      "values": [
+        45,
+        55
+      ],
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Less steep variant. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_later_ratio",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "typology": "early_20th_century_shingle_roof",
+      "measure": "roof_wall_height_ratio",
+      "unit": "ratio",
+      "relation": "nominal",
+      "values": [
+        1.5
+      ],
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Roof-to-wall height relation, not footprint ratio. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_eave",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "typology": "traditional_roof",
+      "measure": "eave_projection",
+      "unit": "m",
+      "relation": "range",
+      "values": [
+        0.4,
+        0.6
+      ],
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Traditional details. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_cart_width",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "typology": "traditional_covered_cart_entry",
+      "measure": "gate_opening_width",
+      "unit": "m",
+      "relation": "approximate",
+      "values": [
+        3.5
+      ],
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Opening, not complete gateway width. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_cart_height",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "typology": "traditional_covered_cart_entry",
+      "measure": "gate_opening_height",
+      "unit": "m",
+      "relation": "approximate",
+      "values": [
+        3
+      ],
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Opening, not complete gateway height. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_person_width",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "typology": "traditional_covered_pedestrian_entry",
+      "measure": "gate_opening_width",
+      "unit": "m",
+      "relation": "approximate",
+      "values": [
+        1
+      ],
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Separate pedestrian passage. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_ro_lapus_person_height",
+      "country": "RO",
+      "region": "tara_lapusului",
+      "typology": "traditional_covered_pedestrian_entry",
+      "measure": "gate_opening_height",
+      "unit": "m",
+      "relation": "approximate",
+      "values": [
+        2
+      ],
+      "source_ids": [
+        "r12_ro_lapus"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Separate pedestrian passage. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_hu_paks_pitch",
+      "country": "HU",
+      "region": "paks_village_like",
+      "typology": "local_village_like_guidance",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "range",
+      "values": [
+        35,
+        45
+      ],
+      "source_ids": [
+        "r12_hu_paks"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Suggested range in village-like area. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_paris_width",
+      "country": "FR",
+      "region": "paris",
+      "typology": "1850_1870_haussmann_rental",
+      "measure": "facade_width",
+      "unit": "m",
+      "relation": "range",
+      "values": [
+        15,
+        20
+      ],
+      "source_ids": [
+        "r12_fr_paris_typology"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Type-level characteristic range in source; not actual per-building values. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_paris_attic",
+      "country": "FR",
+      "region": "paris",
+      "typology": "1850_1870_haussmann_attic_levels",
+      "measure": "storeys",
+      "unit": "count",
+      "relation": "range",
+      "values": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "r12_fr_paris_typology"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Type-level characteristic range in source; not actual per-building values. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_berlin_grunderzeit",
+      "country": "DE",
+      "region": "berlin",
+      "typology": "type_1_dense_perimeter",
+      "measure": "storeys",
+      "unit": "count",
+      "relation": "range",
+      "values": [
+        5,
+        6
+      ],
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Type-level characteristic range in source; not actual per-building values. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_berlin_rebuilt",
+      "country": "DE",
+      "region": "berlin",
+      "typology": "type_3_rebuilt_perimeter",
+      "measure": "storeys",
+      "unit": "count",
+      "relation": "range",
+      "values": [
+        5,
+        6
+      ],
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Type-level characteristic range in source; not actual per-building values. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_berlin_interwar",
+      "country": "DE",
+      "region": "berlin",
+      "typology": "type_4_interwar_blocks_slabs",
+      "measure": "storeys",
+      "unit": "count",
+      "relation": "range",
+      "values": [
+        2,
+        5
+      ],
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Type-level characteristic range in source; not actual per-building values. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_berlin_postwar_high",
+      "country": "DE",
+      "region": "berlin",
+      "typology": "type_6_postwar_rows_mostly",
+      "measure": "storeys",
+      "unit": "count",
+      "relation": "range",
+      "values": [
+        4,
+        6
+      ],
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Type-level characteristic range in source; not actual per-building values. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_berlin_recent",
+      "country": "DE",
+      "region": "berlin",
+      "typology": "type_8_recent_mixed",
+      "measure": "storeys",
+      "unit": "count",
+      "relation": "range",
+      "values": [
+        2,
+        7
+      ],
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Type-level characteristic range in source; not actual per-building values. Research only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r12_berlin_low",
+      "country": "DE",
+      "region": "berlin",
+      "typology": "type_10_low_garden",
+      "measure": "storeys",
+      "unit": "count",
+      "relation": "range",
+      "values": [
+        1,
+        2
+      ],
+      "source_ids": [
+        "r12_de_berlin_structure"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Type-level characteristic range in source; not actual per-building values. Research only.",
       "activation": "research_only"
     }
   ]

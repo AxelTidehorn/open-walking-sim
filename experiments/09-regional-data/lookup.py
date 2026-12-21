@@ -146,7 +146,7 @@ def validate_data_samples(data, catalog, inventory):
                 and row["observed_on"] and row["activation"] == "research_only",
                 "invalid building stock scope or activation")
         measures = {
-            "construction_period": {"dwelling_count", "household_count"},
+            "construction_period": {"dwelling_count", "household_count", "building_count"},
             "dwelling_type": {"dwelling_count", "household_count", "percent_dwellings"},
             "roof_material": {"million_m2_roof_area", "building_count"},
             "roof_category": {"building_count", "percent_buildings"},
@@ -181,6 +181,8 @@ def validate_data_samples(data, catalog, inventory):
         "bargeboard_width": "m", "eaves_height": "m", "roof_span": "m",
         "fence_length": "m", "unrecorded_gap_width": "m",
         "synthetic_roof_extrusion": "m",
+        "roof_wall_height_ratio": "ratio", "gate_opening_width": "m",
+        "gate_opening_height": "m", "facade_width": "m", "storeys": "count",
     }
     selection_measures = {"fence_height", "fence_length", "unrecorded_gap_width"}
     for row in data["building_detail_samples"]:
@@ -205,8 +207,10 @@ def validate_data_samples(data, catalog, inventory):
                     and len(values) == 1, "invalid building detail relation")
         if unit == "degree":
             require(all(v <= 90 for v in values), "roof pitch exceeds 90 degrees")
+        if unit == "count":
+            require(all(type(v) is int for v in values), "storeys must be integer")
         if unit == "ratio":
-            require(all(v >= 1 for v in values), "long/short ratio below one")
+            require(all(v >= 1 for v in values), "ratio below one")
         kinds = {source_types[sid] for sid in row["source_ids"]}
         if row["basis"] == "mapping_selection":
             require(measure in selection_measures and

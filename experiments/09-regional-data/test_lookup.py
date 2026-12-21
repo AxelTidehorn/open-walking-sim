@@ -772,7 +772,7 @@ class ResearchCatalogueTest(unittest.TestCase):
             return json.loads(subprocess.check_output([sys.executable, script, "samples",
                                                        "--country", country], text=True))
         ro = sample("RO")
-        self.assertEqual(len(ro["building_detail_samples"]), 4)
+        self.assertEqual(len(ro["building_detail_samples"]), 19)
         self.assertTrue(all(r["country"] == "RO" for r in ro["building_detail_samples"]))
         self.assertIn("r11_ro_dambovita", {r["id"] for r in ro["sources"]})
         ch = sample("CH")

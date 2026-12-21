@@ -14,9 +14,9 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
   candidates, including the candidate road-sign package's reported metadata.
   The reported 13,826 records and 13,541 vector entries include aliases; no
   vectors have been imported, and the counts are not independently validated.
-- `catalog.json`: 766 source references and 700 small, independently written
+- `catalog.json`: 799 source references and 728 small, independently written
   factual or candidate records across all 51 inventory jurisdiction keys. Of the
-  700, 120 are scoped reference geometry or standards, 499 are documented landscape or heritage
+  728, 120 are scoped reference geometry or standards, 527 are documented landscape or heritage
   observations and 81 are community hypotheses (not verified prevalence).
   Many more entries in the source registry are leads, not extracted data.
 - `landscape_index.json`: 159 Natural England National Character Area IDs
@@ -28,7 +28,7 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
 - `data_samples.json`: 33 scoped reported street-tree distributions (Stockholm,
   Berlin's seven Charlottenburg-Wilmersdorf subdistricts, Vienna overall and 23
   municipal districts, plus Vienna citywide age groups), 20 crop classification
-  validation scores for two years, 21 scoped road-length samples, 58 building-stock statistical slices, 25 building-detail dimensional references, 47 source-code mapping examples (country-specific or explicitly Europe-wide), 110 service-access distance distributions, 22 built-land area samples, 22 activity-area rows and one national area-type distribution, 13 allotment-stock statistical rows, three nautical-tourism capacity samples, 21 national fishing fleet profile samples, four inland waterway length samples, eight inland vessel stock slices, and 144 dataset
+  validation scores for two years, 21 scoped road-length samples, 59 building-stock statistical slices, 49 building-detail dimensional references, 48 source-code mapping examples (country-specific or explicitly Europe-wide), 110 service-access distance distributions, 22 built-land area samples, 22 activity-area rows and one national area-type distribution, 13 allotment-stock statistical rows, three nautical-tourism capacity samples, 21 national fishing fleet profile samples, four inland waterway length samples, eight inland vessel stock slices, and 158 dataset
   metadata leads. No raw
   GIS layers or production spawn weights have been imported.
 - `rural_farm_followup.md` and `rural_rail_followup.md`: 21 farm/field-edge observations and 13 railway-environment observations, with distinct dataset and rights leads. The exact region strings are research labels, not geographic polygon IDs.
@@ -38,8 +38,9 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
 - `outdoor_waterfront_followup.md`: 39 scoped references on small harbours, bathing sites, campgrounds, trails, shelters and road rest areas; eight code mappings, 20 dataset leads and Croatian yacht-tourism capacity samples. Separates site geometry, components, coverage, season and physical route identity.
 - `canal_coastal_followup.md`: 42 additional scoped observations/hypotheses on canals, locks, ferries and fishing settlements; 69 source references, 22 metadata leads, three field mappings, 21 national fishing fleet chart samples, and 12 Polish inland waterway/vessel stock rows. Keeps chart denominators unresolved, and local building heritage distinct from modern occurrence.
 - `building_detail_followup.md`: 58 new scoped references and observations on roof forms, eaves, rainwater fittings, plinths, walls and plot boundaries; 25 typed dimensional references, 12 stock slices, 13 metadata leads and six field mappings. Keeps measurements, design guidance, capture thresholds and synthetic dataset geometry distinct.
-- `urban_followup.md`: parked questions for a later dense-city experiment,
-  following existing issue dependencies rather than changing the roadmap.
+- `microregional_urban_research.md`: 28 further records, 33 source references, 24 dimensional samples, 14 dataset leads and a Paris age distribution; city building data, regional architecture and provenance.
+- `data_pipeline_followup.md`, `profile_pack.py`, `test_profile_pack.py`: measured compact SE/NO offline preview, validation and implementation gates; no runtime activation.
+- `urban_followup.md`: dense-city experiment based on current PC target and existing renderer/streaming, following issue dependencies.
 - `lookup.py` and `test_lookup.py`: a standard-library Python lookup and
   integrity checks. Both work offline.
 
@@ -54,7 +55,8 @@ From the repository root, with Python 3:
 
 ```sh
 python3 experiments/09-regional-data/lookup.py validate
-python3 experiments/09-regional-data/test_lookup.py
+(cd experiments/09-regional-data && python3 -m unittest discover)
+python3 experiments/09-regional-data/profile_pack.py measure
 python3 experiments/09-regional-data/lookup.py lookup --country SE --feature road_marking
 python3 experiments/09-regional-data/lookup.py lookup --country GB --region great_britain --feature direction_sign
 python3 experiments/09-regional-data/lookup.py lookup --country SE --region smaland --feature landscape
