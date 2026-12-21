@@ -105,12 +105,13 @@ vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,floa
   vec2 rp=mix(ripple(P.xz-fl*fract(ph+.5)*3.,t),ripple(P.xz-fl*ph*3.,t),wa)/length(vec2(wa,1.-wa));
   vec3 R=reflect(V,normalize(vec3(rp.x*.07,1.,rp.y*.07)));
   vec3 rc=mix(sky_hor,sky_top,smoothstep(-.02,.5,R.y));
-  float s=.3;
+  float s=.3;bool sk=true;
   for(int i=0;i<steps;i++){vec3 q=P+R*s;vec4 h=VP*vec4(q,1.);if(h.w<=0.)break;
     vec2 qu=h.xy/h.w*.5+.5;if(qu.x<0.||qu.x>1.||qu.y<0.||qu.y>1.)break;
     float dq=texture(dep,qu).x;
-    if(!sky(dq)){float ls=length(WPOS(qu,dq)-cam),lq=length(q-cam);if(lq>ls&&lq-ls<s*.4+.3){rc=texture(scr,qu).rgb;break;}}
+    if(!sky(dq)){float ls=length(WPOS(qu,dq)-cam),lq=length(q-cam);if(lq>ls&&lq-ls<s*.4+.3){rc=texture(scr,qu).rgb;sk=false;break;}}
     s*=24./float(steps)*.3+1.;}  // 24 steps reach ~150 m; fewer steps stride further
+  if(sk)rc+=sun_col*sun_i*pow(max(dot(R,sun_dir),0.),150.)*4.*(.6+.8*vn(P.xz*2.5+vec2(t*.4,0.)));  // the sun on the ripples: glints that glow
   float F=mix(water_mirror,.98,pow(1.-clamp(-V.y,0.,1.),4.))*(1.-.8*step(.6,g_snow));  // Fresnel: more mirror toward the far bank; frozen and snowed over in deep winter (world.gdshader)
   vec3 o=mix(c,rc*vec3(.9,.87,.8),F);  // it browns what it mirrors a little
   float sp=length(fl),k=mix(.86,.74,smoothstep(.3,1.3,sp));  // flecks of foam ride the current, more in fast water: what shows the flow, as the mirror stands still
@@ -225,10 +226,10 @@ void fragment(){
           acc+=(sky(texture(dep,qc).x)?1.-cl_sky(cam,normalize(WPOS(qc,.5)-cam)):0.)*w*(1.-smoothstep(.0,.32,length((q-su)*asp)));w*=.97;}
         // long shafts, also with the sun a little off the frame (it shines in past a house or through the trees); thicker in haze and mist
         float r0=length((uv-su)*asp),on=1.-smoothstep(.75,1.5,length(su-.5)),hz=clamp(380./fog_d,1.,2.5);
-        float sh=floor(acc/10.*(1.-smoothstep(0.,1.3,r0))*srays*1.6*hz*on*fx*5.+.5)/5.;  // clean bands; x1.6 stands in for the missing volumetric part
+        float sh=acc/10.*(1.-smoothstep(0.,1.3,r0))*srays*1.6*hz*on*fx;  // smooth (they were five clean bands); x1.6 stands in for the missing volumetric part
         c+=sun_col*sh*.5;}
       for(int i=0;i<5;i++)vis+=sky(texture(dep,clamp(su+vec2(float(i-2)*.006,0.),0.,1.)).x)?1.:0.;vis*=(1.-cl_sky(cam,sun_dir))/5.;  // a cloud over the sun dims its halo and ghosts
-      float r=length(p-su*res)/res.y;c+=sun_col*halo*fx*vis*(pow(max(0.,1.-r/.2),2.4)*.5+step(r,.035)*.8);
+      float r=length(p-su*res)/res.y;c+=sun_col*halo*fx*vis*(pow(max(0.,1.-r/.2),2.4)*.5+smoothstep(.05,.02,r)*.8);  // the disc has a soft edge
       if(cam_on>.5&&flare>0.){vec2 asp=vec2(res.x/res.y,1.);float on2=1.-smoothstep(.45,.9,length(su-.5));  // ghosts mirrored through the centre
         for(int g=0;g<4;g++){vec2 gp=su+(vec2(.5)-su)*GK[g];float gl=length((uv-gp)*asp),gr=GR[g];
           c+=sun_col*GC[g]*flare*vis*on2*sun_i*.45*smoothstep(gr,gr*.8,gl)*(.4+.6*smoothstep(gr*.4,gr,gl));}}}}
@@ -241,7 +242,7 @@ void fragment(){
     if(lc.w>0.){vec2 su=lc.xy/lc.w*.5+.5;vec2 sc2=clamp(su,0.,1.);float dv=texture(dep,sc2).x;
       float vis=(sky(dv)||length(WPOS(sc2,dv)-cam)>lc.w-.6?1.:0.)*step(0.,su.x)*step(su.x,1.)*step(0.,su.y)*step(su.y,1.);
       float r=length(p-su*res)/res.y*270.,s=clamp(700./lc.w,2.5,30.);
-      hl=vis*(pow(max(0.,1.-r/s),2.)*.8+step(r,max(s*.14,.8))*1.2);core=vis*step(r,max(s*.14,.8));
+      float rc0=max(s*.14,.8);core=vis*smoothstep(rc0*1.5,rc0*.6,r);hl=vis*(pow(max(0.,1.-r/s),2.)*.8)+core*1.2;  // soft-edged core
       if(cam_on>.5){float cb=COC(lc.w)*270./res.y;  // out of focus, the lamp spreads into a bokeh disc; swirl squeezes it, bubble rims it
         vec2 dv2=(p-su*res)/res.y*270.,ln=(su-.5)*vec2(res.x/res.y,1.);float lr=length(ln)/length(.5*vec2(res.x/res.y,1.));ln/=max(length(ln),1e-4);
         float rb=length(dv2+ln*dot(dv2,ln)*(1./max(1.-swirl*lr*.8,.2)-1.));
@@ -249,7 +250,7 @@ void fragment(){
           hl=mix(hl,vis*disc*1.6,smoothstep(s*.14,s*.5,cb));core*=1.-smoothstep(s*.14,s*.3,cb);}}}
     float ml=mist*exp(-max(L[i].y-mist_y.x,0.)/mist_y.y);  // the mist round the lamp head: a wide glow in banded rings
     vec3 Lc=L[i]-cam;float t3=clamp(dot(Lc,rd),0.,dist),dp=length(Lc-rd*t3);
-    float mg=min(ml*exp(-t3/200.)*2./(1.+dp*dp*.5),1.);c+=lamp_col*lamp_i*fx*floor(mg*5.)/5.*.4;
+    float mg=min(ml*exp(-t3/200.)*2./(1.+dp*dp*.5),1.);c+=lamp_col*lamp_i*fx*mg*.4;
     float cw=min(cone*(.2+.3*ml)*lamp_i*fx,.4);c=c*(1.-cw*vec3(0.,.3,.55))+lamp_col*vec3(1.,.8,.5)*cw;  // dusty cone: sodium glow swallows the blue behind it, so it stays orange instead of mixing to khaki
     c+=lamp_col*lamp_i*fx*hl*.55+vec3(.25,.3,.2)*lamp_i*fx*core*.4;}  // the lamp itself burns paler than its light
   for(int i=0;i<NT;i++){if(TL[i].y<0.)continue;vec4 lc=VP*vec4(TL[i],1.);if(lc.w<=0.)continue;  // small red halos round lit tail lamps
@@ -271,10 +272,11 @@ void fragment(){
   if(rf>0.&&abs(pq.x)<.07&&abs(pq.y)<.05){float dr=texture(dep,uv0).x,Dr=sky(dr)?1e4:length(WPOS(uv0,dr)-cam);  // the second image, shifted by the parallax of a short base
     float shr=clamp((1./Dr-1./max(focus_d,.3))*.25*res.y,-80.,80.);vec2 uvr=(vec2(clamp(p.x+shr,0.,res.x-1.),p.y)+.5)/res;float distr;
     c=mix(c,shade(uvr,texture(dep,uvr).x,IP,IV,VP,cam,UP,res,zk,zo,TIME,8,lit,distr)*vec3(1.06,1.,.78),.5)*1.1;}  // the patch's gold mirror
+  vec3 bl=min(max(c-1.15,0.),vec3(1.2));  // what is brighter than 1.15 (the sun, lamps, sun glints, lit windows) glows: it is added over 1 after the palette (the world environment's glow takes it)
   c=mix(c,.85+.15*(1.-exp(-(c-.85)/.15)),step(.85,c));  // tone mapping: a soft shoulder over .85 instead of clipping, so what the sun lights keeps its gradation
   c=clamp(c,0.,1.);
   if(dith>0.)c+=(b4(p)-.5)*.06;
   if(pal_on>.5){bool two=pal_w>b4(p+vec2(1.,2.))*1.0667+.02;vec3 best=pal[0];float bd=1e9;
     for(int i=0;i<NP;i++){vec3 pc=two?pal2[i]:pal[i],e=c-pc;float dd=dot(e*e,vec3(.32,.5,.18));if(dd<bd){bd=dd;best=pc;}}c=best;}
-  ALBEDO=lin(clamp(c,0.,1.));
+  ALBEDO=lin(clamp(c,0.,1.))+bl;
 }

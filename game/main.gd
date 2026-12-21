@@ -166,6 +166,12 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.glow_enabled = true  # bloom of what post.gdshader puts over 1 (sun, lamps, glints, lit windows): nothing else is that bright
+	env.glow_hdr_threshold = 1.0
+	env.glow_intensity = .55
+	env.glow_strength = 1.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	for l in [1, 2, 3, 4, 5]: env.set_glow_level(l, 1.0)  # wide: the glow spreads over many pixels
 	var we := WorldEnvironment.new()
 	we.environment = env
 	vp.add_child(we)
@@ -189,6 +195,8 @@ func _ready() -> void:
 	sun.directional_shadow_max_distance = 150
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.shadow_bias = .05
+	sun.shadow_blur = 6.0  # soft shadow edges (with the filter quality in project.godot)
+	sun.light_angular_distance = .5  # penumbra widening with distance from the caster where the renderer does PCSS
 	vp.add_child(sun)
 	sky = Atmosphere.new(state, post, sun)
 	if shot.has("wind"): sky.wind = Vector2(float(shot.wind), 0)  # --wind=m/s: the weather's wind until it turns (midges keep off in more than ~5)

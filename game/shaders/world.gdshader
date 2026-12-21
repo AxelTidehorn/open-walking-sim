@@ -419,6 +419,11 @@ void fragment(){
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
       float w=clamp(30./M.w,1.,4.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
       ex+=tail_col*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*step(.3,h1(vec2(p.y,float(i)+40.)))*1.2;}}
+  float gs=(m==15||m==1)&&!emis?.9:cls==23?.4:m==2?refl:0.;  // glossy: the sun in glass, car paint and wet road; it glows (post.gdshader's bloom)
+  if(gs>.01&&g_sun_dir.y>0.){vec3 Vg=normalize(CAMERA_POSITION_WORLD-P),Rg=reflect(-Vg,N);
+    float cs=1.-.8*cloud(P.xz+g_sun_dir.xz*(DECK-P.y)/max(g_sun_dir.y,.08),.12);
+    float gp=pow(max(dot(Rg,g_sun_dir),0.),m==2?24.:cls==23?60.:150.)*(m==2?.6+.8*vn(P.xz*1.7):1.);
+    ex+=g_sun*gs*gp*cs*(1.-occl(P,N))*3.;}
   if(m==18)keep*=smoothstep(145.,115.,dist);  // past the sun's shadow distance (main.gd) rooms would be sunlit through their walls
   ALBEDO=emis?vec3(0.):a*keep;  // engine lights (sun, Forward+ lamps) land on ALBEDO; keep scales them like 04's mix()
   EMISSION=emis?a:a*li*keep+ex;
