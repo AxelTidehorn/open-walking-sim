@@ -89,7 +89,7 @@ def validate_data_samples(data, catalog, inventory):
 
     unique_index(data["distributions"] + data["road_length_samples"] +
                  data["dataset_candidates"] + data["building_stock_samples"] +
-                 data["field_mapping_samples"], "id")
+                 data["field_mapping_samples"] + data["service_access_samples"], "id")
     for row in data["distributions"]:
         sources(row)
         require(row["country"] in countries and row["region"] and row["population"]
@@ -164,6 +164,40 @@ def validate_data_samples(data, catalog, inventory):
         if row["unit"] == "percent_dwellings":
             require(total == 100 and residual >= 0, "invalid dwelling shares")
         require("weights" not in row, "aggregate stock is not spawn weights")
+    service_groups = {"under_2_km", "2_to_10_km", "10_to_20_km", "over_20_km"}
+    service_years = {"full_range_grocery": "2012", "liquid_vehicle_fuel": "2016",
+                     "pharmacy": "2012", "postal_agent_or_business_centre": "2016",
+                     "cash_withdrawal": "2016"}
+    for row in data["service_access_samples"]:
+        sources(row)
+        require(row["country"] in countries and row["region"] and row["population"]
+                and row["observed_on"] == "2022" and row["activation"] == "research_only"
+                and row["unit"] == "percent_residents"
+                and row["service"] in service_years
+                and row["change_since"] == service_years[row["service"]]
+                and type(row["population_reported_thousands"]) is int
+                and row["population_reported_thousands"] > 0,
+                "invalid service access scope or edition")
+        categories = row["categories"]
+        require(set(unique_index(categories, "group")) == service_groups,
+                "missing service distance class")
+        for c in categories:
+            require(set(c) == {"group", "percent", "change_percentage_points"},
+                    "invalid service distance category")
+            for key, lower in (("percent", 0), ("change_percentage_points", -100)):
+                value = c[key]
+                require(value is None or (type(value) in (int, float)
+                        and math.isfinite(value) and lower <= value <= 100),
+                        "invalid reported service statistic")
+        values = [c["percent"] for c in categories]
+        residual = row["unreconciled_percentage_points"]
+        if None in values:
+            require(residual is None, "blank cell must not be interpreted as zero")
+        else:
+            require(type(residual) in (int, float) and math.isfinite(residual)
+                    and math.isclose(100 - sum(values), residual, abs_tol=0.00001)
+                    and abs(residual) <= 0.21, "service percentage rounding mismatch")
+        require("weights" not in row, "access distances are not spawn weights")
     for row in data["field_mapping_samples"]:
         sources(row)
         require(row["country"] in countries and row["activation"] == "research_only"
@@ -378,7 +412,8 @@ def validate(catalog, inventory):
                     f"{rid}: observations must be categorical; no invented numeric weights")
             if record["evidence"] == "documented_character":
                 require(kinds & {"landscape_assessment", "heritage_reference", "research_report"}
-                        or (record["feature"] in {"road_surface", "building"}
+                        or (record["feature"] in {"road_surface", "building", "shopfront", "commercial_building",
+                                                   "service_context", "rail_station", "rail_crossing"}
                             and kinds == {"authority_guide"}),
                         f"{rid}: missing professional character or technical reference")
             else:
@@ -440,6 +475,7 @@ def main():
                               "road_length_samples": len(data["road_length_samples"]),
                               "building_stock_samples": len(data["building_stock_samples"]),
                               "field_mapping_samples": len(data["field_mapping_samples"]),
+                              "service_access_samples": len(data["service_access_samples"]),
                               "crop_validation_classes": len(data["crop_validation"]["classes"]),
                               "dataset_metadata_candidates": len(data["dataset_candidates"]),
                               "record_countries": len({r["country"] for r in catalog["records"]}),
@@ -456,12 +492,14 @@ def main():
                                                     if r["country"] == country],
                             field_mapping_samples=[r for r in data["field_mapping_samples"]
                                                    if r["country"] == country],
+                            service_access_samples=[r for r in data["service_access_samples"]
+                                                    if r["country"] == country],
                             dataset_candidates=[r for r in data["dataset_candidates"]
                                                 if r["scope"] == country],
                             crop_validation=None)
             ids = {sid for row in data["distributions"] + data["road_length_samples"] +
                    data["dataset_candidates"] + data["building_stock_samples"] +
-                   data["field_mapping_samples"]
+                   data["field_mapping_samples"] + data["service_access_samples"]
                    for sid in row["source_ids"]}
             if data["crop_validation"]:
                 ids.update(data["crop_validation"]["source_ids"])

@@ -320,6 +320,54 @@ class ResearchCatalogueTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_data_samples(data, self.catalog, self.inventory)
 
+    def test_service_access_case_counts_and_source_scope(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = data["service_access_samples"]
+        self.assertEqual(len(rows), 110)
+        groups = {}
+        for row in rows:
+            groups.setdefault(row["service"], set()).add(row["region"])
+        self.assertEqual(len(groups), 5)
+        self.assertTrue(all(len(regions) == 22 and "riket" in regions
+                            for regions in groups.values()))
+        self.assertEqual(len({frozenset(regions) for regions in groups.values()}), 1)
+        gotland = next(r for r in rows if r["id"] == "se_full_range_grocery_gotland_2022")
+        self.assertEqual(gotland["categories"][0]["percent"], 58.3)
+        self.assertEqual(gotland["change_since"], "2012")
+
+    def test_service_missing_cell_is_not_zero(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        blekinge = next(r for r in data["service_access_samples"]
+                        if r["id"] == "se_full_range_grocery_blekinge_2022")
+        self.assertIsNone(blekinge["categories"][-1]["percent"])
+        self.assertIsNone(blekinge["unreconciled_percentage_points"])
+        blekinge["categories"][-1]["percent"] = 0
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
+
+    def test_service_access_not_spawn_weights(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        data["service_access_samples"][0]["weights"] = [1, 0, 0, 0]
+        with self.assertRaises(ValueError):
+            validate_data_samples(data, self.catalog, self.inventory)
+
+    def test_gerk_and_historical_equipment_codes(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        mapping = {r["id"]: r for r in data["field_mapping_samples"]}
+        a = {r["code"]: r["meaning"] for r in mapping["si_gerk_raba_examples"]["entries"]}
+        self.assertEqual(a[1520], "hedgerow")
+        self.assertIn("geography", mapping["si_gerk_raba_examples"]["limitations"])
+        self.assertIn("Historical", mapping["fr_bpe_2020_typequ"]["limitations"])
+        self.assertIn("Historical", mapping["fr_bpe_2021_typequ"]["limitations"])
+
+    def test_local_shop_and_farm_reference_not_country_default(self):
+        self.assertTrue(lookup(self.catalog, self.inventory, "IE", "galway",
+                               "shopfront")["records"])
+        self.assertFalse(lookup(self.catalog, self.inventory, "IE", "unrelated",
+                                "shopfront")["records"])
+        self.assertTrue(any(r["id"].startswith("r6_farm_") for r in
+                            lookup(self.catalog, self.inventory, "SE", feature="farmyard")["records"]))
+
 
 if __name__ == "__main__":
     unittest.main()

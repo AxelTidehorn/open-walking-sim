@@ -1,6 +1,6 @@
 # Regional data and place character — research experiment
 
-Status: **Experiment, not accepted architecture** (2026-12-20).
+Status: **Experiment, not accepted architecture** (2026-12-21).
 Tracks [#120](https://github.com/AxelTidehorn/open-walking-sim/issues/120);
 background: [road-sign research](https://github.com/AxelTidehorn/open-walking-sim/issues/120#issuecomment-7893124088)
 and [place-character research](https://github.com/AxelTidehorn/open-walking-sim/issues/120#issuecomment-7893294134).
@@ -14,9 +14,9 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
   candidates, including the candidate road-sign package's reported metadata.
   The reported 13,826 records and 13,541 vector entries include aliases; no
   vectors have been imported, and the counts are not independently validated.
-- `catalog.json`: 341 source references and 388 small, independently written
+- `catalog.json`: 433 source references and 448 small, independently written
   factual or candidate records across all 51 inventory jurisdiction keys. Of the
-  388, 120 are scoped reference geometry or standards, 193 are documented landscape or heritage
+  448, 120 are scoped reference geometry or standards, 253 are documented landscape or heritage
   observations and 75 are community hypotheses (not verified prevalence).
   Many more entries in the source registry are leads, not extracted data.
 - `landscape_index.json`: 159 Natural England National Character Area IDs
@@ -28,9 +28,11 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
 - `data_samples.json`: 33 scoped reported street-tree distributions (Stockholm,
   Berlin's seven Charlottenburg-Wilmersdorf subdistricts, Vienna overall and 23
   municipal districts, plus Vienna citywide age groups), 20 crop classification
-  validation scores for two years, 21 scoped road-length samples, 46 building-stock statistical slices, 3 source-code mapping examples and 31 dataset
+  validation scores for two years, 21 scoped road-length samples, 46 building-stock statistical slices, 6 source-code mapping examples, 110 service-access distance distributions and 51 dataset
   metadata leads. No raw
   GIS layers or production spawn weights have been imported.
+- `rural_farm_followup.md` and `rural_rail_followup.md`: 21 farm/field-edge observations and 13 railway-environment observations, with distinct dataset and rights leads. The exact region strings are research labels, not geographic polygon IDs.
+- `rural_services_followup.md`: service shapes, counts, access statistics and the distinction between premises and service functions.
 - `urban_followup.md`: parked questions for a later dense-city experiment,
   following existing issue dependencies rather than changing the roadmap.
 - `lookup.py` and `test_lookup.py`: a standard-library Python lookup and
@@ -332,7 +334,7 @@ rates.
    parameters (or explicitly identified mailbox service-provider guidance);
    distinguish historical, maintenance, funding, regulatory and other bases.
    Use `documented_character` for professional landscape assessments
-   or scoped cultural heritage descriptions, research reports and categorical authority guidance for buildings or road surfaces, and `community_hypothesis` for
+   or scoped cultural heritage descriptions, research reports and categorical authority guidance for buildings, road surfaces, shopfronts, service context and railway visual features, and `community_hypothesis` for
    community observations. The latter two have
    categorical traits, **not numeric occurrence rates**. For actual reported
    aggregates use `data_samples.json`: keep population, time, source, denominator

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "experiment",
   "runtime_enabled": false,
-  "as_of": "2026-12-20",
+  "as_of": "2026-12-21",
   "sources": [
     {
       "id": "se_tsfs_2010_171",
@@ -3413,6 +3413,926 @@
       "edition_note": "National aggregated GTFS stops export",
       "reuse": "reference_only",
       "checked_on": "2026-12-20"
+    },
+    {
+      "id": "se_service_access_full_range_grocery",
+      "name": "Tillväxtverket — Tillgänglighet till grundläggande kommersiell service 2024",
+      "url": "https://tillvaxtverket.se/download/18.5eafc64b18ee72dfa42537a/1713437212174/Tillga%CC%88nglighet_grundla%CC%88ggande_kommersiell_service_2024__%20%28TG%29.pdf#page=27",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "Table 1; 2022 distance-class shares, 21 counties and national row; change in percentage points.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_service_access_liquid_vehicle_fuel",
+      "name": "Tillväxtverket — Tillgänglighet till grundläggande kommersiell service 2024",
+      "url": "https://tillvaxtverket.se/download/18.5eafc64b18ee72dfa42537a/1713437212174/Tillga%CC%88nglighet_grundla%CC%88ggande_kommersiell_service_2024__%20%28TG%29.pdf#page=36",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "Table 2; 2022 distance-class shares, 21 counties and national row; change in percentage points.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_service_access_pharmacy",
+      "name": "Tillväxtverket — Tillgänglighet till grundläggande kommersiell service 2024",
+      "url": "https://tillvaxtverket.se/download/18.5eafc64b18ee72dfa42537a/1713437212174/Tillga%CC%88nglighet_grundla%CC%88ggande_kommersiell_service_2024__%20%28TG%29.pdf#page=43",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "Table 3; 2022 distance-class shares, 21 counties and national row; change in percentage points.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_service_access_postal_agent_or_business_centre",
+      "name": "Tillväxtverket — Tillgänglighet till grundläggande kommersiell service 2024",
+      "url": "https://tillvaxtverket.se/download/18.5eafc64b18ee72dfa42537a/1713437212174/Tillga%CC%88nglighet_grundla%CC%88ggande_kommersiell_service_2024__%20%28TG%29.pdf#page=51",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "Table 4; 2022 distance-class shares, 21 counties and national row; change in percentage points.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_service_access_cash_withdrawal",
+      "name": "Tillväxtverket — Tillgänglighet till grundläggande kommersiell service 2024",
+      "url": "https://tillvaxtverket.se/download/18.5eafc64b18ee72dfa42537a/1713437212174/Tillga%CC%88nglighet_grundla%CC%88ggande_kommersiell_service_2024__%20%28TG%29.pdf#page=59",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "Table 5; 2022 distance-class shares, 21 counties and national row; change in percentage points.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_1_1",
+      "name": "Kalmar County Administrative Board, Lantbrukets byggnader i Odensvi och Stenåsa socknar, p.43",
+      "url": "https://www.lansstyrelsen.se/download/18.1b1d393819324610c374ba30/1732522123240/Lantbrukets%20byggnader%20i%20Odensvi%20och%20Sten%C3%A5sa%20socknar.pdf#page=43",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Stenåsa parish, Öland, historic; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_2_1",
+      "name": "Länsstyrelsen Skåne, Örnaberga",
+      "url": "https://www.lansstyrelsen.se/skane/besoksmal/kulturmiljoprogram/kulturmiljoprogram-omraden/kulturmiljoprogram-ornaberga.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Örnaberga, Österlen; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_3_1",
+      "name": "Länsstyrelsen Skåne, Haganäs-Oröd",
+      "url": "https://www.lansstyrelsen.se/skane/besoksmal/kulturmiljoprogram/kulturmiljoprogram-omraden/kulturmiljoprogram-haganas-orod.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Haganäs-Oröd, near Broby; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_4_1",
+      "name": "Länsstyrelsen Skåne, Åbrolla-Hamsarp-Toalycke-Lindhult-Östanböke",
+      "url": "https://www.lansstyrelsen.se/skane/besoksmal/kulturmiljoprogram/kulturmiljoprogram-omraden/kulturmiljoprogram-abrolla-hamsarp-toalycke-lindhult-ostanboke.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Åbrolla district, northern Skåne; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_5_1",
+      "name": "NIJOS, Nasjonalt referansesystem for landskap, region 12, 2005, pp.54–57",
+      "url": "https://kart13.nibio.no/landskap/45_Landskapsregioner/Region12.pdf#page=4",
+      "type": "heritage_reference",
+      "scope": "NO",
+      "edition_note": "landscape region 12, Telemark/Aust-Agder valley and mountain villages, 2005; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_6_1",
+      "name": "NIJOS, region 33, 2005, pp.138–141",
+      "url": "https://kart13.nibio.no/landskap/45_Landskapsregioner/Region33.pdf#page=4",
+      "type": "heritage_reference",
+      "scope": "NO",
+      "edition_note": "landscape region 33, Nordland inland valleys, 2005; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_7_1",
+      "name": "Slots- og Kulturstyrelsen, Vestslesvigske gårde",
+      "url": "https://slks.dk/omraader/kulturarv/bevaringsvaerdige-bygninger-og-miljoeer/bevaringsvaerdige-bygninger-metode/atlas/vadehavet-kulturarvsatlas/bebyggede-strukturer/niveau-4-byggeskik-og-bygningstyper/vestslesvigske-gaarde",
+      "type": "heritage_reference",
+      "scope": "DK",
+      "edition_note": "Wadden Sea, western Schleswig tradition; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_8_1",
+      "name": "Slots- og Kulturstyrelsen, Bebyggelse på værfter",
+      "url": "https://slks.dk/omraader/kulturarv/bevaringsvaerdige-bygninger-og-miljoeer/bevaringsvaerdige-bygninger-metode/atlas/vadehavet-kulturarvsatlas/bebyggede-strukturer/niveau-4-byggeskik-og-bygningstyper/bebyggelse-paa-vaerfter/",
+      "type": "heritage_reference",
+      "scope": "DK",
+      "edition_note": "Wadden Sea marsh, raised farm mounds; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_9_1",
+      "name": "Slots- og Kulturstyrelsen, Store Darum",
+      "url": "https://slks.dk/omraader/kulturarv/bevaringsvaerdige-bygninger-og-miljoeer/bevaringsvaerdige-bygninger-metode/atlas/vadehavet-kulturarvsatlas/bebyggede-strukturer/niveau-3-bebyggelsesstrukturer-i-byomraader/store-darum",
+      "type": "heritage_reference",
+      "scope": "DK",
+      "edition_note": "Store Darum; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_10_1",
+      "name": "Historic England, South East Farmsteads Character Statement",
+      "url": "https://historicengland.org.uk/images-books/publications/south-east-farmsteads-character-statement/se-farmsteads-guidance/#page=19",
+      "type": "heritage_reference",
+      "scope": "GB",
+      "edition_note": "south-east England, High and Low Weald versus arable vales and downs; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_11_1",
+      "name": "Historic England, Farmstead and Landscape Statement, Yorkshire Southern Pennine Fringe",
+      "url": "https://historicengland.org.uk/research/results/reports/8054/YorkshireSouthernPennineFringeUplandandUplandFringe#page=6",
+      "type": "heritage_reference",
+      "scope": "GB",
+      "edition_note": "Yorkshire southern Pennine fringe; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_12_1",
+      "name": "NatureScot, LCT 317 Gently Sloping Crofting",
+      "url": "https://www.nature.scot/sites/default/files/LCA/LCT%20317%20-%20Gently%20Sloping%20Crofting%20-%20Outer%20Hebrides%20-%20final%20pdf.pdf#page=2",
+      "type": "heritage_reference",
+      "scope": "GB",
+      "edition_note": "Lewis, Outer Hebrides, Scottish LCT 317; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_13_1",
+      "name": "Heritage Council, Traditional Buildings on Irish Farms, p.25",
+      "url": "https://www.heritagecouncil.ie/content/files/traditional_buildings_irish_farms_series_02_2mb.pdf#page=25",
+      "type": "heritage_reference",
+      "scope": "IE",
+      "edition_note": "traditional farms; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_13_2",
+      "name": "2025 guidance p.4",
+      "url": "https://www.heritagecouncil.ie/content/files/2025_TraditionalFarmBuildingsGrantScheme_Guidance.pdf#page=4",
+      "type": "heritage_reference",
+      "scope": "IE",
+      "edition_note": "traditional farms; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_14_1",
+      "name": "Górska et al., Siderka – historia i zabytki, 2024, pp.109–114",
+      "url": "https://www.gov.pl/attachment/7e1f0415-e339-4782-b183-81accc8a3c78#page=114",
+      "type": "heritage_reference",
+      "scope": "PL",
+      "edition_note": "Siderka, Podlaskie; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_15_1",
+      "name": "Poleski National Park, Poleskie Sioło",
+      "url": "https://polpn.gov.pl/osrodek-edukacyjny-poleskie-siolo",
+      "type": "heritage_reference",
+      "scope": "PL",
+      "edition_note": "Polesie, Wytyczno, historic reconstructed farm; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_16_1",
+      "name": "Région Occitanie, IA12002935",
+      "url": "https://inventaire.patrimoines.laregion.fr/dossier/IA12002935",
+      "type": "heritage_reference",
+      "scope": "FR",
+      "edition_note": "Vinnac hamlet, Occitanie; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_17_1",
+      "name": "Ministry of Culture heritage register, EID 1-24670",
+      "url": "https://geohub.gov.si/ghapp/giskd/?query=MK_EVRD_6832_0%2CEID%2C1-24670&showLayers=MK_EVRD_6832",
+      "type": "heritage_reference",
+      "scope": "SI",
+      "edition_note": "Šmartno ob Paki, specific protected hayrack; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_17_2",
+      "name": "Government cultural heritage overview",
+      "url": "https://www.gov.si/en/news/2020-12-15-extremely-rich-cultural-heritage/",
+      "type": "heritage_reference",
+      "scope": "SI",
+      "edition_note": "Šmartno ob Paki, specific protected hayrack; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_18_1",
+      "name": "Xunta de Galicia, Enciclopedia Galega Universal, hórreo",
+      "url": "https://egu.xunta.gal/gl/termo/135894/horreo",
+      "type": "heritage_reference",
+      "scope": "ES",
+      "edition_note": "Galicia, hórreo tradition; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_19_1",
+      "name": "Património Cultural inventory, Alto dos Canastros",
+      "url": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=8128256",
+      "type": "heritage_reference",
+      "scope": "PT",
+      "edition_note": "Cerdeira de Jales, Vila Pouca de Aguiar; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_20_1",
+      "name": "Ephorate of Antiquities, dry-stone walls of Kythnos",
+      "url": "https://cyclades.culture.gov.gr/en/location/the-dry-stone-walls-of-kythnos/",
+      "type": "heritage_reference",
+      "scope": "GR",
+      "edition_note": "Kythnos and Andros, Cyclades; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_20_2",
+      "name": "Andros",
+      "url": "https://cyclades.culture.gov.gr/en/location/andros/",
+      "type": "heritage_reference",
+      "scope": "GR",
+      "edition_note": "Kythnos and Andros, Cyclades; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_farm_21_1",
+      "name": "Ministry, Mediterranean Diet of Brač and Hvar, p.25",
+      "url": "https://min-kulture.gov.hr/UserDocsImages/slike/fotogalerija/2023godina/mediteranska%20prehrana/Mediteranska%20prehrana%20Bra%C4%8Da%20i%20Hvara%20-%20za%20web.pdf#page=25",
+      "type": "heritage_reference",
+      "scope": "HR",
+      "edition_note": "Brač; see rural_farm_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_1_1",
+      "name": "Trafikverket: Säkerhet vid plankorsningar",
+      "url": "https://www.trafikverket.se/resa-och-trafik/trafiksakerhet/sakerhet-vid-jarnvag/sakerhet-vid-plankorsningar/",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Trafikverket network; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_2_1",
+      "name": "Trafikverket: Brunnsbo station plan and environmental description",
+      "url": "https://bransch.trafikverket.se/contentassets/6e09cdddd92c4b7c84bbe584ff72b18d/jp-2022-07/plan--och-miljobeskrivning.pdf#page=44",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "small-station project Brunnsbo; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_3_1",
+      "name": "Trafikverket: Långsjön–Sillekrog gestaltningsprogram",
+      "url": "https://bransch.trafikverket.se/contentassets/25f236fc93ad47ef9a26a8aa83a95468/granskning-trosa-nov-21/094_gestaltningsprogram-langsjon-sillekrog-pdf-67-mb.pdf#page=69",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Vagnhärad project; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_4_1",
+      "name": "Väylävirasto: Tasoristeykset ja teiden kunnossapito",
+      "url": "https://aineistot.vayla.fi/api/file/ava/Julkaisut/Vaylavirasto/opas_2024-01_tasoristeykset_ja_teiden_kunnossapito_web.pdf#page=13",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "agency maintenance guide; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_5_1",
+      "name": "Bane NOR: Skilting av planoverganger",
+      "url": "https://trv-banenor-no.banenor.no/teknisk-regelverk/fagomrader/overbygning/vedlikehold/planoverganger/vedlegg/skilting-av-planoverganger/",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "Bane NOR public-road installation; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_6_1",
+      "name": "Banedanmark: crossing types",
+      "url": "https://www.bane.dk/-/media/Bane/Dokumenter/Presse-_-dokumenter-og-filer/overkrselstyper.pdf#page=1",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "Banedanmark; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_6_2",
+      "name": "crossing information",
+      "url": "https://bane.dk/Presse/Temaer/Naar-du-skal-krydse-jernbanen",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "Banedanmark; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_7_1",
+      "name": "DfT Traffic Signs Manual Chapter 4",
+      "url": "https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/772037/traffic-signs-manual-chapter-4.pdf#page=77",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "DfT road signs; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_8_1",
+      "name": "Design Manual for Medium to Small Stations",
+      "url": "https://www.networkrail.co.uk/wp-content/uploads/2022/11/Design-Manual-for-Medium-to-Small-Stations.pdf#page=31",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Network Rail small/medium station concept; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_9_1",
+      "name": "SNCF Réseau: passage à niveau signage",
+      "url": "https://www.sncf-reseau.com/fr/securite-ferroviaire/prevenir-les-prises-de-risque-aux-passages-niveau",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "SNCF Réseau; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_10_1",
+      "name": "Deutsche Bahn: Sicherungsarten am Bahnübergang",
+      "url": "https://www.deutschebahn.com/resource/blob/6846148/348a45eeaee88d5cdfd015e7e1b392e5/Infografik-Bahnuebergang-Sicherungsarten-data.pdf#page=1",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "Deutsche Bahn; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_11_1",
+      "name": "ProRail: crossing types",
+      "url": "https://www.prorail.nl/nieuws/ken-jij-alle-overwegen",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "ProRail; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_11_2",
+      "name": "NABO programme",
+      "url": "https://www.prorail.nl/programmas/nabo",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "ProRail; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_12_1",
+      "name": "PKP PLK: Krzyż św. Andrzeja",
+      "url": "https://www.plk-sa.pl/o-spolce/biuro-prasowe/aktualnosci/szczegoly/krzyz-sw-andrzeja-od-symboliki-do-bezpieczenstwa-na-przejazdach-kolejowo-drogowych-10356",
+      "type": "authority_guide",
+      "scope": "PL",
+      "edition_note": "PKP PLK; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_rail_13_1",
+      "name": "SŽ M20/MP014",
+      "url": "https://geoportal.spravazeleznic.cz/documents/d/externi-geoportal/krizeni_s_zeleznicni_drahou_geodeti_20240701#page=2",
+      "type": "authority_guide",
+      "scope": "CZ",
+      "edition_note": "Správa železnic; see rural_rail_followup.md",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_1",
+      "name": "Lund skyltprogram",
+      "url": "https://lund.se/download/18.3afa049419a7bd8d6b9318de/1764687235985/Skyltprogram%2520-%2520R%25C3%25A5d%2520och%2520riktlinjer%2520beslutat%2520av%2520BN%25202016%2520vattenst%25C3%25A4mpel.pdf#page=13",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Local signage guidance.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_2",
+      "name": "Huddinge skyltning",
+      "url": "https://sammantraden.huddinge.se/welcome-sv/namnder-styrelser/bygglovs-och-tillsynsnamnden/bygglovs-och-tillsynsnamnden/agenda/bilaga-3-riktlinjer-och-rad-for-skyltning-i-huddinge-kommunpdf?downloadMode=open#page=6",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Local guidance, not a census.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_3",
+      "name": "Telford shopfront design guidance",
+      "url": "https://www.telford.gov.uk/media/vwlf3ci4/c5a_ldf_shop_fronts_and_signage_design_guidance_in_conservation_areas_spd.pdf#page=20",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Conservation-area guide.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_4",
+      "name": "Bourne shopfront design guide",
+      "url": "https://www.southkesteven.gov.uk/sites/default/files/2023-09/Bourne_Shopfront_Design_Guide.pdf#page=6",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Local shopfront guide.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_5",
+      "name": "Morley shopfront design guide",
+      "url": "https://www.leeds.gov.uk/sites/default/files/2025-03/morley%20shopfront%20design%20and%20maintenance%20guide.pdf#page=36",
+      "type": "authority_guide",
+      "scope": "GB",
+      "edition_note": "Era-specific examples, not current prevalence.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_6",
+      "name": "Galway shopfront design guide",
+      "url": "https://www.galway.ie/en/media/Galway%20Shopfront%20Design%20Guide.pdf#page=12",
+      "type": "authority_guide",
+      "scope": "IE",
+      "edition_note": "Local traditional precedent.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_7",
+      "name": "Leitrim shopfront design guide",
+      "url": "https://www.leitrim.ie/council/services/planning-building/planning-permission/applying-for-planning-permission/guidelines_on_shopfront_design_leitrim_county_council.pdf#page=7",
+      "type": "authority_guide",
+      "scope": "IE",
+      "edition_note": "Local heritage guidance.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_8",
+      "name": "Ardennes commercial frontage guide",
+      "url": "https://www.culture.gouv.fr/content/download/318647/file/Guide%20des%20devantures%20et%20des%20enseignes%20commerciales%20des%20Ardennes%20-%20Parc%20naturel%20r%C3%A9gional%20des%20Ardennes.pdf?inLanguage=fre-FR&version=4#page=11",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "Local regional heritage guidance.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_9",
+      "name": "Ringe signage and façade guide",
+      "url": "https://www.fmk.dk/media/spzncz4q/skilte-og-facader-i-ringe-by.pdf#page=12",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "Local guidance.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_10",
+      "name": "Helsingør signage",
+      "url": "https://www.helsingor.dk/Media/638373796513644568/vores_vej_-_skiltning.pdf#page=6",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "Local guidance.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_11",
+      "name": "Bodø Storgata design guide",
+      "url": "https://bodo.kommune.no/tjenester/kultur-idrett-og-fritid/kulturarv/kulturminneforvaltning/veiledere-og-strategier/estetikkveileder-storgata/",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "Mid-century urban heritage example, not small-village default.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_12",
+      "name": "Oslo shopfront guide",
+      "url": "https://www.oslo.kommune.no/get-file/111661/2399dbe645dc9e7e4c04839c1bd2ec1e2bf28fd70480dee35be501babf5e9871/#page=8",
+      "type": "authority_guide",
+      "scope": "NO",
+      "edition_note": "Urban reference, not a rural occurrence estimate.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_13",
+      "name": "Porvoo changing display signs guide",
+      "url": "https://www.porvoo.fi/app/uploads/2021/09/Vaihtuvan-naytteiset-mainostaulut-Rakennustapaohje-2020.pdf#page=2",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "Specific to changing display signs.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_14",
+      "name": "Olsztyn heritage authority signs",
+      "url": "https://www.gov.pl/web/wuoz-olsztyn/szyldy-i-reklamy",
+      "type": "authority_guide",
+      "scope": "PL",
+      "edition_note": "Heritage guidance.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_15",
+      "name": "Praga signage guide",
+      "url": "https://www.funduszeeuropejskie.gov.pl/media/110111/2_Praski_przewodnik_szyldowy.pdf#page=19",
+      "type": "authority_guide",
+      "scope": "PL",
+      "edition_note": "Urban heritage guidance.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_16",
+      "name": "Nazaré public-space advertising regulation",
+      "url": "https://www.cm-nazare.pt/cmnazare/uploads/document/file/9592/regulamento_de_ocupacao_do_espaco_publico_e_publicidade_do_municipio_da_nazare_02012017.pdf#page=15",
+      "type": "authority_guide",
+      "scope": "PT",
+      "edition_note": "Municipal provisions, not national pattern.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_17",
+      "name": "Braga signage rules",
+      "url": "https://www.cm-braga.pt/pt/0502/municipio/camara-municipal/apoio-ao-cidadao/requerimentos/item/item-1-7734/download#page=1",
+      "type": "authority_guide",
+      "scope": "PT",
+      "edition_note": "Local municipal reference.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_18",
+      "name": "CAUE17 regional architectural charter",
+      "url": "https://www.caue17.fr/wp-content/uploads/2025/12/charte-mo-100.pdf#page=63",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "Regional workshop design recommendation.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_19",
+      "name": "Kulturarv Västmanland Sörstafors",
+      "url": "https://kulturarvvastmanland.se/databas/plats/byggnadsinventering/omraden_hallsta_egna.29",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Named industrial heritage case, no replica.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_20",
+      "name": "KuLaDig Böhlen workshop",
+      "url": "https://www.kuladig.de/Objektansicht/Drucken/BKM-30500222#page=1",
+      "type": "heritage_reference",
+      "scope": "DE",
+      "edition_note": "Specific industrial heritage case.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_21",
+      "name": "Stockholm Älvsjö garage inventory",
+      "url": "https://insynsverige.se/documentHandler.ashx?did=1946107#page=4",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Individual historic case, uncertain original material.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_22",
+      "name": "Historic England motor-car infrastructure",
+      "url": "https://historicengland.org.uk/images-books/publications/iha-buildings-infrastructure-motor-car/heag138-buildings-and-infrastructure-for-motor-car-iha/#page=13",
+      "type": "heritage_reference",
+      "scope": "GB",
+      "edition_note": "Historical examples, not typical contemporary filling station.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_23",
+      "name": "French heritage register Rezé station",
+      "url": "https://pop.culture.gouv.fr/notice/merimee/ACR0002044",
+      "type": "heritage_reference",
+      "scope": "FR",
+      "edition_note": "Individual architectural case; generic component families only.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_24",
+      "name": "Tillväxtverket servicepunkter",
+      "url": "https://tillvaxtverket.se/tillvaxtverket/guiderochverktyg/guiderochverktyg/servicepunkter.2877.html",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Multi-service node is not several buildings.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_25",
+      "name": "Tillväxtverket commercial service report",
+      "url": "https://tillvaxtverket.se/download/18.5eafc64b18ee72dfa42537a/1713437212174/Tillga%CC%88nglighet_grundla%CC%88ggande_kommersiell_service_2024__%20%28TG%29.pdf#page=34",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Reported co-location is not a spawn rule.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r6_commercial_26",
+      "name": "Ruokavirasto village store aid",
+      "url": "https://www.ruokavirasto.fi/tuet/uutiset/kylakauppatuen-haku-paattyy-25.5.2026",
+      "type": "authority_guide",
+      "scope": "FI",
+      "edition_note": "Eligibility and service categories, not prevalence.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fr_bpe_2025",
+      "name": "INSEE BPE 2025",
+      "url": "https://www.insee.fr/fr/statistiques/8217525",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fr_fuel_daily",
+      "name": "French fuel-price daily feed",
+      "url": "https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-quotidien-1",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "gb_fhrs",
+      "name": "Food Standards Agency open data",
+      "url": "https://ratings.food.gov.uk/open-data",
+      "type": "dataset_metadata",
+      "scope": "GB",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fi_retail_syke",
+      "name": "SYKE retail premises metadata",
+      "url": "https://ckan.ymparisto.fi/dataset/vahittaiskaupan-toimipaikat",
+      "type": "dataset_metadata",
+      "scope": "FI",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "nl_cbs_nabijheid",
+      "name": "CBS proximity statistics",
+      "url": "https://www.cbs.nl/nl-nl/dossier/nederland-regionaal/ruimtelijke-statistieken/nabijheid",
+      "type": "dataset_metadata",
+      "scope": "NL",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "no_brreg_units",
+      "name": "Brønnøysund registers API",
+      "url": "https://data.brreg.no/enhetsregisteret/api/dokumentasjon/no/index.html",
+      "type": "dataset_metadata",
+      "scope": "NO",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "de_bkg_poi_open",
+      "name": "BKG open POI catalogue",
+      "url": "https://gdz.bkg.bund.de/index.php/default/digitale-geodaten/sonstige-geodaten/points-of-interest-open-poi-open.html",
+      "type": "dataset_metadata",
+      "scope": "DE",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_scb_commercial_areas",
+      "name": "SCB business and retail areas",
+      "url": "https://www.scb.se/hitta-statistik/statistik-efter-amne/boende-bebyggelse-och-mark/bebyggelseomraden/verksamhetsomraden-och-handelsomraden/?menu=open",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_pipos",
+      "name": "Tillväxtverket Pipos",
+      "url": "https://tillvaxtverket.se/tillvaxtverket/statistikochanalys/statistikverktyg/pinpointswedenpipos.4993.html",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fi_rail_crossing",
+      "name": "Väylävirasto Tasoristeys",
+      "url": "https://avoindata.suomi.fi/data/fi/dataset/tasoristeys",
+      "type": "dataset_metadata",
+      "scope": "FI",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fr_rail_crossing",
+      "name": "SNCF Réseau crossing list",
+      "url": "https://data.sncf.com/explore/dataset/liste-des-passages-a-niveau/",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "nl_rail_crossing",
+      "name": "ProRail Overwegen map service",
+      "url": "https://maps.prorail.nl/arcgis/rest/services/Overwegen/MapServer",
+      "type": "dataset_metadata",
+      "scope": "NL",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "se_rail_crossing",
+      "name": "Trafikverket PLK annual list",
+      "url": "https://bransch.trafikverket.se/tjanster/system-och-verktyg/forvaltning-och-underhall/PLK-webb/lista-med-alla-plankorsningar/",
+      "type": "dataset_metadata",
+      "scope": "SE",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "no_rail_lifecycle",
+      "name": "Geonorge Banenettverk",
+      "url": "https://objektkatalog.geonorge.no/Pakke/Index/EAPK_182EC99B_BE52_4e18_9BB6_47A7A3E91C65?id=EAPK_182EC99B_BE52_4e18_9BB6_47A7A3E91C65&navPaths=SOSI+Produktspesifikasjoner&type=kodeliste",
+      "type": "dataset_metadata",
+      "scope": "NO",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "eu_era_rinf",
+      "name": "ERA infrastructure register",
+      "url": "https://www.era.europa.eu/domains/registers/era-knowledge-graph",
+      "type": "dataset_metadata",
+      "scope": "Europe",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fr_bd_haie",
+      "name": "IGN/OFB BD HAIE",
+      "url": "https://www.data.gouv.fr/datasets/bd-haie",
+      "type": "dataset_metadata",
+      "scope": "FR",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "si_gerk",
+      "name": "GERK technical README",
+      "url": "https://rkg.gov.si/arhiv/GERK/GERK_Read_me.pdf#page=1",
+      "type": "dataset_metadata",
+      "scope": "SI",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "no_ar5_restricted",
+      "name": "NIBIO download conditions",
+      "url": "https://nibio.no/tjenester/nedlasting-av-kartdata",
+      "type": "dataset_metadata",
+      "scope": "NO",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "gb_rpa_restricted",
+      "name": "Defra Rural Land Register licence FAQ",
+      "url": "https://environment.data.gov.uk/support/faqs/275874594/275874662",
+      "type": "dataset_metadata",
+      "scope": "GB",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "eu_swf_2021",
+      "name": "CLMS Small Woody Features 2021 product",
+      "url": "https://land.copernicus.eu/en/products/high-resolution-layer-small-landscape-features/small-woody-features-2021",
+      "type": "dataset_metadata",
+      "scope": "Europe",
+      "edition_note": "Source-scoped research reference; no asset or artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fr_bpe_2020_codes",
+      "name": "INSEE BPE 2020 equipment dictionary",
+      "url": "https://www.insee.fr/fr/metadonnees/source/fichier/contenu_bpe20_ensemble.pdf#page=7",
+      "type": "research_report",
+      "scope": "FR",
+      "edition_note": "Historical edition 2020, not equivalent to current dictionary.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "fr_bpe_2021_codes",
+      "name": "INSEE BPE 2021 equipment dictionary",
+      "url": "https://www.insee.fr/fr/metadonnees/source/fichier/BPE21_Liste_hierarchisee_equipements.pdf#page=5",
+      "type": "research_report",
+      "scope": "FR",
+      "edition_note": "Historical 2021 dictionary.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
     }
   ],
   "records": [
@@ -12013,6 +12933,1192 @@
       "limitations": "Community report, no measured prevalence, not a rule. The Czech guide explicitly discusses shared Czech and Slovak traits.",
       "source_ids": [
         "plonkit_cz"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_1",
+      "country": "SE",
+      "region": "stenasa_parish_oland_historic",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Traditionally enclosed farm, covered street entrance leading to cattle and barn yard; dwelling, storage and brewhouse farther inside, divided by fence or wall."
+        ]
+      },
+      "note": "Two yards, gate-barn, inner cross-boundary. Use actual footprints when available.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_1_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_2",
+      "country": "SE",
+      "region": "ornaberga_osterlen",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Small cluster of four farms, relatively large dwellings, grey-stone agricultural buildings; illustrated example opens toward road. Deciduous groves, avenues and solitary trees."
+        ]
+      },
+      "note": "Rubble-masonry farm ranges, road-facing courtyard option. Not four farms per village.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_2_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_3",
+      "country": "SE",
+      "region": "haganas_orod_near_broby",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Preserved nineteenth-century farm has painted-red residential wing, horizontal infill timber agricultural buildings, surrounding pasture and stone boundaries."
+        ]
+      },
+      "note": "Different timber appearance for dwelling and barn, stone pasture boundaries, pasture/woodland mosaic.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_3_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_4",
+      "country": "SE",
+      "region": "abrolla_district_northern_skane",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Historic farm structures, stone heaps, timber and stone fences, small fields, grazing and wooded-meadow remnants; open ground by village core with fan-shaped field division."
+        ]
+      },
+      "note": "Field shapes from roads and mapped boundaries; clearance piles and intermittent fence forms only where supported.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_4_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_5",
+      "country": "NO",
+      "region": "landscape_region_12_telemark_aust_agder_valley_and_mountain_villages_2005",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Report describes farms typically composed of 4–6 buildings, with a few retaining over ten; adjacent working buildings in a row; larger modern frame-built barns consolidate former functions. Row yards often follow steep slopes, square yards nearer valley floor."
+        ]
+      },
+      "note": "Terrain-dependent alignment, composite barn or discrete historic outbuildings. Reference count is reported tendency in 2005, not a random count or national average.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_5_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_6",
+      "country": "NO",
+      "region": "landscape_region_33_nordland_inland_valleys_2005",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Square arrangements on floodplains, linear forms on steeper farmland and some retained clustered yards; farm buildings prominent in dispersed valley settlement."
+        ]
+      },
+      "note": "Terrain-aware courtyard vs row alternatives, retain exceptions.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_6_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_7",
+      "country": "DK",
+      "region": "wadden_sea_western_schleswig_tradition",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Long building combines house and stable separated by a through entrance. It may stand alone or form main range of a two-, three- or four-wing farm; east/west gable alignment and dark violet-brown through pale red brick are documented."
+        ]
+      },
+      "note": "Combined linear house and stable, brick palette, wings where footprints support it; facade-facing main entrance is distinctive.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_7_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_8",
+      "country": "DK",
+      "region": "wadden_sea_marsh_raised_farm_mounds",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Artificial elevated sites carry individual farms or little village groups; three or four ranges enclose yard; broad uninterrupted thatched barn roof planes contrast with flat marsh."
+        ]
+      },
+      "note": "Raised ground pad only where source/terrain supports it, broad agricultural mass.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_8_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_9",
+      "country": "DK",
+      "region": "store_darum",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Fields used for grazing or cereals extend between farms. Older thatched roofs have often been replaced by fibre-cement roofing, with farm buildings red or white limewashed."
+        ]
+      },
+      "note": "Preserve field gaps; historic building does not inherently imply historic roof fabric.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_9_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_10",
+      "country": "GB",
+      "region": "south_east_england_high_and_low_weald_versus_arable_vales_and_downs",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Historic loose courtyards: small examples have buildings on one or two edges in wood-pasture districts; larger arable farms have three or four sides and combinations of threshing, stable, granary, cart and cattle buildings."
+        ]
+      },
+      "note": "Asymmetrical courtyard with independently aged ranges, open cart sheds, role-specific door/vent apertures.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_10_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_11",
+      "country": "GB",
+      "region": "yorkshire_southern_pennine_fringe",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Linear farms prominent, also L forms and yards edged by working buildings on two or three sides. A long local tradition of stone farm architecture survives."
+        ]
+      },
+      "note": "Adjoining house and barn rows as alternative to enclosed courtyard, stone wall surface.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_11_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_12",
+      "country": "GB",
+      "region": "lewis_outer_hebrides_scottish_lct_317",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Repeating rows of croft houses front narrow rectangular strips, cropping grades into grazing and common land separates townships. Modern houses may lie behind older dwellings; few trees."
+        ]
+      },
+      "note": "Repeated plot axis, transitional field strips, optional old/new building pair; do not generate trees at every boundary.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_12_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_13",
+      "country": "IE",
+      "region": "traditional_farms",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Heritage guidance identifies stone, lime plaster and mortar, clay, thatch, stone slate/flags and corrugated iron as historic maintenance materials; grant guidance also recognises field or farmyard pillars and wrought-iron gates."
+        ]
+      },
+      "note": "Compatibility palette for older outbuildings; stone gateposts plus iron gate variants. Grant eligibility is not prevalence or an inventory.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_13_1",
+        "r6_farm_13_2"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_14",
+      "country": "PL",
+      "region": "siderka_podlaskie",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Traditional long rectangular farm parcels: house commonly gable-first toward main street, transverse barn generally closes rear near secondary farm access road, ancillary working buildings along one side (occasionally two). Some eastern-village barns run lengthwise."
+        ]
+      },
+      "note": "Narrow parcel, street-facing house, side sheds, rear barn and optional rear route.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_14_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_15",
+      "country": "PL",
+      "region": "polesie_wytyczno_historic_reconstructed_farm",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Regional dwelling, sunk cellar, grain store, barn, animal building and shed, wooden well with counterweighted sweep, hay shelter and woven willow boundary."
+        ]
+      },
+      "note": "Optional wood/wattle fence and historically specific yard pieces. Museum reconstruction is not modern prevalence.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_15_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_16",
+      "country": "FR",
+      "region": "vinnac_hamlet_occitanie",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Inventory records 17 built parcels mostly lining D655, largely agricultural holdings, and stone-supported terraces in gardens and pasture. Individual example has grass-surfaced court, two-level barn/stall access and street boundary wall with doorway."
+        ]
+      },
+      "note": "Landform-aware yard; offset split-level openings and street wall where mapped.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_16_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_17",
+      "country": "SI",
+      "region": "smartno_ob_paki_specific_protected_hayrack",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Inventory documents a late-nineteenth-century double hayrack (toplar), two pairs of bays on stone plinths with timber bracing. Government describes hayracks as an important rural heritage form for drying hay."
+        ]
+      },
+      "note": "Modular timber bays, plinth, roof cover, open-frame bracing; no universal geometry or assumed location.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_17_1",
+        "r6_farm_17_2"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_18",
+      "country": "ES",
+      "region": "galicia_horreo_tradition",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Raised ventilated crop store, commonly rectangular, on paired stone columns with circular rodent barriers; other base forms exist. Supports typically 0.8–1.5 m tall per Galician encyclopedia. Gable roof often tile or thatch; stone, timber and hybrid construction occur."
+        ]
+      },
+      "note": "Reusable stilted storage building with variable support pair count, disc caps, open slatted sides and tile/gable variants. Dimensions concern support height, not whole asset.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_18_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_19",
+      "country": "PT",
+      "region": "cerdeira_de_jales_vila_pouca_de_aguiar",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Heritage inventory records ten raised grain stores grouped on elevated rocky ground of this village, narrow granite/timber construction with ventilated wooden strips and central gabled entrance."
+        ]
+      },
+      "note": "Grouped raised-granary alternative with granite supports; count ten is specific, not national.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_19_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_20",
+      "country": "GR",
+      "region": "kythnos_and_andros_cyclades",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Rough dry-laid walls divide plots, flank paths or retain terraces. On Andros vertical slate slabs are characteristic of narrow routes joining villages."
+        ]
+      },
+      "note": "Distinguish freestanding boundary, retaining wall and path edge; terrain-conforming stone geometry rather than one national fence model.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_20_1",
+        "r6_farm_20_2"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_farm_21",
+      "country": "HR",
+      "region": "brac",
+      "feature": "farmyard",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Ministry describes narrow limestone field boundaries and double-faced boundaries with coarse stones at faces and fine stone filling interior."
+        ]
+      },
+      "note": "Single-layer and double-faced dry-stone arrangements, scoped customary method, not wall-width standard.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_farm_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_farm_21_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_rail_1",
+      "country": "SE",
+      "region": "trafikverket_network",
+      "feature": "rail_crossing",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Crossbuck-only, light/sound without boom, full/half boom, and agricultural-road boom are visually distinct families; some crossbuck installations also have a STOP sign"
+        ]
+      },
+      "note": "Crossbuck-only, light/sound without boom, full/half boom, and agricultural-road boom are visually distinct families; some crossbuck installations also have a STOP sign. Do not assign a type merely because the road is rural.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_rail_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_rail_1_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_rail_2",
+      "country": "SE",
+      "region": "small_station_project_brunnsbo",
+      "feature": "rail_station",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Separate platform shelter, railings, seats, wood-clad opaque utility enclosure; common visual family of platform equipment. This is a documented planned urban small station (= low passenger class), not a representative rural occurrence probability."
+        ]
+      },
+      "note": "Separate platform shelter, railings, seats, wood-clad opaque utility enclosure; common visual family of platform equipment. This is a documented planned urban small station (= low passenger class), not a representative rural occurrence probability.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_rail_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_rail_2_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_rail_3",
+      "country": "SE",
+      "region": "vagnharad_project",
+      "feature": "rail_station",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Name and track-number boards are distinct fixtures; smaller route-direction signs, carriage-position signs, clock, speaker, timetable/display, shelter, lighting and seating form modular parts. The project is medium-sized and planned; select these only from an actual stop's evidence or a deliberately conservative synthetic set."
+        ]
+      },
+      "note": "Name and track-number boards are distinct fixtures; smaller route-direction signs, carriage-position signs, clock, speaker, timetable/display, shelter, lighting and seating form modular parts. The project is medium-sized and planned; select these only from an actual stop's evidence or a deliberately conservative synthetic set.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_rail_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_rail_3_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_rail_4",
+      "country": "FI",
+      "region": "agency_maintenance_guide",
+      "feature": "rail_crossing",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Barrier/signal and acoustic-warning families. Historical illustration shows simple post, cross-shaped warm red/yellow sign and warning head; do not generalize the 2001 illustration to every current installation. Railway ballast does not substitute for the separate crossing-deck surface."
+        ]
+      },
+      "note": "Barrier/signal and acoustic-warning families. Historical illustration shows simple post, cross-shaped warm red/yellow sign and warning head; do not generalize the 2001 illustration to every current installation. Railway ballast does not substitute for the separate crossing-deck surface.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_rail_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_rail_4_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_rail_5",
+      "country": "NO",
+      "region": "bane_nor_public_road_installation",
+      "feature": "rail_crossing",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Red/yellow alternating colour fields on boom blade; distinct round lamp detail on blade as optional visual feature. A track-warning board and signal may share post as combined part"
+        ]
+      },
+      "note": "Red/yellow alternating colour fields on boom blade; distinct round lamp detail on blade as optional visual feature. A track-warning board and signal may share post as combined part. Do not blindly use a red/white continental boom texture.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_rail_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_rail_5_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_rail_6",
+      "country": "DK",
+      "region": "banedanmark",
+      "feature": "rail_crossing",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "The dated agency illustration has red/white crossing blades, red/white crossboards and a distinctive triangular road-facing warning housing. Short separate path blades are an optional component, not assumed for road-only crossings. More recent agency description confirms separate barrier and lights-only families."
+        ]
+      },
+      "note": "The dated agency illustration has red/white crossing blades, red/white crossboards and a distinctive triangular road-facing warning housing. Short separate path blades are an optional component, not assumed for road-only crossings. More recent agency description confirms separate barrier and lights-only families.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_rail_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_rail_6_1",
+        "r6_rail_6_2"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_rail_7",
+      "country": "GB",
+      "region": "dft_road_signs",
+      "feature": "rail_crossing",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Triangular red-bordered road warning with white face and dark pictogram: gate/barrier picture (diagram 770) versus locomotive picture (771); plain crossing-location sign (774) is a separate family. Use existing road-sign lookup before authoring an original stylised sign mesh."
+        ]
+      },
+      "note": "Triangular red-bordered road warning with white face and dark pictogram: gate/barrier picture (diagram 770) versus locomotive picture (771); plain crossing-location sign (774) is a separate family. Use existing road-sign lookup before authoring an original stylised sign mesh.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_rail_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_rail_7_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_rail_8",
+      "country": "GB",
+      "region": "network_rail_small_medium_station_concept",
+      "feature": "rail_station",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Station name panel, suspended wayfinding signs and next-train display, freestanding information totem or display inset into a small station furniture module. A simple timber frame can give a sheltered cycle-parking area in the smallest concept; not universally built."
+        ]
+      },
+      "note": "Station name panel, suspended wayfinding signs and next-train display, freestanding information totem or display inset into a small station furniture module. A simple timber frame can give a sheltered cycle-parking area in the smallest concept; not universally built.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_rail_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_rail_8_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_rail_9",
+      "country": "FR",
+      "region": "sncf_reseau",
+      "feature": "rail_crossing",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Road approach warning variants with fence vs locomotive, white/red striped vertical count-down boards, and red/white crossed boards. Manual barrier is documented separately from automatic barrier and lamps. Pedestrian entrances may have smaller gate or separate pedestrian indicator. No exact placement dimensions or operational logic inferred."
+        ]
+      },
+      "note": "Road approach warning variants with fence vs locomotive, white/red striped vertical count-down boards, and red/white crossed boards. Manual barrier is documented separately from automatic barrier and lamps. Pedestrian entrances may have smaller gate or separate pedestrian indicator. No exact placement dimensions or operational logic inferred.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_rail_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_rail_9_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_rail_10",
+      "country": "DE",
+      "region": "deutsche_bahn",
+      "feature": "rail_crossing",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Red/white boom blade and St Andrew's cross; barrier-free warning-lamp type; separately depicted pedestrian turnstile/chicane. Treat drawing as generic type, not specification for a real installation."
+        ]
+      },
+      "note": "Red/white boom blade and St Andrew's cross; barrier-free warning-lamp type; separately depicted pedestrian turnstile/chicane. Treat drawing as generic type, not specification for a real installation.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_rail_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_rail_10_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_rail_11",
+      "country": "NL",
+      "region": "prorail",
+      "feature": "rail_crossing",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Red/white crossboards, with doubled cross variant associated with multiple tracks in the 2016 description. Some historical minor crossings feature unpaved paths. Explicitly do not assume presence today: the ongoing NABO programme changes/removes older sites."
+        ]
+      },
+      "note": "Red/white crossboards, with doubled cross variant associated with multiple tracks in the 2016 description. Some historical minor crossings feature unpaved paths. Explicitly do not assume presence today: the ongoing NABO programme changes/removes older sites.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_rail_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_rail_11_1",
+        "r6_rail_11_2"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_rail_12",
+      "country": "PL",
+      "region": "pkp_plk",
+      "feature": "rail_crossing",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "G3 single-track crossboard and G4 multi-track crossboard distinction; no inference that crossboard always implies one particular lamp design."
+        ]
+      },
+      "note": "G3 single-track crossboard and G4 multi-track crossboard distinction; no inference that crossboard always implies one particular lamp design.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_rail_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_rail_12_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_rail_13",
+      "country": "CZ",
+      "region": "sprava_zeleznic",
+      "feature": "rail_crossing",
+      "context": "rural_reference",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Separately documented signboard, light cabinet and barrier components. Their mapping guide describes a little reverse-side reflective white asset label, black alphanumeric lettering and a P-number; use non-real fictional labels, not actual asset IDs."
+        ]
+      },
+      "note": "Separately documented signboard, light cabinet and barrier components. Their mapping guide describes a little reverse-side reflective white asset label, black alphanumeric lettering and a P-number; use non-real fictional labels, not actual asset IDs.",
+      "limitations": "Documented local or network-specific reference, never national prevalence. Preserve the scope, edition and limitations in rural_rail_followup.md; no asset copying.",
+      "source_ids": [
+        "r6_rail_13_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_1",
+      "country": "SE",
+      "region": "lund",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "awning matched to individual window bay"
+        ]
+      },
+      "note": "Local signage guidance.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_1"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_2",
+      "country": "SE",
+      "region": "huddinge",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "individual letters",
+          "restrained light",
+          "clear glazing"
+        ]
+      },
+      "note": "Local guidance, not a census.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_2"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_3",
+      "country": "GB",
+      "region": "telford",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "pilaster frame",
+          "plinth and capital",
+          "stall riser",
+          "timber stone brick or render"
+        ]
+      },
+      "note": "Conservation-area guide.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_3"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_4",
+      "country": "GB",
+      "region": "bourne",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "recessed entrance",
+          "mullions",
+          "discrete fascia and base"
+        ]
+      },
+      "note": "Local shopfront guide.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_4"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_5",
+      "country": "GB",
+      "region": "morley",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "recessed Victorian entrance",
+          "fanlight above door",
+          "upper glazing"
+        ]
+      },
+      "note": "Era-specific examples, not current prevalence.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_5"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_6",
+      "country": "IE",
+      "region": "galway",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "colourful tiled entrance recess",
+          "cornice",
+          "fascia and stall riser",
+          "mullions and transom"
+        ]
+      },
+      "note": "Local traditional precedent.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_6"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_7",
+      "country": "IE",
+      "region": "leitrim",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "traditional timber shopfront"
+        ]
+      },
+      "note": "Local heritage guidance.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_7"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_8",
+      "country": "FR",
+      "region": "ardennes",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "sign letters directly on inset front or on applied fascia",
+          "painted or separate letters"
+        ]
+      },
+      "note": "Local regional heritage guidance.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_8"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_9",
+      "country": "DK",
+      "region": "ringe",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "separate or painted letters",
+          "signage aligned with openings"
+        ]
+      },
+      "note": "Local guidance.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_9"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_10",
+      "country": "DK",
+      "region": "helsingor",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "painted window letters",
+          "modern sign panel limited to shop width"
+        ]
+      },
+      "note": "Local guidance.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_10"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_11",
+      "country": "NO",
+      "region": "bodo_storgata",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "period neon lettering",
+          "vertical corner sign",
+          "discrete sign area"
+        ]
+      },
+      "note": "Mid-century urban heritage example, not small-village default.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_11"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_12",
+      "country": "NO",
+      "region": "oslo",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "masonry or plaster ground storey",
+          "horizontal cornice",
+          "upper blind panel",
+          "interior sign"
+        ]
+      },
+      "note": "Urban reference, not a rural occurrence estimate.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_12"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_13",
+      "country": "FI",
+      "region": "porvoo",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "small independent display",
+          "inset window placement"
+        ]
+      },
+      "note": "Specific to changing display signs.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_13"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_14",
+      "country": "PL",
+      "region": "olsztyn_region",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "painted or independent letters on frieze",
+          "wood metal or glass signage",
+          "optional projecting sign"
+        ]
+      },
+      "note": "Heritage guidance.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_14"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_15",
+      "country": "PL",
+      "region": "warsaw_praga",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "compact arched glazing with fanlight",
+          "separate sign letters preserving glazing"
+        ]
+      },
+      "note": "Urban heritage guidance.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_15"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_16",
+      "country": "PT",
+      "region": "nazare",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "transparent-backed lettering on glazing",
+          "restrained awnings"
+        ]
+      },
+      "note": "Municipal provisions, not national pattern.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_16"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_17",
+      "country": "PT",
+      "region": "braga",
+      "feature": "shopfront",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "nonluminous letters directly on facade"
+        ]
+      },
+      "note": "Local municipal reference.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_17"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_18",
+      "country": "FR",
+      "region": "marennes_oleron",
+      "feature": "commercial_building",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "rectangular hall",
+          "wood or metal doors",
+          "horizontal glazing strip",
+          "render or timber cladding"
+        ]
+      },
+      "note": "Regional workshop design recommendation.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_18"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_19",
+      "country": "SE",
+      "region": "sorstafors",
+      "feature": "commercial_building",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "brick industrial ranges and chimney",
+          "river edge and tree belt",
+          "separate workshop and office"
+        ]
+      },
+      "note": "Named industrial heritage case, no replica.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_19"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_20",
+      "country": "DE",
+      "region": "bohlen",
+      "feature": "commercial_building",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "long low brick workshop",
+          "glazed roof lantern"
+        ]
+      },
+      "note": "Specific industrial heritage case.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_20"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_21",
+      "country": "SE",
+      "region": "alvsjo",
+      "feature": "commercial_building",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "low garage with white panel facade",
+          "sheet-metal roof or canopy",
+          "later rolling doors",
+          "removed pumps"
+        ]
+      },
+      "note": "Individual historic case, uncertain original material.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_21"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_22",
+      "country": "GB",
+      "region": "great_britain",
+      "feature": "commercial_building",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "pitched tile canopy on columns",
+          "rear kiosk",
+          "historic half-timber or thatch variant"
+        ]
+      },
+      "note": "Historical examples, not typical contemporary filling station.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_22"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_23",
+      "country": "FR",
+      "region": "reze",
+      "feature": "commercial_building",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "metal canopy",
+          "distinct wash or service volume and shop",
+          "street access and parking setback"
+        ]
+      },
+      "note": "Individual architectural case; generic component families only.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_23"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_24",
+      "country": "SE",
+      "region": null,
+      "feature": "service_context",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "combined grocery and fuel service",
+          "municipal information or delivery services"
+        ]
+      },
+      "note": "Multi-service node is not several buildings.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_24"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_25",
+      "country": "SE",
+      "region": null,
+      "feature": "service_context",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "staffed or automated fuel service",
+          "grocery site may host other services",
+          "pharmacy agent is not a pharmacy building"
+        ]
+      },
+      "note": "Reported co-location is not a spawn rule.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_25"
+      ],
+      "activation": "research_only"
+    },
+    {
+      "id": "r6_commercial_26",
+      "country": "FI",
+      "region": null,
+      "feature": "service_context",
+      "context": "commercial_and_village_service",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "village grocery with potential postal cash fuel or pharmacy functions"
+        ]
+      },
+      "note": "Eligibility and service categories, not prevalence.",
+      "limitations": "Scoped candidate traits only; no frequency, signage copy, brand, or exact building duplication.",
+      "source_ids": [
+        "r6_commercial_26"
       ],
       "activation": "research_only"
     }
