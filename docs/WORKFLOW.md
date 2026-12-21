@@ -14,6 +14,7 @@ This replaces the linear pre-production workflow (understand → challenge → v
 2. **Inspect.** Read the relevant existing implementation; identify real technical risks.
 3. **Recommend.** Propose a proportionate solution. Challenge bad ideas and needless complexity.
 4. **Build.** Implement it in `game/`, in the existing structure where it fits.
+   - **Red first pass for anything visual.** The first version of a new visual thing (an effect, object, particle, decal, shader branch) is drawn in a flat, loud contrast colour (red, or blue/magenta against red surroundings), at an exaggerated size, in a place the camera sees. Render it and confirm it is there, the right shape and in the right place before any real colour, lighting or tuning. Only then make it look right, and remove the debug colour. Reason: the post pass, palette quantisation, transparent-pass invisibility and class-specific vertex code all hide things silently; "invisible" must be told apart from "wrong" early. Check the red by looking at the picture, not by testing pixel values (quantisation turns red into dark red).
 5. **Test and play.** Run the tests, check the Mobile renderer, use the result; adjust.
 6. **Record.** Document important findings and decisions; nothing more.
 

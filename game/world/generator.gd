@@ -91,7 +91,7 @@ var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keepin
 var poi := []  # OSM's named places, [kind, name, x, z]: _archetype reads them before the buildings are drawn
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = "", solid_h = {}}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = "", solid_h = {}, chimneys = []}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
@@ -1517,6 +1517,7 @@ func _buildings(B: Array) -> void:
 				var y0 := h + rise * .5
 				var y1 := h + rise + .9
 				var br := vary("#7a4a3a")
+				out.chimneys.append(P.call(cs, 0, y1))  # smoke.gd
 				for pr in [[[-c0, -c0], [c0, -c0]], [[c0, -c0], [c0, c0]], [[c0, c0], [-c0, c0]], [[-c0, c0], [-c0, -c0]]]:
 					quad(BRICK, br, P.call(cs + pr[0][0], pr[0][1], y0), P.call(cs + pr[1][0], pr[1][1], y0), P.call(cs + pr[1][0], pr[1][1], y1), P.call(cs + pr[0][0], pr[0][1], y1))
 			if mexi:  # a flat roof slab with a deep brown fascia

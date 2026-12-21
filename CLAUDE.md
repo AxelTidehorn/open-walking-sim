@@ -20,7 +20,7 @@ Walking and photography are the game. The core activity is to inhabit a believab
 1. The user describes a feature, idea or improvement.
 2. Inspect the relevant existing implementation and name the real technical risks.
 3. Recommend a proportionate solution.
-4. Implement it, without unnecessary documentation or architecture process.
+4. Implement it, without unnecessary documentation or architecture process. For anything visual, the first pass is a loud contrast colour (red) at exaggerated size: render and confirm it shows up in the world before making it look right (docs/WORKFLOW.md).
 5. Test the result and adjust.
 6. Document important findings and architecture decisions.
 7. If the work changes scope, product intent, core loop, non-goals, feature/system status, or an accepted design/architecture decision, update the relevant documentation in the same change. Do not leave active documentation describing the old scope.
