@@ -31,7 +31,7 @@ uniform vec2 mist_y = vec2(0., 6.);  // its floor, an absolute height: the low g
 uniform float lamp_i;
 uniform float stars;
 uniform mat3 sky_m = mat3(1.);  // world direction to the celestial frame (atmosphere.gd celestial): the stars turn with the night
-uniform float moon_k = 1.;  // the moon fades out early on a morning (atmosphere.gd)
+uniform float moon_k = 1.;  // 1 at night, .3 in daylight: a pale moon whose dark side is just sky (atmosphere.gd)
 uniform vec3 moon_dir = vec3(0., -1., 0.);  // where the moon is, in the world
 uniform float halo;
 uniform float pal_on = 1.;
@@ -162,7 +162,8 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
       float full=(1.-dot(moon_dir,sun_dir))*.5,vis=moon_k*(.55+.45*clamp(stars*2.,0.,1.))*(1.-cl*mix(.7,.95,g_cover));
       float edge=(1.-smoothstep(1.-pm,1.+pm,sqrt(r2)))*vis;
       if(edge>0.){vec3 n=mp.x*mr+mp.y*mu-sqrt(max(1.-r2,0.))*moon_dir;
-        float lit=smoothstep(-.04,.25,dot(n,sun_dir)),alb=mix(.6,1.,smoothstep(.35,.6,vn(mp*2.6+3.)*.7+vn(mp*6.)*.3));
+        float lit=smoothstep(-.04,.25,dot(n,sun_dir));edge*=mix(lit,1.,smoothstep(.3,1.,moon_k));  // in daylight only the lit part shows
+        float alb=mix(.6,1.,smoothstep(.35,.6,vn(mp*2.6+3.)*.7+vn(mp*6.)*.3));
         vec3 mcol=(vec3(1.,.96,.86)*alb*lit*1.3+vec3(.5,.6,.8)*.05)*mix(1.,.8,r2);
         c=mix(c,mcol,edge);clean=max(clean,edge);}
       c+=vec3(.8,.86,1.)*pow(max(mc,0.),500.)*.25*full*vis;}}
@@ -178,7 +179,8 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
     vec2 uu=uv+vec2(0.,UP/res.y);float du=texture(dep,uu).x;  // rim: the top edge of every silhouette catches the sky
     if(sky(du)||length(WPOS(uu,du)-cam)>dist*1.25+2.)c+=mix(sky_hor,sun_col,.5*sun_i)*.3*fx;
     float th=dist/fog_d,tm=mist>0.?max(mist_tau(cam,rd,dist)-.08,0.):0.;  // -.08: thin mist only shows over distance, and the first band does not cut across things near by
-    float f=1.-exp(-th-tm);f=floor(f*6.+.5)/6.;if(emis)f*=.55;  // haze and mist in flat layers, like stage flats; the mist lies low, so roofs and crowns stand out of it
+    float f=1.-exp(-th-tm);f=mix(floor(f*6.+.5)/6.,f,smoothstep(300.,1200.,dist));if(emis)f*=.55;  // far away the layers run into a smooth gradient: on a mountain a layer is a contour of distance, which showed as a ribbon along the ridge
+      // haze and mist in flat layers, like stage flats; the mist lies low, so roofs and crowns stand out of it
     vec3 fc=mix(fog_col,sun_col*.75+fog_col*.35,pow(sun_up,5.)*sun_i*glare*(.3+.7*lit));  // air in shadow glows less toward the sun
     if(tm>0.)fc=mix(fc,mist_col(cam,rd,dist,sun_up),tm/(th+tm));
     c=mix(c,fc,f);

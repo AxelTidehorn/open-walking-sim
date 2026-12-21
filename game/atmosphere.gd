@@ -342,7 +342,7 @@ func apply() -> void:
 	post.set_shader_parameter("sky_m", cel.m.transposed())  # world to celestial
 	post.set_shader_parameter("moon_dir", cel.moon)
 	var morning: bool = state.hour < 12.0
-	post.set_shader_parameter("moon_k", 1.0 - smoothstep(-6.0, 0.0, sp.x) if morning else 1.0)  # gone by sunrise; in the evening it shows as before
+	post.set_shader_parameter("moon_k", lerpf(1.0, 0.3, smoothstep(-6.0, 4.0, sp.x)))  # by day a pale ghost, evening and morning alike
 	for k in ["rays", "srays", "lamp_i", "stars", "halo"]: post.set_shader_parameter(k, T[k] * (GLARE_K if k in ["rays", "srays", "halo"] else 1.0))
 	if morning: post.set_shader_parameter("stars", T.stars * (1.0 - smoothstep(-11.0, -6.0, sp.x)))  # the stars go out before dawn has coloured the sky
 	fall = S.get("fall", 0.0) * 1.6 * state.precip  # the season's figure was its constant snowfall; as a peak it may be heavier

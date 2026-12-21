@@ -325,7 +325,7 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 	var o3 := Vector3(o.x, 0, o.y)
 	var mats := {}
 	for m in W.meshes:
-		if m.verts.is_empty() or (m.has("chunk") and not avail.has(m.chunk)): continue  # a piece of the far ring over no tile of the place stays out
+		if m.verts.is_empty(): continue
 		await _pace()
 		if closed: return
 		if not mats.has(m.cls): mats[m.cls] = material(m.cls, false, false)  # one per class, shared by its tiles
