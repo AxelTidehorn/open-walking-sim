@@ -45,6 +45,7 @@ uniform sampler2D water : filter_nearest;  // the water surface's height on a gr
 uniform float water_mirror=.72;  // the mirror's share looking straight down (world_view.gd from the generator)
 uniform vec4 water_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no water
 global uniform float g_snow;
+global uniform float g_hot;  // heat over the ground, 0..1 (atmosphere.gd): clear summer middays
 global uniform float g_rain;  // rain now (atmosphere.gd): drops ring on the water
 global uniform sampler2D g_flow : filter_linear, repeat_disable;  // the rivers' flow (world.gdshader)
 global uniform vec4 g_flow_rect;
@@ -173,6 +174,10 @@ void fragment(){
     float sh=clamp(Kp*(Dp-Sp)/Dp*16.,-26.,26.);
     if(prq<.1)p.x+=pq.y<0.?sh:-sh;  // the two halves of the image
     else p.x+=(fract((pq.x*.8+pq.y)*70.)-.5)*2.*sh*.7;}  // the microprism collar: facets that shatter the image
+  if(g_hot>0.){  // heat shimmer: far ground just under the horizon wavers sideways, a pixel or two, in slow bands
+    float dh=texture(dep,SCREEN_UV).x;
+    if(!sky(dh)){vec3 Ph=WPOS(SCREEN_UV,dh);float dd=length(Ph-cam);float sl=(cam.y-Ph.y)/dd;
+      p.x+=floor(sin(p.y*.45+TIME*2.6+sin(p.x*.03+TIME*.5)*2.)*2.2*g_hot*smoothstep(20.,70.,dd)*smoothstep(.0,.015,sl)*(1.-smoothstep(.04,.12,sl))+.5);}}
   // horizontal strokes: runs of a row shift a pixel, only onto a neighbour of similar colour at about the same distance (stays inside surfaces)
   float run=floor((p.x+h1(vec2(p.y,3.))*24.)/(6.+floor(h1(vec2(p.y,9.))*10.)));
   float jx=floor((h1(vec2(p.y,run))-.5)*2.7+.5)*fx;

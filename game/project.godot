@@ -43,6 +43,7 @@ g_flow={"type":"sampler2D","value":""}
 g_puddle={"type":"float","value":0.0}
 g_dirt={"type":"float","value":0.0}
 g_dew={"type":"float","value":0.0}
+g_hot={"type":"float","value":0.0}
 g_wind={"type":"vec2","value":Vector2(0, 0)}
 g_ibl_r={"type":"vec4","value":Vector4(1, 0, 0, 0)}
 g_ibl_g={"type":"vec4","value":Vector4(1, 0, 0, 0)}

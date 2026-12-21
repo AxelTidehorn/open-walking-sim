@@ -322,6 +322,8 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_frost", 0.0 if fjall else frost * maxf(1.0 - smoothstep(8.5, 11.0, state.hour), smoothstep(18.0, 21.0, state.hour)))  # forms in the evening, gone by late morning
 	RenderingServer.global_shader_parameter_set("g_wind", wind)
 	RenderingServer.global_shader_parameter_set("g_dew", (1.0 - S.get("snow", 0.0)) * smoothstep(2.0, 4.5, state.hour) * (1.0 - smoothstep(7.5, 10.0, state.hour)) * (1.0 - smoothstep(.5, .85, state.cover)) * (1.0 - clampf(state.precip * 3.0, 0.0, 1.0)))  # clear, mild mornings, not in snow or rain
+	var hot := 0.0 if fjall or float(S.get("heat", 0.0)) > 0.0 else (1.0 if S.name == "Sommar" else .6)  # the warm seasons; the ground wavers on a clear midday (post.gdshader)
+	RenderingServer.global_shader_parameter_set("g_hot", hot * smoothstep(10.0, 13.0, state.hour) * (1.0 - smoothstep(16.0, 19.0, state.hour)) * (1.0 - smoothstep(.3, .7, state.cover)) * (1.0 - clampf(state.precip * 3.0, 0.0, 1.0)))
 	RenderingServer.global_shader_parameter_set("g_dirt", S.get("dirt", .4))  # cars: dust, mud, road salt
 	RenderingServer.global_shader_parameter_set("g_puddle", moist)  # standing water on roads and gravel (world.gdshader)
 	RenderingServer.global_shader_parameter_set("g_rain", rain)  # drops ringing on the water
