@@ -214,7 +214,7 @@ func show_places() -> void:
 	place_confirm.disabled = true
 	# At narrow widths the same controls stack, while the list still scrolls.
 	var fit := func() -> void:
-		body.vertical = root.size.x < 660
+		body.vertical = root.size.x < 520
 		scroll.size_flags_stretch_ratio = 1.0
 	root.resized.connect(fit)
 	_show("places")

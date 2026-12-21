@@ -62,11 +62,16 @@ func _init() -> void:
 			_check(walks.is_empty(), "selecting %s starts a walk" % a)
 		menu._select_place("bracke")
 		_check(menu.selected_area == Areas.ORDER[-1], "held-out place can be selected")
-		for dims in [Vector2i(1600, 900), Vector2i(1024, 768), Vector2i(640, 480)]:
+		for dims in [Vector2i(1600, 900), Vector2i(1024, 768), Vector2i(640, 480), Vector2i(480, 640)]:
 			vp.size = dims
 			menu.size = Vector2(dims)
 			for i in 4: await process_frame
 			var viewport_rect := Rect2(Vector2.ZERO, Vector2(dims))
+			if dims == Vector2i(640, 480):
+				var selected: Button = menu.place_buttons[menu.selected_area]
+				var scroll := selected.get_parent().get_parent() as ScrollContainer
+				_check(scroll.get_global_rect().encloses(selected.get_global_rect()), "selected place clipped at 640x480")
+				_check(menu.place_preview.get_global_rect().position.x >= scroll.get_global_rect().end.x, "preview stacked in a landscape window")
 			for control in [menu.place_confirm, _button(menu, "Tillbaka"), menu.place_name, menu.place_preview]:
 				_check(viewport_rect.encloses(control.get_global_rect()), "control overflow at %s: %s %s" % [dims, control, control.get_global_rect()])
 		_button(menu, "Tillbaka").pressed.emit()
