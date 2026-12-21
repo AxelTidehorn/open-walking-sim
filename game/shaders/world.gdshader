@@ -35,6 +35,9 @@ global uniform float g_wet;
 global uniform float g_fx;
 global uniform float g_shader_lamps;
 global uniform float g_frost;  // frost on parked cars' glass (atmosphere.gd): cold seasons, nights and mornings
+global uniform vec4 g_ibl_r;  // the sky as light, first order per colour channel: mean, then direction (atmosphere.gd _ibl)
+global uniform vec4 g_ibl_g;
+global uniform vec4 g_ibl_b;
 global uniform float g_dirt;  // how dirty the season leaves the cars (atmosphere.gd SEASONS dirt): dust in summer, mud and road salt in the cold months
 global uniform float g_puddle;  // the ground's wetness after rain (atmosphere.gd moist): puddles on roads and gravel
 global uniform float g_rain;
@@ -365,6 +368,9 @@ void fragment(){
     a=mix(a,vec3(.92,.94,.98)*(.95+.05*h1(floor(P.xz*9.))),cov);}
   bool emis=m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
   vec3 li=g_amb*(.62+.38*N.y)+g_gnd*(.5-.5*N.y);  // sky/ground ambient, as in 04
+  vec3 ib=max(vec3(g_ibl_r.x+dot(g_ibl_r.yzw,N),g_ibl_g.x+dot(g_ibl_g.yzw,N),g_ibl_b.x+dot(g_ibl_b.yzw,N)),vec3(.02));
+  vec3 ib0=vec3(g_ibl_r.x,g_ibl_g.x,g_ibl_b.x);
+  li*=mix(vec3(1.),(ib/dot(ib,vec3(.3,.59,.11)))/(ib0/dot(ib0,vec3(.3,.59,.11))),.6);  // image based: how the sky's colour differs where the surface faces (g_amb is already the sky's mean), at the ambient's own brightness
   if(!instanced&&(m==2||m==10||m==11||m==16||((m==4||(m>5&&m<9))&&abs(N.y)<.7)))li*=1.-AO_K*floor(occl(P,N)*4.+.5)/4.;
   if(m!=18&&g_bounce.r>0.)li+=g_bounce*(.5-.5*N.y)*(1.-.8*cloud(P.xz+g_sun_dir.xz*(DECK-P.y)/max(g_sun_dir.y,.08),.12));  // the ground round about lies under the same cloud shadow as this point
   vec3 ex=vec3(0.);

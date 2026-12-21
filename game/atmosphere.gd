@@ -52,6 +52,8 @@ static var lat := 57.00436  # the map origin (tools/build_world.py, areas.gd): M
 static var lon := 14.57281
 static var fjall := false  # which closing ramps the palette takes: sheet metal for Moheda's halls, granite for the fjäll
 static var haze_k := 1.0  # the air's clearness: Moheda 1, the fjäll several times that (areas.gd)
+const SUN_K := .85  # the sun's strength on surfaces, of the look's own (the looks were tuned for a sun that overwhelms; 1 is as before)
+const GLARE_K := .65  # and of its glare in the post pass: shafts, halo and the haze round the disc
 const RATE := 20.0  # game seconds per real second: an hour passes in three minutes; the camera's slow-time button makes it 1
 const MONTHS := ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
 const NP := 64
@@ -242,6 +244,30 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 	RenderingServer.global_shader_parameter_set("g_cloud_off", off)
 
 
+# Image based light, first order: the sky as the look has it (the gradient the post pass draws, the sun's glow, the ground in the look's ground colour)
+# is sampled over the sphere and kept as a mean and a mean direction per colour channel. world.gdshader reads it as a direction-dependent tint of
+# its own ambient (sky-blue on what faces up, warm on what faces the sun, the ground's colour below), so the looks' tuned brightness stays.
+# shortcut: first order only, the sky has no clouds in it (cover only pales it); the reflections in glass and water still take the plain gradient.
+const IBL_DIRS := 48
+func _ibl(T: Dictionary, ld: Vector3, sun_rgb: Vector3) -> void:
+	var top := _v(Color(T.top))
+	var hor := _v(Color(T.hor))
+	var gnd := _a(T.gnd).normalized() * .6 + hor * .15
+	var mean := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]  # radiance, then its x, y, z weighted mean
+	for i in IBL_DIRS:
+		var y := 1.0 - 2.0 * (i + .5) / IBL_DIRS  # Fibonacci sphere
+		var r := sqrt(1.0 - y * y)
+		var a := i * 2.399963
+		var d := Vector3(r * cos(a), y, r * sin(a))
+		var c: Vector3 = hor.lerp(top, smoothstep(-.02, .5, y)) if y > -.02 else gnd
+		c += sun_rgb * pow(maxf(d.dot(ld), 0.0), 6.0) * .35 * (1.0 - .6 * state.cover)  # the broad glow round the sun, less under cloud
+		mean[0] += c
+		for k in 3: mean[1 + k] += c * d[k]
+	for k in 4: mean[k] /= IBL_DIRS
+	# per colour channel: [mean, 2 x mean direction] = the cosine-weighted irradiance of a first-order sky, up to a constant
+	for ch in 3: RenderingServer.global_shader_parameter_set("g_ibl_" + "rgb"[ch], Vector4(mean[0][ch], 2.0 * mean[1][ch], 2.0 * mean[2][ch], 2.0 * mean[3][ch]))
+
+
 func apply() -> void:
 	var S: Dictionary = SEASONS[state.season]
 	var sp := sun_pos(day_of(state.season), state.hour)
@@ -260,7 +286,7 @@ func apply() -> void:
 	var sd := Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el))  # compass azimuth; north is -z
 	var le := deg_to_rad(maxf(sp.x, 1.5))  # the light itself never comes from below the horizon
 	var ld := Vector3(sin(az) * cos(le), sin(le), -cos(az) * cos(le))
-	T.sun_i *= smoothstep(-1.5, 1.5, sp.x) * (1.0 - .7 * state.fog)  # fog veils the sun
+	T.sun_i *= SUN_K * smoothstep(-1.5, 1.5, sp.x) * (1.0 - .7 * state.fog)  # fog veils the sun
 	sun.visible = T.sun_i > .01
 	if sun.visible: sun.look_at_from_position(Vector3.ZERO, -ld, Vector3.UP)
 	RenderingServer.global_shader_parameter_set("g_sun_dir", ld)
@@ -271,6 +297,7 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_gnd", _a(T.gnd))
 	var snow: float = S.get("fsnow", S.get("snow", 0.0)) if fjall else S.get("snow", 0.0)
 	RenderingServer.global_shader_parameter_set("g_bounce", sc * maxf(sin(el), 0.0) * lerpf(.12, .6, snow))  # sunlight off the ground (grass ~12 %, snow ~60 %), on top of the look's own g_gnd; world.gdshader drops it under cloud shadows
+	_ibl(T, ld, sc)
 	RenderingServer.global_shader_parameter_set("g_win", T.win)
 	RenderingServer.global_shader_parameter_set("g_tail_on", 1.0 if lit else 0.0)
 	RenderingServer.global_shader_parameter_set("g_grass", _v(Color(S.get("fgrass", S.get("grass", "#000")) if fjall else S.get("grass", "#000"))))
@@ -285,7 +312,7 @@ func apply() -> void:
 	post.set_shader_parameter("fog_col", _v(Color(T.fog)))
 	post.set_shader_parameter("sky_top", _v(Color(T.top)))
 	post.set_shader_parameter("sky_hor", _v(Color(T.hor)))
-	for k in ["rays", "srays", "lamp_i", "stars", "halo"]: post.set_shader_parameter(k, T[k])
+	for k in ["rays", "srays", "lamp_i", "stars", "halo"]: post.set_shader_parameter(k, T[k] * (GLARE_K if k in ["rays", "srays", "halo"] else 1.0))
 	fall = S.get("fall", 0.0) * 1.6 * state.precip  # the season's figure was its constant snowfall; as a peak it may be heavier
 	rain = 0.0 if cold(state.season) else state.precip
 	drop = RAINS[state.get("rain_kind", 1)].drop
