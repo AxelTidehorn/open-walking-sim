@@ -14,11 +14,12 @@ func _init(photo_: Dictionary, state_: Dictionary) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func frame_rect() -> Rect2:  # the 3:2 picture in the viewfinder, with the LCD strip under it
+func frame_rect(k := -1.0) -> Rect2:  # the 3:2 picture in the viewfinder, with the LCD strip under it; k: how far the camera is raised (default: now)
+	if k < 0.0: k = photo.eye
 	var ws := get_viewport().get_visible_rect().size
 	var h := minf(ws.y * .8, ws.x * .92 / 1.5)
 	var r := Rect2((ws.x - h * 1.5) / 2, (ws.y - h * 1.1) / 2, h * 1.5, h)
-	return Rect2(Vector2.ZERO.lerp(r.position, photo.eye), ws.lerp(r.size, photo.eye))
+	return Rect2(Vector2.ZERO.lerp(r.position, k), ws.lerp(r.size, k))
 
 
 func _draw() -> void:  # the eyepiece: black surround, rounded window, focus points, LCD strip with the light meter

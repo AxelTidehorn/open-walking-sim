@@ -29,6 +29,8 @@ uniform float mist = 0.;  // ground mist (atmosphere.gd): 0 none, 1 thick
 uniform vec2 mist_y = vec2(0., 6.);  // its floor, an absolute height: the low ground around the walker (main.gd), and how fast it thins upward (m)
 uniform float lamp_i;
 uniform float stars;
+uniform mat3 sky_m = mat3(1.);  // world direction to the celestial frame (atmosphere.gd celestial): the stars turn with the night
+uniform vec3 moon_dir = vec3(0., -1., 0.);  // where the moon is, in the world
 uniform float halo;
 uniform float pal_on = 1.;
 uniform float dith = 1.;
@@ -45,6 +47,7 @@ uniform sampler2D water : filter_nearest;  // the water surface's height on a gr
 uniform float water_mirror=.72;  // the mirror's share looking straight down (world_view.gd from the generator)
 uniform vec4 water_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no water
 global uniform float g_snow;
+global uniform float g_hot;  // heat over the ground, 0..1 (atmosphere.gd): clear summer middays
 global uniform float g_rain;  // rain now (atmosphere.gd): drops ring on the water
 global uniform sampler2D g_flow : filter_linear, repeat_disable;  // the rivers' flow (world.gdshader)
 global uniform vec4 g_flow_rect;
@@ -105,12 +108,13 @@ vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,floa
   vec2 rp=mix(ripple(P.xz-fl*fract(ph+.5)*3.,t),ripple(P.xz-fl*ph*3.,t),wa)/length(vec2(wa,1.-wa));
   vec3 R=reflect(V,normalize(vec3(rp.x*.07,1.,rp.y*.07)));
   vec3 rc=mix(sky_hor,sky_top,smoothstep(-.02,.5,R.y));
-  float s=.3;
+  float s=.3;bool sk=true;
   for(int i=0;i<steps;i++){vec3 q=P+R*s;vec4 h=VP*vec4(q,1.);if(h.w<=0.)break;
     vec2 qu=h.xy/h.w*.5+.5;if(qu.x<0.||qu.x>1.||qu.y<0.||qu.y>1.)break;
     float dq=texture(dep,qu).x;
-    if(!sky(dq)){float ls=length(WPOS(qu,dq)-cam),lq=length(q-cam);if(lq>ls&&lq-ls<s*.4+.3){rc=texture(scr,qu).rgb;break;}}
+    if(!sky(dq)){float ls=length(WPOS(qu,dq)-cam),lq=length(q-cam);if(lq>ls&&lq-ls<s*.4+.3){rc=texture(scr,qu).rgb;sk=false;break;}}
     s*=24./float(steps)*.3+1.;}  // 24 steps reach ~150 m; fewer steps stride further
+  if(sk)rc+=sun_col*sun_i*pow(max(dot(R,sun_dir),0.),150.)*4.*(.6+.8*vn(P.xz*2.5+vec2(t*.4,0.)));  // the sun on the ripples: glints that glow
   float F=mix(water_mirror,.98,pow(1.-clamp(-V.y,0.,1.),4.))*(1.-.8*step(.6,g_snow));  // Fresnel: more mirror toward the far bank; frozen and snowed over in deep winter (world.gdshader)
   vec3 o=mix(c,rc*vec3(.9,.87,.8),F);  // it browns what it mirrors a little
   float sp=length(fl),k=mix(.86,.74,smoothstep(.3,1.3,sp));  // flecks of foam ride the current, more in fast water: what shows the flow, as the mirror stands still
@@ -135,7 +139,26 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
     float cl=cloud(cam.xz+cq*(DECK-cam.y),0.)*smoothstep(0.,.18,y);
     vec3 cc=mix(sky_hor*1.08,sun_col*.8+sky_hor*.4,pow(sun_up,14.)*sun_i)*(1.-.18*g_cover*cl);  // heavy cover darkens underneath
     c=mix(c,cc,cl*mix(.55,.9,g_cover));
-    c+=vec3(step(.9985,h1(floor(cq*8.))))*stars*(1.-cl)*step(.06,y);
+    if(stars>0.&&y>0.){  // stars: ~1300 points on the celestial sphere, one cell each, a pixel across, turning with the night; the Milky Way a faint band
+      vec3 e=sky_m*rd;float px=2.*abs(IP[1][1])/res.y,S=70.;vec3 q=e*S,ci=floor(q);
+      float hs=h1(ci.xz*2.1+ci.y*9.7+31.);
+      float fade=smoothstep(0.,.14,y)*(1.-cl);
+      if(hs>.93){vec3 hh=vec3(h1(ci.xy+ci.z*17.3),h1(ci.yz*1.3+ci.x*7.1+5.),h1(ci.zx*.7+ci.y*3.3+11.));
+        float b=.45+.55*pow(h1(ci.xy*3.7+ci.z),2.),r=px*S*(1.3+.7*b);
+        float st=(1.-smoothstep(r*.4,r*1.5,length(q-(ci+.15+.7*hh))))*(.85+.15*sin(t*3.+hh.x*40.));
+        c+=mix(vec3(.8,.88,1.),vec3(1.,.9,.72),hh.z)*st*b*clamp(stars*1.8,0.,1.)*fade;}
+      float band=exp(-pow(dot(e,vec3(-.868,-.198,.456))/.16,2.));
+      c+=vec3(.75,.82,1.)*band*(.3+.7*(vn(e.xy*7.+e.z*5.)*.6+vn(e.xz*17.)*.4))*stars*.16*fade;}
+    // the moon: a disc about 1.1 degrees across (twice the real one, so it reads in a picture), lit by the sun's real direction, so it shows its phase
+    {float R=.02,mc=dot(rd,moon_dir);
+     if(mc>.98){vec3 mr=normalize(cross(vec3(0.,1.,0.),moon_dir)),mu=cross(moon_dir,mr);
+      vec2 mp=vec2(dot(rd,mr),dot(rd,mu))/R;float r2=dot(mp,mp);
+      float full=(1.-dot(moon_dir,sun_dir))*.5,vis=(.55+.45*clamp(stars*2.,0.,1.))*(1.-cl*mix(.7,.95,g_cover));
+      if(r2<1.){vec3 n=mp.x*mr+mp.y*mu-sqrt(1.-r2)*moon_dir;
+        float lit=smoothstep(-.04,.25,dot(n,sun_dir)),alb=mix(.6,1.,smoothstep(.35,.6,vn(mp*2.6+3.)*.7+vn(mp*6.)*.3));
+        vec3 mcol=(vec3(1.,.96,.86)*alb*lit*1.3+vec3(.5,.6,.8)*.05)*mix(1.,.8,r2);
+        c=mix(c,mcol,(1.-smoothstep(.9,1.,sqrt(r2)))*vis);}
+      c+=vec3(.8,.86,1.)*pow(max(mc,0.),500.)*.25*full*vis;}}
     c+=sun_col*sun_i*(pow(sun_up,80.)*.5+pow(sun_up,16.)*.08)*(1.-cl*mix(.55,.9,g_cover));  // the disc behind the deck
     dist=1e4;
     if(mist>0.){float fm=1.-exp(-mist_tau(cam,rd,dist)+mist_tau(cam,rd,40.));c=mix(c,mist_col(cam,rd,dist,sun_up),floor(fm*6.+.5)/6.);}  // the far mist only, so its top lies along the horizon and not as a veil round the walker
@@ -172,6 +195,10 @@ void fragment(){
     float sh=clamp(Kp*(Dp-Sp)/Dp*16.,-26.,26.);
     if(prq<.1)p.x+=pq.y<0.?sh:-sh;  // the two halves of the image
     else p.x+=(fract((pq.x*.8+pq.y)*70.)-.5)*2.*sh*.7;}  // the microprism collar: facets that shatter the image
+  if(g_hot>0.){  // heat shimmer: far ground just under the horizon wavers sideways, a pixel or two, in slow bands
+    float dh=texture(dep,SCREEN_UV).x;
+    if(!sky(dh)){vec3 Ph=WPOS(SCREEN_UV,dh);float dd=length(Ph-cam);float sl=(cam.y-Ph.y)/dd;
+      p.x+=floor(sin(p.y*.45+TIME*2.6+sin(p.x*.03+TIME*.5)*2.)*2.2*g_hot*smoothstep(20.,70.,dd)*smoothstep(.0,.015,sl)*(1.-smoothstep(.04,.12,sl))+.5);}}
   // horizontal strokes: runs of a row shift a pixel, only onto a neighbour of similar colour at about the same distance (stays inside surfaces)
   float run=floor((p.x+h1(vec2(p.y,3.))*24.)/(6.+floor(h1(vec2(p.y,9.))*10.)));
   float jx=floor((h1(vec2(p.y,run))-.5)*2.7+.5)*fx;
@@ -225,10 +252,10 @@ void fragment(){
           acc+=(sky(texture(dep,qc).x)?1.-cl_sky(cam,normalize(WPOS(qc,.5)-cam)):0.)*w*(1.-smoothstep(.0,.32,length((q-su)*asp)));w*=.97;}
         // long shafts, also with the sun a little off the frame (it shines in past a house or through the trees); thicker in haze and mist
         float r0=length((uv-su)*asp),on=1.-smoothstep(.75,1.5,length(su-.5)),hz=clamp(380./fog_d,1.,2.5);
-        float sh=floor(acc/10.*(1.-smoothstep(0.,1.3,r0))*srays*1.6*hz*on*fx*5.+.5)/5.;  // clean bands; x1.6 stands in for the missing volumetric part
+        float sh=acc/10.*(1.-smoothstep(0.,1.3,r0))*srays*1.6*hz*on*fx;  // smooth (they were five clean bands); x1.6 stands in for the missing volumetric part
         c+=sun_col*sh*.5;}
       for(int i=0;i<5;i++)vis+=sky(texture(dep,clamp(su+vec2(float(i-2)*.006,0.),0.,1.)).x)?1.:0.;vis*=(1.-cl_sky(cam,sun_dir))/5.;  // a cloud over the sun dims its halo and ghosts
-      float r=length(p-su*res)/res.y;c+=sun_col*halo*fx*vis*(pow(max(0.,1.-r/.2),2.4)*.5+step(r,.035)*.8);
+      float r=length(p-su*res)/res.y;c+=sun_col*halo*fx*vis*(pow(max(0.,1.-r/.2),2.4)*.5+smoothstep(.05,.02,r)*.8);  // the disc has a soft edge
       if(cam_on>.5&&flare>0.){vec2 asp=vec2(res.x/res.y,1.);float on2=1.-smoothstep(.45,.9,length(su-.5));  // ghosts mirrored through the centre
         for(int g=0;g<4;g++){vec2 gp=su+(vec2(.5)-su)*GK[g];float gl=length((uv-gp)*asp),gr=GR[g];
           c+=sun_col*GC[g]*flare*vis*on2*sun_i*.45*smoothstep(gr,gr*.8,gl)*(.4+.6*smoothstep(gr*.4,gr,gl));}}}}
@@ -241,7 +268,7 @@ void fragment(){
     if(lc.w>0.){vec2 su=lc.xy/lc.w*.5+.5;vec2 sc2=clamp(su,0.,1.);float dv=texture(dep,sc2).x;
       float vis=(sky(dv)||length(WPOS(sc2,dv)-cam)>lc.w-.6?1.:0.)*step(0.,su.x)*step(su.x,1.)*step(0.,su.y)*step(su.y,1.);
       float r=length(p-su*res)/res.y*270.,s=clamp(700./lc.w,2.5,30.);
-      hl=vis*(pow(max(0.,1.-r/s),2.)*.8+step(r,max(s*.14,.8))*1.2);core=vis*step(r,max(s*.14,.8));
+      float rc0=max(s*.14,.8);core=vis*smoothstep(rc0*1.5,rc0*.6,r);hl=vis*(pow(max(0.,1.-r/s),2.)*.8)+core*1.2;  // soft-edged core
       if(cam_on>.5){float cb=COC(lc.w)*270./res.y;  // out of focus, the lamp spreads into a bokeh disc; swirl squeezes it, bubble rims it
         vec2 dv2=(p-su*res)/res.y*270.,ln=(su-.5)*vec2(res.x/res.y,1.);float lr=length(ln)/length(.5*vec2(res.x/res.y,1.));ln/=max(length(ln),1e-4);
         float rb=length(dv2+ln*dot(dv2,ln)*(1./max(1.-swirl*lr*.8,.2)-1.));
@@ -249,7 +276,7 @@ void fragment(){
           hl=mix(hl,vis*disc*1.6,smoothstep(s*.14,s*.5,cb));core*=1.-smoothstep(s*.14,s*.3,cb);}}}
     float ml=mist*exp(-max(L[i].y-mist_y.x,0.)/mist_y.y);  // the mist round the lamp head: a wide glow in banded rings
     vec3 Lc=L[i]-cam;float t3=clamp(dot(Lc,rd),0.,dist),dp=length(Lc-rd*t3);
-    float mg=min(ml*exp(-t3/200.)*2./(1.+dp*dp*.5),1.);c+=lamp_col*lamp_i*fx*floor(mg*5.)/5.*.4;
+    float mg=min(ml*exp(-t3/200.)*2./(1.+dp*dp*.5),1.);c+=lamp_col*lamp_i*fx*mg*.4;
     float cw=min(cone*(.2+.3*ml)*lamp_i*fx,.4);c=c*(1.-cw*vec3(0.,.3,.55))+lamp_col*vec3(1.,.8,.5)*cw;  // dusty cone: sodium glow swallows the blue behind it, so it stays orange instead of mixing to khaki
     c+=lamp_col*lamp_i*fx*hl*.55+vec3(.25,.3,.2)*lamp_i*fx*core*.4;}  // the lamp itself burns paler than its light
   for(int i=0;i<NT;i++){if(TL[i].y<0.)continue;vec4 lc=VP*vec4(TL[i],1.);if(lc.w<=0.)continue;  // small red halos round lit tail lamps
@@ -271,9 +298,11 @@ void fragment(){
   if(rf>0.&&abs(pq.x)<.07&&abs(pq.y)<.05){float dr=texture(dep,uv0).x,Dr=sky(dr)?1e4:length(WPOS(uv0,dr)-cam);  // the second image, shifted by the parallax of a short base
     float shr=clamp((1./Dr-1./max(focus_d,.3))*.25*res.y,-80.,80.);vec2 uvr=(vec2(clamp(p.x+shr,0.,res.x-1.),p.y)+.5)/res;float distr;
     c=mix(c,shade(uvr,texture(dep,uvr).x,IP,IV,VP,cam,UP,res,zk,zo,TIME,8,lit,distr)*vec3(1.06,1.,.78),.5)*1.1;}  // the patch's gold mirror
+  vec3 bl=min(max(c-1.15,0.),vec3(1.2));  // what is brighter than 1.15 (the sun, lamps, sun glints, lit windows) glows: it is added over 1 after the palette (the world environment's glow takes it)
+  c=mix(c,.85+.15*(1.-exp(-(c-.85)/.15)),step(.85,c));  // tone mapping: a soft shoulder over .85 instead of clipping, so what the sun lights keeps its gradation
   c=clamp(c,0.,1.);
   if(dith>0.)c+=(b4(p)-.5)*.06;
   if(pal_on>.5){bool two=pal_w>b4(p+vec2(1.,2.))*1.0667+.02;vec3 best=pal[0];float bd=1e9;
     for(int i=0;i<NP;i++){vec3 pc=two?pal2[i]:pal[i],e=c-pc;float dd=dot(e*e,vec3(.32,.5,.18));if(dd<bd){bd=dd;best=pc;}}c=best;}
-  ALBEDO=lin(clamp(c,0.,1.));
+  ALBEDO=lin(clamp(c,0.,1.))+bl;
 }

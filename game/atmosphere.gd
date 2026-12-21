@@ -37,21 +37,23 @@ const SNOWR := ["#b8bcc4", "#e4e8ee"]
 # dn: days earlier (-) or later (+) on the fjäll, where autumn comes in early September and the snow goes in late May; fgrass/fgm/fsnow: the fjäll's own look of the season
 const Crops := preload("res://world/crops.gd")
 const SEASONS := [
-	{name = "Sommar", day = 186},
-	{name = "Sensommar", leaf = 0.1, litter = 0.1, day = 232, dn = -17, fgrass = "#a8984a", fgm = .5, grass = "#a09a48", gm = .35, la = "#b4a040", lb = "#6a7a2a", lm = .3, ramps = [["#6a6a2a", "#9a9640", "#c8b85a"]]},
-	{name = "Höst", leaf = 1.0, litter = 0.6, day = 274, dn = -22, fgrass = "#b8622c", fgm = .7, grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, wet = .1, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
-	{name = "Senhöst", leaf = 0.5, litter = 1.0, day = 305, dn = -30, fgrass = "#8a6240", fgm = .85, grass = "#7a6a46", gm = .7, la = "#8a5a30", lb = "#6a4a2c", lm = 1.0, bare = .55, wet = .25, ramps = [BROWN]},
-	{name = "Första snön", leaf = 0.1, litter = 0.4, day = 329, dn = -36, fsnow = .6, grass = "#6a5e44", gm = .7, la = "#6a4a2c", lb = "#5a4434", lm = 1.0, bare = .9, snow = .4, fall = .35, wet = .1, ramps = [BROWN, SNOWR]},
-	{name = "Vinter", day = 20, grass = "#6a5e44", gm = .7, bare = 1.0, snow = 1.0, fall = .5, ramps = [["#9aa0ac", "#c4c8d0", "#eef0f4"]]},
-	{name = "Snösmältning", day = 84, dn = 51, fsnow = .55, grass = "#6a5e40", gm = .75, bare = 1.0, snow = .3, wet = .45, ramps = [["#42301c", "#66502c"], SNOWR]},
-	{name = "Vår", day = 115, dn = 35, fsnow = .4, grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, wet = .2, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
-	{name = "Försommar", day = 156, dn = 14, fsnow = .1, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"], ["#b4a42a", "#e4d03a"]]},  # second ramp: rape in flower (crops.gd)
+	{name = "Sommar", heat = 0, dirt = 0.35, day = 186},
+	{name = "Sensommar", heat = 0, dirt = 0.4, leaf = 0.1, litter = 0.1, day = 232, dn = -17, fgrass = "#a8984a", fgm = .5, grass = "#a09a48", gm = .35, la = "#b4a040", lb = "#6a7a2a", lm = .3, ramps = [["#6a6a2a", "#9a9640", "#c8b85a"]]},
+	{name = "Höst", heat = 0.3, dirt = 0.55, leaf = 1.0, litter = 0.6, day = 274, dn = -22, fgrass = "#b8622c", fgm = .7, grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, wet = .1, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
+	{name = "Senhöst", heat = 0.6, dirt = 0.7, leaf = 0.5, litter = 1.0, day = 305, dn = -30, fgrass = "#8a6240", fgm = .85, grass = "#7a6a46", gm = .7, la = "#8a5a30", lb = "#6a4a2c", lm = 1.0, bare = .55, wet = .25, ramps = [BROWN]},
+	{name = "Första snön", heat = 0.9, dirt = 0.85, leaf = 0.1, litter = 0.4, day = 329, dn = -36, fsnow = .6, grass = "#6a5e44", gm = .7, la = "#6a4a2c", lb = "#5a4434", lm = 1.0, bare = .9, snow = .4, fall = .35, wet = .1, ramps = [BROWN, SNOWR]},
+	{name = "Vinter", heat = 1.0, dirt = 1.0, day = 20, grass = "#6a5e44", gm = .7, bare = 1.0, snow = 1.0, fall = .5, ramps = [["#9aa0ac", "#c4c8d0", "#eef0f4"]]},
+	{name = "Snösmältning", heat = 0.8, dirt = 1.0, day = 84, dn = 51, fsnow = .55, grass = "#6a5e40", gm = .75, bare = 1.0, snow = .3, wet = .45, ramps = [["#42301c", "#66502c"], SNOWR]},
+	{name = "Vår", heat = 0.5, dirt = 0.8, day = 115, dn = 35, fsnow = .4, grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, wet = .2, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
+	{name = "Försommar", heat = 0, dirt = 0.4, day = 156, dn = 14, fsnow = .1, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"], ["#b4a42a", "#e4d03a"]]},  # second ramp: rape in flower (crops.gd)
 ]
 static func day_of(i: int) -> int: return SEASONS[i].day + (SEASONS[i].get("dn", 0) if fjall else 0)
 static var lat := 57.00436  # the map origin (tools/build_world.py, areas.gd): Moheda until the world says otherwise; the map has north at -z
 static var lon := 14.57281
 static var fjall := false  # which closing ramps the palette takes: sheet metal for Moheda's halls, granite for the fjäll
 static var haze_k := 1.0  # the air's clearness: Moheda 1, the fjäll several times that (areas.gd)
+const SUN_K := .85  # the sun's strength on surfaces, of the look's own (the looks were tuned for a sun that overwhelms; 1 is as before)
+const GLARE_K := .65  # and of its glare in the post pass: shafts, halo and the haze round the disc
 const RATE := 20.0  # game seconds per real second: an hour passes in three minutes; the camera's slow-time button makes it 1
 const MONTHS := ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
 const NP := 64
@@ -121,6 +123,30 @@ static func sun_pos(day: int, hour: float) -> Vector2:
 	var el := asin(clampf(sin(la) * sin(decl) + cos(la) * cos(decl) * cos(ha), -1, 1))
 	var az := atan2(sin(ha), cos(ha) * sin(la) - tan(decl) * cos(la)) + PI
 	return Vector2(rad_to_deg(el), fposmod(rad_to_deg(az), 360))
+
+# The stars and the moon as the sky shows them (Experiment). `m` takes a direction in the celestial frame (x to the vernal equinox, z to the pole) to the game's world
+# (x east, -z north, y up) when read as `m.transposed() * e`; the post shader uses its inverse, `m * world`, to find which star lies in a view direction.
+# `moon`: the moon's direction in the world, `phase`: 0 new .. .5 full. Circular orbits, no parallax: good to about a degree, which is plenty for a picture.
+static func celestial(day: int, hour: float) -> Dictionary:
+	var tz := 2.0 if day >= 87 and day < 301 else 1.0
+	var g := TAU / 365.0 * (day - 1 + (hour - 12) / 24.0)
+	var eqt := 229.18 * (.000075 + .001868 * cos(g) - .032077 * sin(g) - .014615 * cos(2 * g) - .040849 * sin(2 * g))
+	var ha := deg_to_rad((hour * 60 + eqt + 4 * lon - 60 * tz) / 4 - 180)  # the sun's hour angle
+	var eps := deg_to_rad(23.44)
+	var ls := TAU * (day - 80 + (hour - tz) / 24.0) / 365.25 + .0334 * sin(TAU * (day - 4) / 365.25)  # the sun's ecliptic longitude
+	var ra_s := atan2(cos(eps) * sin(ls), cos(ls))
+	var lst := ha + ra_s  # local sidereal time
+	var phi := deg_to_rad(lat)
+	var cl := cos(lst)
+	var sl := sin(lst)
+	var rows := [Vector3(-sl, cl, 0), Vector3(cos(phi) * cl, cos(phi) * sl, sin(phi)), Vector3(sin(phi) * cl, sin(phi) * sl, -cos(phi))]
+	var m := Basis(rows[0], rows[1], rows[2])  # its columns are the rows of the matrix that takes celestial to world: this is that matrix transposed
+	var jd := 2461041.5 + (day - 1) + (hour - tz) / 24.0  # 2026
+	var age := fposmod(jd - 2451550.26, 29.530588)
+	var lm := ls + TAU * age / 29.530588
+	var bm := deg_to_rad(5.1) * sin(TAU * (jd - 2451550.26) / 27.2122)  # the orbit leans 5 degrees to the ecliptic
+	var e := Vector3(cos(bm) * cos(lm), cos(bm) * sin(lm) * cos(eps) - sin(bm) * sin(eps), cos(bm) * sin(lm) * sin(eps) + sin(bm) * cos(eps))
+	return {m = m, moon = m.transposed() * e, phase = age / 29.530588, sun = m.transposed() * Vector3(cos(ls), cos(eps) * sin(ls), sin(eps) * sin(ls))}
 
 
 # a look for a sun height and cloud cover: the presets blended (numbers and colours mix; palettes dither over in post.gdshader)
@@ -242,6 +268,30 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 	RenderingServer.global_shader_parameter_set("g_cloud_off", off)
 
 
+# Image based light, first order: the sky as the look has it (the gradient the post pass draws, the sun's glow, the ground in the look's ground colour)
+# is sampled over the sphere and kept as a mean and a mean direction per colour channel. world.gdshader reads it as a direction-dependent tint of
+# its own ambient (sky-blue on what faces up, warm on what faces the sun, the ground's colour below), so the looks' tuned brightness stays.
+# shortcut: first order only, the sky has no clouds in it (cover only pales it); the reflections in glass and water still take the plain gradient.
+const IBL_DIRS := 48
+func _ibl(T: Dictionary, ld: Vector3, sun_rgb: Vector3) -> void:
+	var top := _v(Color(T.top))
+	var hor := _v(Color(T.hor))
+	var gnd := _a(T.gnd).normalized() * .6 + hor * .15
+	var mean := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]  # radiance, then its x, y, z weighted mean
+	for i in IBL_DIRS:
+		var y := 1.0 - 2.0 * (i + .5) / IBL_DIRS  # Fibonacci sphere
+		var r := sqrt(1.0 - y * y)
+		var a := i * 2.399963
+		var d := Vector3(r * cos(a), y, r * sin(a))
+		var c: Vector3 = hor.lerp(top, smoothstep(-.02, .5, y)) if y > -.02 else gnd
+		c += sun_rgb * pow(maxf(d.dot(ld), 0.0), 6.0) * .35 * (1.0 - .6 * state.cover)  # the broad glow round the sun, less under cloud
+		mean[0] += c
+		for k in 3: mean[1 + k] += c * d[k]
+	for k in 4: mean[k] /= IBL_DIRS
+	# per colour channel: [mean, 2 x mean direction] = the cosine-weighted irradiance of a first-order sky, up to a constant
+	for ch in 3: RenderingServer.global_shader_parameter_set("g_ibl_" + "rgb"[ch], Vector4(mean[0][ch], 2.0 * mean[1][ch], 2.0 * mean[2][ch], 2.0 * mean[3][ch]))
+
+
 func apply() -> void:
 	var S: Dictionary = SEASONS[state.season]
 	var sp := sun_pos(day_of(state.season), state.hour)
@@ -260,7 +310,7 @@ func apply() -> void:
 	var sd := Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el))  # compass azimuth; north is -z
 	var le := deg_to_rad(maxf(sp.x, 1.5))  # the light itself never comes from below the horizon
 	var ld := Vector3(sin(az) * cos(le), sin(le), -cos(az) * cos(le))
-	T.sun_i *= smoothstep(-1.5, 1.5, sp.x) * (1.0 - .7 * state.fog)  # fog veils the sun
+	T.sun_i *= SUN_K * smoothstep(-1.5, 1.5, sp.x) * (1.0 - .7 * state.fog)  # fog veils the sun
 	sun.visible = T.sun_i > .01
 	if sun.visible: sun.look_at_from_position(Vector3.ZERO, -ld, Vector3.UP)
 	RenderingServer.global_shader_parameter_set("g_sun_dir", ld)
@@ -271,6 +321,7 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_gnd", _a(T.gnd))
 	var snow: float = S.get("fsnow", S.get("snow", 0.0)) if fjall else S.get("snow", 0.0)
 	RenderingServer.global_shader_parameter_set("g_bounce", sc * maxf(sin(el), 0.0) * lerpf(.12, .6, snow))  # sunlight off the ground (grass ~12 %, snow ~60 %), on top of the look's own g_gnd; world.gdshader drops it under cloud shadows
+	_ibl(T, ld, sc)
 	RenderingServer.global_shader_parameter_set("g_win", T.win)
 	RenderingServer.global_shader_parameter_set("g_tail_on", 1.0 if lit else 0.0)
 	RenderingServer.global_shader_parameter_set("g_grass", _v(Color(S.get("fgrass", S.get("grass", "#000")) if fjall else S.get("grass", "#000"))))
@@ -285,12 +336,22 @@ func apply() -> void:
 	post.set_shader_parameter("fog_col", _v(Color(T.fog)))
 	post.set_shader_parameter("sky_top", _v(Color(T.top)))
 	post.set_shader_parameter("sky_hor", _v(Color(T.hor)))
-	for k in ["rays", "srays", "lamp_i", "stars", "halo"]: post.set_shader_parameter(k, T[k])
+	var cel := celestial(day_of(state.season), state.hour)
+	post.set_shader_parameter("sky_m", cel.m.transposed())  # world to celestial
+	post.set_shader_parameter("moon_dir", cel.moon)
+	for k in ["rays", "srays", "lamp_i", "stars", "halo"]: post.set_shader_parameter(k, T[k] * (GLARE_K if k in ["rays", "srays", "halo"] else 1.0))
 	fall = S.get("fall", 0.0) * 1.6 * state.precip  # the season's figure was its constant snowfall; as a peak it may be heavier
 	rain = 0.0 if cold(state.season) else state.precip
 	drop = RAINS[state.get("rain_kind", 1)].drop
 	var moist: float = state.get("moist", 0.0)
 	RenderingServer.global_shader_parameter_set("g_wet", minf(1.0, T.wet + S.get("wet", 0.0) + .6 * maxf(rain, moist)))
+	var frost: float = clampf((float(S.get("heat", 0.0)) - .5) * 2.0, 0.0, 1.0)  # winter and its edges
+	RenderingServer.global_shader_parameter_set("g_frost", 0.0 if fjall else frost * maxf(1.0 - smoothstep(8.5, 11.0, state.hour), smoothstep(18.0, 21.0, state.hour)))  # forms in the evening, gone by late morning
+	RenderingServer.global_shader_parameter_set("g_wind", wind)
+	RenderingServer.global_shader_parameter_set("g_dew", (1.0 - S.get("snow", 0.0)) * smoothstep(2.0, 4.5, state.hour) * (1.0 - smoothstep(7.5, 10.0, state.hour)) * (1.0 - smoothstep(.5, .85, state.cover)) * (1.0 - clampf(state.precip * 3.0, 0.0, 1.0)))  # clear, mild mornings, not in snow or rain
+	var hot := 0.0 if fjall or float(S.get("heat", 0.0)) > 0.0 else (1.0 if S.name == "Sommar" else .6)  # the warm seasons; the ground wavers on a clear midday (post.gdshader)
+	RenderingServer.global_shader_parameter_set("g_hot", hot * smoothstep(10.0, 13.0, state.hour) * (1.0 - smoothstep(16.0, 19.0, state.hour)) * (1.0 - smoothstep(.3, .7, state.cover)) * (1.0 - clampf(state.precip * 3.0, 0.0, 1.0)))
+	RenderingServer.global_shader_parameter_set("g_dirt", S.get("dirt", .4))  # cars: dust, mud, road salt
 	RenderingServer.global_shader_parameter_set("g_puddle", moist)  # standing water on roads and gravel (world.gdshader)
 	RenderingServer.global_shader_parameter_set("g_rain", rain)  # drops ringing on the water
 	RenderingServer.global_shader_parameter_set("g_sky_hor", _v(Color(T.hor)))

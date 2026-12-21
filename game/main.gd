@@ -15,6 +15,10 @@ var snow: Snow
 var swarm: Swarm
 var midge := 0.0  # how thick the swarms are, 0..1 (Swarm.amount)
 var leaves: Leaves
+var smoke: Smoke
+var breath: Breath
+var motes: Motes
+var prints: Footprints
 var view: TextureRect
 var hud: Label
 var sun: DirectionalLight3D
@@ -57,8 +61,16 @@ var acc: SubViewport  # the photo: frames of the exposure averaged here, lens ef
 var acc_rect: TextureRect
 var vf: Viewfinder  # viewfinder marks
 var review: TextureRect  # the last photo, shown a moment after the shutter
-var photo_bar: Control
-var touch_bar: Control
+var photo_bar: Control  # touch: shutter, focus, aperture and shutter time down the right edge in photo mode
+var touch_bar: Control  # touch: map, camera and menu while walking
+var touch_ui: MarginContainer  # every touch control, inside the screen's safe area
+var more: GridContainer  # touch: the rest, behind Mer
+var more_open := false
+var more_btns: Array[Button] = []  # the two Mer toggles, walking and in photo mode
+var help := false  # F1: the key help
+var diag := false  # F3: fps, rendering flags and the developer's look keys
+var info_until := 0  # ticks_msec: place, time and weather shown until then (on arrival and when they change, not every minute)
+var seen := ""  # the place, season and weather last shown
 var map: Map  # the paper map in the hand (M)
 var menu: Menu
 var playing := false  # false on the start screen: the camera turns slowly at the spawn
@@ -145,35 +157,11 @@ func _ready() -> void:
 	map = Map.new()
 	map.open = shot.has("map")  # --map: a screenshot with the map out
 	add_child(map)
-	if DisplayServer.is_touchscreen_available():  # buttons for the keys a tablet lacks
-		var bar := HBoxContainer.new()
-		bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
-		bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		for b in [["Meny", KEY_ESCAPE], ["Musik", KEY_PERIOD], ["Huka", KEY_CTRL], ["Ligg", KEY_ALT], ["Kamera", KEY_C], ["Karta", KEY_M], ["+1 h", KEY_T], ["Väder", KEY_U], ["Årstid", KEY_Y], ["Ljus", KEY_L], ["Palett", KEY_K], ["Grain", KEY_G], ["Upplösn.", KEY_P], ["HUD", KEY_H]]:
-			var btn := Button.new()
-			btn.text = b[0]
-			btn.focus_mode = Control.FOCUS_NONE
-			btn.custom_minimum_size = Vector2(76, 48)
-			btn.modulate = Color(1, 1, 1, .7)
-			btn.pressed.connect(act.bind(b[1]))
-			bar.add_child(btn)
-		add_child(bar)
-		touch_bar = bar
-		var pb := VBoxContainer.new()  # photo controls down the right edge
-		pb.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
-		pb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		for b in [["Ta bild", KEY_SPACE], ["Objektiv", KEY_O], ["f −", KEY_Q], ["f +", KEY_E], ["Tid −", KEY_Z], ["Tid +", KEY_X], ["ISO", KEY_I], ["A / M", KEY_M], ["Kamerahus", KEY_TAB], ["AF / MF", KEY_F], ["AF-punkt", KEY_N], ["Sakta tid", KEY_J], ["Fokus nära", KEY_R], ["Fokus långt", KEY_V]]:
-			var btn := Button.new()
-			btn.text = b[0]
-			btn.focus_mode = Control.FOCUS_NONE
-			btn.custom_minimum_size = Vector2(96, 44)
-			btn.modulate = Color(1, 1, 1, .7)
-			btn.pressed.connect(act.bind(b[1]))
-			pb.add_child(btn)
-		pb.visible = false
-		add_child(pb)
-		photo_bar = pb
+	if DisplayServer.is_touchscreen_available() or shot.has("touch"):  # buttons for the keys a tablet lacks; --touch: draw them in a screenshot
+		build_touch()
+		more_open = shot.has("more")  # --more: with the Mer panel open
+	help = shot.has("legend")  # --legend, --diag: the key help and the diagnostics in a screenshot
+	diag = shot.has("diag")
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -181,6 +169,12 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.glow_enabled = true  # bloom of what post.gdshader puts over 1 (sun, lamps, glints, lit windows): nothing else is that bright
+	env.glow_hdr_threshold = 1.0
+	env.glow_intensity = .55
+	env.glow_strength = 1.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	for l in [1, 2, 3, 4, 5]: env.set_glow_level(l, 1.0)  # wide: the glow spreads over many pixels
 	var we := WorldEnvironment.new()
 	we.environment = env
 	vp.add_child(we)
@@ -204,6 +198,8 @@ func _ready() -> void:
 	sun.directional_shadow_max_distance = 150
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.shadow_bias = .05
+	sun.shadow_blur = 6.0  # soft shadow edges (with the filter quality in project.godot)
+	sun.light_angular_distance = .5  # penumbra widening with distance from the caster where the renderer does PCSS
 	vp.add_child(sun)
 	sky = Atmosphere.new(state, post, sun)
 	if shot.has("wind"): sky.wind = Vector2(float(shot.wind), 0)  # --wind=m/s: the weather's wind until it turns (midges keep off in more than ~5)
@@ -213,6 +209,14 @@ func _ready() -> void:
 	vp.add_child(swarm)
 	leaves = Leaves.new()
 	vp.add_child(leaves)
+	smoke = Smoke.new()
+	vp.add_child(smoke)
+	breath = Breath.new()
+	vp.add_child(breath)
+	motes = Motes.new()
+	vp.add_child(motes)
+	prints = Footprints.new()
+	vp.add_child(prints)
 	camera = PhotoCamera.new(photo, post, view.material, acc, acc_rect)
 
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
@@ -297,7 +301,7 @@ func _ready() -> void:
 	if shot.is_empty():
 		menu.has_save = FileAccess.file_exists(SAVE)
 		menu.show_start()
-	else: playing = true
+	else: playing = true; announce()
 	if shot.has("switch"):  # --switch=area: build another area after the first (verifies choosing a place from the menu)
 		set_area(shot.switch)
 		to_spawn()
@@ -429,13 +433,14 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 	if a == area and world: return
 	camera.cancel()
 	use_area(a)
-	if world:
+	if world:  # the old place goes before the new one is built, so the two are never in memory together (#60: Moheda then Jokkmokk peaked at 543 MiB)
 		world.close()
-		world.root.queue_free()
+		world.root.free()
 	traffic = null
 	train = null
 	ducks = null
 	town_life = null
+	world = null
 	world = WorldView.new(vp, post)
 	mist_at = Vector2.INF
 	world.sync = not shot.is_empty() and not shot.has("stream")  # automation: a tile you near is built in that frame, so every run draws the same; --stream: as in play
@@ -479,8 +484,10 @@ func apply_tod() -> void:
 	if world and world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
 	camera.apply(sky.scene_ev)
-	if photo_bar: photo_bar.visible = photo.on
-	vf.queue_redraw()
+	touch_refresh()
+	if playing and info_key() != seen:  # the place, season or weather changed: say so, but a sky wavering between two names at most once a minute
+		if Time.get_ticks_msec() > info_until + 60000: announce()
+		else: seen = info_key()
 	draw_hud()
 
 
@@ -532,18 +539,103 @@ func capture_record() -> Dictionary:  # where, when and how a photo is taken, ke
 func clock_text() -> String: return sky.clock_text() + (" · tiden 1:1" if photo.slow else "")
 
 
-func draw_hud() -> void:
-	hud.visible = (state.hud or note != "") and not (menu and menu.visible)  # a save message shows even with the HUD hidden
+func info_key() -> String: return "%s|%d|%s" % [area, state.season, sky.weather_name()]
+
+
+func announce() -> void:  # place, time and weather on the HUD for a few seconds
+	seen = info_key()
+	info_until = Time.get_ticks_msec() + 6000
+	draw_hud()
+
+
+func draw_hud() -> void:  # quiet by default: what changed for a moment, the help (F1) and the diagnostics (F3) on demand, save messages always
 	vf.queue_redraw()
-	if not state.hud: hud.text = note; return
-	if photo.on:
-		hud.text = clock_text() + "   [%d fps]  C sänk kameran · mellanslag/klick ta bild · O objektiv · Q/E bländare · Z/X slutartid · I ISO · M auto/manuell · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus · J sakta tid" % Engine.get_frames_per_second()
-		if note: hud.text += "\n" + note
-		return
-	hud.text = "%s · %s   [Godot %s, %d fps]\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nWASD gå · Shift spring · Ctrl huka · Alt ligg · . musik · C kamera · T +1 timme · U väder · Y årstid · P upplösning · K palett · B dither · L ljus · G grain ·  · H dölj" % [
-		clock_text(), Atmosphere.SEASONS[state.season].name, Engine.get_version_info().string, Engine.get_frames_per_second(), ROWS[state.rows],
-		"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]]
-	if note: hud.text += "\n" + note
+	var lines := PackedStringArray()
+	if state.hud:  # H or --nohud: a clean picture
+		if Time.get_ticks_msec() < info_until: lines.append("%s · %s · %s%s" % [Areas.ALL[area].name, clock_text(), Atmosphere.SEASONS[state.season].name, "" if help else "   Hjälp: Mer" if touch_ui else "   F1 hjälp"])
+		if help and photo.on: lines.append("C sänk kameran · mellanslag/klick ta bild · O objektiv · Tab kamerahus · Q/E bländare · Z/X slutartid · I ISO\nM auto/manuell exponering · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus · J sakta tid · Esc meny · F1 dölj hjälpen")
+		elif help: lines.append("WASD gå · Shift spring · Ctrl huka · Alt ligg · M karta · C kamera · Esc meny · . musik\nH ren bild · F1 dölj hjälpen · F3 diagnostik")
+		if help and touch_ui: lines.append("Pekskärm: vänster halva går, höger halva tittar; i sökaren väljer ett tryck AF-punkt")
+		if diag: lines.append("Godot %s · %s · %d fps · %s\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nT +1 timme · U väder · Y årstid · P upplösning · K palett · B dither · L ljus · G grain · F3 dölj" % [
+			Engine.get_version_info().string, RenderingServer.get_current_rendering_method(), Engine.get_frames_per_second(), clock_text(), ROWS[state.rows],
+			"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]])
+	if note: lines.append(note)  # a save message or failure shows even with the HUD hidden
+	hud.text = "\n".join(lines)
+	hud.visible = not lines.is_empty() and not (menu and menu.visible)
+
+
+func build_touch() -> void:  # compact: a few controls at hand, the rest behind Mer; every button presses a key through act()
+	touch_ui = MarginContainer.new()
+	touch_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	touch_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE  # only the buttons take touches: the screen between them walks, looks and focuses
+	add_child(touch_ui)
+	var box := func(c: Container, v: int) -> Container:  # in a corner of the safe area
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.size_flags_horizontal = Control.SIZE_SHRINK_END
+		c.size_flags_vertical = v
+		for k in ["separation", "h_separation", "v_separation"]: c.add_theme_constant_override(k, 6)
+		touch_ui.add_child(c)
+		return c
+	touch_bar = box.call(HBoxContainer.new(), Control.SIZE_SHRINK_END)
+	for b in [["Mer", -1], ["Karta", KEY_M], ["Kamera", KEY_C], ["Meny", KEY_ESCAPE]]: touch_bar.add_child(touch_button(b[0], b[1], Vector2(84, 52)))
+	photo_bar = box.call(VBoxContainer.new(), Control.SIZE_SHRINK_END)
+	for row in [[["Ta bild", KEY_SPACE]], [["Nära", KEY_R], ["Långt", KEY_V]], [["f −", KEY_Q], ["f +", KEY_E]], [["Tid −", KEY_Z], ["Tid +", KEY_X]], [["Mer", -1], ["Sänk", KEY_C]]]:
+		var h := HBoxContainer.new()
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_theme_constant_override("separation", 6)
+		for b in row:
+			var btn := touch_button(b[0], b[1], Vector2(84, 72 if b[1] == KEY_SPACE else 52))
+			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(btn)
+		photo_bar.add_child(h)
+	var end := Control.new()  # sized in resize(): the column ends at the picture's foot, so the LCD strip under it stays readable
+	end.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	photo_bar.add_child(end)
+	more = box.call(GridContainer.new(), Control.SIZE_SHRINK_BEGIN)
+	more.columns = 3
+	# mode: p photo only, "" both, d walking with the diagnostics on (instant time, weather and season are the developer's, D-009)
+	for b in [["Objektiv", KEY_O, "p"], ["ISO", KEY_I, "p"], ["Auto / Man.", KEY_M, "p"], ["Kamerahus", KEY_TAB, "p"], ["AF / MF", KEY_F, "p"], ["AF-punkt", KEY_N, "p"], ["Sakta tid", KEY_J, "p"], ["Meny", KEY_ESCAPE, "p"],
+			["Huka", KEY_CTRL, ""], ["Ligg", KEY_ALT, ""], ["Musik", KEY_PERIOD, ""], ["Hjälp", KEY_F1, ""], ["Diagnostik", KEY_F3, ""], ["Ren bild", KEY_H, ""],
+			["+1 h", KEY_T, "d"], ["Väder", KEY_U, "d"], ["Årstid", KEY_Y, "d"], ["Ljus", KEY_L, "d"], ["Palett", KEY_K, "d"], ["Dither", KEY_B, "d"], ["Grain", KEY_G, "d"], ["Upplösn.", KEY_P, "d"]]:
+		var btn := touch_button(b[0], b[1], Vector2(84, 52))
+		btn.add_theme_font_size_override("font_size", 14)
+		btn.set_meta("mode", b[2])
+		more.add_child(btn)
+
+
+func touch_button(text: String, key: int, size: Vector2) -> Button:  # key -1: the Mer toggle
+	var btn := Button.new()
+	btn.text = text
+	btn.set_meta("key", key)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.custom_minimum_size = size
+	for st in ["normal", "hover", "pressed", "hover_pressed"]:  # a dark ground of their own, so a label stays readable over a white road line or snow
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(.22, .26, .3, .92) if st.ends_with("pressed") else Color(.06, .07, .09, .9)
+		sb.set_corner_radius_all(6)
+		btn.add_theme_stylebox_override(st, sb)
+	if key < 0:
+		btn.toggle_mode = true
+		more_btns.append(btn)
+		btn.toggled.connect(func(on: bool) -> void: more_open = on; touch_refresh())
+	else: btn.pressed.connect(act.bind(key))
+	btn.gui_input.connect(func(e: InputEvent) -> void:  # a finger presses it here: Godot 4.5's Button ignores touches without mouse emulation (off, project.godot), 4.7's takes them; taken first, it is one press on both
+		if e is InputEventScreenTouch:
+			if e.pressed:
+				if btn.toggle_mode: btn.button_pressed = not btn.button_pressed
+				else: btn.pressed.emit()
+			btn.accept_event())
+	return btn
+
+
+func touch_refresh() -> void:  # which touch controls show: walking or photo mode, Mer open, the diagnostics; none over a menu
+	if not touch_ui: return
+	touch_ui.visible = not (menu and menu.visible)
+	touch_bar.visible = not photo.on
+	photo_bar.visible = photo.on
+	more.visible = more_open
+	for btn in more.get_children(): btn.visible = btn.get_meta("mode") in ["", "p" if photo.on else "w"] or (diag and not photo.on and btn.get_meta("mode") == "d")
+	for btn in more_btns: btn.set_pressed_no_signal(more_open)
 
 
 var bench := {}  # --bench: what a frame costs, looking round from the spawn (or --at); tests/bench.sh
@@ -585,6 +677,11 @@ func resize() -> void:
 	vp.size = Vector2i(roundi(th * 1.5), th) if photo.on else Vector2i(roundi(ws.x * th / ws.y), th)  # photos are 3:2
 	view.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	if menu: menu.size = ws
+	if touch_ui:  # 16 px in from the edge, more where a tablet's notch or home bar cuts in (a desktop window's work area is no safe area)
+		var sa := Rect2(DisplayServer.get_display_safe_area()) if OS.has_feature("mobile") else Rect2(Vector2.ZERO, ws)
+		var inset := [sa.position.x, sa.position.y, ws.x - sa.end.x, ws.y - sa.end.y]
+		for i in 4: touch_ui.add_theme_constant_override(["margin_left", "margin_top", "margin_right", "margin_bottom"][i], 16 + maxi(0, int(inset[i])))
+		photo_bar.get_child(-1).custom_minimum_size.y = ceilf(maxf(0.0, ws.y - vf.frame_rect(1.0).end.y - 16 - maxf(0.0, inset[3]) - 6))  # whole pixels: 4.5 rounds the buttons above onto the picture's last row
 	eye_to(photo.eye)
 	acc.size = vp.size
 	lens_fov()
@@ -632,7 +729,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			player.yaw -= e.relative.x * .005
 			player.pitch = clampf(player.pitch - e.relative.y * .005, -1.4, 1.4)
 	elif e is InputEventKey and e.pressed and not e.echo:
-		if not (photo.on and e.keycode in [KEY_R, KEY_V]): act(e.keycode)  # the keyboard turns the focus ring smoothly in _process; the wheel and the touch buttons step it
+		if not (photo.on and e.keycode in [KEY_R, KEY_V]): act(KEY_F1 if e.unicode == 63 else e.keycode)  # ? is help on any layout; the keyboard turns the focus ring smoothly in _process; the wheel and the touch buttons step it
 
 
 func focus_tap(p: Vector2) -> void:  # the A1's focus point nearest a tap inside the picture (not the LCD strip or the black surround)
@@ -650,9 +747,9 @@ func act(key: int) -> void:
 	if photo.busy and key in BUSY_KEYS: return  # the shutter is open: one picture, one camera setting
 	if photo.on and key in [KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_O, KEY_TAB, KEY_F]: audio.click()
 	match key:
-		KEY_T: state.hour = fposmod(state.hour + 1, 24)
-		KEY_U: sky.set_weather_now()
-		KEY_Y: state.season = (state.season + 1) % Atmosphere.SEASONS.size()
+		KEY_T: state.hour = fposmod(state.hour + 1, 24); announce()
+		KEY_U: sky.set_weather_now(); announce()
+		KEY_Y: state.season = (state.season + 1) % Atmosphere.SEASONS.size(); announce()
 		KEY_P: state.rows = (state.rows + 1) % ROWS.size(); resize()
 		KEY_K: state.pal = not state.pal
 		KEY_B: state.dith = not state.dith
@@ -662,6 +759,8 @@ func act(key: int) -> void:
 		KEY_L: state.light = not state.light
 		KEY_G: state.grain = (state.grain + 1) % GRAIN.size()
 		KEY_H: state.hud = not state.hud
+		KEY_F1: help = not help
+		KEY_F3: diag = not diag
 		KEY_M:  # in photo mode M is the camera's A / M
 			if not photo.on: map.open = not map.open
 		KEY_ESCAPE:
@@ -701,14 +800,14 @@ func play() -> void:
 	playing = true
 	menu.close()
 	apply_tod()
+	announce()  # arriving, or back from the menu: where and when
 
 
 func ui_refresh() -> void:  # a menu covers the HUD, the viewfinder marks and the touch buttons
 	var free: bool = not menu.visible
 	backdrop.visible = not playing and reel.stream != null  # the start screen: the film, not a world (none may be built yet)
 	reel.paused = not backdrop.visible
-	if touch_bar: touch_bar.visible = free
-	if photo_bar: photo_bar.visible = free and photo.on
+	touch_refresh()
 	vf.visible = free
 	draw_hud()
 
@@ -818,6 +917,9 @@ func _process(dt: float) -> void:
 		snd.water = world.water_sound(Vector2(player.x, player.z))  # by the width of the river or stream; a lake is still
 		midge = Swarm.amount(Atmosphere.day_of(state.season), state.hour, sky.wind.length(), sky.rain, Atmosphere.lat, near)
 		swarm.set_amount(midge)
+		smoke.set_heat(0.0 if Atmosphere.fjall else float(Atmosphere.SEASONS[state.season].get("heat", 0.0)), state.hour, sky.wind)  # the fjäll has no houses with chimneys in it
+		var cold_now := smoothstep(.3, .8, smoke.heat) if not Atmosphere.fjall else smoothstep(.3, .7, float(Atmosphere.SEASONS[state.season].get("fsnow", Atmosphere.SEASONS[state.season].get("snow", 0.0))))  # your breath shows in the cold months, at the fjäll where there is snow
+		breath.set_cold(cold_now, clampf(walker.vel.length() / 4.0, 0.0, 1.0), sky.wind, photo.on)
 	var S: Dictionary = Atmosphere.SEASONS[state.season]
 	audio.tick(dt, {rain = minf(sky.rain * (.55 + .55 * sky.drop), 1.0), summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
 		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
@@ -830,6 +932,7 @@ func _process(dt: float) -> void:
 	if not world.blocked(player.x, nz, foot): player.z = nz
 	else: walker.vel.y = 0.0
 	foot = world.walk_height(player.x, player.z, foot)
+	prints.tick(world, Vector3(player.x, foot, player.z), d, float(Atmosphere.SEASONS[state.season].get("fsnow" if Atmosphere.fjall else "snow", 0.0)) >= .8 and not held, snd.kind)
 	if route: route.record(frame_ms, Vector2(player.x, player.z), foot, fposmod(-rad_to_deg(player.yaw), 360.0))
 	map.tick(playing and not photo.on and not menu.visible, player.x, player.z, player.yaw, walker.phase, walker.vel.length())
 	var sw := walker.sway(photo.eye)
@@ -843,6 +946,7 @@ func _process(dt: float) -> void:
 	world.update_near(cam.position, frame_n)
 	if Vector2(player.x, player.z).distance_to(mist_at) > 300.0: mist_floor()
 	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
+	if frame_n % 15 == 0: smoke.update(world.chimneys, cam.position)
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0))
 	end_frame()
 

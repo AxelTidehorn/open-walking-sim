@@ -15,7 +15,7 @@ const PHOTOS := "user://photos"
 var screen := ""  # "", "start", "pause", "gallery", "viewer", "lenses"
 var has_save := false
 var box: VBoxContainer
-const VERSION := "7"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "8"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []

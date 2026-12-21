@@ -34,6 +34,7 @@ const INTERIOR := 18  # rooms behind the see-through windows: their own class so
 const SHOPGLASS := 19  # shop windows: the shader draws a lit shop behind the pane (interior mapping); vertex alpha = the floor's height mod 8 m, / 8
 const SNOWBANK := 16  # plough ridges: always built, the shader sinks them under the ground until there is snow (world.gdshader); vertex alpha = height above the ground
 const CARGLASS := 15  # car windows: the shader draws a cabin behind them; the instance colour is the seat colour
+const CARBODY := 23  # a car's paint: like SOLID, but the instance alpha is how dirty this car is (car_dirt), scaled by the season (g_dirt)
 const SEATS := ["#3a3a3e", "#5a4a3a", "#2e3a52", "#6a6a66", "#4a2a2a"]
 const BIRD := 21  # feather colours on the mesh, head pivot, tempo and swimming radius in instance data
 const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a quad
@@ -71,6 +72,11 @@ var prng := RandomNumberGenerator.new()  # props and parking draw from this one,
 var graveyards := []  # grave_yard polygons for the town lanterns
 var industrial := []  # [polygon, bounds] of landuse=industrial
 var open_wins := []
+var facades := []  # #70: the halls, shops and large untyped blocks, {i = solid, kind, area, walls = [[a, u, outward, length, floor y, wall height, ground-floor window centres, windows above]]}
+var facade_on := false  # _wall records its wall in facades[-1]
+var doors := []  # [solid, sill middle on the wall, outward normal, depth kept clear, half width, kind]: _facade_doors, for the tests
+var gates := {}  # solid -> the gate in a hall's yard fence (_plots)
+var door_grid := {}  # Vector2i cell -> doors whose fronts reach it, so plants keep out of them (_door_front)
 var street_wear := StreetWear.new()
 var near_geo := {}  # Vector2i cell -> [verts, colours]: furniture and inner walls, in tiles that world_view stops drawing past NEAR_RANGE
 var to_near := false
@@ -85,7 +91,7 @@ var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keepin
 var poi := []  # OSM's named places, [kind, name, x, z]: _archetype reads them before the buildings are drawn
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = "", solid_h = {}}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = "", solid_h = {}, chimneys = []}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
@@ -127,6 +133,7 @@ var walk_later := []  # [way index, line, width, class, colour]: roads whose sid
 var cars := {}  # car type -> parked cars [x, z, yaw, paint, lit, its obstacle if it waits for a driveway] (_cars)
 var car_grid := {}  # 8 m cell -> [centre, length axis] of the parked cars standing where they stay (_cars, _to_drives): nothing grows or is fenced there
 var drive_grid := {}  # Vector2i cell -> [a, b, half width] of the plots' driveways (_plots)
+var drive_list := []  # each driveway once: [road end, inner end, gravel]
 const CARS := {"storgata": true, "tertiary": true, "secondary": true, "residential": true, "unclassified": true, "living_street": true, "service": true}
 
 
@@ -543,7 +550,8 @@ func build(D: Dictionary) -> Dictionary:
 	_cars(D.r, lamps[1])
 	_lap("lamps, landmarks, cars")
 	_plots()  # after the cars: its random draws would move them
-	_to_drives()
+	_to_drives(D)
+	_drive_wear(D)
 	_lap("plots")
 	_walks()
 	_lap("walks")
@@ -551,6 +559,7 @@ func build(D: Dictionary) -> Dictionary:
 	for t in lamp_groups[0].xforms: block(Vector2(t.origin.x, t.origin.z), Vector2(t.origin.x, t.origin.z), .1)
 	_industrial_fences()
 	_rail_fences()
+	_facade_doors(D)  # before the plants, which keep out of the doors' fronts
 	_vegetation(D)
 	_lap("fences, vegetation")
 	_stone_walls()
@@ -669,7 +678,7 @@ func _box(cls: int, col: Color, t: Transform3D, b: Array) -> void:  # b: x0, x1,
 	tri(cls, col, Array(MeshKit.xf(MeshKit.box(b[0], b[1], b[2], b[3], b[4], b[5]), t)))
 
 
-func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: float, cz: float, door := false, shop := false, one := false, bigdoors := false, works := false) -> void:
+func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: float, cz: float, door := false, shop := false, one := false, bigdoors := false) -> void:
 	var d := b - a
 	var len := d.length()
 	if len < .3: return
@@ -722,7 +731,8 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			for y in [h[2], h[3]]: quad(INTERIOR, inner if y == h[3] else fc.trim, at.call(s - .5, 0, y), at.call(s + .5, 0, y), at.call(s + .5, -.15, y), at.call(s - .5, -.15, y))
 			cur = s + .5
 		face.call(cur, len, y0, y1)
-	if works and len >= 5.0: _works_front(a, u, nrm, len, by, fc)
+	if facade_on and not (shop and len >= 4.0) and not (bigdoors and len >= 6.0):  # #70: a wall a door may go on, and where its ground-floor windows are
+		facades[-1].walls.append([a, u, nrm, len, by, (1 if one else floors) * FH, holes.filter(func(h: Array) -> bool: return h[0] == 0).map(func(h: Array) -> float: return h[1]), holes.any(func(h: Array) -> bool: return h[0] > 0)])
 	if not win: return
 	var trim: Color = fc.get("frame", fc.trim)  # the windows and door may have their own colour
 	if bigdoors and len >= 6.0:  # big doors in a row: slatted, in the building's door colour, in a dark frame
@@ -829,32 +839,205 @@ func _sill(t: Transform3D, k: float, lit: float) -> void:  # on the inside sill 
 const PAINTS := ["#e8e4da", "#cdb56c", "#93a873", "#8199b6", "#c98f7e", "#d8c79a", "#6f8c79", "#b8c4cc", "#e0d2b0", "#5f7896"]  # room walls: white, ochre, sage, dove blue, rose, straw, dark green, pale grey-blue, linen, a deeper blue; saturated enough to stay apart in the palette
 
 
-# What a blank sheet-metal hall wall gets (#70): a darker plinth, a staff door at one end, loading doors on a long wall with a worn
-# apron in front. Rules only, drawn from the position hash (no rnd()), so nothing else in the world moves.
-func _works_front(a: Vector2, u: Vector2, nrm: Vector2, len: float, by: float, fc: Dictionary) -> void:
-	var at := func(s: float, o: float, y: float) -> Vector3: return Vector3(a.x + u.x * s + nrm.x * o, y + by, a.y + u.y * s + nrm.y * o)
-	var rect := func(col: Color, s0: float, s1: float, y0: float, y1: float, o: float) -> void:
-		quad(SOLID, col, at.call(s0, o, y0), at.call(s1, o, y0), at.call(s1, o, y1), at.call(s0, o, y1))
-	var k := _hash(a.x, a.y, 120)
+# The doors of the halls, shops and large untyped blocks (#70), once the fences, hedges and posts stand. Each gets one door, and a
+# hall or a big shop a row of loading doors with a worn apron, on the wall whose front is nearest a road: the plot's gate faces it.
+# A door opens onto ground one can stand on, never into a building, fence, hedge, post, parked car or water, nor onto a carriageway
+# (a sidewalk or path is fine); a loading door's whole apron is off every way, and a lorry reaches it. A sill up to 1 m above the
+# ground gets a stoop and steps; a loading door's sill is at the ground.
+# Choices by Pick at the wall's middle in world metres (no rnd(), no prng): nothing else moves.
+const DOOR_FRONT := {staff = [.6, 2.1], entrance = [1.0, 2.1], loading = [3.2, 6.0]}  # half width, depth kept clear in front (rule 3: 1.2 m past the swing; a lorry backs up to a loading door)
+
+
+func _facade_doors(D: Dictionary) -> void:
+	var oa: Array = D.get("area", {}).get("origin", [0, 0])
+	var org := Vector2(oa[0], oa[1])
+	var pk := Pick.key(String(D.get("area", {}).get("name", "")), "facade doors")
+	var walls := {}  # what blocks the way now, on a 4 m grid
+	for w in out.walls:
+		var r := Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2] + .3)
+		for cx in range(floori(r.position.x / 4), floori(r.end.x / 4) + 1):
+			for cz in range(floori(r.position.y / 4), floori(r.end.y / 4) + 1):
+				if not walls.has(Vector2i(cx, cz)): walls[Vector2i(cx, cz)] = []
+				walls[Vector2i(cx, cz)].append(w)
+	var to_road := func(q: Vector2, gate: Variant) -> float:  # to the yard's gate, else to the nearest way's centre line, up to 40 m
+		if gate != null: return q.distance_to(gate)
+		var best := 40.0
+		for cell in _cells(Rect2(q, Vector2.ZERO).grow(40)):
+			for sg in seg_grid.get(cell, []): best = minf(best, seg_dist(q, sg[0], sg[1]))
+		return best
+	var car_road := func(q: Vector2) -> Variant:  # the nearest point on a car road's centre line within 16 m, or null
+		var best := [16.0, null]
+		for cell in _cells(Rect2(q, Vector2.ZERO).grow(16)):
+			for sg in seg_grid.get(cell, []):
+				var c := Geometry2D.get_closest_point_to_segment(q, sg[0], sg[1])
+				if CARS.has(sg[2]) and c.distance_to(q) < best[0]: best = [c.distance_to(q), c]
+		return best[1]
+	for f in facades:
+		var wl: Array = f.walls.filter(func(w: Array) -> bool: return w[3] >= 2.6)
+		var front := func(w: Array, depth: float) -> float: return to_road.call(w[0] + w[1] * w[3] / 2 + w[2] * depth, gates.get(f.i))
+		wl.sort_custom(func(x: Array, y: Array) -> bool: return front.call(x, 4.0) < front.call(y, 4.0))
+		var taken := {}  # wall (index in wl) -> the loading door centres on it
+		if f.kind == "works" or (f.kind == "shop" and f.area >= 400):
+			for wi in wl.size():
+				var w: Array = wl[wi]
+				var cap := minf(4.2, w[5] - .5)  # under the roof edge, and under the windows of a floor above: on a one-storey wall a garage door
+				if w[7]: cap = minf(cap, FH + .55)
+				if w[3] < 8.0 or cap < 2.2 or not w[6].is_empty(): continue
+				var fr: Vector2 = w[0] + w[1] * w[3] / 2 + w[2] * 6.0
+				if not gates.has(f.i) and not _lorry_way(fr, car_road.call(fr), walls): continue  # a lorry gets there: through the yard's gate, else straight from a car road close by (rule 11.1)
+				var nd: int = clampi(int(w[3] / 16.0), 1, 3) if f.kind == "works" else 1
+				var cell := Vector2i(Pick.cell(w[0].x + w[1].x * w[3] / 2 + org.x, 1.0), Pick.cell(w[0].y + w[1].y * w[3] / 2 + org.y, 1.0))
+				var at := []
+				for j in nd:
+					var sc: float = w[3] * (j + 1) / (nd + 1) + (Pick.unit(pk, cell.x, cell.y, 10 + j) - .5) * w[3] * .08
+					if nd == 1 and gates.has(f.i): sc = (gates[f.i] - w[0]).dot(w[1])  # straight in from the gate
+					sc = clampf(sc, 3.3, w[3] - 3.3)
+					if _door_ok(w[0] + w[1] * sc, w[2], w[4], 3.2, true, walls) > 0.0: at.append(sc)
+				if at.is_empty(): continue
+				taken[wi] = at
+				var dcol: Color = [Color("#d8d6cf"), Color("#6c7a86"), Color("#4a5a4a"), Color("#a8a49a")][int(Pick.unit(pk, cell.x, cell.y, 2) * 4)]
+				var asphalt := Pick.unit(pk, cell.x, cell.y, 3) < .5
+				for j in at.size():
+					_door(f.i, w, at[j], "loading", dcol, cap, 3.2, 6.0)
+					_apron(w, at[j], asphalt, Pick.unit(pk, cell.x, cell.y, 20 + j))
+				break
+		# one way in: on a hall a staff door by a corner; on a shop with a glazed front one at the back; else an entrance under a
+		# canopy, a double door in a bay without a window, or a single one between two windows
+		var kind := "staff" if f.kind == "works" or f.front else "entrance"
+		var done := false
+		for wi in wl.size():
+			var w: Array = wl[wi]
+			var L: float = w[3]
+			var cell := Vector2i(Pick.cell(w[0].x + w[1].x * L / 2 + org.x, 1.0), Pick.cell(w[0].y + w[1].y * L / 2 + org.y, 1.0))
+			var spots := []  # [along, half width]
+			if kind == "staff":
+				for s: float in ([1.8, L - 1.8] if Pick.unit(pk, cell.x, cell.y, 0) < .5 else [L - 1.8, 1.8]) + [L / 2]: spots.append([s, .6])
+			else:
+				var n := maxi(1, roundi(L / 3))
+				for i in n: spots.append([(i + .5) * L / n, 1.0])
+				for i in range(1, n): spots.append([i * L / n, .6])
+				spots.sort_custom(func(x: Array, y: Array) -> bool: return x[1] > y[1] or (x[1] == y[1] and absf(x[0] - L / 2) < absf(y[0] - L / 2)))
+			for sp: Array in spots:
+				var s: float = sp[0]
+				var hw: float = sp[1]
+				if s < hw + .5 or s > L - hw - .5: continue
+				if w[6].any(func(h: float) -> bool: return absf(h - s) < hw + .65): continue  # clear of a window's frame
+				if taken.get(wi, []).any(func(sc: float) -> bool: return absf(sc - s) < 2.35 + hw + .3): continue
+				var depth := _door_ok(w[0] + w[1] * s, w[2], w[4], hw, false, walls)
+				if depth < 0.0: continue
+				var dc: Color = [Color("#8a8e92"), Color("#5a3a2a"), Color("#2e3a48"), Color("#3a4a3a")][int(Pick.unit(pk, cell.x, cell.y, 1) * 4)]
+				_door(f.i, w, s, kind, dc, 2.15, hw, depth)
+				done = true
+				break
+			if done: break
+
+
+func _lorry_way(a: Vector2, b: Variant, walls: Dictionary) -> bool:  # a 3 m wide way from a to b with no building, fence, post, plant or water on it
+	if b == null: return false
+	var d: Vector2 = b - a
+	var t := d.normalized().orthogonal() * 1.5
+	for i in ceili(d.length() / .5) + 1:
+		for j in 3:
+			var q: Vector2 = a.lerp(b, i / maxf(ceilf(d.length() / .5), 1.0)) + t * (j - 1)
+			if near_building(q.x, q.y, .3) or _wet(q.x, q.y): return false
+			for w in walls.get(Vector2i(floori(q.x / 4), floori(q.y / 4)), []):
+				if seg_dist(q, w[0], w[1]) < w[2] + .2: return false
+	return true
+
+
+func _car_road(q: Vector2, m: float) -> bool:  # on a car road's carriageway; a sidewalk, path or driveway is somewhere to step out onto
+	for sg in seg_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
+		if CARS.has(sg[2]) and seg_dist(q, sg[0], sg[1]) < RW[sg[2]] / 2 + m: return true
+	return false
+
+
+static func _steps(rise: float) -> int: return 0 if rise <= .1 else ceili(rise / .18)  # steps down from a sill this far above the ground
+
+
+# How deep the clear ground in front of a door must be, or -1 where it cannot go. p: the sill's middle on the wall, n: out.
+# A loading door's sill is at the ground (.25 m); a door may be up to 1 m above it, with a stoop and steps down (0.3 m a step).
+func _door_ok(p: Vector2, n: Vector2, by: float, hw: float, loading: bool, walls: Dictionary) -> float:
+	var g := height(p.x + n.x * .4, p.y + n.y * .4)
+	if by - g > (.25 if loading else 1.0) or g - by > .1: return -1.0
+	var depth := 6.0 if loading else 2.1 + .3 * _steps(by - g)
+	var t := n.orthogonal()
+	var k := ceili(depth / .5)
+	for i in k + 1:
+		for j in 3:
+			var q := p + n * lerpf(.35, depth, float(i) / k) + t * hw * (j - 1)
+			if near_building(q.x, q.y, .25) or _wet(q.x, q.y) or _near_car(q, .3) or terrain.in_underpass(q): return -1.0
+			if (in_street(q, .3) if loading else _car_road(q, .3)): return -1.0
+			for w in walls.get(Vector2i(floori(q.x / 4), floori(q.y / 4)), []):
+				if seg_dist(q, w[0], w[1]) < w[2] + .2: return -1.0
+	return depth
+
+
+func _door_front(q: Vector2, m: float) -> bool:  # within m of the ground kept clear in front of a door (_facade_doors)
+	for d in door_grid.get(Vector2i(floori(q.x / 8), floori(q.y / 8)), []):
+		var o: Vector2 = q - d[1]
+		var along: float = o.dot(d[2])
+		if along > -m and along < d[3] + m and absf(o.dot(d[2].orthogonal())) < d[4] + m: return true
+	return false
+
+
+func _door(si: int, w: Array, s: float, kind: String, col: Color, tall: float, hw: float, depth: float) -> void:  # w: a wall _wall recorded; s: along it
+	var a: Vector2 = w[0]
+	var u: Vector2 = w[1]
+	var nrm: Vector2 = w[2]
+	var by: float = w[4]
+	var at := func(x: float, o: float, y: float) -> Vector3: return Vector3(a.x + u.x * x + nrm.x * o, y + by, a.y + u.y * x + nrm.y * o)
+	var rect := func(c: Color, s0: float, s1: float, y0: float, y1: float, o: float) -> void:
+		quad(SOLID, c, at.call(s0, o, y0), at.call(s1, o, y0), at.call(s1, o, y1), at.call(s0, o, y1))
 	var steel := Color("#3a3e44")
-	rect.call(fc.col.lerp(Color(.28, .29, .31), .6), 0, len, 0, .6, .04)  # plinth, a darker tone
-	var sd := 1.8 if k < .5 else len - 1.8  # staff door, near a corner
-	rect.call(steel, sd - .6, sd + .6, 0, 2.2, .05)
-	rect.call(Color("#8a8e92") if k < .25 or k >= .75 else Color("#5a3a2a"), sd - .5, sd + .5, 0, 2.1, .07)
-	if len < 14.0: return
-	var nd := 1 if len < 26.0 else 2
-	var dcol: Color = [Color("#d8d6cf"), Color("#6c7a86"), Color("#4a5a4a"), Color("#a8a49a")][int(_hash(a.x, a.y, 121) * 4)]
-	for j in nd:
-		var sc := len * (.5 if nd == 1 else .3 + .4 * j) + (_hash(a.x, a.y, 122 + j) - .5) * len * .1
-		rect.call(steel, sc - 2.25, sc + 2.25, 0, 4.2, .05)
-		rect.call(dcol, sc - 2.1, sc + 2.1, 0, 4.05, .07)
-		for r in 9: rect.call(dcol * Color(.82, .82, .82), sc - 2.1, sc + 2.1, .4 + r * .44, .44 + r * .44, .09)  # sectional door: panel joints
-		var pts := []
-		for c in [Vector2(sc - 3.2, 0), Vector2(sc + 3.2, 0), Vector2(sc + 3.2, 5.0), Vector2(sc - 3.2, 5.0)]:
-			var w: Vector3 = at.call(c.x, c.y, 0)
-			pts.append(Vector2(w.x, w.z))
-		if pts.any(func(q: Vector2) -> bool: return in_street(q, .5)): continue  # an apron never lies over a road
-		_drape(PackedVector2Array(pts), GRAVEL, Color("#9a9588").lerp(Color("#6e6a60"), _hash(a.x, a.y, 124 + j) * .4), .04)  # draped: a flat quad on a slope had the grass through it
+	var p := a + u * s
+	doors.append([si, p, nrm, depth, hw, kind])
+	var r := Rect2(p, Vector2.ZERO).expand(p + nrm * depth).grow(hw + 1.0)
+	for cx in range(floori(r.position.x / 8), floori(r.end.x / 8) + 1):
+		for cz in range(floori(r.position.y / 8), floori(r.end.y / 8) + 1):
+			if not door_grid.has(Vector2i(cx, cz)): door_grid[Vector2i(cx, cz)] = []
+			door_grid[Vector2i(cx, cz)].append(doors[-1])
+	if kind == "loading":  # a sectional door in a steel frame, its panel joints across
+		var dw := 2.1
+		rect.call(steel, s - dw - .15, s + dw + .15, 0, tall + .15, .05)
+		rect.call(col, s - dw, s + dw, 0, tall, .07)
+		for j in int((tall - .3) / .44): rect.call(col * Color(.82, .82, .82), s - dw, s + dw, .4 + j * .44, .44 + j * .44, .09)
+		return
+	var leaf := hw - .1  # a steel staff door, or an entrance under a flat canopy: double in a bay of its own, single between windows
+	rect.call(steel, s - leaf - .1, s + leaf + .1, 0, tall + .1, .05)
+	rect.call(col, s - leaf, s + leaf, 0, tall, .07)
+	var t := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), at.call(s, 0, 0))
+	if kind == "entrance":
+		if hw > .8: rect.call(steel, s - .03, s + .03, 0, tall, .08)
+		_box(SOLID, steel, t, [-leaf - .5, leaf + .5, tall + .35, tall + .5, 0, 1.1])
+	var rise := by - height(p.x + nrm.x * .4, p.y + nrm.y * .4)
+	var m := _steps(rise)
+	for k in m:  # a concrete stoop at the sill, and steps down from it
+		_box(SOLID, Color("#8a8680"), t, [-leaf - .3, leaf + .3, -rise - .15, -rise * k / m, 0, .9 + .3 * k])
+
+
+func _apron(w: Array, s: float, asphalt: bool, k: float) -> void:  # worn ground in front of a loading door: asphalt or gravel, darker where the wheels run (rule 18.3)
+	var a: Vector2 = w[0]
+	var u: Vector2 = w[1]
+	var nrm: Vector2 = w[2]
+	var c := a + u * s
+	var col := Color("#4e5054") if asphalt else Color("#9a9588").lerp(Color("#6e6a60"), k * .4)
+	_drape(PackedVector2Array([c - u * 3.2 + nrm * .02, c + u * 3.2 + nrm * .02, c + u * 3.2 + nrm * 5.0, c - u * 3.2 + nrm * 5.0]), ROAD if asphalt else GRAVEL, col, .04)
+	for side: float in [-.95, .95]:
+		_ribbon(PackedVector2Array([c + u * side + nrm * .3, c + u * side + nrm * 4.8]), .45, .05, ROAD if asphalt else GRAVEL, col * Color(.86, .86, .86))
+
+
+func _coping(poly: PackedVector2Array, h: float, col: Color) -> void:  # #70: sheet-metal flashing round a flat roof's edge, one unbroken line: each side runs on past the corner by its own depth
+	for i in poly.size():
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		var l := a.distance_to(b)
+		if l < .05: continue
+		var u := (b - a) / l
+		var n := _out(poly, i)
+		var a0 := a - u * .07 + n * .07
+		var b0 := b + u * .07 + n * .07
+		quad(SOLID, col, Vector3(a0.x, h - .3, a0.y), Vector3(b0.x, h - .3, b0.y), Vector3(b0.x, h + .1, b0.y), Vector3(a0.x, h + .1, a0.y))
+		quad(SOLID, col, Vector3(a0.x, h + .1, a0.y), Vector3(b0.x, h + .1, b0.y), Vector3(b.x - n.x * .3, h + .02, b.y - n.y * .3), Vector3(a.x - n.x * .3, h + .02, a.y - n.y * .3))
 
 
 func _pwall(p: Vector2, q: Vector2, by: float, ca: Color, cb: Color, door: float) -> void:  # an inner wall p->q, 10 cm thick, side a on the left; door: where along it (0..1), < 0 none
@@ -1122,6 +1305,7 @@ const ARCH := {
 const GLASS_KIND := {food = 1, pharmacy = 2, grocery = 3, grocery_big = 3, fuel = 4, library = 6}  # the shop glass shader's interior (world.gdshader); 0 is a general shop
 const ONE_STOREY := ["fuel", "grocery_big", "grocery", "food", "carwash", "sports"]
 const SHOPFRONT := ["fuel", "grocery_big", "grocery", "food", "pharmacy", "library"]
+const SHOPS := ["fuel", "grocery_big", "grocery", "food", "pharmacy"]  # what counts as a shop for doors, plinth and roof edge (#70)
 # a chain's colour by the first letters of a word in its name (the parapet, blade sign and canopy fascia)
 const CHAIN := {ica = "#c8202a", coop = "#1a7a3c", hemk = "#d8222a", willys = "#d8222a", lidl = "#1a4a9a", circle = "#c8202a", okq8 = "#1a4a9a", preem = "#1a8a3a",
 	qstar = "#d8a020", st1 = "#e8c020", shell = "#d8b020", systembolaget = "#1a5a38", pressbyr = "#1a4a9a", kronans = "#1a4a9a", apoteket = "#2e7a5e", apotek = "#c8202a"}
@@ -1333,6 +1517,7 @@ func _buildings(B: Array) -> void:
 				var y0 := h + rise * .5
 				var y1 := h + rise + .9
 				var br := vary("#7a4a3a")
+				out.chimneys.append(P.call(cs, 0, y1))  # smoke.gd
 				for pr in [[[-c0, -c0], [c0, -c0]], [[c0, -c0], [c0, c0]], [[c0, c0], [-c0, c0]], [[-c0, c0], [-c0, -c0]]]:
 					quad(BRICK, br, P.call(cs + pr[0][0], pr[0][1], y0), P.call(cs + pr[1][0], pr[1][1], y0), P.call(cs + pr[1][0], pr[1][1], y1), P.call(cs + pr[0][0], pr[0][1], y1))
 			if mexi:  # a flat roof slab with a deep brown fascia
@@ -1418,9 +1603,19 @@ func _buildings(B: Array) -> void:
 			var shop1: bool = arche in ONE_STOREY and levels == 0  # a shop is one storey; _wall still makes the draws of the floors above
 			if shop1: floors = 1
 			var h := floors * FH + by
+			# #70: a hall, a shop or a large untyped block reads as a building by a few working parts: a plinth in another tone, a door
+			# (loading doors on a hall and a big shop) and an unbroken roof edge. The doors wait for the fences (_facade_doors).
+			var fk := "works" if works else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if arche == "" and not church and type == "yes" and A >= 250 else ""
+			facade_on = fk != ""
+			if facade_on:
+				facades.append({i = out.solids.size() - 1, kind = fk, area = A, walls = [], front = false})
+				fc.plinth = .6 if works else .5
+				if not works: fc.found = fc.col.lerp(Color("#5e5c58"), .6)  # concrete; a hall's sheet metal already stands on a dark band
 			for i in poly.size():  # sheet-metal halls: blank walls; a shop's street-facing walls get a shop front, a fire station's and car wash's big doors
 				var street_side := in_street(poly[i].lerp(poly[(i + 1) % poly.size()], .5) + _out(poly, i) * 6.0, 14.0)
-				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), cx, cz, false, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side, big and works)
+				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), cx, cz, false, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side)
+				if facade_on and arche in SHOPFRONT and street_side: facades[-1].front = true  # its glazed door is the way in
+			facade_on = false
 			if not (big and works): _rooms(poly, by, cx, cz)
 			if church:  # (walls and rooms drawn as for any block, so the random stream is the same as before churches had roofs)
 				var hc := maxf(h, by + 6.5)
@@ -1428,6 +1623,7 @@ func _buildings(B: Array) -> void:
 				_church_roof(poly, hc, fc, roof)
 			else:
 				if fc.has("band") and arche != "" and A > 150: _church_band(poly, h - .1, h + .55, {cls = "plaster", col = fc.band}, cx, cz)  # a coloured parapet
+				elif fk != "": _coping(poly, h, Color("#45484c"))
 				var ix := Geometry2D.triangulate_polygon(poly)
 				for k in range(0, ix.size(), 3):
 					tri(ROOF, roof, [Vector3(poly[ix[k]].x, h, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, h, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, h, poly[ix[k + 2]].y)])
@@ -1526,6 +1722,11 @@ func _plots() -> void:
 		for c in _cells(Rect2(l[0], l[1], 0, 0).grow(3)):
 			if not lamp_grid.has(c): lamp_grid[c] = []
 			lamp_grid[c].append(Vector2(l[0], l[1]))
+	var on_car_road := func(p: Vector2) -> bool:
+		for cell in _cells(Rect2(p, Vector2.ZERO).grow(1)):
+			for g in seg_grid.get(cell, []):
+				if CARS.has(g[2]) and seg_dist(p, g[0], g[1]) < RW[g[2]] / 2: return true
+		return false
 	for i in out.solids.size():
 		if solid_kind[i] == "": continue
 		var works: bool = solid_kind[i] == "industrial"
@@ -1536,7 +1737,10 @@ func _plots() -> void:
 		# driveway past a gable to the nearest car road, or a gate towards the nearest road of any kind
 		var near := [INF]
 		var any := [INF]
-		for cell in _cells(Rect2(c, Vector2.ZERO).grow(30)):
+		var reach := 30.0
+		if works:  # a big hall's middle can lie far from every road: reach from its walls, or its yard fence had no gate (#70)
+			for v in poly: reach = maxf(reach, 30.0 + v.distance_to(c))
+		for cell in _cells(Rect2(c, Vector2.ZERO).grow(reach)):
 			for sg in seg_grid.get(cell, []):
 				var q := Geometry2D.get_closest_point_to_segment(c, sg[0], sg[1])
 				if q.distance_to(c) < any[0]: any = [q.distance_to(c), q]
@@ -1559,6 +1763,7 @@ func _plots() -> void:
 				var p0: Vector2 = q + t * s + n * (RW[sg[2]] / 2 - .2)
 				var p1: Vector2 = q + t * s + n * (lo + 4)
 				var ok: bool = (p1 - p0).dot(n) > float(sg[4]) + 1.5  # long enough to cross the sidewalk
+				ok = ok and on_car_road.call(p0)  # q + t * s runs straight on past a road's end or bend: a driveway must start on the road (#51)
 				ok = ok and not (terrain.in_underpass(p0) and terrain.shaped(p0, true) - height(p0.x, p0.y) > .5)  # never down into an underpass cut
 				for k in 8: ok = ok and not near_building(p0.lerp(p1, k / 7.0).x, p0.lerp(p1, k / 7.0).y, 1.4)
 				for k in 8: ok = ok and not _on_drive(p0.lerp(p1, k / 7.0), 1.5)  # not over the neighbour's: two at one level flicker
@@ -1567,18 +1772,21 @@ func _plots() -> void:
 					var pk := p0.lerp(p1, k / 7.0)
 					for corner in corner_grid.get(Vector2i(floori(pk.x / CELL), floori(pk.y / CELL)), []): ok = ok and not in_poly(pk, corner)
 				if ok:
-					_ribbon(PackedVector2Array([p0, p1]), 3, .03, GRAVEL if rnd() < .7 else ROAD, Color("#8a8070") if rnd() < .7 else Color("#4e5054"))
+					var gravel := rnd() < .7
+					_ribbon(PackedVector2Array([p0, p1]), 3, .03, GRAVEL if gravel else ROAD, Color("#8a8070") if rnd() < .7 else Color("#4e5054"))
+					drive_list.append([p0, p1, gravel])
 					gap.append([p0, p1, 1.8])
 					for cell in _cells(Rect2(p0, Vector2.ZERO).expand(p1).grow(3)):
 						if not drive_grid.has(cell): drive_grid[cell] = []
 						drive_grid[cell].append([p0, p1, 1.5])
 					break
-		if gap.is_empty() and any[0] < 30:
+		if gap.is_empty() and any[0] < reach:
 			var g := c
 			for k in plot.size():
 				var q2 := Geometry2D.get_closest_point_to_segment(any[1], plot[k], plot[(k + 1) % plot.size()])
 				if q2.distance_to(any[1]) < g.distance_to(any[1]): g = q2
 			gap.append([g, g, 1.6 if works else .7])
+			if works: gates[i] = g  # a hall's loading doors face it (_facade_doors)
 		var kind := 3 if works else int(rnd() * 3)  # 0 picket, 1 hedge, 2 bushes, 3 panel fence
 		var col := vary(pick(["#e4e0d6", "#e4e0d6", "#8a3a30", "#8a8478"]), .05) if kind == 0 else vary("#3e5a2e", .1)
 		for k in plot.size():
@@ -2833,8 +3041,8 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 
 # The cars _cars put off the street "on a driveway" (and the one by the spawn) are placed before the plots draw their driveways,
 # so they stood on lawns: each moves onto the nearest free driveway within 16 m, nose in, or (the spawn's estate) to the kerb, or goes.
-# No random numbers.
-func _to_drives() -> void:
+# Then about two in five of the driveways still free get a car of their own (#51), chosen by Pick, so no random stream moves.
+func _to_drives(D: Dictionary) -> void:
 	var used := {}
 	for type in cars:
 		var keep := []
@@ -2852,10 +3060,8 @@ func _to_drives() -> void:
 			out.obstacles.erase(it[5])
 			var spots := []  # [x, z, yaw, driveway]
 			if best.size():
-				var d: Array = best[0]
-				var f: Vector2 = (d[1] - d[0]).normalized()
-				var c: Vector2 = d[1] - f * 2.6
-				if not near_building(c.x, c.y, 1.1) and not in_street(c - f * 2.4, .2, false): spots.append([c.x, c.y, atan2(f.x, f.y), d[0]])
+				var ds := _drive_spot(best[0])
+				if ds.size(): spots.append(ds)
 			if it[6] != null and not near_building(it[6][0], it[6][1], 1.6) and not _on_drive(Vector2(it[6][0], it[6][1]), 2.4): spots.append(it[6] + [null])
 			var spot := []
 			for sp in spots:
@@ -2876,6 +3082,55 @@ func _to_drives() -> void:
 			_grid_car(Vector2(it[0], it[1]), it[2])
 			keep.append(it)
 		cars[type] = keep
+	var oa: Array = D.get("area", {}).get("origin", [0, 0])
+	var org := Vector2(oa[0], oa[1])
+	var pk := Pick.key(String(D.get("area", {}).get("name", "")), "drive cars")
+	for d in drive_list:
+		var w: Vector2 = d[1] + org
+		if used.has(d[0]) or Pick.at(pk, w, 1.0, 0) > .4: continue
+		var sp := _drive_spot(d)
+		if sp.is_empty() or out.obstacles.any(func(o: Dictionary) -> bool: return Vector2(o.x, o.z).distance_to(Vector2(sp[0], sp[1])) < 4.5): continue
+		used[d[0]] = true
+		var type := CarModels.pick(Pick.at(pk, w, 1.0, 1))
+		var o := {x = sp[0], z = sp[1], r = sp[2], hl = 2.4, hw = 1.0}
+		cars[type].append([sp[0], sp[1], sp[2], PAINT[type][int(Pick.at(pk, w, 1.0, 2) * PAINT[type].size())], false, o, null, o])
+		out.obstacles.append(o)
+		_grid_car(Vector2(sp[0], sp[1]), sp[2])
+
+
+# Where a gravel driveway is used, wheels wear two darker tracks into it from the road, and a little gravel is carried out onto the street (#51).
+# Chosen by Pick, so nothing else moves; drawn a few millimetres over the driveway (3 cm) and the road (4 cm), as the ribbons stack.
+func _drive_wear(D: Dictionary) -> void:
+	var oa: Array = D.get("area", {}).get("origin", [0, 0])
+	var org := Vector2(oa[0], oa[1])
+	var pk := Pick.key(String(D.get("area", {}).get("name", "")), "drive wear")
+	for d in drive_list:
+		if not d[2]: continue
+		var p0: Vector2 = d[0]
+		var f: Vector2 = (d[1] - p0).normalized()
+		var l := minf(p0.distance_to(d[1]) - 1.0, 6.0)
+		if Pick.at(pk, p0 + org, 1.0, 0) < .6 and l > 2.0:
+			for side: float in [-.75, .75]:
+				var o := f.orthogonal() * side
+				_ribbon(PackedVector2Array([p0 + f * .4 + o, p0 + f * l + o]), .35, .036, GRAVEL, Color("#6f675a"))
+		if Pick.at(pk, p0 + org, 1.0, 1) < .5:  # a few loose patches, thinning out from the driveway's mouth
+			var ix := Pick.cell(p0.x + org.x, 1.0)
+			var iz := Pick.cell(p0.y + org.y, 1.0)
+			for j in 6:
+				var a := Pick.unit(pk, ix, iz, 10 + j)
+				var g: Vector2 = p0 - f * (.1 + .9 * a * a) + f.orthogonal() * (Pick.unit(pk, ix, iz, 20 + j) - .5) * 2.4
+				var h := f.rotated((Pick.unit(pk, ix, iz, 30 + j) - .5) * 1.2) * (.15 + .2 * Pick.unit(pk, ix, iz, 40 + j))
+				_ribbon(PackedVector2Array([g - h, g + h]), .2 + .25 * Pick.unit(pk, ix, iz, 50 + j), .046, GRAVEL, Color("#8a8070"))
+
+
+func _drive_spot(d: Array) -> Array:  # [x, z, yaw, driveway] nose in at the driveway's inner end, or [] where the car would not fit or stand level
+	var f: Vector2 = (d[1] - d[0]).normalized()
+	var c: Vector2 = d[1] - f * 2.6
+	if near_building(c.x, c.y, 1.1) or in_street(c - f * 2.4, .2, false): return []
+	var r := f.orthogonal()
+	if absf(height(c.x + f.x * 1.3, c.y + f.y * 1.3) - height(c.x - f.x * 1.3, c.y - f.y * 1.3)) > 2.6 * .12: return []  # steeper than 12 % along
+	if absf(height(c.x + r.x * .8, c.y + r.y * .8) - height(c.x - r.x * .8, c.y - r.y * .8)) > 1.6 * .08: return []  # or 8 % across
+	return [c.x, c.y, atan2(f.x, f.y), d[0]]
 
 
 func _grid_car(c: Vector2, yaw: float) -> void:
@@ -2928,7 +3183,7 @@ func _draw_cars() -> void:
 		var list: Array = cars[type]
 		if list.is_empty(): continue
 		var T: Dictionary = CarModels.model(type)
-		inst(T.B, list, place, func(it) -> Color: return Color(it[3]))
+		inst(T.B, list, place, func(it) -> Color: return Color(Color(it[3]), car_dirt(fposmod(sin(it[0] * 12.9898 + it[1] * 78.233) * 43758.5453, 1.0))), CARBODY)  # by position, so the random stream is untouched
 		inst(T.Gl, list, place, func(it) -> Color: return _seat(it, type), CARGLASS)  # the seat colour is picked by position, so the random stream is untouched
 		inst(T.K, list, place, func(_it) -> Color: return Color("#101114"))
 		inst(T.C, list, place, func(_it) -> Color: return Color("#c4c8cc"))
@@ -2943,6 +3198,10 @@ func _draw_cars() -> void:
 		for it in list: _car_contact(it[0], it[1], it[2])
 
 
+static func car_dirt(r: float) -> float:  # r in [0, 1): how dirty one car is, .15-1; skewed high, so about one in thirty is nearly clean
+	return .15 + .85 * sqrt(r)
+
+
 func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by position so the random stream is untouched; a: the car type, which the glass shader reads its cabin size from
 	var c := Color(SEATS[int(absf(it[0] * 3.1 + it[1] * 1.7)) % SEATS.size()])
 	c.a = CarModels.TYPES.find(type) / float(CarModels.TYPES.size() - 1)
@@ -2953,7 +3212,7 @@ func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by pos
 # marking. Its class follows the surface, so the shader's snow and wet logic treats it as that surface. No random numbers.
 func _car_contact(x: float, z: float, yaw: float) -> void:
 	var q := Vector2(x, z)
-	var paved := ground_kind(x, z) == "road" or park_polys.any(func(pp: PackedVector2Array) -> bool: return in_poly(q, pp))
+	var paved := ground_kind(x, z) == "road" or _on_drive(q, 0) or park_polys.any(func(pp: PackedVector2Array) -> bool: return in_poly(q, pp))
 	var f := Vector2(sin(yaw), cos(yaw))  # the car's length axis, as the instance transform turns it
 	var w := Vector2(cos(yaw), -sin(yaw))
 	var steps := [[2.1, .95, Color("#3e4044") if paved else Color("#445232")], [1.7, .75, Color("#34363a") if paved else Color("#35402a")]]
@@ -3410,6 +3669,7 @@ func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
 			for t in tree_grid.get(g + Vector2i(dx, dz), []): size = minf(size, (2.0 * q.distance_to(t[0]) - t[1]) / ru)
 	if size < MIN_TREE: return
 	if kind == SPRUCE and _on_way(q, q, .7 * size): return  # its low branches over a path would be walked through (_clear_ways takes the wall off)
+	if _door_front(q, .7 * size): size = 0.0  # not before a door (#70): kept at size 0, undrawn and no wall, so its turn and colour are still drawn and the random stream is as before
 	trees[kind].append([x, z, size])
 	if not tree_grid.has(g): tree_grid[g] = []
 	tree_grid[g].append([q, ru * size])
@@ -3793,11 +4053,11 @@ func _vegetation(D: Dictionary) -> void:
 			_plant(trees, o.x, o.y, .8 + _hash(i, j, 34) * .6, _kind(_hash(i, j, 35) < TOWN_CONIFER, o.x, o.y))
 	var spruce: Array = trees[SPRUCE]
 	var leafy: Array = trees[LEAFY]
-	for t in leafy + trees[BIRCH]: leafy_at.append(Vector2(t[0], t[1]))
-	for t in leafy: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .2 * t[2])
-	for t in trees[BIRCH]: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .14 * t[2])
-	for t in trees[PINE]: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .18 * t[2])
-	for t in spruce: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .7 * t[2])  # the low branches, not just the trunk
+	for t in leafy + trees[BIRCH]: if t[2] > 0.0: leafy_at.append(Vector2(t[0], t[1]))
+	for t in leafy: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .2 * t[2])
+	for t in trees[BIRCH]: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .14 * t[2])
+	for t in trees[PINE]: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .18 * t[2])
+	for t in spruce: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .7 * t[2])  # the low branches, not just the trunk
 	var cone := MeshKit.cylinder(0, 1, 1, 8)
 	var tiers := []
 	for i in 5: tiers.append([cone, _m4((rnd() - .5) * .08, .16 + i * .17, (rnd() - .5) * .08, 1 - i * .18, .34, 1 - i * .18, rnd() * .3)])
@@ -3826,7 +4086,8 @@ func _vegetation(D: Dictionary) -> void:
 			if not in_street(Vector2(x, z), .5) and not _in_sight(Vector2(x, z)) and not near_building(x, z, .6) and not _wet(x, z) and not _near_car(Vector2(x, z), .8): bushes.append([x, z, .7 + rnd() * .6])
 	for b in plot_bushes: if not in_street(Vector2(b[0], b[1]), .4) and not _near_car(Vector2(b[0], b[1]), .7 * b[2]): bushes.append(b)
 	bushes = bushes.filter(func(b: Array) -> bool: return not _on_way(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2]))
-	for b in bushes: block(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2])
+	for b in bushes: if _door_front(Vector2(b[0], b[1]), .7 * b[2]): b[2] = 0.0  # not before a door (#70): size 0 rather than out of the list, so the random stream is as before
+	for b in bushes: if b[2] > 0.0: block(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2])
 	var bparts := []
 	for i in 4: bparts.append([MeshKit.icosphere(true), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])  # 20-face blobs: there are ~14,000 bushes
 	inst(_merge(bparts), bushes, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
