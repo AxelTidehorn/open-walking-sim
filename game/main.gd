@@ -16,7 +16,6 @@ var swarm: Swarm
 var midge := 0.0  # how thick the swarms are, 0..1 (Swarm.amount)
 var leaves: Leaves
 var smoke: Smoke
-var breath: Breath
 var motes: Motes
 var prints: Footprints
 var view: TextureRect
@@ -211,8 +210,6 @@ func _ready() -> void:
 	vp.add_child(leaves)
 	smoke = Smoke.new()
 	vp.add_child(smoke)
-	breath = Breath.new()
-	vp.add_child(breath)
 	motes = Motes.new()
 	vp.add_child(motes)
 	prints = Footprints.new()
@@ -920,8 +917,6 @@ func _process(dt: float) -> void:
 		midge = Swarm.amount(Atmosphere.day_of(state.season), state.hour, sky.wind.length(), sky.rain, Atmosphere.lat, near)
 		swarm.set_amount(midge)
 		smoke.set_heat(0.0 if Atmosphere.fjall else float(Atmosphere.SEASONS[state.season].get("heat", 0.0)), state.hour, sky.wind)  # the fjäll has no houses with chimneys in it
-		var cold_now := smoothstep(.3, .8, smoke.heat) if not Atmosphere.fjall else smoothstep(.3, .7, float(Atmosphere.SEASONS[state.season].get("fsnow", Atmosphere.SEASONS[state.season].get("snow", 0.0))))  # your breath shows in the cold months, at the fjäll where there is snow
-		breath.set_cold(cold_now, clampf(walker.vel.length() / 4.0, 0.0, 1.0), sky.wind, photo.on)
 	var S: Dictionary = Atmosphere.SEASONS[state.season]
 	audio.tick(dt, {rain = minf(sky.rain * (.55 + .55 * sky.drop), 1.0), summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
 		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})

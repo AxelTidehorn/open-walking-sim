@@ -1,5 +1,5 @@
 # Dust and pollen in the sunlight: a cloud of small specks drifting round the camera that only light up in direct sun, most when you look towards it.
-# A MultiMesh like Breath; the shader (shaders/motes.gdshader) does the placing, the drifting and the lighting. Experiment.
+# A MultiMesh like Smoke; the shader (shaders/motes.gdshader) does the placing, the drifting and the lighting. Experiment.
 class_name Motes
 extends MultiMeshInstance3D
 
