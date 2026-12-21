@@ -211,6 +211,9 @@ func _ground_colour(x: float, z: float, _tint: Array) -> Color:
 	if w.size() and w[0] > -1 and w[0] < 9: gravel = maxf(gravel, (1 - w[0] / 9) * .7)  # a gravel bank along the water
 	if k == 411: gravel = maxf(gravel, .85)  # open ground without vegetation: boulder fields, bare gravel
 	var c := _alpine(x, z, alt, slope, wet, clampf(sz / maxf(slope, .01), -1, 1), gravel)
+	if w.size() and w[0] > -1 and w[0] < 9:  # the bank along the water: sand and earth by stretch, not the knolls' grey gravel
+		var bank := Color("#8a6a46").lerp(Color("#c4a472"), _smooth(.4, .65, _vn((x + origin.x) / 7, (z + origin.y) / 7, 5)))
+		c = Color(c.lerp(bank, 1.0 - _smooth(3.0, 9.0, w[0])), c.a)
 	if k == 412 or k == 413: return Color("#eaf0f6", 0.0)  # glacier, lasting snowfield
 	if k >= 4231 and k <= 4233: c = Color(c.lerp(Color("#868a4e"), .45), c.a)  # grass heath
 	elif (k >= 4211 and k <= 4213) or k == 23 or k == 43 or k == 230: c = Color(c.lerp(Color("#5e6a3a"), .4), c.a)  # willow and birch scrub, low mountain birch
