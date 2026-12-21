@@ -14,7 +14,6 @@ const PHOTOS := "user://photos"
 
 var screen := ""  # "", "start", "places", "loading", "pause", "gallery", "viewer", "lenses"
 var has_save := false
-var box: VBoxContainer
 const VERSION := "9"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
@@ -32,6 +31,7 @@ var place_buttons: Dictionary = {}
 
 
 func _ready() -> void:
+	theme = preload("res://ui/camera.tres")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
@@ -51,7 +51,7 @@ func _clear() -> void:
 
 func _shade(a: float) -> void:
 	var bg := ColorRect.new()
-	bg.color = Color(0.04, 0.05, 0.07, a)
+	bg.color = Color(0.055, 0.065, 0.055, a)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
@@ -59,49 +59,49 @@ func _shade(a: float) -> void:
 func _button(text: String, call: Callable, parent: Control) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(280, 54)
-	b.add_theme_font_size_override("font_size", 22)
-	b.pressed.connect(call)
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size = Vector2(0, 44)
+	b.add_theme_font_size_override("font_size", 19)
+	if call.is_valid(): b.pressed.connect(call)
 	parent.add_child(b)
 	return b
 
 
-func _column(title: String, sub: String) -> VBoxContainer:
-	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	v.grow_vertical = Control.GROW_DIRECTION_BOTH
-	v.add_theme_constant_override("separation", 12)
-	add_child(v)
-	var t := Label.new()
-	t.text = title
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 46 if sub != "" else 40)
-	if title == "Somewhere":  # Jupiteroid Light (CC0, assets/fonts/CREDITS.md)
-		t.add_theme_font_override("font", load("res://assets/fonts/Jupiteroid-Light.ttf"))
-		t.add_theme_font_size_override("font_size", 72)
-	t.add_theme_color_override("font_color", Color("#f2e6cc"))
-	v.add_child(t)
-	if sub != "":
-		var s := Label.new()
-		s.text = sub
-		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		s.add_theme_font_size_override("font_size", 18)
-		s.add_theme_color_override("font_color", Color("#b8b0a0"))
-		v.add_child(s)
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 18)
-	v.add_child(gap)
-	return v
+func _heading(title: String, parent: Control) -> void:
+	var label := Label.new()
+	label.text = title
+	label.add_theme_font_size_override("font_size", 32)
+	parent.add_child(label)
+	parent.add_child(HSeparator.new())
+
+
+func _page(title: String) -> VBoxContainer:
+	var page := VBoxContainer.new()
+	add_child(page)
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 24)
+	page.add_theme_constant_override("separation", 10)
+	_heading(title, page)
+	return page
+
+
+func _column(title: String) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.custom_minimum_size.x = 260
+	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	column.grow_vertical = Control.GROW_DIRECTION_BOTH
+	column.add_theme_constant_override("separation", 8)
+	add_child(column)
+	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_heading(title, column)
+	return column
 
 
 func _status(parent: Control) -> void:
 	status = Label.new()
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status.custom_minimum_size = Vector2(280, 0)
-	status.add_theme_color_override("font_color", Color("#a8f08a"))
+	status.custom_minimum_size = Vector2(0, 0)
+	status.add_theme_color_override("font_color", Color("#e7bd80"))
 	parent.add_child(status)
 
 
@@ -124,15 +124,47 @@ func close() -> void:
 
 func show_start() -> void:
 	_clear()
-	_shade(.35)
-	var v := _column("Somewhere", "gå och fotografera  ·  v%s" % VERSION)
+	var slides := preload("res://ui/start_slides.gd").new()
+	slides.name = "StartSlides"
+	add_child(slides)
+	var masthead := VBoxContainer.new()
+	masthead.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	masthead.offset_left = 28
+	masthead.offset_right = -28
+	masthead.offset_top = 30
+	masthead.add_theme_constant_override("separation", 10)
+	add_child(masthead)
+	var title := TextureRect.new()
+	title.texture = preload("res://ui/poster-title.png")
+	title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	title.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	masthead.add_child(title)
+	var fit_title := func() -> void:
+		var w := minf(660, masthead.size.x)
+		title.custom_minimum_size = Vector2(w, w * title.texture.get_height() / title.texture.get_width())
+	masthead.resized.connect(fit_title)
+	fit_title.call()
+	var sub := Label.new()
+	sub.text = "GÅ OCH FOTOGRAFERA     /     v%s" % VERSION
+	sub.add_theme_font_size_override("font_size", 14)
+	masthead.add_child(sub)
+	var v := VBoxContainer.new()
+	add_child(v)
+	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	v.offset_left = 28
+	v.offset_right = 248
+	v.offset_bottom = -54
+	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	v.add_theme_constant_override("separation", 4)
 	if has_save: _button("Fortsätt", func() -> void: close(); resume.emit(), v)
 	_button("Ny promenad", show_places, v)
 	_button("Galleri", func() -> void: back_to = "start"; show_gallery(), v)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"): _button("Avsluta", func() -> void: get_tree().quit(), v)
 	var actions := v.find_children("*", "Button", false, false)
 	for action: Button in actions:
-		action.focus_mode = Control.FOCUS_ALL
+		action.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_show("start")
 	actions[0].grab_focus()
 
@@ -141,15 +173,7 @@ func show_places() -> void:
 	_clear()
 	_shade(.88)
 	selected_area = ""
-	var root := VBoxContainer.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 24)
-	root.add_theme_constant_override("separation", 16)
-	add_child(root)
-	var heading := Label.new()
-	heading.text = "Välj plats"
-	heading.add_theme_color_override("font_color", Color("#f2e6cc"))
-	heading.add_theme_font_size_override("font_size", 40)
-	root.add_child(heading)
+	var root := _page("Välj plats")
 
 	var body := BoxContainer.new()
 	body.add_theme_constant_override("separation", 24)
@@ -246,36 +270,50 @@ func _confirm_place() -> void:
 func loading(place: String) -> void:  # shown while main builds the world: the menu is not closed until it is done
 	_clear()
 	_shade(.6)
-	var v := _column("Bygger %s …" % place, "")
+	_column("Bygger %s …" % place)
 	_show("loading")
 
 
 func show_pause() -> void:
 	_clear()
 	_shade(.55)
-	var v := _column("Paus", "")
-	_button("Fortsätt", func() -> void: close(); resume.emit(), v)
+	var v := _column("Paus")
+	var resume_button := _button("Fortsätt", func() -> void: close(); resume.emit(), v)
 	_button("Spara", func() -> void: save.emit(), v)
 	_button("Galleri", func() -> void: back_to = "pause"; show_gallery(), v)
 	_button("Till startsidan", func() -> void: to_start.emit(), v)
 	_status(v)
 	_show("pause")
+	resume_button.grab_focus()
 
 
 
 func show_lenses(current: int) -> void:  # pick a lens from a list sorted by focal length, instead of cycling through them
 	_clear()
 	_shade(.55)
-	var v := _column("Objektiv", "")
+	var page := _page("Objektiv")
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(scroll)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(v)
+	var selected: Button
 	var order := range(PhotoCamera.CAM_LENSES.size())
 	order.sort_custom(func(a: int, b: int) -> bool: return PhotoCamera.CAM_LENSES[a].f < PhotoCamera.CAM_LENSES[b].f)
 	for i: int in order:
 		var L: Dictionary = PhotoCamera.CAM_LENSES[i]
 		var b := _button("%s%s  ·  %s" % ["● " if i == current else "", L.name, L.desc], func() -> void: close(); lens_chosen.emit(i), v)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(560, 44)
-	_button("Avbryt", close, v)
+		b.custom_minimum_size = Vector2(0, 40)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if i == current: selected = b
+		b.add_theme_font_size_override("font_size", 16)
+	_button("Avbryt", close, page)
 	_show("lenses")
+	if selected: selected.grab_focus()
 
 func _back() -> void:
 	if back_to == "pause": show_pause()
@@ -352,37 +390,53 @@ func show_gallery() -> void:
 	_clear()
 	_shade(.92)
 	_list()
-	var root := VBoxContainer.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 24)
-	root.add_theme_constant_override("separation", 12)
-	add_child(root)
-	var top := HBoxContainer.new()
+	var root := _page("Galleri")
+	var top := HFlowContainer.new()
 	top.add_theme_constant_override("separation", 12)
 	root.add_child(top)
 	var back := _button("◀ Tillbaka", _back, top)
 	back.focus_mode = Control.FOCUS_ALL
 	if files.size(): _button("Exportera alla", func() -> void: export_files(files), top)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"): _button("Öppna mappen", func() -> void: OS.shell_open(ProjectSettings.globalize_path(PHOTOS)), top)
-	_status(top)
+	_status(root)
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 1
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	scroll.add_child(grid)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	var fit_grid := func() -> void: grid.columns = maxi(1, floori((scroll.size.x - 16) / 256.0))
+	scroll.resized.connect(fit_grid)
+	fit_grid.call()
 	if files.is_empty(): say("Inga foton än. Tryck C i spelet för kameran.")
 	for i in files.size():
 		var img := Image.load_from_file(files[i])
 		if img == null: continue
 		img.resize(300, roundi(300.0 * img.get_height() / img.get_width()), Image.INTERPOLATE_BILINEAR)  # shortcut: thumbnails made on every open; cache them if the gallery grows large
-		var b := TextureButton.new()
-		b.texture_normal = ImageTexture.create_from_image(img)
-		b.focus_mode = Control.FOCUS_NONE
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(244, 180)
+		b.tooltip_text = files[i].get_file()
 		b.pressed.connect(show_viewer.bind(i))
 		grid.add_child(b)
+		var thumb := TextureRect.new()
+		thumb.texture = ImageTexture.create_from_image(img)
+		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(thumb)
+		thumb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+		thumb.offset_bottom = -27
+		var number := Label.new()
+		number.text = "%02d  /  %02d" % [files.size() - i, files.size()]
+		number.add_theme_font_size_override("font_size", 13)
+		b.add_child(number)
+		number.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+		number.position = Vector2(10, 155)
 	_show("gallery")
 	back.grab_focus()
 
@@ -402,8 +456,8 @@ func show_viewer(i: int) -> void:
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(pic)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var row := HFlowContainer.new()
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
 	root.add_child(row)
 	_button("◀", func() -> void: show_viewer((at + 1) % files.size()), row).custom_minimum_size.x = 70  # older
@@ -418,11 +472,12 @@ func show_viewer(i: int) -> void:
 		if del.text != "Säker?": del.text = "Säker?"; return
 		if DirAccess.remove_absolute(files[at]) == OK: DirAccess.remove_absolute(files[at].get_basename() + ".json")  # the note goes only with its photo
 		show_gallery())
-	_button("Galleriet", show_gallery, row)
+	var gallery := _button("Galleriet", show_gallery, row)
 	_status(root)
 	var cap := caption(rec)
 	say(files[i].get_file() + ("\n" + cap if cap else ""))
 	_show("viewer")
+	gallery.grab_focus()
 
 
 # get photos off the device: a download on the web, the system's save dialog where there is one, else a folder the user can reach

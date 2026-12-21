@@ -62,7 +62,7 @@ func _init() -> void:
 	for i in 600:
 		if m.playing: break
 		await process_frame
-	_check(m.playing and m.world != null and m.area == "moheda" and not m.menu.visible and not m.backdrop.visible, "new walk did not start in Moheda")
+	_check(m.playing and m.world != null and m.area == "moheda" and not m.menu.visible and not m.menu.has_node("StartSlides"), "new walk did not start in Moheda")
 	_check(Vector2(m.player.x, m.player.z) == Vector2(m.world.spawn.x, m.world.spawn.y), "not at the spawn")
 	# #38: a paused walk stands still: cars, their spawn timer, the walker and the clock
 	for i in 600:

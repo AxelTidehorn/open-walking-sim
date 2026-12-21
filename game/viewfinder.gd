@@ -88,7 +88,7 @@ func _draw() -> void:  # the eyepiece: black surround, rounded window, focus poi
 	seg_text(Vector2(rx + h * 1.2, y), h, ("%.1f" % photo.focus if photo.focus < 10 else str(roundi(photo.focus))) if not photo.af else "", 3)
 	lcd_icon(Vector2(rx + h * 3.4, y + h * .62), h, "m", not photo.af)
 	lcd_icon(Vector2(fr.end.x - h * 4.2, fr.end.y + fr.size.y * .1), h, "TID 1:1", photo.slow)
-	draw_string(ThemeDB.fallback_font, Vector2(fr.position.x + h * .6, fr.end.y + fr.size.y * .135), PhotoCamera.CAM_LENSES[photo.lens].name + "  ·  " + PhotoCamera.BODIES[photo.body], HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * .4), Color(LCD_ON, .5))
+	draw_string(ThemeDB.fallback_font, Vector2(fr.position.x + h * .6, fr.end.y + fr.size.y * .135), PhotoCamera.CAM_LENSES[photo.lens].name + "  ·  " + PhotoCamera.BODIES[photo.body], HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * .4), Color(LCD_ON, .82))
 
 
 # dust and fibres on the focusing screen and the eyepiece glass: fixed in the finder, seen against the picture; the same every time
@@ -117,8 +117,8 @@ func _dust(fr: Rect2, amount: float) -> void:
 
 
 # a segmented LCD: digits of seven slanted segments, the unlit ones faintly visible, as on a camera's top plate
-const LCD_ON := Color("#a8f08a")
-const LCD_OFF := Color(.66, .94, .54, .09)
+const LCD_ON := Color("#e9bc78")
+const LCD_OFF := Color(.91, .74, .47, .12)
 const SEG := {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcfgd", "-": "g"}
 const SEG_AT := {a = [0, 0, 1, 0], b = [1, 0, 1, .5], c = [1, .5, 1, 1], d = [0, 1, 1, 1], e = [0, .5, 0, 1], f = [0, 0, 0, .5], g = [0, .5, 1, .5]}
 
