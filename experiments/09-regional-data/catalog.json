@@ -6383,6 +6383,696 @@
       "edition_note": "2025 reporting data; coastal and inland explicitly separated.",
       "reuse": "reference_only",
       "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_eu_hvd",
+      "name": "EU implementing regulation 2023/138, annex 6",
+      "url": "https://eur-lex.europa.eu/eli/reg_impl/2023/138/oj/eng/pdf#page=32",
+      "type": "regulation",
+      "scope": "EU",
+      "edition_note": "Annex 6.1 and 6.3 inland waterways; publication requirements conditional on RIS coverage.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_eu_ris_index",
+      "name": "CESNI RIS Index Encoding Guide",
+      "url": "https://ris.cesni.eu/docs/RIS_Index_Encoding_Guide/2019_12_24_RIS_Index_Encoding_Guide_v3p0%20rev.1.pdf#page=7",
+      "type": "authority_guide",
+      "scope": "Europe",
+      "edition_note": "Version 3.0 rev. 1, 2019; location referencing.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_at_viadonau",
+      "name": "viadonau international map and ENC directory",
+      "url": "https://www.viadonau.org/en/economy/services-transport-planning/maps",
+      "type": "authority_guide",
+      "scope": "Europe",
+      "edition_note": "Directory of national waterway information providers; not a merged feature layer.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_at_catalog",
+      "name": "viadonau inland waterways data catalogue",
+      "url": "https://www.viadonau.org/fileadmin/content/viadonau/02Infrastruktur/Dokumente/2025/Datenkatalog_IWG.pdf#page=1",
+      "type": "authority_guide",
+      "scope": "AT",
+      "edition_note": "2025 catalogue; water level reference dates may differ from data release.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_at_berth",
+      "name": "viadonau Atlas of berths",
+      "url": "https://www.viadonau.org/fileadmin/user_upload/Atlas_of_berths.pdf#page=5",
+      "type": "authority_guide",
+      "scope": "AT",
+      "edition_note": "2019 atlas, partly derived from charts; historical reference.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_bg_enc",
+      "name": "Bulgarian Executive Agency for Exploration and Maintenance of the Danube – RIS and ENC",
+      "url": "https://appd-bg.org/mapris-en",
+      "type": "authority_guide",
+      "scope": "BG",
+      "edition_note": "Lists 2024 RIS index and later ENC releases; versions per sector.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_ro_enc",
+      "name": "Romanian Lower Danube River Administration – inland ENC",
+      "url": "https://www.afdj.ro/en/content/inland-enc",
+      "type": "authority_guide",
+      "scope": "RO",
+      "edition_note": "Downloadable chart sectors with heterogeneous update dates.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_be_bank_lidar",
+      "name": "Wallonia waterway bank LiDAR catalogue",
+      "url": "https://geoportail.wallonie.be/catalogue/8abb5f86-26b6-4843-af89-c029797d3b7f.html",
+      "type": "authority_guide",
+      "scope": "BE Wallonia",
+      "edition_note": "Catalogue metadata, not point cloud inspected.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_be_bathy",
+      "name": "Wallonia bathymetry catalogue",
+      "url": "https://geoportail.wallonie.be/catalogue/c82b739a-dcba-4fe3-a8c0-dbe88b4d8dad.html",
+      "type": "authority_guide",
+      "scope": "BE Wallonia",
+      "edition_note": "Bathymetric data distinct from bank above water.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_nl_fis",
+      "name": "Rijkswaterstaat nautical open data",
+      "url": "https://www.rijkswaterstaat.nl/zakelijk/open-data/nautische-data",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "National nautical data portal and service metadata.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_nl_fis_service",
+      "name": "Rijkswaterstaat Fairway Information Service",
+      "url": "https://www.rijkswaterstaat.nl/water/scheepvaart/scheepvaartverkeersbegeleiding/river-information-services/fairway-information-service",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "Operational waterway information and infrastructure.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_nl_water_objects",
+      "name": "Geonovum IMGeo waterinrichtingselement",
+      "url": "https://geonovum.github.io/IMGeo-objectenhandboek/waterinrichtingselement",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "Optional water fitting classes in handbook; geometry and collection scope matter.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_nl_water_structures",
+      "name": "Geonovum IMGeo kunstwerkdeel",
+      "url": "https://geonovum.github.io/IMGeo-objectenhandboek/kunstwerkdeel",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "Includes fixed landing, lock, weir and breakwater definitions.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_nl_bank",
+      "name": "Geonovum IMGeo ondersteunendwaterdeel",
+      "url": "https://geonovum.github.io/IMGeo-objectenhandboek/ondersteunendwaterdeel",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "Bank and mudflat semantics.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_nl_quay",
+      "name": "Geonovum IMGeo scheiding",
+      "url": "https://geonovum.github.io/IMGeo-objectenhandboek/scheiding",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "Quay wall geometry and hierarchy; distinguish wall and fencing.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_nl_giethoorn",
+      "name": "Dutch monument register – farm 10517",
+      "url": "https://www.monumenten.nl/monument/10517",
+      "type": "heritage_reference",
+      "scope": "NL Giethoorn",
+      "edition_note": "Individual listed building; not inventory statistics.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_nl_giethoorn_church",
+      "name": "Dutch monument register – 507456",
+      "url": "https://www.monumenten.nl/monument/507456",
+      "type": "heritage_reference",
+      "scope": "NL Giethoorn",
+      "edition_note": "Individual listed church/pastory setting.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_nl_amsterdam",
+      "name": "UNESCO Amsterdam canal district",
+      "url": "https://whc.unesco.org/en/list/1349/",
+      "type": "heritage_reference",
+      "scope": "NL Amsterdam",
+      "edition_note": "Historic urban canal district, not rural canals.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_ie_canal",
+      "name": "Waterways Ireland canal polygons",
+      "url": "https://data.gov.ie/en_GB/dataset/waterways-ireland-canal-polygons",
+      "type": "authority_guide",
+      "scope": "IE / operator-managed network",
+      "edition_note": "Open-data listing CC BY 4.0; service availability and vector download unverified.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_ie_lockhouses",
+      "name": "Waterways Ireland – Lockhouses Past and Present",
+      "url": "https://archive.waterwaysireland.org/stories-and-exhibitions/story/12/lockhouses-past-present",
+      "type": "heritage_reference",
+      "scope": "IE selected navigations",
+      "edition_note": "Historic examples and adaptive reuse.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_gb_crt",
+      "name": "Canal and River Trust – canals and rivers",
+      "url": "https://canalrivertrust.org.uk/canals-and-rivers",
+      "type": "service_provider_guide",
+      "scope": "GB England and Wales",
+      "edition_note": "Operator network map; not all UK waterways or a verified bulk layer.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_gb_gazetteer",
+      "name": "Historic England canal and river navigations gazetteer",
+      "url": "https://historicengland.org.uk/research/results/reports/7241/CanalandRiverNavigationsNationalOverviewGazetteer#page=71",
+      "type": "heritage_reference",
+      "scope": "GB England",
+      "edition_note": "Historical inventory; individual lock examples, original fabric can change.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_gb_thesaurus",
+      "name": "Historic England monument type thesaurus",
+      "url": "https://heritagedata.org/live/seneschal_eh_tmt2_20130717_alpha.pdf#page=53",
+      "type": "heritage_reference",
+      "scope": "GB England",
+      "edition_note": "2013 alpha thesaurus for historical monument semantics, not GIS coverage.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_se_ferry_nvdb",
+      "name": "Trafikverket – NVDB Färjeled product specification",
+      "url": "https://bransch.trafikverket.se/TrvSeFiler/Dataproduktspecifikationer/V%C3%A4gdataprodukter/DPS_E-G/1015F%C3%A4rjeled.pdf",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Version 11, 2025-10-17; road network product, not ferry hull models.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_se_tynningo",
+      "name": "Trafikverket – Tynningö construction memorandum",
+      "url": "https://bransch.trafikverket.se/contentassets/2fea60c80b2646c280bd144cf29aed32/05---tekniskt-pm-byggnadsverk.pdf#page=5",
+      "type": "authority_guide",
+      "scope": "SE Tynningö",
+      "edition_note": "Project-specific design reference, not a census of ferry terminals.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_se_road_ferry",
+      "name": "Trafikverket – safety on road ferries",
+      "url": "https://www.trafikverket.se/resa-och-trafik/trafiksakerhet/sakerhet-pa-vagfarja/",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "Approximate operator-wide counts; ships and routes differ.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_se_visingso",
+      "name": "Trafikverket – Visingsö route",
+      "url": "https://www.trafikverket.se/resa-och-trafik/farjetrafik/visingsoleden/",
+      "type": "authority_guide",
+      "scope": "SE Visingsö",
+      "edition_note": "Operator route description; length, not road geometry.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_se_ivo",
+      "name": "Trafikverket – Ivö route",
+      "url": "https://www.trafikverket.se/resa-och-trafik/farjetrafik/ivoleden/",
+      "type": "authority_guide",
+      "scope": "SE Ivö",
+      "edition_note": "Operator route description; vessel assignments can change.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_se_marine_sign",
+      "name": "Transportstyrelsen maritime signs",
+      "url": "https://www.transportstyrelsen.se/sv/sjofart/sjotrafik-och-hamnar/farleder-och-hamnar/utmarkning-till-sjoss/Sjovagmarken/",
+      "type": "authority_guide",
+      "scope": "SE",
+      "edition_note": "TSFS 2019:12 reference; no graphic artwork imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_ee_ports",
+      "name": "Estonian Transport Administration state port register",
+      "url": "https://transpordiamet.ee/en/roads-waterways-airspace/ports/state-port-register",
+      "type": "authority_guide",
+      "scope": "EE",
+      "edition_note": "Register descriptions and legal categories; no port records imported.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_ee_systems",
+      "name": "Estonian Transport Administration maritime information systems",
+      "url": "https://www.transpordiamet.ee/en/maritime-and-waterways/bringing-ships-under-estonian-flag/information-systems",
+      "type": "authority_guide",
+      "scope": "EE",
+      "edition_note": "Register access and public information scope.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_ee_altja",
+      "name": "Visit Estonia – Altja fishing village",
+      "url": "https://visitestonia.com/en/altja-fishing-village",
+      "type": "heritage_reference",
+      "scope": "EE Altja",
+      "edition_note": "Heritage interpretation; reconstructed net sheds, not current fishing inventory.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_lv_pape",
+      "name": "Pape Nature Park – Pape Ķoņi village",
+      "url": "https://www.pdf-pape.lv/en/points-of-interest/4-nature-objects/64-pape-koni-village",
+      "type": "heritage_reference",
+      "scope": "LV Pape Ķoņi",
+      "edition_note": "Local coastal settlement and livelihood heritage.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_lt_spit",
+      "name": "UNESCO evaluation – Curonian Spit",
+      "url": "https://whc.unesco.org/document/135175#page=41",
+      "type": "heritage_reference",
+      "scope": "LT Curonian Spit",
+      "edition_note": "Historic settlement and dune-management landscape; transboundary property, this record focuses Lithuania.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_lt_nida",
+      "name": "Neringa tourism – Nida ethnographic fisherman homestead",
+      "url": "https://www.visitneringa.com/en/explore-neringa/museums/nida-fisherman-s-ethnographic-homestead-16289.html",
+      "type": "heritage_reference",
+      "scope": "LT Nida",
+      "edition_note": "Historic museum site, not live fishing activity.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_lt_nida_brochure",
+      "name": "Neringa visitor services guide",
+      "url": "https://www.visitneringa.com/files/Main/files/leidiniai/Paslaugu_katalogas_EN.pdf#page=15",
+      "type": "heritage_reference",
+      "scope": "LT Nida",
+      "edition_note": "Museum description and visible design references.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_pl_kuznica",
+      "name": "Maritime Office Gdynia – Kuźnica fishing heritage album",
+      "url": "https://www.umgdy.gov.pl/wp-content/uploads/2015/02/FE_RYBY_Kuznica_album_cz.1.pdf#page=46",
+      "type": "heritage_reference",
+      "scope": "PL Hel Peninsula Kuźnica",
+      "edition_note": "2013 historic reference; no current harbour dimensions inferred.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_ro_delta",
+      "name": "Romanian Order of Architects – Danube Delta architecture guide",
+      "url": "https://oar.archi/wp-content/uploads/2021/02/ghid_de_arhitectura_zona_deltei_dunarii_pdf_1510846597-1.pdf",
+      "type": "heritage_reference",
+      "scope": "RO Danube Delta",
+      "edition_note": "Regional architectural guidance, pp. 10–13; historical fabric and proposed design distinct.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_gr_klima",
+      "name": "Visit Greece archive – Klima Milos",
+      "url": "https://archivecollections.visitgreece.gr/entities/photo/8f1bad2c-b221-40b4-ba16-16cce9d302be",
+      "type": "heritage_reference",
+      "scope": "GR Klima Milos",
+      "edition_note": "Photo catalogue description, no imagery copied; undated example.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_pt_palheiros",
+      "name": "Visit Portugal – Costa Nova palheiros",
+      "url": "https://www.visitportugal.com/en/node/139287",
+      "type": "heritage_reference",
+      "scope": "PT Costa Nova",
+      "edition_note": "Historic fishermen structures and later residential use.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_eu_ports",
+      "name": "EEA European major ports 2020",
+      "url": "https://sdi.eea.europa.eu/catalogue/geoss/api/records/f871b3db-bb30-42ef-9e1f-3c8358833caa",
+      "type": "authority_guide",
+      "scope": "Europe",
+      "edition_note": "2020 selected major ports; selection biased toward larger facilities, including fishing ports with >100 registered vessels.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_eu_fleet",
+      "name": "European Commission EU fishing fleet register",
+      "url": "https://vessel-register.oceans-and-fisheries.ec.europa.eu/",
+      "type": "authority_guide",
+      "scope": "EU",
+      "edition_note": "Potential aggregated fleet dimensions; no individual vessels stored.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_eu_fleet_meta",
+      "name": "Eurostat fishing fleet metadata",
+      "url": "https://ec.europa.eu/eurostat/cache/metadata/EN/fish_fleet_esms.htm",
+      "type": "authority_statistics",
+      "scope": "EU",
+      "edition_note": "Definitions and reporting coverage; no chart denominator inferred.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_hr_landing",
+      "name": "Croatia open-data – landing sites for vessels over 15 metres",
+      "url": "https://data.gov.hr/ckan/dataset/iskrcajna-mjesta-za-plovila-dulja-od-15-metara",
+      "type": "authority_guide",
+      "scope": "HR",
+      "edition_note": "Eligibility class over 15 m; explicitly not all fishing landings.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_nl_ditch_forum",
+      "name": "GeoGuessr discussion – Netherlands regional clues",
+      "url": "https://www.reddit.com/r/geoguessr/comments/10f586n",
+      "type": "forum",
+      "scope": "NL",
+      "edition_note": "Subjective discussion; not measured distribution.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_nl_giethoorn_forum",
+      "name": "Netherlands community – Giethoorn impressions",
+      "url": "https://www.reddit.com/r/thenetherlands/comments/1ttclvs/giethoorn_is_a_fairytale_omg/",
+      "type": "forum",
+      "scope": "NL Giethoorn",
+      "edition_note": "Visitors’ impressions; not verified morphology.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_ee_coast_forum",
+      "name": "Estonia community – bicycle packing trip",
+      "url": "https://www.reddit.com/r/Eesti/comments/1xw6lgf/bike_packing_trip/",
+      "type": "forum",
+      "scope": "EE coast",
+      "edition_note": "Travel impressions, seasonal and route-specific.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_gr",
+      "name": "EUMOFA fisheries country profile – Greece",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/nl/node/257",
+      "type": "authority_statistics",
+      "scope": "GR",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_ee",
+      "name": "EUMOFA fisheries country profile – Estonia",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/index.php/fi/node/212",
+      "type": "authority_statistics",
+      "scope": "EE",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_lv",
+      "name": "EUMOFA fisheries country profile – Latvia",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/en/country-and-species-profiles/country-profiles/latvia",
+      "type": "authority_statistics",
+      "scope": "LV",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_lt",
+      "name": "EUMOFA fisheries country profile – Lithuania",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/en/country-and-species-profiles/country-profiles/lithuania",
+      "type": "authority_statistics",
+      "scope": "LT",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_pl",
+      "name": "EUMOFA fisheries country profile – Poland",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/lt/node/254",
+      "type": "authority_statistics",
+      "scope": "PL",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_ro",
+      "name": "EUMOFA fisheries country profile – Romania",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/sv/node/256",
+      "type": "authority_statistics",
+      "scope": "RO",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_bg",
+      "name": "EUMOFA fisheries country profile – Bulgaria",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/bg/node/130",
+      "type": "authority_statistics",
+      "scope": "BG",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_si",
+      "name": "EUMOFA fisheries country profile – Slovenia",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/index.php/fi/node/262",
+      "type": "authority_statistics",
+      "scope": "SI",
+      "edition_note": "Profile stock year 2024; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_es",
+      "name": "EUMOFA fisheries country profile – Spain",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/index.php/en/country-and-species-profiles/country-profiles/spain",
+      "type": "authority_statistics",
+      "scope": "ES",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_pt",
+      "name": "EUMOFA fisheries country profile – Portugal",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/en/country-and-species-profiles/country-profiles/portugal",
+      "type": "authority_statistics",
+      "scope": "PT",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_nl",
+      "name": "EUMOFA fisheries country profile – Netherlands",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/pl/node/253",
+      "type": "authority_statistics",
+      "scope": "NL",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_fi",
+      "name": "EUMOFA fisheries country profile – Finland",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/nl/node/213",
+      "type": "authority_statistics",
+      "scope": "FI",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_dk",
+      "name": "EUMOFA fisheries country profile – Denmark",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/index.php/en/node/211",
+      "type": "authority_statistics",
+      "scope": "DK",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_se",
+      "name": "EUMOFA fisheries country profile – Sweden",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/de/node/265",
+      "type": "authority_statistics",
+      "scope": "SE",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_it",
+      "name": "EUMOFA fisheries country profile – Italy",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/en/country-and-species-profiles/country-profiles/italy",
+      "type": "authority_statistics",
+      "scope": "IT",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_fr",
+      "name": "EUMOFA fisheries country profile – France",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/en/country-and-species-profiles/country-profiles/france",
+      "type": "authority_statistics",
+      "scope": "FR",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_ie",
+      "name": "EUMOFA fisheries country profile – Ireland",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/en/country-and-species-profiles/country-profiles/ireland",
+      "type": "authority_statistics",
+      "scope": "IE",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_be",
+      "name": "EUMOFA fisheries country profile – Belgium",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/index.php/nl/node/129",
+      "type": "authority_statistics",
+      "scope": "BE",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_de",
+      "name": "EUMOFA fisheries country profile – Germany",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/sv/node/232",
+      "type": "authority_statistics",
+      "scope": "DE",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_mt",
+      "name": "EUMOFA fisheries country profile – Malta",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/index.php/en/country-and-species-profiles/country-profiles/malta",
+      "type": "authority_statistics",
+      "scope": "MT",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_fleet_cy",
+      "name": "EUMOFA fisheries country profile – Cyprus",
+      "url": "https://fishery-aquaculture-market-observatory.ec.europa.eu/en/country-and-species-profiles/country-profiles/cyprus",
+      "type": "authority_statistics",
+      "scope": "CY",
+      "edition_note": "Profile stock year 2025; chart observation year and denominator not separately established.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r10_pl_inland_stats",
+      "name": "Statistics Poland – Inland water transport in Poland in 2022 and 2023",
+      "url": "https://stat.gov.pl/download/gfx/portalinformacyjny/en/defaultaktualnosci/3323/2/6/1/inland_waterways_transport_pl_2022_2023.pdf#page=43",
+      "type": "authority_statistics",
+      "scope": "PL",
+      "edition_note": "Tables 1–2 and 4, pp. 41–44; 2022 and 2023. Table 4 barge totals are not the sum of Table 5 subtypes.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
     }
   ],
   "records": [
@@ -19138,6 +19828,810 @@
       ],
       "note": "Scoped source reading; see outdoor_waterfront_followup.md.",
       "limitations": "Historical maritime craft example; independent original generic hull only. Research only; not a national prevalence or production placement rule.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_nl_lock",
+      "country": "NL",
+      "region": null,
+      "context": "source_defined_structure",
+      "feature": "waterway_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Distinguish a sluis from a stuw that regulates water level.",
+          "Do not treat every moveable barrier as a navigation lock with a traversable chamber."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_water_structures"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Map object concept, no lock chamber dimensions or movement inferred. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_nl_jetty",
+      "country": "NL",
+      "region": null,
+      "context": "source_defined_structure",
+      "feature": "waterway_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Fixed non-floating steiger is a mapped structure; a floating pontoon is not equivalent.",
+          "Render independently of nearby marina or harbour polygon."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_water_structures"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "BGT collection scope excludes floating jetties. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_nl_breakwater",
+      "country": "NL",
+      "region": null,
+      "context": "source_defined_structure",
+      "feature": "waterway_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Strekdam is a water-defence structure; distinguish from access jetty."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_water_structures"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "No standard cross section or material extracted. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_nl_quay_wall",
+      "country": "NL",
+      "region": null,
+      "context": "source_defined_structure",
+      "feature": "waterway_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Quay wall delineated along the waterside upper edge; wide wall surfaces may be polygons.",
+          "Railing atop a mapped wall can be omitted from this hierarchy."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_quay"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Top edge and BGT geometry rules do not supply material or full height. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_nl_bank_edge",
+      "country": "NL",
+      "region": null,
+      "context": "source_defined_bank",
+      "feature": "canal",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Natural or engineered bank beside ditch or watercourse is distinct from exposed tidal mudflat."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_bank"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Not all banks have recorded supporting water parts. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_nl_remming",
+      "country": "NL",
+      "region": null,
+      "context": "optional_mapped_component",
+      "feature": "waterway_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Remmingswerk is a linear structure used by waiting/mooring vessels; not an individual post."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_water_objects"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Optional IMGeo class; absence is unknown. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_nl_guidework",
+      "country": "NL",
+      "region": null,
+      "context": "optional_mapped_component",
+      "feature": "waterway_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Geleidewerk guides vessels near infrastructure; distinguish the linear guide from the lock structure."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_water_objects"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Optional IMGeo class; do not infer form or exact position. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_nl_water_fittings",
+      "country": "NL",
+      "region": null,
+      "context": "optional_mapped_component",
+      "feature": "waterway_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Mooring post, navigation mark and water-height mark are different point-level component concepts.",
+          "Debris interception can be represented as a separate linear installation."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_water_objects"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Handbook categories only; point records do not encode physical dimensions. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_nl_giethoorn_farm",
+      "country": "NL",
+      "region": "giethoorn",
+      "context": "historic_canal_village_example",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Farm with thatched hipped roof and shutters provides a specific rural roof-and-opening reference."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_giethoorn"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "One listed building, not a representative sample. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_nl_giethoorn_church",
+      "country": "NL",
+      "region": "giethoorn",
+      "context": "historic_canal_village_example",
+      "feature": "canal",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Church and pastory front water; grassy parcel provides an alternative to continuous paved quay."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_giethoorn_church"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "One protected ensemble. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_nl_amsterdam_arcs",
+      "country": "NL",
+      "region": "amsterdam",
+      "context": "historic_urban_example",
+      "feature": "canal",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Concentric canal arrangement and coherent gabled building ensemble form an urban morphology distinct from village ditches."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_amsterdam"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "World Heritage area, not all Amsterdam or NL. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_ie_lockhouse",
+      "country": "IE",
+      "region": "grand_canal",
+      "context": "historic_navigation_example",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Selected lockhouses are classically proportioned two-storey buildings beside navigable waterways."
+        ]
+      },
+      "source_ids": [
+        "r10_ie_lockhouses"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Only documented historic structures; use region label as research key, not boundary. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_ie_lockhouse_reuse",
+      "country": "IE",
+      "region": null,
+      "context": "historic_adaptation",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Former lock and toll houses may survive as adapted buildings; historic function does not imply active operation."
+        ]
+      },
+      "source_ids": [
+        "r10_ie_lockhouses"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Historic examples, current occupancy unknown. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_gb_lock_gates",
+      "country": "GB",
+      "region": "lower_maunsell",
+      "context": "historic_local_example",
+      "feature": "waterway_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Timber gates, brick bridge and grass verge/path are separate components of the lock scene."
+        ]
+      },
+      "source_ids": [
+        "r10_gb_gazetteer"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Specific historic inventory entry, not current survey or all English locks. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_gb_towpath",
+      "country": "GB",
+      "region": "lower_maunsell",
+      "context": "historic_local_example",
+      "feature": "canal",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Pedestrian path and grass strip form a land route beside the engineering work rather than through the water."
+        ]
+      },
+      "source_ids": [
+        "r10_gb_gazetteer"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Documented local scene only; surface and condition can change. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_gb_lock_types",
+      "country": "GB",
+      "region": "england",
+      "context": "heritage_semantics",
+      "feature": "waterway_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Distinguish chamber lock, canal feeder, dock, lock cottage and inclined plane in historic waterway metadata."
+        ]
+      },
+      "source_ids": [
+        "r10_gb_thesaurus"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Historical type names are not current engineering specifications. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_se_ferry_link",
+      "country": "SE",
+      "region": null,
+      "context": "road_network_semantics",
+      "feature": "ferry_crossing",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "A ferry connection is represented in the road network with a ferry-specific product."
+        ]
+      },
+      "source_ids": [
+        "r10_se_ferry_nvdb"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Route line is not a continuous road surface; no ramp inference. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_se_tynningo_ramp",
+      "country": "SE",
+      "region": "tynningo",
+      "context": "documented_project_example",
+      "feature": "ferry_crossing",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Concrete landing with adjustable sliding bridge; distinguish the moving road approach from fixed shore."
+        ]
+      },
+      "source_ids": [
+        "r10_se_tynningo"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Project memorandum illustrates one landing configuration, not current universal infrastructure. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_se_tynningo_jetty",
+      "country": "SE",
+      "region": "tynningo",
+      "context": "documented_project_example",
+      "feature": "waterway_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Separate archipelago jetty and road ferry landing must not collapse into one structure."
+        ]
+      },
+      "source_ids": [
+        "r10_se_tynningo"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Site-specific separate maritime traffic facility. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_se_ferry_cable",
+      "country": "SE",
+      "region": null,
+      "context": "documented_operator_fleet",
+      "feature": "ferry_crossing",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Operator describes roughly 70 vessels serving 40 routes, including 21 cable-guided vessels; vessel count differs from route count."
+        ]
+      },
+      "source_ids": [
+        "r10_se_road_ferry"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Operator approximate counts only; no route class proportions or mechanical design inferred. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_se_visingso_route",
+      "country": "SE",
+      "region": "visingso",
+      "context": "documented_route_example",
+      "feature": "ferry_crossing",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Operator reports a 6200 m crossing, not a drivable road mesh."
+        ]
+      },
+      "source_ids": [
+        "r10_se_visingso"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Route statement only; not a travel schedule or loading geometry. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_se_ivo_route",
+      "country": "SE",
+      "region": "ivo",
+      "context": "documented_route_example",
+      "feature": "ferry_crossing",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Operator reports a 700 m crossing, a much shorter example than Visingsö."
+        ]
+      },
+      "source_ids": [
+        "r10_se_ivo"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Route statement only; no permanent boat assignment inferred. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_se_marine_signs",
+      "country": "SE",
+      "region": null,
+      "context": "documented_sign_domain",
+      "feature": "waterfront",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Marine navigation signs belong to a separate sign system from road traffic."
+        ]
+      },
+      "source_ids": [
+        "r10_se_marine_sign"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Reference only; artwork, dimensions and placement rules not extracted. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_ee_port_class",
+      "country": "EE",
+      "region": null,
+      "context": "register_semantics",
+      "feature": "fishing_harbour",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Small-craft port classification distinguishes vessels below 24 m; technical/service registry is distinct from geometry."
+        ]
+      },
+      "source_ids": [
+        "r10_ee_ports"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Registry designation does not establish fishing activity or visible boat mix. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_ee_altja_street",
+      "country": "EE",
+      "region": "altja",
+      "context": "historic_local_example",
+      "feature": "waterfront",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Linear village clustered along a single street with restored farm groupings."
+        ]
+      },
+      "source_ids": [
+        "r10_ee_altja"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Heritage visitor description; not current activity or representative Baltic villages. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_ee_altja_sheds",
+      "country": "EE",
+      "region": "altja",
+      "context": "heritage_reconstruction",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Net storage sheds are distinct from dwellings and docks."
+        ]
+      },
+      "source_ids": [
+        "r10_ee_altja"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Reconstructed heritage net sheds, not evidence that every present coastal settlement has them. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_lv_pape_spit",
+      "country": "LV",
+      "region": "pape_koni",
+      "context": "historic_local_example",
+      "feature": "waterfront",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Village on a narrow strip between Lake Pape and the Baltic; fishing livelihood recorded in heritage."
+        ]
+      },
+      "source_ids": [
+        "r10_lv_pape"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Specific settlement on coastal strip, not a coastline-wide pattern. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_lt_dunes",
+      "country": "LT",
+      "region": "curonian_spit",
+      "context": "historic_landscape",
+      "feature": "waterfront",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Dune stabilisation, forest and sand form a human-shaped context for fishing settlements."
+        ]
+      },
+      "source_ids": [
+        "r10_lt_spit"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Historic managed landscape and geomorphology; no current land cover geometry imported. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_lt_resort_reuse",
+      "country": "LT",
+      "region": "curonian_spit",
+      "context": "historic_adaptation",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Old wooden fishing houses and later resort adaptation can coexist."
+        ]
+      },
+      "source_ids": [
+        "r10_lt_spit"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Historic transition; no building-use frequencies. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_lt_nida_house",
+      "country": "LT",
+      "region": "nida",
+      "context": "museum_example",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Blue wooden house, contrasting white window frames and pitched roof provide an original palette/proportion candidate."
+        ]
+      },
+      "source_ids": [
+        "r10_lt_nida",
+        "r10_lt_nida_brochure"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Ethnographic museum, not contemporary working house template. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_lt_nida_yard",
+      "country": "LT",
+      "region": "nida",
+      "context": "museum_example",
+      "feature": "waterfront",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Yard with a sailing craft as a distinct land-side object rather than a moored vessel."
+        ]
+      },
+      "source_ids": [
+        "r10_lt_nida",
+        "r10_lt_nida_brochure"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Displayed boat is an exhibit; do not auto-spawn active fishermen. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_pl_kuznica_spit",
+      "country": "PL",
+      "region": "kuznica",
+      "context": "historic_local_example",
+      "feature": "waterfront",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Narrow peninsula settlement between open sea and shallow bay; rail infrastructure and dunes occupy separate strips."
+        ]
+      },
+      "source_ids": [
+        "r10_pl_kuznica"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "2013 album, no present geometry or railway clearance inferred. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_pl_kuznica_harbour",
+      "country": "PL",
+      "region": "kuznica",
+      "context": "historic_local_example",
+      "feature": "fishing_harbour",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Fishing harbour on bay side contrasts with exposed sea and dune shore."
+        ]
+      },
+      "source_ids": [
+        "r10_pl_kuznica"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Historic working harbour; exact contemporary harbour layout not checked. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_ro_delta_orientation",
+      "country": "RO",
+      "region": "danube_delta",
+      "context": "regional_architecture_guide",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Short facade towards access route is a documented layout; elevated ground placement is relevant to flood-prone setting."
+        ]
+      },
+      "source_ids": [
+        "r10_ro_delta"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Regional guide describes and recommends traditions; not compulsory or current stock frequency. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_ro_delta_annex",
+      "country": "RO",
+      "region": "danube_delta",
+      "context": "regional_architecture_guide",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Side/rear annexes such as summer kitchen and storage shed; fishing households may differ from livestock-oriented farmyards."
+        ]
+      },
+      "source_ids": [
+        "r10_ro_delta"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Household arrangement variable; historic guidance not a universal parcel template. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_ro_delta_material",
+      "country": "RO",
+      "region": "danube_delta",
+      "context": "regional_architecture_guide",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Clay, wood and reed are distinct traditional construction materials; separate building structure from rendered material."
+        ]
+      },
+      "source_ids": [
+        "r10_ro_delta"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Material references, no roof-pitch, wall thickness or prevalence extracted. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_ro_delta_porch",
+      "country": "RO",
+      "region": "danube_delta",
+      "context": "regional_architecture_guide",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Long-side porch on low plinth; exposed stone or plaster as alternative visible finishes."
+        ]
+      },
+      "source_ids": [
+        "r10_ro_delta"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Historic form reference; use locally, not all Romanian buildings. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_gr_klima",
+      "country": "GR",
+      "region": "klima_milos",
+      "context": "historic_local_example",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Two-level waterfront structure: boat storage opens towards sea below living space above."
+        ]
+      },
+      "source_ids": [
+        "r10_gr_klima"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Single archived location description, not all Greek islands. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_pt_palheiros",
+      "country": "PT",
+      "region": "costa_nova",
+      "context": "historic_local_example",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Palheiros originated as fishing shelter and storage; striped coloured facades are a local visual cue for later buildings."
+        ]
+      },
+      "source_ids": [
+        "r10_pt_palheiros"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Specific historic settlements and later adaptive use; not all Portuguese coast. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_nl_ditch_density",
+      "country": "NL",
+      "region": null,
+      "context": "community_observation",
+      "feature": "canal",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "Possible contrast in visible ditch density between western/northern lowlands and eastern/southern areas."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_ditch_forum"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Hypothesis requires regional watercourse-density measurements; observer and route selection bias. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_nl_giethoorn_unusual",
+      "country": "NL",
+      "region": "giethoorn",
+      "context": "community_observation",
+      "feature": "canal",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "Visitors perceive Giethoorn as unusually picturesque; test as a special-case village rather than default Dutch settlement."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_giethoorn_forum"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Tourism bias; not a population survey. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_ee_coast_quiet",
+      "country": "EE",
+      "region": null,
+      "context": "community_observation",
+      "feature": "waterfront",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "Quiet stretches of forested coast and sparse services warrant local verification."
+        ]
+      },
+      "source_ids": [
+        "r10_ee_coast_forum"
+      ],
+      "note": "Scoped source reading; see canal_coastal_followup.md.",
+      "limitations": "Cycling trip impressions depend on route and season; no traffic or amenity counts extracted. Research only; not a placement rule or national prevalence estimate.",
       "activation": "research_only"
     }
   ]

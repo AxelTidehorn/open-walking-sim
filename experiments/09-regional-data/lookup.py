@@ -92,7 +92,8 @@ def validate_data_samples(data, catalog, inventory):
                  data["field_mapping_samples"] + data["service_access_samples"] +
                  data["land_use_area_samples"] + data["activity_area_samples"] +
                  data["activity_area_type_samples"] + data["allotment_stock_samples"] +
-                 data["nautical_capacity_samples"], "id")
+                 data["nautical_capacity_samples"] + data["fishing_fleet_profile_samples"] +
+                 data["inland_waterway_samples"] + data["inland_vessel_stock_samples"], "id")
     for row in data["distributions"]:
         sources(row)
         require(row["country"] in countries and row["region"] and row["population"]
@@ -288,6 +289,70 @@ def validate_data_samples(data, catalog, inventory):
                 and sum(c["count"] for c in categories) == row["reported_total"],
                 "invalid nautical capacity measure or denominator")
         require("weights" not in row, "nautical capacity is not spawn weights")
+    for row in data["fishing_fleet_profile_samples"]:
+        sources(row)
+        require(set(row) == {"id", "country", "region", "population", "profile_stock_year",
+                            "profile_stock_total", "chart_observation_year", "basis", "unit",
+                            "length_distribution", "gear_distribution", "source_ids",
+                            "limitations", "activation"} and
+                row["country"] in countries and row["region"] == "national" and row["population"]
+                and row["activation"] == "research_only"
+                and row["basis"] == "reported_chart_percent" and row["unit"] == "percent_vessels"
+                and row["chart_observation_year"] is None
+                and type(row["profile_stock_year"]) is int and 1900 <= row["profile_stock_year"] <= 2100
+                and type(row["profile_stock_total"]) is int and row["profile_stock_total"] > 0,
+                "invalid fishing fleet scope, unit or unknown chart denominator/year")
+        length = row["length_distribution"]
+        require(set(unique_index(length, "group")) == {"0-11 m", "12-23 m", "24-39 m", ">40 m"},
+                "preserve reported fleet length groups")
+        for values in (length, row["gear_distribution"]):
+            if values is None:
+                continue
+            require(values and unique_index(values, "group") and
+                    all(set(c) == {"group", "percent"} and c["group"] and
+                        type(c["percent"]) in (int, float) and math.isfinite(c["percent"]) and
+                        0 <= c["percent"] <= 100 for c in values)
+                    and abs(sum(c["percent"] for c in values) - 100) <= 0.001,
+                    "invalid reported fishing fleet percentages")
+    for row in data["inland_waterway_samples"]:
+        sources(row)
+        require(row["country"] in countries and row["region"] == "national" and
+                row["population"] and row["observed_on"] and row["activation"] == "research_only"
+                and row["unit"] == "km" and "weights" not in row,
+                "invalid inland waterway scope or unit")
+        groups = {
+            "network_length_by_type": {"navigable_rivers", "navigable_lakes", "canals",
+                                       "canalised_river_sections"},
+            "exploited_length_by_type": {"navigable_rivers", "navigable_lakes", "canals",
+                                         "canalised_river_sections"},
+            "network_length_by_class": {"Ia", "Ib", "II", "III", "IV", "Va", "Vb"},
+        }
+        categories = row["categories"]
+        require(row["measure"] in groups and
+                set(unique_index(categories, "group")) == groups[row["measure"]] and
+                all(set(c) == {"group", "length_km"} and
+                    type(c["length_km"]) in (int, float) and math.isfinite(c["length_km"])
+                    and c["length_km"] >= 0 for c in categories)
+                and positive_number(row["reported_total"])
+                and abs(sum(c["length_km"] for c in categories) - row["reported_total"]) <= 0.001,
+                "invalid inland waterway length denominator")
+    for row in data["inland_vessel_stock_samples"]:
+        sources(row)
+        require(row["country"] in countries and row["region"] == "national" and
+                row["population"] and row["observed_on"] and row["activation"] == "research_only"
+                and row["unit"] == "vessel_count" and "weights" not in row
+                and row["vessel_class"] in {"tug", "pusher", "barge", "passenger_vessel"},
+                "invalid inland vessel stock scope or unit")
+        categories = row["categories"]
+        require(set(unique_index(categories, "group")) ==
+                {"up_to_1949", "1950_1969", "1970_1979", "1980_1989", "1990_1999",
+                 "2000_2009", "2010_and_later"} and
+                all(set(c) == {"group", "count"} and
+                    (c["count"] is None or (type(c["count"]) is int and c["count"] >= 0))
+                    for c in categories)
+                and type(row["reported_total"]) is int and row["reported_total"] > 0
+                and sum(c["count"] for c in categories if c["count"] is not None) ==
+                row["reported_total"], "invalid inland vessel stock categories or total")
     for row in data["field_mapping_samples"]:
         sources(row)
         require((("country" in row and "scope" not in row and row["country"] in countries)
@@ -510,7 +575,9 @@ def validate(catalog, inventory):
                                                    "road_edge", "access_crossing", "playground", "sports_facility",
                                                    "cemetery", "allotment", "utility_cabinet", "waste_collection",
                                                    "marina", "waterfront", "bathing_place", "campground",
-                                                   "trail", "outdoor_facility", "rest_area"}
+                                                   "trail", "outdoor_facility", "rest_area", "canal",
+                                                   "waterway_structure", "ferry_crossing", "fishing_harbour",
+                                                   "coastal_building"}
                             and kinds == {"authority_guide"})
                         or (record["feature"] in {"trail", "outdoor_facility"}
                             and kinds == {"service_provider_guide"}),
@@ -580,6 +647,9 @@ def main():
                               "activity_area_type_samples": len(data["activity_area_type_samples"]),
                               "allotment_stock_samples": len(data["allotment_stock_samples"]),
                               "nautical_capacity_samples": len(data["nautical_capacity_samples"]),
+                              "fishing_fleet_profile_samples": len(data["fishing_fleet_profile_samples"]),
+                              "inland_waterway_samples": len(data["inland_waterway_samples"]),
+                              "inland_vessel_stock_samples": len(data["inland_vessel_stock_samples"]),
                               "crop_validation_classes": len(data["crop_validation"]["classes"]),
                               "dataset_metadata_candidates": len(data["dataset_candidates"]),
                               "record_countries": len({r["country"] for r in catalog["records"]}),
@@ -606,6 +676,12 @@ def main():
                                                      if r["country"] == country],
                             nautical_capacity_samples=[r for r in data["nautical_capacity_samples"]
                                                        if r["country"] == country],
+                            fishing_fleet_profile_samples=[r for r in data["fishing_fleet_profile_samples"]
+                                                           if r["country"] == country],
+                            inland_waterway_samples=[r for r in data["inland_waterway_samples"]
+                                                    if r["country"] == country],
+                            inland_vessel_stock_samples=[r for r in data["inland_vessel_stock_samples"]
+                                                        if r["country"] == country],
                             service_access_samples=[r for r in data["service_access_samples"]
                                                     if r["country"] == country],
                             dataset_candidates=[r for r in data["dataset_candidates"]
@@ -616,7 +692,8 @@ def main():
                    data["field_mapping_samples"] + data["service_access_samples"] +
                    data["land_use_area_samples"] + data["activity_area_samples"] +
                    data["activity_area_type_samples"] + data["allotment_stock_samples"] +
-                   data["nautical_capacity_samples"]
+                   data["nautical_capacity_samples"] + data["fishing_fleet_profile_samples"] +
+                   data["inland_waterway_samples"] + data["inland_vessel_stock_samples"]
                    for sid in row["source_ids"]}
             if data["crop_validation"]:
                 ids.update(data["crop_validation"]["source_ids"])

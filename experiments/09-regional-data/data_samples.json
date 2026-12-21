@@ -3647,6 +3647,359 @@
       "limitations": "Monitoring point is not shoreline geometry or service inventory; classification is not visual water colour or real-time safety. Verify distribution rights.",
       "status": "metadata_only",
       "reuse": "reference_only"
+    },
+    {
+      "id": "r10_eu_hvd",
+      "scope": "Europe",
+      "source_ids": [
+        "r10_eu_hvd"
+      ],
+      "data_fields": [
+        "banks at mean water",
+        "shore construction",
+        "lock/dam outline",
+        "port/transshipment",
+        "navigation aids",
+        "fairway"
+      ],
+      "possible_use": "Candidate common feature vocabulary for covered inland navigation networks.",
+      "limitations": "Annex requirements only for Member States to which RIS scope applies; CC BY 4.0 or less restrictive conditions required but individual releases must be checked. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_eu_ris_index",
+      "scope": "Europe",
+      "source_ids": [
+        "r10_eu_ris_index"
+      ],
+      "data_fields": [
+        "ISRS location code",
+        "waterway section",
+        "object reference"
+      ],
+      "possible_use": "Join logical navigation locations across source systems.",
+      "limitations": "Location identifier is not geometry, exact point or mesh identity. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_eu_enc_providers",
+      "scope": "Europe",
+      "source_ids": [
+        "r10_at_viadonau"
+      ],
+      "data_fields": [
+        "national chart providers",
+        "waterway map links"
+      ],
+      "possible_use": "Find separate national coverage and releases.",
+      "limitations": "Directory of links, no unified open layer or common vintage assumed. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_at_iwg",
+      "scope": "AT",
+      "source_ids": [
+        "r10_at_catalog"
+      ],
+      "data_fields": [
+        "inland ENC",
+        "water level reference",
+        "waterway infrastructure"
+      ],
+      "possible_use": "Determine water surface reference and infrastructure joins.",
+      "limitations": "Reference water levels may predate chart publication; check vertical datum. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_at_berths",
+      "scope": "AT",
+      "source_ids": [
+        "r10_at_berth"
+      ],
+      "data_fields": [
+        "berth locations",
+        "berthing context"
+      ],
+      "possible_use": "Find candidate landing and waiting locations.",
+      "limitations": "2019 atlas derived partly from charts; not independent evidence. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_bg_enc",
+      "scope": "BG",
+      "source_ids": [
+        "r10_bg_enc"
+      ],
+      "data_fields": [
+        "RIS index",
+        "Danube chart sectors"
+      ],
+      "possible_use": "Regional inland navigable water features.",
+      "limitations": "Sector version matters; chart viewing is not redistribution clearance. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_ro_enc",
+      "scope": "RO",
+      "source_ids": [
+        "r10_ro_enc"
+      ],
+      "data_fields": [
+        "inland ENC sectors",
+        "download release"
+      ],
+      "possible_use": "Candidate navigation corridor features including lower Danube.",
+      "limitations": "Coverage and dates differ per chart; not whole Romanian river network. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_be_bank_lidar",
+      "scope": "BE",
+      "source_ids": [
+        "r10_be_bank_lidar"
+      ],
+      "data_fields": [
+        "bank point cloud",
+        "survey coverage"
+      ],
+      "possible_use": "Check actual bank/retaining-wall geometry before compacting to simple meshes.",
+      "limitations": "Wallonia only; metadata, no survey points downloaded. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_be_bathy",
+      "scope": "BE",
+      "source_ids": [
+        "r10_be_bathy"
+      ],
+      "data_fields": [
+        "bathymetry",
+        "survey coverage"
+      ],
+      "possible_use": "Separate underwater channel from visible bank shape.",
+      "limitations": "Wallonia only; vertical datum and survey dates must be checked. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_nl_fis",
+      "scope": "NL",
+      "source_ids": [
+        "r10_nl_fis",
+        "r10_nl_fis_service"
+      ],
+      "data_fields": [
+        "bridge clearance",
+        "lock dimensions",
+        "mooring locations"
+      ],
+      "possible_use": "Scoped dimensions and nautical infrastructure joins.",
+      "limitations": "Navigation clearance depends on datum and operation, not building height. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_nl_water_objects",
+      "scope": "NL",
+      "source_ids": [
+        "r10_nl_water_objects",
+        "nl_bgt_licence"
+      ],
+      "data_fields": [
+        "water fittings",
+        "point/line features",
+        "optional types"
+      ],
+      "possible_use": "Map posts, guide structures and debris traps to separate components.",
+      "limitations": "Optional IMGeo fields not nationally complete; validate current edition and geometry. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_nl_water_structures",
+      "scope": "NL",
+      "source_ids": [
+        "r10_nl_water_structures",
+        "nl_bgt_licence"
+      ],
+      "data_fields": [
+        "steigers",
+        "sluizen",
+        "stuwen",
+        "strekdammen"
+      ],
+      "possible_use": "Different water-edge mesh families.",
+      "limitations": "Fixed jetty collection does not cover floating pontoons. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_nl_bank_quay",
+      "scope": "NL",
+      "source_ids": [
+        "r10_nl_bank",
+        "r10_nl_quay",
+        "nl_bgt_licence"
+      ],
+      "data_fields": [
+        "supporting water part",
+        "bank",
+        "mudflat",
+        "quay wall"
+      ],
+      "possible_use": "Recognise hard and soft shore transitions.",
+      "limitations": "Object hierarchy can omit secondary railing; no materials inferred. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_ie_canal",
+      "scope": "IE",
+      "source_ids": [
+        "r10_ie_canal"
+      ],
+      "data_fields": [
+        "managed canal polygon",
+        "operator network"
+      ],
+      "possible_use": "Candidate water surface extent independent of route centreline.",
+      "limitations": "Catalogue states CC BY 4.0; live vector resource not verified; WMS image is not vector. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_gb_crt",
+      "scope": "GB",
+      "source_ids": [
+        "r10_gb_crt"
+      ],
+      "data_fields": [
+        "operator network map",
+        "canal and river names"
+      ],
+      "possible_use": "Candidate corridor index and source discovery.",
+      "limitations": "England/Wales operator network only; bulk download/license not confirmed. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_se_ferry_nvdb",
+      "scope": "SE",
+      "source_ids": [
+        "r10_se_ferry_nvdb"
+      ],
+      "data_fields": [
+        "road-network ferry connection",
+        "product attributes"
+      ],
+      "possible_use": "Resolve movement mode and access endpoints.",
+      "limitations": "Not physical pavement, ramp geometry, timetable or ship roster. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_ee_ports",
+      "scope": "EE",
+      "source_ids": [
+        "r10_ee_ports",
+        "r10_ee_systems"
+      ],
+      "data_fields": [
+        "registered port",
+        "technical data",
+        "services",
+        "location/layout information"
+      ],
+      "possible_use": "Distinguish site role from individual berth geometry.",
+      "limitations": "Administrative registry; access and reuse at record level not established. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_eu_major_ports",
+      "scope": "Europe",
+      "source_ids": [
+        "r10_eu_ports"
+      ],
+      "data_fields": [
+        "2020 major port location",
+        "selected port type"
+      ],
+      "possible_use": "Seed larger harbour contexts; compare coverage to small sites.",
+      "limitations": "Selection thresholds exclude many small fishing harbours; cannot infer absence. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_eu_fleet",
+      "scope": "Europe",
+      "source_ids": [
+        "r10_eu_fleet",
+        "r10_eu_fleet_meta"
+      ],
+      "data_fields": [
+        "vessel length overall",
+        "gear classification",
+        "fleet reporting coverage"
+      ],
+      "possible_use": "Aggregate generic boat-size and gear categories; do not retrieve identifiable vessels.",
+      "limitations": "Fleet stock is not snapshot occupancy and not appearance or hull class. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_hr_landing",
+      "scope": "HR",
+      "source_ids": [
+        "r10_hr_landing"
+      ],
+      "data_fields": [
+        "landing sites for vessels over 15 m"
+      ],
+      "possible_use": "Candidate larger-vessel fishing facility marker.",
+      "limitations": "Excludes smaller vessels by definition; coverage not all landings. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_pl_topo_water",
+      "scope": "PL",
+      "source_ids": [
+        "r8_pl_bdot10k",
+        "r8_pl_bdot10k_parquet"
+      ],
+      "data_fields": [
+        "topographic water features",
+        "engineering objects"
+      ],
+      "possible_use": "Cross-check waterway footprints against navigation data.",
+      "limitations": "Specific object codes/geometry require source schema validation; no added code guessed. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r10_pl_inland_stats",
+      "scope": "PL",
+      "source_ids": [
+        "r10_pl_inland_stats"
+      ],
+      "data_fields": [
+        "waterway length by type/class",
+        "exploited length",
+        "fleet by vessel type and construction era"
+      ],
+      "possible_use": "Reference relative infrastructure mix and original generic inland vessel variants.",
+      "limitations": "National aggregates; no local placements or hull templates. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
     }
   ],
   "road_length_samples": [
@@ -8018,6 +8371,90 @@
       ],
       "activation": "research_only",
       "limitations": "Selected 1–13 domain values; current version and exact theme linkage require verification."
+    },
+    {
+      "id": "r10_nl_water_fitting_codes",
+      "country": "NL",
+      "source_ids": [
+        "r10_nl_water_objects"
+      ],
+      "source_field": "IMGeo waterinrichtingselement type",
+      "entries": [
+        {
+          "code": "remmingswerk",
+          "meaning": "waiting_or_mooring_structure"
+        },
+        {
+          "code": "geleidewerk",
+          "meaning": "vessel_guidance_structure"
+        },
+        {
+          "code": "vuilvang",
+          "meaning": "debris_interception"
+        },
+        {
+          "code": "betonning",
+          "meaning": "navigation_mark"
+        },
+        {
+          "code": "meerpaal",
+          "meaning": "mooring_post"
+        },
+        {
+          "code": "hoogtemerk",
+          "meaning": "water_height_mark"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Source names, not numeric codes; optional classes, in handbook. Geometry and version need validation."
+    },
+    {
+      "id": "r10_nl_structure_codes",
+      "country": "NL",
+      "source_ids": [
+        "r10_nl_water_structures"
+      ],
+      "source_field": "IMGeo kunstwerkdeel type",
+      "entries": [
+        {
+          "code": "steiger",
+          "meaning": "fixed_nonfloating_jetty"
+        },
+        {
+          "code": "sluis",
+          "meaning": "moveable_water_barrier_or_lock"
+        },
+        {
+          "code": "stuw",
+          "meaning": "water_level_weir"
+        },
+        {
+          "code": "strekdam",
+          "meaning": "water_defence_structure"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Source type names; broad lock meaning does not prove a chamber; floating jetties excluded."
+    },
+    {
+      "id": "r10_nl_bank_codes",
+      "country": "NL",
+      "source_ids": [
+        "r10_nl_bank"
+      ],
+      "source_field": "IMGeo ondersteunendwaterdeel type",
+      "entries": [
+        {
+          "code": "oever, slootkant",
+          "meaning": "bank_or_ditch_edge"
+        },
+        {
+          "code": "slik",
+          "meaning": "tidal_mudflat"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Source labels; not bank materials, dimensions or frequencies."
     }
   ],
   "service_access_samples": [
@@ -14436,6 +14873,1542 @@
         "r9_hr_nautical"
       ],
       "limitations": "Published capacity by vessel length, not measured vessel lengths or occupancy. National commercial tourist service survey, not a local berth, boat placement or spawn probability.",
+      "activation": "research_only"
+    }
+  ],
+  "fishing_fleet_profile_samples": [
+    {
+      "id": "r10_fleet_gr",
+      "country": "GR",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 11452,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0
+        },
+        {
+          "group": "0-11 m",
+          "percent": 93.59937
+        },
+        {
+          "group": "12-23 m",
+          "percent": 4.93364
+        },
+        {
+          "group": "24-39 m",
+          "percent": 1.46699
+        }
+      ],
+      "gear_distribution": null,
+      "source_ids": [
+        "r10_fleet_gr"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_ee",
+      "country": "EE",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 2058,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0.19436
+        },
+        {
+          "group": "0-11 m",
+          "percent": 98.68805
+        },
+        {
+          "group": "12-23 m",
+          "percent": 0.43732
+        },
+        {
+          "group": "24-39 m",
+          "percent": 0.68027
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 57.24004
+        },
+        {
+          "group": "Traps",
+          "percent": 29.39747
+        },
+        {
+          "group": "Hooks and lines",
+          "percent": 10.68999
+        },
+        {
+          "group": "Trawls",
+          "percent": 1.16618
+        },
+        {
+          "group": "Others",
+          "percent": 1.50632
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_ee"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_lv",
+      "country": "LV",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 671,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 1.06222
+        },
+        {
+          "group": "0-11 m",
+          "percent": 93.17147
+        },
+        {
+          "group": "12-23 m",
+          "percent": 1.82094
+        },
+        {
+          "group": "24-39 m",
+          "percent": 3.94537
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 93.17147
+        },
+        {
+          "group": "Trawls",
+          "percent": 6.67678
+        },
+        {
+          "group": "Traps",
+          "percent": 0.15175
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_lv"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_lt",
+      "country": "LT",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 105,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 6.36364
+        },
+        {
+          "group": "0-11 m",
+          "percent": 82.72727
+        },
+        {
+          "group": "12-23 m",
+          "percent": 2.72727
+        },
+        {
+          "group": "24-39 m",
+          "percent": 8.18182
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 86.36364
+        },
+        {
+          "group": "Trawls",
+          "percent": 13.63636
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_lt"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_pl",
+      "country": "PL",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 662,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0.41609
+        },
+        {
+          "group": "0-11 m",
+          "percent": 80.72122
+        },
+        {
+          "group": "12-23 m",
+          "percent": 12.76006
+        },
+        {
+          "group": "24-39 m",
+          "percent": 6.10264
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 63.38419
+        },
+        {
+          "group": "Trawls",
+          "percent": 16.92094
+        },
+        {
+          "group": "Traps",
+          "percent": 16.50485
+        },
+        {
+          "group": "Hooks and lines",
+          "percent": 3.19001
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_pl"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_ro",
+      "country": "RO",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 151,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0
+        },
+        {
+          "group": "0-11 m",
+          "percent": 81.45695
+        },
+        {
+          "group": "12-23 m",
+          "percent": 17.21854
+        },
+        {
+          "group": "24-39 m",
+          "percent": 1.3245
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 42.38411
+        },
+        {
+          "group": "Trawls",
+          "percent": 27.81457
+        },
+        {
+          "group": "Hooks and lines",
+          "percent": 21.19205
+        },
+        {
+          "group": "Seines",
+          "percent": 2.64901
+        },
+        {
+          "group": "Miscellaneous gear",
+          "percent": 3.31126
+        },
+        {
+          "group": "Traps",
+          "percent": 2.64901
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_ro"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_bg",
+      "country": "BG",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 1741,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0
+        },
+        {
+          "group": "0-11 m",
+          "percent": 95.09476
+        },
+        {
+          "group": "12-23 m",
+          "percent": 4.29208
+        },
+        {
+          "group": "24-39 m",
+          "percent": 0.61315
+        }
+      ],
+      "gear_distribution": null,
+      "source_ids": [
+        "r10_fleet_bg"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_si",
+      "country": "SI",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2024,
+      "profile_stock_total": 134,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0
+        },
+        {
+          "group": "0-11 m",
+          "percent": 87.31343
+        },
+        {
+          "group": "12-23 m",
+          "percent": 12.68657
+        },
+        {
+          "group": "24-39 m",
+          "percent": 0
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 82.08955
+        },
+        {
+          "group": "Trawls",
+          "percent": 12.68657
+        },
+        {
+          "group": "Others (mainly surrounding nets)",
+          "percent": 5.22388
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_si"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_es",
+      "country": "ES",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 8324,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 1.15052
+        },
+        {
+          "group": "0-11 m",
+          "percent": 73.47883
+        },
+        {
+          "group": "12-23 m",
+          "percent": 18.7285
+        },
+        {
+          "group": "24-39 m",
+          "percent": 6.64215
+        }
+      ],
+      "gear_distribution": null,
+      "source_ids": [
+        "r10_fleet_es"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_pt",
+      "country": "PT",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 6782,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0.23471
+        },
+        {
+          "group": "0-11 m",
+          "percent": 90.14229
+        },
+        {
+          "group": "12-23 m",
+          "percent": 7.34927
+        },
+        {
+          "group": "24-39 m",
+          "percent": 2.27373
+        }
+      ],
+      "gear_distribution": null,
+      "source_ids": [
+        "r10_fleet_pt"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_nl",
+      "country": "NL",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 767,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 9.38722
+        },
+        {
+          "group": "0-11 m",
+          "percent": 45.89309
+        },
+        {
+          "group": "12-23 m",
+          "percent": 28.16167
+        },
+        {
+          "group": "24-39 m",
+          "percent": 16.55802
+        }
+      ],
+      "gear_distribution": null,
+      "source_ids": [
+        "r10_fleet_nl"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_fi",
+      "country": "FI",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 3200,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0.09375
+        },
+        {
+          "group": "0-11 m",
+          "percent": 98.28125
+        },
+        {
+          "group": "12-23 m",
+          "percent": 1.15625
+        },
+        {
+          "group": "24-39 m",
+          "percent": 0.46875
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 73.78125
+        },
+        {
+          "group": "Traps",
+          "percent": 22.875
+        },
+        {
+          "group": "Trawls",
+          "percent": 2.09375
+        },
+        {
+          "group": "Hooks and lines",
+          "percent": 0.875
+        },
+        {
+          "group": "Others (mainly lift nets)",
+          "percent": 0.375
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_fi"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_dk",
+      "country": "DK",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 1708,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 1.18846
+        },
+        {
+          "group": "0-11 m",
+          "percent": 83.75778
+        },
+        {
+          "group": "12-23 m",
+          "percent": 13.58234
+        },
+        {
+          "group": "24-39 m",
+          "percent": 1.47142
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 76.28749
+        },
+        {
+          "group": "Trawls",
+          "percent": 15.16695
+        },
+        {
+          "group": "Dredges",
+          "percent": 3.16921
+        },
+        {
+          "group": "Traps",
+          "percent": 2.94284
+        },
+        {
+          "group": "Hooks and lines",
+          "percent": 1.24505
+        },
+        {
+          "group": "Seines",
+          "percent": 1.18846
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_dk"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_se",
+      "country": "SE",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 913,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0.78844
+        },
+        {
+          "group": "0-11 m",
+          "percent": 91.1958
+        },
+        {
+          "group": "12-23 m",
+          "percent": 7.09593
+        },
+        {
+          "group": "24-39 m",
+          "percent": 0.91984
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Traps",
+          "percent": 52.03679
+        },
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 29.04074
+        },
+        {
+          "group": "Trawls",
+          "percent": 15.76873
+        },
+        {
+          "group": "Hooks and lines",
+          "percent": 1.83968
+        },
+        {
+          "group": "Others",
+          "percent": 1.31406
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_se"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_it",
+      "country": "IT",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 12321,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0.15451
+        },
+        {
+          "group": "0-11 m",
+          "percent": 72.09075
+        },
+        {
+          "group": "12-23 m",
+          "percent": 25.40457
+        },
+        {
+          "group": "24-39 m",
+          "percent": 2.35017
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Hooks and lines",
+          "percent": 40.00976
+        },
+        {
+          "group": "Trawls",
+          "percent": 19.86663
+        },
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 18.83386
+        },
+        {
+          "group": "Surrounding nets",
+          "percent": 15.31268
+        },
+        {
+          "group": "Others (mainly dredges)",
+          "percent": 5.97707
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_it"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_fr",
+      "country": "FR",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 5856,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0.53556
+        },
+        {
+          "group": "0-11 m",
+          "percent": 86.92887
+        },
+        {
+          "group": "12-23 m",
+          "percent": 10.14226
+        },
+        {
+          "group": "24-39 m",
+          "percent": 2.39331
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 31.83264
+        },
+        {
+          "group": "Traps",
+          "percent": 25.37238
+        },
+        {
+          "group": "Hooks and lines",
+          "percent": 20.08368
+        },
+        {
+          "group": "Trawls",
+          "percent": 13.50628
+        },
+        {
+          "group": "Dredges",
+          "percent": 5.64017
+        },
+        {
+          "group": "Others",
+          "percent": 3.56485
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_fr"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_ie",
+      "country": "IE",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 2022,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 1.28777
+        },
+        {
+          "group": "0-11 m",
+          "percent": 87.76622
+        },
+        {
+          "group": "12-23 m",
+          "percent": 7.08271
+        },
+        {
+          "group": "24-39 m",
+          "percent": 3.8633
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Traps",
+          "percent": 38.43487
+        },
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 23.77415
+        },
+        {
+          "group": "Dredges",
+          "percent": 19.86132
+        },
+        {
+          "group": "Trawls",
+          "percent": 12.63001
+        },
+        {
+          "group": "Hooks and lines",
+          "percent": 3.81377
+        },
+        {
+          "group": "Others",
+          "percent": 1.48588
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_ie"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_be",
+      "country": "BE",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 61,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0
+        },
+        {
+          "group": "0-11 m",
+          "percent": 0
+        },
+        {
+          "group": "12-23 m",
+          "percent": 43.33333
+        },
+        {
+          "group": "24-39 m",
+          "percent": 56.66667
+        }
+      ],
+      "gear_distribution": null,
+      "source_ids": [
+        "r10_fleet_be"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_de",
+      "country": "DE",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 1087,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 1.53153
+        },
+        {
+          "group": "0-11 m",
+          "percent": 79.45946
+        },
+        {
+          "group": "12-23 m",
+          "percent": 16.75676
+        },
+        {
+          "group": "24-39 m",
+          "percent": 2.25225
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 73.96396
+        },
+        {
+          "group": "Trawls",
+          "percent": 21.17117
+        },
+        {
+          "group": "Traps",
+          "percent": 2.97297
+        },
+        {
+          "group": "Dredges",
+          "percent": 0.99099
+        },
+        {
+          "group": "Hooks and lines",
+          "percent": 0.9009
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_de"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_mt",
+      "country": "MT",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 845,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0
+        },
+        {
+          "group": "0-11 m",
+          "percent": 92.66272
+        },
+        {
+          "group": "12-23 m",
+          "percent": 6.39053
+        },
+        {
+          "group": "24-39 m",
+          "percent": 0.94675
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Hooks and lines",
+          "percent": 53.37278
+        },
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 32.07101
+        },
+        {
+          "group": "Traps",
+          "percent": 10.29586
+        },
+        {
+          "group": "Surrounding nets",
+          "percent": 2.48521
+        },
+        {
+          "group": "Trawls",
+          "percent": 1.77515
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_mt"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_fleet_cy",
+      "country": "CY",
+      "region": "national",
+      "population": "national fishing fleet, EUMOFA profile charts",
+      "profile_stock_year": 2025,
+      "profile_stock_total": 811,
+      "chart_observation_year": null,
+      "basis": "reported_chart_percent",
+      "unit": "percent_vessels",
+      "length_distribution": [
+        {
+          "group": ">40 m",
+          "percent": 0
+        },
+        {
+          "group": "0-11 m",
+          "percent": 94.82121
+        },
+        {
+          "group": "12-23 m",
+          "percent": 4.56227
+        },
+        {
+          "group": "24-39 m",
+          "percent": 0.61652
+        }
+      ],
+      "gear_distribution": [
+        {
+          "group": "Gill nets and entangling nets",
+          "percent": 90.99877
+        },
+        {
+          "group": "Hooks and lines",
+          "percent": 7.76819
+        },
+        {
+          "group": "Others",
+          "percent": 1.23305
+        }
+      ],
+      "source_ids": [
+        "r10_fleet_cy"
+      ],
+      "limitations": "Chart observation year and denominators not established; profile headline total may not reconcile with chart percentages. Labels preserved verbatim including >40 m. Null gear means not extracted, not absent. Marginal length and gear distributions are not joint distributions, local occupancy or spawn weights.",
+      "activation": "research_only"
+    }
+  ],
+  "inland_waterway_samples": [
+    {
+      "id": "r10_pl_network_length_by_type_2022",
+      "country": "PL",
+      "region": "national",
+      "population": "Polish classified inland waterways",
+      "observed_on": "2022",
+      "measure": "network_length_by_type",
+      "unit": "km",
+      "reported_total": 3767.8,
+      "categories": [
+        {
+          "group": "navigable_rivers",
+          "length_km": 2522.6
+        },
+        {
+          "group": "navigable_lakes",
+          "length_km": 254.8
+        },
+        {
+          "group": "canals",
+          "length_km": 334.7
+        },
+        {
+          "group": "canalised_river_sections",
+          "length_km": 655.7
+        }
+      ],
+      "source_ids": [
+        "r10_pl_inland_stats"
+      ],
+      "limitations": "National aggregate lengths; not river-width, water surface area, local canal density or spawn weights. Exploited network distinct from total classified network.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_pl_network_length_by_type_2023",
+      "country": "PL",
+      "region": "national",
+      "population": "Polish classified inland waterways",
+      "observed_on": "2023",
+      "measure": "network_length_by_type",
+      "unit": "km",
+      "reported_total": 3767.4,
+      "categories": [
+        {
+          "group": "navigable_rivers",
+          "length_km": 2522.2
+        },
+        {
+          "group": "navigable_lakes",
+          "length_km": 254.8
+        },
+        {
+          "group": "canals",
+          "length_km": 334.7
+        },
+        {
+          "group": "canalised_river_sections",
+          "length_km": 655.7
+        }
+      ],
+      "source_ids": [
+        "r10_pl_inland_stats"
+      ],
+      "limitations": "National aggregate lengths; not river-width, water surface area, local canal density or spawn weights. Exploited network distinct from total classified network.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_pl_exploited_length_by_type_2023",
+      "country": "PL",
+      "region": "national",
+      "population": "Polish classified inland waterways",
+      "observed_on": "2023",
+      "measure": "exploited_length_by_type",
+      "unit": "km",
+      "reported_total": 3549.2,
+      "categories": [
+        {
+          "group": "navigable_rivers",
+          "length_km": 2329.4
+        },
+        {
+          "group": "navigable_lakes",
+          "length_km": 254.8
+        },
+        {
+          "group": "canals",
+          "length_km": 332.8
+        },
+        {
+          "group": "canalised_river_sections",
+          "length_km": 632.2
+        }
+      ],
+      "source_ids": [
+        "r10_pl_inland_stats"
+      ],
+      "limitations": "National aggregate lengths; not river-width, water surface area, local canal density or spawn weights. Exploited network distinct from total classified network.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_pl_network_length_by_class_2023",
+      "country": "PL",
+      "region": "national",
+      "population": "Polish classified inland waterways",
+      "observed_on": "2023",
+      "measure": "network_length_by_class",
+      "unit": "km",
+      "reported_total": 3767.4,
+      "categories": [
+        {
+          "group": "Ia",
+          "length_km": 1185.7
+        },
+        {
+          "group": "Ib",
+          "length_km": 903.6
+        },
+        {
+          "group": "II",
+          "length_km": 1047.2
+        },
+        {
+          "group": "III",
+          "length_km": 425.0
+        },
+        {
+          "group": "IV",
+          "length_km": 37.5
+        },
+        {
+          "group": "Va",
+          "length_km": 46.8
+        },
+        {
+          "group": "Vb",
+          "length_km": 121.6
+        }
+      ],
+      "source_ids": [
+        "r10_pl_inland_stats"
+      ],
+      "limitations": "National aggregate lengths; not river-width, water surface area, local canal density or spawn weights. Exploited network distinct from total classified network.",
+      "activation": "research_only"
+    }
+  ],
+  "inland_vessel_stock_samples": [
+    {
+      "id": "r10_pl_tug_2022",
+      "country": "PL",
+      "region": "national",
+      "population": "Polish inland vessel stock by construction period and type",
+      "observed_on": "2022",
+      "vessel_class": "tug",
+      "unit": "vessel_count",
+      "reported_total": 26,
+      "categories": [
+        {
+          "group": "up_to_1949",
+          "count": 2
+        },
+        {
+          "group": "1950_1969",
+          "count": 8
+        },
+        {
+          "group": "1970_1979",
+          "count": 4
+        },
+        {
+          "group": "1980_1989",
+          "count": 9
+        },
+        {
+          "group": "1990_1999",
+          "count": 1
+        },
+        {
+          "group": "2000_2009",
+          "count": 2
+        },
+        {
+          "group": "2010_and_later",
+          "count": null
+        }
+      ],
+      "source_ids": [
+        "r10_pl_inland_stats"
+      ],
+      "limitations": "Table 4 national stock; null preserves printed dash instead of asserting observation. Stock does not establish active use, visual condition, hull length or where vessels are moored. Barge subtype totals not reconciled here.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_pl_tug_2023",
+      "country": "PL",
+      "region": "national",
+      "population": "Polish inland vessel stock by construction period and type",
+      "observed_on": "2023",
+      "vessel_class": "tug",
+      "unit": "vessel_count",
+      "reported_total": 30,
+      "categories": [
+        {
+          "group": "up_to_1949",
+          "count": 2
+        },
+        {
+          "group": "1950_1969",
+          "count": 10
+        },
+        {
+          "group": "1970_1979",
+          "count": 5
+        },
+        {
+          "group": "1980_1989",
+          "count": 9
+        },
+        {
+          "group": "1990_1999",
+          "count": 1
+        },
+        {
+          "group": "2000_2009",
+          "count": 3
+        },
+        {
+          "group": "2010_and_later",
+          "count": null
+        }
+      ],
+      "source_ids": [
+        "r10_pl_inland_stats"
+      ],
+      "limitations": "Table 4 national stock; null preserves printed dash instead of asserting observation. Stock does not establish active use, visual condition, hull length or where vessels are moored. Barge subtype totals not reconciled here.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_pl_pusher_2022",
+      "country": "PL",
+      "region": "national",
+      "population": "Polish inland vessel stock by construction period and type",
+      "observed_on": "2022",
+      "vessel_class": "pusher",
+      "unit": "vessel_count",
+      "reported_total": 98,
+      "categories": [
+        {
+          "group": "up_to_1949",
+          "count": 3
+        },
+        {
+          "group": "1950_1969",
+          "count": 20
+        },
+        {
+          "group": "1970_1979",
+          "count": 44
+        },
+        {
+          "group": "1980_1989",
+          "count": 27
+        },
+        {
+          "group": "1990_1999",
+          "count": 4
+        },
+        {
+          "group": "2000_2009",
+          "count": null
+        },
+        {
+          "group": "2010_and_later",
+          "count": null
+        }
+      ],
+      "source_ids": [
+        "r10_pl_inland_stats"
+      ],
+      "limitations": "Table 4 national stock; null preserves printed dash instead of asserting observation. Stock does not establish active use, visual condition, hull length or where vessels are moored. Barge subtype totals not reconciled here.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_pl_pusher_2023",
+      "country": "PL",
+      "region": "national",
+      "population": "Polish inland vessel stock by construction period and type",
+      "observed_on": "2023",
+      "vessel_class": "pusher",
+      "unit": "vessel_count",
+      "reported_total": 111,
+      "categories": [
+        {
+          "group": "up_to_1949",
+          "count": 3
+        },
+        {
+          "group": "1950_1969",
+          "count": 26
+        },
+        {
+          "group": "1970_1979",
+          "count": 47
+        },
+        {
+          "group": "1980_1989",
+          "count": 31
+        },
+        {
+          "group": "1990_1999",
+          "count": 4
+        },
+        {
+          "group": "2000_2009",
+          "count": null
+        },
+        {
+          "group": "2010_and_later",
+          "count": null
+        }
+      ],
+      "source_ids": [
+        "r10_pl_inland_stats"
+      ],
+      "limitations": "Table 4 national stock; null preserves printed dash instead of asserting observation. Stock does not establish active use, visual condition, hull length or where vessels are moored. Barge subtype totals not reconciled here.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_pl_barge_2022",
+      "country": "PL",
+      "region": "national",
+      "population": "Polish inland vessel stock by construction period and type",
+      "observed_on": "2022",
+      "vessel_class": "barge",
+      "unit": "vessel_count",
+      "reported_total": 239,
+      "categories": [
+        {
+          "group": "up_to_1949",
+          "count": 15
+        },
+        {
+          "group": "1950_1969",
+          "count": 66
+        },
+        {
+          "group": "1970_1979",
+          "count": 76
+        },
+        {
+          "group": "1980_1989",
+          "count": 76
+        },
+        {
+          "group": "1990_1999",
+          "count": 6
+        },
+        {
+          "group": "2000_2009",
+          "count": null
+        },
+        {
+          "group": "2010_and_later",
+          "count": null
+        }
+      ],
+      "source_ids": [
+        "r10_pl_inland_stats"
+      ],
+      "limitations": "Table 4 national stock; null preserves printed dash instead of asserting observation. Stock does not establish active use, visual condition, hull length or where vessels are moored. Barge subtype totals not reconciled here.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_pl_barge_2023",
+      "country": "PL",
+      "region": "national",
+      "population": "Polish inland vessel stock by construction period and type",
+      "observed_on": "2023",
+      "vessel_class": "barge",
+      "unit": "vessel_count",
+      "reported_total": 250,
+      "categories": [
+        {
+          "group": "up_to_1949",
+          "count": 17
+        },
+        {
+          "group": "1950_1969",
+          "count": 66
+        },
+        {
+          "group": "1970_1979",
+          "count": 80
+        },
+        {
+          "group": "1980_1989",
+          "count": 78
+        },
+        {
+          "group": "1990_1999",
+          "count": 8
+        },
+        {
+          "group": "2000_2009",
+          "count": null
+        },
+        {
+          "group": "2010_and_later",
+          "count": 1
+        }
+      ],
+      "source_ids": [
+        "r10_pl_inland_stats"
+      ],
+      "limitations": "Table 4 national stock; null preserves printed dash instead of asserting observation. Stock does not establish active use, visual condition, hull length or where vessels are moored. Barge subtype totals not reconciled here.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_pl_passenger_vessel_2022",
+      "country": "PL",
+      "region": "national",
+      "population": "Polish inland vessel stock by construction period and type",
+      "observed_on": "2022",
+      "vessel_class": "passenger_vessel",
+      "unit": "vessel_count",
+      "reported_total": 116,
+      "categories": [
+        {
+          "group": "up_to_1949",
+          "count": 11
+        },
+        {
+          "group": "1950_1969",
+          "count": 49
+        },
+        {
+          "group": "1970_1979",
+          "count": 11
+        },
+        {
+          "group": "1980_1989",
+          "count": 9
+        },
+        {
+          "group": "1990_1999",
+          "count": 9
+        },
+        {
+          "group": "2000_2009",
+          "count": 13
+        },
+        {
+          "group": "2010_and_later",
+          "count": 14
+        }
+      ],
+      "source_ids": [
+        "r10_pl_inland_stats"
+      ],
+      "limitations": "Table 4 national stock; null preserves printed dash instead of asserting observation. Stock does not establish active use, visual condition, hull length or where vessels are moored. Barge subtype totals not reconciled here.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r10_pl_passenger_vessel_2023",
+      "country": "PL",
+      "region": "national",
+      "population": "Polish inland vessel stock by construction period and type",
+      "observed_on": "2023",
+      "vessel_class": "passenger_vessel",
+      "unit": "vessel_count",
+      "reported_total": 109,
+      "categories": [
+        {
+          "group": "up_to_1949",
+          "count": 11
+        },
+        {
+          "group": "1950_1969",
+          "count": 46
+        },
+        {
+          "group": "1970_1979",
+          "count": 12
+        },
+        {
+          "group": "1980_1989",
+          "count": 8
+        },
+        {
+          "group": "1990_1999",
+          "count": 9
+        },
+        {
+          "group": "2000_2009",
+          "count": 11
+        },
+        {
+          "group": "2010_and_later",
+          "count": 12
+        }
+      ],
+      "source_ids": [
+        "r10_pl_inland_stats"
+      ],
+      "limitations": "Table 4 national stock; null preserves printed dash instead of asserting observation. Stock does not establish active use, visual condition, hull length or where vessels are moored. Barge subtype totals not reconciled here.",
       "activation": "research_only"
     }
   ]

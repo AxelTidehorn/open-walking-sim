@@ -588,5 +588,87 @@ class ResearchCatalogueTest(unittest.TestCase):
         self.assertFalse(hr["runtime_enabled"])
 
 
+    def test_fishing_fleet_keeps_chart_and_headline_separate(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = {r["country"]: r for r in data["fishing_fleet_profile_samples"]}
+        self.assertEqual(len(rows), 21)
+        self.assertEqual(sum(r["gear_distribution"] is not None for r in rows.values()), 15)
+        self.assertEqual(rows["BE"]["profile_stock_total"], 61)
+        be = {c["group"]: c["percent"] for c in rows["BE"]["length_distribution"]}
+        self.assertEqual(be["12-23 m"], 43.33333)
+        self.assertNotAlmostEqual(be["12-23 m"] * 61 / 100,
+                                  round(be["12-23 m"] * 61 / 100), places=3)
+        self.assertIsNone(rows["BE"]["chart_observation_year"])
+        self.assertIsNone(rows["BE"]["gear_distribution"])
+        self.assertEqual(rows["SI"]["profile_stock_year"], 2024)
+        self.assertEqual(rows["LT"]["profile_stock_total"], 105)
+        for key, value in (("chart_observation_year", 2025), ("count_total", 61),
+                           ("weights", [1]), ("gear_distribution", [])):
+            broken = copy.deepcopy(data)
+            broken["fishing_fleet_profile_samples"][0][key] = value
+            with self.assertRaises(ValueError):
+                validate_data_samples(broken, self.catalog, self.inventory)
+        broken = copy.deepcopy(data)
+        broken["fishing_fleet_profile_samples"][0]["length_distribution"][0]["percent"] += 1
+        with self.assertRaises(ValueError):
+            validate_data_samples(broken, self.catalog, self.inventory)
+
+    def test_polish_navigation_length_and_vessel_stock_are_separate(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = {r["id"]: r for r in data["inland_waterway_samples"]}
+        self.assertEqual(rows["r10_pl_network_length_by_type_2023"]["reported_total"], 3767.4)
+        self.assertEqual(rows["r10_pl_exploited_length_by_type_2023"]["reported_total"], 3549.2)
+        self.assertEqual(rows["r10_pl_network_length_by_class_2023"]["reported_total"], 3767.4)
+        stock = {r["id"]: r for r in data["inland_vessel_stock_samples"]}
+        self.assertEqual(stock["r10_pl_barge_2023"]["reported_total"], 250)
+        self.assertIsNone(stock["r10_pl_barge_2023"]["categories"][-2]["count"])
+        self.assertEqual(stock["r10_pl_tug_2023"]["reported_total"], 30)
+        for family, key, value in (
+                ("inland_waterway_samples", "reported_total", 0),
+                ("inland_waterway_samples", "unit", "vessel_count"),
+                ("inland_vessel_stock_samples", "reported_total", 100),
+                ("inland_vessel_stock_samples", "weights", [1])):
+            broken = copy.deepcopy(data)
+            broken[family][0][key] = value
+            with self.assertRaises(ValueError):
+                validate_data_samples(broken, self.catalog, self.inventory)
+
+    def test_canal_structure_semantics_and_local_scope(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        maps = {r["id"]: {c["code"]: c["meaning"] for c in r["entries"]}
+                for r in data["field_mapping_samples"]}
+        m = maps["r10_nl_structure_codes"]
+        self.assertNotEqual(m["sluis"], m["stuw"])
+        self.assertEqual(m["steiger"], "fixed_nonfloating_jetty")
+        m = maps["r10_nl_water_fitting_codes"]
+        self.assertNotEqual(m["meerpaal"], m["remmingswerk"])
+        gr = lookup(self.catalog, self.inventory, "GR", "klima_milos", "coastal_building")
+        self.assertTrue(any(r["id"] == "r10_gr_klima" for r in gr["records"]))
+        other = lookup(self.catalog, self.inventory, "GR", "crete", "coastal_building")
+        self.assertFalse(any(r["id"] == "r10_gr_klima" for r in other["records"]))
+
+    def test_fleet_and_waterway_country_filter_links_sources(self):
+        import json
+        import subprocess
+        import sys
+        from pathlib import Path
+        script = str(Path(__file__).with_name("lookup.py"))
+        def sample(country):
+            return json.loads(subprocess.check_output([sys.executable, script, "samples",
+                                                       "--country", country], text=True))
+        pl = sample("PL")
+        self.assertEqual(len(pl["fishing_fleet_profile_samples"]), 1)
+        self.assertEqual(len(pl["inland_waterway_samples"]), 4)
+        self.assertEqual(len(pl["inland_vessel_stock_samples"]), 8)
+        self.assertIn("r10_pl_inland_stats", {r["id"] for r in pl["sources"]})
+        ee = sample("EE")
+        self.assertFalse(ee["inland_waterway_samples"])
+        self.assertFalse(ee["inland_vessel_stock_samples"])
+        self.assertEqual(len(ee["fishing_fleet_profile_samples"]), 1)
+        self.assertIn("r10_fleet_ee", {r["id"] for r in ee["sources"]})
+        self.assertNotIn("r10_pl_inland_stats", {r["id"] for r in ee["sources"]})
+        self.assertFalse(pl["runtime_enabled"])
+
+
 if __name__ == "__main__":
     unittest.main()
