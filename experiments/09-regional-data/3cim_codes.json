@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "status": "research_preview",
+  "runtime_enabled": false,
+  "country": "SE",
+  "source": {
+    "repository": "https://github.com/3CIM/3CIM2.0",
+    "licence": "CC0-1.0",
+    "retrieved_on": "2026-12-21",
+    "schema_blob": "38efa01afeadb2f57ea4f5476faa2d29d8445320",
+    "note": "Public 3CIM repository CC0. Source codes are actual code-list values, not evidence that any building is populated. Tokens are suggested Somewhere descriptors; no activation."
+  },
+  "fields": {
+    "architecturalStyle": {
+      "blob": "fa3c9499f3bf86e45033e206e57c8dca257d4dc2",
+      "output": "architectural_style_hint",
+      "values": {
+        "10000": ["Samtida", "contemporary"],
+        "10100": ["Klassicism", "classicism"],
+        "10200": ["Funktionalism", "functionalism"],
+        "10300": ["Traditionell", "traditional"],
+        "10400": ["Glasfasad", "glass_facade"],
+        "10500": ["Fönsterband", "ribbon_windows"]
+      }
+    },
+    "facadeAppearanceMaterial": {
+      "blob": "e70cf9ca5bb2cf377d87823eed7a573e8757c4eb",
+      "output": "facade_material",
+      "values": {
+        "10000": ["Tegel", "brick"],
+        "10100": ["Stuckatur", "stucco"],
+        "10200": ["Trä", "wood"],
+        "10300": ["Metall", "metal"],
+        "10400": ["Betong", "concrete"]
+      }
+    },
+    "facadeBaseAppearanceMaterial": {
+      "blob": "b8d0b48bfad312a202aa224c3321700e6b074dcb",
+      "output": "facade_base_material",
+      "values": {
+        "10000": ["Tegel", "brick"],
+        "10100": ["Stuckatur", "stucco"],
+        "10200": ["Trä", "wood"],
+        "10300": ["Metall", "metal"],
+        "10400": ["Betong", "concrete"]
+      }
+    },
+    "roofAppearanceMaterial": {
+      "blob": "86d3950cac5f70739618bc0f3bc23e5fc909be71",
+      "output": "roof_material",
+      "values": {
+        "10000": ["Plåt", "sheet_metal"],
+        "10100": ["Takpannor", "tiles_unspecified"],
+        "10200": ["Shingel", "shingle"],
+        "10300": ["Grönt tak", "green_roof"],
+        "10400": ["Bitumen", "bitumen"]
+      }
+    },
+    "parametricModuleSequenceType": {
+      "blob": "01617f76e1dfceb675780cca7e7ab874234e8fcf",
+      "output": "facade_recipe_hint",
+      "values": {
+        "10000": ["Lagerbyggnad", "warehouse"],
+        "10100": ["Skyskrapa", "skyscraper"],
+        "10200": ["Servicebyggnad", "service_building"],
+        "10300": ["Bostadshus med butikslokal", "residential_with_shop"],
+        "10400": ["Bostadshus utan butikslokal", "residential_without_shop"],
+        "10500": ["Kontorsbyggnad med butikslokal", "office_with_shop"],
+        "10600": ["Kontorsbyggnad utan butikslokal", "office_without_shop"]
+      }
+    }
+  }
+}

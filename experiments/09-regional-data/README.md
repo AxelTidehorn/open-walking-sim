@@ -41,11 +41,13 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
 - `microregional_urban_research.md`: 28 further records, 33 source references, 24 dimensional samples, 14 dataset leads and a Paris age distribution; city building data, regional architecture and provenance.
 - `data_pipeline_followup.md`, `profile_pack.py`, `test_profile_pack.py`: measured compact SE/NO offline preview, validation and implementation gates; no runtime activation.
 - `urban_followup.md`: dense-city experiment based on current PC target and existing renderer/streaming, following issue dependencies.
+- `urban_fixture_followup.md`: real Malmö CC0 CityGML test archive, 512 derived research-only envelope descriptors (105,821 bytes JSON / 16,903 gzip), source manifest and actual field coverage; five-building Dutch local audit, external reuse licence unresolved.
+- `malmo_preview.py`, `malmo_envelopes_preview.json`, `urban_preview.py`, `3cim_codes.json`, `appearance_preview.py` and tests: bounded input, stable output, 28 actual Swedish appearance code values mapped to proposed hints. No game changes or direct map matches.
 - `lookup.py` and `test_lookup.py`: a standard-library Python lookup and
   integrity checks. Both work offline.
 
-No runtime integration, new place generation, external dataset download,
-asset artwork, permanent format or conversion to production profiles is included.
+No runtime integration, new place generation, bulk external dataset shipping,
+asset artwork, permanent format or conversion to production profiles is included. The pinned small Malmö archive was downloaded and processed locally; only its derived research envelope descriptors are included. The Dutch example was locally analyzed, not redistributed.
 In particular, this must not tune the next D-008 one-shot place (#71) before its
 baseline. Bräcke has already been examined; see PRODUCT_DIRECTION.md.
 
@@ -57,6 +59,7 @@ From the repository root, with Python 3:
 python3 experiments/09-regional-data/lookup.py validate
 (cd experiments/09-regional-data && python3 -m unittest discover)
 python3 experiments/09-regional-data/profile_pack.py measure
+python3 experiments/09-regional-data/appearance_preview.py
 python3 experiments/09-regional-data/lookup.py lookup --country SE --feature road_marking
 python3 experiments/09-regional-data/lookup.py lookup --country GB --region great_britain --feature direction_sign
 python3 experiments/09-regional-data/lookup.py lookup --country SE --region smaland --feature landscape
