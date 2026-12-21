@@ -15,6 +15,7 @@ var snow: Snow
 var swarm: Swarm
 var midge := 0.0  # how thick the swarms are, 0..1 (Swarm.amount)
 var leaves: Leaves
+var sward := preload("res://world/sward.gd").new()
 var smoke: Smoke
 var motes: Motes
 var prints: Footprints
@@ -205,6 +206,7 @@ func _ready() -> void:
 	vp.add_child(snow)
 	swarm = Swarm.new()
 	vp.add_child(swarm)
+	vp.add_child(sward)
 	leaves = Leaves.new()
 	vp.add_child(leaves)
 	smoke = Smoke.new()
@@ -917,6 +919,7 @@ func _process(dt: float) -> void:
 	if ducks: ducks.tick(0.0 if held else dt, cam.position, float(Atmosphere.SEASONS[state.season].get("snow", 0.0)) > .6)  # frozen water: none
 	if town_life: town_life.tick(0.0 if held else dt, cam.position, state.season, traffic.cars)
 	world.update_near(cam.position, frame_n)
+	sward.update(world, cam.position)
 	if Vector2(player.x, player.z).distance_to(mist_at) > 300.0: mist_floor()
 	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: smoke.update(world.chimneys, cam.position)
