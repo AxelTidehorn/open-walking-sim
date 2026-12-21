@@ -320,6 +320,7 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_wet", minf(1.0, T.wet + S.get("wet", 0.0) + .6 * maxf(rain, moist)))
 	var frost: float = clampf((float(S.get("heat", 0.0)) - .5) * 2.0, 0.0, 1.0)  # winter and its edges
 	RenderingServer.global_shader_parameter_set("g_frost", 0.0 if fjall else frost * maxf(1.0 - smoothstep(8.5, 11.0, state.hour), smoothstep(18.0, 21.0, state.hour)))  # forms in the evening, gone by late morning
+	RenderingServer.global_shader_parameter_set("g_wind", wind)
 	RenderingServer.global_shader_parameter_set("g_dirt", S.get("dirt", .4))  # cars: dust, mud, road salt
 	RenderingServer.global_shader_parameter_set("g_puddle", moist)  # standing water on roads and gravel (world.gdshader)
 	RenderingServer.global_shader_parameter_set("g_rain", rain)  # drops ringing on the water

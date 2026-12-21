@@ -38,6 +38,7 @@ global uniform float g_frost;  // frost on parked cars' glass (atmosphere.gd): c
 global uniform vec4 g_ibl_r;  // the sky as light, first order per colour channel: mean, then direction (atmosphere.gd _ibl)
 global uniform vec4 g_ibl_g;
 global uniform vec4 g_ibl_b;
+global uniform vec2 g_wind;  // the wind now, m/s on x, z (atmosphere.gd): crowns and bushes sway with it
 global uniform float g_dirt;  // how dirty the season leaves the cars (atmosphere.gd SEASONS dirt): dust in summer, mud and road salt in the cold months
 global uniform float g_puddle;  // the ground's wetness after rain (atmosphere.gd moist): puddles on roads and gravel
 global uniform float g_rain;
@@ -209,6 +210,13 @@ void vertex(){
     VERTEX.xz+=p/s;VERTEX.y+=.006*sin(TIME*1.7+h1(o)*9.)/s;
     if(g_snow>.6)VERTEX=vec3(0.);}
   if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*8.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
+  if(instanced&&(cls==5||cls==12)){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
+    vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),sp=length(g_wind),s=clamp(sp/6.,.15,1.6);
+    float ph=h1(MODEL_MATRIX[3].xz)*6.283;
+    float sw=sin(TIME*(.9+.25*s)+ph)*.6+sin(TIME*2.3+ph*1.7)*.4+.7;  // gusts: a lean with the wind that comes and goes
+    vec2 dir=sp>.1?g_wind/sp:vec2(1.,0.);
+    vec3 d=vec3(dir.x,0.,dir.y)*(hh*hh*.0025*s*sw)+vec3(sin(TIME*3.1+dot(w0,vec3(1.3,2.1,1.7))),sin(TIME*2.7+dot(w0,vec3(2.2,1.1,1.9)))*.5,sin(TIME*2.9+dot(w0,vec3(1.7,1.4,2.3))))*(.02*s*clamp(hh*.3,.2,1.));
+    VERTEX+=inverse(mat3(MODEL_MATRIX))*d;}
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   if(cls==23)lp=VERTEX;  // a car's paint: its own space, so the dirt rides with it
   if(cls==15)car_h=h1(MODEL_MATRIX[3].xz);
