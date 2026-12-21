@@ -306,8 +306,11 @@ void fragment(){
   c=mix(c,.85+.15*(1.-exp(-(c-.85)/.15)),step(.85,c));  // tone mapping: a soft shoulder over .85 instead of clipping, so what the sun lights keeps its gradation
   c=clamp(c,0.,1.);
   if(dith>0.)c+=(b4(p)-.5)*.06;
-  // palette snap: hue and colourfulness cost twice lightness, so a muted colour takes a step of its own hue, not a grey as light as it
+  // palette snap: the palette sets the steps of light and tints them, the hue is mostly the scene's own (HUE_KEEP), in small steps.
+  // Taking the palette's whole colour turned everything it had no entry for (shade, haze, mist) grey.
   if(pal_on>.5){bool two=pal_w>b4(p+vec2(1.,2.))*1.0667+.02;vec3 best=pal[0];float bd=1e9;
-    for(int i=0;i<NP;i++){vec3 pc=two?pal2[i]:pal[i],e=c-pc;float l=dot(e,vec3(.32,.5,.18));vec3 k=e-l;float dd=l*l+2.*dot(k*k,vec3(.32,.5,.18));if(dd<bd){bd=dd;best=pc;}}c=best;}
+    for(int i=0;i<NP;i++){vec3 pc=two?pal2[i]:pal[i],e=c-pc;float l=dot(e,vec3(.32,.5,.18));vec3 k=e-l;float dd=l*l+2.*dot(k*k,vec3(.32,.5,.18));if(dd<bd){bd=dd;best=pc;}}
+    const vec3 W=vec3(.3,.59,.11);const float HUE_KEEP=.7;
+    float bl=dot(best,W);vec3 own=floor((c-dot(c,W))*32.+.5)/32.;c=bl+mix(best-bl,own,HUE_KEEP);}
   ALBEDO=lin(clamp(c,0.,1.))+bl;
 }

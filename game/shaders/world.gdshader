@@ -360,7 +360,7 @@ void fragment(){
     a=mix(c0.rgb,vec3(.3,.45,.2),c1.a*(1.-smoothstep(.55,.85,col.a)))*(l>.6?1.22:l<.4?.68:1.)*(.45+.55*smoothstep(0.,.9,col.a))*(.9+.2*step(.5,fract(s*7.))*fd(.14,dist*g_pxk));}
   if(m==10){float sd=shore(P.xz);if(sd<4.5){  // the waterline: wet earth, then sand and bare soil in patches up the bank; grass seldom grows into the water
     float d=sd+(vn(P.xz*.55)-.5)*1.4+(vn(P.xz*2.1)-.5)*.5;  // a ragged edge
-    vec3 soil=mix(vec3(.36,.32,.26),vec3(.6,.56,.47),smoothstep(.45,.6,vn(P.xz*.13+3.)))*(.88+.24*h1(floor(P.xz*6.))*fd(.17,dist*g_pxk));  // grey-brown earth or pale sand by stretch
+    vec3 soil=mix(vec3(.42,.29,.18),vec3(.72,.58,.38),smoothstep(.45,.6,vn(P.xz*.13+3.)))*(.94+.12*h1(floor(P.xz*14.))*fd(.07,dist*g_pxk));  // brown earth or warm sand by stretch, finer grained than gravel
     float bw=mix(.3,1.8,smoothstep(.25,.75,vn(P.xz*.07+9.)));  // a wide bare bank here, the grass down to the water there
     a=mix(a,soil,1.-smoothstep(bw,bw+1.,d));a*=1.-.3*(1.-smoothstep(.2,1.,d));}}  // darker where it is wet
   if(m==16)a=col.rgb*(.93+.07*h1(floor(P.xz*7.)));
