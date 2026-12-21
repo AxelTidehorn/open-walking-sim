@@ -7073,6 +7073,596 @@
       "edition_note": "Tables 1–2 and 4, pp. 41–44; 2022 and 2023. Table 4 barge totals are not the sum of Table 5 subtypes.",
       "reuse": "reference_only",
       "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_dk_dst_2026",
+      "name": "Statistics Denmark building stock 1 January 2026",
+      "url": "https://www.dst.dk/Site/Dst/Udgivelser/nyt/GetPdf.aspx?cid=53885#page=2",
+      "type": "authority_statistics",
+      "scope": "DK",
+      "edition_note": "2026 release; table roof area, text thatch count. Same statistical series as prior 2025 release.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_dk_tables",
+      "name": "Statistics Denmark building stock availability",
+      "url": "https://www.dst.dk/da/Statistik/dokumentation/statistikdokumentation/bygningsopgoerelsen/tilgaengelighed",
+      "type": "authority_statistics",
+      "scope": "DK",
+      "edition_note": "BYGB50 roof and built area, BYGB60 wall and floor area; units and use/construction-year filters.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_dk_report",
+      "name": "Boligøkonomisk Videncenter working paper on demolished houses",
+      "url": "https://bvc.dk/media/1908/karakteristika-for-huse-der-rives-ned-med-henblik-paa-nybyggeri-marts-2023.pdf#page=38",
+      "type": "research_report",
+      "scope": "DK",
+      "edition_note": "March 2023, tables 3.5–3.6; separate national detached-house comparison and selected teardown sample; exact material extraction date not independently confirmed.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_dk_roof_current",
+      "name": "BBR Teknik roof material code list",
+      "url": "https://teknik.bbr.dk/kodelister/0/1/0/Tagdaekningsmateriale",
+      "type": "authority_guide",
+      "scope": "DK",
+      "edition_note": "Current list includes code 80 marked phasing out; complements existing mapping, not replace historical crosswalk.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_pt_census_manual",
+      "name": "INE Censos 2011 enumerator manual (IPUMS archive)",
+      "url": "https://international.ipums.org/international/resources/enum_materials_pdf/enum_instruct_pt2011a.pdf#page=80",
+      "type": "authority_guide",
+      "scope": "PT",
+      "edition_note": "2011 questionnaire Q10–Q13 and classification; original manual via research archive.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_pt_census_method",
+      "name": "INE Censos 2011 methodological document (Eurostat archive)",
+      "url": "https://ec.europa.eu/eurostat/cache/metadata/Annexes/cens_11r_esmscs_pt_an_4.pdf#page=24",
+      "type": "authority_statistics",
+      "scope": "PT",
+      "edition_note": "2011 methodology; missing roof type hot-deck imputation described, not all observations direct.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_pt_ine_book_info",
+      "name": "INE publication notice for INE/LNEC housing stock 2001–2011",
+      "url": "https://www.ine.pt/ine_novidades/semin/FI_RIIBES_48/files/assets/common/downloads/publication.pdf#page=28",
+      "type": "authority_statistics",
+      "scope": "PT",
+      "edition_note": "2013 notice confirms joint report, not numeric tables.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_pt_ine_book_mirror",
+      "name": "INE/LNEC housing stock 2001–2011, accessible text mirror",
+      "url": "https://pt.scribd.com/doc/212148580/O-Parque-habitacional-e-a-sua-reabilitacao-analise-e-evolucao-2001-2011",
+      "type": "authority_statistics",
+      "scope": "PT",
+      "edition_note": "2013 report figures 3.29–3.38 via third-party mirror; primary download inaccessible during review. Use text + stated figure changes to disambiguate chart ordering.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_pt_thesis",
+      "name": "University of Porto thesis – A Habitação Modular Pré-Fabricada",
+      "url": "https://sigarra.up.pt/fcnaup/en/pub_geral.show_file?pi_doc_id=271090#page=66",
+      "type": "research_report",
+      "scope": "PT",
+      "edition_note": "Secondary reproduction of 2011 census figures. Roof category labels conflict with INE narrative; not used for roof counts. Structure and wall counts reconcile.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_pt_algarve",
+      "name": "Municipal heritage technician – Algarve chimneys",
+      "url": "https://www.baixoguadiana.com/en/cultura-desporto-lazer/artesanato/chamines",
+      "type": "heritage_reference",
+      "scope": "PT Algarve",
+      "edition_note": "Local heritage interpretation; ornament and parapet traditions.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_pl_audits",
+      "name": "Ministry of Culture – landscape audits",
+      "url": "https://www.gov.pl/web/kultura/audyt-krajobrazowy",
+      "type": "authority_guide",
+      "scope": "PL",
+      "edition_note": "National framework; audit approval year and scope vary by voivodeship; priority areas not representative coverage.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_pl_audits_irt",
+      "name": "Lower Silesia landscape audit – IRT presentation",
+      "url": "https://irt.wroc.pl/Common/pobierzPlik/id/1917/module_short/news/obj_id/798/culture/pl/version/pub.html#page=9",
+      "type": "landscape_assessment",
+      "scope": "PL Lower Silesia",
+      "edition_note": "2024 presentation of feature cards, maps, regional typologies and field survey; not a national building register.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_pl_malopolska",
+      "name": "Małopolska landscape audit documentation",
+      "url": "https://www.audytkrajobrazowy.malopolska.pl/dokumentacja",
+      "type": "landscape_assessment",
+      "scope": "PL Małopolska",
+      "edition_note": "Priority landscape documentation and local form identification; coverage of nonpriority buildings is not guaranteed.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_pl_klodzko",
+      "name": "Lower Silesian landscape audit card 02-332.52-06",
+      "url": "https://geoportal.dolnyslask.pl/imap/MapsInfo/AudytKrajobrazowy/Zeszyty/02-332.52-06.pdf#page=38",
+      "type": "landscape_assessment",
+      "scope": "PL Kłodzko architectural microregion",
+      "edition_note": "2025 publication context; type BMG_1_dd_WKD variant; descriptive typology not stock frequency.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_pl_jelenia",
+      "name": "Lower Silesian landscape audit card 02-332.36-28",
+      "url": "https://geoportal.dolnyslask.pl/imap/MapsInfo/AudytKrajobrazowy/Zeszyty/02-332.36-28.pdf#page=37",
+      "type": "landscape_assessment",
+      "scope": "PL Jelenia Góra architectural microregion",
+      "edition_note": "2025 publication context; specific two-storey mixed dwelling/farm typology with low extended roof.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_pl_milicz",
+      "name": "Lower Silesian landscape audit card 02-318.33-22",
+      "url": "https://geoportal.dolnyslask.pl/imap/MapsInfo/AudytKrajobrazowy/Zeszyty/02-318.33-22.pdf#page=39",
+      "type": "landscape_assessment",
+      "scope": "PL Milicz/Barycz valley architectural microregion",
+      "edition_note": "2025 publication context; type BM_1_dd_CK with elongated masonry form.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_de_adv",
+      "name": "AdV AFIS-ALKIS-ATKIS object catalogue 7.1.1",
+      "url": "https://www.adv-online.de/sites/default/files/documents/2026-07/Objektartenkatalog__AFIS-ALKIS-ATKIS_FAchschema711_.html",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "dachform optional attribute; schema version and state collection vary.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_de_lod2",
+      "name": "Lower Saxony LGLN LoD2 product and format description",
+      "url": "https://www.lgln.niedersachsen.de/download/129183/Produkt-_und_Formatbeschreibung_LoD2.pdf#page=6",
+      "type": "authority_guide",
+      "scope": "DE Lower Saxony",
+      "edition_note": "Roof type mapping, AdV CityGML/3D shape, ETRS89/UTM; format definitions not survey coverage.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_ch_roof",
+      "name": "swisstopo swissBUILDINGS3D 3.0 Beta",
+      "url": "https://www.swisstopo.admin.ch/en/landscape-model-swissbuildings3d-3-0-beta",
+      "type": "authority_guide",
+      "scope": "CH/LI",
+      "edition_note": "16 November 2026 EGID in 22 cantons and Liechtenstein; nationwide model and partial EGID join are distinct. Roof surfaces extruded for solids by 20 cm; not physical thickness.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_nl_hedge",
+      "name": "Geonovum IMGeo vegetation object",
+      "url": "https://geonovum.github.io/IMGeo-objectenhandboek/vegetatieobject",
+      "type": "authority_guide",
+      "scope": "NL",
+      "edition_note": "Optional hedge class, different object role than artificial fence.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_fr_bdtopo_boundary",
+      "name": "IGN BD TOPO 3.4 content description linear construction",
+      "url": "https://geoservices.ign.fr/sites/default/files/2025-05/DC_BDTOPO_3-4.pdf#page=86",
+      "type": "authority_guide",
+      "scope": "FR",
+      "edition_note": "May 2025 v3.4 selection and geometry rules, not latest edition guarantee.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_fr_bdtopo_hedge",
+      "name": "IGN BD TOPO 3.4 hedge class",
+      "url": "https://geoservices.ign.fr/sites/default/files/2025-05/DC_BDTOPO_3-4.pdf#page=184",
+      "type": "authority_guide",
+      "scope": "FR metropolitan",
+      "edition_note": "Dispositif de Suivi des Bocages (DSB) source, attributes height/width/acquisition; missing data possible.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_lv_text",
+      "name": "Latvia State Land Service cadastral open text data",
+      "url": "https://data.gov.lv/dati/lv/dataset/kadastra-informacijas-sistemas-atvertie-dati",
+      "type": "authority_guide",
+      "scope": "LV",
+      "edition_note": "Dataset metadata CC BY 4.0; exact material field/class coverage pending. No owner data collected.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_lv_spatial",
+      "name": "Latvia State Land Service cadastral open spatial data",
+      "url": "https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atverti-telpiskie-dati",
+      "type": "authority_guide",
+      "scope": "LV",
+      "edition_note": "CC BY 4.0 listing; contour geometry, not visible boundary walls/roof shape.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_ee_register",
+      "name": "Estonia TTJA building register description",
+      "url": "https://www.ttja.ee/ariklient/ehitised-ehitamine/ehitisregister-ehr",
+      "type": "authority_guide",
+      "scope": "EE",
+      "edition_note": "Register technical/building/location information; not every record/field is public.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_ee_imo",
+      "name": "University of Tartu IMO building register open data",
+      "url": "https://imo.ut.ee/en/open-data-from-the-building-register/",
+      "type": "research_report",
+      "scope": "EE",
+      "edition_note": "Lists intended use, geometry, technical characteristics; exact bulk material coverage unverified.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_se_bebref",
+      "name": "National Heritage Board building register description guide 1998",
+      "url": "https://www.raa.se/app/uploads/2012/06/BBR_Beskrivningsboken_1998.pdf#page=23",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Historical schema: roofing material and floors required, exterior details optional. Not current API or entire building stock.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_se_jamtland",
+      "name": "National Heritage Board – Lavar på lador restoration advice",
+      "url": "https://www.raa.se/app/uploads/2018/06/Lavar-pa-lador.pdf#page=23",
+      "type": "heritage_reference",
+      "scope": "SE Jämtland",
+      "edition_note": "Agricultural outbuilding restoration scope; historical roof changes and timber clearance advice.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_se_gutters",
+      "name": "Swedish Building Preservation Association – colour and form of downpipes",
+      "url": "https://byggnadsvard.se/kulor-och-fargtyp-pa-stupror/",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Expert response to individual building; historical narrative, not measured prevalence.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_se_croft",
+      "name": "Swedish Building Preservation Association – rainwater goods on old forest croft",
+      "url": "https://byggnadsvard.se/hangrannor-och-stupror-till-gammalt-kronotorp/",
+      "type": "heritage_reference",
+      "scope": "SE northern croft example",
+      "edition_note": "Individual case ca 1920 and expert advice; not all crofts.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_fi_general",
+      "name": "Finnish Heritage Agency conservation cards (regional archive)",
+      "url": "https://www.esavo.fi/resources/public/Kehittaminen/kehittamistoiminta/luonto-ja-kulttuuri/korjauskortit_museovirasto.pdf#page=11",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "General repair card, historical material and seams; archived guide.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_fi_tile",
+      "name": "Finnish Heritage Agency tile roof repair card",
+      "url": "https://stmuseovirastoprod.blob.core.windows.net/museovirasto/Arkisto-ja-kokoelmapalvelut/Julkaisut/korjauskortti-6.pdf#page=3",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "Historical clay and later tile coverage; not current statistics.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_fi_eaves",
+      "name": "Finnish Heritage Agency tile roof repair card (regional archive)",
+      "url": "https://www.esavo.fi/resources/public/Kehittaminen/kehittamistoiminta/luonto-ja-kulttuuri/korjauskortit_museovirasto.pdf#page=56",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "Mentions boxed eaves on historical 1940s/1950s tiled roofs; failure discussion not occurrence estimate.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_no_asnes",
+      "name": "Åsnes local plan 2018–2029 appendix 7",
+      "url": "https://www.asnes.kommune.no/_f/p1/ib4a2d7ba-5d92-43d3-a121-84318fc15a62/planbestemmelser-og-retningslinjer-for-kommuneplanens-arealdel.pdf#page=33",
+      "type": "authority_guide",
+      "scope": "NO Finnskogen/Åsnes",
+      "edition_note": "2017 version local guidance for new buildings; not legal advice/current validity or observed stock.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_no_gausdal",
+      "name": "Gausdal holiday housing design guide 2016",
+      "url": "https://byggogbevar.no/media/6325/gausdal-byggeskikkveileder_2016.pdf#page=7",
+      "type": "heritage_reference",
+      "scope": "NO Gausdal",
+      "edition_note": "Holiday cabins guidance, not all houses and not existing stock.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_gb_rain",
+      "name": "Historic England resilient rainwater systems",
+      "url": "https://historicengland.org.uk/advice/technical-advice/retrofit-and-energy-efficiency-in-historic-buildings/resilient-rainwater-systems",
+      "type": "authority_guide",
+      "scope": "GB England",
+      "edition_note": "Updated 2025; component roles, no site placement/diameters.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_gb_upham",
+      "name": "Upham Village Design Statement v9.5",
+      "url": "https://www.southdowns.gov.uk/wp-content/uploads/2024/05/Upham-VDS-Main-Document-v9.5.pdf#page=19",
+      "type": "heritage_reference",
+      "scope": "GB Upham",
+      "edition_note": "2024-hosted document; design guidance and observed local character separate.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_gb_selborne",
+      "name": "Selborne Village Design Statement",
+      "url": "https://www.selborneparishcouncil.gov.uk/wp-content/uploads/2020/12/VDS.pdf#page=11",
+      "type": "heritage_reference",
+      "scope": "GB Selborne",
+      "edition_note": "Village scale and local materials; not current building census.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_gb_marton",
+      "name": "Marton cum Grafton conservation area appraisal draft",
+      "url": "https://edemocracy.northyorks.gov.uk/Data/Harrogate%20-%20Cabinet%20Member%20for%20Planning%20Transport%20and%20Economic%20Development%20Meeting/200903181415/Agenda/18328.pdf#page=15",
+      "type": "heritage_reference",
+      "scope": "GB Marton cum Grafton",
+      "edition_note": "March 2009 consultation draft; historic local character evidence, not adopted rules.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_fr_provence",
+      "name": "French Ministry of Culture UDAP Bouches-du-Rhône roof overhangs",
+      "url": "https://www.culture.gouv.fr/Media/Regions/Drac-Paca/Files/Aides-demarches/Demarches-et-conseils-architecture-patrimoine/Fiches-conseil/udap-des-bouches-du-rhone/les-debords-de-toiture#page=2",
+      "type": "heritage_reference",
+      "scope": "FR Provence historic centres",
+      "edition_note": "Conservation sheet describes multiple eave constructions; example not national standard.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_fr_languedoc",
+      "name": "CAUE Haut-Languedoc regional park building guide",
+      "url": "https://www.les-caue-occitanie.fr/sites/default/files/fichiers/ressource/field_fichiers/Guide%20PnrH-L.pdf#page=18",
+      "type": "heritage_reference",
+      "scope": "FR Haut-Languedoc",
+      "edition_note": "Regional park guide, relationships between buildings, topography and boundary materials.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_fr_maine",
+      "name": "Pays de la Loire landscape atlas – Alpes Mancelles/Avaloirs",
+      "url": "https://www.paysages.pays-de-la-loire.developpement-durable.gouv.fr/les-caracteres-des-corniches-des-alpes-mancelles-a563.html",
+      "type": "landscape_assessment",
+      "scope": "FR Alpes Mancelles/Avaloirs",
+      "edition_note": "Local material and roof traits; not all Brittany/Normandy/Maine.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_de_isental",
+      "name": "Upper Bavaria three municipalities Isental/Rott design guide",
+      "url": "https://www.oberbergkirchen.de/wp-content/uploads/2018/11/Gestaltungsfibel_AG_Isen_Rott_Entw.pdf#page=9",
+      "type": "heritage_reference",
+      "scope": "DE Isen/Rott municipalities",
+      "edition_note": "Distinguishes character descriptions and recommendations, not state-wide distribution.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_de_prichsenstadt",
+      "name": "Prichsenstadt design handbook",
+      "url": "https://prichsenstadt.de/wp-content/uploads/2020/11/Gestaltungsleitfaden-%C3%84-November-komp.pdf#page=31",
+      "type": "heritage_reference",
+      "scope": "DE Prichsenstadt",
+      "edition_note": "Historic town centre and village-like lanes differentiated.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_es_castril",
+      "name": "Andalusian environmental authority – Castril landscape/vernacular architecture",
+      "url": "https://www.juntadeandalucia.es/medioambiente/portal/documents/20151/4f3f218d-c8cb-d384-359c-0bfd5ccdbe4d#page=76",
+      "type": "heritage_reference",
+      "scope": "ES Castril",
+      "edition_note": "Specific historical description and pictured examples, not current census.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_es_vineyard",
+      "name": "Andalucía cortijos, haciendas and lagares inventory",
+      "url": "https://educaweb.juntadeandalucia.es/wbi/w/rec/3437.pdf#page=58",
+      "type": "heritage_reference",
+      "scope": "ES Andalusian vineyard architecture",
+      "edition_note": "Building-use-specific historic reference.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_it_sardinia",
+      "name": "Italian Ministry of Culture Sardinia rural settlement manual",
+      "url": "https://sardegna.cultura.gov.it/wp-content/uploads/2024/02/Insediamento-disperso.pdf#page=1",
+      "type": "heritage_reference",
+      "scope": "IT Sardinia",
+      "edition_note": "Research manual index and drawings, no copied imagery or sampled geometry.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_it_tuscany",
+      "name": "San Gimignano rural building discipline",
+      "url": "https://visualizzatore.comune.sangimignano.si.it/AttiVisualizzatore/download/delibera/1381089?fId=1396409#page=52",
+      "type": "authority_guide",
+      "scope": "IT San Gimignano Le Lame",
+      "edition_note": "Site-specific conservation requirements, not frequency.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_ro_teleorman",
+      "name": "Order of Romanian Architects – Câmpia Teleormanului",
+      "url": "https://oar.archi/wp-content/uploads/2021/11/Ghid-arhitectura-rural-2-Campia-Teleormanului.pdf#page=60",
+      "type": "heritage_reference",
+      "scope": "RO Teleorman Plain",
+      "edition_note": "Local-specific descriptions §6.1 and separate recommendations.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_ro_dambovita",
+      "name": "Order of Romanian Architects – sub-Carpathian Dâmbovița",
+      "url": "https://oar.archi/wp-content/uploads/2021/02/ghid_de_arhitectura_zona_subcarpatica_dambovita_pdf_1594972919.pdf#page=42",
+      "type": "heritage_reference",
+      "scope": "RO sub-Carpathian Dâmbovița",
+      "edition_note": "Section 5.1.2 recommendations rather than measured historical distribution.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_ro_bucovina",
+      "name": "Order of Romanian Architects – Southern Bucovina",
+      "url": "https://oar.archi/wp-content/uploads/2021/02/ghid_de_arhitectura_zona_bucovina_de_sud_pdf_1510915059.pdf#page=49",
+      "type": "heritage_reference",
+      "scope": "RO Southern Bucovina",
+      "edition_note": "New building design guidance, §A.4 rainwater goods; not survey of existing buildings.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_hu_duna",
+      "name": "Dunaszentgyörgy townscape handbook",
+      "url": "https://dunaszentgyorgy.hu/wp-content/uploads/2025/02/Dunaszentgyorgy-Telepuleskepi-Arculati-Kezikonyv.pdf#page=53",
+      "type": "heritage_reference",
+      "scope": "HU Dunaszentgyörgy",
+      "edition_note": "Local design guidance, not census.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_hu_regec",
+      "name": "Regéc municipal townscape handbook 2017",
+      "url": "https://www.regec.hu/downloads/e-onkormanyzat/Regec_Kozseg_Telepuleskepi_Arculati_Kezikonyve.pdf#page=58",
+      "type": "heritage_reference",
+      "scope": "HU Regéc",
+      "edition_note": "2017 description of existing roof pitch; current stock unknown.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_hu_szentendre",
+      "name": "Szentendre municipal townscape handbook 2018",
+      "url": "https://szentendre.hu/wp-content/uploads/2019/06/Telepuleskepi-arculati-kezikonyv_Szentendre.pdf#page=63",
+      "type": "heritage_reference",
+      "scope": "HU Szentendre Ófalu",
+      "edition_note": "Local old village context; guidance and observations distinct.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_sk_sala",
+      "name": "Ponitrianske Museum – folk house in Šaľa",
+      "url": "https://www.muzeumnitra.sk/expositures/house-of-folk-living-and-architecture-in-sala/?lang=en",
+      "type": "heritage_reference",
+      "scope": "SK Šaľa",
+      "edition_note": "Rare protected house; wider historic typology mentioned, no frequency.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_ee_sassi",
+      "name": "Estonian Open Air Museum Sassi-Jaani farm",
+      "url": "https://evm-dev.voog.com/exhibition/western-estonia/sassi-jaani-farm",
+      "type": "heritage_reference",
+      "scope": "EE Western Estonia/Kullamaa",
+      "edition_note": "Early 19th-century moved/restored museum farm, not contemporary ordinary building.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_lv_latgale",
+      "name": "Latgale planning region cultural craft guide",
+      "url": "https://lpr.gov.lv/wp-content/uploads/2024/tour-de-crafts-materiali/Latgale_TDC_amanieki_FINAL_WEB.pdf#page=31",
+      "type": "heritage_reference",
+      "scope": "LV Slutiški/Latgale",
+      "edition_note": "Ethnographic farmstead within inhabited village; example, not census.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_roof_forum",
+      "name": "GeoGuessr architecture type discussion",
+      "url": "https://www.reddit.com/r/geoguessr/comments/1ruko60/common_architecture_types_in_geoguessr/",
+      "type": "forum",
+      "scope": "Europe",
+      "edition_note": "Subjective clues; no independent prevalence evidence.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
+    },
+    {
+      "id": "r11_roof_forum2",
+      "name": "GeoGuessr roof clue discussion",
+      "url": "https://www.reddit.com/r/geoguessr/comments/1y9zav3/comment_with_your_favorite_architecture_metatips/",
+      "type": "forum",
+      "scope": "Europe",
+      "edition_note": "Regional roof-material hypothesis, not verified or a placement rule.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-21"
     }
   ],
   "records": [
@@ -20632,6 +21222,1108 @@
       ],
       "note": "Scoped source reading; see canal_coastal_followup.md.",
       "limitations": "Cycling trip impressions depend on route and season; no traffic or amenity counts extracted. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pl_klodzko_roof",
+      "country": "PL",
+      "region": "klodzko",
+      "context": "documented_historic_typology",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "One-storey elongated mixed dwelling/farm building has steep gable roof, broad eaves and sheet metal or red ceramic tiles."
+        ]
+      },
+      "source_ids": [
+        "r11_pl_klodzko"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "BMG_1_dd_WKD only. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pl_klodzko_wall",
+      "country": "PL",
+      "region": "klodzko",
+      "context": "documented_historic_typology",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Residential timber log section and utility masonry or boarded section differ in openings and material; gable vertical boarding, simple wooden window surrounds, shaped exposed rafter ends."
+        ]
+      },
+      "source_ids": [
+        "r11_pl_klodzko"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "BMG_1_dd_WKD only. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pl_klodzko_plinth",
+      "country": "PL",
+      "region": "klodzko",
+      "context": "documented_historic_typology",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Stone, brick or rendered plinth; occasional wooden picket fences."
+        ]
+      },
+      "source_ids": [
+        "r11_pl_klodzko"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "BMG_1_dd_WKD only. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pl_jelenia_roof",
+      "country": "PL",
+      "region": "jelenia_gora",
+      "context": "documented_historic_typology",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Gable roof with one unusually low extended slope shielding long side and sometimes wood storage; slate or sheet metal, occasionally red tiles."
+        ]
+      },
+      "source_ids": [
+        "r11_pl_jelenia"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Specific two-storey dwelling/farm typology, not all Jelenia Góra. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pl_jelenia_facade",
+      "country": "PL",
+      "region": "jelenia_gora",
+      "context": "documented_historic_typology",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Dark structural framing against light plaster or stone, low stone base; smaller openings in utility rooms distinct from living quarters."
+        ]
+      },
+      "source_ids": [
+        "r11_pl_jelenia"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Specific typology. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pl_milicz_masonry",
+      "country": "PL",
+      "region": "milicz_barycz",
+      "context": "documented_historic_typology",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "One-storey masonry dwelling, low brick base, steep ceramic-tiled gable roof in red/brown; brick cornices and sills, segmental/full arch or flat lintel."
+        ]
+      },
+      "source_ids": [
+        "r11_pl_milicz"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "BM_1_dd_CK only. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pl_milicz_openings",
+      "country": "PL",
+      "region": "milicz_barycz",
+      "context": "documented_historic_typology",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Long elevations typically symmetrical and three to seven axes; round openings sometimes in gable, wooden multipane windows."
+        ]
+      },
+      "source_ids": [
+        "r11_pl_milicz"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "BM_1_dd_CK only. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_se_jamtland_roof",
+      "country": "SE",
+      "region": "jamtland",
+      "context": "documented_historic_material",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Wood plank, shingle and turf coverings were used in Jämtland; a roof can be replaced several times, including later metal covering."
+        ]
+      },
+      "source_ids": [
+        "r11_se_jamtland"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Agricultural buildings in guide; not all modern houses. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_se_jamtland_base",
+      "country": "SE",
+      "region": "jamtland",
+      "context": "restoration_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Visible foundation stones and timber sill clearance separate the wood wall from ground."
+        ]
+      },
+      "source_ids": [
+        "r11_se_jamtland"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Restoration advice, not measured stock. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_se_gutter_placement",
+      "country": "SE",
+      "region": null,
+      "context": "historical_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Older elaborate buildings may use discreet integrated eaves gutters and downpipes aligned to projecting facade divisions; matching facade colour historically reduced visual prominence."
+        ]
+      },
+      "source_ids": [
+        "r11_se_gutters"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Historically scoped expert answer; no prevalence inferred. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_se_croft_gutter",
+      "country": "SE",
+      "region": "north_sweden",
+      "context": "historical_local_case",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Simple older buildings may historically lack gutters; source describes shingle roof later overlaid with sheet metal."
+        ]
+      },
+      "source_ids": [
+        "r11_se_croft"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "One ca 1920 croft and expert guidance. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_fi_roof_replacement",
+      "country": "FI",
+      "region": null,
+      "context": "historical_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Short-lived wooden shingles may have been replaced multiple times; painted seamed metal roof is a distinct historic covering."
+        ]
+      },
+      "source_ids": [
+        "r11_fi_general"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Historical conservation guide, no material prevalence. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_fi_tile_era",
+      "country": "FI",
+      "region": null,
+      "context": "historical_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Clay tiles historically associated first with prestigious buildings and steep roofs, with material adoption changing over time."
+        ]
+      },
+      "source_ids": [
+        "r11_fi_tile"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Historical account; not a count. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_fi_box_eaves",
+      "country": "FI",
+      "region": null,
+      "context": "historical_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Boxed eave/soffit construction is distinct from exposed rafters."
+        ]
+      },
+      "source_ids": [
+        "r11_fi_eaves"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Examples in 1940s–1950s tiled roofs; not universal. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_no_finn_roof",
+      "country": "NO",
+      "region": "finnskogen_asnes",
+      "context": "local_plan_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Longitudinal ridge and shallow gable roof, wooden-looking cover with overlap at ridge, modest or absent verge boards."
+        ]
+      },
+      "source_ids": [
+        "r11_no_asnes"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Appendix for new buildings in Åsnes; not historical survey or current legal advice. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_no_finn_base",
+      "country": "NO",
+      "region": "finnskogen_asnes",
+      "context": "local_plan_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Limit visible foundation height, retain timber or vertical board wall treatment, align elongated building to contours where possible."
+        ]
+      },
+      "source_ids": [
+        "r11_no_asnes"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Local guidance only. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_no_gausdal_cabin",
+      "country": "NO",
+      "region": "gausdal",
+      "context": "cabin_design_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Long rectangular cabin, gabled primary roof, terrain-sensitive lower level; timber, stone and turf with coordinated earthy colours."
+        ]
+      },
+      "source_ids": [
+        "r11_no_gausdal"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Holiday housing guide only, not homes or existing stock. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_no_gausdal_fence",
+      "country": "NO",
+      "region": "gausdal",
+      "context": "cabin_design_guidance",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Limited fenced area, wood such as skigard preferred; external paths remain separate."
+        ]
+      },
+      "source_ids": [
+        "r11_no_gausdal"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Holiday housing guide only. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_gb_rain_parts",
+      "country": "GB",
+      "region": "england",
+      "context": "technical_reference",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Distinct drainage roles: projecting eave, eaves/valley/parapet/box gutters, outlet, hopper, downpipe, gully."
+        ]
+      },
+      "source_ids": [
+        "r11_gb_rain"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Component terminology not standards for geometry. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_gb_upham_eaves",
+      "country": "GB",
+      "region": "upham",
+      "context": "local_design_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Thin roof edge and plain narrow bargeboard visually preferable; retain cast iron gutters, hoppers and downpipes."
+        ]
+      },
+      "source_ids": [
+        "r11_gb_upham"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Local design guidance not UK default. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_gb_upham_roof",
+      "country": "GB",
+      "region": "upham",
+      "context": "local_design_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Traditional pitched clay or slate roofs; low lead porch roofs are documented exceptions."
+        ]
+      },
+      "source_ids": [
+        "r11_gb_upham"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Design guidance and examples only. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_gb_selborne_facade",
+      "country": "GB",
+      "region": "selborne",
+      "context": "documented_local_character",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Malmstone paired with brick quoins, render/limewash, orange-red tiles, timber boarding; some mortar joints incorporate small ironstone pieces."
+        ]
+      },
+      "source_ids": [
+        "r11_gb_selborne"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Village design statement. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_gb_selborne_windows",
+      "country": "GB",
+      "region": "selborne",
+      "context": "documented_local_character",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Modest window dimensions, thin glazing bars; differentiated shopfronts and conversions."
+        ]
+      },
+      "source_ids": [
+        "r11_gb_selborne"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Selected older village properties. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_gb_marton_roof",
+      "country": "GB",
+      "region": "marton_cum_grafton",
+      "context": "documented_local_character",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Relatively steep pantile roof, simple pointed verges, short eaves, stone ridges and rise/fall gutter brackets without eaves board."
+        ]
+      },
+      "source_ids": [
+        "r11_gb_marton"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "2009 draft appraisal; current condition unverified. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_gb_marton_boundary",
+      "country": "GB",
+      "region": "marton_cum_grafton",
+      "context": "documented_local_character",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Cobble walls with dressed stone, upright cobble or brick-on-edge coping; some brick walls with stone tops."
+        ]
+      },
+      "source_ids": [
+        "r11_gb_marton"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "2009 draft appraisal; not a measured wall inventory. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_fr_provence_genoise",
+      "country": "FR",
+      "region": "provence",
+      "context": "documented_traditional_variants",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Génoise uses rows of curved roof tiles at facade top; number of rows can relate to facade height. Three rows is an illustrated case, not universal."
+        ]
+      },
+      "source_ids": [
+        "r11_fr_provence"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Historic centre heritage guidance. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_fr_provence_eave",
+      "country": "FR",
+      "region": "provence",
+      "context": "documented_traditional_variants",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Alternative rafter-supported eaves, wood boarding, plaster cornice or molded stone/masonry cornice; visually distinguish wall-supported from rafter-supported details."
+        ]
+      },
+      "source_ids": [
+        "r11_fr_provence"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Historic centre heritage guidance. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_fr_provence_gutters",
+      "country": "FR",
+      "region": "provence",
+      "context": "local_design_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "When added, gutters and downpipes should fit facade composition rather than dominate it."
+        ]
+      },
+      "source_ids": [
+        "r11_fr_provence"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Conservation advice only. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_fr_languedoc_boundary",
+      "country": "FR",
+      "region": "haut_languedoc",
+      "context": "documented_local_character",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Low boundaries commonly use same material as facade; stairs may sit in recesses; retain landform and vegetation relationship."
+        ]
+      },
+      "source_ids": [
+        "r11_fr_languedoc"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Regional heritage guide. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_fr_maine_material",
+      "country": "FR",
+      "region": "alpes_mancelles_avaloirs",
+      "context": "documented_local_character",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Granite, schist, reddish sandstone and brick surrounds; steep slate or flat tile roofs mark the local rural character."
+        ]
+      },
+      "source_ids": [
+        "r11_fr_maine"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Specific landscape atlas unit. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_de_bavaria_roof",
+      "country": "DE",
+      "region": "isen_rott",
+      "context": "documented_local_character",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Centered gable roof, small side overhangs or flush verge; red to red-brown clay tile profiles including beavertail, pantile and interlocking forms."
+        ]
+      },
+      "source_ids": [
+        "r11_de_isental"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Three municipal cores only. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_de_bavaria_dormer",
+      "country": "DE",
+      "region": "isen_rott",
+      "context": "documented_local_character",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Roof dormers or small gables generally subordinate; some accentuate street facade."
+        ]
+      },
+      "source_ids": [
+        "r11_de_isental"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Historic character descriptions; recommendations distinct. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_de_prichsenstadt_gate",
+      "country": "DE",
+      "region": "prichsenstadt",
+      "context": "documented_local_character",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Continuous street-facing buildings in centre rely on carriage passage and big timber gate; smaller lanes have enclosed courtyard with separate pedestrian gate."
+        ]
+      },
+      "source_ids": [
+        "r11_de_prichsenstadt"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Historic centre and small village-like lanes, not all properties. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_de_prichsenstadt_wall",
+      "country": "DE",
+      "region": "prichsenstadt",
+      "context": "local_design_guidance",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Masonry enclosure with tile coping; locally appropriate sandstone or shell limestone; timber gates as separate modules."
+        ]
+      },
+      "source_ids": [
+        "r11_de_prichsenstadt"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Conservation guidance and examples. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_es_castril_plinth",
+      "country": "ES",
+      "region": "castril",
+      "context": "documented_local_character",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "White low houses with brown/grey painted base band, clay curved-tile one- or two-slope roof."
+        ]
+      },
+      "source_ids": [
+        "r11_es_castril"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Specific historical local description. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_es_castril_window",
+      "country": "ES",
+      "region": "castril",
+      "context": "documented_local_character",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Sparse facade portals, balconies and small high storage windows; individual examples have metal grilles and shutters."
+        ]
+      },
+      "source_ids": [
+        "r11_es_castril"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Historic text and pictured examples, no distribution. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_es_vineyard",
+      "country": "ES",
+      "region": "andalusian_vineyards",
+      "context": "documented_historic_typology",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Contrasting ochre/red-earth accents on cornices, plinths, parapets and window surrounds on white wall, green joinery; formal treatment concentrated on main front."
+        ]
+      },
+      "source_ids": [
+        "r11_es_vineyard"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Historic vineyard buildings, not residential defaults. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_it_tuscany_court",
+      "country": "IT",
+      "region": "san_gimignano_le_lame",
+      "context": "site_conservation_guidance",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Shared rural yard should not be subdivided into private fenced parcels in specified case; retain terracotta eave supports and tile cover on referenced building."
+        ]
+      },
+      "source_ids": [
+        "r11_it_tuscany"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Specific plan inventory case; not general Tuscan design. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_it_sardinia_index",
+      "country": "IT",
+      "region": "sardinia",
+      "context": "research_collection",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Regional rural recovery manual explicitly catalogues cornice/gutter treatments and growth of basic building types."
+        ]
+      },
+      "source_ids": [
+        "r11_it_sardinia"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Manual index only; future detailed extraction needed. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pt_algarve_chimney",
+      "country": "PT",
+      "region": "algarve",
+      "context": "documented_local_character",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Ornamented chimney and parapet are associated with local popular architecture; develop original ventilation-pattern variants rather than copying specific artwork."
+        ]
+      },
+      "source_ids": [
+        "r11_pt_algarve"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Historic regional ornament, not prevalence or every current house. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_ro_teleorman_roof",
+      "country": "RO",
+      "region": "teleorman_plain",
+      "context": "documented_local_typology",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Low hipped roof, clay tile or standing-seam sheet, older shingle/reed/straw alternatives; small symmetric attic dormers sometimes."
+        ]
+      },
+      "source_ids": [
+        "r11_ro_teleorman"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Local-specific description of dwelling. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_ro_teleorman_eaves",
+      "country": "RO",
+      "region": "teleorman_plain",
+      "context": "documented_local_typology",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Open or boxed eaves, carved cantilevered ends and decorated fascia; optional low extended roof along side for covered annex."
+        ]
+      },
+      "source_ids": [
+        "r11_ro_teleorman"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Local-specific description, not every dwelling. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_ro_teleorman_annex",
+      "country": "RO",
+      "region": "teleorman_plain",
+      "context": "documented_local_typology",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Annex may share roof or form independent volume with hipped/gable shape, open eaves and simpler decoration."
+        ]
+      },
+      "source_ids": [
+        "r11_ro_teleorman"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Annex type separate from dwelling. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_ro_dambovita_eaves",
+      "country": "RO",
+      "region": "subcarpathian_dambovita",
+      "context": "local_design_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Broad eaves around porch/entry and smaller gable verge dependent on gable material; steep traditional roof and timber/shingle examples."
+        ]
+      },
+      "source_ids": [
+        "r11_ro_dambovita"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Recommendations distinct from observed local stock. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_ro_bucovina_rain",
+      "country": "RO",
+      "region": "southern_bucovina",
+      "context": "local_design_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Discrete muted rainwater goods when necessary, possible rain chain instead of ordinary downpipe; horizontal plinth band in local material."
+        ]
+      },
+      "source_ids": [
+        "r11_ro_bucovina"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Recommendations for new buildings, not existing census. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_hu_duna_boundary",
+      "country": "HU",
+      "region": "dunaszentgyorgy",
+      "context": "local_design_guidance",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Open fence should not be visually blocked by ad hoc sheets; rendered homogeneous base and restrained facade/roof palette."
+        ]
+      },
+      "source_ids": [
+        "r11_hu_duna"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Municipal guidance only. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_hu_regec_roof",
+      "country": "HU",
+      "region": "regec",
+      "context": "documented_local_character",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Traditional steep gable roof pitch remains a strong local character clue."
+        ]
+      },
+      "source_ids": [
+        "r11_hu_regec"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "2017 municipal description, current extent unknown. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_hu_szentendre",
+      "country": "HU",
+      "region": "szentendre_ofalu",
+      "context": "local_design_guidance",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Road-perpendicular simple gables, light earth/pastel plaster and local stone or brick plinth; wood cladding generally not characteristic in the zone."
+        ]
+      },
+      "source_ids": [
+        "r11_hu_szentendre"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Old village zone, not entire municipality. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_sk_sala",
+      "country": "SK",
+      "region": "sala",
+      "context": "museum_example",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Carved timber posts in front of main facade support projecting roof/ridge structure; woven wattle wall remnants, distinctive historic clay-house construction."
+        ]
+      },
+      "source_ids": [
+        "r11_sk_sala"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Rare preserved protected house; no national frequency. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_ee_sassi",
+      "country": "EE",
+      "region": "kullamaa",
+      "context": "museum_example",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Barn-dwelling exhibition distinguishes log corner assemblies and roof types; combined farm dwelling/working functions."
+        ]
+      },
+      "source_ids": [
+        "r11_ee_sassi"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Museum example moved and restored; not present settlement stock. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_lv_latgale",
+      "country": "LV",
+      "region": "slutiski",
+      "context": "museum_example",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Horizontal log walls, broad shingle roof, shutters, traditional timber boundary in documented example."
+        ]
+      },
+      "source_ids": [
+        "r11_lv_latgale"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Ethnographic site in inhabited village; not current stock. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_ch_roof_model",
+      "country": "CH",
+      "region": null,
+      "context": "source_geometry_semantics",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Roof surfaces independently modelled and can preserve overhang. Solid roof thickness is manufactured by extrusion; do not treat as measured construction thickness."
+        ]
+      },
+      "source_ids": [
+        "r11_ch_roof"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Beta model; surface accuracy and missing detail limits. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_nl_fence_coverage",
+      "country": "NL",
+      "region": null,
+      "context": "source_selection_semantics",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Street-facing boundaries in yard areas are selected; short fence and small wall openings can be absent or merged by collection rules."
+        ]
+      },
+      "source_ids": [
+        "r10_nl_quay"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "BGT collection thresholds not physical standards; absence unknown. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_nl_hedge_class",
+      "country": "NL",
+      "region": null,
+      "context": "source_selection_semantics",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Living hedge and artificial fence are different object classes and can coexist."
+        ]
+      },
+      "source_ids": [
+        "r11_nl_hedge"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Optional IMGeo class. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_fr_hedge",
+      "country": "FR",
+      "region": null,
+      "context": "source_selection_semantics",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Hedge dataset is natural vegetation boundary; optional height, width and acquisition fields can inform independent visual parameters."
+        ]
+      },
+      "source_ids": [
+        "r11_fr_bdtopo_hedge"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Metropolitan bocage data, not every urban hedge. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_fr_forum",
+      "country": "FR",
+      "region": null,
+      "context": "community_observation",
+      "feature": "building_detail",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "Players associate northwestern French chimney shapes with region."
+        ]
+      },
+      "source_ids": [
+        "r11_roof_forum"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Unverified local clue, need independent regional observations. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_de_forum",
+      "country": "DE",
+      "region": null,
+      "context": "community_observation",
+      "feature": "building_detail",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "Players mention dark fish-scale slate cladding as a regional visual cue."
+        ]
+      },
+      "source_ids": [
+        "r11_roof_forum"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Not a national or measured roof prevalence. Research only; not a placement rule or national prevalence estimate.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_ro_forum",
+      "country": "RO",
+      "region": null,
+      "context": "community_observation",
+      "feature": "building_detail",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "Players suggest differences in tile and tile-like metal covering across the Carpathians."
+        ]
+      },
+      "source_ids": [
+        "r11_roof_forum2"
+      ],
+      "note": "Scoped source reading; see building_detail_followup.md.",
+      "limitations": "Hypothesis only; no east/west classifier or semantic inference from distant texture. Research only; not a placement rule or national prevalence estimate.",
       "activation": "research_only"
     }
   ]

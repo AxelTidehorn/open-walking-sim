@@ -669,6 +669,118 @@ class ResearchCatalogueTest(unittest.TestCase):
         self.assertNotIn("r10_pl_inland_stats", {r["id"] for r in ee["sources"]})
         self.assertFalse(pl["runtime_enabled"])
 
+    def test_microregional_polish_roof_typologies(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = {r["id"]: r for r in data["building_detail_samples"]}
+        for region, ratio in (("klodzko", [2, 2.5]),
+                              ("jelenia_gora", [2, 3]),
+                              ("milicz_barycz", [1.5, 2])):
+            self.assertEqual(rows[f"r11_pl_{region}_ratio"]["values"], ratio)
+            pitch = rows[f"r11_pl_{region}_pitch"]
+            self.assertEqual(pitch["values"], [45])
+            self.assertEqual(pitch["relation"], "approximate")
+        local = lookup(self.catalog, self.inventory, "PL", "klodzko", "building_detail")
+        self.assertTrue(any(r["region"] == "klodzko" for r in local["records"]))
+        self.assertFalse(any(r["region"] == "milicz_barycz" for r in local["records"]))
+
+    def test_eaves_and_gable_verge_are_distinct(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = {r["id"]: r for r in data["building_detail_samples"]}
+        eave = rows["r11_ro_dambovita_eaves"]
+        verge = rows["r11_ro_dambovita_verge"]
+        self.assertEqual(eave["values"], [0.8, 1.2])
+        self.assertEqual(verge["values"], [0.15, 0.4])
+        self.assertNotEqual(eave["measure"], verge["measure"])
+        self.assertEqual(eave["basis"], "design_guidance")
+        self.assertEqual(rows["r11_ro_teleorman_eaves"]["basis"], "documented_typology")
+
+    def test_mapping_selection_and_artificial_model_are_not_building_dimensions(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = {r["id"]: r for r in data["building_detail_samples"]}
+        for name, value, relation in (("fence_length", 10, "min_inclusive"),
+                                      ("fence_height", 1, "min_inclusive"),
+                                      ("openings", 1, "less_than")):
+            row = rows[f"r11_nl_bgt_{name}"]
+            self.assertEqual(row["values"], [value])
+            self.assertEqual(row["relation"], relation)
+            self.assertEqual(row["basis"], "mapping_selection")
+        roof = rows["r11_ch_solid_thickness"]
+        self.assertEqual(roof["values"], [0.2])
+        self.assertEqual(roof["basis"], "dataset_modeling")
+        for key, value in (("basis", "documented_typology"),
+                           ("measure", "eave_projection")):
+            broken = copy.deepcopy(data)
+            next(r for r in broken["building_detail_samples"]
+                 if r["id"] == roof["id"])[key] = value
+            with self.assertRaises(ValueError):
+                validate_data_samples(broken, self.catalog, self.inventory)
+
+    def test_invalid_building_detail_rejected(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        for rid, key, value in (
+                ("r11_pl_klodzko_ratio", "values", [2.5, 2]),
+                ("r11_pl_klodzko_ratio", "values", [0.5, 2]),
+                ("r11_pl_klodzko_ratio", "weights", [0.5, 0.5]),
+                ("r11_pl_klodzko_pitch", "values", [45, 50]),
+                ("r11_pl_klodzko_pitch", "values", [95]),
+                ("r11_pl_klodzko_pitch", "unit", "m"),
+                ("r11_pl_klodzko_pitch", "source_ids", ["plonkit_se"]),
+                ("r11_nl_bgt_openings", "relation", "min_inclusive")):
+            broken = copy.deepcopy(data)
+            next(r for r in broken["building_detail_samples"]
+                 if r["id"] == rid)[key] = value
+            with self.assertRaises(ValueError):
+                validate_data_samples(broken, self.catalog, self.inventory)
+
+    def test_danish_material_area_counts_and_regional_denominator(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = {r["id"]: r for r in data["building_stock_samples"]}
+        roof = rows["r11_dk_detached_roof_report"]
+        walls = rows["r11_dk_detached_wall_report"]
+        self.assertEqual(roof["reported_total"], 1125207)
+        self.assertEqual(walls["reported_total"], 1125207)
+        self.assertEqual(roof["unit"], "building_count")
+        self.assertEqual({r["group"]: r["value"] for r in roof["categories"]}
+                         ["fibre_cement_including_asbestos"], 484936)
+        self.assertEqual(rows["r11_dk_roof_area_2026"]["unit"], "million_m2_roof_area")
+        thatch = rows["r11_dk_thatch_region_2026"]
+        self.assertEqual(thatch["reported_total"], 52509)
+        self.assertEqual(thatch["categories"][-1]["group"], "remaining_regions_derived")
+        self.assertEqual(thatch["categories"][-1]["value"], 32361)
+
+    def test_portuguese_roof_labels_and_unreported_shares(self):
+        data = read_data_samples(self.catalog, self.inventory)
+        rows = {r["id"]: r for r in data["building_stock_samples"]}
+        roof = rows["r11_pt_roof_2011"]
+        values = {r["group"]: r["value"] for r in roof["categories"]}
+        self.assertEqual(values["terrace_flat"], 105563)
+        self.assertEqual(values["pitched_other_covering"], 65129)
+        self.assertEqual(roof["reported_total"], 3544389)
+        for region, residual in (("algarve", 2.0), ("madeira", 1.6)):
+            row = rows[f"r11_pt_roof_{region}_2011"]
+            self.assertEqual(row["unreconciled_value"], residual)
+            self.assertEqual(row["unit"], "percent_buildings")
+            self.assertNotIn("other", {r["group"] for r in row["categories"]})
+
+    def test_building_detail_country_filter_and_linked_sources(self):
+        import json
+        import subprocess
+        import sys
+        from pathlib import Path
+        script = str(Path(__file__).with_name("lookup.py"))
+        def sample(country):
+            return json.loads(subprocess.check_output([sys.executable, script, "samples",
+                                                       "--country", country], text=True))
+        ro = sample("RO")
+        self.assertEqual(len(ro["building_detail_samples"]), 4)
+        self.assertTrue(all(r["country"] == "RO" for r in ro["building_detail_samples"]))
+        self.assertIn("r11_ro_dambovita", {r["id"] for r in ro["sources"]})
+        ch = sample("CH")
+        self.assertEqual(len(ch["building_detail_samples"]), 1)
+        self.assertIn("r11_ch_roof", {r["id"] for r in ch["sources"]})
+        self.assertNotIn("r11_ro_dambovita", {r["id"] for r in ch["sources"]})
+        self.assertFalse(sample("ZZ")["building_detail_samples"])
+
 
 if __name__ == "__main__":
     unittest.main()

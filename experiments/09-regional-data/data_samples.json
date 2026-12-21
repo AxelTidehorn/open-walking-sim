@@ -4000,6 +4000,246 @@
       "limitations": "National aggregates; no local placements or hull templates. Verify exact access, applicability and reuse terms before ingestion.",
       "status": "metadata_only",
       "reuse": "reference_only"
+    },
+    {
+      "id": "r11_dk_stat_material",
+      "scope": "DK",
+      "source_ids": [
+        "r11_dk_tables",
+        "r11_dk_dst_2026"
+      ],
+      "data_fields": [
+        "BYGB50 building count and built area by covering",
+        "BYGB60 building count and floor area by main wall material",
+        "region/use/year"
+      ],
+      "possible_use": "Use actual denominator and stratify material samples by use and age.",
+      "limitations": "Aggregate public table, not a local join; no all-table import. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r11_pt_census_material",
+      "scope": "PT",
+      "source_ids": [
+        "r11_pt_census_manual",
+        "r11_pt_census_method",
+        "r11_pt_ine_book_info",
+        "r11_pt_ine_book_mirror"
+      ],
+      "data_fields": [
+        "principal exterior covering",
+        "roof category",
+        "structural type",
+        "floor count",
+        "construction era",
+        "repair class"
+      ],
+      "possible_use": "Historical typological comparisons with building rather than dwelling denominator.",
+      "limitations": "2011 only, imputation and category changes; official primary report download unavailable, mirror accessible. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r11_pl_arch_audit",
+      "scope": "PL",
+      "source_ids": [
+        "r11_pl_audits",
+        "r11_pl_audits_irt",
+        "r11_pl_klodzko",
+        "r11_pl_jelenia",
+        "r11_pl_milicz"
+      ],
+      "data_fields": [
+        "landscape code",
+        "architectural microregion",
+        "typology symbol",
+        "plan ratio",
+        "roof type and pitch",
+        "facade openings",
+        "materials",
+        "associated elements"
+      ],
+      "possible_use": "Join explicitly selected audit typologies to future map context, conditional on actual polygon and rights.",
+      "limitations": "Priority landscapes and selected local forms, not an exhaustive building registry. No geometry imported. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r11_pl_malopolska",
+      "scope": "PL",
+      "source_ids": [
+        "r11_pl_malopolska",
+        "r11_pl_audits"
+      ],
+      "data_fields": [
+        "priority landscape",
+        "local architectural form",
+        "recommendations"
+      ],
+      "possible_use": "Discover more distinct typology cards across regions.",
+      "limitations": "Different audit releases and granularity; no polygon or card extraction in this lead. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r11_de_lod2",
+      "scope": "DE",
+      "source_ids": [
+        "r11_de_adv",
+        "r11_de_lod2"
+      ],
+      "data_fields": [
+        "roof type numeric code",
+        "roof surfaces",
+        "height/reference fields",
+        "CRS"
+      ],
+      "possible_use": "Shape-specific generic roof meshes and quality-aware parameter join.",
+      "limitations": "LGLN product is Lower Saxony; AdV schema is national but actual coverage/license differ by state; not exact eave or gutter detail. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r11_ch_swissbuildings",
+      "scope": "CH",
+      "source_ids": [
+        "r11_ch_roof"
+      ],
+      "data_fields": [
+        "roof surface",
+        "facade surface",
+        "footprint",
+        "EGID",
+        "height",
+        "object type"
+      ],
+      "possible_use": "Compare original silhouette and eave overhang without importing rendering assets.",
+      "limitations": "Beta EGID coverage 22 cantons as of 2026-11; smaller annexes/dormers generally omitted; artificial 20 cm roof extrusion is not physical detail. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r11_li_swissbuildings",
+      "scope": "LI",
+      "source_ids": [
+        "r11_ch_roof"
+      ],
+      "data_fields": [
+        "roof surface",
+        "facade surface",
+        "footprint",
+        "EGID"
+      ],
+      "possible_use": "Compare generic massing and roof overhang.",
+      "limitations": "Model includes Liechtenstein; verify terms and coverage; same survey as Swiss distribution. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r11_nl_boundary",
+      "scope": "NL",
+      "source_ids": [
+        "r10_nl_quay",
+        "r11_nl_hedge",
+        "nl_bgt_licence"
+      ],
+      "data_fields": [
+        "BGT fence and wall",
+        "optional wire/wildlife fence",
+        "optional vegetation hedge",
+        "line/surface"
+      ],
+      "possible_use": "Distinguish site barrier and greenery with explicit collection coverage.",
+      "limitations": "Merged short openings and entrances mean no continuous collision mesh from line alone. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r11_fr_bdtopo_boundary",
+      "scope": "FR",
+      "source_ids": [
+        "r11_fr_bdtopo_boundary",
+        "r11_fr_bdtopo_hedge",
+        "r8_fr_bdtopo_licence"
+      ],
+      "data_fields": [
+        "linear construction wall selection",
+        "hedge source",
+        "height/width",
+        "geometry reference"
+      ],
+      "possible_use": "Distinguish large enclosure/retaining walls from plot-edge hedges.",
+      "limitations": "BD TOPO v3.4 reference only; mapped selection not all ordinary household fences, confirm current release. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r11_lv_cadastre",
+      "scope": "LV",
+      "source_ids": [
+        "r11_lv_text",
+        "r11_lv_spatial"
+      ],
+      "data_fields": [
+        "cadastre building contour",
+        "text object data",
+        "join identifier lead"
+      ],
+      "possible_use": "Candidate geometry plus technical attribute join.",
+      "limitations": "CC BY 4.0 listings; exact public material fields, join cardinality and currency not verified; no sensitive or owner fields. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r11_ee_ehr",
+      "scope": "EE",
+      "source_ids": [
+        "r11_ee_register",
+        "r11_ee_imo"
+      ],
+      "data_fields": [
+        "geometry",
+        "building use",
+        "technical properties",
+        "public building register lead"
+      ],
+      "possible_use": "Explore materials rather than assume by building age.",
+      "limitations": "Bulk availability of roof/exterior finish field not verified; no individual record stored. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r11_se_heritage_fields",
+      "scope": "SE",
+      "source_ids": [
+        "r11_se_bebref"
+      ],
+      "data_fields": [
+        "roof material",
+        "number of storeys",
+        "optional exterior details"
+      ],
+      "possible_use": "Find heritage survey candidates beyond massing.",
+      "limitations": "1998 guide, verify current service and coverage; heritage register biased, not all buildings. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
+    },
+    {
+      "id": "r11_it_sardinia_manual",
+      "scope": "IT",
+      "source_ids": [
+        "r11_it_sardinia"
+      ],
+      "data_fields": [
+        "rural building types",
+        "eaves and cornice typology",
+        "settlement relation"
+      ],
+      "possible_use": "Future component vocabulary by construction culture.",
+      "limitations": "Manual only; no diagrams or model geometry copied. Verify exact access, applicability and reuse terms before ingestion.",
+      "status": "metadata_only",
+      "reuse": "reference_only"
     }
   ],
   "road_length_samples": [
@@ -6710,6 +6950,474 @@
       ],
       "activation": "research_only",
       "limitations": "Published selected categories; arithmetic remainder is not a classified use group. Floor area is not footprint area, building count or shop count."
+    },
+    {
+      "id": "r11_dk_roof_area_2026",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2026",
+      "population": "All building types, reported roof-covered area",
+      "measure": "roof_material",
+      "unit": "million_m2_roof_area",
+      "categories": [
+        {
+          "group": "built_up_flat_roof",
+          "value": 65.2
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 200.0
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 53.6
+        },
+        {
+          "group": "green_roof",
+          "value": 1.2
+        },
+        {
+          "group": "clay_tile",
+          "value": 84.1
+        },
+        {
+          "group": "other_reported",
+          "value": 224.7
+        }
+      ],
+      "reported_total": 628.8,
+      "unreconciled_value": 0.0,
+      "source_ids": [
+        "r11_dk_dst_2026"
+      ],
+      "limitations": "Same rounded published series as 2025; footprint/roof-slope area interpretation not independently confirmed. Not building counts. Not spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_dk_detached_roof_report",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "reported_in_2023_paper",
+      "population": "Detached houses in Danish national comparison stock of March 2023 working paper, not teardown sample",
+      "measure": "roof_material",
+      "unit": "building_count",
+      "categories": [
+        {
+          "group": "built_up_flat_roof",
+          "value": 30777
+        },
+        {
+          "group": "roofing_felt_pitched",
+          "value": 43930
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 484936
+        },
+        {
+          "group": "concrete_tile",
+          "value": 217381
+        },
+        {
+          "group": "clay_tile",
+          "value": 278646
+        },
+        {
+          "group": "metal",
+          "value": 23637
+        },
+        {
+          "group": "thatch",
+          "value": 19485
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 16045
+        },
+        {
+          "group": "pvc",
+          "value": 757
+        },
+        {
+          "group": "glass",
+          "value": 129
+        },
+        {
+          "group": "other",
+          "value": 8952
+        },
+        {
+          "group": "green_roof",
+          "value": 112
+        },
+        {
+          "group": "none_explicit",
+          "value": 9
+        },
+        {
+          "group": "unknown_or_unreported",
+          "value": 411
+        }
+      ],
+      "reported_total": 1125207,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "r11_dk_report",
+        "r11_dk_tables"
+      ],
+      "limitations": "Table 3.6 cites BYGB50. Total matches paper 2021 BYGB12, but exact extraction date for this table not independently confirmed. Main covering only; no visual asbestos inference. Not spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_dk_detached_wall_report",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "reported_in_2023_paper",
+      "population": "Detached houses in Danish national comparison stock of March 2023 working paper, not teardown sample",
+      "measure": "exterior_material",
+      "unit": "building_count",
+      "categories": [
+        {
+          "group": "masonry_units_including_lime_sand_cement",
+          "value": 1016053
+        },
+        {
+          "group": "lightweight_concrete",
+          "value": 43630
+        },
+        {
+          "group": "fibre_cement_including_asbestos",
+          "value": 2005
+        },
+        {
+          "group": "exposed_timber_frame",
+          "value": 17733
+        },
+        {
+          "group": "wood_cladding",
+          "value": 30399
+        },
+        {
+          "group": "concrete_elements",
+          "value": 4711
+        },
+        {
+          "group": "metal",
+          "value": 151
+        },
+        {
+          "group": "fibre_cement_asbestos_free",
+          "value": 777
+        },
+        {
+          "group": "pvc",
+          "value": 32
+        },
+        {
+          "group": "glass",
+          "value": 571
+        },
+        {
+          "group": "other",
+          "value": 8632
+        },
+        {
+          "group": "unknown_or_unreported",
+          "value": 513
+        }
+      ],
+      "reported_total": 1125207,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "r11_dk_report",
+        "r11_dk_tables"
+      ],
+      "limitations": "Table 3.5 cites BYGB60. Exterior material class does not guarantee exposed facade colour, texture or coating. Not spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_dk_thatch_region_2026",
+      "country": "DK",
+      "region": "national",
+      "observed_on": "2026",
+      "population": "All thatched buildings in Denmark, regional distribution (selected regions)",
+      "measure": "thatch_region",
+      "unit": "building_count",
+      "categories": [
+        {
+          "group": "region_syddanmark",
+          "value": 17338
+        },
+        {
+          "group": "region_nordjylland",
+          "value": 2810
+        },
+        {
+          "group": "remaining_regions_derived",
+          "value": 32361
+        }
+      ],
+      "reported_total": 52509,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "r11_dk_dst_2026"
+      ],
+      "limitations": "Other regions combined by national total minus two reported regional counts. Not percentage of regional building stock; denominator all Danish thatched buildings. Not spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pt_roof_2011",
+      "country": "PT",
+      "region": "national",
+      "observed_on": "2011",
+      "population": "Portuguese classical buildings in INE/LNEC 2013 report, census housing scope",
+      "measure": "roof_category",
+      "unit": "building_count",
+      "categories": [
+        {
+          "group": "pitched_clay_or_concrete_tile",
+          "value": 3299939
+        },
+        {
+          "group": "pitched_other_covering",
+          "value": 65129
+        },
+        {
+          "group": "terrace_flat",
+          "value": 105563
+        },
+        {
+          "group": "mixed_pitched_and_terrace",
+          "value": 73758
+        }
+      ],
+      "reported_total": 3544389,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "r11_pt_ine_book_mirror",
+        "r11_pt_ine_book_info",
+        "r11_pt_census_method"
+      ],
+      "limitations": "Figure 3.34 and 3.35 narrative plus percentages resolve ambiguous figure-text ordering; university thesis graphic swaps flat/other labels. 2011 only. Imputation possible; clay/concrete grouped. Not spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pt_roof_2001",
+      "country": "PT",
+      "region": "national",
+      "observed_on": "2001",
+      "population": "Portuguese classical buildings in INE/LNEC 2013 report, census housing scope",
+      "measure": "roof_category",
+      "unit": "building_count",
+      "categories": [
+        {
+          "group": "pitched_clay_or_concrete_tile",
+          "value": 2920692
+        },
+        {
+          "group": "pitched_other_covering",
+          "value": 58962
+        },
+        {
+          "group": "terrace_flat",
+          "value": 86918
+        },
+        {
+          "group": "mixed_pitched_and_terrace",
+          "value": 93471
+        }
+      ],
+      "reported_total": 3160043,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "r11_pt_ine_book_mirror",
+        "r11_pt_ine_book_info"
+      ],
+      "limitations": "Figure 3.35, counts reconstructed from reported category values and cross-checked against stated absolute changes. Total category sum 3,160,043. Historic stock. Not spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pt_exterior_2011",
+      "country": "PT",
+      "region": "national",
+      "observed_on": "2011",
+      "population": "Portuguese classical buildings in INE/LNEC 2013 report, census housing scope",
+      "measure": "exterior_material",
+      "unit": "building_count",
+      "categories": [
+        {
+          "group": "traditional_render_or_marmorite",
+          "value": 2977132
+        },
+        {
+          "group": "stone",
+          "value": 411206
+        },
+        {
+          "group": "ceramic_tile_or_mosaic",
+          "value": 133014
+        },
+        {
+          "group": "other",
+          "value": 23037
+        }
+      ],
+      "reported_total": 3544389,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "r11_pt_ine_book_mirror",
+        "r11_pt_thesis",
+        "r11_pt_census_manual"
+      ],
+      "limitations": "2011 predominant exterior finish; 2001 exposed concrete category consolidated in historical comparison; no underlying construction or facade colour implied. Not spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pt_structure_2011",
+      "country": "PT",
+      "region": "national",
+      "observed_on": "2011",
+      "population": "Portuguese classical buildings in INE/LNEC 2013 report, census housing scope",
+      "measure": "structural_material",
+      "unit": "building_count",
+      "categories": [
+        {
+          "group": "reinforced_concrete",
+          "value": 1721109
+        },
+        {
+          "group": "masonry_with_slab",
+          "value": 1123774
+        },
+        {
+          "group": "masonry_without_slab",
+          "value": 481115
+        },
+        {
+          "group": "loose_stone_or_adobe_masonry",
+          "value": 189072
+        },
+        {
+          "group": "other",
+          "value": 29319
+        }
+      ],
+      "reported_total": 3544389,
+      "unreconciled_value": 0,
+      "source_ids": [
+        "r11_pt_ine_book_mirror",
+        "r11_pt_thesis"
+      ],
+      "limitations": "2011 load-bearing construction, not visible wall finish; independent marginal, no joint distribution with roof or exterior finishes. Not spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pt_roof_algarve_2011",
+      "country": "PT",
+      "region": "algarve",
+      "observed_on": "2011",
+      "population": "Portuguese classical buildings in INE/LNEC 2013 report, census housing scope in algarve (historical regional boundaries)",
+      "measure": "roof_category",
+      "unit": "percent_buildings",
+      "categories": [
+        {
+          "group": "pitched_clay_or_concrete_tile",
+          "value": 70.2
+        },
+        {
+          "group": "terrace_flat",
+          "value": 14.4
+        },
+        {
+          "group": "mixed_pitched_and_terrace",
+          "value": 13.4
+        }
+      ],
+      "reported_total": 100,
+      "unreconciled_value": 2.0,
+      "source_ids": [
+        "r11_pt_ine_book_mirror",
+        "r11_pt_ine_book_info"
+      ],
+      "limitations": "Only narrative-reported selected categories; residual unreported shares/rounding, not a fabricated other category. No current geography inference. Not spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pt_roof_madeira_2011",
+      "country": "PT",
+      "region": "madeira",
+      "observed_on": "2011",
+      "population": "Portuguese classical buildings in INE/LNEC 2013 report, census housing scope in madeira (historical regional boundaries)",
+      "measure": "roof_category",
+      "unit": "percent_buildings",
+      "categories": [
+        {
+          "group": "pitched_clay_or_concrete_tile",
+          "value": 79.9
+        },
+        {
+          "group": "terrace_flat",
+          "value": 9.4
+        },
+        {
+          "group": "mixed_pitched_and_terrace",
+          "value": 9.1
+        }
+      ],
+      "reported_total": 100,
+      "unreconciled_value": 1.6,
+      "source_ids": [
+        "r11_pt_ine_book_mirror",
+        "r11_pt_ine_book_info"
+      ],
+      "limitations": "Only narrative-reported selected categories; residual unreported shares/rounding, not a fabricated other category. No current geography inference. Not spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pt_roof_grande_lisboa_2011",
+      "country": "PT",
+      "region": "grande_lisboa",
+      "observed_on": "2011",
+      "population": "Portuguese classical buildings in INE/LNEC 2013 report, census housing scope in grande_lisboa (historical regional boundaries)",
+      "measure": "roof_category",
+      "unit": "percent_buildings",
+      "categories": [
+        {
+          "group": "pitched_clay_or_concrete_tile",
+          "value": 90.4
+        }
+      ],
+      "reported_total": 100,
+      "unreconciled_value": 9.6,
+      "source_ids": [
+        "r11_pt_ine_book_mirror",
+        "r11_pt_ine_book_info"
+      ],
+      "limitations": "Only narrative-reported selected categories; residual unreported shares/rounding, not a fabricated other category. No current geography inference. Not spawn weights.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pt_roof_grande_porto_2011",
+      "country": "PT",
+      "region": "grande_porto",
+      "observed_on": "2011",
+      "population": "Portuguese classical buildings in INE/LNEC 2013 report, census housing scope in grande_porto (historical regional boundaries)",
+      "measure": "roof_category",
+      "unit": "percent_buildings",
+      "categories": [
+        {
+          "group": "pitched_clay_or_concrete_tile",
+          "value": 89.1
+        }
+      ],
+      "reported_total": 100,
+      "unreconciled_value": 10.9,
+      "source_ids": [
+        "r11_pt_ine_book_mirror",
+        "r11_pt_ine_book_info"
+      ],
+      "limitations": "Only narrative-reported selected categories; residual unreported shares/rounding, not a fabricated other category. No current geography inference. Not spawn weights.",
+      "activation": "research_only"
     }
   ],
   "field_mapping_samples": [
@@ -8455,6 +9163,213 @@
       ],
       "activation": "research_only",
       "limitations": "Source labels; not bank materials, dimensions or frequencies."
+    },
+    {
+      "id": "r11_de_lod2_roof",
+      "country": "DE",
+      "source_ids": [
+        "r11_de_adv",
+        "r11_de_lod2"
+      ],
+      "source_field": "AX_Dachform / LoD2 roofType",
+      "entries": [
+        {
+          "code": 1000,
+          "meaning": "flat"
+        },
+        {
+          "code": 2100,
+          "meaning": "mono_pitch"
+        },
+        {
+          "code": 2200,
+          "meaning": "offset_mono_pitch"
+        },
+        {
+          "code": 3100,
+          "meaning": "gable"
+        },
+        {
+          "code": 3200,
+          "meaning": "hip"
+        },
+        {
+          "code": 3300,
+          "meaning": "half_hip"
+        },
+        {
+          "code": 3400,
+          "meaning": "mansard"
+        },
+        {
+          "code": 3500,
+          "meaning": "tent"
+        },
+        {
+          "code": 3600,
+          "meaning": "cone"
+        },
+        {
+          "code": 3700,
+          "meaning": "dome"
+        },
+        {
+          "code": 3800,
+          "meaning": "sawtooth"
+        },
+        {
+          "code": 3900,
+          "meaning": "arched"
+        },
+        {
+          "code": 4000,
+          "meaning": "tower"
+        },
+        {
+          "code": 5000,
+          "meaning": "mixed"
+        },
+        {
+          "code": 9999,
+          "meaning": "other"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Exact codes in Lower Saxony product. Broad shape not mesh, material or inclination. Optional attribute; do not turn other/missing into flat."
+    },
+    {
+      "id": "r11_pt_roof_census2011",
+      "country": "PT",
+      "source_ids": [
+        "r11_pt_census_manual",
+        "r11_pt_census_method"
+      ],
+      "source_field": "2011 enumerator Q12 roof type",
+      "entries": [
+        {
+          "code": 1,
+          "meaning": "pitched_clay_or_concrete_tile"
+        },
+        {
+          "code": 2,
+          "meaning": "pitched_other_covering"
+        },
+        {
+          "code": 3,
+          "meaning": "terrace_flat"
+        },
+        {
+          "code": 4,
+          "meaning": "mixed_pitched_and_terrace"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "2011 questions only. Mixed is distinct from missing/unknown; clay and concrete cannot be separated from code 1."
+    },
+    {
+      "id": "r11_pt_exterior_census2011",
+      "country": "PT",
+      "source_ids": [
+        "r11_pt_census_manual"
+      ],
+      "source_field": "2011 enumerator Q10 principal exterior covering",
+      "entries": [
+        {
+          "code": 1,
+          "meaning": "traditional_render_or_marmorite"
+        },
+        {
+          "code": 2,
+          "meaning": "stone"
+        },
+        {
+          "code": 3,
+          "meaning": "ceramic_tile_or_mosaic"
+        },
+        {
+          "code": 4,
+          "meaning": "other"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Predominant exterior finish, not structural wall. 2001 categories differed."
+    },
+    {
+      "id": "r11_nl_boundary_types",
+      "country": "NL",
+      "source_ids": [
+        "r10_nl_quay"
+      ],
+      "source_field": "IMGeo scheiding type",
+      "entries": [
+        {
+          "code": "muur",
+          "meaning": "wall"
+        },
+        {
+          "code": "kademuur",
+          "meaning": "quay_wall"
+        },
+        {
+          "code": "geluidsscherm",
+          "meaning": "noise_screen"
+        },
+        {
+          "code": "damwand",
+          "meaning": "sheet_pile_wall"
+        },
+        {
+          "code": "walbescherming",
+          "meaning": "bank_protection"
+        },
+        {
+          "code": "hek",
+          "meaning": "fence"
+        },
+        {
+          "code": "draadraster",
+          "meaning": "wire_fence"
+        },
+        {
+          "code": "faunaraster",
+          "meaning": "wildlife_fence"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Selected named classes; optional wire and wildlife types; hedge is vegetation object. BGT topology may merge entrances."
+    },
+    {
+      "id": "r11_nl_hedge_type",
+      "country": "NL",
+      "source_ids": [
+        "r11_nl_hedge"
+      ],
+      "source_field": "IMGeo vegetatieobject type",
+      "entries": [
+        {
+          "code": "haag",
+          "meaning": "living_hedge"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Selected optional value, separate from artificial barriers."
+    },
+    {
+      "id": "r11_dk_roof_legacy80",
+      "country": "DK",
+      "source_ids": [
+        "r11_dk_roof_current",
+        "dk_bbr_schema"
+      ],
+      "source_field": "byg033Tagdækningsmateriale supplemental code 80",
+      "entries": [
+        {
+          "code": 80,
+          "meaning": "explicit_none_phasing_out"
+        }
+      ],
+      "activation": "research_only",
+      "limitations": "Current BBR list marks code 80 phasing out; supplements earlier selected mapping. Not missing or unknown, not necessarily a physically roofless building."
     }
   ],
   "service_access_samples": [
@@ -16409,6 +17324,470 @@
         "r10_pl_inland_stats"
       ],
       "limitations": "Table 4 national stock; null preserves printed dash instead of asserting observation. Stock does not establish active use, visual condition, hull length or where vessels are moored. Barge subtype totals not reconciled here.",
+      "activation": "research_only"
+    }
+  ],
+  "building_detail_samples": [
+    {
+      "id": "r11_pl_klodzko_ratio",
+      "country": "PL",
+      "region": "klodzko",
+      "typology": "BMG_1_dd_WKD",
+      "measure": "plan_long_short_ratio",
+      "unit": "ratio",
+      "relation": "range",
+      "values": [
+        2,
+        2.5
+      ],
+      "source_ids": [
+        "r11_pl_klodzko"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Expressed as short:long 1:x in source; converted to long/short. Not all regional buildings. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pl_klodzko_pitch",
+      "country": "PL",
+      "region": "klodzko",
+      "typology": "BMG_1_dd_WKD",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "approximate",
+      "values": [
+        45
+      ],
+      "source_ids": [
+        "r11_pl_klodzko"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Source says approximately 45 degrees; no inferred tolerance or variance. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pl_jelenia_gora_ratio",
+      "country": "PL",
+      "region": "jelenia_gora",
+      "typology": "two_storey_extended_roof_dwelling_farm",
+      "measure": "plan_long_short_ratio",
+      "unit": "ratio",
+      "relation": "range",
+      "values": [
+        2,
+        3
+      ],
+      "source_ids": [
+        "r11_pl_jelenia"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Expressed as short:long 1:x in source; converted to long/short. Not all regional buildings. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pl_jelenia_gora_pitch",
+      "country": "PL",
+      "region": "jelenia_gora",
+      "typology": "two_storey_extended_roof_dwelling_farm",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "approximate",
+      "values": [
+        45
+      ],
+      "source_ids": [
+        "r11_pl_jelenia"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Source says approximately 45 degrees; no inferred tolerance or variance. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pl_milicz_barycz_ratio",
+      "country": "PL",
+      "region": "milicz_barycz",
+      "typology": "BM_1_dd_CK",
+      "measure": "plan_long_short_ratio",
+      "unit": "ratio",
+      "relation": "range",
+      "values": [
+        1.5,
+        2
+      ],
+      "source_ids": [
+        "r11_pl_milicz"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Expressed as short:long 1:x in source; converted to long/short. Not all regional buildings. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_pl_milicz_barycz_pitch",
+      "country": "PL",
+      "region": "milicz_barycz",
+      "typology": "BM_1_dd_CK",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "approximate",
+      "values": [
+        45
+      ],
+      "source_ids": [
+        "r11_pl_milicz"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Source says approximately 45 degrees; no inferred tolerance or variance. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_ro_teleorman_pitch",
+      "country": "RO",
+      "region": "teleorman_plain",
+      "typology": "traditional_dwelling",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "approximate_range",
+      "values": [
+        20,
+        30
+      ],
+      "source_ids": [
+        "r11_ro_teleorman"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Local-specific description; annexes separate. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_ro_teleorman_eaves",
+      "country": "RO",
+      "region": "teleorman_plain",
+      "typology": "traditional_dwelling",
+      "measure": "eave_projection",
+      "unit": "m",
+      "relation": "approximate",
+      "values": [
+        0.6
+      ],
+      "source_ids": [
+        "r11_ro_teleorman"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Generally about 60 cm, not exact or universal. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_ro_dambovita_eaves",
+      "country": "RO",
+      "region": "subcarpathian_dambovita",
+      "typology": "recommended_rural_building",
+      "measure": "eave_projection",
+      "unit": "m",
+      "relation": "range",
+      "values": [
+        0.8,
+        1.2
+      ],
+      "source_ids": [
+        "r11_ro_dambovita"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Includes porch/entry; recommended not measured. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_ro_dambovita_verge",
+      "country": "RO",
+      "region": "subcarpathian_dambovita",
+      "typology": "recommended_rural_building",
+      "measure": "gable_verge_projection",
+      "unit": "m",
+      "relation": "range",
+      "values": [
+        0.15,
+        0.4
+      ],
+      "source_ids": [
+        "r11_ro_dambovita"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Dependent on gable material; not same measure as eave projection. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_no_asnes_pitch",
+      "country": "NO",
+      "region": "finnskogen_asnes",
+      "typology": "new_building_forest_finnish_guidance",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "range",
+      "values": [
+        22,
+        27
+      ],
+      "source_ids": [
+        "r11_no_asnes"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Local plan appendix for new buildings. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_no_asnes_eaves",
+      "country": "NO",
+      "region": "finnskogen_asnes",
+      "typology": "new_building_forest_finnish_guidance",
+      "measure": "eave_projection",
+      "unit": "m",
+      "relation": "greater_than",
+      "values": [
+        0.45
+      ],
+      "source_ids": [
+        "r11_no_asnes"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Source over 45 cm; not inclusive minimum. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_no_asnes_plinth",
+      "country": "NO",
+      "region": "finnskogen_asnes",
+      "typology": "new_building_forest_finnish_guidance",
+      "measure": "foundation_visible_height",
+      "unit": "m",
+      "relation": "max_inclusive",
+      "values": [
+        0.6
+      ],
+      "source_ids": [
+        "r11_no_asnes"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Relative to original terrain; local recommendation only. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_no_gausdal_pitch",
+      "country": "NO",
+      "region": "gausdal",
+      "typology": "holiday_cabin_guidance",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "range",
+      "values": [
+        15,
+        35
+      ],
+      "source_ids": [
+        "r11_no_gausdal"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Main rule with exceptions. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_no_gausdal_fence",
+      "country": "NO",
+      "region": "gausdal",
+      "typology": "holiday_cabin_guidance",
+      "measure": "fence_height",
+      "unit": "m",
+      "relation": "nominal",
+      "values": [
+        1.2
+      ],
+      "source_ids": [
+        "r11_no_gausdal"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Guidance value, not stock measurement. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_gb_upham_bargeboard",
+      "country": "GB",
+      "region": "upham",
+      "typology": "village_design_guidance",
+      "measure": "bargeboard_width",
+      "unit": "m",
+      "relation": "max_inclusive",
+      "values": [
+        0.15
+      ],
+      "source_ids": [
+        "r11_gb_upham"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Plain board width no greater than 150 mm. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_gb_upham_pitch",
+      "country": "GB",
+      "region": "upham",
+      "typology": "village_design_guidance",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "max_inclusive",
+      "values": [
+        45
+      ],
+      "source_ids": [
+        "r11_gb_upham"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Avoid pitches greater than 45 degrees. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_gb_selborne_eaves",
+      "country": "GB",
+      "region": "selborne",
+      "typology": "traditional_village_building",
+      "measure": "eaves_height",
+      "unit": "m",
+      "relation": "range",
+      "values": [
+        4,
+        4.75
+      ],
+      "source_ids": [
+        "r11_gb_selborne"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Traditional building scale reported in statement; no height datum independently verified. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_gb_selborne_span",
+      "country": "GB",
+      "region": "selborne",
+      "typology": "traditional_village_building",
+      "measure": "roof_span",
+      "unit": "m",
+      "relation": "range",
+      "values": [
+        6,
+        6.5
+      ],
+      "source_ids": [
+        "r11_gb_selborne"
+      ],
+      "basis": "documented_typology",
+      "limitations": "Traditional roof span, not long footprint. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_hu_regec_pitch",
+      "country": "HU",
+      "region": "regec",
+      "typology": "traditional_dwelling",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "range",
+      "values": [
+        38,
+        45
+      ],
+      "source_ids": [
+        "r11_hu_regec"
+      ],
+      "basis": "documented_typology",
+      "limitations": "2017 observation; source endpoints descending, normalised order. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_hu_ofalu_pitch",
+      "country": "HU",
+      "region": "szentendre_ofalu",
+      "typology": "old_village_perpendicular_gable",
+      "measure": "roof_pitch",
+      "unit": "degree",
+      "relation": "range",
+      "values": [
+        35,
+        50
+      ],
+      "source_ids": [
+        "r11_hu_szentendre"
+      ],
+      "basis": "design_guidance",
+      "limitations": "Zone-specific description and guidance, not stock measurement. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_nl_bgt_fence_length",
+      "country": "NL",
+      "region": "national",
+      "typology": "BGT_fence_collection",
+      "measure": "fence_length",
+      "unit": "m",
+      "relation": "min_inclusive",
+      "values": [
+        10
+      ],
+      "source_ids": [
+        "r10_nl_quay"
+      ],
+      "basis": "mapping_selection",
+      "limitations": "Minimum mapped length with height criterion; not recommended physical fence length. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_nl_bgt_fence_height",
+      "country": "NL",
+      "region": "national",
+      "typology": "BGT_fence_collection",
+      "measure": "fence_height",
+      "unit": "m",
+      "relation": "min_inclusive",
+      "values": [
+        1
+      ],
+      "source_ids": [
+        "r10_nl_quay"
+      ],
+      "basis": "mapping_selection",
+      "limitations": "Minimum mapped height with length criterion; not recommended physical fence height. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_nl_bgt_openings",
+      "country": "NL",
+      "region": "national",
+      "typology": "BGT_boundary_collection",
+      "measure": "unrecorded_gap_width",
+      "unit": "m",
+      "relation": "less_than",
+      "values": [
+        1
+      ],
+      "source_ids": [
+        "r10_nl_quay"
+      ],
+      "basis": "mapping_selection",
+      "limitations": "Gaps below threshold ignored; passages integrated. Cannot infer barriers at entrances. Research only; not building instructions or runtime defaults.",
+      "activation": "research_only"
+    },
+    {
+      "id": "r11_ch_solid_thickness",
+      "country": "CH",
+      "region": "national",
+      "typology": "swissBUILDINGS3D_3_0_beta_solid",
+      "measure": "synthetic_roof_extrusion",
+      "unit": "m",
+      "relation": "nominal",
+      "values": [
+        0.2
+      ],
+      "source_ids": [
+        "r11_ch_roof"
+      ],
+      "basis": "dataset_modeling",
+      "limitations": "Downward extrusion to construct solids; not physical roof thickness. Research only; not building instructions or runtime defaults.",
       "activation": "research_only"
     }
   ]

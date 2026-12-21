@@ -78,7 +78,8 @@ def read_data_samples(catalog, inventory, root=ROOT):
 def validate_data_samples(data, catalog, inventory):
     require(data["schema_version"] == 1 and data["status"] == "research_samples"
             and data["runtime_enabled"] is False, "invalid sample research status")
-    source_ids = {row["id"] for row in catalog["sources"]}
+    source_types = {row["id"]: row["type"] for row in catalog["sources"]}
+    source_ids = set(source_types)
     countries = {row["country"] for row in inventory["countries"]}
 
     def sources(row):
@@ -89,6 +90,7 @@ def validate_data_samples(data, catalog, inventory):
 
     unique_index(data["distributions"] + data["road_length_samples"] +
                  data["dataset_candidates"] + data["building_stock_samples"] +
+                 data["building_detail_samples"] +
                  data["field_mapping_samples"] + data["service_access_samples"] +
                  data["land_use_area_samples"] + data["activity_area_samples"] +
                  data["activity_area_type_samples"] + data["allotment_stock_samples"] +
@@ -146,7 +148,11 @@ def validate_data_samples(data, catalog, inventory):
         measures = {
             "construction_period": {"dwelling_count", "household_count"},
             "dwelling_type": {"dwelling_count", "household_count", "percent_dwellings"},
-            "roof_material": {"million_m2_roof_area"},
+            "roof_material": {"million_m2_roof_area", "building_count"},
+            "roof_category": {"building_count", "percent_buildings"},
+            "exterior_material": {"building_count"},
+            "structural_material": {"building_count"},
+            "thatch_region": {"building_count"},
             "building_use": {"million_m2_floor_area"},
         }
         require(row["unit"] in measures.get(row["measure"], set()),
@@ -165,9 +171,57 @@ def validate_data_samples(data, catalog, inventory):
             require(type(total) is int and residual == 0 and
                     all(type(c["value"]) is int for c in categories),
                     "stock counts must be integer and reconcile")
-        if row["unit"] == "percent_dwellings":
-            require(total == 100 and residual >= 0, "invalid dwelling shares")
+        if row["unit"] in {"percent_dwellings", "percent_buildings"}:
+            require(total == 100 and residual >= 0, "invalid stock shares")
         require("weights" not in row, "aggregate stock is not spawn weights")
+    detail_units = {
+        "plan_long_short_ratio": "ratio", "roof_pitch": "degree",
+        "eave_projection": "m", "gable_verge_projection": "m",
+        "foundation_visible_height": "m", "fence_height": "m",
+        "bargeboard_width": "m", "eaves_height": "m", "roof_span": "m",
+        "fence_length": "m", "unrecorded_gap_width": "m",
+        "synthetic_roof_extrusion": "m",
+    }
+    selection_measures = {"fence_height", "fence_length", "unrecorded_gap_width"}
+    for row in data["building_detail_samples"]:
+        sources(row)
+        require(set(row) == {"id", "country", "region", "typology", "measure", "unit",
+                             "relation", "values", "source_ids", "basis", "limitations",
+                             "activation"}, "unexpected building detail field")
+        require(row["country"] in countries and row["region"] and row["typology"]
+                and row["activation"] == "research_only",
+                "invalid building detail scope or activation")
+        measure, unit, relation = row["measure"], row["unit"], row["relation"]
+        require(detail_units.get(measure) == unit, "incompatible detail measure/unit")
+        values = row["values"]
+        require(isinstance(values, list) and all(positive_number(v) for v in values),
+                "invalid building detail values")
+        if relation in {"range", "approximate_range"}:
+            require(len(values) == 2 and values[0] <= values[1],
+                    "invalid building detail range")
+        else:
+            require(relation in {"approximate", "greater_than", "max_inclusive",
+                                 "nominal", "min_inclusive", "less_than"}
+                    and len(values) == 1, "invalid building detail relation")
+        if unit == "degree":
+            require(all(v <= 90 for v in values), "roof pitch exceeds 90 degrees")
+        if unit == "ratio":
+            require(all(v >= 1 for v in values), "long/short ratio below one")
+        kinds = {source_types[sid] for sid in row["source_ids"]}
+        if row["basis"] == "mapping_selection":
+            require(measure in selection_measures and
+                    relation == ("less_than" if measure == "unrecorded_gap_width"
+                                 else "min_inclusive") and kinds == {"authority_guide"},
+                    "invalid mapping selection criterion")
+        elif row["basis"] == "dataset_modeling":
+            require(measure == "synthetic_roof_extrusion" and relation == "nominal"
+                    and kinds == {"authority_guide"}, "invalid synthetic roof geometry")
+        else:
+            require(row["basis"] in {"documented_typology", "design_guidance"}
+                    and measure not in {"synthetic_roof_extrusion", "unrecorded_gap_width"}
+                    and kinds <= {"authority_guide", "heritage_reference",
+                                  "landscape_assessment", "research_report"},
+                    "detail requires a professional typology or design reference")
     service_groups = {"under_2_km", "2_to_10_km", "10_to_20_km", "over_20_km"}
     service_years = {"full_range_grocery": "2012", "liquid_vehicle_fuel": "2016",
                      "pharmacy": "2012", "postal_agent_or_business_centre": "2016",
@@ -577,7 +631,7 @@ def validate(catalog, inventory):
                                                    "marina", "waterfront", "bathing_place", "campground",
                                                    "trail", "outdoor_facility", "rest_area", "canal",
                                                    "waterway_structure", "ferry_crossing", "fishing_harbour",
-                                                   "coastal_building"}
+                                                   "coastal_building", "building_detail", "plot_boundary"}
                             and kinds == {"authority_guide"})
                         or (record["feature"] in {"trail", "outdoor_facility"}
                             and kinds == {"service_provider_guide"}),
@@ -640,6 +694,7 @@ def main():
                               "measured_distributions": len(data["distributions"]),
                               "road_length_samples": len(data["road_length_samples"]),
                               "building_stock_samples": len(data["building_stock_samples"]),
+                              "building_detail_samples": len(data["building_detail_samples"]),
                               "field_mapping_samples": len(data["field_mapping_samples"]),
                               "service_access_samples": len(data["service_access_samples"]),
                               "land_use_area_samples": len(data["land_use_area_samples"]),
@@ -664,6 +719,8 @@ def main():
                                                  if r["country"] == country],
                             building_stock_samples=[r for r in data["building_stock_samples"]
                                                     if r["country"] == country],
+                            building_detail_samples=[r for r in data["building_detail_samples"]
+                                                     if r["country"] == country],
                             field_mapping_samples=[r for r in data["field_mapping_samples"]
                                                    if r.get("country") == country],
                             land_use_area_samples=[r for r in data["land_use_area_samples"]
@@ -689,6 +746,7 @@ def main():
                             crop_validation=None)
             ids = {sid for row in data["distributions"] + data["road_length_samples"] +
                    data["dataset_candidates"] + data["building_stock_samples"] +
+                   data["building_detail_samples"] +
                    data["field_mapping_samples"] + data["service_access_samples"] +
                    data["land_use_area_samples"] + data["activity_area_samples"] +
                    data["activity_area_type_samples"] + data["allotment_stock_samples"] +
