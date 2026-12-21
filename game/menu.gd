@@ -12,15 +12,23 @@ signal changed  # shown or hidden: main hides its HUD and buttons behind a menu
 
 const PHOTOS := "user://photos"
 
-var screen := ""  # "", "start", "pause", "gallery", "viewer", "lenses"
+var screen := ""  # "", "start", "places", "loading", "pause", "gallery", "viewer", "lenses"
 var has_save := false
 var box: VBoxContainer
-const VERSION := "8"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "9"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []
 var at := 0
 var back_to := "start"
+
+# Picker state lasts only while choosing. A preview is an imported, bounded still, never a world.
+var selected_area := ""
+var place_name: Label
+var place_sub: Label
+var place_preview: TextureRect
+var place_confirm: Button
+var place_buttons: Dictionary = {}
 
 
 func _ready() -> void:
@@ -30,7 +38,14 @@ func _ready() -> void:
 
 
 func _clear() -> void:
-	for c in get_children(): c.queue_free()
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	place_buttons.clear()
+	place_name = null
+	place_sub = null
+	place_preview = null
+	place_confirm = null
 	status = null
 
 
@@ -112,12 +127,120 @@ func show_start() -> void:
 	_shade(.35)
 	var v := _column("Somewhere", "gå och fotografera  ·  v%s" % VERSION)
 	if has_save: _button("Fortsätt", func() -> void: close(); resume.emit(), v)
-	for a in Areas.ORDER:
-		var A: Dictionary = Areas.ALL[a]
-		_button("Ny promenad · %s" % A.name, func() -> void: loading(A.name); new_walk.emit(a), v)
+	_button("Ny promenad", show_places, v)
 	_button("Galleri", func() -> void: back_to = "start"; show_gallery(), v)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"): _button("Avsluta", func() -> void: get_tree().quit(), v)
+	var actions := v.find_children("*", "Button", false, false)
+	for action: Button in actions:
+		action.focus_mode = Control.FOCUS_ALL
 	_show("start")
+	actions[0].grab_focus()
+
+
+func show_places() -> void:
+	_clear()
+	_shade(.88)
+	selected_area = ""
+	var root := VBoxContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 24)
+	root.add_theme_constant_override("separation", 16)
+	add_child(root)
+	var heading := Label.new()
+	heading.text = "Välj plats"
+	heading.add_theme_color_override("font_color", Color("#f2e6cc"))
+	heading.add_theme_font_size_override("font_size", 40)
+	root.add_child(heading)
+
+	var body := BoxContainer.new()
+	body.add_theme_constant_override("separation", 24)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(body)
+
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.custom_minimum_size = Vector2(220, 100)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 8)
+	scroll.add_child(list)
+	var group := ButtonGroup.new()
+	for a: String in Areas.ORDER:
+		var b := _button(Areas.ALL[a].name, _select_place.bind(a), list)
+		b.custom_minimum_size = Vector2(180, 52)
+		b.focus_mode = Control.FOCUS_ALL
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.toggle_mode = true
+		b.button_group = group
+		place_buttons[a] = b
+
+	var detail := VBoxContainer.new()
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	detail.size_flags_stretch_ratio = 2.5
+	detail.add_theme_constant_override("separation", 6)
+	body.add_child(detail)
+	place_preview = TextureRect.new()
+	place_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	place_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	place_preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	place_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	place_preview.custom_minimum_size.y = 90
+	detail.add_child(place_preview)
+	place_name = Label.new()
+	place_name.add_theme_font_size_override("font_size", 30)
+	place_name.add_theme_color_override("font_color", Color("#f2e6cc"))
+	detail.add_child(place_name)
+	place_sub = Label.new()
+	place_sub.add_theme_font_size_override("font_size", 20)
+	place_sub.add_theme_color_override("font_color", Color("#b8b0a0"))
+	detail.add_child(place_sub)
+
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 12)
+	root.add_child(footer)
+	var back := _button("Tillbaka", show_start, footer)
+	back.custom_minimum_size.x = 130
+	back.focus_mode = Control.FOCUS_ALL
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(space)
+	place_confirm = _button("Börja promenad", _confirm_place, footer)
+	place_confirm.custom_minimum_size.x = 200
+	place_confirm.focus_mode = Control.FOCUS_ALL
+	place_confirm.disabled = true
+	# At narrow widths the same controls stack, while the list still scrolls.
+	var fit := func() -> void:
+		body.vertical = root.size.x < 520
+		scroll.size_flags_stretch_ratio = 1.0
+	root.resized.connect(fit)
+	_show("places")
+	fit.call()
+	if not Areas.ORDER.is_empty():
+		_select_place(Areas.ORDER[0])
+		place_buttons[selected_area].grab_focus()
+
+
+func _select_place(a: String) -> void:
+	if screen != "places" or not place_buttons.has(a): return
+	selected_area = a
+	for id in place_buttons: place_buttons[id].set_pressed_no_signal(id == a)
+	place_name.text = Areas.ALL[a].name
+	place_sub.text = Areas.ALL[a].sub
+	var path := "res://assets/place_previews/%s.jpg" % a
+	place_preview.texture = load(path) if ResourceLoader.exists(path) else null
+	place_preview.visible = place_preview.texture != null
+	place_confirm.disabled = false
+
+
+func _confirm_place() -> void:
+	if screen != "places" or not Areas.ORDER.has(selected_area): return
+	var a := selected_area
+	loading(Areas.ALL[a].name)  # changes screen synchronously; another confirm cannot start another build
+	new_walk.emit(a)
 
 
 func loading(place: String) -> void:  # shown while main builds the world: the menu is not closed until it is done
@@ -236,7 +359,8 @@ func show_gallery() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 12)
 	root.add_child(top)
-	_button("◀ Tillbaka", _back, top)
+	var back := _button("◀ Tillbaka", _back, top)
+	back.focus_mode = Control.FOCUS_ALL
 	if files.size(): _button("Exportera alla", func() -> void: export_files(files), top)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"): _button("Öppna mappen", func() -> void: OS.shell_open(ProjectSettings.globalize_path(PHOTOS)), top)
 	_status(top)
@@ -260,6 +384,7 @@ func show_gallery() -> void:
 		b.pressed.connect(show_viewer.bind(i))
 		grid.add_child(b)
 	_show("gallery")
+	back.grab_focus()
 
 
 func show_viewer(i: int) -> void:

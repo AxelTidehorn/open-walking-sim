@@ -30,6 +30,7 @@ tests=(
   test_pedestrians.gd
   test_photo_camera.gd
   test_photos.gd
+  test_place_picker.gd
   test_main_input.gd
   test_routes.gd
   test_release.gd

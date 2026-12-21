@@ -1,6 +1,6 @@
 # Product Direction — Current
 
-Status: Accepted (D-006, 2026-12-10; extended by D-009, 2026-12-14)
+Status: Accepted (D-006, 2026-12-10; extended by D-009, 2026-12-14; D-011, 2026-12-21)
 
 This document describes the **current product goal** for Somewhere. It is intentionally narrower than the project's long-term possibilities. It should be the first reference when deciding whether a feature belongs in the game right now.
 
@@ -104,6 +104,8 @@ Sälka is a useful second place for testing whether the experience and visual di
 **Growing the world (D-007, 2026-12-12).** Building out more real places to explore is the point of the game. Between towns, roads are shorter than in reality, as in a truck-driving game: the road and its landmarks recognisable, not every bend. The fjäll and Kungsleden stay at true scale and are built out in 2.4 km tiles that are loaded as one walks; the first step (Sälka plus one tile north towards Tjäktjapasset) is built. Shortened roads between towns and driving are not built yet; the driving part of issue #1 is still exploratory.
 
 **Generated places (D-008, 2026-12-14).** The generator should build a new town from map data alone so well that only about 10–20 % of it needs hand work to feel real. Vrigstad and Jokkmokk (built with no hand edits) are the first test places besides Moheda; the exam is one-shot builds of places no one has tuned for, later also larger towns (needs tiling, not built). Bräcke (Jämtland: hills, a lake, a railway junction) is the first such exam place (2026-12-18): it is built and checked by `tests/test_generator.gd`'s `_clean` (the same pin-free checks as every place), but not tuned against and not in the start menu (`Areas.ALL`, not `ORDER`). Its first one-shot build failed 4 of 13 checks (worst: a footway "tunnel" under nothing dug trenches over half the town, and grass showed through a bridge's road); the fixes are general rules, not Bräcke edits, and it now passes them all. A new exam place is needed for the next round, since Bräcke has now been looked at.
+
+**Current phase: existing places first (D-011, 2026-12-21).** The owner has paused generation of additional locations, including the next D-008 exam (#71), until explicitly released. The four already playable locations are sufficient; Bräcke remains out of the player menu. Improve reliability, PC performance, a dedicated place picker (#129), existing surroundings and the photography loop. Then prioritise independent journeys (#79) and clock/calendar/weather (#80, #72), followed by discovery and optional activities. A place worth exploring and revisiting voluntarily (~30 minutes of enjoyable play as a qualitative milestone) matters more than a larger catalogue. Regional and urban research stays available for later implementation (#120, #128). D-007 and D-008 remain long-term goals.
 
 ## How to judge a proposed feature
 

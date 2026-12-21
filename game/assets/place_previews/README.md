@@ -1,0 +1,12 @@
+# Place-picker preview stills
+
+In-game renders from this repository, not external photographs. Each is a 768 × 432 JPEG; together ~293 KB (before Godot import). The picker loads only the selected preview, never a world. A missing preview leaves the place name and confirmation functional.
+
+| Place | Source |
+|---|---|
+| Moheda | docs/baseline-03/moheda/church.jpg |
+| Vrigstad | docs/baseline-03/vrigstad/main_street.jpg |
+| Jokkmokk | docs/baseline-03/jokkmokk/main_street.jpg |
+| Sälka | docs/performance-study/salka.png (cropped to exclude debug text) |
+
+Sources at main commit 8d036b0478872105775d4db69bf2f1fe12215e76. Refresh the stills when the game look changes substantially; these are indicative previews, not live conditions.
