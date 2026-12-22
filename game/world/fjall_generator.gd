@@ -417,12 +417,13 @@ func _hut(c: Vector2, u: Vector2, v: Vector2, L: float, W: float, A: float, is_m
 
 
 # ---------- trail ----------
+const TIMBER := [Vector2(12.7, -89.1)]  # middles, in place metres, of the bridges that are high timber ones (the owner's knowledge, 2026-12-22): Sälka's nearest from the north
 func _trail(R: Array) -> void:
 	for wi in R.size():
 		var e: Array = R[wi]
 		var p := pts(e[1])
 		if _is_bridge(e):
-			_footbridge(p)
+			_footbridge(p, TIMBER.any(func(q: Vector2) -> bool: return q.distance_to((p[0] + p[-1]) / 2 + origin) < 5.0))
 			for i in p.size() - 1: _mark_planks(p[i], p[i + 1])
 		else: _path(wi, p, Color(0.69, 0.6, 0.41, 0.0) if e[2] == "unpaved" else Color(0.63, 0.55, 0.4, 0.0))
 	inst(MeshKit.icosphere(true), trail_stones, func(it: Array, _i: int) -> Transform3D:
