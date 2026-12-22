@@ -121,7 +121,28 @@ float repair(vec2 p,float px){
 // New: near black, even, with the seam between the two lanes. Old: bleached and speckled, dark wheel tracks, crumbling edges, cracks and patches
 float grain(vec2 p,float px){  // stones in the surface, about 0: mottles of 40 and 12 cm, then single stones of 2-3 cm close up; each layer turned its own way, so no grid shows
   vec2 a=mat2(vec2(.80,.60),vec2(-.60,.80))*p,b=mat2(vec2(.39,.92),vec2(-.92,.39))*p,c=mat2(vec2(.96,-.28),vec2(.28,.96))*p;
-  return (vn(a*2.4)-.5)*.5+(vn(b*8.3+vn(a*5.)*1.5)-.5)*.6*fd(.12,px)+((smoothstep(.62,.85,vn(c*41.))-smoothstep(.62,.85,vn(b*37.+9.)))*.9)*fd(.025,px);}
+  float g=(vn(a*2.4)-.5)*.5;
+  if(px<.09)g+=(vn(b*8.3+vn(a*5.)*1.5)-.5)*.6*fd(.12,px);
+  if(px<.019)g+=(smoothstep(.62,.85,vn(c*41.))-smoothstep(.62,.85,vn(b*37.+9.)))*.9*fd(.025,px);
+  return g;}
+
+// grass, 0..1: clumps of 3 and .6 m, tufts of 15 cm, and short blades lying every way within them
+float turf(vec2 p,float px){
+  vec2 a=mat2(vec2(.80,.60),vec2(-.60,.80))*p,b=mat2(vec2(.39,.92),vec2(-.92,.39))*p;float g=vn(a*.35)*.45;
+  if(px<.45)g+=vn(b*1.7)*.35*fd(.6,px);
+  if(px<.105){float bl=0.;  // finer than a pixel further off
+    if(px<.0375){float an=vn(a*1.3+4.)*6.3;bl=(vn(vec2(dot(p,vec2(cos(an),sin(an)))*7.,dot(p,vec2(-sin(an),cos(an)))*30.))-.5)*1.7*fd(.05,px);}
+    g+=(.5+(vn(a*6.5+vn(b*3.)*1.5)-.5)*1.5+bl)*.2*fd(.14,px);}
+  return g;}
+float clumps(float g){return mix(.74,1.,smoothstep(.33,.39,g))*mix(1.,1.2,smoothstep(.59,.65,g));}
+
+// gravel: loose stones of 3-7 cm, each its own shade, with dark gaps between
+float stones(vec2 p,float px){
+  float k=fd(.06,px);if(k<=0.)return 1.;
+  vec2 q=p*19.+vn(p*3.)*2.,c=floor(q);float d1=9.,d2=9.,shade=0.;
+  for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 o=c+vec2(float(i),float(j));vec2 v=o+.15+.7*vec2(h1(o),h1(o+31.))-q;float d=dot(v,v);
+    if(d<d1){d2=d1;d1=d;shade=h1(o+73.);}else d2=min(d2,d);}
+  return 1.+k*((shade-.5)*.26-.17*(1.-smoothstep(.05,.22,sqrt(d2)-sqrt(d1))));}
 
 float mend(vec2 q,vec2 size,float chance,float px){  // one patch in some cells of `size` metres along and across: darker and smoother, with a tar edge
   vec2 cell=floor(q/size);if(h1(cell+19.)>chance)return 1.;
@@ -163,14 +184,15 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     else{a*=1.-step(fract(P.y/.2),.3)*.25*fd(.2,px);a*=1.+(h1(vec2(floor(s/.3),floor(P.y/.2)))-.5)*.1*fd(.3,px);}}
   else if(m==10&&al<.99){  // ground with its own colour (alpha < 1, Sälka): scree, rock and gravel instead of grass tufts
     float rk=1.-clamp(al*1.4-.2,0.,1.);
-    float c=vn(P.xz*.9)*.5+vn(P.xz*3.3)*.3+h1(floor(P.xz*5.))*.2*fd(.2,px);
+    float c=vn(P.xz*.9)*.5+vn(P.xz*3.3)*.3+(.5+grain(P.xz,px))*.2*fd(.2,px);
     a*=mix(1.,c<.4?.72:c>.62?1.15:1.,rk);
     if(N.y<.85)a*=1.-rk*.2*step(.78,fract(P.y*.45+vn(P.xz*.15)*2.))*fd(1.,px);  // strata on the steep faces
-    float gk=1.-rk;float g=vn(P.xz*.35)*.45+vn(P.xz*1.7)*.35*fd(.6,px)+h1(floor(P.xz*7.))*.2*fd(.14,px);a*=mix(g<.36?.74:g>.62?1.2:1.,1.,rk);}
+    float gk=1.-rk;float g=turf(P.xz,px);a*=mix(clumps(g),1.,rk);}
   else if(m==10){  // grass in tufts and clumps, a few flowers
-    float g=vn(P.xz*.35)*.45+vn(P.xz*1.7)*.35*fd(.6,px)+h1(floor(P.xz*7.))*.2*fd(.14,px);
-    a*=g<.36?.74:g>.62?1.2:1.;
-    float fl=h1(floor(P.xz*5.)+.3);if(fl>.994&&fd(.2,px)>.5)a=fl>.997?vec3(.95,.92,.8):vec3(.9,.78,.3);}
+    float g=turf(P.xz,px);
+    a*=clumps(g);
+    vec2 fc=floor(P.xz*5.);float fl=h1(fc+.3);
+    if(fl>.994&&fd(.2,px)>.5&&length(fract(P.xz*5.)-.3-.4*vec2(h1(fc+5.),h1(fc+8.)))<.28)a=fl>.997?vec3(.95,.92,.8):vec3(.9,.78,.3);}
   else if(m==2&&al<.95){}  // a carriageway: road_surface() below
   else if(m==2){  // existing ROAD class also includes white markings and raised pavements
     bool asphalt=a.r<.34;
@@ -184,7 +206,7 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
       }
     }
     a*=1.+grain(P.xz,px)*.16;}
-  else if(m==11)a*=1.+(h1(floor(P.xz*8.))-.5)*.3*fd(.12,px);
+  else if(m==11)a*=(1.+grain(P.xz,px)*.2)*(.94+.12*vn(P.xz*.7))*stones(P.xz,px);
   else if(m==12&&al<.95){  // a scrub carpet or a hedge (alpha .9, fjall_generator.gd _scrub; .92-.94, generator.gd _plots): twigs and leaves at a hand's scale, not the crowns' big clumps
     float l=vn3(P*2.8)*.45+vn3(P*7.)*.35*fd(.2,px)+h3(floor(P*14.))*.2*fd(.08,px);
     a*=l>.6?1.28:l<.4?.6:1.;a*=.75+.4*clamp(N.y,0.,1.);}
@@ -313,12 +335,12 @@ vec3 field(vec3 a,vec3 P,float fm,float px,float near){  // near: 1 where the bl
   vec2 rd=vec2(cos(fp.w),sin(fp.w)),q=P.xz-fp.xy,u=vec2(dot(q,vec2(-rd.y,rd.x)),dot(q,rd));  // u.x across the rows, u.y along them
   float sp=k==5||k==6?.75:.125;  // maize and potatoes in wide rows, the rest drilled
   float fx=max(px,fwidth(u.x)*1.5);  // the pixel's size across the rows: at a low angle far more than px, and the rows would shimmer
-  vec3 soil=vec3(.48,.34,.22)*(1.-.3*g_wet)*(.86+.28*h1(floor(P.xz*6.))*fd(.17,px));
+  vec3 soil=vec3(.48,.34,.22)*(1.-.3*g_wet)*(.86+.28*(.5+grain(P.xz,px))*fd(.17,px));
   soil*=1.-.16*c1.r*(1.-c1.g)*step(.6,fract(u.x/.35))*fd(.35,fx);  // furrows of the plough
   float r=fract(u.x/sp),cov=1.-c1.r;
   float band=1.-smoothstep(cov-.08,cov+.08,abs(r-.5)*2.);  // the plants along each row, as wide as the cover
   cov=mix(cov,band,c1.g*fd(sp,fx));
-  vec3 crop=c0.rgb*(.92+.16*vn(P.xz*.5))*(1.+(h1(floor(P.xz*9.))-.5)*.14*fd(.11,px));
+  vec3 crop=c0.rgb*(.92+.16*vn(P.xz*.5))*(1.+grain(P.xz,px)*.14);
   float h=c0.a*3.;
   crop*=1.+.14*(vn(P.xz*.08-g_drift.xy*.06)-.5)*smoothstep(.3,.6,h)*(1.-c1.b);  // wind going through the standing crop
   vec3 c=mix(soil,crop,cov);
