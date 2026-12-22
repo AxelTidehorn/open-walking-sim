@@ -323,7 +323,7 @@ func _main_street(R: Array) -> Array:  # the wide stretch of Storgatan becomes a
 # a road's width: the national road database's where build data carries it (tools/road_widths.py, the eighth field), else its class's
 static func width(e: Array) -> float:
 	if e.size() == 3: return e[2]  # a drive_ways entry: [class, polyline, width]
-	if e.size() > 7 and e[3] != "tunnel": return clampf(float(e[7]), 2.5, 14.0)  # a tunnel's eighth field is its crossing (terrain.gd)
+	if e.size() > 7 and e[3] != "tunnel": return clampf(float(e[7]), 2.5, 9.0)  # 9: a 10 m stretch left a face over its junction (Moheda); a tunnel's eighth field is its crossing (terrain.gd)
 	return float(RW.get(e[0], 3.0))
 
 
@@ -3366,7 +3366,7 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		bike = ["#2a3a5c", "#8a2a24", "#2e4a3a", "#1c1e20", "#c8b48a"]}
 	var street := RegEx.create_from_string("residential|tertiary|living_street|service|storgata|secondary")
 	var toward := func(d: Vector2) -> float: return atan2(d.x, d.y)  # yaw that turns +z to the direction d
-	var ok := func(q: Vector2, d: float) -> bool: return not near_building(q.x, q.y, d) and not terrain.in_underpass(q) and not _wet(q.x, q.y) and not in_street(q, .25) and not _near_car(q, d)
+	var ok := func(q: Vector2, d: float) -> bool: return not near_building(q.x, q.y, d) and not terrain.in_underpass(q) and not _wet(q.x, q.y) and not in_street(q, .25) and not _near_car(q, d) and not doors.any(func(dr: Array) -> bool: return seg_dist(q, dr[1], dr[1] + dr[2] * dr[3]) < dr[4] + .7)  # nothing in a doorway
 	var oa: Array = D.get("area", {}).get("origin", [0, 0])
 	var org := Vector2(oa[0], oa[1])
 	var pk := Pick.key(String(D.get("area", {}).get("name", "")), "bins")
@@ -4351,6 +4351,7 @@ func _fuel_canopies() -> void:
 				for sz in [-1.0, 0.0, 1.0]:
 					var e: Vector2 = c + u * sx * 6.5 + v * sz * 4.0
 					clear = clear and not in_street(e, .5)
+			clear = clear and not doors.any(func(d: Array) -> bool: return (d[1] + d[2] * d[3] / 2).distance_to(c) < 9.0)  # not across a door
 			if clear: spot = c; break
 		if spot == Vector2.INF:
 			print("fuel canopy: no clear spot for ", q[1])

@@ -3,13 +3,14 @@ its width in metres as an eighth field (generator.gd width()). OpenStreetMap has
 
 Usage (from game/): python3 tools/road_widths.py vrigstad [moheda bracke ...]   (needs numpy). build_world.py runs it for every new build.
 """
-import http.client, json, math, re, statistics, sys, time, urllib.parse, urllib.request
+import concurrent.futures, http.client, json, math, re, statistics, sys, time, urllib.parse, urllib.request
 import lantmateriet as lm
 
 WMS = "https://geo-netinfo.trafikverket.se/MapService/wms.axd/NetInfo_1_10"
 CARS = ("trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "service")
 STEP = 25.0  # a sample along the road every this many metres
 NEAR = 6.0  # NVDB's line and OSM's may lie this far apart
+FLOOR = {"trunk": 5.5, "primary": 5.5, "secondary": 5.0, "tertiary": 5.0, "service": 2.5}  # narrower is a cycle path running beside it
 
 
 def segments(N, E):
@@ -35,10 +36,11 @@ def segments(N, E):
     return out
 
 
-def match(p, d, segs):
+def match(p, d, segs, floor=0.0):
     """The width of the stretch nearest p that runs roughly along direction d, or None."""
     best = (NEAR, None)
     for w, line in segs:
+        if w < floor: continue
         for a, b in zip(line, line[1:]):
             u = (b[0] - a[0], b[1] - a[1])
             l2 = u[0] ** 2 + u[1] ** 2
@@ -49,9 +51,9 @@ def match(p, d, segs):
     return best[1]
 
 
-def width(points):
+def width(points, floor):
     """The median NVDB width along a road given as SWEREF (n, e) points, or 0."""
-    found = []
+    samples = []
     for a, b in zip(points, points[1:]):
         l = math.dist(a, b)
         if l < 1: continue
@@ -59,9 +61,21 @@ def width(points):
         for i in range(max(1, round(l / STEP))):
             t = (i + .5) / max(1, round(l / STEP))
             p = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-            w = match(p, d, segments(*p))
-            if w: found.append(w)
+            samples.append((p, d))
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        found = [w for w in pool.map(lambda s: match(s[0], s[1], segments(*s[0]), floor), samples) if w]
     return round(statistics.median(found), 1) if found else 0
+
+
+def by_tunnel(line, tunnels, reach=15.0):
+    """Whether a road comes within reach of an underpass (sampled every metre; crossing over it counts)."""
+    if not tunnels: return False
+    def along(l):
+        for a, b in zip(l, l[1:]):
+            n = max(1, int(math.dist(a, b)))
+            for i in range(n + 1): yield (a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)
+    under = [p for t in tunnels for p in along(t)]
+    return any(math.dist(p, q) < reach for p in along(line) for q in under)
 
 
 def add(D):
@@ -70,10 +84,14 @@ def add(D):
     ky, kx = 110540, 111320 * math.cos(math.radians(A["lat"]))  # build_world.py's local metres
     ox, oz = A.get("origin", [0, 0])
     done = total = 0
+    tunnels = [r[1] for r in D["r"] if r[3] == "tunnel"]
     for r in D["r"]:
         if r[0] not in CARS or r[3] == "tunnel": continue
         total += 1
-        w = width([tuple(map(float, lm.sweref(A["lat"] - (z + oz) / ky, A["lon"] + (x + ox) / kx))) for x, z in r[1]])
+        if by_tunnel(r[1], tunnels):  # the underpass is shaped for the class width (terrain.gd): so are the roads over and into it
+            del r[7:]
+            continue
+        w = width([tuple(map(float, lm.sweref(A["lat"] - (z + oz) / ky, A["lon"] + (x + ox) / kx))) for x, z in r[1]], FLOOR.get(r[0], 3.0))
         del r[7:]
         if w:
             r.append(w)
@@ -91,5 +109,5 @@ def apply(area):
 
 if __name__ == "__main__":
     road = [(5.0, [(0, 0), (100, 0)]), (9.0, [(50, -20), (50, 20)])]  # self-check: the street along the way, not the one crossing it
-    assert match((50, 2), (1, 0), road) == 5.0 and match((50, 30), (1, 0), road) is None
+    assert match((50, 2), (1, 0), road, 6.0) is None and match((50, 2), (1, 0), road) == 5.0 and match((50, 30), (1, 0), road) is None
     for area in sys.argv[1:]: apply(area)
