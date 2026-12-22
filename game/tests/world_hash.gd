@@ -14,7 +14,9 @@ func _initialize() -> void:
 		ctx.start(HashingContext.HASH_MD5)
 		for k in W.keys():
 			ctx.update(k.to_utf8_buffer())
-			ctx.update(var_to_bytes(W[k]))
+			var v: Variant = W[k]
+			if k == "fields" and v.has("img"): v = v.merged({img = v.img.get_data()}, true)  # its pixels: an Image is otherwise written as its instance id
+			ctx.update(var_to_bytes(v))
 		var probe := PackedFloat32Array()  # what the game asks the ground while you walk
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 3

@@ -86,6 +86,9 @@ var near_geo := {}  # Vector2i cell -> [verts, colours]: furniture and inner wal
 var to_near := false
 const NEAR_CELL := 24.0
 const NEAR_RANGE := 70.0  # from the tile's centre: furniture shows within some 55 m, beyond that only the rooms' floors, ceilings and walls  # the current building's open ground-floor windows (world xz), so _rooms knows which rooms are seen
+var region_plan := {}  # how plots are laid out here (Region.plan), {} where nothing is known
+var solid_look := []  # per solid: what Region.looks made of the building, {} without
+var yard := {}  # house -> [its plot, the nearest point on a road], for what stands in the garden (Places.outhouses)
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
 var perches := {}  # species -> positions on actual fence posts and street furniture
 var pole_src := []  # [x, z, yaw] per power pole
@@ -753,7 +756,9 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 	if len < .3: return
 	var by: float = fc.y  # floor level
 	var si: int = out.solids.size() - 1  # _wall draws the building last added
-	out.solid_h[si] = [fc.low + .3, maxf(by + (1 if one else floors) * FH, out.solid_h.get(si, [0.0, -INF])[1])]
+	var up: int = fc.get("floors", 1 if one else floors)  # storeys built; floors is how many make draws
+	var knee: float = fc.get("knee", 0.0)
+	out.solid_h[si] = [fc.low + .3, maxf(by + up * FH + knee, out.solid_h.get(si, [0.0, -INF])[1])]
 	var nrm := Vector2(d.y, -d.x) / len
 	if ((a + b) / 2 - Vector2(cx, cz)).dot(nrm) < 0: nrm = -nrm
 	var u := d / len
@@ -768,16 +773,17 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 	var n := maxi(1, roundi(len / 3))
 	var door_bay := n / 2 if door else -1
 	if win:
-		for f in floors:
+		for f in maxi(floors, up):
 			for i in n:
 				if f == 0 and i == door_bay: continue
-				if rnd() < .15: continue
 				var sw := (i + .5) * len / n
 				var c0 := at.call(sw, 0, 0) as Vector3
+				var drawn := f < floors  # a storey the region adds picks by place, so the random stream is as before
+				if (rnd() if drawn else _hash(c0.x, c0.z, 142 + f)) < .15: continue
 				var open := f == 0 and _hash(c0.x, c0.z, 35) > .25  # upper floors and some downstairs have curtains drawn: no hole and no room to draw
-				holes.append([f, sw, f * FH + .9, f * FH + 2.15, rnd(), open, _hash(c0.x, c0.z, 36)])
+				holes.append([f, sw, f * FH + .9, f * FH + 2.15, rnd() if drawn else _hash(c0.x, c0.z, 152 + f), open, _hash(c0.x, c0.z, 36)])
 	if fc.get("bare", false): holes.clear()  # a barn or a shed: a door, no window rows
-	elif one and fc.get("single", false): holes = holes.filter(func(h: Array) -> bool: return h[0] == 0)  # a house of one storey
+	elif fc.has("floors"): holes = holes.filter(func(h: Array) -> bool: return h[0] < up)
 	elif one: holes.clear()  # a one-storey shop: one floor of wall, no window rows (the draws above are still made, so the random stream is as before)
 	elif shop or bigdoors: holes = holes.filter(func(h: Array) -> bool: return h[0] > 0)  # a shop front: windows only above the ground floor
 	var inner := Color("#e6e2d8")
@@ -788,9 +794,9 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 		if s1 - s0 < .001 or y1 - y0 < .001: return
 		if out_ccw: quad(CLS[fc.cls], fcol, at.call(s0, 0, y0), at.call(s1, 0, y0), at.call(s1, 0, y1), at.call(s0, 0, y1))
 		else: quad(CLS[fc.cls], fcol, at.call(s1, 0, y0), at.call(s0, 0, y0), at.call(s0, 0, y1), at.call(s1, 0, y1))
-	for f in (1 if one else floors):
+	for f in up:
 		var y0 := f * FH
-		var y1 := y0 + FH
+		var y1 := y0 + FH + (knee if f == up - 1 else 0.0)
 		var cur := 0.0
 		for h in holes:
 			if h[0] != f or not h[5]: continue
@@ -803,7 +809,7 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			cur = s + .5
 		face.call(cur, len, y0, y1)
 	if facade_on and not (shop and len >= 4.0) and not (bigdoors and len >= 6.0):  # #70: a wall a door may go on, and where its ground-floor windows are
-		facades[-1].walls.append([a, u, nrm, len, by, (1 if one else floors) * FH, holes.filter(func(h: Array) -> bool: return h[0] == 0).map(func(h: Array) -> float: return h[1]), holes.any(func(h: Array) -> bool: return h[0] > 0)])
+		facades[-1].walls.append([a, u, nrm, len, by, up * FH, holes.filter(func(h: Array) -> bool: return h[0] == 0).map(func(h: Array) -> float: return h[1]), holes.any(func(h: Array) -> bool: return h[0] > 0)])
 	if not win: return
 	var trim: Color = fc.get("frame", fc.trim)  # the windows and door may have their own colour
 	if bigdoors and len >= 6.0:  # big doors in a row: slatted, in the building's door colour, in a dark frame
@@ -1445,6 +1451,7 @@ func _out(poly: PackedVector2Array, i: int) -> Vector2:  # the outward normal of
 
 
 func _buildings(D: Dictionary) -> void:
+	region_plan = Region.plan(String(D.get("area", {}).get("name", "")).to_lower())
 	var B: Array = D.b
 	var looks := Region.looks(self, D)
 	var no_region: bool = looks.all(func(l: Dictionary) -> bool: return l.is_empty())
@@ -1465,6 +1472,7 @@ func _buildings(D: Dictionary) -> void:
 		if churches.at.has(bi): churches.mark()
 		var look: Dictionary = looks[bi] if not poi_of.has(bi) else {}  # what the region and the block's age make of an untyped house (Region)
 		var outhouse: bool = look.get("known", false) and look.kind in ["shed", "barn"]  # it stands on its house's plot: no fence, drive or letter box of its own
+		solid_look.append(look)
 		solid_kind.append("industrial" if type == "industrial" else "" if outhouse or (churches.at.has(bi) and not churches.at[bi].free) else "house" if A >= 25 and A <= 300 and type in ["yes", "house", "detached", "residential", "semidetached_house", "farm"] else "")
 		var r := Rect2(poly[0], Vector2.ZERO)
 		for q in poly: r = r.expand(q)
@@ -1481,7 +1489,7 @@ func _buildings(D: Dictionary) -> void:
 		var flats: bool = look.get("kind", "") == "flats"
 		var barn: bool = look.get("kind", "") == "barn"
 		var shed: bool = look.get("kind", "") == "shed"
-		if barn: fh = [Region.RED, "wood"]
+		if barn: fh = Region.facade(look, 0.0)
 		elif not look.is_empty() and (flats or shed or not big):
 			fh = Region.facade(look, _hash(look.x, look.z, 46))
 			if shed and fh[1] != "wood": fh = ["#6a4a34", "wood"]  # a brick house's garage is brown boards
@@ -1548,8 +1556,13 @@ func _buildings(D: Dictionary) -> void:
 			var drawnf := floors
 			var shop1g: bool = arche in ["fuel", "grocery", "food", "carwash"] and levels == 0  # a kiosk or small shop is one storey; _wall still makes the draws of the floors above
 			if not look.is_empty() and not barn and levels == 0 and (shed or (plain and look.age == Region.LATE and L < 2.2 * W and _hash(cx, cz, 47) < .8)):
-				shop1g = true
-				fc.single = true
+				floors = 1
+				fc.floors = 1
+			if region_plan.has("storeys") and plain and levels == 0 and A >= 60 and look.get("kind", "") == "house" and look.age == Region.OLD:
+				var s := Region.storeys(region_plan, Vector2(cx, cz))
+				floors = int(s)
+				fc.floors = floors
+				if s > floors: fc.knee = .9
 			if shop1g: floors = 1
 			var mexi: bool = arche == "" and not church and A >= 60 and floors == 1 and plain and _hash(cx, cz, 1) < (.3 if look.is_empty() else look.region.brick[look.age])  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
 			if mexi:
@@ -1562,7 +1575,7 @@ func _buildings(D: Dictionary) -> void:
 				fc.door = Color("#4a2e1e")
 				fc.mexi = true
 				roof = Color("#3e4044")
-			var h := floors * FH
+			var h: float = floors * FH + fc.get("knee", 0.0)
 			var rise: float = W / 2 * (1.25 if church else (.45 if A < 30 else .72 if look.is_empty() else Region.RISE[look.age]))
 			# more Swedish types, all from the position hash: a long terrace of units, the brown 70s box with a mono-pitch roof, a 1.5-storey with a gable dormer
 			var radhus: bool = arche == "" and not mexi and not church and (look.get("kind", "") == "row" or (plain and not look.get("known", false) and A >= 110 and L >= 2.2 * W))
@@ -1639,6 +1652,11 @@ func _buildings(D: Dictionary) -> void:
 						var r0: Vector3 = P.call(s, sd * (hw + o), h - o * .7)
 						var r1: Vector3 = P.call(s, 0, h + rise)
 						quad(SOLID, fc.trim if fh[1] != "wood" else Color("#e8e4da"), r0, r1, r1 - Vector3(0, .16, 0), r0 - Vector3(0, .16, 0))
+			if fc.has("knee"):  # the half storey's window in each gable
+				for sg in [-1.0, 1.0]:
+					var x: float = sg * hl
+					quad(SOLID, fc.get("frame", fc.trim), P.call(x + sg * .03, -.6, h - .1), P.call(x + sg * .03, .6, h - .1), P.call(x + sg * .03, .6, h + 1.0), P.call(x + sg * .03, -.6, h + 1.0))
+					quad(WIN, Color(CURTAINS[int(_hash(cx, cz, 37) * CURTAINS.size())], _hash(cx + sg, cz, 8)), P.call(x + sg * .05, -.5, h - .02), P.call(x + sg * .05, .5, h - .02), P.call(x + sg * .05, .5, h + .92), P.call(x + sg * .05, -.5, h + .92))
 			if A >= 15 and not mexi and not church and not churches.at.has(bi):
 				for sd in [-1.0] if box70 else [-1.0, 1.0]:
 					Gutters.add(self, P.call(0, sd * hw, h - (.05 if box70 else o * .7)), u, v * sd, .5 if box70 else o, hl + (.4 if box70 else .3), [-hl, hl], fc, look)
@@ -1712,7 +1730,7 @@ func _buildings(D: Dictionary) -> void:
 			# #70: a hall, a shop or a large untyped block reads as a building by a few working parts: a plinth in another tone, a door
 			# (loading doors on a hall and a big shop) and an unbroken roof edge. The doors wait for the fences (_facade_doors).
 			# a house or barn gets gable roofs by its parts (HouseRoof); where the place has no region, by OSM's type
-			var pitched: bool = not church and ((barn or shed or flats or not big) if not look.is_empty() else no_region and arche == "" and not big and type in Region.HOUSE)
+			var pitched: bool = not church and ((not big or look.kind != "house" or look.known) if not look.is_empty() else no_region and arche == "" and not big and type in Region.HOUSE)
 			if works: pitched = hall.gable
 			var fk := "works" if works or barn else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if arche == "" and not church and type == "yes" and A >= 250 and not shed and not flats else ""
 			facade_on = fk != ""
@@ -1788,6 +1806,7 @@ func _plots() -> void:
 	var fences := []  # [x, z, angle, length, colour]
 	var hedges := [[], []]  # clipped and overgrown: [x, z, angle, length, colour, height, width, rise]
 	_own_sheds()
+	var enclosure: Array = region_plan.get("enclosure", [])
 	var lamp_grid := {}
 	for l in lamp_src:
 		for c in _cells(Rect2(l[0], l[1], 0, 0).grow(3)):
@@ -1816,6 +1835,7 @@ func _plots() -> void:
 				var q := Geometry2D.get_closest_point_to_segment(c, sg[0], sg[1])
 				if q.distance_to(c) < any[0]: any = [q.distance_to(c), q]
 				if CARS.has(sg[2]) and q.distance_to(c) < near[0]: near = [q.distance_to(c), q, sg]
+		if not works and any.size() > 1: yard[i] = [plot, any[1]]
 		var gap := []  # [a, b, half width]: openings in the enclosure
 		if near[0] < 30 and not works:
 			var sg: Array = near[2]
@@ -1865,7 +1885,17 @@ func _plots() -> void:
 		if works and not halls.at[i].fence:  # the yard lies open; its way in (gates) still tells which side the doors face
 			vary("#3e5a2e", .1)  # keeps the random sequence
 			continue
-		var kind := 3 if works else int(rnd() * 3)  # 0 picket, 1 hedge, 2 low hedge, 3 panel fence
+		var face := INF  # houses in the street line: nothing stands between the house and the street
+		var out_way: Vector2 = (any[1] - c).normalized() if any.size() > 1 else Vector2.ZERO
+		if not works and region_plan.get("house", "") == "on_street":
+			var wall := -INF
+			for v in poly: wall = maxf(wall, (v - c).dot(out_way))
+			if any[0] - wall < 8.0: face = wall - .5
+		var kind := 3  # 0 picket, 1 hedge, 2 low hedge, 3 panel fence
+		if not works:
+			var u := rnd()
+			kind = int(u * 3)
+			for e in enclosure: if u < e[0]: kind = ["picket", "hedge", "low_hedge"].find(e[1]); break  # what is common here, else a third each
 		var col := vary(pick(["#e4e0d6", "#e4e0d6", "#8a3a30", "#8a8478"]), .05) if kind == 0 else vary("#3e5a2e", .1)
 		var H := _hedge_style(i, kind == 2)
 		if kind == 1 or kind == 2: col = Color(_offset_l(Color(H.leaf), col.get_luminance() - Color("#3e5a2e").get_luminance()), .92 if H.evergreen else .94)  # alpha: world.gdshader draws small leaves, and .92 keeps them in winter
@@ -1882,7 +1912,7 @@ func _plots() -> void:
 					var e0 := e.lerp(f, float(j) / m)
 					var e1 := e.lerp(f, float(j + 1) / m)
 					var mid := (e0 + e1) / 2
-					var open := false
+					var open := (mid - c).dot(out_way) > face
 					for gp in gap: open = open or seg_dist(mid, gp[0], gp[1]) < gp[2]
 					if open or _in_sight(mid) or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1) or in_street(mid, -.3) or _near_car(mid, .3) or _near_car(e0, .1) or _near_car(e1, .1) or _on_way(e0, e1, .4): runs.append([])  # near_road only sees the centre line
 					else: runs[-1].append([e0, e1])
@@ -2105,6 +2135,7 @@ func _square(i: int, r: float, lines: Array) -> PackedVector2Array:
 			var e := poly[(k + 1) % poly.size()] - poly[k]
 			if e.length() > t.length(): t = e
 		t = t.normalized()
+	var free := []
 	var side := []  # how far the plot reaches from the house's middle: along t, across, and back
 	for k in 4:
 		var d := t.rotated(k * PI / 2)
@@ -2121,6 +2152,12 @@ func _square(i: int, r: float, lines: Array) -> PackedVector2Array:
 			var hit = Geometry2D.segment_intersects_segment(c, c + d * (wall + 25.0), sg[0], sg[1])
 			if hit != null: stop = minf(stop, c.distance_to(hit) + 3.0)
 		side.append(stop if stop < INF else reach)
+		if stop == INF: free.append(k)
+	if region_plan.has("plot_m2") and solid_look[i].get("age", -1) == Region.OLD and solid_look[i].kind == "house":  # as large as they are here, on the sides where no neighbour or road sets the line
+		var want := Region.plot_size(region_plan, c)
+		for step in 30:
+			if free.is_empty() or (side[0] + side[2]) * (side[1] + side[3]) >= want: break
+			for k in free: side[k] += 1.0
 	var n := t.rotated(PI / 2)
 	return PackedVector2Array([c + t * side[0] + n * side[1], c - t * side[2] + n * side[1], c - t * side[2] - n * side[3], c + t * side[0] - n * side[3]])
 
@@ -3603,7 +3640,7 @@ func _landmarks(D: Dictionary) -> void:
 				tri(ROOF, Color("#2e2a28"), [g + Vector3(c[0] * (w + .4), h * .62, c[1] * (w + .4)), g + Vector3(c[2] * (w + .4), h * .62, c[3] * (w + .4)), top])
 
 
-# far: drawn up to this distance (0: always). lod, when a group has one: a coarser mesh drawn in its place from WorldView.LOD_NEAR out
+# far: drawn up to this distance (0: always). flat: it lies on something else, so it casts no shadow. lod, when a group has one: a coarser mesh drawn in its place from WorldView.LOD_NEAR out
 func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Callable, cls := SOLID, on_ground := true) -> Dictionary:
 	if list.is_empty() or verts.is_empty(): return {}
 	var xs: Array[Transform3D] = []
@@ -3866,14 +3903,14 @@ func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by pos
 	return c
 
 
-# A small grounding cue under a parked car (#52): two muted tonal steps on a rounded footprint inside the chassis, laid on the ground like a road
+# A small grounding cue under a parked car (#52): two dark steps on a rounded footprint a little outside the chassis, laid on the ground like a road
 # marking. Its class follows the surface, so the shader's snow and wet logic treats it as that surface. No random numbers.
 func _car_contact(x: float, z: float, yaw: float) -> void:
 	var q := Vector2(x, z)
 	var paved := ground_kind(x, z) == "road" or _on_drive(q, 0) or park_polys.any(func(pp: PackedVector2Array) -> bool: return in_poly(q, pp))
 	var f := Vector2(sin(yaw), cos(yaw))  # the car's length axis, as the instance transform turns it
 	var w := Vector2(cos(yaw), -sin(yaw))
-	var steps := [[2.1, .95, Color("#3e4044") if paved else Color("#445232")], [1.7, .75, Color("#34363a") if paved else Color("#35402a")]]
+	var steps := [[2.45, 1.15, Color("#2c2e34") if paved else Color("#364228")], [2.15, .95, Color("#1c1d21") if paved else Color("#232b1a")]]
 	for k in steps.size():
 		var hl: float = steps[k][0]
 		var hw: float = steps[k][1]
@@ -4282,6 +4319,24 @@ func _coarse(parts: Array, mesh: PackedVector3Array) -> PackedVector3Array:  # t
 	return _merge(parts.map(func(p: Array) -> Array: return [mesh, p[1]]))
 
 
+# A tree's trunk, drawn with its crown in one call: group.stem and stem_lod in the crown's own space (stretch: the crown's scale at size 1, its
+# origin is the tree's foot), kept apart from verts, which others read as the crown. parts: [top radius, foot radius, length, middle height, colour]. The corners'
+# colours tell the shader what is trunk: alpha .5 and the bark's colour, the crown is white
+func _stem(crown: Dictionary, stretch: Vector3, parts: Array, sides: int) -> void:
+	if not crown.has("xforms"): return  # no such trees here
+	var to := Transform3D(Basis.from_scale(stretch), Vector3.ZERO).affine_inverse()
+	for v in [["stem", "vertex_colors", crown.verts, sides], ["stem_lod", "lod_colors", crown.lod, 3]]:
+		var stem := PackedVector3Array()
+		var cols := PackedColorArray()
+		cols.resize(v[2].size())
+		cols.fill(Color.WHITE)
+		for p in parts:
+			stem.append_array(MeshKit.xf(MeshKit.cylinder(p[0], p[1], p[2], v[3]), to * Transform3D(Basis(), Vector3(0, p[3], 0))))
+			while cols.size() < v[2].size() + stem.size(): cols.append(Color(Color(p[4]), .5))
+		crown[v[0]] = stem
+		crown[v[1]] = cols
+
+
 func _m4(x: float, y: float, z: float, sx: float, sy: float, sz: float, r := 0.0) -> Transform3D:
 	return Transform3D(Basis.from_euler(Vector3(r, r * 2, r * .5), EULER_ORDER_ZYX) * Basis.from_scale(Vector3(sx, sy, sz)), Vector3(x, y, z))  # T*R*S like three's compose; Godot ZYX = three XYZ (Rx*Ry*Rz)
 
@@ -4595,17 +4650,19 @@ func _birches(list: Array) -> void:
 		var rad := (.15 + .45 * sin((h * .8 + .1) * 3.14)) * (.5 + .5 * r.randf())
 		var k := .2 + r.randf() * .14
 		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5 - rad * .25 + 6.4 / 4.4, sin(a) * rad, k, k * 1.1, k, r.randf())])  # outer clumps hang lower
-	inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.4, 3.2) * it[2]), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return vary("#66843c", .12), LEAF).lod = _coarse(clumps, MeshKit.octahedron())
+	var crown := inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.4, 3.2) * it[2]), Vector3(it[0], 0, it[1])),
+		func(_it) -> Color: return vary("#66843c", .12), LEAF)
+	crown.lod = _coarse(clumps, MeshKit.octahedron())
+	_stem(crown, Vector3(3.2, 4.4, 3.2), [[.07, .14, 7.2, 3.6, "#d8d4c8"]], 6)
 	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1]))
-	inst(MeshKit.xf(MeshKit.cylinder(.07, .14, 7.2, 6), Transform3D(Basis(), Vector3(0, 3.6, 0))), list, at, func(_it) -> Color: return Color("#d8d4c8")).lod = \
-		MeshKit.xf(MeshKit.cylinder(.07, .14, 7.2, 3), Transform3D(Basis(), Vector3(0, 3.6, 0)))
 	var marks := [[MeshKit.cylinder(.15, .17, 1.0, 6), Transform3D(Basis(), Vector3(0, .5, 0))]]  # the rough black foot
 	for i in 6:
 		var y := 1.4 + r.randf() * 4.5
 		var w := 1.0 - y / 7.2 * .5
 		marks.append([MeshKit.cylinder(.145 * w, .145 * w, .06 + r.randf() * .1, 6), Transform3D(Basis(Vector3.UP, r.randf() * 6), Vector3(0, y, 0))])
-	inst(_merge(marks), list, at, func(_it) -> Color: return Color("#2c2a26")).far = 150.0  # 252 triangles a tree, under a pixel this far off
+	var bark := inst(_merge(marks), list, at, func(_it) -> Color: return Color("#2c2a26"))
+	bark.far = 150.0  # 252 triangles a tree, under a pixel this far off
+	bark.flat = true
 
 
 # pine: a long bare trunk, grey-brown at the foot and orange where the bark thins, a flat dark crown high up. VEG with
@@ -4620,12 +4677,10 @@ func _pines(list: Array) -> void:
 		var rad := (.1 + .55 * r.randf()) * (1.0 - h * .55)
 		var k := (.3 + r.randf() * .16) * (1.0 - h * .35)
 		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5 + 7.4 / 4.6, sin(a) * rad, k, k * .4, k, r.randf() * .3)])
-	inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.6, 3.2) * it[2]), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return vary("#33473a", .1), VEG).lod = _coarse(clumps, MeshKit.octahedron())
-	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1]))
-	for tr in [[.15, .22, 3.5, 1.75, "#4a3e34"], [.08, .15, 6.0, 6.5, "#9a6440"]]:
-		inst(MeshKit.xf(MeshKit.cylinder(tr[0], tr[1], tr[2], 6), Transform3D(Basis(), Vector3(0, tr[3], 0))), list, at, func(_it) -> Color: return Color(tr[4])).lod = \
-			MeshKit.xf(MeshKit.cylinder(tr[0], tr[1], tr[2], 3), Transform3D(Basis(), Vector3(0, tr[3], 0)))
+	var crown := inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.6, 3.2) * it[2]), Vector3(it[0], 0, it[1])),
+		func(_it) -> Color: return vary("#33473a", .1), VEG)
+	crown.lod = _coarse(clumps, MeshKit.octahedron())
+	_stem(crown, Vector3(3.2, 4.6, 3.2), [[.15, .22, 3.5, 1.75, "#4a3e34"], [.08, .15, 6.0, 6.5, "#9a6440"]], 6)
 
 
 func _house_dist(q: Vector2, far: float) -> float:  # to the nearest building wall (0 inside one), up to far
@@ -4720,19 +4775,22 @@ func _vegetation(D: Dictionary) -> void:
 	var cone := MeshKit.cylinder(0, 1, 1, 8)
 	var tiers := []  # every crown's origin is the tree's foot, as the wind in world.gdshader leans it by the height above that
 	for i in 5: tiers.append([cone, _m4((rnd() - .5) * .08, .26 + i * .17, (rnd() - .5) * .08, 1 - i * .18, .34, 1 - i * .18, rnd() * .3)])
-	inst(_merge(tiers), spruce, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(2.3, 10, 2.3) * it[2]), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return vary("#2e4430", .1), VEG).lod = _coarse(tiers, MeshKit.cylinder(0, 1, 1, 5))
-	inst(MeshKit.xf(MeshKit.cylinder(.18, .22, 1.4, 5), Transform3D(Basis(), Vector3(0, .7, 0))), spruce,
-		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26")).lod = \
-		MeshKit.xf(MeshKit.cylinder(.18, .22, 1.4, 3), Transform3D(Basis(), Vector3(0, .7, 0)))
+	var fir := inst(_merge(tiers), spruce, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(2.3, 10, 2.3) * it[2]), Vector3(it[0], 0, it[1])),
+		func(_it) -> Color: return vary("#2e4430", .1), VEG)
+	fir.lod = _coarse(tiers, MeshKit.cylinder(0, 1, 1, 5))
+	_stem(fir, Vector3(2.3, 10, 2.3), [[.18, .22, 1.4, .7, "#3a2e26"]], 5)
 	var clumps := []
 	for i in 7:
 		var a := rnd() * 6.283
 		var r := rnd() * .55
 		var k := .45 + rnd() * .3
 		clumps.append([MeshKit.icosphere(), _m4(cos(a) * r, (rnd() - .4) * .6 + 4.6 / 3.0, sin(a) * r, k, k * .85, k, rnd())])
-	inst(_merge(clumps), leafy, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.4, 3, 3.4) * it[2]), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return vary("#4e6634", .12), LEAF).lod = _coarse(clumps, MeshKit.icosphere(true))
+	var crown := inst(_merge(clumps), leafy, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.4, 3, 3.4) * it[2]), Vector3(it[0], 0, it[1])),
+		func(_it) -> Color: return vary("#4e6634", .12), LEAF)
+	crown.lod = _coarse(clumps, MeshKit.icosphere(true))
+	# the trunk reaches 4.2 m, well into the crown (centred at 4.6 m): the crown's clumps are random, and with a 3 m trunk
+	# some draws left a gap between them
+	_stem(crown, Vector3(3.4, 3, 3.4), [[.13, .22, 4.2, 2.1, "#3a2e26"]], 5)
 	var bushes := []
 	for b in plot_bushes: if not in_street(Vector2(b[0], b[1]), .4) and not _near_car(Vector2(b[0], b[1]), .7 * b[2]): bushes.append(b)
 	bushes = bushes.filter(func(b: Array) -> bool: return not _on_way(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2]))
@@ -4742,11 +4800,6 @@ func _vegetation(D: Dictionary) -> void:
 	for i in 4: bparts.append([MeshKit.icosphere(true), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])  # 20-face blobs: there are ~14,000 bushes
 	inst(_merge(bparts), bushes, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
 		func(_it) -> Color: return vary(pick(["#46602e", "#3a5232", "#56683a"]), .1), LEAF).far = 220.0
-	# the trunk reaches 4.2 m, well into the crown (centred at 4.6 m): the crown's clumps are random, and with a 3 m trunk
-	# some draws left a gap between them
-	inst(MeshKit.xf(MeshKit.cylinder(.13, .22, 4.2, 5), Transform3D(Basis(), Vector3(0, 2.1, 0))), leafy,
-		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26")).lod = \
-		MeshKit.xf(MeshKit.cylinder(.13, .22, 4.2, 3), Transform3D(Basis(), Vector3(0, 2.1, 0)))
 	_birches(trees[BIRCH])
 	_pines(trees[PINE])
 	# weeds where a mower doesn't reach: in clumps along the road edge, never on a carriageway or out on the lawn

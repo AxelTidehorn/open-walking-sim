@@ -2,7 +2,7 @@
 // In photo mode also the lens: barrel distortion, lateral chromatic aberration, highlight glow (old lenses wide open), vignetting.
 // The same material copy draws the photo itself (main.gd shoot()), with alpha averaging the frames of a slow shutter.
 shader_type canvas_item;
-uniform float grain = .17;
+uniform float grain = .3;
 uniform float ca = 0.;      // colour fringe at the corners, in low-res pixels
 uniform float vig = 0.;     // corner darkening
 uniform float dist_k = 0.;  // > 0 barrel, < 0 pincushion
@@ -10,6 +10,7 @@ uniform float glow = 0.;    // soft halo round bright parts
 uniform float soft = 0.;    // corners out of focus (field curvature)
 uniform float fringe = 0.;  // purple fringe where bright meets dark
 uniform float alpha = 1.;
+const float GRAIN_ROWS=1000.;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void fragment(){
   vec2 px=TEXTURE_PIXEL_SIZE,d=UV-.5,asp=vec2(px.y/px.x,1.);
@@ -27,6 +28,7 @@ void fragment(){
     float l0=dot(c,vec3(.3,.59,.11));c+=vec3(.55,.12,.75)*fringe*smoothstep(.55,.85,mx)*smoothstep(.45,.15,l0)*.5;}
   c*=1.-vig*smoothstep(.15,1.,r2);
   float l=dot(c,vec3(.3,.59,.11));
-  c+=(h(FRAGCOORD.xy+fract(TIME*7.)*vec2(91.,37.))-.5)*grain*(.35+2.6*l*(1.-l));
+  vec2 cell=floor(FRAGCOORD.xy*SCREEN_PIXEL_SIZE.y*GRAIN_ROWS);  // grains of one size on every screen: a pixel each drowned on a tablet's dense one
+  c+=(h(cell+floor(fract(TIME*7.)*64.)*vec2(91.,37.))-.5)*grain*(.35+2.6*l*(1.-l));
   COLOR=vec4(c,alpha);
 }

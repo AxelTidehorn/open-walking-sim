@@ -200,14 +200,14 @@ func sweep(G: WorldGenerator, W: Dictionary) -> Dictionary:
 			e += 1
 		return best
 	for grp in W.inst:
-		var vs: PackedVector3Array = grp.verts
+		var vs: PackedVector3Array = grp.get("stem", grp.verts)  # a tree stands on its trunk
 		if vs.is_empty() or grp.cls in SKIP: continue
 		var bmin := vs[0]
 		var bmax := vs[0]
 		for p in vs:
 			bmin = bmin.min(p)
 			bmax = bmax.max(p)
-		if absf(bmin.y) > .05: continue  # a part held up by another (a crown on its trunk, a sign on its post, a stone on a stone): not standing on the ground
+		if absf(bmin.y) > .05 and not grp.has("stem"): continue  # a part held up by another (a crown on its trunk, a sign on its post, a stone on a stone): not standing on the ground
 		var tall := bmax.y - bmin.y
 		var what: String = "%s (%s)" % [grp.get("src", "?"), cname.call(grp.cls << 24)]
 		for xf: Transform3D in grp.xforms:

@@ -141,6 +141,35 @@ func _check_trucks(w: WorldView) -> int:  # each truck drives its roads with tur
 	return bad
 
 
+func _check_turns(t) -> int:  # a corner mapped with three points close together is one bend: no turning back, gentle braking, the rear axle never sideways
+	var p := [Vector2(-90, 0), Vector2(0, 0), Vector2(3, 1.5), Vector2(4, 5), Vector2(4, 90), Vector2(4, 180)]
+	var keys: Array = p.map(func(q: Vector2) -> Vector2i: return Vector2i(100000, 0) + t._key(q))
+	for i in p.size():
+		t.nodes[keys[i]] = {p = p[i] + Vector2(5000, 0), to = []}
+		for j in [i - 1, i + 1]: if j >= 0 and j < p.size(): t.nodes[keys[i]].to.append({k = keys[j], cls = "residential", w = 6.0, v = 0.0})
+	var c := {type = "estate00", from = keys[0], to = keys[1], next = t._edge(keys[1], keys[2]), cls = "residential", w = 6.0, v = 0.0, d = 0.0, speed = 8.0, off = 1.5, yaw = PI / 2, pos = p[0] + Vector2(5000, 1.5)}
+	var back := 0.0
+	var brake := 0.0
+	var slip := 0.0
+	var most := 0.0
+	var rear: float = t.hubs[c.type][0].z
+	for i in 600:
+		var was: Dictionary = {speed = c.speed, yaw = c.yaw, rear = c.pos + Vector2(sin(c.yaw), cos(c.yaw)) * rear}
+		t._drive(c, .033)
+		if i == 0: continue
+		var r := angle_difference(was.yaw, c.yaw)  # right, from east to south: yaw falls
+		back = maxf(back, r)
+		most = maxf(most, -r)
+		brake = maxf(brake, (was.speed - c.speed) / .033)
+		var fwd := Vector2(sin((was.yaw + c.yaw) / 2), cos((was.yaw + c.yaw) / 2)) if absf(was.yaw - c.yaw) < 1.0 else Vector2.ZERO
+		slip = maxf(slip, absf((c.pos + Vector2(sin(c.yaw), cos(c.yaw)) * rear - was.rear).dot(Vector2(fwd.y, -fwd.x))) / .033)
+		if c.pos.y > 60.0: break
+	for k in keys: t.nodes.erase(k)
+	print("turn: back ", back, " most ", most, " braking ", brake, " rear slip ", slip, " heading ", c.yaw)
+	if back > .004 or most < .01 or brake > 3.0 or slip > .1 or absf(c.yaw) > .05: print("FAIL a car's turn"); return 1
+	return 0
+
+
 func _check_osm_line(holder: Node3D) -> int:  # Vrigstad's line 364 comes from OSM's route relation: it ends at the bus station, so it turns there and goes back out
 	var w := WorldView.new(holder, ShaderMaterial.new())
 	w.build("vrigstad")
@@ -210,14 +239,11 @@ func _initialize() -> void:
 	var cam := w.spawn
 	var bad := _check_wheels()
 	if bad: print("FAIL wheel rig")
+	var foot := AABB()
+	for q in TR._footprint(2.55, 1.2): foot = foot.expand(q)
+	if foot.size.z < 5.0 or foot.size.x > 2.5 or TR.CONTACT_UP.S < 0.0: bad += 1; print("FAIL the dark under a car lies across it or in the road ", foot.size)
 	if _check_ride(): bad += 1; print("FAIL suspension response")
-	# two stretches bending .3 rad: the lane is one unbroken curve through the point, near the road as drawn
-	var p := [Vector2(-40, 0), Vector2(0, 0), Vector2(40, 0), Vector2(40, 0) + Vector2.from_angle(.3) * 40.0]
-	var p4: Vector2 = p[3] + Vector2.from_angle(.6) * 40.0
-	var step: float = TR._lane(p[0], p[1], p[2], p[3], 40.0, 2.0).distance_to(TR._lane(p[1], p[2], p[3], p4, 0.0, 2.0))
-	var bulge := 0.0
-	for i in 41: bulge = maxf(bulge, absf(TR._lane(p[0], p[1], p[2], p[3], float(i), 0.0).y))
-	if step > .01 or bulge > .6 or bulge < .05: bad += 1; print("FAIL lane spline: step %.3f bulge %.2f" % [step, bulge])
+	bad += _check_turns(t)
 	bad += _check_buses(w)
 	bad += _check_trucks(w)
 	bad += _check_country(w)
@@ -235,6 +261,7 @@ func _initialize() -> void:
 	var seen := 0
 	var tails := 0
 	var behind := 0
+	var axle := func(c: Dictionary) -> Vector2: return c.pos + Vector2(sin(c.yaw), cos(c.yaw)) * t.hubs[c.type][0].z
 	for i in 1800:  # 90 s at 20 fps
 		t.tick(.05, cam, i > 900, false)
 		for q in w.dyn_tails:  # lit (the last 45 s): each car's tail-lamp lights sit behind it, for world.gdshader's TL
@@ -246,9 +273,9 @@ func _initialize() -> void:
 			seen += 1
 			var id: int = c.node.get_instance_id()
 			if previous.has(id):
-				var velocity: Vector2 = (c.pos - previous[id]) / .05
+				var velocity: Vector2 = (axle.call(c) - previous[id]) / .05  # the rear axle: the car swings about it
 				sideways = maxf(sideways, absf(velocity.dot(Vector2(cos(c.yaw), -sin(c.yaw)))))
-			previous[id] = c.pos
+			previous[id] = axle.call(c)
 			if absf(c.ride.z) > .01 and absf(c.curvature) > .02: tilted = true
 			if absf(c.curvature) > .05 and absf(c.spin[0]) > .1: turned = true
 			moved = maxf(moved, c.speed)

@@ -4,8 +4,8 @@ extends SceneTree
 
 func _initialize() -> void:
 	var ok := true
-	# the roofs of an L, a T and a U: as many parts as they have wings, and nothing over the open ground
-	for c in [[2, [0, 0, 12, 0, 12, 6, 6, 6, 6, 14, 0, 14]], [2, [0, 0, 14, 0, 14, 6, 10, 6, 10, 12, 4, 12, 4, 6, 0, 6]], [3, [0, 0, 16, 0, 16, 12, 11, 12, 11, 5, 5, 5, 5, 12, 0, 12]], [1, [0, 0, 9, 0, 9, 7, 5, 7, 5, 6.8, 0, 6.8]]]:
+	# the roofs of an L, a T and a U: as many parts as they have wings, nothing over the open ground, one over a shallow step
+	for c in [[2, [0, 0, 12, 0, 12, 6, 6, 6, 6, 14, 0, 14]], [2, [0, 0, 14, 0, 14, 6, 10, 6, 10, 12, 4, 12, 4, 6, 0, 6]], [3, [0, 0, 16, 0, 16, 12, 11, 12, 11, 5, 5, 5, 5, 12, 0, 12]], [1, [0, 0, 9, 0, 9, 7, 5, 7, 5, 6.8, 0, 6.8]], [1, [0, 0, 12, 0, 12, 7, 10, 7, 10, 7.5, 0, 7.5]]]:
 		var p := PackedVector2Array()
 		for i in range(0, c[1].size(), 2): p.append(Vector2(c[1][i], c[1][i + 1]))
 		var rs := HouseRoof.parts(p)

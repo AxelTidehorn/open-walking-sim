@@ -25,10 +25,12 @@ var lamps_near := []  # near_lamps(): the set last found, where, and how far the
 var lamps_at := Vector3.INF
 var lamps_slack := -1.0
 var lamps_sent := []
+var beams_sent := []
 var lit_cells := {}  # LIT_CELL cell -> lit windows in it (Vector4, as lit_windows)
 const LIT_CELL := 32.0
 const FLOW_REACH := 20.0  # the rivers' flow slows to still this far beyond their width (_flow_image)
 const FLOW_MAX := 1.5
+const SHARED := 20000  # corners: a mesh up to this size (every model that is instanced) has its corners shared between triangles, so the graphics card moves each once and not up to six times. The picture is the same: world.gdshader takes the normal from the pixel, not the corner
 const SHORE_M := 5.0  # the shore map's reach (_shore_image; world.gdshader reads it the same)  # m/s the flow grid holds at most; world.gdshader scales by the same
 const TILE := 128.0  # instances are cut into tiles this size, static meshes into tiles twice it: the camera and the sun's shadow draw only those they see
 # (tests/bench.sh, 2026-12-12: 256 m for the ground and houses drew 20 % fewer draw calls than 128 m for 10 % more triangles)
@@ -102,7 +104,9 @@ func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
 	m.set_shader_parameter("instanced", instanced)
 	m.set_shader_parameter("is_line", line)
 	world_mats.append(m)
-	lamps_sent = []  # a new material gets the lamps next frame
+	lamps_sent = []  # a new material gets the lamps, tail lamps and headlights next frame
+	tails_sent = []
+	beams_sent = []
 	return m
 
 
@@ -346,8 +350,8 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 		var mat := material(m.cls, false, true)
 		for piece in m.pieces: add_mesh(_mesh(Mesh.PRIMITIVE_LINES, piece[0], piece[1]), mat)
 	for g in W.inst:  # one MultiMesh per tile and kind; a kind with a lod is drawn twice per tile, full near and coarse from LOD_NEAR out
-		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts, g.get("vertex_colors", PackedColorArray()))
-		var coarse: ArrayMesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, g.lod, PackedColorArray()) if g.has("lod") and (g.far == 0 or g.far > LOD_NEAR) else null
+		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts + g.get("stem", PackedVector3Array()), g.get("vertex_colors", PackedColorArray()))
+		var coarse: ArrayMesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, g.lod + g.get("stem_lod", PackedVector3Array()), g.get("lod_colors", PackedColorArray())) if g.has("lod") and (g.far == 0 or g.far > LOD_NEAR) else null
 		var near: float = g.get("lod_near", LOD_NEAR)
 		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
 		var tiles := {}
@@ -365,6 +369,7 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 			var idx: Array = tiles[k]
 			var mm := _multimesh(mesh, g, idx)
 			var mi := _tile(mm, mat, 0.0, near, 0.0) if coarse else _tile(mm, mat, 0.0, g.far, 20.0)
+			if g.has("flat"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if g.cls == WorldGenerator.BIRD:
 				# Shader movement can carry the bill outside the rest mesh, especially when swimming.
 				mi.extra_cull_margin = 2.5 if g.cols[0].a > 0 else .15
@@ -808,6 +813,11 @@ func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray, idx := PackedI
 	a[Mesh.ARRAY_VERTEX] = v
 	if c.size(): a[Mesh.ARRAY_COLOR] = c
 	if idx.size(): a[Mesh.ARRAY_INDEX] = idx
+	elif prim == Mesh.PRIMITIVE_TRIANGLES and v.size() < SHARED:
+		var st := SurfaceTool.new()
+		st.create_from_arrays(a)
+		st.index()
+		a = st.commit_to_arrays()
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(prim, a, [], lods)
 	return am
@@ -1034,9 +1044,11 @@ func update_near(me: Vector3, frame_n: int) -> void:  # the nearest lamps and li
 		var lamp = dyn_beams[i / 2][i % 2] if i / 2 < dyn_beams.size() else null
 		hp.append(lamp[0] if lamp else Vector3(0, -1, 0))
 		hd.append(lamp[1] if lamp else Vector3(0, 0, 1))
-	for m in world_mats:
-		m.set_shader_parameter("HP", hp)
-		m.set_shader_parameter("HD", hd)
+	if [hp, hd] != beams_sent:  # none by day: nothing to send to every material each frame
+		beams_sent = [hp, hd]
+		for m in world_mats:
+			m.set_shader_parameter("HP", hp)
+			m.set_shader_parameter("HD", hd)
 	if frame_n % 10 == 0:  # the nearest lit windows; thousands of them, so pre-filtered and not every frame
 		var cand := near_windows(me)
 		cand.sort_custom(func(a: Vector4, b: Vector4) -> bool: return Vector2(a.x - me.x, a.z - me.z).length_squared() < Vector2(b.x - me.x, b.z - me.z).length_squared())

@@ -17,7 +17,7 @@ if [ -z "${DISPLAY:-}" ]; then RUN=(xvfb-run -a -s "-screen 0 1280x720x24" "${RU
 # Budget per place: max draw calls and max primitives in one frame, view and shadow together. Not what the iPad can take (unknown,
 # docs/DECISIONS.md D-003), but an alarm: about 25 % over what the 2026-12-12 build draws (lowered after each saving), so a change that makes the world much
 # heavier is seen and decided on, not found later on the iPad. Raise a budget on purpose, in the same commit as what needs it.
-declare -A DRAWS=([moheda]=2450 [salka]=510)  # measured 2200, 404 (2026-12-20, Godot 4.5.2 as in CI; Sälka with its north tile, D-007)
+declare -A DRAWS=([moheda]=1950 [salka]=510)  # measured 1761 (2026-12-22, trunks drawn with their crowns), 404 (2026-12-20; Sälka with its north tile, D-007)
 declare -A PRIMS=([moheda]=2350000 [salka]=800000)  # measured 2 095 265, 574 113 (Sälka 815 691 before its measured ground was drawn coarser
 # with distance, WorldView._patches, #45)
 

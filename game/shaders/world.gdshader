@@ -185,7 +185,7 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     a=mix(a,vec3(.62,.6,.56),max(step(fract(u),.08),step(fract(P.y/.16),.16))*.55*k);}
   else if(m==8){a*=1.+(vn3(P*.7)-.5)*.18+(vn3(P*3.)-.5)*.1*fd(.35,px);}  // plinths are geometry now (generator.gd): the ground is no longer at y = 0
   else if(m==9){  // roof rows; flat roofs get speckle
-    if(N.y>.9)a*=1.+(h1(floor(P.xz*4.))-.5)*.2*fd(.25,px);
+    if(N.y>.97)a*=1.+(h1(floor(P.xz*4.))-.5)*.2*fd(.25,px);
     else if(al<.75){a*=1.-step(fract(s/.55),.1)*.45*fd(.55,px);a*=.95+.1*fract(s/.55);}  // sheet metal (alpha .5): standing seams down the slope
     else{a*=1.-step(fract(P.y/.2),.3)*.25*fd(.2,px);a*=1.+(h1(vec2(floor(s/.3),floor(P.y/.2)))-.5)*.1*fd(.3,px);}}
   else if(m==10&&al<.99){  // ground with its own colour (alpha < 1, Sälka): scree, rock and gravel instead of grass tufts
@@ -268,7 +268,8 @@ void vertex(){
     if(g_snow>.6)VERTEX=vec3(0.);}
   if(cls==25&&g_stakes<.5)VERTEX=vec3(0.);  // snow stakes: out October to May
   if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*16.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
-  if(instanced&&(cls==5||cls==12)){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
+  bool stem=instanced&&(cls==5||cls==12)&&abs(COLOR.a-.5)<.1;  // a tree's trunk, in one mesh with its crown (generator.gd _stem)
+  if(instanced&&(cls==5||cls==12)&&!stem){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
     vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),s=wind_k(),g=gusts(MODEL_MATRIX[3].xz);
     float ph=h1(MODEL_MATRIX[3].xz)*6.283;
     float sw=.2+1.3*g+(.3+.5*g)*(sin(g_drift.z+ph)*.6+sin(TIME*2.3+ph*1.7)*.4);  // a gust reaches one tree after another: it leans over, and swings while it lasts
@@ -285,12 +286,14 @@ void vertex(){
     // the small top pieces: a cereal's ears, a reed's panicle, flowers on some stalks of some tufts, berries
     bool top=(k>=1&&k<=3)?c0.a*3.>.45:k==10?true:c1.a>.5&&(sprig?fract(id*5.7+INSTANCE_CUSTOM.b*3.)>.35:(k==8||k==11)&&fract(id*3.1+INSTANCE_CUSTOM.b*7.)>.8);
     if((ear>.5&&!top)||h<.02||g_snow>.6)VERTEX=vec3(0.);
-    else{VERTEX.y*=h;VERTEX.xz*=sprig?1.:.6+.4*min(h,1.);
+    else{VERTEX.y*=h;VERTEX.xz*=sprig?1.:.6+.4*min(h,1.);col=vec4(INSTANCE_CUSTOM.r,0.,id,up);
+      if(up>0.){  // the foot stands still
       float s=min(wind_k(),1.4)*(sprig?.25:1.),g=gusts(o.xz);vec2 dir=wind_dir();
       float lean=min(s*(.06+.62*g+(.04+.13*g)*sin(TIME*4.6+id*5.+dot(o.xz,vec2(1.1,.8)))),1.15)*up;  // radians: gusts run through the field and lay it over, and it quivers in them
       vec2 b=(dir*sin(lean)+vec2(-dir.y,dir.x)*s*(.02+.06*g)*up*sin(TIME*3.7+id*20.+o.x*2.+o.z))*h*up;
-      VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(b.x,(cos(lean)-1.)*h*up,b.y);
-      col=vec4(INSTANCE_CUSTOM.r,ear>.5?1.:lean*.4,id,up);}}  // g: 1 a top piece, under .5 a stalk and how far it leans
+      vec3 mx=MODEL_MATRIX[0].xyz,mz=MODEL_MATRIX[2].xyz;  // the inverse of a turned and stretched, upright tuft
+      VERTEX+=vec3(dot(mx.xz,b)/dot(mx,mx),(cos(lean)-1.)*h*up,dot(mz.xz,b)/dot(mz,mz));
+      col.g=ear>.5?1.:lean*.4;}}}  // g: 1 a top piece, under .5 a stalk and how far it leans
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   if(cls==23)lp=VERTEX;  // a car's paint: its own space, so the dirt rides with it
   if(cls==15)car_h=h1(MODEL_MATRIX[3].xz);
@@ -301,7 +304,7 @@ void vertex(){
     lp=VERTEX;lc=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;
     lp=vec3(lp.x,(lp.y-k.z)*k.w+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-k.z)*k.w+.86,-1.45+(lc.z-k.x)*k.y);
     ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.w,ls.z*k.y));}
-  if(cls!=24)col=instanced&&cls!=21?INSTANCE_CUSTOM:COLOR;  // the standing crop set its own above
+  if(cls!=24)col=stem?vec4(COLOR.rgb,2.):instanced&&cls!=21?INSTANCE_CUSTOM:COLOR;  // the standing crop set its own above
   if(instanced && cls==6 && col.a<.95){ // picket_colour: board centres at .185 + .2*i, rails sit behind them
     float centre=.185+.2*(round(col.a*10.)-1.);
     if(VERTEX.z>0. && abs(VERTEX.x-centre)<.045)
@@ -362,7 +365,7 @@ vec3 field(vec3 a,vec3 P,float fm,float px,float near){  // near: 1 where the bl
   return c;}
 
 void fragment(){
-  int m=cls;
+  int m=(cls==5||cls==12)&&col.a>1.5?4:cls;  // a trunk is SOLID, whatever its crown is
   vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));  // flat facets, like 04's depth normals
   if(dot(N,CAMERA_POSITION_WORLD-wp)<0.)N=-N;
   if(is_line)N=vec3(0.,1.,0.);
@@ -478,11 +481,11 @@ void fragment(){
   vec3 ex=vec3(0.);
   if(g_shader_lamps>.5&&!emis&&m!=18){  // Mobile: 04's lamp model in the shader; sodium is near-monochrome, so it lights brightness more than colour
     vec3 lum=vec3(dot(a,vec3(.3,.59,.11)));vec3 am=mix(a,lum,.75);
-    for(int i=0;i<24;i++){if(L[i].y<0.)continue;vec3 v=L[i]-P;float dl=length(v);
+    if(g_lamp_i>0.)for(int i=0;i<24;i++){if(L[i].y<0.)continue;vec3 v=L[i]-P;float dl=length(v);
       float k=1.-length(v.xz)/(max(v.y,0.)*TANA+.4),at=1./(1.+dl*dl*.025);
       ex+=am*g_lamp_col*g_lamp_i*g_fx*at*(smoothstep(-.2,.35,k)*max(0.,dot(N,v/dl))*1.7+.12)*smoothstep(26.,16.,dl);}  // range like the engine spots, or 24 faint glows sum to an orange cast
     for(int i=0;i<4;i++){if(TL[i].y<0.)continue;vec3 v=TL[i]-P;float dl=length(v);ex+=a*tail_col*g_fx*(max(0.,dot(N,v/dl))*1.4+.15)/(1.+dl*dl*1.1);}
-    for(int i=0;i<4;i++){if(HP[i].y<0.)continue;vec3 v=P-HP[i];float dl=length(v);vec3 u=v/dl;  // a white cone from the nose: the road in front lights up as a wedge
+    if(g_lamp_i>0.)for(int i=0;i<4;i++){if(HP[i].y<0.)continue;vec3 v=P-HP[i];float dl=length(v);vec3 u=v/dl;  // a white cone from the nose: the road in front lights up as a wedge
       float cone=smoothstep(.9,.985,dot(u,HD[i]));
       ex+=(a*2.4+.05)*vec3(1.,.97,.88)*g_lamp_i*g_fx*cone*(.3+.7*clamp(-dot(N,u)*5.,0.,1.))*1.6/(1.+dl*dl*.012)*smoothstep(45.,25.,dl);}}
   if(g_lamp_i>0.&&!emis&&m!=1&&m!=18)for(int i=0;i<32;i++){if(WN[i].y<-999.)continue;  // light from lit windows: a fan on the ground in front, fading over ~4 m
@@ -514,7 +517,7 @@ void fragment(){
   float refl=max(m==3?.28+.12*wv:m==2?g_wet:0.,pud*.95);
   if(refl>0.){float r=max(refl*.45,pud*.7);keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,.3)*.8*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;
-    for(int i=0;i<24;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks
+    if(g_lamp_i>0.)for(int i=0;i<24;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks
       vec4 M=VP*vec4(L[i].x,L[i].y-2.*LAMP_H,L[i].z,1.),B=VP*vec4(L[i].x,L[i].y-LAMP_H,L[i].z,1.);if(M.w<.5)continue;
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
       float w=clamp(80./M.w,1.,7.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);

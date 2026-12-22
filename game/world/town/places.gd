@@ -32,6 +32,7 @@ func plan(view: WorldView) -> Array:
 	fields()
 	lakeside()
 	plots()  # last, so the rest of the town keeps its draws
+	outhouses()  # no draws
 	return sites
 
 
@@ -510,6 +511,53 @@ func plots() -> void:  # a few trailers, caravans and boat trailers on the lawn 
 				place(kind,p,yaw,true)
 				left -= 1
 				break
+
+
+# A woodshed on some plots where the map shows no outbuilding, more often by old houses (Region.OUTHOUSE). It is just under 8 m², which is where
+# tools/lm_buildings.py stops, so it never contradicts the map; mapped outbuildings stay where they are. The region's plan says where on the plot.
+func outhouses() -> void:
+	var where: String = g.region_plan.get("outhouses", "")
+	if where == "": return
+	var has := {}  # houses that yards() gave one
+	for s in sites: if s.kind == "vedbod": has[house_at(Vector2(s.at.x, s.at.z))] = true
+	for i in g.yard:
+		var look: Dictionary = g.solid_look[i]
+		if look.get("kind", "") != "house" or g.sheds.has(i) or has.has(i): continue
+		var c := WorldGenerator._centre(g.out.solids[i])
+		if WorldGenerator._hash(c.x, c.y, 135) >= Region.OUTHOUSE[look.age]: continue
+		var ok := false
+		why = "no side"
+		for s in outhouse_spots(i, where):
+			var p: Vector2 = s[1]
+			var yaw := atan2(s[2].x, s[2].y)
+			if house_at(p) != i: why = "neighbour"; continue
+			if where != "on_street" and g.in_street(p, 6): why = "front"; continue
+			if not fits(p, SIZE.vedbod, yaw) or not clear(p + s[2] * (SIZE.vedbod.y / 2 + 1.0)): continue  # and room to stand at the door
+			place("vedbod", p, yaw, true)
+			ok = true
+			break
+		tried("vedbod", ok)
+
+
+func outhouse_spots(i: int, where: String) -> Array:  # [cost, point, the way the door faces], the best first: along the back, a side or the street
+	var c := WorldGenerator._centre(g.out.solids[i])
+	var plot: PackedVector2Array = g.yard[i][0]
+	var street: Vector2 = (g.yard[i][1] - c).normalized()
+	var spots := []
+	for k in plot.size():
+		var a := plot[k]
+		var b := plot[(k + 1) % plot.size()]
+		var u := a.direction_to(b)
+		var n := u.orthogonal()
+		if not WorldGenerator.in_poly((a + b) / 2 + n * .2, plot): n = -n
+		var facing := -n.dot(street)  # 1: the side by the street, -1: the back
+		if (absf(facing) > .7) if where == "in_yard" else (facing < .7) if where == "on_street" else (facing > -.7): continue
+		var length := a.distance_to(b)
+		for s in range(3, int(length) - 2):  # deep in the yard, or near a corner
+			var p := a + u * s + n * (SIZE.vedbod.y / 2 + .8)
+			spots.append([(p - c).dot(street) if where == "in_yard" else minf(s, length - s), p, n])
+	spots.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	return spots
 
 
 # Grouped around a clear approach to the water. Offsets in metres along

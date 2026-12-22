@@ -40,7 +40,24 @@ func _initialize() -> void:
 		var known: int = D.b.reduce(func(n: int, e: Array) -> int: return n + int(e.size() > 3), 0)
 		ok = _check("%s: Lantmäteriet knows %d of %d buildings" % [a, known, D.b.size()], known > .85 * D.b.size()) and ok
 	ok = _check("red tile in Småland, metal in Jokkmokk", share.moheda > .5 and share.vrigstad > .5 and share.jokkmokk < .2) and ok
-	for r in Region.ALL.values(): for f in r.facades: ok = _check("facade shares end at 1", f[-1][0] == 1.0) and ok
+	for r in Region.all().values(): for f in r.get("look", {}).get("facades", []): ok = _check("facade shares end at 1", f[-1][0] == 1.0) and ok
+	# where a place lies picks its profile: the works village before its province, nothing where nothing is known
+	for q in [["Moheda", 57.00436, 14.57281, "smaland"], ["Sälka", 67.9462, 18.2820, ""], ["Bräcke", 62.7515, 15.42, ""], ["Bovallstrand", 58.48, 11.33, "bohuslan_coast"],
+			["Kosta", 56.84, 15.39, "smaland_glassworks"], ["Kalmar, across the sound from Öland", 56.66, 16.36, ""], ["Kiruna", 67.86, 20.23, "kiruna"], ["Stockholm", 59.33, 18.07, ""]]:
+		var got := Region.at(q[1], q[2])
+		ok = _check("%s: %s" % [q[0], got if got != "" else "the general look"], got == q[3]) and ok
+	var coast := {region = Region.all().bohuslan_coast.look, kind = "house", age = Region.OLD}
+	ok = _check("a gap is filled from the base", coast.region.barn_metal == Region.all().smaland.look.barn_metal) and ok
+	ok = _check("Bohuslän: a white house, its shed red", Region.facade(coast, .3)[0] == "#e2dfd4" and Region.facade(coast.merged({kind = "shed"}, true), .3)[0] == Region.RED) and ok
+	var works := {layout = "works_street", storeys = [1, 2.5], plot_m2 = [1500, 2500]}
+	var free := {storeys = [1, 2.5], plot_m2 = [1500, 2500]}
+	var seen := {}
+	for n in 200:
+		var c := Vector2(n * 7.3, n * 3.1)
+		seen[Region.storeys(free, c)] = true
+		ok = (Region.plot_size(free, c) >= 1500 and Region.plot_size(free, c) <= 2500) and ok
+	ok = _check("storeys in halves from least to most", seen.size() == 4 and seen.has(1.0) and seen.has(1.5) and seen.has(2.5)) and ok
+	ok = _check("a works street is built alike", range(10).all(func(n: int) -> bool: return Region.storeys(works, Vector2(10 + n * 20, 30)) == Region.storeys(works, Vector2(10, 30)))) and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 

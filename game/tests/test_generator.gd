@@ -225,8 +225,15 @@ func _init() -> void:
 	assert(relief > 5, "terrain is flat: height data missing?")
 	assert(W.meshes.size() > 5 and inst > 1000, "world looks empty")
 	var lods: Array = W.inst.filter(func(g: Dictionary) -> bool: return g.has("lod"))  # the trees' far stand-ins: cheaper, and whole triangles
-	ok = _check("tree parts with a coarse stand-in (crown and trunk, the pine two trunks; two hedges)", lods.size(), 11) and ok
+	ok = _check("trees and hedges with a coarse stand-in", lods.size(), 6) and ok
 	ok = _check("stand-ins not cheaper than their tree", lods.filter(func(g: Dictionary) -> bool: return g.lod.size() >= g.verts.size() or g.lod.size() % 3 != 0).size(), 0) and ok
+	var stems: Array = lods.filter(func(g: Dictionary) -> bool: return g.has("stem"))
+	ok = _check("trees whose crown carries its trunk", stems.size(), 4) and ok
+	ok = _check("trunks off the ground, or without a colour per corner", stems.filter(func(g: Dictionary) -> bool:
+		var x: Transform3D = g.xforms[0]
+		var foot := INF
+		for v: Vector3 in g.stem: foot = minf(foot, (x * v).y)
+		return absf(foot - G.height(x.origin.x, x.origin.z)) > .02 or g.vertex_colors.size() != g.verts.size() + g.stem.size() or g.lod_colors.size() != g.lod.size() + g.stem_lod.size()).size(), 0) and ok
 	# name signs: a long name breaks onto two lines and still fits the wall; letters the font lacks are spaces, not a crash
 	var S1 := StreetProps.name_sign("Oljeshejkerna Johnsson Moheda", 6.0)
 	ok = _check("long sign fits a 6 m wall (cm over)", maxi(0, roundi((S1.w - 6.0) * 100)), 0) and ok

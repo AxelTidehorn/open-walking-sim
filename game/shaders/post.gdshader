@@ -273,9 +273,9 @@ void fragment(){
   if(rays>0.&&sun_i>0.)c+=sun_col*rays*fx*lit*(pow(sun_up,6.)*.5+.08)*(1.-exp(-min(dist,160.)/90.));
   if(sun_i>0.){vec4 sc=VP*vec4(cam+sun_dir*1000.,1.);
     if(sc.w>0.){vec2 su=sc.xy/sc.w*.5+.5;float vis=0.;
-      if(srays>0.){vec2 dl=(uv-su)/36.,q=uv;float acc=0.,w=1.;
-        vec2 asp=vec2(res.x/res.y,1.);for(int i=0;i<36;i++){q-=dl;vec2 qc=clamp(q,0.,1.);  // houses, trees and the cloud deck cut the shafts
-          acc+=(sky(texture(dep,qc).x)?1.-cl_sky(cam,normalize(WPOS(qc,.5)-cam)):0.)*w*(1.-smoothstep(.0,.32,length((q-su)*asp)));w*=.97;}
+      if(srays>0.&&length(su-.5)<1.5&&length((uv-su)*asp0)<1.3){vec2 dl=(uv-su)/36.,q=uv;float acc=0.,w=1.;  // beyond these the shafts have faded to nothing (r0, on)
+        vec2 asp=vec2(res.x/res.y,1.);for(int i=0;i<36;i++){q-=dl;float near=1.-smoothstep(.0,.32,length((q-su)*asp));if(near>0.){vec2 qc=clamp(q,0.,1.);  // houses, trees and the cloud deck cut the shafts
+          acc+=(sky(texture(dep,qc).x)?1.-cl_sky(cam,normalize(WPOS(qc,.5)-cam)):0.)*w*near;}w*=.97;}
         // long shafts, also with the sun a little off the frame (it shines in past a house or through the trees); thicker in haze and mist
         float r0=length((uv-su)*asp),on=1.-smoothstep(.75,1.5,length(su-.5)),hz=clamp(380./fog_d,1.,2.5);
         float sh=acc/10.*(1.-smoothstep(0.,1.3,r0))*srays*1.6*hz*on*fx;  // smooth (they were five clean bands); x1.6 stands in for the missing volumetric part
