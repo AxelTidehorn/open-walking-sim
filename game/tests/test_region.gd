@@ -49,6 +49,15 @@ func _initialize() -> void:
 	var coast := {region = Region.all().bohuslan_coast.look, kind = "house", age = Region.OLD}
 	ok = _check("a gap is filled from the base", coast.region.barn_metal == Region.all().smaland.look.barn_metal) and ok
 	ok = _check("Bohuslän: a white house, its shed red", Region.facade(coast, .3)[0] == "#e2dfd4" and Region.facade(coast.merged({kind = "shed"}, true), .3)[0] == Region.RED) and ok
+	var works := {layout = "works_street", storeys = [1, 2.5], plot_m2 = [1500, 2500]}
+	var free := {storeys = [1, 2.5], plot_m2 = [1500, 2500]}
+	var seen := {}
+	for n in 200:
+		var c := Vector2(n * 7.3, n * 3.1)
+		seen[Region.storeys(free, c)] = true
+		ok = (Region.plot_size(free, c) >= 1500 and Region.plot_size(free, c) <= 2500) and ok
+	ok = _check("storeys in halves from least to most", seen.size() == 4 and seen.has(1.0) and seen.has(1.5) and seen.has(2.5)) and ok
+	ok = _check("a works street is built alike", range(10).all(func(n: int) -> bool: return Region.storeys(works, Vector2(10 + n * 20, 30)) == Region.storeys(works, Vector2(10, 30)))) and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 

@@ -91,6 +91,8 @@ Later layers matter as much as the origin. [Högsjö](https://www.lansstyrelsen.
 
 `game/data/regions.json` holds the localised part of this as 26 profiles, picked by a place's coordinates (format: `game/README.md`). Only Bohuslän has counted shares: the seven rows above pooled, 817 facade entries. Its outbuildings are pooled from Rossö (18 of 20 Falu red), Bovallstrand (85 of 90) and Grundsund (50 of 84). Uppland's and Söderfors' rendered houses and south Öland's limestone barns are described in the sources, but their shares are ours. Bohuslän's enclosures are pooled from Stockevik (19 fences, 34 hedges) and Grundsund (86 and 15), of the plots where one was recorded; the two differ a lot, dense Grundsund having fences and roomier Stockevik hedges. Half of the hedges are drawn low, a guess.
 
+Småland's storeys (one and a half to two) are described for 19th-century farmhouses in Kronoberg's areas of national interest: two-storey parstugor in Alvesta, Tingsryd, Växjö and Ljungby, one and a half storeys in several villages in Ljungby. That old houses in the station towns follow them, and that both are equally common, are guesses.
+
 Left out because no single spot stands for them: Norwegian farmyard forms, the Danish east-west contrast, Danish town houses, the Finnish veteran's house, church towns, soils and the Norrland border, Iceland, the Faroes. Bergslagen, Lindshammar, the 1901 railway, the Värnamo stations and the Närpes post road stay in the catalogue.
 
 ## What it means for the existing places

@@ -81,6 +81,7 @@ func _initialize() -> void:
 				sides[where][int((s[1] - c).dot(street) > 0)] += 1
 	print("spots [behind, before] the house: ", sides)
 	check(sides.back_lane[0] > 50 * sides.back_lane[1] and sides.on_street[1] > 50 * sides.on_street[0], "outhouse on the wrong side")
+	check_plan(g)
 	print("placement, what fell through:\n", life.places.report())
 	if failed:
 		quit(1)
@@ -130,6 +131,28 @@ func _initialize() -> void:
 	view.close()
 	print("town checks ", "failed" if failed else "passed")
 	quit(1 if failed else 0)
+
+
+func check_plan(g: WorldGenerator) -> void:  # the region's storeys and plot size reach the old houses (a plot grows by whole metres, so somewhat past its size)
+	var half := 0
+	var larger := 0
+	var plan: Dictionary = g.region_plan
+	for i in g.yard:
+		var look: Dictionary = g.solid_look[i]
+		if look.get("kind", "") != "house" or look.age != Region.OLD: continue
+		var floor_y := -INF
+		for v in g.out.solids[i]: floor_y = maxf(floor_y, g.height(v.x, v.y))
+		if absf(g.out.solid_h[i][1] - floor_y - WorldGenerator.FH - .9) < .3: half += 1
+		g.region_plan = {}
+		var before := WorldGenerator.area(g._plot(i, 9.0))
+		g.region_plan = {plot_m2 = [1500, 1500]}
+		var after := WorldGenerator.area(g._plot(i, 9.0))
+		check(absf(after) > absf(before) - 1 and absf(after) < maxf(absf(before), 1700) + 1, "plot %.0f m2, was %.0f" % [after, before])
+		if absf(after) > absf(before) + 50: larger += 1
+	g.region_plan = plan
+	print("old houses of a storey and a half: ", half, ", plots that grow to 1500 m2 where they can: ", larger)
+	check(half > 20, "few houses of a storey and a half")
+	check(larger > 20, "plots do not follow the plan")
 
 
 func check_works(view: WorldView, life: Life) -> void:

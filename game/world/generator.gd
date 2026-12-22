@@ -748,7 +748,9 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 	if len < .3: return
 	var by: float = fc.y  # floor level
 	var si: int = out.solids.size() - 1  # _wall draws the building last added
-	out.solid_h[si] = [fc.low + .3, maxf(by + (1 if one else floors) * FH, out.solid_h.get(si, [0.0, -INF])[1])]
+	var up: int = fc.get("floors", 1 if one else floors)  # storeys built; floors is how many make draws
+	var knee: float = fc.get("knee", 0.0)
+	out.solid_h[si] = [fc.low + .3, maxf(by + up * FH + knee, out.solid_h.get(si, [0.0, -INF])[1])]
 	var nrm := Vector2(d.y, -d.x) / len
 	if ((a + b) / 2 - Vector2(cx, cz)).dot(nrm) < 0: nrm = -nrm
 	var u := d / len
@@ -763,16 +765,17 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 	var n := maxi(1, roundi(len / 3))
 	var door_bay := n / 2 if door else -1
 	if win:
-		for f in floors:
+		for f in maxi(floors, up):
 			for i in n:
 				if f == 0 and i == door_bay: continue
-				if rnd() < .15: continue
 				var sw := (i + .5) * len / n
 				var c0 := at.call(sw, 0, 0) as Vector3
+				var drawn := f < floors  # a storey the region adds picks by place, so the random stream is as before
+				if (rnd() if drawn else _hash(c0.x, c0.z, 142 + f)) < .15: continue
 				var open := f == 0 and _hash(c0.x, c0.z, 35) > .25  # upper floors and some downstairs have curtains drawn: no hole and no room to draw
-				holes.append([f, sw, f * FH + .9, f * FH + 2.15, rnd(), open, _hash(c0.x, c0.z, 36)])
+				holes.append([f, sw, f * FH + .9, f * FH + 2.15, rnd() if drawn else _hash(c0.x, c0.z, 152 + f), open, _hash(c0.x, c0.z, 36)])
 	if fc.get("bare", false): holes.clear()  # a barn or a shed: a door, no window rows
-	elif one and fc.get("single", false): holes = holes.filter(func(h: Array) -> bool: return h[0] == 0)  # a house of one storey
+	elif fc.has("floors"): holes = holes.filter(func(h: Array) -> bool: return h[0] < up)
 	elif one: holes.clear()  # a one-storey shop: one floor of wall, no window rows (the draws above are still made, so the random stream is as before)
 	elif shop or bigdoors: holes = holes.filter(func(h: Array) -> bool: return h[0] > 0)  # a shop front: windows only above the ground floor
 	var inner := Color("#e6e2d8")
@@ -783,9 +786,9 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 		if s1 - s0 < .001 or y1 - y0 < .001: return
 		if out_ccw: quad(CLS[fc.cls], fcol, at.call(s0, 0, y0), at.call(s1, 0, y0), at.call(s1, 0, y1), at.call(s0, 0, y1))
 		else: quad(CLS[fc.cls], fcol, at.call(s1, 0, y0), at.call(s0, 0, y0), at.call(s0, 0, y1), at.call(s1, 0, y1))
-	for f in (1 if one else floors):
+	for f in up:
 		var y0 := f * FH
-		var y1 := y0 + FH
+		var y1 := y0 + FH + (knee if f == up - 1 else 0.0)
 		var cur := 0.0
 		for h in holes:
 			if h[0] != f or not h[5]: continue
@@ -798,7 +801,7 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			cur = s + .5
 		face.call(cur, len, y0, y1)
 	if facade_on and not (shop and len >= 4.0) and not (bigdoors and len >= 6.0):  # #70: a wall a door may go on, and where its ground-floor windows are
-		facades[-1].walls.append([a, u, nrm, len, by, (1 if one else floors) * FH, holes.filter(func(h: Array) -> bool: return h[0] == 0).map(func(h: Array) -> float: return h[1]), holes.any(func(h: Array) -> bool: return h[0] > 0)])
+		facades[-1].walls.append([a, u, nrm, len, by, up * FH, holes.filter(func(h: Array) -> bool: return h[0] == 0).map(func(h: Array) -> float: return h[1]), holes.any(func(h: Array) -> bool: return h[0] > 0)])
 	if not win: return
 	var trim: Color = fc.get("frame", fc.trim)  # the windows and door may have their own colour
 	if bigdoors and len >= 6.0:  # big doors in a row: slatted, in the building's door colour, in a dark frame
@@ -1440,6 +1443,7 @@ func _out(poly: PackedVector2Array, i: int) -> Vector2:  # the outward normal of
 
 
 func _buildings(D: Dictionary) -> void:
+	region_plan = Region.plan(String(D.get("area", {}).get("name", "")).to_lower())
 	var B: Array = D.b
 	var looks := Region.looks(self, D)
 	var poi_of := _match_pois(B)
@@ -1540,8 +1544,13 @@ func _buildings(D: Dictionary) -> void:
 			var drawnf := floors
 			var shop1g: bool = arche in ["fuel", "grocery", "food", "carwash"] and levels == 0  # a kiosk or small shop is one storey; _wall still makes the draws of the floors above
 			if not look.is_empty() and not barn and levels == 0 and (shed or (plain and look.age == Region.LATE and L < 2.2 * W and _hash(cx, cz, 47) < .8)):
-				shop1g = true
-				fc.single = true
+				floors = 1
+				fc.floors = 1
+			if region_plan.has("storeys") and plain and levels == 0 and A >= 60 and look.get("kind", "") == "house" and look.age == Region.OLD:
+				var s := Region.storeys(region_plan, Vector2(cx, cz))
+				floors = int(s)
+				fc.floors = floors
+				if s > floors: fc.knee = .9
 			if shop1g: floors = 1
 			var mexi: bool = arche == "" and not church and A >= 60 and floors == 1 and plain and _hash(cx, cz, 1) < (.3 if look.is_empty() else look.region.brick[look.age])  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
 			if mexi:
@@ -1554,7 +1563,7 @@ func _buildings(D: Dictionary) -> void:
 				fc.door = Color("#4a2e1e")
 				fc.mexi = true
 				roof = Color("#3e4044")
-			var h := floors * FH
+			var h: float = floors * FH + fc.get("knee", 0.0)
 			var rise: float = W / 2 * (1.25 if church else (.45 if A < 30 else .72 if look.is_empty() else Region.RISE[look.age]))
 			# more Swedish types, all from the position hash: a long terrace of units, the brown 70s box with a mono-pitch roof, a 1.5-storey with a gable dormer
 			var radhus: bool = arche == "" and not mexi and not church and (look.get("kind", "") == "row" or (plain and not look.get("known", false) and A >= 110 and L >= 2.2 * W))
@@ -1631,6 +1640,11 @@ func _buildings(D: Dictionary) -> void:
 						var r0: Vector3 = P.call(s, sd * (hw + o), h - o * .7)
 						var r1: Vector3 = P.call(s, 0, h + rise)
 						quad(SOLID, fc.trim if fh[1] != "wood" else Color("#e8e4da"), r0, r1, r1 - Vector3(0, .16, 0), r0 - Vector3(0, .16, 0))
+			if fc.has("knee"):  # the half storey's window in each gable
+				for sg in [-1.0, 1.0]:
+					var x: float = sg * hl
+					quad(SOLID, fc.get("frame", fc.trim), P.call(x + sg * .03, -.6, h - .1), P.call(x + sg * .03, .6, h - .1), P.call(x + sg * .03, .6, h + 1.0), P.call(x + sg * .03, -.6, h + 1.0))
+					quad(WIN, Color(CURTAINS[int(_hash(cx, cz, 37) * CURTAINS.size())], _hash(cx + sg, cz, 8)), P.call(x + sg * .05, -.5, h - .02), P.call(x + sg * .05, .5, h - .02), P.call(x + sg * .05, .5, h + .92), P.call(x + sg * .05, -.5, h + .92))
 			if fronte and win:  # a gable dormer on the door side, flush with the wall
 				var s0 := (_hash(cx, cz, 7) - .5) * L * .3
 				var fw := 1.25
@@ -1872,6 +1886,12 @@ func _plots() -> void:
 				if q2.distance_to(any[1]) < g.distance_to(any[1]): g = q2
 			gap.append([g, g, 1.6 if works else .7])
 			if works: gates[i] = g  # a hall's loading doors face it (_facade_doors)
+		var face := INF  # houses in the street line: nothing stands between the house and the street
+		var out_way: Vector2 = (any[1] - c).normalized() if any.size() > 1 else Vector2.ZERO
+		if not works and region_plan.get("house", "") == "on_street":
+			var wall := -INF
+			for v in poly: wall = maxf(wall, (v - c).dot(out_way))
+			if any[0] - wall < 8.0: face = wall - .5
 		var kind := 3  # 0 picket, 1 hedge, 2 low hedge, 3 panel fence
 		if not works:
 			var u := rnd()
@@ -1893,7 +1913,7 @@ func _plots() -> void:
 					var e0 := e.lerp(f, float(j) / m)
 					var e1 := e.lerp(f, float(j + 1) / m)
 					var mid := (e0 + e1) / 2
-					var open := false
+					var open := (mid - c).dot(out_way) > face
 					for gp in gap: open = open or seg_dist(mid, gp[0], gp[1]) < gp[2]
 					if open or _in_sight(mid) or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1) or in_street(mid, -.3) or _near_car(mid, .3) or _near_car(e0, .1) or _near_car(e1, .1) or _on_way(e0, e1, .4): runs.append([])  # near_road only sees the centre line
 					else: runs[-1].append([e0, e1])
@@ -2116,6 +2136,7 @@ func _square(i: int, r: float, lines: Array) -> PackedVector2Array:
 			var e := poly[(k + 1) % poly.size()] - poly[k]
 			if e.length() > t.length(): t = e
 		t = t.normalized()
+	var free := []
 	var side := []  # how far the plot reaches from the house's middle: along t, across, and back
 	for k in 4:
 		var d := t.rotated(k * PI / 2)
@@ -2132,6 +2153,12 @@ func _square(i: int, r: float, lines: Array) -> PackedVector2Array:
 			var hit = Geometry2D.segment_intersects_segment(c, c + d * (wall + 25.0), sg[0], sg[1])
 			if hit != null: stop = minf(stop, c.distance_to(hit) + 3.0)
 		side.append(stop if stop < INF else reach)
+		if stop == INF: free.append(k)
+	if region_plan.has("plot_m2") and solid_look[i].get("age", -1) == Region.OLD and solid_look[i].kind == "house":  # as large as they are here, on the sides where no neighbour or road sets the line
+		var want := Region.plot_size(region_plan, c)
+		for step in 30:
+			if free.is_empty() or (side[0] + side[2]) * (side[1] + side[3]) >= want: break
+			for k in free: side[k] += 1.0
 	var n := t.rotated(PI / 2)
 	return PackedVector2Array([c + t * side[0] + n * side[1], c - t * side[2] + n * side[1], c - t * side[2] - n * side[3], c + t * side[0] - n * side[3]])
 
@@ -2345,7 +2372,6 @@ func _roads(D: Dictionary) -> void:
 	var place := String(D.get("area", {}).get("name", "")).to_lower()
 	asphalt_key = Pick.key(place, "asphalt")
 	asphalt_org = Vector2(D.get("area", {}).get("origin", [0, 0])[0], D.get("area", {}).get("origin", [0, 0])[1])
-	region_plan = Region.plan(place)
 	neglect = clampf(1.0 - log(Areas.ALL.get(place, {}).get("people", 2000) / 1000.0) / log(20.0), 0.0, 1.0)
 	_lap("")
 	_junctions(D.r)

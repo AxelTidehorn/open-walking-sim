@@ -46,10 +46,12 @@
     "brick": "guess",
     "box": "guess",
     "barn_metal": "guess",
-    "outhouses": "guess"
+    "outhouses": "guess",
+    "storeys": "described"
    },
    "plan": {
-    "outhouses": "in_yard"
+    "outhouses": "in_yard",
+    "storeys": [1.5, 2]
    }
   },
   "norrbotten_inland": {
@@ -210,7 +212,8 @@
    },
    "basis": {
     "facades": "described",
-    "outhouses": "described"
+    "outhouses": "described",
+    "storeys": "described"
    },
    "plan": {
     "layout": "works_street",
@@ -249,7 +252,8 @@
     ]
    },
    "basis": {
-    "facades": "described"
+    "facades": "described",
+    "storeys": "described"
    },
    "plan": {
     "layout": "works_street",
@@ -303,7 +307,10 @@
     "outhouses": "back_lane"
    },
    "basis": {
-    "outhouses": "described"
+    "outhouses": "described",
+    "storeys": "described",
+    "plot_m2": "described",
+    "house": "described"
    }
   },
   "almhult": {
@@ -317,6 +324,9 @@
     "layout": "grid",
     "storeys": [2, 3],
     "extras": ["avenue"]
+   },
+   "basis": {
+    "storeys": "described"
    }
   },
   "liatorp": {
@@ -340,6 +350,10 @@
     "layout": "closed_street",
     "storeys": [2, 2],
     "house": "on_street"
+   },
+   "basis": {
+    "storeys": "described",
+    "house": "described"
    }
   },
   "skane_sugar_works": {
@@ -445,6 +459,9 @@
     "layout": "grid",
     "house": "on_street",
     "outhouses": "in_yard"
+   },
+   "basis": {
+    "house": "described"
    }
   },
   "finnmark": {
@@ -469,6 +486,9 @@
     "layout": "grid",
     "house": "on_street",
     "outhouses": "in_yard"
+   },
+   "basis": {
+    "house": "described"
    }
   },
   "kasko": {

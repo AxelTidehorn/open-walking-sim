@@ -5,7 +5,7 @@ class_name Region
 #   keeps the general look (Bräcke, held out).
 #   the age of the block: houses near a church or station and out among the fields are old, the rest comes in districts, so neighbours belong together.
 # A profile: at = known places [lat, lon], reach_km around each, base = the profile it fills its gaps from, look = what is drawn here, basis = how well each part of
-# the look is known (counted, described, guess), plan = how the place is laid out (outhouses and enclosure are drawn, the rest not yet), records = the evidence in experiments/09-regional-data/catalog.json.
+# the look is known (counted, described, guess), plan = how the place is laid out (README: what of it is drawn), records = the evidence in experiments/09-regional-data/catalog.json.
 enum {OLD, MID, LATE}  # before 1940, 1940s-50s, 1960s-70s
 
 const RED := "#8a3a30"
@@ -46,6 +46,20 @@ static func of(place: String) -> String:
 
 
 static func plan(place: String) -> Dictionary: return all().get(of(place), {}).get("plan", {})
+
+
+# The plan's storeys and plot_m2 are [least, most] for the old houses. In a works street (layout works_street) the company built alike, so a block shares its pick.
+static func storeys(plan: Dictionary, c: Vector2) -> float:  # in half storeys
+	var s: Array = plan.storeys
+	return s[0] + int(_pick(plan, c, 137) * ((s[1] - s[0]) * 2 + 1)) / 2.0
+
+
+static func plot_size(plan: Dictionary, c: Vector2) -> float: return lerpf(plan.plot_m2[0], plan.plot_m2[1], _pick(plan, c, 138))
+
+
+static func _pick(plan: Dictionary, c: Vector2, channel: int) -> float:
+	var p := (c / DISTRICT).floor() if plan.get("layout", "") == "works_street" else c
+	return WorldGenerator._hash(p.x, p.y, channel)
 
 
 # Per building of B: {} (the general look) or {region, known (Lantmäteriet says so), age, x, z (whose hash picks the facade: an outbuilding takes its house's), kind = "house", "row", "flats",
