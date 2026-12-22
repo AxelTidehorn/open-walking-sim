@@ -348,6 +348,7 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 	for g in W.inst:  # one MultiMesh per tile and kind; a kind with a lod is drawn twice per tile, full near and coarse from LOD_NEAR out
 		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts, g.get("vertex_colors", PackedColorArray()))
 		var coarse: ArrayMesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, g.lod, PackedColorArray()) if g.has("lod") and (g.far == 0 or g.far > LOD_NEAR) else null
+		var near: float = g.get("lod_near", LOD_NEAR)
 		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
 		var tiles := {}
 		var ts: float = g.get("tile", TILE)  # short-range kinds (the fjäll's ground plants, flowers) in smaller tiles: the range is measured to a tile's middle, 90 m from a 128 m tile's corner
@@ -363,11 +364,11 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 			if closed: return
 			var idx: Array = tiles[k]
 			var mm := _multimesh(mesh, g, idx)
-			var mi := _tile(mm, mat, 0.0, LOD_NEAR, 0.0) if coarse else _tile(mm, mat, 0.0, g.far, 20.0)
+			var mi := _tile(mm, mat, 0.0, near, 0.0) if coarse else _tile(mm, mat, 0.0, g.far, 20.0)
 			if g.cls == WorldGenerator.BIRD:
 				# Shader movement can carry the bill outside the rest mesh, especially when swimming.
 				mi.extra_cull_margin = 2.5 if g.cols[0].a > 0 else .15
-			if coarse: _tile(_multimesh(coarse, g, idx), mat, LOD_NEAR, g.far, 20.0).custom_aabb = mi.custom_aabb  # the same box, so both measure the same distance and swap at once
+			if coarse: _tile(_multimesh(coarse, g, idx), mat, near, g.far, 20.0).custom_aabb = mi.custom_aabb  # the same box, so both measure the same distance and swap at once
 	for p in W.lamps:
 		heads.append(p + o3)
 		if shader_lamps: continue

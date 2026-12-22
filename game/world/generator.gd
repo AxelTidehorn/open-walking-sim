@@ -1808,9 +1808,8 @@ func _plots() -> void:
 		picket.append_array([Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, y1, z), Vector3(x0, y0, z), Vector3(x1, y1, z), Vector3(x0, y1, z)])
 	for y in [.22, .68]: board.call(0, 2, y, y + .07, -.015)
 	for i in 9: board.call(.15 + i * .2, .22 + i * .2, 0, .9, .01)
-	var hedge := MeshKit.box(0, 2.0, 0, 1.15, -.38, .38)
 	var fences := []  # [x, z, angle, length, colour]
-	var hedges := []
+	var hedges := [[], []]  # clipped and overgrown: [x, z, angle, length, colour, height, width, rise]
 	_own_sheds()
 	var lamp_grid := {}
 	for l in lamp_src:
@@ -1888,6 +1887,8 @@ func _plots() -> void:
 			if works: gates[i] = g  # a hall's loading doors face it (_facade_doors)
 		var kind := 3 if works else int(rnd() * 3)  # 0 picket, 1 hedge, 2 low hedge, 3 panel fence
 		var col := vary(pick(["#e4e0d6", "#e4e0d6", "#8a3a30", "#8a8478"]), .05) if kind == 0 else vary("#3e5a2e", .1)
+		var H := _hedge_style(i, kind == 2)
+		if kind == 1 or kind == 2: col = Color(_offset_l(Color(H.leaf), col.get_luminance() - Color("#3e5a2e").get_luminance()), .92 if H.evergreen else .94)  # alpha: world.gdshader draws small leaves, and .92 keeps them in winter
 		var runs := [[]]  # sections [a, b] in unbroken stretches round the plot; a stretch the neighbour has drawn counts as [] (it carries on)
 		for k in plot.size():
 			var a: Vector2 = plot[k]
@@ -1924,7 +1925,9 @@ func _plots() -> void:
 						fences.append([e0.x, e0.y, ang, e0.distance_to(e1), StreetWear.picket_colour(col, _hash(e0.x, e0.y, 112))])
 						block(e0, e1, .08)
 					1, 2:
-						hedges.append([e0.x, e0.y, ang, e0.distance_to(e1), col, 1.0 if kind == 1 else .68])
+						var h: float = H.height * (1.0 + (_hash(e0.x, e0.y, 114) - .5) * .25 if H.wild else 1.0)
+						if _hash(e0.x, e0.y, 115) < .5: hedges[int(H.wild)].append([e0.x, e0.y, ang, e0.distance_to(e1), col, h, H.width, height(e1.x, e1.y) - height(e0.x, e0.y)])
+						else: hedges[int(H.wild)].append([e1.x, e1.y, ang + PI, e0.distance_to(e1), col, h, H.width, height(e0.x, e0.y) - height(e1.x, e1.y)])  # turned round: a second shape for free
 						block(e0, e1, .4)
 						hedge_grid.get_or_add(Vector2i(floori((e0.x + e1.x) / 2 / CELL), floori((e0.y + e1.y) / 2 / CELL)), []).append([e0, e1])
 					3: _panel(e0, e1)
@@ -1933,7 +1936,48 @@ func _plots() -> void:
 	var colour := func(it: Array) -> Color: return it[4]
 	inst(picket, fences, place, colour, WOOD).far = 220.0
 	_perch(fences, 1.0, .009, ["talgoxe", "blames", "domherre", "koltrast"])
-	inst(hedge, hedges, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, it[5], 1)), Vector3(it[0], 0, it[1])), colour, LEAF).far = 320.0
+	for k in 2:  # leaning with the ground, so the top runs on down a slope
+		var g := inst(_hedge(k == 1), hedges[k], func(it: Array, _i: int) -> Transform3D:
+			var b := Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, it[5], it[6]))
+			b.x.y = it[7] / 2
+			return Transform3D(b, Vector3(it[0], 0, it[1])), colour, LEAF)
+		if g.is_empty(): continue
+		g.far = 320.0
+		g.lod = MeshKit.box(0, 2.0, 0, 1.0, -.38, .38)
+		g.lod_near = 130.0
+
+
+# how a household keeps its hedge: about one in three has let it go, one in four is evergreen (spruce or thuja), and a low one is
+# knee to waist high. By _hash, so the random stream is as before
+func _hedge_style(i: int, low: bool) -> Dictionary:
+	var c := _centre(out.solids[i])
+	var h := _hash(c.x, c.y, 113)
+	var wild := _hash(c.x, c.y, 116) < .35
+	var evergreen := not low and _hash(c.x, c.y, 117) < .3
+	var leaf: String = "#3a5a3a" if evergreen else ["#3e5a2e", "#4a6430", "#36502c"][int(_hash(c.x, c.y, 118) * 3)]
+	return {wild = wild, evergreen = evergreen, leaf = leaf, height = lerpf(.45, .8, h) if low else lerpf(.95, 1.45, h) * (1.1 if wild else 1.0), width = lerpf(.75, 1.05, _hash(c.x, c.y, 119)) * (1.1 if wild else 1.0)}
+
+
+# a 2 m piece of hedge, 1 m high: six points round it at each of six stations along x. The two end stations are the same and
+# symmetric, so pieces meet whichever way round they stand
+func _hedge(wild: bool) -> PackedVector3Array:
+	var ring := [[-.33, 0.0], [-.38, .5], [-.24, .97], [.24, .97], [.38, .5], [.33, 0.0]] if wild else [[-.35, 0.0], [-.38, .5], [-.33, 1.0], [.33, 1.0], [.38, .5], [.35, 0.0]]
+	var o := []
+	for k in 6:
+		for j in 6:
+			var end := k == 0 or k == 5
+			var dy: float = 0.0 if end or ring[j][1] == 0.0 else (_hash(k, j, 120) - .5) * (.42 if wild else .07) * ring[j][1]
+			var dz: float = 0.0 if end else (_hash(k, j, 121) - .35) * (.24 if wild else .05) * signf(ring[j][0])
+			o.append(Vector3(k * .4, ring[j][1] + dy, ring[j][0] + dz))
+	var faces := [[0, 1, 4, 5], [1, 2, 3, 4], [30, 31, 34, 35], [31, 32, 33, 34]]
+	for k in 5: for j in 5: faces.append([k * 6 + j, k * 6 + j + 1, k * 6 + j + 7, k * 6 + j + 6])
+	var tris := MeshKit.quads(o, faces)
+	if wild:
+		for k in 7:  # long shoots nobody has cut
+			var foot := Vector3(.2 + k * .26, .8, (_hash(k, 0, 122) - .5) * .4)
+			var turn := Vector3(.05, 0, 0).rotated(Vector3.UP, _hash(k, 1, 122) * PI)
+			tris.append_array([foot - turn, foot + turn, foot + Vector3((_hash(k, 2, 122) - .5) * .25, .35 + _hash(k, 3, 122) * .3, (_hash(k, 4, 122) - .5) * .25)])
+	return tris
 
 
 # the stretches of a-b (as [from, to], 0..1, in order) that already have a fence on the same line

@@ -159,7 +159,7 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     }
     a*=1.+(h1(floor(P.xz*7.))-.5)*.12*fd(.14,px);}
   else if(m==11)a*=1.+(h1(floor(P.xz*8.))-.5)*.3*fd(.12,px);
-  else if(m==12&&al<.95){  // a scrub carpet (alpha .9, fjall_generator.gd _scrub): twigs and leaves at a hand's scale, not the crowns' big clumps
+  else if(m==12&&al<.95){  // a scrub carpet or a hedge (alpha .9, fjall_generator.gd _scrub; .92-.94, generator.gd _plots): twigs and leaves at a hand's scale, not the crowns' big clumps
     float l=vn3(P*2.8)*.45+vn3(P*7.)*.35*fd(.2,px)+h3(floor(P*14.))*.2*fd(.08,px);
     a*=l>.6?1.28:l<.4?.6:1.;a*=.75+.4*clamp(N.y,0.,1.);}
   else if(m==5||m==12){  // foliage in clumps: lit tops, dark pockets
@@ -254,7 +254,7 @@ void vertex(){
     col.a=1.; // restore vertical wood detail
   }
   if(cls==22&&!instanced){float near=smoothstep(SWARD_R*.7,SWARD_R,distance(wp.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz));float dy=-COLOR.a*(3.-near*texelFetch(g_crops,ivec2(int(COLOR.r*16.),0),0).a*3.*(.85+.3*h1(floor(wp.xz*2.+.5))));wp.y+=dy;VERTEX.y+=dy;}  // a crop's side: built 3 m tall (generator.gd CROP_TOP), its top lowered to the crop
-  if(cls==16){float k=smoothstep(.1,.8,g_snow);float dy=-(COLOR.a+.08)*(1.-k);wp.y+=dy;VERTEX.y+=dy;}  // plough ridges (alpha: height) sink under the ground until there is snow
+  if(cls==16){float k=smoothstep(.1,.8,g_snow);float dy=-(COLOR.a+.6)*(1.-k);wp.y+=dy;VERTEX.y+=dy;}  // plough ridges (alpha: height) sink under the ground until there is snow, deep enough for a 6 m piece over a hollow
 }
 
 // how much of the sky the houses and tree crowns round P hide (0..1): the mean height of what stands round about (the map's mipmaps: squares of
@@ -371,7 +371,7 @@ void fragment(){
   if(m==15){a=cabin(lp,normalize(lp-lc),ls,col.rgb,cgl,csun);
     float fr=g_frost*step(.3,car_h)*step(.4,fract(col.a*6.+.5));  // parked cars only (traffic.gd marks a moving car's alpha), most of them
     a=mix(a,vec3(.92,.95,.98),clamp(fr*(.8+1.4*vn(lp.zy*5.+lp.x*3.)-.5),0.,.95));}  // frost: patchy, thickest in the corners
-  if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, not yellow
+  if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, not yellow; evergreen hedges (alpha .92) stay as they are
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
   if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;if(fm>.5)a=field(a,P,fm,dist*g_pxk,1.-smoothstep(SWARD_R*.7,SWARD_R,distance(P.xz,CAMERA_POSITION_WORLD.xz)));}}

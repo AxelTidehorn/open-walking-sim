@@ -25,10 +25,10 @@ const SKIP := [WorldGenerator.WIN, WorldGenerator.INTERIOR, WorldGenerator.SHOPG
 # small: water/water and water/ground lines where a stream meets a river or a lake's shore, bushes and reeds over a stream's edge,
 # fences and hedges stepping down slopes, the railway's ballast edges. Lower a pin when a fix brings its count down
 const PINS := {
-	"moheda": {zfight = 325, poke = 19, float = 373, sunk = 72},
-	"vrigstad": {zfight = 123, float = 576, sunk = 99},
-	"jokkmokk": {zfight = 137, poke = 29, float = 614, sunk = 79},
-	"bracke": {zfight = 105, poke = 26, float = 1388, sunk = 184},
+	"moheda": {zfight = 325, poke = 19, float = 322, sunk = 49},
+	"vrigstad": {zfight = 123, float = 353, sunk = 40},
+	"jokkmokk": {zfight = 137, poke = 29, float = 466, sunk = 32},
+	"bracke": {zfight = 105, poke = 26, float = 643, sunk = 93},
 	"salka": {zfight = 44, float = 7},  # 2026-12-19 the shore ramp (terrain.gd SHORE_K): the moss carpet meets the water at a shallower angle, so a
 	"salka_0_-1": {zfight = 16, float = 18},  # wider 3 mm band along the shore (~2 cm); the herd moved with the dry ground (_wet), a hoof up on a slope
 }

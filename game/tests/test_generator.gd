@@ -19,6 +19,11 @@ func _init() -> void:
 		ms, W.meshes.size(), tris, W.inst.size(), inst, W.lamps.size(), W.tails.size(), W.solids.size(), W.obstacles.size()])
 	print("spawn ", W.spawn)
 	var ok := true
+	var ragged := 0  # a hedge piece's two ends are alike and symmetric, so that pieces meet whichever way round they stand
+	for wild in [false, true]:
+		var piece := G._hedge(wild)
+		for v in piece: if v.x == 0.0 and not (piece.has(Vector3(2, v.y, v.z)) and piece.has(Vector3(0, v.y, -v.z))): ragged += 1
+	ok = _check("hedge pieces that do not meet the next", ragged, 0) and ok
 	ok = _check("street lamps", W.lamps.size(), 672) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 1642) and ok
@@ -204,7 +209,7 @@ func _init() -> void:
 	assert(relief > 5, "terrain is flat: height data missing?")
 	assert(W.meshes.size() > 5 and inst > 1000, "world looks empty")
 	var lods: Array = W.inst.filter(func(g: Dictionary) -> bool: return g.has("lod"))  # the trees' far stand-ins: cheaper, and whole triangles
-	ok = _check("tree parts with a coarse stand-in (crown and trunk, the pine two trunks)", lods.size(), 9) and ok
+	ok = _check("tree parts with a coarse stand-in (crown and trunk, the pine two trunks; two hedges)", lods.size(), 11) and ok
 	ok = _check("stand-ins not cheaper than their tree", lods.filter(func(g: Dictionary) -> bool: return g.lod.size() >= g.verts.size() or g.lod.size() % 3 != 0).size(), 0) and ok
 	# name signs: a long name breaks onto two lines and still fits the wall; letters the font lacks are spaces, not a crash
 	var S1 := StreetProps.name_sign("Oljeshejkerna Johnsson Moheda", 6.0)
