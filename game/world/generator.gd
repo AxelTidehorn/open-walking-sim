@@ -1782,10 +1782,10 @@ func _church_tower(poly: PackedVector2Array, by: float) -> void:
 
 
 # ---------- plots ----------
-# Rules, as OSM has no plots here: every house gets a plot reaching up to 9 m round it, split with each neighbour halfway
-# between the two, stopping at road and track verges. It is enclosed all the way round by a picket fence, a hedge or a row of
-# bushes, open for a driveway past a gable to the nearest car road (or a gate towards the nearest path). Industrial buildings
-# get an 8 m yard behind a tall panel fence. Shared edges are drawn once.
+# Rules, as OSM has no plots here: every house gets a plot squared up to its street (_plot): all the way out to the road, to the line it
+# shares with each neighbour, else 9 m of garden, its sheds inside. It is enclosed all the way round by a picket fence, a hedge or a low
+# hedge, open for a driveway past a gable to the nearest car road (or a gate towards the nearest path). Industrial buildings get an
+# 8 m yard behind a tall panel fence. A shared line is drawn once, by the first of the two, and a stub under 3 m not at all.
 func _plots() -> void:
 	for type in cars:
 		for it in cars[type]: if it[5] == null: _grid_car(Vector2(it[0], it[1]), it[2])
@@ -1798,7 +1798,7 @@ func _plots() -> void:
 	var hedge := MeshKit.box(0, 2.0, 0, 1.15, -.38, .38)
 	var fences := []  # [x, z, angle, length, colour]
 	var hedges := []
-	var drawn := {}  # Vector2i -> fence midpoints there, so a shared edge is drawn once
+	_own_sheds()
 	var lamp_grid := {}
 	for l in lamp_src:
 		for c in _cells(Rect2(l[0], l[1], 0, 0).grow(3)):
@@ -1845,6 +1845,8 @@ func _plots() -> void:
 				var p0: Vector2 = q + t * s + n * (RW[sg[2]] / 2 - .2)
 				var p1: Vector2 = q + t * s + n * (lo + 4)
 				var ok: bool = (p1 - p0).dot(n) > float(sg[4]) + 1.5  # long enough to cross the sidewalk
+				for k in range(3, 8):  # and on its own plot, not through the neighbour's fence
+					for w in [-1.6, 1.6]: ok = ok and (in_poly(p0.lerp(p1, k / 7.0) + t * w, plot) or in_street(p0.lerp(p1, k / 7.0) + t * w, .6, false))
 				for r in seg_grid.get(Vector2i(floori(p0.x / CELL), floori(p0.y / CELL)), []): ok = ok and not (_is_bridge(roads[r[3]]) and seg_dist(p0, r[0], r[1]) < float(RW.get(r[2], 3.0)) / 2 + r[4] + 1)  # not off a bridge deck
 				ok = ok and on_car_road.call(p0)  # q + t * s runs straight on past a road's end or bend: a driveway must start on the road (#51)
 				ok = ok and not (terrain.in_underpass(p0) and terrain.shaped(p0, true) - height(p0.x, p0.y) > .5)  # never down into an underpass cut
@@ -1871,93 +1873,162 @@ func _plots() -> void:
 				if q2.distance_to(any[1]) < g.distance_to(any[1]): g = q2
 			gap.append([g, g, 1.6 if works else .7])
 			if works: gates[i] = g  # a hall's loading doors face it (_facade_doors)
-		var kind := 3 if works else int(rnd() * 3)  # 0 picket, 1 hedge, 2 bushes, 3 panel fence
+		var kind := 3 if works else int(rnd() * 3)  # 0 picket, 1 hedge, 2 low hedge, 3 panel fence
 		var col := vary(pick(["#e4e0d6", "#e4e0d6", "#8a3a30", "#8a8478"]), .05) if kind == 0 else vary("#3e5a2e", .1)
+		var runs := [[]]  # sections [a, b] in unbroken stretches round the plot; a stretch the neighbour has drawn counts as [] (it carries on)
 		for k in plot.size():
 			var a: Vector2 = plot[k]
 			var b: Vector2 = plot[(k + 1) % plot.size()]
-			var l := a.distance_to(b)
-			if l < .5: continue  # a clipped corner: a stub of hedge or fence drew as a post on its own (round turning circles, at parking corners)
-			var m := maxi(1, ceili(l / 2.0))
-			for j in m:
-				var e0 := a.lerp(b, float(j) / m)
-				var e1 := a.lerp(b, float(j + 1) / m)
-				var mid := (e0 + e1) / 2
-				var open := false
-				for gp in gap: open = open or seg_dist(mid, gp[0], gp[1]) < gp[2]
-				if open or _in_sight(mid) or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1) or in_street(mid, -.3) or _near_car(mid, .3) or _near_car(e0, .1) or _near_car(e1, .1) or _on_way(e0, e1, .4): continue  # near_road only sees the centre line
-				var key := Vector2i(roundi(mid.x), roundi(mid.y))
-				var dup := false
-				for dx in [-1, 0, 1]:
-					for dz in [-1, 0, 1]:
-						for o in drawn.get(key + Vector2i(dx, dz), []): dup = dup or (o as Vector2).distance_to(mid) < .9
-				if dup: continue
-				if not drawn.has(key): drawn[key] = []
-				drawn[key].append(mid)
+			var from := 0.0
+			for span in _drawn_along(a, b) + [[1.0, 1.0]]:
+				var e := a.lerp(b, from)
+				var f := a.lerp(b, maxf(from, span[0]))
+				var m := maxi(1, roundi(e.distance_to(f) / 2.0)) if e.distance_to(f) > .3 else 0
+				for j in m:
+					var e0 := e.lerp(f, float(j) / m)
+					var e1 := e.lerp(f, float(j + 1) / m)
+					var mid := (e0 + e1) / 2
+					var open := false
+					for gp in gap: open = open or seg_dist(mid, gp[0], gp[1]) < gp[2]
+					if open or _in_sight(mid) or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1) or in_street(mid, -.3) or _near_car(mid, .3) or _near_car(e0, .1) or _near_car(e1, .1) or _on_way(e0, e1, .4): runs.append([])  # near_road only sees the centre line
+					else: runs[-1].append([e0, e1])
+				if span[1] > span[0]: runs[-1].append([])
+				from = maxf(from, span[1])
+		if runs.size() > 1: runs[0] = runs.pop_back() + runs[0]  # round the corner where the walk began
+		for run in runs:
+			var length := 0.0
+			for e in run: length += e[0].distance_to(e[1]) if e.size() else 3.0
+			if length < 3.0: continue
+			for e in run:
+				if e.is_empty(): continue
+				var e0: Vector2 = e[0]
+				var e1: Vector2 = e[1]
+				for cell in _cells(Rect2(e0, Vector2.ZERO).expand(e1).grow(1)): fence_grid.get_or_add(cell, []).append(e)
+				plot_fence.append([e0, e1, i])
 				var ang := atan2(-(e1 - e0).y, (e1 - e0).x)
 				match kind:
 					0:
 						fences.append([e0.x, e0.y, ang, e0.distance_to(e1), StreetWear.picket_colour(col, _hash(e0.x, e0.y, 112))])
 						block(e0, e1, .08)
-					1:
-						hedges.append([e0.x, e0.y, ang, e0.distance_to(e1), col])
+					1, 2:
+						hedges.append([e0.x, e0.y, ang, e0.distance_to(e1), col, 1.0 if kind == 1 else .68])
 						block(e0, e1, .4)
-						var hc := Vector2i(floori(mid.x / CELL), floori(mid.y / CELL))
-						if not hedge_grid.has(hc): hedge_grid[hc] = []
-						hedge_grid[hc].append([e0, e1])
-					2: plot_bushes.append([mid.x, mid.y, .7 + rnd() * .5])
+						hedge_grid.get_or_add(Vector2i(floori((e0.x + e1.x) / 2 / CELL), floori((e0.y + e1.y) / 2 / CELL)), []).append([e0, e1])
 					3: _panel(e0, e1)
-		if not works:
-			for k in 1 + int(rnd() * 3):  # bushes in the garden
-				var b := c + Vector2.from_angle(rnd() * TAU) * (6 + rnd() * 3)
-				if in_poly(b, plot) and not near_building(b.x, b.y, .8) and not _in_sight(b) and not _near_car(b, .8): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
+		if not works: _beds(i, plot)
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, 1, 1)), Vector3(it[0], 0, it[1]))
 	var colour := func(it: Array) -> Color: return it[4]
 	inst(picket, fences, place, colour, WOOD).far = 220.0
 	_perch(fences, 1.0, .009, ["talgoxe", "blames", "domherre", "koltrast"])
-	inst(hedge, hedges, place, colour, LEAF).far = 320.0
+	inst(hedge, hedges, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, it[5], 1)), Vector3(it[0], 0, it[1])), colour, LEAF).far = 320.0
 
 
-# a house's plot: its footprint grown by r, cut halfway towards each neighbour, then clear of road and track verges
+# the stretches of a-b (as [from, to], 0..1, in order) that already have a fence on the same line
+func _drawn_along(a: Vector2, b: Vector2) -> Array:
+	var l := a.distance_to(b)
+	if l < .01: return []
+	var u := (b - a) / l
+	var o := []
+	for cell in _cells(Rect2(a, Vector2.ZERO).expand(b)):
+		for e in fence_grid.get(cell, []):
+			if absf((e[1] - e[0]).normalized().cross(u)) > .15 or absf((e[0] - a).cross(u)) > 1.0 or absf((e[1] - a).cross(u)) > 1.0: continue
+			var s0 := clampf((e[0] - a).dot(u) / l, 0, 1)
+			var s1 := clampf((e[1] - a).dot(u) / l, 0, 1)
+			if absf(s1 - s0) > .001: o.append([minf(s0, s1), maxf(s0, s1)])
+	o.sort_custom(func(x, y): return x[0] < y[0])
+	return o
+
+
+var fence_grid := {}  # cell -> the plot fence sections [a, b] there, so that a shared line is drawn once and no tree stands in one
+var plot_fence := []  # every section of plot fence and hedge drawn: [a, b, building]
+var sheds := {}  # house -> the outbuildings on its plot: each belongs to the nearest house within 15 m
+func _own_sheds() -> void:
+	for j in out.solids.size():
+		if not _is_shed(j): continue
+		var c := _centre(out.solids[j])
+		var best := 15.0
+		var owner := -1
+		for cell in _cells(Rect2(c, Vector2.ZERO).grow(15)):
+			for i in solid_grid.get(cell, []):
+				if solid_kind[i] != "house": continue
+				var d := poly_dist(c, out.solids[i])
+				if d < best: best = d; owner = i
+		if owner >= 0: sheds.get_or_add(owner, []).append(j)
+
+
+func _is_shed(j: int) -> bool: return solid_kind[j] == "" and area(out.solids[j]) < 90.0
+
+
+static func poly_dist(q: Vector2, p: PackedVector2Array) -> float:
+	var d := INF
+	for k in p.size(): d = minf(d, seg_dist(q, p[k], p[(k + 1) % p.size()]))
+	return d
+
+
+# the line between buildings i and j as [normal from i to j, distance from i's middle]. Two houses: their power diagram's line, the bigger
+# house a little more ground; it is the same line seen from both, and three plots meet in one point, so no fences cross.
+func _divide(i: int, j: int) -> Array:
+	var p: PackedVector2Array = out.solids[i]
+	var q: PackedVector2Array = out.solids[j]
+	var c := _centre(p)
+	var d := _centre(q) - c
+	var l := maxf(d.length(), .1)
+	var n := d / l
+	if solid_kind[i] == "house" and solid_kind[j] == "house": return [n, l / 2 + (area(p) - area(q)) / PI / (2 * l)]
+	var mine := -INF
+	var theirs := INF
+	for v in p: mine = maxf(mine, (v - c).dot(n))
+	for v in q: theirs = minf(theirs, (v - c).dot(n))
+	return [n, (mine + theirs) / 2]
+
+
+# a building's plot: a house's is a rectangle along its street, out to the road and to the lines it shares with its neighbours where they
+# are near, else r beyond its walls (and round its sheds); an industrial yard is the footprint grown by r. Then clear of road and rail verges.
 func _plot(i: int, r: float) -> PackedVector2Array:
 	var poly: PackedVector2Array = out.solids[i]
 	var c := _centre(poly)
-	var grown := Geometry2D.offset_polygon(poly, r, Geometry2D.JOIN_MITER)
-	if grown.is_empty(): return PackedVector2Array()
-	var plot: PackedVector2Array = grown[0]
+	var house: bool = solid_kind[i] == "house"
+	var lines := []
+	var seen := {}
+	var reach := Rect2(c, Vector2.ZERO)
+	for v in poly: reach = reach.expand(v)
+	for cell in _cells(reach.grow(45)):
+		for j in solid_grid.get(cell, []):
+			if j == i or seen.has(j) or _is_shed(j): continue
+			seen[j] = true
+			lines.append(_divide(i, j))
+	var plot: PackedVector2Array
+	if house: plot = _square(i, r, lines)
+	else:
+		var grown := Geometry2D.offset_polygon(poly, r, Geometry2D.JOIN_MITER)
+		if grown.is_empty(): return PackedVector2Array()
+		plot = grown[0]
 	var keep := func(parts: Array) -> PackedVector2Array:  # the piece the house stands in
 		for pp in parts:
 			if not Geometry2D.is_polygon_clockwise(pp) and in_poly(c, pp): return pp
 		for pp in parts:
 			if in_poly(c, pp): return pp
 		return PackedVector2Array()
+	for l in lines:
+		var o: Vector2 = c + l[0] * l[1]
+		var t := Vector2(-l[0].y, l[0].x) * 400
+		plot = keep.call(Geometry2D.intersect_polygons(plot, PackedVector2Array([o + t, o - t, o - t - l[0] * 400, o + t - l[0] * 400])))
+		if plot.size() < 3: return PackedVector2Array()
 	var box := Rect2(plot[0], Vector2.ZERO)
 	for q in plot: box = box.expand(q)
-	var seen := {}
-	for cell in _cells(box.grow(2)):
-		for j in solid_grid.get(cell, []):
-			if j == i or seen.has(j): continue
-			seen[j] = true
-			var other: PackedVector2Array = out.solids[j]
-			var n := (_centre(other) - c).normalized()
-			var mine := -INF
-			var theirs := INF
-			for v in poly: mine = maxf(mine, (v - c).dot(n))
-			for v in other: theirs = minf(theirs, (v - c).dot(n))
-			var o := c + n * ((mine + theirs) / 2 if theirs > mine else mine + .5)
-			var t := Vector2(-n.y, n.x) * 400
-			plot = keep.call(Geometry2D.intersect_polygons(plot, PackedVector2Array([o + t, o - t, o - t - n * 400, o + t - n * 400])))
-			if plot.size() < 3: return PackedVector2Array()
+	var ways := []  # [a, b, half width with sidewalk and verge]
 	for cell in _cells(box.grow(6)):
-		for sg in seg_grid.get(cell, []):
-			var w: float = RW[sg[2]] / 2 + sg[4] + .4
-			var d: Vector2 = (sg[1] - sg[0]).normalized()
-			var nv := Vector2(-d.y, d.x) * w
-			var a: Vector2 = sg[0] - d * w
-			var b: Vector2 = sg[1] + d * w
-			if seg_dist(c, a, b) > box.size.length(): continue
-			plot = keep.call(Geometry2D.clip_polygons(plot, PackedVector2Array([a + nv, b + nv, b - nv, a - nv])))
-			if plot.size() < 3: return PackedVector2Array()
+		for sg in seg_grid.get(cell, []): ways.append([sg[0], sg[1], RW[sg[2]] / 2 + sg[4] + (.8 if house else .4)])
+	for rail in terrain.rails:
+		for k in rail.p.size() - 1:
+			if box.grow(8).intersects(Rect2(rail.p[k], Vector2.ZERO).expand(rail.p[k + 1]).grow(.1)): ways.append([rail.p[k], rail.p[k + 1], Terrain.RAIL_HALF + 2.5])
+	for w in ways:  # a strip with round ends, so a bend leaves no notches
+		var d: Vector2 = (w[1] - w[0]).normalized()
+		var strip := PackedVector2Array()
+		for k in 7: strip.append(w[1] + d.rotated(-PI / 2 + PI * k / 6) * w[2])
+		for k in 7: strip.append(w[0] + d.rotated(PI / 2 + PI * k / 6) * w[2])
+		plot = keep.call(Geometry2D.clip_polygons(plot, strip))
+		if plot.size() < 3: return PackedVector2Array()
 	var cut := {}
 	for cell in _cells(box.grow(2)):
 		for corner in corner_grid.get(cell, []):  # and clear of the rounded junction corners
@@ -1966,7 +2037,76 @@ func _plot(i: int, r: float) -> PackedVector2Array:
 			for grown_corner in Geometry2D.offset_polygon(corner, .4):
 				plot = keep.call(Geometry2D.clip_polygons(plot, grown_corner))
 				if plot.size() < 3: return PackedVector2Array()
+	for cell in _cells(box):  # the fence turns off before a junction's sight triangle instead of ending at it
+		for t in sight_grid.get(cell, []):
+			if cut.has(t): continue
+			cut[t] = true
+			for grown_sight in Geometry2D.offset_polygon(PackedVector2Array([t[0], t[1], t[2]]), .3):
+				plot = keep.call(Geometry2D.clip_polygons(plot, grown_sight))
+				if plot.size() < 3: return PackedVector2Array()
+	var k := 0  # corners that hardly bend the line only make short sections
+	while plot.size() > 4 and k < plot.size():
+		var before := plot[(k + plot.size() - 1) % plot.size()]
+		if seg_dist(plot[k], before, plot[(k + 1) % plot.size()]) < .15: plot.remove_at(k)
+		else: k += 1
 	return plot
+
+
+func _square(i: int, r: float, lines: Array) -> PackedVector2Array:
+	var poly: PackedVector2Array = out.solids[i]
+	var c := _centre(poly)
+	var ways := []
+	for cell in _cells(Rect2(c, Vector2.ZERO).grow(45)):
+		for sg in seg_grid.get(cell, []): if CARS.has(sg[2]): ways.append(sg)
+	var t := Vector2.ZERO  # along the street, or the longest wall with none near
+	var near := 35.0
+	for sg in ways:
+		var d := seg_dist(c, sg[0], sg[1])
+		if d < near and sg[0].distance_to(sg[1]) > .5: near = d; t = (sg[1] - sg[0]).normalized()
+	if t == Vector2.ZERO:
+		for k in poly.size():
+			var e := poly[(k + 1) % poly.size()] - poly[k]
+			if e.length() > t.length(): t = e
+		t = t.normalized()
+	var side := []  # how far the plot reaches from the house's middle: along t, across, and back
+	for k in 4:
+		var d := t.rotated(k * PI / 2)
+		var wall := 0.0
+		for v in poly: wall = maxf(wall, (v - c).dot(d))
+		var reach := wall + r
+		for j in sheds.get(i, []):
+			for v in out.solids[j]: reach = maxf(reach, (v - c).dot(d) + 1.0)
+		var stop := INF  # the nearest line or road that way takes over if there is less than 16 m (a neighbour) or 25 m (a road) to it
+		for l in lines:
+			var along: float = l[0].dot(d)
+			if along > .5 and l[1] / along < wall + 16.0: stop = minf(stop, l[1] / along + 10.0)  # past it, so that the shared line cuts the whole side also where it slants
+		for sg in ways:
+			var hit = Geometry2D.segment_intersects_segment(c, c + d * (wall + 25.0), sg[0], sg[1])
+			if hit != null: stop = minf(stop, c.distance_to(hit) + 3.0)
+		side.append(stop if stop < INF else reach)
+	var n := t.rotated(PI / 2)
+	return PackedVector2Array([c + t * side[0] + n * side[1], c - t * side[2] + n * side[1], c - t * side[2] - n * side[3], c + t * side[0] - n * side[3]])
+
+
+# the garden's bushes: a bed of two to four along one wall and one in some corners of the plot, by place (_hash, not the stream)
+func _beds(i: int, plot: PackedVector2Array) -> void:
+	var poly: PackedVector2Array = out.solids[i]
+	var c := _centre(poly)
+	var wall := int(_hash(c.x, c.y, 131) * poly.size())
+	var a := poly[wall]
+	var b := poly[(wall + 1) % poly.size()]
+	var spots := []
+	if a.distance_to(b) > 4.0:
+		var u := (b - a).normalized()
+		var n := Vector2(-u.y, u.x)
+		if in_poly((a + b) / 2 + n * .5, poly): n = -n
+		var count := 2 + int(_hash(c.x, c.y, 132) * 3)
+		for k in count: spots.append((a + b) / 2 + u * (k - (count - 1) / 2.0) * 1.25 + n * 1.2)
+	for k in plot.size():
+		var u := (plot[(k + plot.size() - 1) % plot.size()] - plot[k]).normalized() + (plot[(k + 1) % plot.size()] - plot[k]).normalized()
+		if u.length() > .8 and _hash(plot[k].x, plot[k].y, 133) < .35: spots.append(plot[k] + u.normalized() * 2.0)
+	for q in spots:
+		if in_poly(q, plot) and not near_building(q.x, q.y, .8) and not _in_sight(q) and not _near_car(q, .8) and not _on_drive(q, .8) and not _wet(q.x, q.y): plot_bushes.append([q.x, q.y, .6 + _hash(q.x, q.y, 134) * .4])
 
 
 # a panel fence section: 2.2 m of wire panel (cut out by world.gdshader) on posts, with a top rail
@@ -3745,6 +3885,7 @@ func _kind(conifer: bool, x: float, z: float, forest := 0) -> int:
 func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
 	var q := Vector2(x, z)
 	if kind == SPRUCE and _in_sight(q): return  # low branches hide the traffic
+	for e in fence_grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), []): if seg_dist(q, e[0], e[1]) < .5 + (.7 * size if kind == SPRUCE else .25): return  # nor through a hedge or fence
 	if _near_car(q, 1.0 if kind == SPRUCE else .4): return  # a trunk (or a spruce's low branches) through a parked car
 	var ru: float = CROWN_R[kind]
 	size = minf(size, _house_dist(q, ru * size) / .9 / ru)
@@ -4107,7 +4248,7 @@ func _vegetation(D: Dictionary) -> void:
 		var r: float = -terrain.x0 - 150 + rnd() * 140
 		var sz := 1.2 + rnd() * 1.1
 		var q := Vector2(cos(a) * r, sin(a) * r)
-		if not in_street(q, 1.0) and not _on_way(q, q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
+		if not in_street(q, 1.0) and not _on_way(q, q, .7 * sz) and not _door_front(q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
 	for sp in out.solids:  # flats, schools and halls (over 300 m²) had no garden trees at all: some along each long wall, by place (_hash, not the stream)
 		var p: PackedVector2Array = sp
 		if area(p) <= 300: continue
@@ -4160,15 +4301,6 @@ func _vegetation(D: Dictionary) -> void:
 	inst(_merge(clumps), leafy, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.4, 3, 3.4) * it[2]), Vector3(it[0], 4.6 * it[2], it[1])),
 		func(_it) -> Color: return vary("#4e6634", .12), LEAF).lod = _coarse(clumps, MeshKit.icosphere(true))
 	var bushes := []
-	for p in out.solids:
-		if area(p) > 300: continue
-		var c := _centre(p)
-		for k in range(2 + int(rnd() * 4), 0, -1):
-			var a := rnd() * 6.283
-			var r := 5 + rnd() * 6
-			var x := c.x + cos(a) * r
-			var z := c.y + sin(a) * r
-			if not in_street(Vector2(x, z), .5) and not _in_sight(Vector2(x, z)) and not near_building(x, z, .6) and not _wet(x, z) and not _near_car(Vector2(x, z), .8): bushes.append([x, z, .7 + rnd() * .6])
 	for b in plot_bushes: if not in_street(Vector2(b[0], b[1]), .4) and not _near_car(Vector2(b[0], b[1]), .7 * b[2]): bushes.append(b)
 	bushes = bushes.filter(func(b: Array) -> bool: return not _on_way(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2]))
 	for b in bushes: if _door_front(Vector2(b[0], b[1]), .7 * b[2]): b[2] = 0.0  # not before a door (#70): size 0 rather than out of the list, so the random stream is as before

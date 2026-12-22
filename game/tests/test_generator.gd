@@ -35,7 +35,7 @@ func _init() -> void:
 		if not WorldGenerator.in_poly(c, sp) or edge < 1.0 or (px.r > 0.0 and px.g < .995): held += 1  # an L-shaped footprint's centre can lie outside it or by an edge, which the map rounds to its 1 m texels
 	ok = _check("houses held by the sky-light map", held, W.solids.size()) and ok
 	ok = _check("open ground at the sky-light map's corner", int(aimg.get_pixel(0, 0).r * 100), 0) and ok
-	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 630) and ok  # 2026-12-22: Lantmäteriet's missing buildings, roads put right; 2026-12-21: houses stepped back off the road, no plot slivers under .5 m; 2026-12-20 (#51): about two in five free driveways get a car (424 before); 2026-12-19: the bus shelter on the OSM platform
+	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 651) and ok  # 2026-12-22: Lantmäteriet's missing buildings, roads put right; 2026-12-21: houses stepped back off the road, no plot slivers under .5 m; 2026-12-20 (#51): about two in five free driveways get a car (424 before); 2026-12-19: the bus shelter on the OSM platform
 	# fields (Crops, Experiment): parcels on the arable land, every crop grown here, crop edges and bales built
 	var F: Dictionary = W.get("fields", {})
 	var seeds: PackedVector4Array = F.get("seeds", PackedVector4Array())
@@ -80,7 +80,7 @@ func _init() -> void:
 	ok = _check("platforms", G.platforms.size(), 2) and ok
 	ok = _check("platform points off rail head + PLATFORM_H, inside the train's clearance, not walkable", plat[0] + plat[1] + plat[2], 0) and ok
 	print("railway fences: %d m noise barrier, %d m panel fence" % [G.rail_fence_m.barrier, G.rail_fence_m.fence])
-	ok = _check("railway fence metres (barrier + panel, 10 m bins)", roundi((G.rail_fence_m.barrier + G.rail_fence_m.fence) / 10), 273) and ok
+	ok = _check("railway fence metres (barrier + panel, 10 m bins)", roundi((G.rail_fence_m.barrier + G.rail_fence_m.fence) / 10), 274) and ok
 	ok = _check("country-road letter boxes, and those in shared rows (2026-12-20)", G.mail_rows.reduce(func(a, n): return a + n, 0) * 100 + G.mail_rows.filter(func(n): return n > 1).size(), 26 * 100 + 3) and ok
 	# collision: the ways stay walkable, and the walk does not start inside something
 	var sp0 := Vector2(W.spawn.x, W.spawn.y)  # (x, z, yaw)
@@ -362,6 +362,7 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 	var across := 0  # drawn, but _clear_ways took its wall off a way: you would walk through it (bridge railings, .06, open where a way joins)
 	for r in G.cleared: if not is_equal_approx(r, .06): across += G.cleared[r].size()
 	ok = _check(place + ": fences, plants and posts drawn on a way", across, 0) and ok
+	ok = _check(place + ": plot fences and hedges that cross, or stand alone", _fence_faults(G), 0) and ok
 	var wgrid := {}  # every wall, fence, hedge, post and plant the finished place has, on a 4 m grid
 	for w in W.walls:
 		var r := Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2])
@@ -427,3 +428,22 @@ static func blocked_metres(W: Dictionary, R: Array, body := .3, G: WorldGenerato
 						n += 1
 						break
 	return n
+
+
+# plot fences: two of them never cross, and every section meets another
+func _fence_faults(G: WorldGenerator) -> int:
+	var grid := {}
+	for f in G.plot_fence: for c in G._cells(Rect2(f[0], Vector2.ZERO).expand(f[1]).grow(.5)): grid.get_or_add(c, []).append(f)
+	var bad := 0
+	for f in G.plot_fence:
+		var joined := false
+		var across := false
+		for c in G._cells(Rect2(f[0], Vector2.ZERO).expand(f[1])):
+			for o in grid.get(c, []):
+				if is_same(o, f): continue
+				for q in f.slice(0, 2): joined = joined or WorldGenerator.seg_dist(q, o[0], o[1]) < .3
+				var hit = Geometry2D.segment_intersects_segment(f[0], f[1], o[0], o[1])
+				if hit == null or absf((f[1] - f[0]).normalized().cross((o[1] - o[0]).normalized())) < .05: continue  # end to end on one line
+				across = across or [f[0], f[1], o[0], o[1]].all(func(q: Vector2) -> bool: return q.distance_to(hit) > .3)
+		if across or not joined: bad += 1
+	return bad
