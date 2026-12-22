@@ -1,0 +1,46 @@
+extends SceneTree
+# Regional looks (Region, #120): the held-out place is untouched, neighbours belong together, barns stand by fields, the regions differ, and the choice repeats.
+
+func _initialize() -> void:
+	var ok := true
+	var share := {}
+	for a in ["moheda", "vrigstad", "jokkmokk", "bracke"]:
+		var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % a))
+		var g := WorldGenerator.new()
+		g.cover = D.get("cover", {})
+		var L := Region.looks(g, D)
+		ok = _check(a + ": one look per building", L.size() == D.b.size()) and ok
+		if a == "bracke":
+			ok = _check("bracke has no region: the general look", L.all(func(l: Dictionary) -> bool: return l.is_empty())) and ok
+			continue
+		ok = _check(a + ": the same again", L == Region.looks(g, D)) and ok
+		var houses: Array = L.filter(func(l: Dictionary) -> bool: return l.get("kind", "") == "house")
+		var ages := [0.0, 0.0, 0.0]
+		for h in houses: ages[h.age] += 1.0 / houses.size()
+		var same := 0
+		for h in houses:
+			var best := INF
+			var age := -1
+			for o in houses:
+				var d := Vector2(h.x, h.z).distance_squared_to(Vector2(o.x, o.z))
+				if d > 0.0 and d < best: best = d; age = o.age
+			if age == h.age: same += 1
+		var chance: float = ages[0] ** 2 + ages[1] ** 2 + ages[2] ** 2
+		print("  %s ages %.2f %.2f %.2f, the nearest house as old: %.2f (by chance %.2f)" % [a, ages[0], ages[1], ages[2], same / float(houses.size()), chance])
+		ok = _check(a + ": every age is there", ages.min() > .1) and ok
+		ok = _check(a + ": neighbours belong together", same / float(houses.size()) > chance + .3) and ok
+		var tile := 0.0
+		for h in houses: if WorldGenerator._hash(h.x, h.z, 30) < h.region.tile[h.age]: tile += 1.0 / houses.size()
+		share[a] = tile
+		for i in L.size():
+			if L[i].is_empty() or D.b[i][0] in Region.HOUSE: continue
+			ok = _check("%s: a mapped %s keeps its own look" % [a, D.b[i][0]], false)
+	ok = _check("red tile in Småland, metal in Jokkmokk", share.moheda > .5 and share.vrigstad > .5 and share.jokkmokk < .2) and ok
+	for r in Region.ALL.values(): for f in r.facades: ok = _check("facade shares end at 1", f[-1][0] == 1.0) and ok
+	print("PASS" if ok else "FAIL")
+	quit(0 if ok else 1)
+
+
+func _check(what: String, ok: bool) -> bool:
+	print("%s %s" % ["ok  " if ok else "FAIL", what])
+	return ok

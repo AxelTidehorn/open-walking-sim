@@ -23,6 +23,7 @@ tests=(
   test_generator.gd
   test_crops.gd
   test_pick.gd
+  test_region.gd
   test_local_choice.gd
   test_street_wear.gd
   test_music.gd

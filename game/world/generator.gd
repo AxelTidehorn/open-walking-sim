@@ -580,7 +580,7 @@ func build(D: Dictionary) -> Dictionary:
 		industrial.append([poly, r])
 	_lap("index ways")
 	poi = D.poi
-	_buildings(D.b)
+	_buildings(D)
 	_lap("buildings")
 	_roads(D)
 	_lap("roads")
@@ -748,7 +748,9 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 				var c0 := at.call(sw, 0, 0) as Vector3
 				var open := f == 0 and _hash(c0.x, c0.z, 35) > .25  # upper floors and some downstairs have curtains drawn: no hole and no room to draw
 				holes.append([f, sw, f * FH + .9, f * FH + 2.15, rnd(), open, _hash(c0.x, c0.z, 36)])
-	if one: holes.clear()  # a one-storey shop: one floor of wall, no window rows (the draws above are still made, so the random stream is as before)
+	if fc.get("bare", false): holes.clear()  # a barn or a shed: a door, no window rows
+	elif one and fc.get("single", false): holes = holes.filter(func(h: Array) -> bool: return h[0] == 0)  # a house of one storey
+	elif one: holes.clear()  # a one-storey shop: one floor of wall, no window rows (the draws above are still made, so the random stream is as before)
 	elif shop or bigdoors: holes = holes.filter(func(h: Array) -> bool: return h[0] > 0)  # a shop front: windows only above the ground floor
 	var inner := Color("#e6e2d8")
 	var fcol: Color = fc.col
@@ -1414,7 +1416,9 @@ func _out(poly: PackedVector2Array, i: int) -> Vector2:  # the outward normal of
 	return -n if in_poly((a + b) / 2 + n * .5, poly) else n
 
 
-func _buildings(B: Array) -> void:
+func _buildings(D: Dictionary) -> void:
+	var B: Array = D.b
+	var looks := Region.looks(self, D)
 	var poi_of := _match_pois(B)
 	var raw := B.map(func(e: Array) -> PackedVector2Array: return pts(e[1]))  # every footprint, as moved so far
 	var big_re := RegEx.create_from_string("industrial|retail|supermarket|commercial|school")
@@ -1440,7 +1444,14 @@ func _buildings(B: Array) -> void:
 		var works := type == "industrial"  # OSM's type, or LOCAL knowledge in build_world.py
 		var fh: Array = ["#d8d4c8", "plaster"] if church else (pick([["#8c5040", "brick"], ["#a8a49a", "plaster"], ["#7c8c98", "plaster"]]) if big else pick(FAC))
 		if big and works and not church: fh = ["#78a6dc", "wood"]  # light blue sheet metal, the board pattern reads as its ribs; drawn after pick() so the random sequence stays
-		var fc := {col = vary(fh[0]), cls = fh[1]}
+		var look: Dictionary = looks[bi] if not poi_of.has(bi) else {}  # what the region and the block's age make of an untyped house (Region)
+		var barn: bool = look.get("kind", "") == "barn"
+		var shed: bool = look.get("kind", "") == "shed"
+		if barn: fh = [Region.RED, "wood"]
+		elif not look.is_empty() and not big:
+			fh = Region.facade(look, _hash(look.x, look.z, 46))
+			if shed and fh[1] != "wood": fh = ["#6a4a34", "wood"]  # a brick house's garage is brown boards
+		var fc := {col = vary(fh[0]), cls = fh[1], bare = barn or shed}
 		var lo := INF
 		var hi := -INF
 		for q in poly:
@@ -1473,6 +1484,14 @@ func _buildings(B: Array) -> void:
 			fc.gk = GLASS_KIND.get(arche, 0)
 			fc.doorc = Color(av[4]) if av.size() > 4 else Color("#b8261f")
 			roof = Color(av[2])
+		if not look.is_empty() and (barn or not big):
+			var kr := _hash(look.x, look.z, 30)
+			var metal: bool = _hash(cx, cz, 30) < look.region.barn_metal if barn else kr >= look.region.black[look.age]
+			roof = Color("#8a3c2c") if barn or kr < look.region.tile[look.age] else Color("#2e3034")
+			if metal: roof = Color(["#5c6166", "#70757a", "#7a2e28"][int(_hash(look.x, look.z, 32) * 3)])
+			roof = _offset_l(roof, (_hash(cx, cz, 31) - .5) * .08)
+			if metal: roof.a = .5  # world.gdshader: sheet metal
+			if look.age == Region.MID and not shed: fc.plinth = .75  # a raised basement
 		if poly.size() == 4 and not big:  # gabled house on the footprint's long axis
 			var p0 := poly[0]
 			var p1 := poly[1]
@@ -1492,8 +1511,11 @@ func _buildings(B: Array) -> void:
 			if levels > 0: floors = levels
 			var drawnf := floors
 			var shop1g: bool = arche in ["fuel", "grocery", "food", "carwash"] and levels == 0  # a kiosk or small shop is one storey; _wall still makes the draws of the floors above
+			if not look.is_empty() and not barn and levels == 0 and (shed or (look.age == Region.LATE and L < 2.2 * W and _hash(cx, cz, 47) < .8)):
+				shop1g = true
+				fc.single = true
 			if shop1g: floors = 1
-			var mexi := arche == "" and not church and A >= 60 and floors == 1 and _hash(cx, cz, 1) < .3  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
+			var mexi: bool = arche == "" and not church and A >= 60 and floors == 1 and not barn and not shed and _hash(cx, cz, 1) < (.3 if look.is_empty() else look.region.brick[look.age])  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
 			if mexi:
 				var yb := Color("#e2cf8e").lerp(Color("#cdb06a"), _hash(cx, cz, 2))
 				fc.col = yb
@@ -1505,11 +1527,11 @@ func _buildings(B: Array) -> void:
 				fc.mexi = true
 				roof = Color("#3e4044")
 			var h := floors * FH
-			var rise := W / 2 * (1.25 if church else (.45 if A < 30 else .72))
+			var rise: float = W / 2 * (1.25 if church else (.45 if A < 30 else .72 if look.is_empty() else Region.RISE[look.age]))
 			# more Swedish types, all from the position hash: a long terrace of units, the brown 70s box with a mono-pitch roof, a 1.5-storey with a gable dormer
-			var radhus := arche == "" and not mexi and not church and A >= 110 and L >= 2.2 * W
-			var box70 := arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and _hash(cx, cz, 5) < .25
-			var fronte := arche == "" and not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and _hash(cx, cz, 6) < .2
+			var radhus: bool = arche == "" and not mexi and not barn and not shed and not church and A >= 110 and L >= 2.2 * W
+			var box70: bool = arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and not barn and not shed and _hash(cx, cz, 5) < (.25 if look.is_empty() else look.region.box[look.age])
+			var fronte: bool = arche == "" and not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and not barn and _hash(cx, cz, 6) < (.2 if look.is_empty() else Region.DORMER[look.age])
 			if box70:
 				rise = 1.3
 				fc.col = Color("#6a4a34").lerp(Color("#7e5c40"), _hash(cx, cz, 2))
@@ -1521,13 +1543,14 @@ func _buildings(B: Array) -> void:
 			# the older wooden house, by place: horizontal boards on some (rarely on the red ones), window frames in green, blue or
 			# brown on some, its roof red tile, black tile or sheet metal, and on some a gabled porch roof (farstukvist) over the door
 			var trad: bool = arche == "" and not mexi and not box70 and not radhus and not church and fh[1] == "wood" and fh[0] != "#78a6dc"
-			var kvist: bool = trad and _hash(cx, cz, 26) < .45
+			var kvist: bool = trad and not barn and not shed and _hash(cx, cz, 26) < (.45 if look.is_empty() else Region.PORCH[look.age])
 			if trad:
 				if _hash(cx, cz, 27) < (.1 if fh[0] == "#8a3a30" else .45): fc.col.a = .5  # world.gdshader: horizontal boards
 				if fh[0] != "#8a3a30" and _hash(cx, cz, 28) < .35: fc.frame = Color(["#3e5a46", "#3a4e66", "#6a3a2a"][int(_hash(cx, cz, 29) * 3)])
 				var rk := _hash(cx, cz, 30)
 				var rl := (_hash(cx, cz, 31) - .5) * .08
-				if rk < .35: roof = _offset_l(Color("#8a3c2c"), rl)  # red tile
+				if not look.is_empty(): pass  # the region's roof, above
+				elif rk < .35: roof = _offset_l(Color("#8a3c2c"), rl)  # red tile
 				elif rk < .6: roof = _offset_l(Color("#2e3034"), rl)  # black tile
 				elif rk < .85:  # sheet metal (alpha .5, world.gdshader): black, red or grey
 					roof = _offset_l(Color(["#2a2d32", "#7a2e28", "#70757a"][int(_hash(cx, cz, 32) * 3)]), rl)
@@ -1548,7 +1571,7 @@ func _buildings(B: Array) -> void:
 			_wall(G2.call(hl, hw), G2.call(-hl, hw), drawnf, fc, win, cx, cz, false, sf1, shop1g, bd1)
 			_wall(G2.call(hl, -hw), G2.call(hl, hw), drawnf, fc, win and W > 5, cx, cz, false, false, shop1g)
 			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), drawnf, fc, win and W > 5, cx, cz, false, false, shop1g)
-			if win: _rooms([G2.call(-hl, -hw), G2.call(hl, -hw), G2.call(hl, hw), G2.call(-hl, hw)], by, cx, cz)
+			if win and not fc.bare: _rooms([G2.call(-hl, -hw), G2.call(hl, -hw), G2.call(hl, hw), G2.call(-hl, hw)], by, cx, cz)
 			if box70:  # the gable ends of a mono-pitch roof are right triangles
 				for s in [-hl, hl]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, hw, h + rise)])
 				quad(CLS[fc.cls], fc.col, P.call(-hl, hw, h), P.call(hl, hw, h), P.call(hl, hw, h + rise), P.call(-hl, hw, h + rise))
@@ -1560,8 +1583,8 @@ func _buildings(B: Array) -> void:
 				var y0 := h + rise * .5
 				var y1 := h + rise + .9
 				var br := vary("#7a4a3a")
-				out.chimneys.append(P.call(cs, 0, y1))  # smoke.gd
-				for pr in [[[-c0, -c0], [c0, -c0]], [[c0, -c0], [c0, c0]], [[c0, c0], [-c0, c0]], [[-c0, c0], [-c0, -c0]]]:
+				if not fc.bare: out.chimneys.append(P.call(cs, 0, y1))  # smoke.gd
+				if not fc.bare: for pr in [[[-c0, -c0], [c0, -c0]], [[c0, -c0], [c0, c0]], [[c0, c0], [-c0, c0]], [[-c0, c0], [-c0, -c0]]]:
 					quad(BRICK, br, P.call(cs + pr[0][0], pr[0][1], y0), P.call(cs + pr[1][0], pr[1][1], y0), P.call(cs + pr[1][0], pr[1][1], y1), P.call(cs + pr[0][0], pr[0][1], y1))
 			if mexi:  # a flat roof slab with a deep brown fascia
 				var ov := .55
@@ -1648,22 +1671,28 @@ func _buildings(B: Array) -> void:
 			var h := floors * FH + by
 			# #70: a hall, a shop or a large untyped block reads as a building by a few working parts: a plinth in another tone, a door
 			# (loading doors on a hall and a big shop) and an unbroken roof edge. The doors wait for the fences (_facade_doors).
-			var fk := "works" if works else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if arche == "" and not church and type == "yes" and A >= 250 else ""
+			var pitched := false  # a house or barn whose footprint is a rectangle but for a porch or a corner gets a gable roof too
+			if not look.is_empty() and (barn or not big):
+				var ob := _obb(poly)
+				pitched = A > .78 * 4.0 * ob[2] * ob[3]
+			var fk := "works" if works or barn else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if arche == "" and not church and type == "yes" and A >= 250 else ""
 			facade_on = fk != ""
 			if facade_on:
 				facades.append({i = out.solids.size() - 1, kind = fk, area = A, walls = [], front = false})
 				fc.plinth = .6 if works else .5
-				if not works: fc.found = fc.col.lerp(Color("#5e5c58"), .6)  # concrete; a hall's sheet metal already stands on a dark band
+				if not works: fc.found = fc.col.lerp(Color("#5e5c58"), .9 if barn else .6)  # concrete; a hall's sheet metal already stands on a dark band
 			for i in poly.size():  # sheet-metal halls: blank walls; a shop's street-facing walls get a shop front, a fire station's and car wash's big doors
 				var street_side := in_street(poly[i].lerp(poly[(i + 1) % poly.size()], .5) + _out(poly, i) * 6.0, 14.0)
 				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), cx, cz, false, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side)
 				if facade_on and arche in SHOPFRONT and street_side: facades[-1].front = true  # its glazed door is the way in
 			facade_on = false
-			if not (big and works): _rooms(poly, by, cx, cz)
+			if not (big and works) and not barn and not shed: _rooms(poly, by, cx, cz)
 			if church:  # (walls and rooms drawn as for any block, so the random stream is the same as before churches had roofs)
 				var hc := maxf(h, by + 6.5)
 				_church_band(poly, h, hc, fc, cx, cz)
 				_church_roof(poly, hc, fc, roof)
+			elif pitched:
+				_church_roof(poly, h, fc, roof, .8 if barn else Region.RISE[look.age], true)
 			else:
 				if fc.has("band") and arche != "" and A > 150: _church_band(poly, h - .1, h + .55, {cls = "plaster", col = fc.band}, cx, cz)  # a coloured parapet
 				elif fk != "": _coping(poly, h, Color("#45484c"))
@@ -1708,16 +1737,21 @@ func _obb(poly: PackedVector2Array) -> Array:
 
 # Gable roof over the footprint's long axis, eaves at h (Experiment, D-008). shortcut: the roof covers the footprint's bounding box, so over an L-shaped
 # plan it overhangs the notch; a chancel or porch gets no roof of its own. Upgrade when a church needs its wings.
-func _church_roof(poly: PackedVector2Array, h: float, fc: Dictionary, roof: Color) -> void:
+func _church_roof(poly: PackedVector2Array, h: float, fc: Dictionary, roof: Color, steep := 1.05, barge := false) -> void:
 	var o := _obb(poly)
 	var u: Vector2 = o[1]
 	var v := Vector2(-u.y, u.x)
 	var hl: float = o[2] + .4
 	var hw: float = o[3] + .5
-	var rise := minf(hw * 1.05, 7.0)
+	var rise := minf(hw * steep, 7.0)
 	var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(o[0].x + u.x * s + v.x * t, y, o[0].y + u.y * s + v.y * t)
 	for sd in [-1, 1]: quad(ROOF, roof, P.call(-hl, sd * hw, h - .3), P.call(hl, sd * hw, h - .3), P.call(hl, 0, h + rise), P.call(-hl, 0, h + rise))
 	for s in [-hl + .4, hl - .4]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw + .5, h), P.call(s, hw - .5, h), P.call(s, 0, h + rise - .3)])
+	if barge: for s in [-hl, hl]:  # boards along the gable edges, as on the gabled houses
+		for sd in [-1, 1]:
+			var r0: Vector3 = P.call(s, sd * hw, h - .3)
+			var r1: Vector3 = P.call(s, 0, h + rise)
+			quad(SOLID, Color("#e8e4da") if fc.cls == "wood" else fc.trim, r0, r1, r1 - Vector3(0, .16, 0), r0 - Vector3(0, .16, 0))
 
 
 # A west tower with a steep spire, for a church OSM has no bell tower beside: the village's skyline is its church (Experiment, D-008). At the end of the
