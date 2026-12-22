@@ -1441,6 +1441,7 @@ func _out(poly: PackedVector2Array, i: int) -> Vector2:  # the outward normal of
 func _buildings(D: Dictionary) -> void:
 	var B: Array = D.b
 	var looks := Region.looks(self, D)
+	var no_region: bool = looks.all(func(l: Dictionary) -> bool: return l.is_empty())
 	var poi_of := _match_pois(B)
 	var raw := B.map(func(e: Array) -> PackedVector2Array: return pts(e[1]))  # every footprint, as moved so far
 	var big_re := RegEx.create_from_string("industrial|retail|supermarket|commercial|school")
@@ -1703,10 +1704,8 @@ func _buildings(D: Dictionary) -> void:
 			var h := floors * FH + by
 			# #70: a hall, a shop or a large untyped block reads as a building by a few working parts: a plinth in another tone, a door
 			# (loading doors on a hall and a big shop) and an unbroken roof edge. The doors wait for the fences (_facade_doors).
-			var pitched := false  # a house or barn whose footprint is a rectangle but for a porch or a corner gets a gable roof too
-			if not look.is_empty() and (barn or shed or flats or not big):
-				var ob := _obb(poly)
-				pitched = A > .78 * 4.0 * ob[2] * ob[3]
+			# a house or barn gets gable roofs by its parts (HouseRoof); where the place has no region, by OSM's type
+			var pitched: bool = not church and ((barn or shed or flats or not big) if not look.is_empty() else no_region and arche == "" and not big and type in Region.HOUSE)
 			var fk := "works" if works or barn else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if arche == "" and not church and type == "yes" and A >= 250 and not shed and not flats else ""
 			facade_on = fk != ""
 			if facade_on:
@@ -1722,7 +1721,7 @@ func _buildings(D: Dictionary) -> void:
 			facade_on = false
 			if not (big and works) and not barn and not shed: _rooms(poly, by, cx, cz)
 			if pitched:
-				HouseRoof.draw(self, poly, h, fc, look, roof, .8 if barn else Region.RISE[look.age])
+				HouseRoof.draw(self, poly, h, fc, look, roof, .8 if barn else .72 if look.is_empty() else Region.RISE[look.age])
 			else:
 				if fc.has("band") and arche != "" and A > 150: _parapet(poly, h - .1, h + .55, {cls = "plaster", col = fc.band})  # a coloured parapet
 				elif fk != "": _coping(poly, h, Color("#45484c"))
