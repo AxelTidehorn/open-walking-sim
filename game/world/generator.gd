@@ -549,6 +549,7 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 
 
 var bell_nodes := []  # D.towers
+var eaves := []  # where gutters hang (Gutters)
 var churches: RefCounted  # Churches: what each church looks like, and the churchyard walls
 var timings := {}  # phase -> ms of the last build(), for the bench (tests/bench.sh) and tests/test_generator.gd
 var _lap_t := 0
@@ -623,6 +624,7 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("fences, vegetation")
 	_stone_walls()
 	churches.yards()
+	Gutters.draw(self)
 	_fields(D)
 	_lap("walls, fields")
 	_snowbanks(D)
@@ -1495,6 +1497,8 @@ func _buildings(D: Dictionary) -> void:
 		for q in poly:
 			cx += q.x / poly.size()
 			cz += q.y / poly.size()
+		fc.x = cx
+		fc.z = cz
 		var pm: Array = poi_of.get(bi, ["", ""])
 		var arche: String = pm[0] if not church and not works else ""
 		if arche == "grocery" and A > 700: arche = "grocery_big"
@@ -1627,6 +1631,9 @@ func _buildings(D: Dictionary) -> void:
 						var r0: Vector3 = P.call(s, sd * (hw + o), h - o * .7)
 						var r1: Vector3 = P.call(s, 0, h + rise)
 						quad(SOLID, fc.trim if fh[1] != "wood" else Color("#e8e4da"), r0, r1, r1 - Vector3(0, .16, 0), r0 - Vector3(0, .16, 0))
+			if A >= 15 and not mexi and not church and not churches.at.has(bi):
+				for sd in [-1.0] if box70 else [-1.0, 1.0]:
+					Gutters.add(self, P.call(0, sd * hw, h - (.05 if box70 else o * .7)), u, v * sd, .5 if box70 else o, hl + (.4 if box70 else .3), [-hl, hl], fc, look)
 			if fronte and win:  # a gable dormer on the door side, flush with the wall
 				var s0 := (_hash(cx, cz, 7) - .5) * L * .3
 				var fw := 1.25
@@ -1714,6 +1721,7 @@ func _buildings(D: Dictionary) -> void:
 			if not (big and works) and not barn and not shed: _rooms(poly, by, cx, cz)
 			if pitched:
 				_gable_roof(poly, h, fc, roof, .8 if barn else Region.RISE[look.age])
+				if not churches.at.has(bi): Gutters.gable(self, poly, h, fc, look)
 			else:
 				if fc.has("band") and arche != "" and A > 150: _parapet(poly, h - .1, h + .55, {cls = "plaster", col = fc.band}, cx, cz)  # a coloured parapet
 				elif fk != "": _coping(poly, h, Color("#45484c"))
