@@ -120,9 +120,6 @@ func garden(kind: String) -> void:
 			else:
 				oval(INK,p+Vector3(0,.069,.106),Vector3(.048,.048,.009))
 				bar(WOOD,p+Vector3(0,-.045,.082),p+Vector3(0,-.045,.222),.019)
-		"sno":
-			drum("ec4124",Vector3.UP*.975,.032,2.05,.026,7)
-			drum(CREAM,Vector3.UP*1.774,.033,.146,.032,7)
 		"lykta":
 			box(TRIM,Vector3(0,.322,-.259),Vector3(.523,.649,.127))
 			box(STEEL,Vector3(0,.574,-.192),Vector3(.26,.021,.013))

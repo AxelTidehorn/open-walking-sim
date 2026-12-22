@@ -22,6 +22,8 @@ tests=(
   test_tile_stream.gd
   test_generator.gd
   test_crops.gd
+  test_road_lines.gd
+  test_churches.gd
   test_pick.gd
   test_region.gd
   test_local_choice.gd

@@ -371,6 +371,7 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_leaf_a", _v(Color(S.get("la", "#000"))))
 	RenderingServer.global_shader_parameter_set("g_leaf_b", _v(Color(S.get("lb", "#000"))))
 	Crops.apply(day_of(state.season), lat)
+	RenderingServer.global_shader_parameter_set("g_stakes", float(day_of(state.season) >= 274 or day_of(state.season) <= 151))  # 1 October to 31 May
 	for k in ["gm", "lm", "bare", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, S.get("f" + k, S.get(k, 0.0)) if fjall else S.get(k, 0.0))
 	post.set_shader_parameter("sun_dir", sd)
 	post.set_shader_parameter("sun_col", _a(T.sun))

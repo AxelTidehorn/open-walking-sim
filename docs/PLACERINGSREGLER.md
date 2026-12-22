@@ -185,7 +185,7 @@ Mät mellan färdiga kanter och i rätt höjd. Räkna inte in spelarens radie tv
 
 1. **Läs gränsen från båda håll.** En kyrkogård kan ligga intill en park med samma gräsfärg. Följ mur, grind och kartpolygon. Behandla oklar mark intill gravar försiktigt.
 2. **Bevara siktlinjer.** Låt gången från grinden till kyrkporten förbli läsbar. Sätt sittplatser längs sidorna. Undvik nytillagda reklamskyltar, upplag och försäljning i denna vy.
-3. **Respektera varje gravrad.** Rikta lyktor och planteringar efter en belagd rad eller sten. Finns bara områdets yttergräns, begränsa nya detaljer till gång, mur och entré. Uppfinn inga inskrifter.
+3. **Respektera varje gravrad.** Rikta lyktor och planteringar efter en belagd rad eller sten. Finns bara områdets yttergräns läggs raderna tvärs kyrkans längdriktning, fria från gångar, träd och siktlinjen från grinden till kyrkan (`churches.gd`, en gissning, 2026-12-22). Uppfinn inga inskrifter.
 4. **Skötsel har en egen plats.** Gemensamma vattenkannor hör till en tappplats med gång fram. Lövkorgar och redskap hör hemma vid en serviceingång.
 5. **I parken får en bänk gärna stå ensam.** Välj mellan utsikt, eftermiddagssol och vindskydd. Lämna utrymme bredvid för någon som inte sitter på bänken.
 6. **Håll isär evenemang och vardag.** En tom yta framför musikpaviljongen är användbar. Marknadsstånd kräver en aktiv marknadsdag och framkomlig leveransväg.

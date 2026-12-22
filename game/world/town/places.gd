@@ -195,11 +195,11 @@ func work_plot(edge: Vector2, yaw: float, layout: Array) -> bool:
 
 func graveyards() -> void:
 	for poly in g.graveyards:
-		var centre := WorldGenerator._centre(poly)
-		for row in 4:
-			for col in 6:
-				var p := centre+Vector2((col-2.5)*1.8,(row-1.5)*3.1)
-				if WorldGenerator.in_poly(p,poly) and fits(p,SIZE.lykta,0): place("lykta",p,0,true)
+		var mine: Array = g.churches.graves.filter(func(it: Array) -> bool: return WorldGenerator.in_poly(it[0],poly))
+		for i in range(0,mine.size(),maxi(1,mine.size()/24)):  # a lantern in front of a stone here and there
+			var it: Array = mine[i]
+			var p: Vector2 = it[0]+Vector2(sin(it[1]),cos(it[1]))*.9
+			if fits(p,SIZE.lykta,it[1]): place("lykta",p,it[1],true)
 
 
 func driveways() -> void:
@@ -264,10 +264,6 @@ func roadsides() -> void:
 				var n := dir.orthogonal()*(1 if rng.randf()<.5 else -1)
 				var verge := WorldGenerator._verge(road,.74)
 				var rural := cls in ["secondary","tertiary","unclassified"]
-				if rural and counts.sno<210:
-					for s in [-1,1]:
-						var stake: Vector2 = q+n*s*verge
-						if clear(stake): place("sno",stake,0)
 				var pool := large if rural or cls=="service" else small
 				var k: String = pool[rng.randi_range(0,pool.size()-1)]
 				if counts[k]<(5 if k in ["anslag","mjolk","trafo"] else 1) and tried(k, errand(k,q,n), "no errand"):
