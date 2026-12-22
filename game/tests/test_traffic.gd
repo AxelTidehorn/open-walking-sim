@@ -204,6 +204,31 @@ func _check_osm_line(holder: Node3D) -> int:  # Vrigstad's line 364 comes from O
 	return bad
 
 
+func _check_country(w: WorldView) -> int:  # by road 126 (90 km/h): cars drive at the limit there, never above any, and brake for what comes in good time
+	var t = TR.new(w)
+	t.keys = t.nodes.keys().filter(func(k): return t.nodes[k].to.any(func(e): return e.v > 24.0))  # they all start on it
+	var at: Vector2 = t.nodes[t.keys[t.keys.size() / 2]].p
+	var before := {}
+	var top := 0.0
+	var over := 0
+	var hard := 0
+	var seen := 0
+	for i in 2400:
+		t.tick(.05, Vector3(at.x, 0, at.y), false, true)
+		if not t.cars.is_empty(): at = t.cars[0].pos  # riding along with one
+		for c in t.cars:
+			seen += 1
+			var id: int = c.node.get_instance_id()
+			top = maxf(top, c.speed)
+			if c.v > 0.0 and c.speed > c.v + .5: over += 1
+			if before.get(id, 0.0) - c.speed > .225 and c.speed > 8.0: hard += 1  # over 4.5 m/s2
+			before[id] = c.speed
+	print("country: top %.1f m/s, over the limit %d, braking hard %d of %d" % [top, over, hard, seen])
+	t.free()
+	if top < 23.0 or over > seen / 200 or hard > seen / 200: print("FAIL country road speeds"); return 1
+	return 0
+
+
 func _initialize() -> void:
 	var holder := Node3D.new()
 	root.add_child(holder)
@@ -221,6 +246,7 @@ func _initialize() -> void:
 	bad += _check_turns(t)
 	bad += _check_buses(w)
 	bad += _check_trucks(w)
+	bad += _check_country(w)
 	var vrigstad := Node3D.new()
 	root.add_child(vrigstad)
 	bad += _check_osm_line(vrigstad)
