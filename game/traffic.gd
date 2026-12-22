@@ -74,8 +74,9 @@ func _init(world_: WorldView) -> void:
 			if a == b: continue
 			for k in [a, b]:
 				if not nodes.has(k): nodes[k] = {p = p[i] if k == a else p[i + 1], to = []}
-			nodes[a].to.append({k = b, cls = w[0], w = w[2]})
-			nodes[b].to.append({k = a, cls = w[0], w = w[2]})
+			var v := gen._speed_at(w[3], (p[i] + p[i + 1]) / 2) / 3.6  # the limit in m/s, 0 unknown
+			nodes[a].to.append({k = b, cls = w[0], w = w[2], v = v})
+			nodes[b].to.append({k = a, cls = w[0], w = w[2], v = v})
 	keys = nodes.keys()
 	for o in world.obstacles:
 		var c := Vector2i(floori(o.x / 16.0), floori(o.z / 16.0))
@@ -300,7 +301,7 @@ func _bus(cam: Vector3) -> bool:  # a bus on one of the lines, either way, from 
 		mi.name = "Head" if lens == 1 else "Tail"
 		body.add_child(mi)
 	var e := _edge(k, path[i0 + 1])
-	var c := {type = model, from = k, to = e.k, cls = e.cls, w = e.w, d = 0.0, speed = 0.0, off = e.w / 4.0, path = path, pi = i0, stops = on, dwell = 0.0, node = node, ref = line.ref, signs = signs, sign = -1}
+	var c := {type = model, from = k, to = e.k, cls = e.cls, w = e.w, v = e.v, d = 0.0, speed = 0.0, off = e.w / 4.0, path = path, pi = i0, stops = on, dwell = 0.0, node = node, ref = line.ref, signs = signs, sign = -1}
 	_boards(c)
 	c.next = _edge(e.k, path[i0 + 2])
 	c.yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)
@@ -379,7 +380,7 @@ func _truck(cam: Vector3, hour: float) -> bool:  # whichever truck is out at thi
 		var e := _pick(k, Vector2i(1 << 30, 1 << 30), spec.roads)
 		if not e.cls in spec.roads or cars.any(func(o): return o.pos.distance_to(nodes[k].p) < 30.0): continue
 		if kind == "sopbil" and not gen.bins_out.is_empty() and not Array(gen.bins_out).any(func(b: Vector2) -> bool: return b.distance_to(nodes[k].p) < 60.0): continue  # on collection day's streets
-		var c := {type = kind, from = k, to = e.k, next = _pick(e.k, k, spec.roads), cls = e.cls, w = e.w, d = 0.0, speed = 0.0, off = e.w / 4.0, roads = spec.roads, cap = spec.cap, corner = spec.corner}
+		var c := {type = kind, from = k, to = e.k, next = _pick(e.k, k, spec.roads), cls = e.cls, w = e.w, v = e.v, d = 0.0, speed = 0.0, off = e.w / 4.0, roads = spec.roads, cap = spec.cap, corner = spec.corner}
 		c.yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)
 		c.pos = nodes[k].p + Vector2(-cos(c.yaw), sin(c.yaw)) * c.off
 		c.spin = PackedFloat32Array([0, 0, 0, 0])
@@ -529,7 +530,7 @@ func _spawn(cam: Vector3) -> bool:
 		for o in cars: if o.pos.distance_to(nodes[k].p) < 20.0: near_car = true
 		if near_car: continue
 		var nx := _pick(e.k, k)
-		var c := {type = CarModels.pick(rng.randf()), from = k, to = e.k, next = nx, cls = e.cls, w = e.w, d = 0.0, speed = 0.0, off = e.w / 4.0, pos = nodes[k].p, yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)}
+		var c := {type = CarModels.pick(rng.randf()), from = k, to = e.k, next = nx, cls = e.cls, w = e.w, v = e.v, d = 0.0, speed = 0.0, off = e.w / 4.0, pos = nodes[k].p, yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)}
 		c.pos += Vector2(-cos(c.yaw), sin(c.yaw)) * c.off
 		c.spin = PackedFloat32Array([0, 0, 0, 0])
 		c.curvature = 0.0
@@ -775,6 +776,8 @@ func _drive(c: Dictionary, dt: float) -> void:
 	var fwd := Vector2(sin(c.yaw), cos(c.yaw))
 	var right := Vector2(-fwd.y, fwd.x)  # keep right
 	var want: float = SPEED.get(c.cls, 8.0)
+	var limit: float = c.v
+	if limit > 0.0: want = minf(want, limit)  # shortcut: never faster than SPEED, also where 70-100 is allowed: they look one corner ahead, too short a way to brake from that
 	var turn := absf(dir.angle_to(_edge_dir(c.to, c.next.k)))  # slow for the corner ahead
 	if turn > .35: want = minf(want, lerpf(7.0, 2.8, clampf(turn / 1.6, 0.0, 1.0)) if L - c.d < 18.0 else want)
 	var gap := 1e9  # the car in front, on our side of the road
@@ -846,6 +849,7 @@ func _drive(c: Dictionary, dt: float) -> void:
 		c.from = c.to
 		c.to = nk.k
 		c.cls = nk.cls
+		c.v = nk.v
 		c.w = nk.w
 		c.next = _ahead(c)
 		if c.d >= nodes[c.from].p.distance_to(nodes[c.to].p): c.d = 0.0

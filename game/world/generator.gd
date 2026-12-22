@@ -70,7 +70,7 @@ var water_shallow := Color("#4a4236")  # the shallows, out to ~6 m from the shor
 var water_edge := Color("#6e6650")  # the line where the ground meets the water
 var water_mirror := .72  # how much still water mirrors looking straight down (post.gdshader): dark peat-brown water nearly all
 var park_polys := []  # OSM parking areas as polygons (amenity=parking)
-var drive_ways := []  # [class, polyline, width] of the roads cars can use (traffic.gd)
+var drive_ways := []  # [class, polyline, width, its row in the data] of the roads cars can use (traffic.gd)
 var leafy_at := PackedVector2Array()  # where the broadleaf trees stand: falling leaves follow them (leaves.gd)
 var prng := RandomNumberGenerator.new()  # props and parking draw from this one, so adding them never moves the trees and cars the main stream placed
 var graveyards := []  # grave_yard polygons for the town lanterns
@@ -325,7 +325,7 @@ func _main_street(R: Array) -> Array:  # the wide stretch of Storgatan becomes a
 
 # a road's width: the national road database's where build data carries it (tools/road_widths.py, the eighth field), else its class's
 static func width(e: Array) -> float:
-	if e.size() == 3: return e[2]  # a drive_ways entry: [class, polyline, width]
+	if e.size() == 4: return e[2]  # a drive_ways entry: [class, polyline, width, road]
 	if e.size() > 7 and e[3] != "tunnel" and e[7] > 0: return clampf(float(e[7]), 2.5, 9.0)  # 9: a 10 m stretch left a face over its junction (Moheda); a tunnel's eighth field is its crossing (terrain.gd)
 	return float(RW.get(e[0], 3.0))
 
@@ -587,7 +587,7 @@ func build(D: Dictionary) -> Dictionary:
 	bell_nodes = D.towers
 	D.r = _main_street(D.r)
 	for e in D.r:
-		if CARS.has(e[0]): drive_ways.append([e[0], pts(e[1]), width(e)])
+		if CARS.has(e[0]): drive_ways.append([e[0], pts(e[1]), width(e), e])
 	for e in D.areas: if e[0] == "parking": park_polys.append(pts(e[1]).slice(0, -1))
 	_index_roads(D.r)
 	for e in D.areas:
@@ -599,6 +599,7 @@ func build(D: Dictionary) -> Dictionary:
 		industrial.append([poly, r])
 	_lap("index ways")
 	poi = D.poi
+	limits = D.get("limits", [])
 	churches = Churches.new(self, D)
 	halls = Halls.new(self, D)
 	_buildings(D)
@@ -2624,7 +2625,7 @@ func _paved(e: Array) -> bool:
 # Trafikverket's rules for state roads, VGU 2024 (consultation version): tables 12.6 and 12.9, K237678 (centre line), 12.2.2.1 (posts).
 static func _adt(e: Array) -> int: return int(e[8]) if e.size() > 8 else 0  # vehicles a day (NVDB); counted on the state's roads, so 0 is mostly a municipal or private one
 
-# out of town: the signed limit, or without one no house within 40 m of its middle. shortcut: a guess for the unsigned, until NVDB's limits are read
+# out of town: the signed limit, or without one no house within 40 m of its middle. That is a guess for the few NVDB does not know
 func _rural(e: Array) -> bool:
 	if e.size() > 5 and int(e[5]) > 0: return int(e[5]) >= 60
 	var p := pts(e[1])
@@ -4828,13 +4829,14 @@ const SIGN_Y := 2.35  # the board's lower edge above the floor: over the ground-
 
 # ---------- traffic signs (Experiment, 2026-12-18) ----------
 # From the map and the Swedish rules, no random numbers. A limit applies from its sign to the next, so a speed sign stands only where the limit
-# changes (OSM maxspeed; a way without one carries on what it meets, so it neither gets nor causes a sign); after a junction only where the side
+# changes (NVDB, else OSM maxspeed; a way without one carries on what it meets, so it neither gets nor causes a sign); after a junction only where the side
 # road's limit differs from the road it leaves. Give way where a street meets a huvudled or a through road (secondary and up: primary and trunk
 # are drawn as secondary), and the huvudled sign after that junction; street to street is the right-hand rule, and service roads and living
 # streets leave by the exit rule: no sign. Stop and give way the mapper saw (OSM nodes) win at their junction. Both kerbs of a zebra crossing get
 # the crossing sign. Not done: the end of a huvudled, town-limit and dead-end signs, signs on bridges.
 const RANK := {secondary = 4, storgata = 3, tertiary = 3, unclassified = 2, residential = 2, living_street = 1, service = 0}
 const SIGNED := {storgata = true, tertiary = true, unclassified = true, residential = true, secondary = true}  # classes that get and cause signs
+var limits := []  # [x, z, before, after]: where the limit changes along a road (NVDB)
 var line_m := {}  # road index -> metres painted (centre, edges)
 var road_posts := {}  # posts, stakes: [[x, z, yaw, side]] (_road_posts)
 var traffic_signs := {}  # kind -> [[x, z, yaw]]; kinds sp<limit>, give_way, stop, prio, cross
@@ -4843,6 +4845,32 @@ var signs_missed := {}  # kind -> signs the rules call for with nowhere free to 
 
 
 static func _speed(e: Array) -> int: return int(e[5]) if e.size() > 5 and SIGNED.has(e[0]) else 0
+
+
+# The limit at a point of a road: most roads have one all along, else that of the nearest change's side it lies on
+func _speed_at(e: Array, q: Vector2) -> int:
+	var v := _speed(e)
+	if v == 0: return 0
+	var p := pts(e[1])
+	var at := _arc(p, q)
+	var best := INF
+	for c in limits:
+		var x := Vector2(c[0], c[1])
+		var s := _arc(p, x)
+		if s.y > .5 or absf(s.x - at.x) >= best: continue
+		best = absf(s.x - at.x)
+		v = int(c[3] if at.x >= s.x else c[2])
+	return v
+
+
+static func _arc(p: PackedVector2Array, q: Vector2) -> Vector2:  # [how far along the line the point nearest q lies, how far off it q is]
+	var best := Vector2(0, INF)
+	var arc := 0.0
+	for i in p.size() - 1:
+		var c := Geometry2D.get_closest_point_to_segment(q, p[i], p[i + 1])
+		if c.distance_to(q) < best.y: best = Vector2(arc + p[i].distance_to(c), c.distance_to(q))
+		arc += p[i].distance_to(p[i + 1])
+	return best
 static func _huvudled(e: Array) -> bool: return e.size() > 6 and int(e[6]) == 1
 static func _through(e: Array) -> bool: return _huvudled(e) or e[0] == "secondary"
 
@@ -4924,17 +4952,24 @@ func _traffic_signs(D: Dictionary) -> void:
 		if put.call(rule[k], arms[k[1]], wide + 1.5, -1.0, -1.0): gave[k[0]] = true
 	for ji in gave:
 		for a in junction_arms[ji][1]: if _huvudled(roads[a[2]]): put.call("prio", a, 15.0, 1.0, 1.0)
-	for ji in junction_arms.size():  # speed limits where they change
-		var node: Vector2 = junction_arms[ji][0]
+	const CLEAR := 5.0  # a change this near a junction counts as at it
+	var out_on := func(arm: Array) -> int:  # the limit past such a change
+		var e: Array = roads[arm[2]]
+		var p := pts(e[1])
+		var c := _along(p, arm[4], arm[5], CLEAR)
+		return _speed_at(e, p[p.size() - 1 if arm[5] > 0 else 0] if c.is_empty() else c[0])
+	var meets := junction_arms.filter(func(j: Array) -> bool: return j[1].size() > 2 or j[1][0][2] != j[1][1][2])  # not a way's own bends
+	for j in meets:  # speed limits where they change
+		var node: Vector2 = j[0]
 		if absf(node.x) > edge or absf(node.y) > edge: continue
-		var arms: Array = junction_arms[ji][1]
+		var arms: Array = j[1]
 		for ai in arms.size():
-			var v := _speed(roads[arms[ai][2]])
-			if v == 0: continue
+			var v: int = out_on.call(arms[ai])
+			if v == 0 or (v == 70 and not _paved(roads[arms[ai][2]])): continue  # 70 is what holds out of town with no sign: a gravel road off another gets none
 			var top := -1
 			var same := false
 			for bi in arms.size():
-				var w := _speed(roads[arms[bi][2]])
+				var w: int = out_on.call(arms[bi])
 				if bi == ai or w == 0: continue
 				var r: int = RANK.get(roads[arms[bi][2]][0], 0)
 				if r > top:
@@ -4942,6 +4977,17 @@ func _traffic_signs(D: Dictionary) -> void:
 					same = false
 				if r == top and w == v: same = true
 			if top >= 0 and not same: put.call("sp%d" % v, arms[ai], 12.0, 1.0, 1.0)
+	for c in limits:  # and where it changes along a road, a sign each way
+		var q := Vector2(c[0], c[1])
+		if absf(q.x) > edge or absf(q.y) > edge: continue
+		for wi in roads.size():
+			if not SIGNED.has(roads[wi][0]): continue
+			var p := pts(roads[wi][1])
+			var s := _arc(p, q)
+			if s.y > .5 or meets.any(func(j: Array) -> bool: return j[0].distance_to(q) < CLEAR and j[1].any(func(a: Array) -> bool: return a[2] == wi)): continue
+			put.call("sp%d" % c[3], [0.0, Vector2.ZERO, wi, 0.0, 0, 1], s.x + 1.0, 1.0, 1.0)
+			put.call("sp%d" % c[2], [0.0, Vector2.ZERO, wi, 0.0, p.size() - 1, -1], _length(p) - s.x + 1.0, 1.0, 1.0)
+			break
 	for z in zebra_at:  # both kerbs of a crossing, just past the stripes on the far side from the junction
 		var cls: String = roads[z[3]][0]
 		for sd in [-1.0, 1.0]:

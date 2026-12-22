@@ -160,7 +160,7 @@ func _init() -> void:
 	ok = _check("turning circles at dead ends", G.turning_circles, 22) and ok
 	var signs := 0
 	for k in G.traffic_signs: signs += G.traffic_signs[k].size()
-	ok = _check("traffic signs (give way, speed limits where they change, zebra crossings)", signs, 61) and ok
+	ok = _check("traffic signs (give way, speed limits where they change, zebra crossings)", signs, 85) and ok
 	# where a plot's driveway crosses a sidewalk, the kerb is lowered (2 cm over the carriageway, 6 cm over the ground)
 	var walk_top := {}  # metre cell -> sidewalk vertices there
 	var rv: PackedVector3Array = G.geo[WorldGenerator.ROAD][0]
