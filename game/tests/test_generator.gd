@@ -188,6 +188,23 @@ func _init() -> void:
 					if WorldGenerator.seg_dist(Vector2(q.x, q.z), d[0], d[1]) < .6: top = maxf(top, q.y - G.height(q.x, q.z))
 			if top >= 0: crossed += 1
 			if top > .1: high += 1
+	# snow banks and shovelled heaps keep off the carriageways and out of the driveways, and a bank is never a tall wall
+	var piled := 0
+	var tall := 0.0
+	var snow_n := 0
+	for m in W.meshes:
+		if m.cls != WorldGenerator.SNOWBANK: continue
+		for i in m.verts.size():
+			snow_n += 1
+			tall = maxf(tall, m.cols[i].a)
+			if m.cols[i].a < .15: continue
+			var q := Vector2(m.verts[i].x, m.verts[i].z)
+			if G._on_drive(q, -.4): piled += 1; continue
+			for s in G.seg_grid.get(Vector2i(floori(q.x / WorldGenerator.CELL), floori(q.y / WorldGenerator.CELL)), []):
+				if s[2] in WorldGenerator.CARS and WorldGenerator.seg_dist(q, s[0], s[1]) < G.seg_w(s) / 2 - .6: piled += 1; break
+	print("snow bank triangles %d, highest %.1f m, corners out in the way %d" % [snow_n / 3, tall, piled])
+	ok = _check("more than 1 in 200 snow bank corners out in the way", int(piled > snow_n / 200), 0) and ok
+	ok = _check("snow heaps over 2 m", int(tall > 2.0), 0) and ok
 	# trees: no crown reaches more than 10 % into a house; sight triangles at street corners free of hedges, fences, bushes and spruce
 	var into := 0
 	for cell in G.tree_grid:
