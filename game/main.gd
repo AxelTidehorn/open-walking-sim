@@ -541,6 +541,12 @@ func draw_hud() -> void:  # quiet by default: what changed for a moment, the hel
 		if help and photo.on: lines.append("C sänk kameran · mellanslag/klick ta bild · O objektiv · Tab kamerahus · Q/E bländare · Z/X slutartid · I ISO\nM auto/manuell exponering · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus · J sakta tid · Esc meny · F1 dölj hjälpen")
 		elif help: lines.append("WASD gå · Shift spring · Ctrl huka · Alt ligg · M karta · C kamera · Esc meny · . musik\nH ren bild · F1 dölj hjälpen · F3 diagnostik")
 		if help and touch_ui: lines.append("Pekskärm: vänster halva går, höger halva tittar; i sökaren väljer ett tryck AF-punkt")
+		var rid := vp.get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(rid, diag or shot.has("bench"))
+		if diag:  # what holds the frame rate down: over 16.7 ms in any of the three is under 60 fps (0: the device does not tell)
+			var info := func(i: int) -> int: return RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, i) + RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, i)
+			lines.append("Bildruta: skript %.1f ms · rita (CPU) %.1f ms · grafik (GPU) %.1f ms · %d ritanrop · %.2f M trianglar" % [script_ms, RenderingServer.viewport_get_measured_render_time_cpu(rid), RenderingServer.viewport_get_measured_render_time_gpu(rid),
+				info.call(RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), info.call(RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6])
 		if diag: lines.append("Godot %s · %s · %d fps · %s\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nT +1 timme · U väder · Y årstid · P upplösning · K palett · B dither · L ljus · G grain · F3 dölj" % [
 			Engine.get_version_info().string, RenderingServer.get_current_rendering_method(), Engine.get_frames_per_second(), clock_text(), ROWS[state.rows],
 			"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]])
@@ -858,7 +864,12 @@ func _notification(what: int) -> void:  # iPadOS may end a backgrounded app with
 	if (what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT) and playing: save_game()
 
 
+var began := 0  # when this frame's scripts started, us
+var script_ms := 0.0  # what they take, evened out (draw_hud's diagnostics)
+
+
 func _process(dt: float) -> void:
+	began = Time.get_ticks_usec()
 	var frame_ms := dt * 1000.0  # before clipping: what a replay's timing reports
 	dt = minf(dt, .05)
 	if route and not route.realtime: dt = 1.0 / 60.0  # the same walk every run, however fast the frames come
@@ -979,6 +990,7 @@ func mist_floor() -> void:
 
 
 func end_frame() -> void:  # the frame counter and the automation's screenshot, benchmark and exposure
+	script_ms = lerpf(script_ms, (Time.get_ticks_usec() - began) / 1000.0, .1)
 	frame_n += 1
 	if frame_n % 30 == 0: draw_hud()
 	if shot.has("bench"): bench_step()

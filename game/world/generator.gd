@@ -3509,7 +3509,7 @@ func _landmarks(D: Dictionary) -> void:
 				tri(ROOF, Color("#2e2a28"), [g + Vector3(c[0] * (w + .4), h * .62, c[1] * (w + .4)), g + Vector3(c[2] * (w + .4), h * .62, c[3] * (w + .4)), top])
 
 
-# far: drawn up to this distance (0: always). lod, when a group has one: a coarser mesh drawn in its place from WorldView.LOD_NEAR out
+# far: drawn up to this distance (0: always). flat: it lies on something else, so it casts no shadow. lod, when a group has one: a coarser mesh drawn in its place from WorldView.LOD_NEAR out
 func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Callable, cls := SOLID, on_ground := true) -> Dictionary:
 	if list.is_empty() or verts.is_empty(): return {}
 	var xs: Array[Transform3D] = []
@@ -4511,7 +4511,9 @@ func _birches(list: Array) -> void:
 		var y := 1.4 + r.randf() * 4.5
 		var w := 1.0 - y / 7.2 * .5
 		marks.append([MeshKit.cylinder(.145 * w, .145 * w, .06 + r.randf() * .1, 6), Transform3D(Basis(Vector3.UP, r.randf() * 6), Vector3(0, y, 0))])
-	inst(_merge(marks), list, at, func(_it) -> Color: return Color("#2c2a26")).far = 150.0  # 252 triangles a tree, under a pixel this far off
+	var bark := inst(_merge(marks), list, at, func(_it) -> Color: return Color("#2c2a26"))
+	bark.far = 150.0  # 252 triangles a tree, under a pixel this far off
+	bark.flat = true
 
 
 # pine: a long bare trunk, grey-brown at the foot and orange where the bark thins, a flat dark crown high up. VEG with
