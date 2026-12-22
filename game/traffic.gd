@@ -13,7 +13,7 @@ extends Node3D
 
 const Vehicles := preload("res://world/town/vehicles.gd")
 const TRUCKS := {  # roads it keeps to (else any), top speed m/s, how far before a junction it starts its turn (m), hours it is out
-	timmerbil = {roads = ["secondary", "tertiary", "storgata", "unclassified"], cap = 11.0, corner = 11.0, hours = Vector2(5.5, 21.0)},
+	timmerbil = {roads = ["secondary", "tertiary", "storgata", "unclassified"], cap = 22.0, corner = 11.0, hours = Vector2(5.5, 21.0)},
 	sopbil = {roads = ["residential", "living_street", "unclassified"], cap = 6.0, corner = 7.0, hours = Vector2(6.5, 15.5)},
 }
 const TRUCK_GAP := Vector2(120, 300)  # real seconds between trucks
@@ -25,6 +25,8 @@ const CONTACT_COL := {"S": "#2c2e34", "Q": "#1c1d21"}
 const N := 8
 const FAR := 230.0
 const SPEED := {storgata = 12.0, tertiary = 12.0, secondary = 13.0, residential = 8.0, unclassified = 8.0, living_street = 4.5, service = 4.5}
+const COUNTRY := {storgata = 25.0, tertiary = 25.0, secondary = 28.0, unclassified = 14.0}  # where 60 km/h or more is allowed: up to the limit, on a small road slower
+const BRAKE := 3.0  # m/s2: what it plans to brake with for what it sees coming; 6 at most, when surprised
 const NOSE := 1.9  # from the middle of the car to the headlamps
 const BUS_GAP := Vector2(150, 330)  # real seconds between buses
 const DWELL := 25.0
@@ -148,12 +150,62 @@ func _edge(a: Vector2i, b: Vector2i) -> Dictionary:
 
 
 func _ahead(c: Dictionary) -> Dictionary:  # the street after c.to: a bus's line, else any
-	if not c.has("path"): return _pick(c.to, c.from, c.get("roads", []))
+	if not c.has("path"): return c.plan.pop_front() if c.get("plan", []) else _pick(c.to, c.from, c.get("roads", []))
 	c.pi += 1
 	if c.has("signs"): _boards(c)
 	if c.pi + 2 < c.path.size(): return _edge(c.to, c.path[c.pi + 2])
 	c.end = true  # into the line's last street, at the map edge: gone
 	return _pick(c.to, c.from)
+
+
+func _coming(c: Dictionary, i: int, back: Vector2i, at: Vector2i) -> Dictionary:  # the i-th street after c.next, from at: a bus's line ({} past its end), else picked now and kept
+	if c.has("path"): return _edge(at, c.path[c.pi + 3 + i]) if c.pi + 3 + i < c.path.size() else {}
+	if not c.has("plan"): c.plan = []
+	if c.plan.size() <= i: c.plan.append(_pick(at, back, c.get("roads", [])))
+	return c.plan[i]
+
+
+static func _top(e: Dictionary) -> float:  # how fast one drives on a street with nothing ahead
+	var v: float = SPEED.get(e.cls, 8.0)
+	if e.v > 16.0: v = COUNTRY.get(e.cls, v)
+	return minf(v, e.v) if e.v > 0.0 else v
+
+
+func _bend_speed(a: Vector2, b: Vector2, d: Vector2) -> float:  # through the point b: a junction's corner, else 3 m/s2 sideways in the curve _lane draws there
+	var turn := absf(a.direction_to(b).angle_to(b.direction_to(d)))
+	if turn > SHARP: return lerpf(7.0, 2.8, clampf(turn / 1.6, 0.0, 1.0))
+	return maxf(4.0, sqrt(3.0 * minf((a.distance_to(b) + b.distance_to(d)) / 2.0, 8.0 / maxf(turn, .001)) / maxf(turn, .001)))
+
+
+# What is ahead on its way, as far as it needs to brake: {want: speed now for the bends and limits, gap: to the rear of the next car, pace: its speed,
+# junctions: [[node, the node before it, distance]]}
+func _look(c: Dictionary) -> Dictionary:
+	var out := {want = minf(_top(c), c.get("cap", INF)), gap = 1e9, pace = 0.0, junctions = []}
+	var reach: float = 9.0 + c.get("ext", 0.0) + maxf(c.speed, out.want) ** 2 / (2.0 * BRAKE)
+	var claim: float = 9.0 + c.get("ext", 0.0) + c.speed * c.speed / (2.0 * BRAKE)
+	var a: Vector2i = c.from
+	var b: Vector2i = c.to
+	var d: float = nodes[a].p.distance_to(nodes[b].p) - c.d  # to b
+	var e: Dictionary = c.next
+	var i := 0
+	for o in cars: if o != c and o.from == a and o.to == b and o.d > c.d: _behind(out, o, o.d - c.d)
+	while d < reach and not e.is_empty():
+		if nodes[b].to.size() > 2 and d < claim: out.junctions.append([b, a, d])
+		out.want = minf(out.want, sqrt(minf(_top(e), _bend_speed(nodes[a].p, nodes[b].p, nodes[e.k].p)) ** 2 + 2.0 * BRAKE * maxf(d - 3.0, 0.0)))
+		for o in cars: if o != c and o.from == b and o.to == e.k: _behind(out, o, d + o.d)
+		a = b
+		b = e.k
+		d += nodes[a].p.distance_to(nodes[b].p)
+		e = _coming(c, i, a, b)
+		i += 1
+	return out
+
+
+static func _behind(out: Dictionary, o: Dictionary, d: float) -> void:
+	d -= o.get("ext", 0.0)  # to its rear: a bus is longer
+	if d < out.gap:
+		out.gap = d
+		out.pace = o.speed
 
 
 func _lines() -> void:  # the place's own lines (build_world.py: OSM's routes or the timetable), else two guessed through the first stop
@@ -527,7 +579,7 @@ func _spawn(cam: Vector3) -> bool:
 		if d < near or d > near + 120.0: continue
 		var e := _pick(k, Vector2i(1 << 30, 1 << 30))
 		var near_car := false
-		for o in cars: if o.pos.distance_to(nodes[k].p) < 20.0: near_car = true
+		for o in cars: if o.pos.distance_to(nodes[k].p) < maxf(20.0, _top(e) * 2.5): near_car = true
 		if near_car: continue
 		var nx := _pick(e.k, k)
 		var c := {type = CarModels.pick(rng.randf()), from = k, to = e.k, next = nx, cls = e.cls, w = e.w, v = e.v, d = 0.0, speed = 0.0, off = e.w / 4.0, pos = nodes[k].p, yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)}
@@ -535,6 +587,8 @@ func _spawn(cam: Vector3) -> bool:
 		c.spin = PackedFloat32Array([0, 0, 0, 0])
 		c.curvature = 0.0
 		c.paint = WorldGenerator.PAINT[c.type][rng.randi() % WorldGenerator.PAINT[c.type].size()]
+		c.speed = _look(c).want  # already on its way, but able to stop for the first junction
+		for j in _look(c).junctions: c.speed = minf(c.speed, sqrt(2.0 * BRAKE * maxf(j[2] - 9.0, 0.0)))
 		spawned += 1  # its own hash, so rng (and the traffic it makes) is untouched
 		c.dirt = WorldGenerator.car_dirt(fposmod(sin(nodes[k].p.x * 12.9898 + nodes[k].p.y * 78.233 + spawned * 4.1) * 43758.5453, 1.0))
 		c.node = Node3D.new()
@@ -601,7 +655,8 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 		by_type[c.type].append(c)
 		var v: float = c.speed
 		var bus: bool = c.has("wheels")  # or a truck
-		c.player.pitch_scale = (.5 + v * .03) if bus else (.75 + v * .04)  # a bus: a deeper diesel, louder
+		var revs := minf(v, 16.0)  # higher gears from there: the pitch stays
+		c.player.pitch_scale = (.5 + revs * .03) if bus else (.75 + revs * .04)  # a bus: a deeper diesel, louder
 		c.player.volume_db = (-9.0 if bus else -14.0) + 7.0 * clampf(v / 12.0, 0.0, 1.0)
 		c.player.stream_paused = mute
 		if c.has("spot"): c.spot.visible = lit
@@ -775,30 +830,34 @@ func _drive(c: Dictionary, dt: float) -> void:
 	var dir := (b - a) / L
 	var fwd := Vector2(sin(c.yaw), cos(c.yaw))
 	var right := Vector2(-fwd.y, fwd.x)  # keep right
-	var want: float = SPEED.get(c.cls, 8.0)
-	var limit: float = c.v
-	if limit > 0.0: want = minf(want, limit)  # shortcut: never faster than SPEED, also where 70-100 is allowed: they look one corner ahead, too short a way to brake from that
-	var turn := absf(dir.angle_to(_edge_dir(c.to, c.next.k)))  # slow for the corner ahead
-	if turn > .35: want = minf(want, lerpf(7.0, 2.8, clampf(turn / 1.6, 0.0, 1.0)) if L - c.d < 18.0 else want)
-	var gap := 1e9  # the car in front, on our side of the road
+	var look := _look(c)
+	var want: float = look.want
+	var gap: float = look.gap  # the car in front, on our side of the road
+	var pace: float = look.pace  # its speed
 	for o in cars:
 		if o == c: continue
 		var rel: Vector2 = o.pos - c.pos
 		var ahead := rel.dot(fwd)
 		var behind: float = ahead - o.get("ext", 0.0)  # to its rear: a bus is longer
-		if ahead > 0.0 and behind < gap and absf(rel.dot(right)) < 1.7 and Vector2(sin(o.yaw), cos(o.yaw)).dot(fwd) > .3: gap = behind
-	var left: float = L - c.d
-	if left < 9.0 + c.speed * c.speed / 9.0 and nodes[c.to].to.size() > 2:  # one car at a time through a junction, first come; those behind it on its street may follow
+		if ahead > 0.0 and behind < gap and absf(rel.dot(right)) < 1.7 and Vector2(sin(o.yaw), cos(o.yaw)).dot(fwd) > .3:
+			gap = behind
+			pace = o.speed
+	c.claims = {}
+	for j in look.junctions:  # one car at a time through a junction, first come; those behind it on its street may follow
 		var h := {}
-		for o in cars: if is_same(o.node, holds.get(c.to)) and (o.to == c.to or (o.from == c.to and o.d < 9.0 + o.get("ext", 0.0))): h = o
+		for o in cars: if is_same(o.node, holds.get(j[0])) and (is_same(o, c) or o.get("claims", {}).has(j[0]) or (o.from == j[0] and o.d < 9.0 + o.get("ext", 0.0))): h = o
 		if h.is_empty() or c.get("waited", 0.0) > 12.0:  # it may stand still (a bus at its stop): go on
-			holds[c.to] = c.node
+			holds[j[0]] = c.node
 			c.waited = 0.0
-		elif not is_same(h, c) and (h.from if h.to == c.to else h.previous) != c.from:
-			gap = minf(gap, left)
+		elif not is_same(h, c) and h.claims.get(j[0], h.get("previous")) != j[1]:
+			if j[2] < gap:
+				gap = j[2]
+				pace = 0.0
 			if c.speed < .5: c.waited = c.get("waited", 0.0) + dt
-	want = minf(want, c.get("cap", want))
-	want = minf(want, maxf(0.0, gap - 7.0 - c.get("ext", 0.0)) * .7)
+			break  # those beyond it are not its to take yet
+		c.claims[j[0]] = j[1]
+	var room := maxf(0.0, gap - 7.0 - c.get("ext", 0.0))
+	want = minf(want, minf(room * .7, sqrt(pace * pace + 2.0 * BRAKE * room)))
 	if c.has("halt"):  # the refuse truck: stops at the bins out for collection, else now and then on its round
 		if c.halt > 0.0:
 			c.halt -= dt
@@ -823,8 +882,8 @@ func _drive(c: Dictionary, dt: float) -> void:
 		elif not c.stops.is_empty():
 			var to_stop: Vector2 = c.stops[0] - c.pos
 			var door: float = to_stop.dot(fwd) - c.half + 2.0
-			if absf(to_stop.dot(right)) < 6.0 and door > -3.0 and door < 60.0:
-				want = minf(want, sqrt(2.4 * maxf(door, 0.0)))
+			if absf(to_stop.dot(right)) < 6.0 and door > -3.0 and door < 125.0:
+				want = minf(want, sqrt(4.0 * maxf(door, 0.0)))
 				if door < .5 and c.speed < .4: c.dwell = DWELL
 			elif door <= -3.0 and to_stop.length() < c.half + 10.0: c.stops.pop_front()  # passed it (came in from the side)
 	var lane: float = c.w / 4.0  # round a parked car: a little towards the middle and slow
