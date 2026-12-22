@@ -10,7 +10,8 @@ global uniform float g_pxk;  // metres per pixel per metre of distance (main.gd)
 uniform float fall;
 uniform float rain;  // 1: rain
 uniform float drop = .5;  // the kind's drop size (atmosphere.gd RAINS): 0 drizzle .. 1 cloudburst; for snow the flakes' size
-uniform vec2 wind;  // m/s (atmosphere.gd), carrying the drops sideways
+global uniform vec2 g_wind;  // m/s (atmosphere.gd), slanting the drops
+global uniform vec4 g_drift;  // metres the wind has carried things over x, z; the crowns' swing; the gust now (atmosphere.gd blow)
 const vec3 BOX = vec3(32., 10., 32.);
 
 // integer hash (PCG): sin() of big numbers is only as exact as the GPU's fast sin, which on some GPUs clumps the drops so one part of the screen is empty
@@ -24,10 +25,11 @@ void vertex() {
 	float k = h1(id + 5.3);  // this drop's own size
 	vec3 cam = INV_VIEW_MATRIX[3].xyz;
 	float v = mix(.9 + h.x * .7, mix(2., 8.5, drop) * (.75 + .5 * k), rain);  // fall speed: drizzle drifts at ~2 m/s, big drops ~9
-	vec2 side = mix(vec2(.5, 0.), wind * mix(.12, .5, drop), rain);  // rain goes with the wind at the ground (a fraction of the clouds')
+	float share = mix(mix(.1, .3, drop), mix(.12, .5, drop), rain);  // rain and snow go with the wind at the ground (a fraction of the clouds')
+	vec2 side = g_wind * share;
 	vec3 base = h * BOX;
 	base.y -= TIME * v;
-	base.xz += TIME * side;
+	base.xz += g_drift.xy * share;
 	base.x += sin(TIME * .7 + id) * .35 * (1. - rain);  // flakes wobble
 	base.z += cos(TIME * .5 + id * 1.3) * .35 * (1. - rain);
 	vec3 rel = mod(base - cam, BOX) - BOX * .5;

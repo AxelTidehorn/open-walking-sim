@@ -86,14 +86,13 @@ func _play(pl: Array, s: AudioStream, db: float, pitch := 1.0) -> void:
 	p.play()
 
 
-# p: rain 0..1, phase (the walker's step cycle), speed (m/s), stance, kind (surface), wind 0..1, water 0..1, day, snow, midge 0..1, ring (focus ring), mute
+# p: rain 0..1, phase (the walker's step cycle), speed (m/s), stance, kind (surface), wind 0..1, gust 0..1, water 0..1, day, snow, midge 0..1, ring (focus ring), mute
 func tick(dt: float, p: Dictionary) -> void:
 	t += dt
 	master = lerpf(master, .25 if p.mute else 1.0, 1.0 - exp(-3.0 * dt))
-	var gust := clampf(.55 + .35 * sin(t * .31 + 1.3 * sin(t * .13)) + .15 * sin(t * .9), 0.0, 1.0)
 	var k := 1.0 - exp(-1.5 * dt)  # gains glide, so a gust swells instead of jumping
-	g_low = lerpf(g_low, p.wind * (.55 + .45 * gust) * master, k)
-	g_air = lerpf(g_air, pow(p.wind, 2.0) * gust * .35 * master, k)  # the airy layer only in strong wind, and softly
+	g_low = lerpf(g_low, p.wind * (.55 + .45 * p.gust) * master, k)
+	g_air = lerpf(g_air, pow(p.wind, 2.0) * p.gust * .35 * master, k)  # the airy layer only in strong wind, and softly
 	if p.fjall != fjall_now:  # another place: another water
 		fjall_now = p.fjall
 		river.stream = river_fjall if fjall_now else river_calm

@@ -202,7 +202,8 @@ func _ready() -> void:
 	sun.light_angular_distance = .5  # penumbra widening with distance from the caster where the renderer does PCSS
 	vp.add_child(sun)
 	sky = Atmosphere.new(state, post, sun)
-	if shot.has("wind"): sky.wind = Vector2(float(shot.wind), 0)  # --wind=m/s: the weather's wind until it turns (midges keep off in more than ~5)
+	if shot.has("wind"): sky.wind = Vector2(float(shot.wind), 0); sky.wind_to = sky.wind  # --wind=m/s: the weather's wind until it turns (midges keep off in more than ~5)
+	if shot.has("aurora"): sky.aurora = float(shot.aurora); sky.aurora_to = sky.aurora; sky.aurora_next = 7200.0  # --aurora=0..1: northern lights, where and when they can be seen
 	snow = Snow.new()
 	vp.add_child(snow)
 	swarm = Swarm.new()
@@ -456,7 +457,7 @@ func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment 
 
 func apply_tod() -> void:
 	sky.apply()
-	snow.set_fall(sky.fall, sky.rain, sky.drop, sky.wind)
+	snow.set_fall(sky.fall, sky.rain, sky.drop)
 	var LS: Dictionary = Atmosphere.SEASONS[state.season]
 	var lk := .3 if Atmosphere.fjall else 1.0  # the fjäll has dwarf birch only
 	leaves.set_amounts(0.0 if Atmosphere.fjall else LS.get("leaf", 0.0), LS.get("litter", 0.0) * lk)  # no falling leaves above the tree line
@@ -878,6 +879,7 @@ func _process(dt: float) -> void:
 		sky.step(dt * (1.0 if photo.slow else clock_rate))
 		tick += dt
 		if tick > .25: tick = 0.0; apply_tod()  # the light follows the clock four times a second
+	if not (playing and menu.visible): sky.blow(dt)
 	if not playing or menu.visible:
 		f = 0.0; s = 0.0
 		touch.move = -1; touch.look = -1; touch.mx = 0.0; touch.mz = 0.0; touch.far.clear()  # a menu may take a finger's release: never walk on by itself after it
@@ -923,7 +925,7 @@ func _process(dt: float) -> void:
 		swarm.set_ground(world.walk_height(player.x, player.z, foot), near)
 		smoke.set_heat(0.0 if Atmosphere.fjall else float(Atmosphere.SEASONS[state.season].get("heat", 0.0)), state.hour, sky.wind)  # the fjäll has no houses with chimneys in it
 	var S: Dictionary = Atmosphere.SEASONS[state.season]
-	audio.tick(dt, {rain = minf(sky.rain * (.55 + .55 * sky.drop), 1.0), summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
+	audio.tick(dt, {rain = minf(sky.rain * (.55 + .55 * sky.drop), 1.0), summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = Atmosphere.wind_sound(sky.wind.length()), gust = sky.gust,
 		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
 	var held := playing and menu.visible  # the pause menu or gallery over a walk: the walker and the cars wait (#38); the start screen lives on
 	var d := Vector2.ZERO if held else walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
@@ -949,7 +951,7 @@ func _process(dt: float) -> void:
 	if Vector2(player.x, player.z).distance_to(mist_at) > 300.0: mist_floor()
 	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: smoke.update(world.chimneys, cam.position)
-	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0))
+	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, Atmosphere.wind_sound(sky.wind.length()))
 	end_frame()
 
 

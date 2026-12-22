@@ -8,7 +8,7 @@ global uniform vec3 g_sun_dir;
 global uniform float g_cover;
 global uniform float g_rain;
 global uniform float g_snow;
-global uniform vec2 g_wind;
+global uniform vec4 g_drift;  // metres the wind has carried things over x, z; the crowns' swing; the gust now (atmosphere.gd blow)
 const int BAYER[16]=int[](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
 const float BOX = 12.;
 varying float fade;
@@ -19,7 +19,7 @@ void vertex() {
 	float id = float(INSTANCE_ID);
 	vec3 cam = INV_VIEW_MATRIX[3].xyz;
 	vec3 fwd = -INV_VIEW_MATRIX[2].xyz;
-	vec3 drift = vec3(g_wind.x * .15 + .03 * sin(TIME * .3 + id), .02 * sin(TIME * .2 + id * 2.), g_wind.y * .15 + .03 * cos(TIME * .27 + id)) * TIME;
+	vec3 drift = vec3(g_drift.x * .15 + .2 * sin(TIME * .3 + id), .15 * sin(TIME * .2 + id * 2.), g_drift.y * .15 + .2 * cos(TIME * .27 + id));
 	vec3 o = vec3(h1(id), h1(id + 7.), h1(id + 13.)) * BOX;
 	vec3 p = cam + (mod(o + drift - cam + BOX * .5, BOX) - BOX * .5);  // a box that follows the camera, each speck keeps its place in the world
 	p.y = cam.y - 1.2 + mod(o.y * 1. + drift.y - cam.y + 1.2, 4.5);  // from the ground to the height of a tree's lower crown

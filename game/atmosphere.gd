@@ -78,14 +78,30 @@ var burst := 0.0  # game seconds to a shower's start or end
 var drop := .5  # the kind of rain's drop size now (RAINS), for snow.gd
 var fog_to := 0.0  # fog (state.fog) drifts toward this
 var next := 1800.0  # game seconds until a new weather
+# The one wind (#56): metres a second over the place's x (east) and z (south), pointing where it blows to. Clouds, rain, snow, leaves, motes, smoke, crowns,
+# crops and the sound all take it from here. `wind` eases toward `wind_to` in game time (step); what it carries is summed in real time (blow), as the rain falls,
+# since time x wind would throw every drop sideways each time the wind turned.
 var wind := Vector2(6, 2)
-var off := Vector2.ZERO
+var wind_to := Vector2(6, 2)
+var gust := .5  # 0 a lull .. 1 a gust: the crowns lean and the sound swells together
+var drift_x := 0.0  # metres the wind has blown since the start, wrapped at DRIFT_WRAP; not a Vector2, whose 32 bits lose a frame's step far out
+var drift_z := 0.0
+var sway := 0.0  # the crowns' swing, 0..TAU
+var blown := 0.0
+const DRIFT_WRAP := 83200.0  # a whole number of the shaders' boxes (32, 26 and 12 m) at their shares of the wind, so nothing jumps
+# northern lights (Experiment): now and then, unannounced, on dark nights in the north; its own dice, so the weather's do not move
+var aurora := 0.0
+var aurora_to := 0.0
+var aurora_next := 0.0  # game seconds until it comes or goes
+var arng := RandomNumberGenerator.new()
+var off := Vector2.ZERO  # metres the clouds have gone
 var haze := 0.0
 var wrng := RandomNumberGenerator.new()
 
 
 func _init(state_: Dictionary, post_: ShaderMaterial, sun_: DirectionalLight3D) -> void:
 	state = state_
+	arng.randomize()
 	post = post_
 	sun = sun_
 
@@ -243,20 +259,21 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 	if next < 0:  # a new weather on the way: cover heads somewhere near where it is, the wind turns
 		next = wrng.randf_range(1200, 4000)
 		target = clampf(target + wrng.randf_range(-.5, .5), 0, 1)
-		wind = Vector2.from_angle(wrng.randf() * TAU) * wrng.randf_range(3, 11)
+		wind_to = Vector2.from_angle(wrng.randf() * TAU) * wrng.randf_range(1, 11)
 		var wet := (target > .75 and wrng.randf() < .55) or (cold(state.season) and wrng.randf() < .15)  # so a winter is not always snowing, a summer can rain, and snow falls from a clear sky now and then
 		var d := day_of(state.season)
 		var k := wrng.randf()  # summer rain comes mostly in showers, now and then a cloudburst; the rest of the year drizzle and steady rain
 		state.rain_kind = (2 if k < .45 else 3 if k < .55 else 1 if k < .85 else 0) if d > 140 and d < 250 else (0 if k < .35 else 1 if k < .85 else 2)
 		spell = RAINS[state.rain_kind].precip if wet else 0.0
 		precip_to = spell
-		fog_to = 1.0 if wind.length() < 5 and target > .3 and target < .85 and wrng.randf() < .3 else 0.0  # fog on still days
+		fog_to = 1.0 if wind_to.length() < 5 and target > .3 and target < .85 and wrng.randf() < .3 else 0.0  # fog on still days
 	var showers: bool = spell > 0.0 and RAINS[state.get("rain_kind", 1)].has("shower")
 	if showers:  # within a showery spell the rain comes and goes
 		burst -= dt
 		if burst < 0:
 			burst = wrng.randf_range(300, 1200)
 			precip_to = spell if precip_to == 0.0 else 0.0
+	wind = wind.lerp(wind_to, 1.0 - exp(-dt / 400.0))  # it turns and rises over some ten minutes, never in a jump
 	state.cover = move_toward(state.cover, target, dt / 2400.0)
 	state.precip = move_toward(state.precip, precip_to, dt / (240.0 if showers else 1200.0))  # a shower sets in within minutes
 	state.fog = move_toward(state.fog, fog_to, dt / 1800.0)
@@ -265,8 +282,31 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 	var sun_k: float = (1.0 - state.cover) * smoothstep(0.0, 25.0, sun_pos(day_of(state.season), state.hour).x)
 	var tau: float = WET_IN if r > m else DRY / (1.0 + 2.0 * sun_k + .05 * wind.length())
 	state.moist = clampf(lerpf(m, r, 1.0 - exp(-dt / tau)), 0.0, 1.0)  # exponential: the same at any step length
+	aurora_next -= dt
+	if aurora_next < 0:
+		var on := aurora_to == 0.0 and arng.randf() < .25
+		aurora_to = arng.randf_range(.4, 1.0) if on else 0.0
+		aurora_next = arng.randf_range(2400, 7200)
+	aurora = move_toward(aurora, aurora_to, dt / 900.0)
 	off += wind * dt
 	RenderingServer.global_shader_parameter_set("g_cloud_off", off)
+
+
+func blow(dt: float) -> void:  # what the wind carries near the ground, dt in real seconds (0 while the walk is paused)
+	blown += dt
+	gust = clampf(.55 + .35 * sin(blown * .31 + 1.3 * sin(blown * .13)) + .15 * sin(blown * .9), 0.0, 1.0)
+	drift_x = fposmod(drift_x + wind.x * dt, DRIFT_WRAP)
+	drift_z = fposmod(drift_z + wind.y * dt, DRIFT_WRAP)
+	sway = fposmod(sway + (.9 + .25 * clampf(wind.length() / 6.0, .15, 1.6)) * dt, TAU)
+	RenderingServer.global_shader_parameter_set("g_drift", Vector4(drift_x, drift_z, sway, gust))
+
+
+static func aurora_seen(sun_h: float, fog: float) -> float:  # how much of a display shows here: full dark, no fog, and the north (Sälka and Jokkmokk; none in Småland)
+	return smoothstep(-7.0, -12.0, sun_h) * (1.0 - fog) * smoothstep(62.0, 66.0, lat)
+
+
+static func wind_sound(speed: float) -> float:  # 0..1, for the ear and the leaves: 1 m/s is a hush, 11 a roar; more on the open fjäll
+	return clampf((.32 if fjall else .1) + .05 * speed, 0.0, 1.0)
 
 
 # Image based light, first order: the sky as the look has it (the gradient the post pass draws, the sun's glow, the ground in the look's ground colour)
@@ -318,7 +358,9 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_cover", state.cover)
 	var sc: Vector3 = _a(T.sun) * T.sun_i
 	RenderingServer.global_shader_parameter_set("g_sun", sc)
-	RenderingServer.global_shader_parameter_set("g_amb", _a(T.amb))
+	var north := aurora * aurora_seen(sp.x, state.fog)
+	post.set_shader_parameter("aurora", north)
+	RenderingServer.global_shader_parameter_set("g_amb", _a(T.amb) + Vector3(.01, .06, .025) * north * (1.0 - state.cover))  # a strong one shows green on the snow
 	RenderingServer.global_shader_parameter_set("g_gnd", _a(T.gnd))
 	var snow: float = S.get("fsnow", S.get("snow", 0.0)) if fjall else S.get("snow", 0.0)
 	RenderingServer.global_shader_parameter_set("g_bounce", sc * maxf(sin(el), 0.0) * lerpf(.12, .6, snow))  # sunlight off the ground (grass ~12 %, snow ~60 %), on top of the look's own g_gnd; world.gdshader drops it under cloud shadows

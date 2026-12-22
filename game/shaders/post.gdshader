@@ -30,6 +30,7 @@ uniform float mist = 0.;  // ground mist (atmosphere.gd): 0 none, 1 thick
 uniform vec2 mist_y = vec2(0., 6.);  // its floor, an absolute height: the low ground around the walker (main.gd), and how fast it thins upward (m)
 uniform float lamp_i;
 uniform float stars;
+uniform float aurora = 0.;  // northern lights, 0 none .. 1 a strong display (atmosphere.gd)
 uniform mat3 sky_m = mat3(1.);  // world direction to the celestial frame (atmosphere.gd celestial): the stars turn with the night
 uniform float moon_k = 1.;  // 1 at night, .3 in daylight: a pale moon whose dark side is just sky (atmosphere.gd)
 uniform vec3 moon_dir = vec3(0., -1., 0.);  // where the moon is, in the world
@@ -82,12 +83,25 @@ float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
 // the cloud deck, shared by the sky (post.gdshader) and cloud shadows (world.gdshader): two layers drifting at different speeds, so shapes change
 const float DECK=1500.;
-float cloud(vec2 w,float soft){vec2 q=(w+g_cloud_off)/DECK,q2=(w+g_cloud_off*1.7+vec2(g_cloud_off.y,-g_cloud_off.x)*.35)/DECK;
+float cloud(vec2 w,float soft){vec2 q=(w-g_cloud_off)/DECK,q2=(w-g_cloud_off*1.7-vec2(g_cloud_off.y,-g_cloud_off.x)*.35)/DECK;
   float n=vn(q*vec2(.9,4.5))*.6+vn(q2*vec2(2.2,11.))*.4,th=mix(.84,.3,g_cover);return smoothstep(th-soft,th+.2+soft,n);}  // soft: a wider edge (shadows on the ground are blurred by the sun's size)
 float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
 float b4(vec2 a){return b2(.5*a)*.25+b2(a);}  // 4x4 Bayer
 bool sky(float d){return d<=1e-7;}  // reverse Z: cleared depth is 0
 float cl_sky(vec3 cam,vec3 rd){return cloud(cam.xz+rd.xz/max(rd.y,.035)*(DECK-cam.y),0.)*smoothstep(0.,.18,rd.y)*mix(.55,.9,g_cover);}  // how much the cloud deck hides the sky along rd, as the sky draws it
+// Northern lights: folded curtains running east-west, hanging from 2.6 down to 1 (in units of ~100 km), a sharp green hem and a fading violet top.
+// The view ray is followed up through them, so near the horizon they stand low and long and overhead they gather to a point, as real ones do.
+vec3 northern(vec3 rd,float t,int steps,float jit){
+  if(aurora<=0.||rd.y<.03)return vec3(0.);
+  vec3 c=vec3(0.);float dh=1.6/float(steps);
+  for(int i=0;i<steps;i++){float k=(float(i)+jit)/float(steps),h=1.+1.6*k;vec2 q=rd.xz/rd.y*h;if(dot(q,q)>200.)break;
+    float fold=(vn(vec2(q.x*.55+t*.012,t*.02))-.5)*2.6+(vn(vec2(q.x*1.9-t*.03,7.+t*.03))-.5)*.7;  // the slow bends, and the folds running along them
+    float u=q.y+1.6+fold,l=floor(u/2.4+.5),w=u-l*2.4;  // a curtain every 240 km, the nearest a little north of overhead
+    float on=smoothstep(.22,.55,vn(vec2(l*5.3+t*.006,q.x*.22+l*3.)))*smoothstep(-5.5,-4.,l)*(1.-smoothstep(.5,1.5,l));  // not all of them, nor all the way
+    float ray=.2+1.1*pow(vn(vec2(q.x*11.+t*.12,l*9.+t*.05))*.6+vn(vec2(q.x*4.-t*.07,l*5.))*.4,1.6);  // the upright rays
+    float st=dh*length(rd.xz)/rd.y,wd=mix(.009,.03,k),s=exp(-w*w/(wd+st*st*.5))*sqrt(wd/(wd+st*st*.5))*on*ray;  // never thinner than a step, or it breaks into stripes low down
+    c+=s*exp(-k*3.)*smoothstep(0.,.03,k)*mix(vec3(.16,1.,.42),vec3(.55,.22,.75),smoothstep(.25,.9,k));}
+  return c*dh*7.*aurora*smoothstep(.03,.16,rd.y);}
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
 
 // world position of a pixel at a depth (uses IP, IV, zk, zo from the scope it is used in)
@@ -116,6 +130,7 @@ vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,floa
     float dq=texture(dep,qu).x;
     if(!sky(dq)){float ls=length(WPOS(qu,dq)-cam),lq=length(q-cam);if(lq>ls&&lq-ls<s*.4+.3){rc=texture(scr,qu).rgb;sk=false;break;}}
     s*=24./float(steps)*.3+1.;}  // 24 steps reach ~150 m; fewer steps stride further
+  if(sk&&aurora>0.)rc+=northern(R,t,8,.5);
   if(sk)rc+=sun_col*sun_i*pow(max(dot(R,sun_dir),0.),150.)*4.*(.6+.8*vn(P.xz*2.5+vec2(t*.4,0.)));  // the sun on the ripples: glints that glow
   float F=mix(water_mirror,.98,pow(1.-clamp(-V.y,0.,1.),4.))*(1.-.8*step(.6,g_snow));  // Fresnel: more mirror toward the far bank; frozen and snowed over in deep winter (world.gdshader)
   vec3 o=mix(c,rc*vec3(.9,.87,.8),F);  // it browns what it mirrors a little
@@ -155,6 +170,7 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
         float a=st*b*clamp(stars*1.8,0.,1.)*fade;c+=mix(vec3(.8,.88,1.),vec3(1.,.9,.72),hh.z)*a;clean=max(clean,min(a*3.,1.));}
       float band=exp(-pow(dot(e,vec3(-.868,-.198,.456))/.16,2.));
       c+=vec3(.75,.82,1.)*band*(.3+.7*(vn(e.xy*7.+e.z*5.)*.6+vn(e.xz*17.)*.4))*stars*.16*fade;}
+    if(aurora>0.){vec3 na=northern(rd,t,steps,b4(uv*res))*(1.-cl);c+=na;}
     // the moon: a disc about 1.1 degrees across (twice the real one, so it reads in a picture), lit by the sun's real direction, so it shows its phase
     {float R=.025,mc=dot(rd,moon_dir),pm=2.*abs(IP[1][1])/res.y/R;  // pm: a pixel, in moon radii
      if(mc>.98){vec3 mr=normalize(cross(vec3(0.,1.,0.),moon_dir)),mu=cross(moon_dir,mr);

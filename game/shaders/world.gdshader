@@ -39,6 +39,7 @@ global uniform vec4 g_ibl_r;  // the sky as light, first order per colour channe
 global uniform vec4 g_ibl_g;
 global uniform vec4 g_ibl_b;
 global uniform vec2 g_wind;  // the wind now, m/s on x, z (atmosphere.gd): crowns and bushes sway with it
+global uniform vec4 g_drift;  // metres the wind has carried things over x, z; the crowns' swing; the gust now (atmosphere.gd blow)
 global uniform float g_dew;  // dew on the grass, 0..1 (atmosphere.gd): clear, mild mornings
 global uniform float g_dirt;  // how dirty the season leaves the cars (atmosphere.gd SEASONS dirt): dust in summer, mud and road salt in the cold months
 global uniform float g_puddle;  // the ground's wetness after rain (atmosphere.gd moist): puddles on roads and gravel
@@ -77,7 +78,7 @@ float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
 // the cloud deck, shared by the sky (post.gdshader) and cloud shadows (world.gdshader): two layers drifting at different speeds, so shapes change
 const float DECK=1500.;
-float cloud(vec2 w,float soft){vec2 q=(w+g_cloud_off)/DECK,q2=(w+g_cloud_off*1.7+vec2(g_cloud_off.y,-g_cloud_off.x)*.35)/DECK;
+float cloud(vec2 w,float soft){vec2 q=(w-g_cloud_off)/DECK,q2=(w-g_cloud_off*1.7-vec2(g_cloud_off.y,-g_cloud_off.x)*.35)/DECK;
   float n=vn(q*vec2(.9,4.5))*.6+vn(q2*vec2(2.2,11.))*.4,th=mix(.84,.3,g_cover);return smoothstep(th-soft,th+.2+soft,n);}  // soft: a wider edge (shadows on the ground are blurred by the sun's size)
 float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float drops(vec2 q,float t){  // raindrops ringing out on still water: in each 0.5 m cell now and then a ring widens and fades
@@ -214,7 +215,7 @@ void vertex(){
   if(instanced&&(cls==5||cls==12)){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
     vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),sp=length(g_wind),s=clamp(sp/6.,.15,1.6);
     float ph=h1(MODEL_MATRIX[3].xz)*6.283;
-    float sw=sin(TIME*(.9+.25*s)+ph)*.6+sin(TIME*2.3+ph*1.7)*.4+.7;  // gusts: a lean with the wind that comes and goes
+    float sw=sin(g_drift.z+ph)*.6+sin(TIME*2.3+ph*1.7)*.4+mix(.35,1.05,g_drift.w);  // gusts: a lean with the wind that comes and goes, as it sounds
     vec2 dir=sp>.1?g_wind/sp:vec2(1.,0.);
     vec3 d=vec3(dir.x,0.,dir.y)*(hh*hh*.0025*s*sw)+vec3(sin(TIME*3.1+dot(w0,vec3(1.3,2.1,1.7))),sin(TIME*2.7+dot(w0,vec3(2.2,1.1,1.9)))*.5,sin(TIME*2.9+dot(w0,vec3(1.7,1.4,2.3))))*(.02*s*clamp(hh*.3,.2,1.));
     VERTEX+=inverse(mat3(MODEL_MATRIX))*d;}
@@ -276,7 +277,7 @@ vec3 field(vec3 a,vec3 P,float fm,float px){
   cov=mix(cov,band,c1.g*fd(sp,fx));
   vec3 crop=c0.rgb*(.92+.16*vn(P.xz*.5))*(1.+(h1(floor(P.xz*9.))-.5)*.14*fd(.11,px));
   float h=c0.a*3.;
-  crop*=1.+.14*(vn(P.xz*.08+vec2(TIME*.35,TIME*.12))-.5)*smoothstep(.3,.6,h)*(1.-c1.b);  // wind going through the standing crop
+  crop*=1.+.14*(vn(P.xz*.08-g_drift.xy*.06)-.5)*smoothstep(.3,.6,h)*(1.-c1.b);  // wind going through the standing crop
   vec3 c=mix(soil,crop,cov);
   if(k==6)c*=1.+c1.g*.2*sin(r*6.283)*fd(.75,fx);  // potato ridges, lit on one side
   if(k>=1&&k<=4){float d=abs(fract(u.x/24.)*24.-12.);c=mix(c,soil*1.1,(1.-smoothstep(.15,.3,abs(d-.9)))*.6*fd(.5,fx)*step(.1,h)*(1.-c1.b));}  // tramlines every 24 m
