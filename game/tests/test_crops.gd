@@ -45,6 +45,14 @@ func _init() -> void:
 	_check("the late ley still uncut when the early one is cut", Crops.state(7, 161, 57.0)[1] > .3 and _s("vall", 161)[1] < .1)
 	_check("the north is later: barley shorter in Försommar at Jokkmokk", _s("korn", 156, 66.6)[1] < _s("korn", 156)[1])
 	var img := Crops.image(186, 57.0)
-	_check("g_crops image: a column per crop, three rows", img.get_width() == Crops.NAMES.size() and img.get_height() == 3)
+	_check("g_crops image: a column per crop, three rows", img.get_width() == Crops.COLUMNS and img.get_height() == 3)
+	var sward := load("res://world/sward.gd")
+	var pts: PackedVector2Array = sward.lattice(Vector2(8, 16), Vector4(3, 5, 1, .7))  # barley
+	var across := Vector2(-sin(.7), cos(.7))
+	var on_rows := pts.size() > 0
+	for p in pts: on_rows = on_rows and absf(fposmod((p - Vector2(3, 5)).dot(across) - .0625 + .1, .375) - .1) < .001 and Rect2(8, 16, 8, 8).has_point(p)
+	_check("cereal tufts stand on the parcel's rows, inside their square", on_rows)
+	_check("wild growth by land cover", sward.wild(4232, 0) == Crops.MEADOW and sward.wild(112, .7) == Crops.BLUEBERRY and sward.wild(111, .9) == Crops.LINGON and sward.wild(112, .1) == -1 and sward.wild(3, .9) == -1)
+	_check("berries in August, none in winter", Crops.state(Crops.BLUEBERRY, 210, 57.0)[5] > .5 and Crops.state(Crops.LINGON, 250, 57.0)[5] > .5 and Crops.state(Crops.BLUEBERRY, 20, 57.0)[5] < .5)
 	print("crop checks passed" if ok else "CROP CHECKS FAILED")
 	quit(0 if ok else 1)

@@ -855,18 +855,47 @@ func _drive(c: Dictionary, dt: float) -> void:
 		dir = (b - a) / L
 	# Round the lane itself across the junction. Interpolating two unrelated
 	# lane offsets after the turn makes the car slide sideways into the exit.
-	var target: Vector2 = a + dir * c.d + Vector2(-dir.y, dir.x) * c.off
+	var before: Vector2 = nodes[c.previous].p if c.has("previous") else a - dir
+	var after: Vector2 = nodes[c.next.k].p
+	var target := _lane(before, a, b, after, c.d, c.off)
 	var reach: float = c.get("corner", CORNER_M)  # a truck swings wide
-	if c.has("previous") and c.d < minf(reach, L * .5):
-		target = _corner(nodes[c.previous].p, a, b, c.d, c.off, reach)
-	elif L - c.d < minf(reach, L * .5):
-		target = _corner(a, b, nodes[c.next.k].p, c.d - L, c.off, reach)
+	if c.has("previous") and c.d < minf(reach, L * .5) and _sharp(before, a, b):
+		target = _corner(before, a, b, c.d, c.off, reach)
+	elif L - c.d < minf(reach, L * .5) and _sharp(a, b, after):
+		target = _corner(a, b, after, c.d - L, c.off, reach)
 	var motion: Vector2 = (target - c.pos) * (1.0 - exp(-dt * 9.0))
 	c.pos += motion
 	if motion.length_squared() > .000001 and c.speed > .2:
 		var turn_to := angle_difference(c.yaw, atan2(motion.x, motion.y))
 		var max_turn := dt * clampf(c.speed * .5, .65, 1.8)
 		c.yaw = wrapf(c.yaw + clampf(turn_to * (1.0 - exp(-dt * 10.0)), -max_turn, max_turn), -PI, PI)
+
+
+const SHARP := .7  # radians: a sharper turn than this is a junction's corner (_corner), else the road bends through it (_lane)
+
+
+static func _sharp(a: Vector2, b: Vector2, d: Vector2) -> bool: return absf(a.direction_to(b).angle_to(b.direction_to(d))) > SHARP
+
+
+# The lane d metres along a-b, offset m right of the middle: a spline through the way's points, so a long bend is one curve rather
+# than a row of straights. At a point both stretches share the direction halfway between them; the handles are short enough that
+# the curve stays within about half a metre of the road as drawn, which is still straight between its points.
+static func _lane(before: Vector2, a: Vector2, b: Vector2, after: Vector2, d: float, offset: float) -> Vector2:
+	var L := a.distance_to(b)
+	var u := a.direction_to(b)
+	var ends := [u, u]
+	var handles := [L / 3.0, L / 3.0]
+	var others := [before.direction_to(a), b.direction_to(after)]
+	for i in 2:
+		var turn: float = others[i].angle_to(u)
+		if others[i] == Vector2.ZERO or absf(turn) > SHARP: continue
+		ends[i] = (others[i] + u).normalized()
+		handles[i] = minf(L / 3.0, 2.7 / maxf(absf(turn), .001))  # the bulge is about .375 x handle x turn / 2
+	var p1: Vector2 = a + ends[0] * handles[0]
+	var p2: Vector2 = b - ends[1] * handles[1]
+	var t := clampf(d / L, 0.0, 1.0)
+	var along := a.bezier_derivative(p1, p2, b, t).normalized()
+	return a.bezier_interpolate(p1, p2, b, t) + Vector2(-along.y, along.x) * offset
 
 
 # A cubic with end tangents parallel to both streets. Each bend uses at most

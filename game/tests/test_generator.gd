@@ -19,7 +19,7 @@ func _init() -> void:
 		ms, W.meshes.size(), tris, W.inst.size(), inst, W.lamps.size(), W.tails.size(), W.solids.size(), W.obstacles.size()])
 	print("spawn ", W.spawn)
 	var ok := true
-	ok = _check("street lamps", W.lamps.size(), 670) and ok
+	ok = _check("street lamps", W.lamps.size(), 672) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
 	ok = _check("building footprints", W.solids.size(), 1642) and ok
 	ok = _check("footprints with a wall top (sky-light map)", W.solid_h.size(), 1642) and ok
@@ -35,7 +35,7 @@ func _init() -> void:
 		if not WorldGenerator.in_poly(c, sp) or edge < 1.0 or (px.r > 0.0 and px.g < .995): held += 1  # an L-shaped footprint's centre can lie outside it or by an edge, which the map rounds to its 1 m texels
 	ok = _check("houses held by the sky-light map", held, W.solids.size()) and ok
 	ok = _check("open ground at the sky-light map's corner", int(aimg.get_pixel(0, 0).r * 100), 0) and ok
-	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 651) and ok  # 2026-12-22: Lantmäteriet's missing buildings, roads put right; 2026-12-21: houses stepped back off the road, no plot slivers under .5 m; 2026-12-20 (#51): about two in five free driveways get a car (424 before); 2026-12-19: the bus shelter on the OSM platform
+	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 539) and ok  # 2026-12-22: Lantmäteriet's missing buildings, roads put right; 2026-12-21: houses stepped back off the road, no plot slivers under .5 m; 2026-12-20 (#51): about two in five free driveways get a car (424 before); 2026-12-19: the bus shelter on the OSM platform
 	# fields (Crops, Experiment): parcels on the arable land, every crop grown here, crop edges and bales built
 	var F: Dictionary = W.get("fields", {})
 	var seeds: PackedVector4Array = F.get("seeds", PackedVector4Array())
@@ -81,7 +81,7 @@ func _init() -> void:
 	ok = _check("platform points off rail head + PLATFORM_H, inside the train's clearance, not walkable", plat[0] + plat[1] + plat[2], 0) and ok
 	print("railway fences: %d m noise barrier, %d m panel fence" % [G.rail_fence_m.barrier, G.rail_fence_m.fence])
 	ok = _check("railway fence metres (barrier + panel, 10 m bins)", roundi((G.rail_fence_m.barrier + G.rail_fence_m.fence) / 10), 274) and ok
-	ok = _check("country-road letter boxes, and those in shared rows (2026-12-20)", G.mail_rows.reduce(func(a, n): return a + n, 0) * 100 + G.mail_rows.filter(func(n): return n > 1).size(), 26 * 100 + 3) and ok
+	ok = _check("country-road letter boxes, and those in shared rows (2026-12-20)", G.mail_rows.reduce(func(a, n): return a + n, 0) * 100 + G.mail_rows.filter(func(n): return n > 1).size(), 23 * 100 + 3) and ok
 	# collision: the ways stay walkable, and the walk does not start inside something
 	var sp0 := Vector2(W.spawn.x, W.spawn.y)  # (x, z, yaw)
 	print("walls: %d" % W.walls.size())
@@ -333,7 +333,7 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 		var best := INF
 		for c in G._cells(Rect2(d[0], Vector2.ZERO).grow(8)):
 			for sg in G.seg_grid.get(c, []):
-				if WorldGenerator.CARS.has(sg[2]): best = minf(best, WorldGenerator.seg_dist(d[0], sg[0], sg[1]) - WorldGenerator.RW[sg[2]] / 2)
+				if WorldGenerator.CARS.has(sg[2]): best = minf(best, WorldGenerator.seg_dist(d[0], sg[0], sg[1]) - G.seg_w(sg) / 2)
 		if best > 0.0: loose += 1
 	for t in G.cars:
 		for it in G.cars[t]:
@@ -430,10 +430,10 @@ static func blocked_metres(W: Dictionary, R: Array, body := .3, G: WorldGenerato
 	return n
 
 
-# plot fences: two of them never cross, and every section meets another
+# plot fences: two of them never cross, and every section meets another (within the metre in which _drawn_along takes two lines for one)
 func _fence_faults(G: WorldGenerator) -> int:
 	var grid := {}
-	for f in G.plot_fence: for c in G._cells(Rect2(f[0], Vector2.ZERO).expand(f[1]).grow(.5)): grid.get_or_add(c, []).append(f)
+	for f in G.plot_fence: for c in G._cells(Rect2(f[0], Vector2.ZERO).expand(f[1]).grow(1)): grid.get_or_add(c, []).append(f)
 	var bad := 0
 	for f in G.plot_fence:
 		var joined := false
@@ -441,7 +441,7 @@ func _fence_faults(G: WorldGenerator) -> int:
 		for c in G._cells(Rect2(f[0], Vector2.ZERO).expand(f[1])):
 			for o in grid.get(c, []):
 				if is_same(o, f): continue
-				for q in f.slice(0, 2): joined = joined or WorldGenerator.seg_dist(q, o[0], o[1]) < .3
+				for q in f.slice(0, 2): joined = joined or WorldGenerator.seg_dist(q, o[0], o[1]) < 1.0
 				var hit = Geometry2D.segment_intersects_segment(f[0], f[1], o[0], o[1])
 				if hit == null or absf((f[1] - f[0]).normalized().cross((o[1] - o[0]).normalized())) < .05: continue  # end to end on one line
 				across = across or [f[0], f[1], o[0], o[1]].all(func(q: Vector2) -> bool: return q.distance_to(hit) > .3)

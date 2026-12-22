@@ -41,6 +41,7 @@ tests=(
   test_map.gd
   test_traffic.gd
   test_buses.gd
+  test_parking.gd
   test_town.gd
   test_train.gd
   test_ducks.gd

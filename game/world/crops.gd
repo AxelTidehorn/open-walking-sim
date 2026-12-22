@@ -8,6 +8,16 @@
 # approximations from Swedish practice, not data: ley dominates the dairy country of the highland, winter wheat and rape are rarer there.
 const NAMES := ["vall", "korn", "havre", "vete", "raps", "majs", "potatis", "vall"]  # two leys: cut ~12 days apart
 const LAG := 2.5
+# What grows wild (sward.gd), in g_crops after the crops: meadow and pasture, sedge on wetland, reed by the water, young grass with
+# fireweed on clear-cuts, and the forest's blueberry and lingonberry. Same keys as CAL; here flowers means flowers or berries showing.
+const MEADOW := 8
+const SEDGE := 9
+const REED := 10
+const CLEARING := 11
+const BLUEBERRY := 12
+const LINGON := 13
+const KINDS := 14
+const COLUMNS := 16  # g_crops' width (world.gdshader; a kind is coded (k + .5) / COLUMNS)
 const SOIL := "#7a573a"
 # [day, colour, height m, soil, rows, stubble, flowers, bales]; between keys the state is interpolated, a key a day after another is a step
 const CAL := [
@@ -36,10 +46,22 @@ const CAL := [
 		[175, "#4e8236", .45, .3, 1, 0, 0, 0], [190, "#5a8a3e", .5, .1, .8, 0, .4, 0], [215, "#5a7e3a", .5, .1, .8, 0, 0, 0], [235, "#7a7a44", .35, .3, .8, 0, 0, 0],
 		[248, "#5a4a34", .2, .6, .8, 0, 0, 0], [258, SOIL, 0, 1, .3, 0, 0, 0], [259, SOIL, 0, 1, 0, 0, 0, 0]],
 ]
+const WILD := [
+	[[1, "#8a7e52", .1, 0, 0, 0, 0, 0], [110, "#7e8048", .08, 0, 0, 0, 0, 0], [140, "#64963a", .25, 0, 0, 0, 0, 0], [151, "#649438", .3, 0, 0, 0, 1, 0],
+		[186, "#6e9440", .55, 0, 0, 0, 1, 0], [225, "#8a9648", .5, 0, 0, 0, 1, 0], [240, "#8e9048", .4, 0, 0, 0, 0, 0], [290, "#8a8048", .25, 0, 0, 0, 0, 0]],
+	[[1, "#9a8858", .2, 0, 0, 0, 0, 0], [120, "#8a8450", .15, 0, 0, 0, 0, 0], [160, "#5a8446", .45, 0, 0, 0, 0, 0], [220, "#6a8844", .55, 0, 0, 0, 0, 0], [275, "#a88a48", .4, 0, 0, 0, 0, 0]],
+	[[1, "#b8a470", 1.4, 0, 0, 0, 0, 0], [130, "#a89c68", 1.0, 0, 0, 0, 0, 0], [170, "#6a8a42", 1.3, 0, 0, 0, 0, 0], [220, "#748a46", 1.8, 0, 0, 0, 0, 0], [285, "#bca468", 1.7, 0, 0, 0, 0, 0]],
+	[[1, "#8a7650", .15, 0, 0, 0, 0, 0], [125, "#7e7e48", .12, 0, 0, 0, 0, 0], [160, "#5e8e38", .5, 0, 0, 0, 0, 0], [186, "#649038", .8, 0, 0, 0, 1, 0],
+		[225, "#72883c", .85, 0, 0, 0, 1, 0], [250, "#9a7038", .7, 0, 0, 0, 0, 0], [300, "#8a6a40", .35, 0, 0, 0, 0, 0]],
+	[[1, "#5a4a34", .2, 0, 0, 0, 0, 0], [125, "#5e5236", .2, 0, 0, 0, 0, 0], [145, "#6a9a34", .24, 0, 0, 0, 0, 0], [190, "#527e30", .3, 0, 0, 0, 0, 0],
+		[191, "#527e30", .3, 0, 0, 0, 1, 0], [240, "#5a7a30", .3, 0, 0, 0, 1, 0], [241, "#6a7a30", .3, 0, 0, 0, 0, 0], [262, "#a85a2c", .26, 0, 0, 0, 0, 0], [295, "#5a4a34", .2, 0, 0, 0, 0, 0]],
+	[[1, "#2c4a2a", .14, 0, 0, 0, 0, 0], [150, "#3a6230", .16, 0, 0, 0, 0, 0], [219, "#34582c", .17, 0, 0, 0, 0, 0], [220, "#34582c", .17, 0, 0, 0, 1, 0],
+		[290, "#305230", .16, 0, 0, 0, 1, 0], [291, "#2c4a2a", .15, 0, 0, 0, 0, 0]],
+]
 static var _sent := Vector2(-1, -1)
 
 
-static func cal(k: int) -> Array: return CAL[0 if k == 7 else k]
+static func cal(k: int) -> Array: return WILD[k - MEADOW] if k >= MEADOW else CAL[0 if k == 7 else k]
 
 
 static func day_at(k: int, day: int, lat: float) -> float:  # the calendar day this crop is at on a day of the year here
@@ -88,8 +110,8 @@ static func pick(u: float, lat: float) -> int:  # the crop for a parcel whose dr
 
 
 static func image(day: int, lat: float) -> Image:
-	var img := Image.create(NAMES.size(), 3, false, Image.FORMAT_RGBA8)
-	for k in NAMES.size():
+	var img := Image.create(COLUMNS, 3, false, Image.FORMAT_RGBA8)
+	for k in KINDS:
 		var s := state(k, day, lat)
 		var c: Color = s[0]
 		img.set_pixel(k, 0, Color(c.r, c.g, c.b, s[1] / 3.0))

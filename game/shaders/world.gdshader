@@ -64,6 +64,7 @@ const int BAYER[16]=int[](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
 const vec3 win_col=vec3(.949,.831,.580);
 const vec3 tail_col=vec3(1.,.2,.14);
 const float TANA=.62;
+const float SWARD_R=36.;  // the standing crop is drawn as blades this far (sward.gd R)
 const float AO_K=.8;  // how dark the sky light gets where the houses and crowns hide all of the sky
 const float LAMP_H=5.95,TAIL_H=.72;  // lamp and tail-lamp height above their ground (generator.gd); the ground under one is y minus this
 
@@ -211,7 +212,7 @@ void vertex(){
     VERTEX.xz=vec2(VERTEX.x*h.y+VERTEX.z*h.x,-VERTEX.x*h.x+VERTEX.z*h.y);NORMAL.xz=vec2(NORMAL.x*h.y+NORMAL.z*h.x,-NORMAL.x*h.x+NORMAL.z*h.y);
     VERTEX.xz+=p/s;VERTEX.y+=.006*sin(TIME*1.7+h1(o)*9.)/s;
     if(g_snow>.6)VERTEX=vec3(0.);}
-  if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*8.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
+  if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*16.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
   if(instanced&&(cls==5||cls==12)){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
     vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),sp=length(g_wind),s=clamp(sp/6.,.15,1.6);
     float ph=h1(MODEL_MATRIX[3].xz)*6.283;
@@ -219,6 +220,22 @@ void vertex(){
     vec2 dir=sp>.1?g_wind/sp:vec2(1.,0.);
     vec3 d=vec3(dir.x,0.,dir.y)*(hh*hh*.0025*s*sw)+vec3(sin(TIME*3.1+dot(w0,vec3(1.3,2.1,1.7))),sin(TIME*2.7+dot(w0,vec3(2.2,1.1,1.9)))*.5,sin(TIME*2.9+dot(w0,vec3(1.7,1.4,2.3))))*(.02*s*clamp(hh*.3,.2,1.));
     VERTEX+=inverse(mat3(MODEL_MATRIX))*d;}
+  if(cls==24){  // what stands round the walker (sward.gd): a crop, grass or berry sprigs; height and ears from its state on the day, bent by the wind
+    int k=int(INSTANCE_CUSTOM.r*16.);vec4 c0=texelFetch(g_crops,ivec2(k,0),0),c1=texelFetch(g_crops,ivec2(k,1),0);
+    float id=fract(UV.x),ear=step(1.,UV.x),up=UV.y;
+    bool sprig=k>=12;
+    vec3 o=MODEL_MATRIX[3].xyz;
+    float far=sprig?SWARD_R*.65:SWARD_R;
+    float h=c0.a*3.*(.8+.4*fract(id*7.3+INSTANCE_CUSTOM.g*5.))*(1.-smoothstep(far*.7,far,distance(o.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz)));
+    // the small top pieces: a cereal's ears, a reed's panicle, flowers on some stalks of some tufts, berries
+    bool top=(k>=1&&k<=3)?c0.a*3.>.45:k==10?true:c1.a>.5&&(sprig?fract(id*5.7+INSTANCE_CUSTOM.b*3.)>.35:(k==8||k==11)&&fract(id*3.1+INSTANCE_CUSTOM.b*7.)>.8);
+    if((ear>.5&&!top)||h<.02||g_snow>.6)VERTEX=vec3(0.);
+    else{VERTEX.y*=h;VERTEX.xz*=sprig?1.:.6+.4*min(h,1.);
+      float sp=length(g_wind),s=clamp(sp/6.,.2,1.4)*(sprig?.25:1.);vec2 dir=sp>.1?g_wind/sp:vec2(1.,0.);
+      float gust=vn(o.xz*.09-dir*TIME*(.6+s));  // waves running through the field with the wind
+      float bend=up*up*h*s*(.1+.45*gust+.05*sin(TIME*3.+id*20.+o.x*2.+o.z));
+      vec2 b=dir*bend;VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(b.x,-bend*bend*.5/h,b.y);
+      col=vec4(INSTANCE_CUSTOM.r,ear,id,up);}}
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   if(cls==23)lp=VERTEX;  // a car's paint: its own space, so the dirt rides with it
   if(cls==15)car_h=h1(MODEL_MATRIX[3].xz);
@@ -229,14 +246,14 @@ void vertex(){
     lp=VERTEX;lc=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;
     lp=vec3(lp.x,(lp.y-k.z)*k.w+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-k.z)*k.w+.86,-1.45+(lc.z-k.x)*k.y);
     ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.w,ls.z*k.y));}
-  col=instanced&&cls!=21?INSTANCE_CUSTOM:COLOR;
+  if(cls!=24)col=instanced&&cls!=21?INSTANCE_CUSTOM:COLOR;  // the standing crop set its own above
   if(instanced && cls==6 && col.a<.95){ // picket_colour: board centres at .185 + .2*i, rails sit behind them
     float centre=.185+.2*(round(col.a*10.)-1.);
     if(VERTEX.z>0. && abs(VERTEX.x-centre)<.045)
       col.rgb=mix(col.rgb,vec3(.80,.64,.42),.72);
     col.a=1.; // restore vertical wood detail
   }
-  if(cls==22&&!instanced){float dy=-COLOR.a*(3.-texelFetch(g_crops,ivec2(int(COLOR.r*8.),0),0).a*3.*(.85+.3*h1(floor(wp.xz*2.+.5))));wp.y+=dy;VERTEX.y+=dy;}  // a crop's side: built 3 m tall (generator.gd CROP_TOP), its top lowered to the crop
+  if(cls==22&&!instanced){float near=smoothstep(SWARD_R*.7,SWARD_R,distance(wp.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz));float dy=-COLOR.a*(3.-near*texelFetch(g_crops,ivec2(int(COLOR.r*16.),0),0).a*3.*(.85+.3*h1(floor(wp.xz*2.+.5))));wp.y+=dy;VERTEX.y+=dy;}  // a crop's side: built 3 m tall (generator.gd CROP_TOP), its top lowered to the crop
   if(cls==16){float k=smoothstep(.1,.8,g_snow);float dy=-(COLOR.a+.08)*(1.-k);wp.y+=dy;VERTEX.y+=dy;}  // plough ridges (alpha: height) sink under the ground until there is snow
 }
 
@@ -261,7 +278,7 @@ float folds(vec3 P,vec3 N,float dist){  // soft, uneven vertical folds in fabric
   return .9+.1*(.6*cos(x*31.+1.7*sin(x*7.3))+.4*cos(x*13.1+1.3))*fd(.2,dist*g_pxk);}
 
 // a field (generator.gd _fields): the parcel's crop on the day, as soil, rows, tramlines, stubble, swaths and flowers; px the pixel's size in metres
-vec3 field(vec3 a,vec3 P,float fm,float px){
+vec3 field(vec3 a,vec3 P,float fm,float px,float near){  // near: 1 where the blades stand round the walker
   if(fm+(vn(P.xz*.4)-.5)*.08<.62)return a;  // the headland: the ground's own grass
   float bd=1e12;int bi=0;
   for(int i=0;i<128;i++){if(i>=FPN)break;vec2 d=P.xz-FP[i].xy;float dd=dot(d,d);if(dd<bd){bd=dd;bi=i;}}
@@ -279,6 +296,9 @@ vec3 field(vec3 a,vec3 P,float fm,float px){
   float h=c0.a*3.;
   crop*=1.+.14*(vn(P.xz*.08-g_drift.xy*.06)-.5)*smoothstep(.3,.6,h)*(1.-c1.b);  // wind going through the standing crop
   vec3 c=mix(soil,crop,cov);
+  // where the blades stand (sward.gd) the ground is what is under them: soil, litter under a ley, straw over it in stubble
+  float under=near*step(.04,h);
+  c=mix(c,mix(soil*.85,crop,max(c1.b*.5,k==0||k==7?.25:0.)),under);
   if(k==6)c*=1.+c1.g*.2*sin(r*6.283)*fd(.75,fx);  // potato ridges, lit on one side
   if(k>=1&&k<=4){float d=abs(fract(u.x/24.)*24.-12.);c=mix(c,soil*1.1,(1.-smoothstep(.15,.3,abs(d-.9)))*.6*fd(.5,fx)*step(.1,h)*(1.-c1.b));}  // tramlines every 24 m
   if(k==0||k==7)c=mix(c,vec3(.6,.6,.36),c1.b*step(fract(u.x/7.),.17)*fd(1.,fx));  // cut ley: the swaths drying in rows
@@ -354,11 +374,22 @@ void fragment(){
   if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, not yellow
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
-  if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;if(fm>.5)a=field(a,P,fm,dist*g_pxk);}}
-  if(m==22&&!instanced){vec4 c0=texelFetch(g_crops,ivec2(int(col.r*8.),0),0),c1=texelFetch(g_crops,ivec2(int(col.r*8.),1),0);  // a crop's side: stalks, darker down among them
+  if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;if(fm>.5)a=field(a,P,fm,dist*g_pxk,1.-smoothstep(SWARD_R*.7,SWARD_R,distance(P.xz,CAMERA_POSITION_WORLD.xz)));}}
+  if(m==22&&!instanced){vec4 c0=texelFetch(g_crops,ivec2(int(col.r*16.),0),0),c1=texelFetch(g_crops,ivec2(int(col.r*16.),1),0);  // a crop's side: stalks, darker down among them
     vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
     float l=vn3(P*vec3(2.2,1.4,2.2))*.6+vn3(P*5.)*.4*fd(.25,dist*g_pxk);
     a=mix(c0.rgb,vec3(.3,.45,.2),c1.a*(1.-smoothstep(.55,.85,col.a)))*(l>.6?1.22:l<.4?.68:1.)*(.45+.55*smoothstep(0.,.9,col.a))*(.9+.2*step(.5,fract(s*7.))*fd(.14,dist*g_pxk));}
+  if(m==24){int k=int(col.r*16.);vec4 c0=texelFetch(g_crops,ivec2(k,0),0),c1=texelFetch(g_crops,ivec2(k,1),0);  // a blade, a leaf, an ear, a flower or a berry
+    a=c0.rgb*(.85+.3*fract(col.b*5.3))*mix(.45,1.,col.a);
+    if(k==4)a=mix(a,vec3(.3,.45,.2)*mix(.6,1.,col.a),c1.a*(1.-smoothstep(.55,.85,col.a)));  // rape: flowers on top, green stalks below
+    if(col.g>.5){float t=fract(col.b*11.7);
+      a=k==8?(t<.4?vec3(.95,.93,.85):t<.75?vec3(.96,.82,.18):vec3(.6,.4,.75))  // ox-eye daisy, buttercup, clover
+        :k==11?vec3(.78,.28,.56)  // fireweed
+        :k==10?vec3(.42,.3,.26)*(.85+.3*t)
+        :k==12?vec3(.2,.24,.48)
+        :k==13?vec3(.72,.08,.1)
+        :a*vec3(1.18,1.1,.85);}  // ears
+    N=normalize(mix(N,vec3(0.,1.,0.),.7));}  // lit like the ground it grows from, not each blade its own facet
   if(m==10){float sd=shore(P.xz);if(sd<4.5){  // the waterline: wet earth, then sand and bare soil in patches up the bank; grass seldom grows into the water
     float d=sd+(vn(P.xz*.55)-.5)*1.4+(vn(P.xz*2.1)-.5)*.5;  // a ragged edge
     vec3 soil=mix(vec3(.42,.29,.18),vec3(.72,.58,.38),smoothstep(.45,.6,vn(P.xz*.13+3.)))*(.94+.12*h1(floor(P.xz*14.))*fd(.07,dist*g_pxk));  // brown earth or warm sand by stretch, finer grained than gravel
@@ -417,6 +448,9 @@ void fragment(){
   float pud=0.;  // standing water on flat roads and gravel after rain: patches of 1-4 m, more the wetter the ground
   if((m==2||m==11)&&g_puddle>.05&&N.y>.97){pud=smoothstep(-.02,.02,vn(P.xz*.42+7.)*.65+vn(P.xz*1.3)*.35-.8+.22*g_puddle);
     a=mix(a,a*.55,pud);a=mix(a,a*1.5+.04,drops(P.xz,TIME)*g_rain*pud*fd(.5,dist*g_pxk));}
+  if((m==2||m==10||m==11)&&g_rain>.01&&N.y>.9){  // raindrops striking the ground: small rings in two layers, more the harder it rains
+    float hit=max(drops(P.xz*2.,TIME*1.6),drops(P.xz*2.+.37,TIME*1.6+.45)*step(.35,g_rain));
+    a=mix(a,a*1.5+.14,hit*min(1.,g_rain*1.6)*fd(.12,dist*g_pxk));}
   float refl=max(m==3?.28+.12*wv:m==2?g_wet:0.,pud*.95);
   if(refl>0.){float r=max(refl*.45,pud*.7);keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,.3)*.8*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;

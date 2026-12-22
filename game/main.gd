@@ -15,7 +15,9 @@ var snow: Snow
 var swarm: Swarm
 var midge := 0.0  # how thick the swarms are, 0..1 (Swarm.amount)
 var leaves: Leaves
+var sward := preload("res://world/sward.gd").new()
 var smoke: Smoke
+var spray: Spray
 var motes: Motes
 var prints: Footprints
 var view: TextureRect
@@ -208,8 +210,11 @@ func _ready() -> void:
 	vp.add_child(snow)
 	swarm = Swarm.new()
 	vp.add_child(swarm)
+	vp.add_child(sward)
 	leaves = Leaves.new()
 	vp.add_child(leaves)
+	spray = Spray.new()
+	vp.add_child(spray)
 	smoke = Smoke.new()
 	vp.add_child(smoke)
 	motes = Motes.new()
@@ -944,10 +949,16 @@ func _process(dt: float) -> void:
 	cam.position = Vector3(player.x, walker.eye + sw.y + foot + float(shot.get("rise", "0")), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing, state.hour)  # dt 0: still mutes the engines
+	if traffic:
+		var now: Dictionary = Atmosphere.SEASONS[state.season]
+		var snowy := float(now.get("fsnow" if Atmosphere.fjall else "snow", 0.0))
+		spray.update(traffic.cars, cam.position, 0.0 if snowy > .3 else clampf(maxf(sky.rain * 2.0, state.moist), 0.0, 1.0), snowy, float(now.get("heat", 0.0)), traffic.hubs)
+	else: spray.visible = false
 	if train: train.tick(0.0 if held else dt, cam.position, state.hour, menu.visible or not playing)
 	if ducks: ducks.tick(0.0 if held else dt, cam.position, float(Atmosphere.SEASONS[state.season].get("snow", 0.0)) > .6)  # frozen water: none
 	if town_life: town_life.tick(0.0 if held else dt, cam.position, state.season, traffic.cars)
 	world.update_near(cam.position, frame_n)
+	sward.update(world, cam.position)
 	if Vector2(player.x, player.z).distance_to(mist_at) > 300.0: mist_floor()
 	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: smoke.update(world.chimneys, cam.position)

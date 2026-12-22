@@ -464,4 +464,6 @@ if NEAR_SRC == "lm" and TILE == (0, 0):
         sys.stderr.write(f"{AREA}: {lm_buildings.tag(out, LL, HALF)}\n")
         out["attribution"] += LM_CREDIT
     except Exception as e: sys.stderr.write(f"WARNING: no building types from Lantmäteriet ({e}); run --buildings later\n")
+import road_widths
+road_widths.add(out)  # NVDB: Swedish places; a road it does not know keeps its class width
 json.dump(out, sys.stdout, separators=(",", ":"))
