@@ -78,6 +78,11 @@ varying vec3 ls;  // the sun's direction in the same (stretched) car space
 
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
+// how hard it blows at q now, 0 a lull .. 1 the middle of a gust: patches some 20 m across that travel with the wind (g_drift), swelling with the
+// gust one hears. shortcut: the patches jump once when g_drift wraps, after hours of one wind; make the noise periodic if that is ever seen
+float gusts(vec2 q){q-=g_drift.xy;return smoothstep(.35,.75,vn(q*.055)*.65+vn(q*.16+7.3)*.35)*mix(.55,1.,g_drift.w);}
+float wind_k(){return clamp(length(g_wind)/6.,.15,1.6);}  // the weather's wind as a strength: 1 at 6 m/s
+vec2 wind_dir(){float sp=length(g_wind);return sp>.1?g_wind/sp:vec2(1.,0.);}
 // the cloud deck, shared by the sky (post.gdshader) and cloud shadows (world.gdshader): two layers drifting at different speeds, so shapes change
 const float DECK=1500.;
 float cloud(vec2 w,float soft){vec2 q=(w-g_cloud_off)/DECK,q2=(w-g_cloud_off*1.7-vec2(g_cloud_off.y,-g_cloud_off.x)*.35)/DECK;
@@ -264,11 +269,11 @@ void vertex(){
   if(cls==25&&g_stakes<.5)VERTEX=vec3(0.);  // snow stakes: out October to May
   if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*16.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
   if(instanced&&(cls==5||cls==12)){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
-    vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),sp=length(g_wind),s=clamp(sp/6.,.15,1.6);
+    vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),s=wind_k(),g=gusts(MODEL_MATRIX[3].xz);
     float ph=h1(MODEL_MATRIX[3].xz)*6.283;
-    float sw=sin(g_drift.z+ph)*.6+sin(TIME*2.3+ph*1.7)*.4+mix(.35,1.05,g_drift.w);  // gusts: a lean with the wind that comes and goes, as it sounds
-    vec2 dir=sp>.1?g_wind/sp:vec2(1.,0.);
-    vec3 d=vec3(dir.x,0.,dir.y)*(hh*hh*.0025*s*sw)+vec3(sin(TIME*3.1+dot(w0,vec3(1.3,2.1,1.7))),sin(TIME*2.7+dot(w0,vec3(2.2,1.1,1.9)))*.5,sin(TIME*2.9+dot(w0,vec3(1.7,1.4,2.3))))*(.02*s*clamp(hh*.3,.2,1.));
+    float sw=.2+1.3*g+(.3+.5*g)*(sin(g_drift.z+ph)*.6+sin(TIME*2.3+ph*1.7)*.4);  // a gust reaches one tree after another: it leans over, and swings while it lasts
+    vec2 dir=wind_dir();
+    vec3 d=vec3(dir.x,0.,dir.y)*(hh*sqrt(hh)*.014*s*sw)+vec3(sin(TIME*3.1+dot(w0,vec3(1.3,2.1,1.7))),sin(TIME*2.7+dot(w0,vec3(2.2,1.1,1.9)))*.5,sin(TIME*2.9+dot(w0,vec3(1.7,1.4,2.3))))*((.015+.04*g)*s*clamp(hh*.3,.2,1.));
     VERTEX+=inverse(mat3(MODEL_MATRIX))*d;}
   if(cls==24){  // what stands round the walker (sward.gd): a crop, grass or berry sprigs; height and ears from its state on the day, bent by the wind
     int k=int(INSTANCE_CUSTOM.r*16.);vec4 c0=texelFetch(g_crops,ivec2(k,0),0),c1=texelFetch(g_crops,ivec2(k,1),0);
@@ -281,11 +286,11 @@ void vertex(){
     bool top=(k>=1&&k<=3)?c0.a*3.>.45:k==10?true:c1.a>.5&&(sprig?fract(id*5.7+INSTANCE_CUSTOM.b*3.)>.35:(k==8||k==11)&&fract(id*3.1+INSTANCE_CUSTOM.b*7.)>.8);
     if((ear>.5&&!top)||h<.02||g_snow>.6)VERTEX=vec3(0.);
     else{VERTEX.y*=h;VERTEX.xz*=sprig?1.:.6+.4*min(h,1.);
-      float sp=length(g_wind),s=clamp(sp/6.,.2,1.4)*(sprig?.25:1.);vec2 dir=sp>.1?g_wind/sp:vec2(1.,0.);
-      float gust=vn(o.xz*.09-dir*TIME*(.6+s));  // waves running through the field with the wind
-      float bend=up*up*h*s*(.1+.45*gust+.05*sin(TIME*3.+id*20.+o.x*2.+o.z));
-      vec2 b=dir*bend;VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(b.x,-bend*bend*.5/h,b.y);
-      col=vec4(INSTANCE_CUSTOM.r,ear,id,up);}}
+      float s=min(wind_k(),1.4)*(sprig?.25:1.),g=gusts(o.xz);vec2 dir=wind_dir();
+      float lean=min(s*(.06+.62*g+(.04+.13*g)*sin(TIME*4.6+id*5.+dot(o.xz,vec2(1.1,.8)))),1.15)*up;  // radians: gusts run through the field and lay it over, and it quivers in them
+      vec2 b=(dir*sin(lean)+vec2(-dir.y,dir.x)*s*(.02+.06*g)*up*sin(TIME*3.7+id*20.+o.x*2.+o.z))*h*up;
+      VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(b.x,(cos(lean)-1.)*h*up,b.y);
+      col=vec4(INSTANCE_CUSTOM.r,ear>.5?1.:lean*.4,id,up);}}  // g: 1 a top piece, under .5 a stalk and how far it leans
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   if(cls==23)lp=VERTEX;  // a car's paint: its own space, so the dirt rides with it
   if(cls==15)car_h=h1(MODEL_MATRIX[3].xz);
@@ -344,7 +349,7 @@ vec3 field(vec3 a,vec3 P,float fm,float px,float near){  // near: 1 where the bl
   cov=mix(cov,band,c1.g*fd(sp,fx));
   vec3 crop=c0.rgb*(.92+.16*vn(P.xz*.5))*(1.+grain(P.xz,px)*.14);
   float h=c0.a*3.;
-  crop*=1.+.14*(vn(P.xz*.08-g_drift.xy*.06)-.5)*smoothstep(.3,.6,h)*(1.-c1.b);  // wind going through the standing crop
+  crop*=1.+.2*min(wind_k(),1.4)*(gusts(P.xz)-.35)*smoothstep(.3,.6,h)*(1.-c1.b);  // wind going through the standing crop
   vec3 c=mix(soil,crop,cov);
   // where the blades stand (sward.gd) the ground is what is under them: soil, litter under a ley, straw over it in stubble
   float under=near*step(.04,h);
@@ -435,6 +440,7 @@ void fragment(){
     a=mix(c0.rgb,vec3(.3,.45,.2),c1.a*(1.-smoothstep(.55,.85,col.a)))*(l>.6?1.22:l<.4?.68:1.)*(.45+.55*smoothstep(0.,.9,col.a))*(.9+.2*step(.5,fract(s*7.))*fd(.14,dist*g_pxk));}
   if(m==24){int k=int(col.r*16.);vec4 c0=texelFetch(g_crops,ivec2(k,0),0),c1=texelFetch(g_crops,ivec2(k,1),0);  // a blade, a leaf, an ear, a flower or a berry
     a=c0.rgb*(.85+.3*fract(col.b*5.3))*mix(.45,1.,col.a);
+    if(col.g<.5)a*=1.+.9*col.g*col.a;  // laid over it shows its paler side, so a gust is seen crossing the field
     if(k==4)a=mix(a,vec3(.3,.45,.2)*mix(.6,1.,col.a),c1.a*(1.-smoothstep(.55,.85,col.a)));  // rape: flowers on top, green stalks below
     if(col.g>.5){float t=fract(col.b*11.7);
       a=k==8?(t<.4?vec3(.95,.93,.85):t<.75?vec3(.96,.82,.18):vec3(.6,.4,.75))  // ox-eye daisy, buttercup, clover
