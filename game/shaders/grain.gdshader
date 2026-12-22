@@ -2,7 +2,7 @@
 // In photo mode also the lens: barrel distortion, lateral chromatic aberration, highlight glow (old lenses wide open), vignetting.
 // The same material copy draws the photo itself (main.gd shoot()), with alpha averaging the frames of a slow shutter.
 shader_type canvas_item;
-uniform float grain = .1;
+uniform float grain = .17;
 uniform float ca = 0.;      // colour fringe at the corners, in low-res pixels
 uniform float vig = 0.;     // corner darkening
 uniform float dist_k = 0.;  // > 0 barrel, < 0 pincushion
