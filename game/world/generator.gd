@@ -59,6 +59,7 @@ const MAIN_FROM := Vector2(79.5, -172.6)
 const BAY_W := 2.5
 const BAY_D := 5.0
 const BAY_AISLE := 6.0
+const BAY_TAKEN := .33  # of the bays _cars fills (55 %): about one bay in six is taken
 const GOLDEN_SUN_AZ := 250.0  # the spawn faces the golden-hour sun, as in 04
 
 var seed := 4242421
@@ -3078,8 +3079,11 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 	for sl in _parking_slots():  # the OSM parking areas: about half the bays are taken
 		if prng.randf() > .55: continue
 		var type := CarModels.pick(prng.randf())
+		var yaw: float = sl[1] + (prng.randf() - .5) * .08
+		var paint: String = PAINT[type][prng.randi() % PAINT[type].size()]
+		if Pick.at(Pick.key("", "bays"), sl[0], 1.0, 0) > BAY_TAKEN: continue  # after the draws, so the props' stream stays put
 		var o := {x = sl[0].x, z = sl[0].y, r = sl[1], hl = 2.4, hw = 1.0}
-		cars[type].append([sl[0].x, sl[0].y, sl[1] + (prng.randf() - .5) * .08, PAINT[type][prng.randi() % PAINT[type].size()], false, null, null, o])
+		cars[type].append([sl[0].x, sl[0].y, yaw, paint, false, null, null, o])
 		out.obstacles.append(o)
 
 
@@ -3208,6 +3212,9 @@ func _free_cars() -> void:
 			var f := Vector2(sin(it[2]), cos(it[2]))
 			var sd := Vector2(f.y, -f.x)
 			var box := PackedVector2Array([c + f * 2.2 + sd * .9, c + f * 2.2 - sd * .9, c - f * 2.2 - sd * .9, c - f * 2.2 + sd * .9])
+			if _on_carriageway(c, f):
+				out.obstacles.erase(it[7])
+				return false
 			var seen := {}
 			for cell in _cells(Rect2(c, Vector2.ZERO).grow(2.4)):
 				for w in grid.get(cell, []):
@@ -3219,6 +3226,17 @@ func _free_cars() -> void:
 						out.obstacles.erase(it[7])
 						return false
 			return true)
+
+
+# No car stands in the road: none of the streets is wide enough to park along (kerb parking and bays drawn over an aisle both go).
+func _on_carriageway(c: Vector2, f: Vector2) -> bool:
+	var sd := Vector2(f.y, -f.x)
+	for along: float in [-2.2, 0.0, 2.2]:
+		for across: float in [-.9, 0.0, .9]:
+			var q := c + f * along + sd * across
+			for s in seg_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
+				if CARS.has(s[2]) and seg_dist(q, s[0], s[1]) < float(RW.get(s[2], 4.0)) / 2 - .25: return true
+	return false
 
 
 func _draw_cars() -> void:
