@@ -1,8 +1,19 @@
 extends SceneTree
 # Gutters and downpipes (#120) in every town: they hang under an eave outside every building, and a pipe ends just over the ground.
+# Also that every outer wall faces out: from the middle of an L-shaped house its notch walls were taken for facing in, and one saw into the house.
 
 func _initialize() -> void:
 	var ok := true
+	# the roofs of an L, a T and a U: as many parts as they have wings, and nothing over the open ground
+	for c in [[2, [0, 0, 12, 0, 12, 6, 6, 6, 6, 14, 0, 14]], [2, [0, 0, 14, 0, 14, 6, 10, 6, 10, 12, 4, 12, 4, 6, 0, 6]], [3, [0, 0, 16, 0, 16, 12, 11, 12, 11, 5, 5, 5, 5, 12, 0, 12]], [1, [0, 0, 9, 0, 9, 7, 5, 7, 5, 6.8, 0, 6.8]]]:
+		var p := PackedVector2Array()
+		for i in range(0, c[1].size(), 2): p.append(Vector2(c[1][i], c[1][i + 1]))
+		var rs := HouseRoof.parts(p)
+		var sum := 0.0
+		for r in rs: sum += r.get_area()
+		if rs.size() != c[0] or absf(sum - WorldGenerator.area(p)) > 1.1:
+			print("FAIL roof parts: %d, %.1f m2 of %.1f" % [rs.size(), sum, WorldGenerator.area(p)])
+			ok = false
 	for a in ["moheda", "vrigstad", "jokkmokk", "bracke"]:
 		var G := WorldGenerator.new()
 		G.build(JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % a)))
@@ -19,6 +30,24 @@ func _initialize() -> void:
 		print("%s: %d eaves, %d downpipes, %d pieces" % [a, G.eaves.size(), pipes, grp.xforms.size()])
 		if bad or pipes < G.eaves.size() / 2:
 			print("FAIL %s: %d pieces inside out, inside a building or ending wrong" % [a, bad])
+			ok = false
+		var walls := 0
+		var inward := 0
+		for cls in WorldGenerator.CLS.values():
+			if not G.geo.has(cls): continue
+			var vs: PackedVector3Array = G.geo[cls][0]
+			var cs: PackedColorArray = G.geo[cls][1]
+			for i in range(0, vs.size(), 3):
+				if absf(cs[i].a - .98) > .005 and absf(cs[i].a - .48) > .005: continue  # only _wall's faces are marked so
+				var n := (vs[i + 2] - vs[i]).cross(vs[i + 1] - vs[i])
+				if n.length() < .02 or absf(n.normalized().y) > .1: continue
+				n = n.normalized() * .1
+				var m := (vs[i] + vs[i + 1] + vs[i + 2]) / 3
+				walls += 1
+				if G.near_building(m.x + n.x, m.z + n.z, 0.0) and not G.near_building(m.x - n.x, m.z - n.z, 0.0): inward += 1
+		print("%s: %d of %d wall faces turned inwards" % [a, inward, walls])
+		if inward or walls < 1000:
+			print("FAIL " + a + ": walls turned inwards")
 			ok = false
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)

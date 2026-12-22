@@ -18,23 +18,6 @@ static func add(g: WorldGenerator, c: Vector3, u: Vector2, n: Vector2, o: float,
 	g.eaves.append({c = c, u = u, n = n, o = o, hl = hl, ends = ends, col = Color(col, 1.0)})
 
 
-# The two long eaves of _gable_roof's roof, which overhangs the footprint's box by .5: walls stand only under a part of it on an L-shaped plan
-static func gable(g: WorldGenerator, poly: PackedVector2Array, h: float, fc: Dictionary, look: Dictionary) -> void:
-	var b := g._obb(poly)
-	var mid: Vector2 = b[0]
-	var u: Vector2 = b[1]
-	for sd: float in [-1.0, 1.0]:
-		var n := Vector2(-u.y, u.x) * sd
-		var ends := []
-		for i in poly.size():
-			var p := poly[i] - mid
-			var q := poly[(i + 1) % poly.size()] - mid
-			if minf(p.dot(n), q.dot(n)) < b[3] - .15 or absf((q - p).dot(u)) < 1.0: continue
-			for s in [p.dot(u), q.dot(u)]: ends = [s, s] if ends.is_empty() else [minf(ends[0], s), maxf(ends[1], s)]
-		var m: Vector2 = mid + n * b[3]
-		add(g, Vector3(m.x, h - .3, m.y), u, n, .5, b[2] + .4, ends, fc, look)
-
-
 static func draw(g: WorldGenerator) -> void:
 	var list := []  # [transform, colour] of a unit box
 	for e in g.eaves:

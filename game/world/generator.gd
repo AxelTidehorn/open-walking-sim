@@ -1435,7 +1435,7 @@ func _out(poly: PackedVector2Array, i: int) -> Vector2:  # the outward normal of
 	var a := poly[i]
 	var b := poly[(i + 1) % poly.size()]
 	var n := Vector2(b.y - a.y, a.x - b.x).normalized()
-	return -n if in_poly((a + b) / 2 + n * .5, poly) else n
+	return -n if in_poly((a + b) / 2 + n * .05, poly) else n  # a close look: half a metre out can be inside another wing
 
 
 func _buildings(D: Dictionary) -> void:
@@ -1693,7 +1693,7 @@ func _buildings(D: Dictionary) -> void:
 						for pz in [-hw + .35, hw - .35]: _box(SOLID, fc.trim, cp, [x1 - .06, x1 + .06, 0, 2.4, pz - .06, pz + .06])
 						var gq := [G2.call(sg * hl, -hw + .3), G2.call(sg * (hl + 3.4), -hw + .3), G2.call(sg * (hl + 3.4), hw - .3), G2.call(sg * hl, hw - .3)]
 						_drape(PackedVector2Array(gq), GRAVEL, Color("#8a8478"), .04)
-		else:  # flat-roofed block on the real footprint; a church on its real footprint gets a gable roof over its long axis (_gable_roof)
+		else:  # flat-roofed block on the real footprint; a church on its real footprint is drawn by Churches
 			var floors := (2 + (1 if rnd() < .4 else 0)) if big else 1
 			if levels > 0: floors = levels
 			var drawn := floors
@@ -1714,16 +1714,17 @@ func _buildings(D: Dictionary) -> void:
 				fc.plinth = .6 if works else .5
 				if not works: fc.found = fc.col.lerp(Color("#5e5c58"), .9 if barn else .6)  # concrete; a hall's sheet metal already stands on a dark band
 			for i in poly.size():  # sheet-metal halls: blank walls; a shop's street-facing walls get a shop front, a fire station's and car wash's big doors
-				var street_side := in_street(poly[i].lerp(poly[(i + 1) % poly.size()], .5) + _out(poly, i) * 6.0, 14.0)
-				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), cx, cz, false, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side)
+				var mid := poly[i].lerp(poly[(i + 1) % poly.size()], .5)
+				var street_side := in_street(mid + _out(poly, i) * 6.0, 14.0)
+				var inside := mid - _out(poly, i)  # not the footprint's middle: from a wall in an L's notch that lies on the outside
+				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), inside.x, inside.y, false, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side)
 				if facade_on and arche in SHOPFRONT and street_side: facades[-1].front = true  # its glazed door is the way in
 			facade_on = false
 			if not (big and works) and not barn and not shed: _rooms(poly, by, cx, cz)
 			if pitched:
-				_gable_roof(poly, h, fc, roof, .8 if barn else Region.RISE[look.age])
-				if not churches.at.has(bi): Gutters.gable(self, poly, h, fc, look)
+				HouseRoof.draw(self, poly, h, fc, look, roof, .8 if barn else Region.RISE[look.age])
 			else:
-				if fc.has("band") and arche != "" and A > 150: _parapet(poly, h - .1, h + .55, {cls = "plaster", col = fc.band}, cx, cz)  # a coloured parapet
+				if fc.has("band") and arche != "" and A > 150: _parapet(poly, h - .1, h + .55, {cls = "plaster", col = fc.band})  # a coloured parapet
 				elif fk != "": _coping(poly, h, Color("#45484c"))
 				var ix := Geometry2D.triangulate_polygon(poly)
 				for k in range(0, ix.size(), 3):
@@ -1732,15 +1733,14 @@ func _buildings(D: Dictionary) -> void:
 
 
 # A blank wall band from y0 to y1 on the footprint's edges: a parapet
-func _parapet(poly: PackedVector2Array, y0: float, y1: float, fc: Dictionary, cx: float, cz: float) -> void:
+func _parapet(poly: PackedVector2Array, y0: float, y1: float, fc: Dictionary) -> void:
 	if y1 - y0 < .05: return
 	for i in poly.size():
 		var a := poly[i]
 		var b := poly[(i + 1) % poly.size()]
 		var d := b - a
 		if d.length() < .3: continue
-		var nrm := Vector2(d.y, -d.x).normalized()
-		if ((a + b) / 2 - Vector2(cx, cz)).dot(nrm) < 0: nrm = -nrm
+		var nrm := _out(poly, i)
 		var va := Vector3(a.x, y0, a.y)
 		var vb := Vector3(b.x, y0, b.y)
 		var up := Vector3(0, y1 - y0, 0)
@@ -1762,25 +1762,6 @@ func _obb(poly: PackedVector2Array) -> Array:
 		lo = Vector2(minf(lo.x, q.dot(u)), minf(lo.y, q.dot(v)))
 		hi = Vector2(maxf(hi.x, q.dot(u)), maxf(hi.y, q.dot(v)))
 	return [u * (lo.x + hi.x) / 2 + v * (lo.y + hi.y) / 2, u, (hi.x - lo.x) / 2, (hi.y - lo.y) / 2]
-
-
-# Gable roof over the footprint's long axis, eaves at h (Experiment, D-008). shortcut: the roof covers the footprint's bounding box, so over an L-shaped
-# plan it overhangs the notch; churches have a roof per part (churches.gd), use its _bays when a house needs it.
-func _gable_roof(poly: PackedVector2Array, h: float, fc: Dictionary, roof: Color, steep: float) -> void:
-	var o := _obb(poly)
-	var u: Vector2 = o[1]
-	var v := Vector2(-u.y, u.x)
-	var hl: float = o[2] + .4
-	var hw: float = o[3] + .5
-	var rise := minf(hw * steep, 7.0)
-	var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(o[0].x + u.x * s + v.x * t, y, o[0].y + u.y * s + v.y * t)
-	for sd in [-1, 1]: quad(ROOF, roof, P.call(-hl, sd * hw, h - .3), P.call(hl, sd * hw, h - .3), P.call(hl, 0, h + rise), P.call(-hl, 0, h + rise))
-	for s in [-hl + .4, hl - .4]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw + .5, h), P.call(s, hw - .5, h), P.call(s, 0, h + rise - .3)])
-	for s in [-hl, hl]:  # boards along the gable edges, as on the gabled houses
-		for sd in [-1, 1]:
-			var r0: Vector3 = P.call(s, sd * hw, h - .3)
-			var r1: Vector3 = P.call(s, 0, h + rise)
-			quad(SOLID, Color("#e8e4da") if fc.cls == "wood" else fc.trim, r0, r1, r1 - Vector3(0, .16, 0), r0 - Vector3(0, .16, 0))
 
 
 # ---------- plots ----------
@@ -4998,16 +4979,13 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 				if d < bd: bd = d; bi = i
 		if bi < 0: continue
 		var poly: PackedVector2Array = out.solids[bi]
-		var c := _centre(poly)
 		var best := -1
 		var score := INF
 		for k in poly.size():
 			var a := poly[k]
 			var b := poly[(k + 1) % poly.size()]
 			if a.distance_to(b) < 3 or used.get(bi, []).has(k): continue
-			var nrm := Vector2(b.y - a.y, a.x - b.x).normalized()
-			if ((a + b) / 2 - c).dot(nrm) < 0: nrm = -nrm
-			var m := (a + b) / 2 + nrm * 2
+			var m := (a + b) / 2 + _out(poly, k) * 2
 			var d := 60.0
 			var g := Vector2i(floori(m.x / CELL), floori(m.y / CELL))
 			for dx in [-1, 0, 1]:
@@ -5021,8 +4999,7 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 		used[bi].append(best)
 		var a := poly[best]
 		var b := poly[(best + 1) % poly.size()]
-		var nrm := Vector2(b.y - a.y, a.x - b.x).normalized()
-		if ((a + b) / 2 - c).dot(nrm) < 0: nrm = -nrm
+		var nrm := _out(poly, best)
 		var floor_y := -INF  # as _buildings: the floor sits at the highest ground under the house
 		for p in poly: floor_y = maxf(floor_y, height(p.x, p.y))
 		var S := StreetProps.name_sign(q[1], a.distance_to(b) - .6, .08 if a.distance_to(b) > 20 else .046)  # a supermarket's long front gets half-metre letters
