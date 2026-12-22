@@ -1433,7 +1433,9 @@ func _buildings(D: Dictionary) -> void:
 		if poly.size() < 3: continue
 		var A := area(poly)
 		out.solids.append(poly)
-		solid_kind.append("industrial" if type == "industrial" else "house" if A >= 25 and A <= 300 and type in ["yes", "house", "detached", "residential", "semidetached_house", "farm"] else "")
+		var look: Dictionary = looks[bi] if not poi_of.has(bi) else {}  # what the region and the block's age make of an untyped house (Region)
+		var outhouse: bool = look.get("known", false) and look.kind in ["shed", "barn"]  # it stands on its house's plot: no fence, drive or letter box of its own
+		solid_kind.append("industrial" if type == "industrial" else "" if outhouse else "house" if A >= 25 and A <= 300 and type in ["yes", "house", "detached", "residential", "semidetached_house", "farm"] else "")
 		var r := Rect2(poly[0], Vector2.ZERO)
 		for q in poly: r = r.expand(q)
 		for c in _cells(r.grow(3)):  # grown so near_building(.., d <= 2) finds it from neighbouring cells
@@ -1444,11 +1446,12 @@ func _buildings(D: Dictionary) -> void:
 		var works := type == "industrial"  # OSM's type, or LOCAL knowledge in build_world.py
 		var fh: Array = ["#d8d4c8", "plaster"] if church else (pick([["#8c5040", "brick"], ["#a8a49a", "plaster"], ["#7c8c98", "plaster"]]) if big else pick(FAC))
 		if big and works and not church: fh = ["#78a6dc", "wood"]  # light blue sheet metal, the board pattern reads as its ribs; drawn after pick() so the random sequence stays
-		var look: Dictionary = looks[bi] if not poi_of.has(bi) else {}  # what the region and the block's age make of an untyped house (Region)
+		var plain: bool = look.get("kind", "house") == "house"
+		var flats: bool = look.get("kind", "") == "flats"
 		var barn: bool = look.get("kind", "") == "barn"
 		var shed: bool = look.get("kind", "") == "shed"
 		if barn: fh = [Region.RED, "wood"]
-		elif not look.is_empty() and not big:
+		elif not look.is_empty() and (flats or shed or not big):
 			fh = Region.facade(look, _hash(look.x, look.z, 46))
 			if shed and fh[1] != "wood": fh = ["#6a4a34", "wood"]  # a brick house's garage is brown boards
 		var fc := {col = vary(fh[0]), cls = fh[1], bare = barn or shed}
@@ -1484,14 +1487,14 @@ func _buildings(D: Dictionary) -> void:
 			fc.gk = GLASS_KIND.get(arche, 0)
 			fc.doorc = Color(av[4]) if av.size() > 4 else Color("#b8261f")
 			roof = Color(av[2])
-		if not look.is_empty() and (barn or not big):
+		if not look.is_empty() and (barn or shed or flats or not big):
 			var kr := _hash(look.x, look.z, 30)
 			var metal: bool = _hash(cx, cz, 30) < look.region.barn_metal if barn else kr >= look.region.black[look.age]
 			roof = Color("#8a3c2c") if barn or kr < look.region.tile[look.age] else Color("#2e3034")
 			if metal: roof = Color(["#5c6166", "#70757a", "#7a2e28"][int(_hash(look.x, look.z, 32) * 3)])
 			roof = _offset_l(roof, (_hash(cx, cz, 31) - .5) * .08)
 			if metal: roof.a = .5  # world.gdshader: sheet metal
-			if look.age == Region.MID and not shed: fc.plinth = .75  # a raised basement
+			if look.age == Region.MID and plain: fc.plinth = .75  # a raised basement
 		if poly.size() == 4 and not big:  # gabled house on the footprint's long axis
 			var p0 := poly[0]
 			var p1 := poly[1]
@@ -1511,11 +1514,11 @@ func _buildings(D: Dictionary) -> void:
 			if levels > 0: floors = levels
 			var drawnf := floors
 			var shop1g: bool = arche in ["fuel", "grocery", "food", "carwash"] and levels == 0  # a kiosk or small shop is one storey; _wall still makes the draws of the floors above
-			if not look.is_empty() and not barn and levels == 0 and (shed or (look.age == Region.LATE and L < 2.2 * W and _hash(cx, cz, 47) < .8)):
+			if not look.is_empty() and not barn and levels == 0 and (shed or (plain and look.age == Region.LATE and L < 2.2 * W and _hash(cx, cz, 47) < .8)):
 				shop1g = true
 				fc.single = true
 			if shop1g: floors = 1
-			var mexi: bool = arche == "" and not church and A >= 60 and floors == 1 and not barn and not shed and _hash(cx, cz, 1) < (.3 if look.is_empty() else look.region.brick[look.age])  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
+			var mexi: bool = arche == "" and not church and A >= 60 and floors == 1 and plain and _hash(cx, cz, 1) < (.3 if look.is_empty() else look.region.brick[look.age])  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
 			if mexi:
 				var yb := Color("#e2cf8e").lerp(Color("#cdb06a"), _hash(cx, cz, 2))
 				fc.col = yb
@@ -1529,9 +1532,9 @@ func _buildings(D: Dictionary) -> void:
 			var h := floors * FH
 			var rise: float = W / 2 * (1.25 if church else (.45 if A < 30 else .72 if look.is_empty() else Region.RISE[look.age]))
 			# more Swedish types, all from the position hash: a long terrace of units, the brown 70s box with a mono-pitch roof, a 1.5-storey with a gable dormer
-			var radhus: bool = arche == "" and not mexi and not barn and not shed and not church and A >= 110 and L >= 2.2 * W
-			var box70: bool = arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and not barn and not shed and _hash(cx, cz, 5) < (.25 if look.is_empty() else look.region.box[look.age])
-			var fronte: bool = arche == "" and not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and not barn and _hash(cx, cz, 6) < (.2 if look.is_empty() else Region.DORMER[look.age])
+			var radhus: bool = arche == "" and not mexi and not church and (look.get("kind", "") == "row" or (plain and not look.get("known", false) and A >= 110 and L >= 2.2 * W))
+			var box70: bool = arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and plain and _hash(cx, cz, 5) < (.25 if look.is_empty() else look.region.box[look.age])
+			var fronte: bool = arche == "" and not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and plain and _hash(cx, cz, 6) < (.2 if look.is_empty() else Region.DORMER[look.age])
 			if box70:
 				rise = 1.3
 				fc.col = Color("#6a4a34").lerp(Color("#7e5c40"), _hash(cx, cz, 2))
@@ -1543,7 +1546,7 @@ func _buildings(D: Dictionary) -> void:
 			# the older wooden house, by place: horizontal boards on some (rarely on the red ones), window frames in green, blue or
 			# brown on some, its roof red tile, black tile or sheet metal, and on some a gabled porch roof (farstukvist) over the door
 			var trad: bool = arche == "" and not mexi and not box70 and not radhus and not church and fh[1] == "wood" and fh[0] != "#78a6dc"
-			var kvist: bool = trad and not barn and not shed and _hash(cx, cz, 26) < (.45 if look.is_empty() else Region.PORCH[look.age])
+			var kvist: bool = trad and plain and _hash(cx, cz, 26) < (.45 if look.is_empty() else Region.PORCH[look.age])
 			if trad:
 				if _hash(cx, cz, 27) < (.1 if fh[0] == "#8a3a30" else .45): fc.col.a = .5  # world.gdshader: horizontal boards
 				if fh[0] != "#8a3a30" and _hash(cx, cz, 28) < .35: fc.frame = Color(["#3e5a46", "#3a4e66", "#6a3a2a"][int(_hash(cx, cz, 29) * 3)])
@@ -1667,15 +1670,16 @@ func _buildings(D: Dictionary) -> void:
 			if levels > 0: floors = levels
 			var drawn := floors
 			var shop1: bool = arche in ONE_STOREY and levels == 0  # a shop is one storey; _wall still makes the draws of the floors above
+			if shed: shop1 = true
 			if shop1: floors = 1
 			var h := floors * FH + by
 			# #70: a hall, a shop or a large untyped block reads as a building by a few working parts: a plinth in another tone, a door
 			# (loading doors on a hall and a big shop) and an unbroken roof edge. The doors wait for the fences (_facade_doors).
 			var pitched := false  # a house or barn whose footprint is a rectangle but for a porch or a corner gets a gable roof too
-			if not look.is_empty() and (barn or not big):
+			if not look.is_empty() and (barn or shed or flats or not big):
 				var ob := _obb(poly)
 				pitched = A > .78 * 4.0 * ob[2] * ob[3]
-			var fk := "works" if works or barn else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if arche == "" and not church and type == "yes" and A >= 250 else ""
+			var fk := "works" if works or barn else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if arche == "" and not church and type == "yes" and A >= 250 and not shed and not flats else ""
 			facade_on = fk != ""
 			if facade_on:
 				facades.append({i = out.solids.size() - 1, kind = fk, area = A, walls = [], front = false})

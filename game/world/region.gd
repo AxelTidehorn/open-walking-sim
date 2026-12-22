@@ -26,15 +26,18 @@ const ALL := {
 		tile = [.08, .08, .08], black = [.12, .15, .25],
 		brick = [0.0, 0.0, .06], box = [0.0, 0.0, .4], barn_metal = 1.0},
 }
+const FLATS := [["#cfc3a4", "plaster"], ["#d8d4c8", "plaster"], ["#c9a878", "plaster"], ["#8c5040", "brick"], ["#c8b070", "brick"]]  # small blocks of flats, our guess
 const PORCH := [.6, .3, .0]  # a gabled porch roof, per age
 const DORMER := [.3, .15, .0]
 const RISE := [.8, .8, .5]  # the ridge over the eaves as a share of half the width: steep, then low
 const HOUSE := ["yes", "house", "detached", "residential", "semidetached_house", "farm", "garage", "shed"]
+const DWELLING := ["villa", "linked", "row", "flats"]  # Lantmäteriet's purposes (tools/lm_buildings.py), a building row's fourth value
 const DISTRICT := 260.0  # metres between the points the districts' age is drawn at
 const CORE := 160.0  # within this of a church or station it is old
 
 
-# Per building of B: {} (the general look) or {region, age, x, z (whose hash picks the facade: an outbuilding takes its house's), kind = "house", "shed" or "barn"}
+# Per building of B: {} (the general look) or {region, known (Lantmäteriet says so), age, x, z (whose hash picks the facade: an outbuilding takes its house's), kind = "house", "row", "flats",
+# "shed" or "barn"}. Lantmäteriet's purpose decides the kind; where it has none (some 2-9 % of the buildings) it is guessed from size and surroundings.
 static func looks(g: WorldGenerator, D: Dictionary) -> Array:
 	var area: Dictionary = D.get("area", {})
 	var name := String(area.get("name", "")).to_lower()
@@ -64,7 +67,8 @@ static func looks(g: WorldGenerator, D: Dictionary) -> Array:
 			near[cell].append(i)
 	for q in D.get("poi", []): if q[0] == "station": cores.append(Vector2(q[2], q[3]))
 	for i in D.b.size():
-		if not D.b[i][0] in HOUSE: res.append({}); continue
+		var use: String = D.b[i][3] if D.b[i].size() > 3 else ""
+		if not (D.b[i][0] in HOUSE or (D.b[i][0] == "apartments" and use == "flats")) or use in ["industry", "business", "public"]: res.append({}); continue
 		var c := at[i]
 		var A := size[i]
 		var others := 0  # within 100 m
@@ -76,14 +80,18 @@ static func looks(g: WorldGenerator, D: Dictionary) -> Array:
 				var d := c.distance_to(at[j])
 				if j == i or d > 100.0: continue
 				others += 1
+				var of: String = D.b[j][3] if D.b[j].size() > 3 else ""
+				if of != "" and not of in DWELLING: continue  # a known shed is nobody's house
 				if d < hd and size[j] <= 300.0: hd = d; host = j
-				if d < 80.0 and size[j] < A and size[j] <= 250.0: home = true
+				if d < 80.0 and size[j] <= 250.0 and (of != "" or size[j] < A): home = true
 		var fields := 0
 		if others <= 6: for dx in range(-100, 101, 25): for dz in range(-100, 101, 25): if g.cover_at(c.x + dx, c.y + dz) == 3: fields += 1
 		var farm := others <= 6 and fields >= 16  # a fifth of the ground within 100 m is ploughed
-		var kind := "barn" if farm and home and A >= 180.0 else "shed" if A < 60.0 and host >= 0 else "house"
-		var h := at[host] if kind == "shed" else c
-		res.append({region = ALL[region], kind = kind, x = h.x, z = h.y, age = OLD if farm or others <= 3 else age_at(k, h + org, h, cores)})
+		var out := use in ["shed", "farm"]  # Småland's barns are mostly "komplementbyggnad" too, so size and fields tell them apart
+		var barn := use == "farm" or (farm and home and A >= (100.0 if out else 180.0) and not use in DWELLING)
+		var kind := "barn" if barn else "shed" if out or (use == "" and A < 60.0 and host >= 0) else use if use in ["row", "flats"] else "house"
+		var h := at[host] if kind == "shed" and host >= 0 else c
+		res.append({region = ALL[region], kind = kind, known = use != "", x = h.x, z = h.y, age = OLD if farm or others <= 3 else age_at(k, h + org, h, cores)})
 	return res
 
 
@@ -100,5 +108,6 @@ static func age_at(k: int, world: Vector2, p: Vector2, cores: Array[Vector2]) ->
 
 
 static func facade(look: Dictionary, u: float) -> Array:  # [colour, class]
+	if look.kind == "flats": return FLATS[int(u * FLATS.size())]
 	for f in look.region.facades[look.age]: if u < f[0]: return [f[1], f[2]]
 	return [RED, "wood"]

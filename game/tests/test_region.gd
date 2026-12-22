@@ -33,8 +33,12 @@ func _initialize() -> void:
 		for h in houses: if WorldGenerator._hash(h.x, h.z, 30) < h.region.tile[h.age]: tile += 1.0 / houses.size()
 		share[a] = tile
 		for i in L.size():
-			if L[i].is_empty() or D.b[i][0] in Region.HOUSE: continue
-			ok = _check("%s: a mapped %s keeps its own look" % [a, D.b[i][0]], false)
+			if L[i].is_empty(): continue
+			var use: String = D.b[i][3] if D.b[i].size() > 3 else ""
+			var right: bool = L[i].kind in {villa = ["house"], linked = ["house"], row = ["row"], flats = ["flats"], shed = ["shed", "barn"], farm = ["barn"], unknown = ["house", "shed", "barn"]}.get(use if use != "" else "unknown", [])
+			if not right or not (D.b[i][0] in Region.HOUSE or use == "flats"): ok = _check("%s: building %d, a %s used as %s, drawn as %s" % [a, i, D.b[i][0], use, L[i].kind], false)
+		var known: int = D.b.reduce(func(n: int, e: Array) -> int: return n + int(e.size() > 3), 0)
+		ok = _check("%s: Lantmäteriet knows %d of %d buildings" % [a, known, D.b.size()], known > .85 * D.b.size()) and ok
 	ok = _check("red tile in Småland, metal in Jokkmokk", share.moheda > .5 and share.vrigstad > .5 and share.jokkmokk < .2) and ok
 	for r in Region.ALL.values(): for f in r.facades: ok = _check("facade shares end at 1", f[-1][0] == 1.0) and ok
 	print("PASS" if ok else "FAIL")

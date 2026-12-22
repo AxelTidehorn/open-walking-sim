@@ -500,12 +500,17 @@ func _bus_lamps(model: String, body: MeshInstance3D) -> Array:  # once per model
 	return out
 
 
+const TOW_MAX := 1.15  # radians the drawbar can fold to either side; in a tighter turn the bogie is pushed sideways instead of through the truck
+
+
 # shortcut: one hinge at the hitch, the trailer swinging about its rear bogie; the real one also turns on its front dolly.
 func _tow(c: Dictionary) -> void:  # the trailer follows its hitch: its rear bogie is dragged towards it, keeping the drawbar's length
 	var hitch: Vector3 = c.node.transform * c.hitch
 	var h := Vector2(hitch.x, hitch.z)
 	var along: Vector2 = h - c.axle
-	if along.length_squared() > .0001: c.axle = h - along.normalized() * c.tow
+	var ahead: Vector3 = c.node.transform.basis.z
+	var fwd := Vector2(ahead.x, ahead.z).normalized()
+	if along.length_squared() > .0001: c.axle = h - fwd.rotated(clampf(fwd.angle_to(along), -TOW_MAX, TOW_MAX)) * c.tow
 	var back := Vector3(c.axle.x, gen.walk_height(c.axle.x, c.axle.y) + ROAD_HEIGHT, c.axle.y)
 	var at := Transform3D(Basis.looking_at(hitch - back, Vector3.UP, true), hitch)
 	c.trailer.transform = c.node.transform.affine_inverse() * at
