@@ -72,6 +72,91 @@ func cab(color: String, nose: float, half: float, floor_y: float, high: bool) ->
 	lamps(nose+.044,half,floor_y+.34)
 
 
+# A forward-control lorry cab with its front at nose: a timber truck's tall one (Volvo FH, Scania R in outline) or, low, a refuse truck's
+# low-entry one with glass nearly to the step (Scania L). Rounded corners, wheel arches, steps, bumper, grille, visor and mirrors.
+func lorry_cab(color: String, nose: float, low: bool) -> void:
+	var half := 1.23
+	var floor_y := .72 if low else 1.06
+	var belt := 1.62 if low else 2.12  # the glass starts here
+	var roof := 2.98 if low else 3.42
+	var back := nose - 2.05
+	var rake := .13
+	var r := .16  # the front corners
+	var wheel := nose - 1.34
+	var shell := func(y0: float, y1: float, f0: float, f1: float, c: String) -> void:  # a storey of the cab, its front corners cut
+		add(c, MeshKit.prism([half - r, back, f0, y0], [half - r, back, f1, y1]))
+		add(c, MeshKit.prism([half, back, f0 - r, y0], [half, back, f1 - r, y1]))
+		for side in SIDES:
+			var a := Vector3(side * half, y0, f0 - r)
+			var b := Vector3(side * (half - r), y0, f0)
+			var d := Vector3(side * (half - r), y1, f1)
+			var e := Vector3(side * half, y1, f1 - r)
+			add(c, [a, b, d, a, d, e])
+	shell.call(floor_y + .28, belt, nose, nose, color)
+	shell.call(belt, roof - .2, nose, nose - rake, color)
+	shell.call(roof - .2, roof, nose - rake, nose - rake - .2, color)  # the roof's rounded edge
+	box(color, Vector3(0, floor_y + .14, (back + wheel - .66) / 2), Vector3(2 * half, .28, wheel - .66 - back))  # the sill behind the wheel
+	box(color, Vector3(0, floor_y + .14, nose - .34), Vector3(2 * half, .28, .68))  # and before it
+	var slope := Vector3(-atan(rake / (roof - .2 - belt)), 0, 0)
+	var glass_h := roof - .36 - belt
+	box(INK, Vector3(0, belt + glass_h / 2 + .06, nose - rake / 2 + .006), Vector3(2 * half - .34, glass_h + .06, .02), slope)
+	box(GLASS, Vector3(0, belt + glass_h / 2 + .06, nose - rake / 2 + .02), Vector3(2 * half - .42, glass_h - .02, .02), slope)
+	box(SKY, Vector3(0, belt + glass_h - .08, nose - rake + .05), Vector3(2 * half - .44, .2, .012), slope)  # the sky in the top of the screen
+	box(INK, Vector3(0, roof - .22, nose - rake + .12), Vector3(2 * half - .2, .09, .3), Vector3(.18, 0, 0))  # sun visor
+	for x in [-.62, .25]: bar(INK, Vector3(x, belt + .1, nose + .035), Vector3(x + .66, belt + .3, nose + .01), .028)  # wipers
+	for side in SIDES:
+		var x: float = side * (half + .006)
+		# the door lies wholly on the flat side: its front edge follows the raked screen pillar inside the cut corner, its foot clears the wheel arch
+		var front := func(y: float) -> float: return nose - r - .04 - rake * clampf((y - belt) / (roof - .2 - belt), 0.0, 1.0)
+		var rear := nose - 1.34
+		var foot := 1.24
+		var head := roof - .3
+		var sill := belt - (.16 if low else .02)
+		var outline := [Vector3(x, foot, rear), Vector3(x, foot, front.call(foot)), Vector3(x, belt, front.call(belt)), Vector3(x, head, front.call(head)), Vector3(x, head, rear)]
+		for i in range(1, outline.size() - 1): add(Color(color).darkened(.07).to_html(false), [outline[0], outline[i], outline[i + 1]])  # the panel, a shade apart
+		for i in outline.size(): bar(INK, outline[i], outline[(i + 1) % outline.size()], .016)
+		var top := head - .07
+		var gx: float = x + side * .006
+		var pane := [Vector3(gx, sill, rear + .08), Vector3(gx, sill, front.call(sill) - .08), Vector3(gx, belt, front.call(belt) - .08), Vector3(gx, top, front.call(top) - .08), Vector3(gx, top, rear + .08)]
+		for i in range(1, pane.size() - 1): add(GLASS, [pane[0], pane[i], pane[i + 1]])
+		for i in pane.size(): bar(INK, pane[i], pane[(i + 1) % pane.size()], .035)  # the rubber round the glass
+		box(TRIM, Vector3(x + side * .014, sill - .1, rear + .2), Vector3(.035, .055, .2))  # handle
+		bar(INK, Vector3(side * (half + .05), foot, rear - .09), Vector3(side * (half + .05), belt + .5, rear - .09), .045)  # grab rail behind the door
+		# the wheel arch: a dark mudguard over the tyre
+		for seg in [[Vector2(-.66, .8), Vector2(-.4, 1.14)], [Vector2(-.4, 1.14), Vector2(.4, 1.14)], [Vector2(.4, 1.14), Vector2(.66, .8)]]:
+			bar(INK, Vector3(side * (half - .07), seg[0].y, wheel + seg[0].x), Vector3(side * (half - .07), seg[1].y, wheel + seg[1].x), .13)
+			bar(INK, Vector3(side * (half + .02), seg[0].y, wheel + seg[0].x), Vector3(side * (half + .02), seg[1].y, wheel + seg[1].x), .08)
+		# steps down from the door, behind the wheel
+		for i in (1 if low else 2):
+			var y := floor_y - .14 - .3 * i
+			box(TRIM, Vector3(side * (half - .12), y, nose - .46), Vector3(.24, .09, .5))
+			box(STEEL, Vector3(side * (half + .005), y + .05, nose - .46), Vector3(.03, .025, .46))
+		box(INK, Vector3(side * (half - .2), floor_y - (.04 if low else .2), nose - .46), Vector3(.1, .28 if low else .6, .56))
+		# the mirrors: two on an arm from the front corner
+		bar(INK, Vector3(side * half, roof - .55, nose - .2), Vector3(side * (half + .26), roof - .62, nose + .06), .045)
+		bar(INK, Vector3(side * half, belt + .05, nose - .2), Vector3(side * (half + .26), belt + .22, nose + .06), .035)
+		box(INK, Vector3(side * (half + .27), roof - .98, nose + .06), Vector3(.17, .46, .12))
+		box(INK, Vector3(side * (half + .27), roof - 1.36, nose + .06), Vector3(.17, .2, .12))
+		box("e98226", Vector3(side * (half - .14), floor_y + .44, nose - .03), Vector3(.1, .1, .1))  # marker lamp on the corner
+	# grille and bumper
+	var gy := floor_y + (.56 if low else .72)
+	var gh := .34 if low else .66
+	box(INK, Vector3(0, gy, nose + .012), Vector3(1.72, gh, .03))
+	for i in (3 if low else 5): box(STEEL, Vector3(0, gy - gh / 2 + .09 + i * (gh - .18) / (2 if low else 4), nose + .034), Vector3(1.6, .028, .012))
+	var by := floor_y - (.04 if low else .1)
+	box(TRIM, Vector3(0, by, nose - .03), Vector3(2 * half - 2 * r, .34, .2))
+	for side in SIDES: box(TRIM, Vector3(side * (half - .1), by, nose - .11), Vector3(.24, .34, .2), Vector3(0, side * .7, 0))
+	box(INK, Vector3(0, by - .2, nose - .08), Vector3(1.5, .1, .16))
+	lamps(nose + .075, half - .04, by + .045)
+	for side in SIDES: box("e98226", Vector3(side * .78, roof + .09, nose - .7), Vector3(.22, .18, .22))  # beacons
+	if low: box(TRIM, Vector3(0, roof + .04, back + .5), Vector3(1.6, .08, .7))  # roof hatch
+	else:
+		box(color, Vector3(0, roof + .08, back + .6), Vector3(2 * half - .3, .16, 1.1))  # the roof spoiler's foot
+		box(TRIM, Vector3(0, roof + .06, nose - .5), Vector3(1.9, .06, .08))  # lamp bar
+		for i in 4: box(LIGHT, Vector3(-.6 + i * .4, roof + .15, nose - .47), Vector3(.18, .15, .09))
+		bar(STEEL, Vector3(.95, floor_y, back - .08), Vector3(.95, roof + .05, back - .08), .14)  # the air intake pipe
+
+
 func van(kind: String) -> void:
 	var color: String = {"postnord":POST,"dhl":DHL,"glassbil":CREAM}[kind]
 	box(INK,Vector3(0,.485,0),Vector3(1.43,.34,5.32))
@@ -109,12 +194,11 @@ func truck(timber: bool) -> void:
 	var nose := 9.0 if timber else 4.65
 	var color := "9a3030" if timber else "409068"
 	var tail := -8.97 if timber else -4.59
-	cab(color,nose,1.213,1.012,true)
+	lorry_cab(color,nose,not timber)
 	box(TRIM,Vector3(0,.863,nose-4.58),Vector3(1.83,.457,8.85))
 	for z in [nose-1.34,nose-6.42,nose-7.8]: axle(z,1.064,.52,.368)
 	if not timber: lamps(tail,1.165,.8,true)
 	for s in SIDES:
-		box("e98226",Vector3(s*.88,2.96,nose-.625),Vector3(.215,.21,.216))
 		box(STEEL,Vector3(s*.975,.795,nose-4.02),Vector3(.39,.52,1.81))
 	if not timber:
 		box("dedfd2",Vector3(0,2.18,-.286),Vector3(2.46,2.24,5.79))

@@ -161,7 +161,7 @@ func worksites() -> void:
 				var mid := line[i-1] + dir*j
 				for side in [-1,1]:
 					var n: Vector2 = dir.orthogonal()*side
-					var verge := mid + n*WorldGenerator._verge(road[0],.67)
+					var verge := mid + n*WorldGenerator._verge(road,.67)
 					var p := verge + n*5
 					if not g.industrial.any(func(zone): return zone[1].has_point(p) and WorldGenerator.in_poly(p,zone[0])): continue
 					plots.append([verge,atan2(-n.x,-n.y),p.distance_squared_to(spawn)])
@@ -256,7 +256,7 @@ func roadsides() -> void:
 				var q := a+dir*next
 				next += 37
 				var n := dir.orthogonal()*(1 if rng.randf()<.5 else -1)
-				var verge := WorldGenerator._verge(cls,.74)
+				var verge := WorldGenerator._verge(road,.74)
 				var rural := cls in ["secondary","tertiary","unclassified"]
 				if rural and counts.sno<210:
 					for s in [-1,1]:
@@ -320,7 +320,7 @@ func shop_verges(options: Array, target: Vector2, preferred: bool) -> void:
 	const RADIUS := 65.0
 	for road in g.drive_ways:
 		var line: PackedVector2Array = road[1]
-		var verge := WorldGenerator._verge(road[0], .65)
+		var verge := WorldGenerator._verge(road, .65)
 		for i in range(1, line.size()):
 			var a := line[i-1]
 			var b := line[i]
@@ -412,7 +412,7 @@ func farms() -> void:
 				var road_point := line[i-1] + dir * step
 				for side in [-1, 1]:
 					var n: Vector2 = dir.orthogonal() * side
-					var edge := road_point + n * WorldGenerator._verge(road[0], .7)
+					var edge := road_point + n * WorldGenerator._verge(road, .7)
 					var centre := edge + n * 4
 					var field := edge + n * 18
 					# Require cropland (NMD 3) behind the verge, even on a grassy margin.

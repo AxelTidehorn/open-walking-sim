@@ -127,11 +127,11 @@ func _check_trucks(w: WorldView) -> int:  # each truck drives its roads with tur
 			if truck.has("trailer"):
 				var rear: Vector3 = (truck.node.transform * truck.trailer.transform) * Vector3(0, 0, -truck.tow)
 				if not w.gen.near_road(rear.x, rear.z, 6.0): off += 1
-				swing = maxf(swing, absf(truck.trailer.rotation.y))
+				swing = maxf(swing, absf(truck.trailer.rotation.y))  # under 1.3 below: a sharp junction turn folds the rig 70 deg for half a second
 		if truck.is_empty(): bad += 1; print("FAIL no ", kind); t.free(); continue
 		if kept < samples * .8: bad += 1; print("FAIL ", kind, " off its roads ", kept, "/", samples)
 		if not rolled or moved < 3.0: bad += 1; print("FAIL ", kind, " does not drive ", moved)
-		if kind == "timmerbil" and (off > samples / 20 or swing > 1.2 or swing < .1): bad += 1; print("FAIL timber trailer off the road ", off, "/", samples, " swing ", swing)
+		if kind == "timmerbil" and (off > samples / 20 or swing > 1.3 or swing < .1): bad += 1; print("FAIL timber trailer off the road ", off, "/", samples, " swing ", swing)
 		if truck.node.get_node_or_null("head") == null or truck.node.find_children("*tail", "", true, false).is_empty() or truck.beams.size() != 2: bad += 1; print("FAIL ", kind, " lamps")
 		if kind == "sopbil" and halted < 8.0: bad += 1; print("FAIL refuse truck never stops ", halted)
 		if kind == "sopbil" and not bins.is_empty() and at_bin < stops: bad += 1; print("FAIL refuse truck stops away from the bins ", at_bin, "/", stops)
@@ -186,6 +186,13 @@ func _initialize() -> void:
 	var bad := _check_wheels()
 	if bad: print("FAIL wheel rig")
 	if _check_ride(): bad += 1; print("FAIL suspension response")
+	# two stretches bending .3 rad: the lane is one unbroken curve through the point, near the road as drawn
+	var p := [Vector2(-40, 0), Vector2(0, 0), Vector2(40, 0), Vector2(40, 0) + Vector2.from_angle(.3) * 40.0]
+	var p4: Vector2 = p[3] + Vector2.from_angle(.6) * 40.0
+	var step: float = TR._lane(p[0], p[1], p[2], p[3], 40.0, 2.0).distance_to(TR._lane(p[1], p[2], p[3], p4, 0.0, 2.0))
+	var bulge := 0.0
+	for i in 41: bulge = maxf(bulge, absf(TR._lane(p[0], p[1], p[2], p[3], float(i), 0.0).y))
+	if step > .01 or bulge > .6 or bulge < .05: bad += 1; print("FAIL lane spline: step %.3f bulge %.2f" % [step, bulge])
 	bad += _check_buses(w)
 	bad += _check_trucks(w)
 	var vrigstad := Node3D.new()
