@@ -450,4 +450,6 @@ else:
     out["cover"] = nmd_cover(HALF)
     if FAR: out["far"] = [heights(f[0], f[1], out["height"]["base_masl"], f[2]) for f in FAR]
 out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: " + ("Markhöjdmodell grid 1+ © Lantmäteriet, CC-BY-4.0" if NEAR_SRC == "lm" else "Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)") + ("; far terrain: Markhöjdmodell grid 1+ © Lantmäteriet (CC-BY-4.0) and Tilezen/Mapzen Terrarium" if FAR else "") + "; land cover: NMD, Naturvårdsverket (CC0)"
+import road_widths
+road_widths.add(out)  # NVDB: Swedish places; a road it does not know keeps its class width
 json.dump(out, sys.stdout, separators=(",", ":"))

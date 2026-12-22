@@ -333,7 +333,7 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 		var best := INF
 		for c in G._cells(Rect2(d[0], Vector2.ZERO).grow(8)):
 			for sg in G.seg_grid.get(c, []):
-				if WorldGenerator.CARS.has(sg[2]): best = minf(best, WorldGenerator.seg_dist(d[0], sg[0], sg[1]) - WorldGenerator.RW[sg[2]] / 2)
+				if WorldGenerator.CARS.has(sg[2]): best = minf(best, WorldGenerator.seg_dist(d[0], sg[0], sg[1]) - G.seg_w(sg) / 2)
 		if best > 0.0: loose += 1
 	for t in G.cars:
 		for it in G.cars[t]:
