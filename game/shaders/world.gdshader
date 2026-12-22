@@ -255,6 +255,7 @@ vec2 duck_at(vec2 o,float R,float t,vec2 u,float k){  // a duck's place about it
 
 #include "res://shaders/birds.gdshaderinc"
 
+varying vec3 glint;  // fragment() to light(): sun mirrored in dew and ears, there so that it goes out in shadow
 void vertex(){
   if(cls==21&&instanced){
     float phase=h1(MODEL_MATRIX[3].xz);
@@ -286,7 +287,7 @@ void vertex(){
     // the small top pieces: a cereal's ears, a reed's panicle, flowers on some stalks of some tufts, berries
     bool top=(k>=1&&k<=3)?c0.a*3.>.45:k==10?true:c1.a>.5&&(sprig?fract(id*5.7+INSTANCE_CUSTOM.b*3.)>.35:(k==8||k==11)&&fract(id*3.1+INSTANCE_CUSTOM.b*7.)>.8);
     if((ear>.5&&!top)||h<.02||g_snow>.6)VERTEX=vec3(0.);
-    else{VERTEX.y*=h;VERTEX.xz*=sprig?1.:.6+.4*min(h,1.);col=vec4(INSTANCE_CUSTOM.r,0.,id,up);
+    else{VERTEX.y*=h;VERTEX.xz*=sprig?1.:.6+.4*min(h,1.);col=vec4(INSTANCE_CUSTOM.r,0.,fract(id+INSTANCE_CUSTOM.b),up);
       if(up>0.){  // the foot stands still
       float s=min(wind_k(),1.4)*(sprig?.25:1.),g=gusts(o.xz);vec2 dir=wind_dir();
       float lean=min(s*(.06+.62*g+(.04+.13*g)*sin(TIME*4.6+id*5.+dot(o.xz,vec2(1.1,.8)))),1.15)*up;  // radians: gusts run through the field and lay it over, and it quivers in them
@@ -371,6 +372,7 @@ void fragment(){
   if(is_line)N=vec3(0.,1.,0.);
   vec3 P=wp;float dist=length(P-CAMERA_POSITION_WORLD);
   vec3 a=col.rgb;
+  glint=vec3(0.);bool tilled=false;
   if(m>5&&m<9&&!FRONT_FACING&&(abs(col.a-.98)<.015||abs(col.a-.48)<.015)){m=18;a=vec3(.902,.886,.847);}  // a façade's back face (alpha 2 % down, generator.gd _wall) is the room's wall
 #ifdef CUTOUT  // only the fence's own shader variant (main.gd) carries a discard
   if(m==14){  // panel fence: vertical wires every 20 cm and paired horizontals; where finer than a pixel, an ordered dither of their coverage
@@ -436,7 +438,7 @@ void fragment(){
   if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, not yellow; evergreen hedges (alpha .92) stay as they are
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
-  if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;if(fm>.5)a=field(a,P,fm,dist*g_pxk,1.-smoothstep(SWARD_R*.7,SWARD_R,distance(P.xz,CAMERA_POSITION_WORLD.xz)));}}
+  if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;tilled=fm>.62;if(fm>.5)a=field(a,P,fm,dist*g_pxk,1.-smoothstep(SWARD_R*.7,SWARD_R,distance(P.xz,CAMERA_POSITION_WORLD.xz)));}}
   if(m==22&&!instanced){vec4 c0=texelFetch(g_crops,ivec2(int(col.r*16.),0),0),c1=texelFetch(g_crops,ivec2(int(col.r*16.),1),0);  // a crop's side: stalks, darker down among them
     vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
     float l=vn3(P*vec3(2.2,1.4,2.2))*.6+vn3(P*5.)*.4*fd(.25,dist*g_pxk);
@@ -452,6 +454,10 @@ void fragment(){
         :k==12?vec3(.2,.24,.48)
         :k==13?vec3(.72,.08,.1)
         :a*vec3(1.18,1.1,.85);}  // ears
+    if(k>=1&&k<=3){  // cereals against the sun: the tops light up round it, and one ear after another flashes as it sways
+      vec3 V=normalize(CAMERA_POSITION_WORLD-P);float t1=fract(col.b*17.3),t2=fract(col.b*41.9);
+      vec3 n=normalize(vec3((t1-.5)*.9+.12*wind_k()*sin(TIME*2.1+col.b*40.),1.,(t2-.5)*.9));
+      glint=vec3(1.,.9,.7)*col.a*col.a*(col.g>.5?1.:.35)*(1.2*pow(max(dot(-V,g_sun_dir),0.),8.)+9.*pow(max(dot(reflect(-V,n),g_sun_dir),0.),60.));}
     N=normalize(mix(N,vec3(0.,1.,0.),.7));}  // lit like the ground it grows from, not each blade its own facet
   if(m==10){float sd=shore(P.xz);if(sd<4.5){  // the waterline: wet earth, then sand and bare soil in patches up the bank; grass seldom grows into the water
     float d=sd+(vn(P.xz*.55)-.5)*1.4+(vn(P.xz*2.1)-.5)*.5;  // a ragged edge
@@ -527,10 +533,11 @@ void fragment(){
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
       float w=clamp(30./M.w,1.,4.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
       ex+=tail_col*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*step(.3,h1(vec2(p.y,float(i)+40.)))*1.2;}}
-  if(m==10&&g_dew>.01&&N.y>.9){  // dew: drops on the grass, each a tiny mirror of its own tilt, so they twinkle as you move and glow where the sun lines up
-    vec2 dc=floor(P.xz*14.);float dh=h1(dc+7.),dh2=h1(dc+13.);
-    if(dh>.62){vec3 dn=normalize(vec3((dh-.8)*1.4,1.,(dh2-.5)*1.4));vec3 Rd=reflect(-normalize(CAMERA_POSITION_WORLD-P),dn);
-      ex+=vec3(1.,.98,.92)*g_sun*pow(max(dot(Rd,g_sun_dir),0.),50.)*g_dew*3.*fd(.07,dist*g_pxk)*(1.-occl(P,N));}}
+  if(m==10&&g_dew>.01&&N.y>.9&&!tilled){  // dew: small round drops on the grass, each a tiny mirror of its own tilt, so they twinkle as you move where the sun lines up
+    vec2 dq=P.xz*30.,dc=floor(dq);float dh=h1(dc+7.),dh2=h1(dc+13.);
+    float drop=step(.7,dh)*(1.-smoothstep(.2,.4,length(dq-dc-.5+(vec2(dh2,fract(dh*31.))-.5)*.3)));
+    vec3 Rd=reflect(-normalize(CAMERA_POSITION_WORLD-P),normalize(vec3((dh-.85)*2.8,1.,(dh2-.5)*1.4)));
+    glint=vec3(1.,.98,.92)*drop*pow(max(dot(Rd,g_sun_dir),0.),50.)*g_dew*3.*fd(.05,dist*g_pxk)/max(a,vec3(.05));}
   float gs=(m==15||m==1)&&!emis?.9:cls==23?.4:m==2?refl:0.;  // glossy: the sun in glass, car paint and wet road; it glows (post.gdshader's bloom)
   if(gs>.01&&g_sun_dir.y>0.){vec3 Vg=normalize(CAMERA_POSITION_WORLD-P),Rg=reflect(-Vg,N);
     float cs=1.-.8*cloud(P.xz+g_sun_dir.xz*(DECK-P.y)/max(g_sun_dir.y,.08),.12);
@@ -551,7 +558,7 @@ void light(){
   float nl=max(dot(NORMAL,LIGHT),0.);
   if(LIGHT_IS_DIRECTIONAL){  // sun colour x intensity from the look; ATTENUATION carries the engine shadow; cloud shadows drift over the ground
     float cs=1.-.8*cloud(wp.xz+g_sun_dir.xz*(DECK-wp.y)/max(g_sun_dir.y,.08),.12);
-    DIFFUSE_LIGHT+=g_sun*nl*ATTENUATION*cs;}
+    DIFFUSE_LIGHT+=g_sun*(nl+glint)*ATTENUATION*cs;}
   else{vec3 l=LIGHT_COLOR*ATTENUATION*(nl*1.7+.12)*g_lamp;  // lamps and tail lamps: engine spot/omni lights, 04's falloff shape
     if(LIGHT_COLOR.g>.4*LIGHT_COLOR.r){  // sodium street lamp: near-monochrome, so surface colour mostly turns to brightness (red tail lamps keep colour)
       vec3 a=max(ALBEDO,vec3(1e-3));l*=mix(vec3(1.),vec3(dot(a,vec3(.3,.59,.11)))/a,.75);}
