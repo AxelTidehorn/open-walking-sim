@@ -14,7 +14,7 @@ const PHOTOS := "user://photos"
 
 var screen := ""  # "", "start", "places", "loading", "pause", "gallery", "viewer", "lenses"
 var has_save := false
-const VERSION := "10"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "11"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []
@@ -122,7 +122,7 @@ func close() -> void:
 	_show("")
 
 
-func show_start() -> void:
+func show_start(note := "") -> void:  # note: why you are back here
 	_clear()
 	var slides := preload("res://ui/start_slides.gd").new()
 	slides.name = "StartSlides"
@@ -158,6 +158,7 @@ func show_start() -> void:
 	v.offset_bottom = -54
 	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	v.add_theme_constant_override("separation", 4)
+	if note: _status(v); say(note)
 	if has_save: _button("Fortsätt", func() -> void: close(); resume.emit(), v)
 	_button("Ny promenad", show_places, v)
 	_button("Galleri", func() -> void: back_to = "start"; show_gallery(), v)
