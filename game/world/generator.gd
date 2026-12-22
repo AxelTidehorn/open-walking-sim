@@ -550,6 +550,7 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 
 var bell_nodes := []  # D.towers
 var eaves := []  # where gutters hang (Gutters)
+var halls: Halls
 var churches: RefCounted  # Churches: what each church looks like, and the churchyard walls
 var timings := {}  # phase -> ms of the last build(), for the bench (tests/bench.sh) and tests/test_generator.gd
 var _lap_t := 0
@@ -599,6 +600,7 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("index ways")
 	poi = D.poi
 	churches = Churches.new(self, D)
+	halls = Halls.new(self, D)
 	_buildings(D)
 	_lap("buildings")
 	_roads(D)
@@ -620,6 +622,7 @@ func build(D: Dictionary) -> Dictionary:
 	_industrial_fences()
 	_rail_fences()
 	_facade_doors(D)  # before the plants, which keep out of the doors' fronts
+	halls.windows()
 	_vegetation(D)
 	_lap("fences, vegetation")
 	_stone_walls()
@@ -1469,7 +1472,8 @@ func _buildings(D: Dictionary) -> void:
 		var church := type == "church"
 		var works := type == "industrial"  # OSM's type, or LOCAL knowledge in build_world.py
 		var fh: Array = ["#d8d4c8", "plaster"] if church else (pick([["#8c5040", "brick"], ["#a8a49a", "plaster"], ["#7c8c98", "plaster"]]) if big else pick(FAC))
-		if big and works and not church: fh = ["#78a6dc", "wood"]  # light blue sheet metal, the board pattern reads as its ribs; drawn after pick() so the random sequence stays
+		var hall: Dictionary = halls.add(out.solids.size() - 1, poly, e[3] if e.size() > 3 else "") if works else {}
+		if works: fh = [hall.col, hall.cls]  # after pick() so the random sequence stays
 		var plain: bool = look.get("kind", "house") == "house"
 		var flats: bool = look.get("kind", "") == "flats"
 		var barn: bool = look.get("kind", "") == "barn"
@@ -1699,13 +1703,14 @@ func _buildings(D: Dictionary) -> void:
 			if levels > 0: floors = levels
 			var drawn := floors
 			var shop1: bool = arche in ONE_STOREY and levels == 0  # a shop is one storey; _wall still makes the draws of the floors above
-			if shed: shop1 = true
+			if shed or (hall.get("low", false) and levels == 0): shop1 = true
 			if shop1: floors = 1
 			var h := floors * FH + by
 			# #70: a hall, a shop or a large untyped block reads as a building by a few working parts: a plinth in another tone, a door
 			# (loading doors on a hall and a big shop) and an unbroken roof edge. The doors wait for the fences (_facade_doors).
 			# a house or barn gets gable roofs by its parts (HouseRoof); where the place has no region, by OSM's type
 			var pitched: bool = not church and ((barn or shed or flats or not big) if not look.is_empty() else no_region and arche == "" and not big and type in Region.HOUSE)
+			if works: pitched = hall.gable
 			var fk := "works" if works or barn else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if arche == "" and not church and type == "yes" and A >= 250 and not shed and not flats else ""
 			facade_on = fk != ""
 			if facade_on:
@@ -1721,7 +1726,7 @@ func _buildings(D: Dictionary) -> void:
 			facade_on = false
 			if not (big and works) and not barn and not shed: _rooms(poly, by, cx, cz)
 			if pitched:
-				HouseRoof.draw(self, poly, h, fc, look, roof, .8 if barn else .72 if look.is_empty() else Region.RISE[look.age])
+				HouseRoof.draw(self, poly, h, fc, look, roof, Halls.STEEP[hall.kind] if works else .8 if barn else .72 if look.is_empty() else Region.RISE[look.age])
 			else:
 				if fc.has("band") and arche != "" and A > 150: _parapet(poly, h - .1, h + .55, {cls = "plaster", col = fc.band})  # a coloured parapet
 				elif fk != "": _coping(poly, h, Color("#45484c"))
@@ -1766,7 +1771,7 @@ func _obb(poly: PackedVector2Array) -> Array:
 # ---------- plots ----------
 # Rules, as OSM has no plots here: every house gets a plot squared up to its street (_plot): all the way out to the road, to the line it
 # shares with each neighbour, else 9 m of garden, its sheds inside. It is enclosed all the way round by a picket fence, a hedge or a low
-# hedge, open for a driveway past a gable to the nearest car road (or a gate towards the nearest path). Industrial buildings get an
+# hedge, open for a driveway past a gable to the nearest car road (or a gate towards the nearest path). A few industrial buildings get an
 # 8 m yard behind a tall panel fence. A shared line is drawn once, by the first of the two, and a stub under 3 m not at all.
 func _plots() -> void:
 	for type in cars:
@@ -1854,6 +1859,9 @@ func _plots() -> void:
 				if q2.distance_to(any[1]) < g.distance_to(any[1]): g = q2
 			gap.append([g, g, 1.6 if works else .7])
 			if works: gates[i] = g  # a hall's loading doors face it (_facade_doors)
+		if works and not halls.at[i].fence:  # the yard lies open; its way in (gates) still tells which side the doors face
+			vary("#3e5a2e", .1)  # keeps the random sequence
+			continue
 		var kind := 3 if works else int(rnd() * 3)  # 0 picket, 1 hedge, 2 low hedge, 3 panel fence
 		var col := vary(pick(["#e4e0d6", "#e4e0d6", "#8a3a30", "#8a8478"]), .05) if kind == 0 else vary("#3e5a2e", .1)
 		var H := _hedge_style(i, kind == 2)
@@ -2150,6 +2158,7 @@ func _panel(p0: Vector2, p1: Vector2) -> void:
 func _industrial_fences() -> void:
 	for ia in industrial:
 		var poly: PackedVector2Array = ia[0]
+		if not halls.area_fenced(poly): continue
 		for i in poly.size() - 1:
 			var a := poly[i]
 			var b := poly[i + 1]

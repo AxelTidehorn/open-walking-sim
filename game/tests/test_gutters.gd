@@ -1,5 +1,5 @@
 extends SceneTree
-# Gutters and downpipes (#120) in every town: they hang under an eave outside every building, and a pipe ends just over the ground.
+# The houses' outsides in every town. Gutters and downpipes (#120): they hang under an eave outside every building, and a pipe ends just over the ground.
 # Also that every outer wall faces out: from the middle of an L-shaped house its notch walls were taken for facing in, and one saw into the house.
 
 func _initialize() -> void:
@@ -31,6 +31,18 @@ func _initialize() -> void:
 		if bad or pipes < G.eaves.size() / 2:
 			print("FAIL %s: %d pieces inside out, inside a building or ending wrong" % [a, bad])
 			ok = false
+		var kinds := {}  # the industrial buildings (Halls): no longer all of one kind, each behind a fence
+		var fenced := 0
+		for i in G.halls.at:
+			kinds[G.halls.at[i].kind] = 1
+			if G.halls.at[i].fence or G.industrial.any(func(ia: Array) -> bool: return G.halls.area_fenced(ia[0]) and WorldGenerator.in_poly(G._centre(G.out.solids[i]), ia[0])): fenced += 1
+		print("%s: %d industrial buildings of %d kinds, %d fenced" % [a, G.halls.at.size(), kinds.size(), fenced])
+		if kinds.size() < 4 or fenced * 3 > G.halls.at.size():
+			print("FAIL " + a + ": industrial buildings too alike or too many fences")
+			ok = false
+		if a == "moheda" and not G.halls.at.values().any(func(h: Dictionary) -> bool: return h.kind == "sheet" and h.col == "#78a6dc"):
+			print("FAIL the blue hall on Storgatan is gone")
+			ok = false
 		var walls := 0
 		var inward := 0
 		for cls in WorldGenerator.CLS.values():
@@ -41,7 +53,7 @@ func _initialize() -> void:
 				if absf(cs[i].a - .98) > .005 and absf(cs[i].a - .48) > .005: continue  # only _wall's faces are marked so
 				var n := (vs[i + 2] - vs[i]).cross(vs[i + 1] - vs[i])
 				if n.length() < .02 or absf(n.normalized().y) > .1: continue
-				n = n.normalized() * .1
+				n = n.normalized() * .02  # close by: two houses touch at a corner in Bräcke
 				var m := (vs[i] + vs[i + 1] + vs[i + 2]) / 3
 				walls += 1
 				if G.near_building(m.x + n.x, m.z + n.z, 0.0) and not G.near_building(m.x - n.x, m.z - n.z, 0.0): inward += 1
