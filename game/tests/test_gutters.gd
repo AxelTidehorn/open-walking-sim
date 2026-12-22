@@ -53,10 +53,10 @@ func _initialize() -> void:
 				if absf(cs[i].a - .98) > .005 and absf(cs[i].a - .48) > .005: continue  # only _wall's faces are marked so
 				var n := (vs[i + 2] - vs[i]).cross(vs[i + 1] - vs[i])
 				if n.length() < .02 or absf(n.normalized().y) > .1: continue
-				n = n.normalized() * .02  # close by: two houses touch at a corner in Bräcke
+				n = n.normalized()
 				var m := (vs[i] + vs[i + 1] + vs[i + 2]) / 3
 				walls += 1
-				if G.near_building(m.x + n.x, m.z + n.z, 0.0) and not G.near_building(m.x - n.x, m.z - n.z, 0.0): inward += 1
+				if [.02, .1].all(func(d: float) -> bool: return G.near_building(m.x + n.x * d, m.z + n.z * d, 0.0) and not G.near_building(m.x - n.x * d, m.z - n.z * d, 0.0)): inward += 1  # at one distance only it is a sharp corner or a house that touches
 		print("%s: %d of %d wall faces turned inwards" % [a, inward, walls])
 		if inward or walls < 1000:
 			print("FAIL " + a + ": walls turned inwards")
