@@ -466,6 +466,7 @@ func apply_tod() -> void:
 	var LS: Dictionary = Atmosphere.SEASONS[state.season]
 	var lk := .3 if Atmosphere.fjall else 1.0  # the fjäll has dwarf birch only
 	leaves.set_amounts(0.0 if Atmosphere.fjall else LS.get("leaf", 0.0), LS.get("litter", 0.0) * lk)  # no falling leaves above the tree line
+	if world: world.show_snow(LS.get("fsnow" if Atmosphere.fjall else "snow", 0.0) > .1)
 	if world and world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
 	camera.apply(sky.scene_ev)

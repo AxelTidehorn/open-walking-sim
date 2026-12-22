@@ -12,6 +12,7 @@ var parent: Node
 var root: Node3D  # everything this world adds: freeing it removes the world (choosing another place)
 var post: ShaderMaterial
 var gen: WorldGenerator  # the first tile's generator (Moheda's only one; traffic and leaves read it)
+var snowy := true  # show_snow()
 var tiles := []  # {k, gen, o: Vector2 its centre, half, sides, map, grids, node, water, mats}: the place's loaded squares, each built in its own metres (Areas tiles); the first is the place's own and stays
 var into: Node3D  # the layer the tile being added draws into: moved to the tile's centre
 var spawn := Vector3.ZERO
@@ -987,8 +988,17 @@ func add_mesh(am: ArrayMesh, mat: ShaderMaterial, far := 0.0) -> MeshInstance3D:
 		mi.visibility_range_end = far
 		mi.visibility_range_end_margin = 10.0
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	if mat.get_shader_parameter("cls") == WorldGenerator.SNOWBANK:
+		mi.add_to_group("snowbanks")
+		mi.visible = snowy
 	into.add_child(mi)
 	return mi
+
+
+func show_snow(on: bool) -> void:  # the banks lie under the ground without snow (world.gdshader sinks them below g_snow .1): not drawn then
+	if on == snowy: return
+	snowy = on
+	root.get_tree().call_group("snowbanks", "set_visible", on)
 
 
 func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights and lit windows follow the look; true when the lit windows were refiltered

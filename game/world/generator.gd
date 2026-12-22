@@ -3922,54 +3922,163 @@ func _car_contact(x: float, z: float, yaw: float) -> void:
 
 
 # ---------- snow banks ----------
-# Ploughed snow along both edges of the streets and round the parking area: 6 m pieces of a five-point profile, dirty at the base and white on top.
-# Smooth height from the position, no random numbers. Pieces stop at junctions, buildings, water and underpasses.
+# Ploughed snow along both edges of the streets and round the parking areas, dirty towards the street and white on top; what people shovel off
+# their driveways, in low banks beside them and a heap on either side of the mouth; and the big piles where the plough turns: at the ends of
+# streets and in the corners of parking areas. Built from the position, no random numbers.
+# shortcut: all of it can be walked through; block() would stand there in summer too. Upgrade when walls can follow the season.
+const BANK_STEP := 2.5
+const BANK_TAPER := 2.0  # stations from an end to full height
+var bank_at := {}  # Vector2i cell of 2 m -> [[point, run, metres along it]]: where a bank already lies, so that no other crosses it
+
+
 func _snowbanks(D: Dictionary) -> void:
 	var edge := RegEx.create_from_string("residential|tertiary|storgata|secondary|unclassified|living_street|service")
+	var size := {secondary = 1.25, tertiary = 1.15, storgata = 1.1, residential = 1.0, unclassified = 1.0, living_street = .8, service = .7}
+	var ends := {}  # node -> [how many street ends and bends meet there, the way out of the last, the way's index]
+	for wi in D.r.size():
+		var e: Array = D.r[wi]
+		if not edge.search(e[0]): continue
+		var p := pts(e[1])
+		for k in p.size():
+			var n: Array = ends.get(p[k], [0, Vector2.ZERO, wi])
+			ends[p[k]] = [n[0] + (1 if k == 0 or k == p.size() - 1 else 2), p[1].direction_to(p[0]) if k == 0 else p[k - 1].direction_to(p[k]), wi]
+	for q: Vector2 in ends:  # the piles first: the banks end at them
+		var n: Array = ends[q]
+		if n[0] != 1 or _is_bridge(D.r[n[2]]): continue
+		var r := lerpf(1.6, 2.6, _hash(q.x, q.y, 51))
+		_snow_heap(q + n[1] * (r + .3), r, r * .5, n[2])
+	for poly: PackedVector2Array in park_polys:
+		var out_k := 1.0 if Geometry2D.is_polygon_clockwise(poly) else -1.0
+		for k in poly.size():
+			var a := poly[k - 1].direction_to(poly[k])
+			var b := poly[k].direction_to(poly[(k + 1) % poly.size()])
+			if absf(a.angle_to(b)) < .6 or _hash(poly[k].x, poly[k].y, 52) > .5: continue
+			var n := Vector2(-(a + b).y, (a + b).x).normalized() * out_k
+			var r := lerpf(1.8, 3.0, _hash(poly[k].x, poly[k].y, 53))
+			if not in_poly(poly[k] + n * .5, poly): _snow_heap(poly[k] + n * r * .8, r, r * .5, -1)
+	for d in drive_list:
+		var t: Vector2 = d[0].direction_to(d[1])
+		var s := Vector2(-t.y, t.x)
+		for sd in [-1.0, 1.0]:
+			var f := _hash(d[0].x, d[0].y, 54 + int(sd))
+			if f < .75: _snow_heap(d[0] + t * (1.3 + f) + s * sd * (2.3 + f), .7 + f * .9, .4 + f * .6, -2)  # one side often takes more than the other
+	var run := 0
 	for wi in D.r.size():
 		var e: Array = D.r[wi]
 		if _is_bridge(e) or not edge.search(e[0]): continue
-		var p := pts(e[1])
-		for sd in [-1.0, 1.0]: _bank_run(p, width(e) / 2, sd, wi, PackedVector2Array())
-	for poly in park_polys:
-		var closed: PackedVector2Array = poly.duplicate()
+		for sd in [-1.0, 1.0]:
+			_bank_run(pts(e[1]), width(e) / 2 * sd, size.get(e[0], 1.0), wi, run)
+			run += 1
+	for poly: PackedVector2Array in park_polys:
+		var closed := poly.duplicate()
 		closed.append(poly[0])
-		for sd in [-1.0, 1.0]: _bank_run(closed, 0.0, sd, -1, poly)
+		_bank_run(closed, .01 if Geometry2D.is_polygon_clockwise(poly) else -.01, .9, -1, run)
+		run += 1
+	for d in drive_list:
+		for sd in [-1.0, 1.0]:
+			if _hash(d[1].x, d[1].y, 57 + int(sd)) < .6: _bank_run(PackedVector2Array([d[0] + d[0].direction_to(d[1]) * 2.5, d[1]]), 1.6 * sd, .45, -2, run)
+			run += 1
 
 
-func _bank_run(p: PackedVector2Array, half: float, side: float, wi: int, inside: PackedVector2Array) -> void:
-	var prof := [[-.15, 0.0, 0.0], [.2, .55, .5], [.55, 1.0, 1.0], [.95, .5, .5], [1.4, 0.0, 0.0]]  # offset from the edge, share of the height, share of white
-	var dirty := Color("#8f8f92")
-	var white := Color("#eceef2")
+# no snow is piled here: on another street, a driveway, in a house, water or an underpass. wi: the way whose bank it is, -1 a parking area's, -2 a driveway's
+func _no_bank(m: Vector2, wi: int, r := .0) -> bool:
+	if near_building(m.x, m.y, .5 + r) or terrain.in_underpass(m) or _wet(m.x, m.y): return true
+	if wi != -2 and _on_drive(m, .7 + r): return true
+	for poly in corner_grid.get(Vector2i(floori(m.x / CELL), floori(m.y / CELL)), []): if in_poly(m, poly): return true
+	return _in_other_road(m, wi)
+
+
+func _bank_run(p: PackedVector2Array, off: float, size: float, wi: int, run: int) -> void:  # off: the edge's distance from the line, its sign the side
+	var sd := signf(off)
+	var st := []  # stations: [point on the edge, outward normal, metres along]
+	var along := 0.0
+	var closed := p.size() > 3 and p[0] == p[-1]
 	for i in p.size() - 1:
-		var a := p[i]
-		var b := p[i + 1]
-		var l := a.distance_to(b)
-		if l < .5: continue
-		var t := (b - a) / l
-		var n := Vector2(-t.y, t.x) * side
-		var s0 := 0.0
-		while s0 < l - .01:
-			var s1 := minf(s0 + 6.0, l)
-			var m := a + t * (s0 + s1) / 2 + n * (half + .5)
-			var out_of := inside.is_empty() or not in_poly(m, inside)
-			if out_of and (wi < 0 or not _in_other_road(m, wi)) and not _on_drive(m, 2.0) and not near_building(m.x, m.y, .8) and not terrain.in_underpass(m) and not _wet(m.x, m.y):
-				var ends := []
-				for s in [s0, s1]:
-					var c: Vector2 = a + t * s
-					var hh := clampf(.45 + .2 * sin(c.x * .31 + c.y * .17) + .12 * sin(c.x * .9 - c.y * .7), .25, .8)
-					var row := []
-					for k in prof:
-						var q: Vector2 = c + n * (half + k[0])
-						row.append([Vector3(q.x, height(q.x, q.y) + k[1] * hh, q.y), Color(dirty.lerp(white, k[2]), k[1] * hh)])
-					ends.append(row)
-				for k in 4:
-					var qd := [ends[0][k], ends[1][k], ends[1][k + 1], ends[0][k + 1]]
-					for v in [0, 1, 2, 0, 2, 3]: _bank_vertex(qd[v])
-				for end in [0, 1]:  # end caps, so a stretch that stops does not show its inside
-					for tr in [[0, 1, 2], [0, 2, 3], [0, 3, 4]]:
-						for v in tr: _bank_vertex(ends[end][v])
-			s0 = s1
+		var l := p[i].distance_to(p[i + 1])
+		if l < .3: continue
+		var t := p[i].direction_to(p[i + 1])
+		var before := p[i - 1].direction_to(p[i]) if i > 0 else p[-2].direction_to(p[i]) if closed else t
+		var after := p[i + 1].direction_to(p[i + 2]) if i + 2 < p.size() else p[0].direction_to(p[1]) if closed else t
+		var n := ceili(l / (BANK_STEP if _built_up(p[i].lerp(p[i + 1], .5)) else BANK_STEP * 2.0))  # coarser out of town
+		for k in n + 1:
+			if k == n and i + 2 < p.size(): continue  # the next stretch begins with it
+			var u: Vector2 = (t + before).normalized() if k == 0 else (t + after).normalized() if k == n else t  # a bend is mitred, so the bank turns with it
+			if u.dot(t) < .5: u = t
+			st.append([p[i].lerp(p[i + 1], float(k) / n) + Vector2(-u.y, u.x) * off / u.dot(t), Vector2(-u.y, u.x) * sd, along + l * k / n])
+		along += l
+	var free := []
+	for s in st:
+		var m: Vector2 = s[0] + s[1] * .6 * size
+		var ok := not _no_bank(m, wi)
+		var g := Vector2i((m / 2.0).floor())
+		for dx in [-1, 0, 1]: for dz in [-1, 0, 1]:
+			for o in bank_at.get(g + Vector2i(dx, dz), []): if ok and o[0].distance_to(m) < 1.7 and (o[1] != run or absf(o[2] - s[2]) > 6.0): ok = false
+		free.append(ok)
+		if ok: bank_at.get_or_add(g, []).append([m, run, s[2]])
+	var last := []
+	for i in st.size():
+		if not free[i]: last = []; continue
+		var to_end := BANK_TAPER
+		for k in int(BANK_TAPER) + 1:
+			if i - k < 0 or i + k >= st.size() or not free[i - k] or not free[i + k]: to_end = minf(to_end, k - 1)
+		var row := _bank_row(st[i], size, to_end / BANK_TAPER)
+		if not last.is_empty():
+			for k in 4:
+				for v in [last[k], row[k], row[k + 1], last[k], row[k + 1], last[k + 1]]: _bank_vertex(v)
+			if _hash(st[i][0].x, st[i][0].y, 60) < .3: _clod(st[i][0] + st[i][1] * (-.25 if _hash(st[i][0].x, st[i][0].y, 61) < .5 else 1.7 * size), lerpf(.1, .24, _hash(st[i][0].x, st[i][0].y, 62)) * sqrt(size))
+		last = row
+
+
+# one cross-section of a bank: long swells, a load dropped here and there, and each point pushed a little its own way; steep and dirty to the street
+func _bank_row(s: Array, size: float, full: float) -> Array:
+	var c: Vector2 = s[0]
+	var dump := smoothstep(.62, .85, _vn(c.x / 9.0, c.y / 9.0, 63))
+	var h := (.22 + .45 * _vn(c.x / 14.0, c.y / 14.0, 64) + .22 * (_hash(c.x, c.y, 65) - .3) + .45 * dump) * size * full
+	var wide := (.55 + .3 * _vn(c.x / 11.0, c.y / 11.0, 66) + .25 * dump) * size * lerpf(.45, 1.0, full)
+	var row := []
+	for k in 5:
+		var j := _hash(c.x, c.y, 67 + k) - .5
+		var x: float = [-.1, .25, .65, 1.1, 1.6][k] * wide + j * .18 * size
+		var y: float = [0.0, .62, 1.0, .5, 0.0][k] * h * (1.0 + j * .25)
+		var q: Vector2 = c + s[1] * x
+		row.append([Vector3(q.x, height(q.x, q.y) + y, q.y), Color(_snow_col([.05, .4, .95, .9, .75][k] + j * .3), y)])
+	return row
+
+
+static func _snow_col(white: float) -> Color: return Color("#8f8f92").lerp(Color("#eceef2"), clampf(white, 0.0, 1.0))
+
+
+func _snow_heap(q: Vector2, r: float, h: float, wi: int) -> void:  # a lumpy pile; the banks keep out of it
+	for a in 6: if _no_bank(q + Vector2.from_angle(a * TAU / 6) * r * .7, wi): return
+	for x in range(floori((q.x - r) / 2), floori((q.x + r) / 2) + 1): for z in range(floori((q.y - r) / 2), floori((q.y + r) / 2) + 1):
+		var m := Vector2(x + .5, z + .5) * 2.0
+		for o in bank_at.get(Vector2i(x, z), []): if o[1] == -1 and o[0].distance_to(q) < r + 1.0: return  # another heap
+		if m.distance_to(q) < maxf(r, 1.5): bank_at.get_or_add(Vector2i(x, z), []).append([q if m.distance_to(q) < 1.0 else m, -1, 0.0])
+	var rings := []
+	for g in 3:
+		var ring := []
+		for a in 9:
+			var f := _hash(q.x + a % 9, q.y, 73 + g)
+			var d: Vector2 = q + Vector2.from_angle((a + .5 * g) * TAU / 9) * r * [1.0, .68, .3][g] * lerpf(.8, 1.15, f)
+			var y: float = h * [0.0, .55, .95][g] * lerpf(.75, 1.2, _hash(q.x, q.y + a, 76 + g))
+			ring.append([Vector3(d.x, height(d.x, d.y) + y, d.y), Color(_snow_col([.35, .7, 1.0][g] + (f - .5) * .5), y)])
+		rings.append(ring)
+	var top := [Vector3(q.x, height(q.x, q.y) + h, q.y), Color(_snow_col(1.0), h)]
+	for a in 9:
+		var b := (a + 1) % 9
+		for g in 2: for v in [rings[g][a], rings[g][b], rings[g + 1][a], rings[g][b], rings[g + 1][b], rings[g + 1][a]]: _bank_vertex(v)
+		for v in [rings[2][a], rings[2][b], top]: _bank_vertex(v)
+	for a in 3: _clod(q + Vector2.from_angle(_hash(q.x, q.y, 80 + a) * TAU) * r * 1.1, .08 + .06 * r * _hash(q.x, q.y, 83 + a))
+
+
+func _clod(q: Vector2, r: float) -> void:  # a lump that rolled off
+	if _no_bank(q, -2): return
+	var y0 := height(q.x, q.y)
+	var turn := Basis(Vector3.UP, _hash(q.x, q.y, 86) * TAU) * Basis.from_scale(Vector3(r * 1.3, r * .9, r))
+	for v in MeshKit.octahedron():
+		var w := turn * v
+		var y := maxf(w.y + r * .4, 0.0)
+		_bank_vertex([Vector3(q.x + w.x, y0 + y, q.y + w.z), Color(_snow_col(.65 + v.y * .3), y)])
 
 
 func _bank_vertex(v: Array) -> void:
