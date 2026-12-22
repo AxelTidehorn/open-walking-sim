@@ -37,11 +37,47 @@ func _init() -> void:
 	# the tile's ground mesh must agree with height(), or huts and cairns float
 	var worst := 0.0
 	for m in W.meshes:
-		if m.cls != WorldGenerator.GRASS or m.verts.size() < 100000: continue
+		if not m.get("ground", false): continue  # the ground itself: a path's turf edges are grass too, and stand above it
 		for k in range(0, m.verts.size(), 3 * 53):
 			var c: Vector3 = (m.verts[k] + m.verts[k + 1] + m.verts[k + 2]) / 3
 			if absf(c.x) < 1190 and absf(c.z) < 1190: worst = maxf(worst, absf(c.y - G.height(c.x, c.z)))
 	ok = _check("ground mesh off height() (cm)", roundi(worst * 100), 0) and ok
+	var T: Terrain = G.terrain
+	var over := 0  # bridges with at least 3 m of open water under the deck
+	for b in G.decks:
+		var a: Vector2 = b[0][0]
+		var z: Vector2 = b[0][-1]
+		var wet := 0
+		for k in ceili(a.distance_to(z)):
+			var c := a.move_toward(z, k + .5)
+			var w := T.near_water(c)
+			if w.size() and w[0] < 0 and G.height(c.x, c.y) < w[1]: wet += 1
+		if wet >= 3: over += 1
+	ok = _check("footbridges over water", over, 3) and ok
+	var dry := 0  # samples every ~3 m along the waterways where the ground covers the water
+	for L in T.water_lines:
+		for c: Vector2 in L[0]:
+			var w := T.near_water(c)
+			if maxf(absf(c.x), absf(c.y)) < 1195 and G.height(c.x, c.y) > w[1]: dry += 1
+	ok = _check("waterway points under the ground", dry, 0) and ok
+	var apart := 0  # ends that meet another waterway in the data (the same node) but not as built, in place or level
+	for A in T.water_lines:
+		for e in [0, -1]:
+			for B in T.water_lines:
+				if is_same(A, B): continue
+				for k in B[0].size():
+					if A[0][e].distance_to(B[0][k]) < .01 and absf(A[2][e] - B[2][k]) > .02: apart += 1
+	ok = _check("waterways meeting at different levels", apart, 0) and ok
+	var loose := 0
+	for A in D.river + D.stream:
+		var q := Vector2(A[-1][0], A[-1][1])
+		if maxf(absf(q.x), absf(q.y)) > 1195 or T.in_water_area(q) or T.in_water_area(q + (q - Vector2(A[-2][0], A[-2][1])).normalized() * 3): continue
+		var near := INF
+		for B in T.water_lines:
+			if B[0][-1].distance_to(q) < .01 and B[0][0].distance_to(Vector2(A[0][0], A[0][1])) < .01: continue  # itself
+			for k in B[0].size() - 1: near = minf(near, Geometry2D.get_closest_point_to_segment(q, B[0][k], B[0][k + 1]).distance_to(q))
+		if near > 1: loose += 1
+	ok = _check("waterways that end on dry land", loose, 0) and ok
 	var hi := -INF
 	for h in G.terrain.h: hi = maxf(hi, h)
 	print("tile relief %.1f m" % hi)

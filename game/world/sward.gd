@@ -166,7 +166,7 @@ func _build(k: Vector2i) -> void:
 		var across := Vector2(-sin(sd.w), cos(sd.w))
 		var along := Vector2(cos(sd.w), sin(sd.w))
 		for q in lattice(local, sd):
-			if g.field_mask(q.x, q.y) < WorldGenerator.HEADLAND or g.parcel_at(q) != pi: continue
+			if g.field_mask(q.x, q.y) < WorldGenerator.HEADLAND or g.parcel_at(q) != pi or g.in_street(q, .3): continue
 			var r := fposmod(sin((q.x + tile.o.x) * 127.1 + (q.y + tile.o.y) * 311.7) * 43758.5453, 1.0)
 			if ley: q += Vector2(r - .5, fposmod(r * 57.0, 1.0) - .5) * SPACING
 			else: q += along * (r - .5) * .15

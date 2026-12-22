@@ -43,6 +43,7 @@ func build(D: Dictionary) -> Dictionary:
 	D.r = R
 	_lap("water")
 	_mat_grid()
+	_turf_edges()
 	_ground(D)
 	var g: Dictionary = out.meshes.back()  # the grid reaches 30 m past the tile (MARGIN): that strip is the neighbour's or the far ring's, drawn twice it hides the trail
 	var kept := _clip_tris([g.verts, g.cols], func(q: Vector3) -> bool: return absf(q.x) <= near and absf(q.z) <= near)
@@ -421,9 +422,7 @@ func _trail(R: Array) -> void:
 		var e: Array = R[wi]
 		var p := pts(e[1])
 		if _is_bridge(e):
-			var deck := _deck(p)
-			_road(wi, p, 1.6, SOLID, Color("#c8a874"), deck, false)
-			_bridge(p, 1.6, deck)
+			_footbridge(p)
 			for i in p.size() - 1: _mark_planks(p[i], p[i + 1])
 		else: _path(wi, p, Color(0.69, 0.6, 0.41, 0.0) if e[2] == "unpaved" else Color(0.63, 0.55, 0.4, 0.0))
 	inst(MeshKit.icosphere(true), trail_stones, func(it: Array, _i: int) -> Transform3D:
@@ -432,6 +431,7 @@ func _trail(R: Array) -> void:
 		func(it) -> Color: return _offset_l(Color(["#8c8f92", "#9a9da0", "#7a7d80"][int(_hash(it[0], it[1], 42) * 3)]), (_hash(it[0], it[1], 43) - .5) * .1)).far = 120.0
 
 
+var turf := []  # along each side of the paths, every metre: [the path's edge, unit vector out from it, depth, the path's colour, width of the worn slope, width of the grass slope]; [] between runs
 var trail_stones := []  # [x, z, size]: stones trodden into the path and rocks at its edge
 
 # a worn path: each edge wanders on its own (0.25-1.1 m, ragged, from a centre line that itself drifts a little), the soil goes lighter where
@@ -440,7 +440,10 @@ func _path(wi: int, p: PackedVector2Array, col: Color) -> void:
 	var at := func(q: Vector2) -> Vector3: return Vector3(q.x, height(q.x, q.y) + .04, q.y)
 	var gravel := Color(.76, .71, .6, 0.0)
 	var s0 := 0.0  # arc length at the start of the segment
+	var total := 0.0
+	for i in p.size() - 1: total += p[i].distance_to(p[i + 1])
 	var prev := []
+	var sides := [[], []]
 	for i in p.size() - 1:
 		var a := p[i]
 		var b := p[i + 1]
@@ -448,26 +451,62 @@ func _path(wi: int, p: PackedVector2Array, col: Color) -> void:
 		if l < .01: continue
 		var u := (b - a) / l
 		var n := Vector2(-u.y, u.x)
-		var k := maxi(1, ceili(l / 1.0))
+		var k := maxi(1, ceili(l / .7))
 		for j in k + (1 if i == p.size() - 2 else 0):
 			var s := s0 + l * j / k
-			var c := a + u * (l * j / k) + n * (_vn(s / 13, wi * 7.1, 30) - .5) * .5
+			var c := a + u * (l * j / k)
+			var free := minf(_smooth(1, 9, s), _smooth(1, 9, total - s)) * _smooth(.5, .3, _wetness(c.x, c.y))  # it winds, but not off its ends (bridges, forks) nor off the duckboards
+			c += n * ((_vn(s / 13, wi * 7.1, 30) - .5) * 1.8 + (_vn(s / 4.5, wi * 2.3, 47) - .5) * .7) * free
 			var hl := .25 + .75 * _vn(s / 5, wi * 3.3, 31) * _vn(s / 19, wi * 5.7, 32) + (_hash(c.x, c.y, 44) - .5) * .2  # the last term: a ragged edge
 			var hr := .25 + .75 * _vn(s / 6, wi * 4.1, 33) * _vn(s / 23, wi * 6.3, 34) + (_hash(c.x, c.y, 45) - .5) * .2
 			var cur := [c + n * hl, c - n * hr, col.lerp(gravel, _smooth(.5, .8, _vn(s / 9, wi * 2.9, 35)))]
 			if prev.size(): quad(GRASS, cur[2], at.call(prev[0]), at.call(cur[0]), at.call(cur[1]), at.call(prev[1]))
 			prev = cur
+			var worn := _worn(wi, c)
+			for sd in 2:  # each side on its own: here a hand's depth, there nothing
+				var depth := .13 * _smooth(.3, .8, _vn(s / 6, wi * 5.3 + sd * 40, 46)) * worn
+				sides[sd].append([cur[sd], n if sd == 0 else -n, depth, cur[2], .25 + .6 * _vn(s / 1.7, wi * 3.9 + sd * 40, 48), .7 + 1.1 * _vn(s / 3.1, wi * 6.7 + sd * 40, 49)])
 			var hv := _hash(c.x, c.y, 36)
-			if hv < .35:  # a stone in the tread
+			if hv < .24:  # a stone in the tread
 				var q: Vector2 = c + n * (_hash(c.x, c.y, 37) - .5) * (hl + hr) * .9
 				trail_stones.append([q.x, q.y, .1 + _hash(c.x, c.y, 38) * .15])
-			elif hv > .93:  # a rock at the side
+			elif hv > .95:  # a rock at the side
 				var sd := 1.0 if _hash(c.x, c.y, 39) < .5 else -1.0
 				var r := .25 + pow(_hash(c.x, c.y, 40), 2) * .6
 				var q: Vector2 = c + n * sd * ((hl if sd > 0 else hr) + r * .8)
 				trail_stones.append([q.x, q.y, r])
 				if r > .35: block(q, q, r)
 		s0 += l
+	for side in sides: turf.append_array(side + [[]])
+
+
+func _worn(wi: int, q: Vector2) -> float:  # 0..1: how much of its depth a path has here: none at a bridge, in the water or where another path joins
+	var k := 1.0
+	var w := terrain.near_water(q)
+	if w.size(): k = _smooth(1.0, 3.0, w[0])
+	for s in seg_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
+		if s[3] != wi: k = minf(k, _smooth(1.5, 3.0, seg_dist(q, s[0], s[1])))
+	return k
+
+
+# thousands of feet have worn the paths into the ground: along each side the soil climbs softly into a low edge of turf, which slopes out into the
+# grass. The ground's own cells (6 m) are far too wide to dig a path into, so its edges rise up to 13 cm instead
+func _turf_edges() -> void:
+	if not geo.has(GRASS): geo[GRASS] = [PackedVector3Array(), PackedColorArray()]
+	var strip := func(a: Array, b: Array) -> void:  # a, b: [inner point, its colour, outer point, its colour] at two places along the path
+		for v in [a[0], b[0], b[2], a[0], b[2], a[2]]: geo[GRASS][0].append(v)
+		for c in [a[1], b[1], b[3], a[1], b[3], a[3]]: geo[GRASS][1].append(c)
+	var was := []
+	for t in turf:
+		if t.is_empty() or t[2] < .012 or maxf(absf(t[0].x), absf(t[0].y)) > near:
+			was = []
+			continue
+		var crest: Vector2 = t[0] + t[1] * t[4]
+		var o: Vector2 = crest + t[1] * t[5]
+		var g := _ground_colour(crest.x, crest.y, [])
+		var now := [[_on(t[0] - t[1] * .12, .045), t[3], _on(crest, .04 + t[2]), g], [_on(crest, .04 + t[2]), g, _on(o, -.05), _ground_colour(o.x, o.y, [])]]
+		if was: for k in 2: strip.call(was[k], now[k])
+		was = now
 
 
 # a cairn with a painted top stone every ~70 m along Kungsleden, a metre or so to the side
@@ -753,7 +792,7 @@ func _boulders() -> void:  # glacial till: boulder fields in patches, a few big 
 		var alt := base_masl + terrain.h0(x, z)
 		var field := _smooth(.56, .7, _vn((x + origin.x) / 38, (z + origin.y) / 38, 7))
 		var keep := .05 + _smooth(.15, .6, _slope(x, z)) * .6 + _smooth(1000, 1200, alt) * .3 + field * 1.2 + (1.0 if cover_at(x, z) == 411 else 0.0)  # NMD's bare ground: boulder fields
-		if prng.randf() > keep or near_road(x, z, 1.2) or near_building(x, z, 2.5): continue
+		if prng.randf() > keep or near_road(x, z, 2.2) or near_building(x, z, 2.5): continue
 		var w := terrain.near_water(Vector2(x, z))
 		if w.size() and w[0] < .5: continue
 		var s := .3 + pow(prng.randf(), 3) * 1.8 + (2.0 + prng.randf() * 2.5 if prng.randf() < .008 else 0.0)
@@ -764,7 +803,7 @@ func _boulders() -> void:  # glacial till: boulder fields in patches, a few big 
 		var z := (prng.randf() - .5) * 2 * near
 		if not band.has(Vector2i(floori(x / 50), floori(z / 50))): continue
 		var field := _smooth(.45, .65, _vn((x + origin.x) / 25, (z + origin.y) / 25, 8))
-		if prng.randf() > .12 + field * .7 or near_road(x, z, .8) or near_building(x, z, 2.0): continue
+		if prng.randf() > .12 + field * .7 or near_road(x, z, 1.8) or near_building(x, z, 2.0): continue
 		var w := terrain.near_water(Vector2(x, z))
 		if w.size() and w[0] < .3: continue
 		stones.append([x, z, .12 + prng.randf() * .25])

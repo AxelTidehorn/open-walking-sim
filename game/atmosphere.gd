@@ -8,23 +8,23 @@ extends RefCounted
 # The five looks, keyed by the sun's height (look()): night, blue hour, golden hour, midday; overcast is weather and blends in by cloud cover.
 const TOD := [
 	{name = "Gyllene timme", ev = 12, sun = [1.3, .88, .56], sun_i = 1.0, amb = [.6, .57, .68], gnd = [.3, .24, .18], fog = "#c9a98e", fog_d = 380.0,
-	 top = "#46639c", hor = "#efb47e", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .75, srays = 1.2, halo = 1.0, win = .1,
+	 top = "#46639c", hor = "#efb47e", lamp_i = 0.0, stars = 0.0, rays = .75, srays = 1.2, halo = 1.0, win = .1,
 	 pal = [["#1e2236", "#3a3a58", "#5e5674", "#8a7488"], ["#2e3a2a", "#4e5e34", "#7a8240", "#b0a85a"],
 			["#5a3026", "#9a4a32", "#d07a44", "#f0aa5a", "#ffd890", "#fff4d8"], ["#5a6a90", "#8aa0c0"], ["#8a6a7c", "#c08a84"], ["#40462e", "#62663e", "#867c58", "#ac9470"]]},
 	{name = "Mitt på dagen", ev = 15, sun = [1.25, 1.08, .74], sun_i = 1.0, amb = [.6, .66, .76], gnd = [.25, .25, .2], fog = "#a2bfdc", fog_d = 620.0,
-	 top = "#2c64c0", hor = "#98c0e8", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .25, srays = .5, halo = .6, win = 0.0,  # clear summer day: deep blue sky, yellow sun
+	 top = "#2c64c0", hor = "#98c0e8", lamp_i = 0.0, stars = 0.0, rays = .25, srays = .5, halo = .6, win = 0.0,  # clear summer day: deep blue sky, yellow sun
 	 pal = [["#1e2630", "#34404c", "#566270", "#7e8a96", "#aab4bc", "#dfe4e6"], ["#26361e", "#3e5428", "#62763a", "#94a058", "#c4c068"],
 			["#5a3428", "#8a4c38", "#b88a5c", "#e0c08a", "#f6e2a0"], ["#24509c", "#2c64c0", "#4e82d0", "#78a4dc", "#a6c6ec"], ["#45542e", "#68783f", "#8a9658", "#acb478"], ["#64261e", "#8c3426"], ["#62666a", "#828688", "#a2a4a2"]]},
 	{name = "Mulet", ev = 12, sun = [0, 0, 0], sun_i = 0.0, amb = [.86, .88, .9], gnd = [.2, .2, .2], fog = "#9aa2a8", fog_d = 260.0,
-	 top = "#868e95", hor = "#babebe", lamp_i = 0.0, wet = .1, stars = 0.0, rays = 0.0, srays = 0.0, halo = 0.0, win = .06,
+	 top = "#868e95", hor = "#babebe", lamp_i = 0.0, stars = 0.0, rays = 0.0, srays = 0.0, halo = 0.0, win = .06,
 	 pal = [["#22262a", "#383e44", "#525a60", "#6e767c", "#8e9498", "#b4b8ba", "#d6d8d8"], ["#2a3428", "#40503a", "#5c6c50", "#82904e"], ["#4e3632", "#764a40", "#a08060"],
 			["#6a2e28", "#8e4034"], ["#7a6434", "#a68c4a", "#c8b270", "#e0d09a"], ["#3c5068", "#587290", "#8098b0"]]},
 	{name = "Blå timme", ev = 9, sun = [0, 0, 0], sun_i = 0.0, amb = [.3, .34, .56], gnd = [.1, .1, .14], fog = "#4c5272", fog_d = 300.0,
-	 top = "#1e2a50", hor = "#8c7a98", lamp_i = 1.3, wet = .25, stars = .3, rays = 0.0, srays = 0.0, halo = 1.0, win = .5,
+	 top = "#1e2a50", hor = "#8c7a98", lamp_i = 1.3, stars = .3, rays = 0.0, srays = 0.0, halo = 1.0, win = .5,
 	 pal = [["#161a30", "#262a4a", "#3a3e66", "#565a84", "#7a7ca4", "#a8a4c4"], ["#1e2a2e", "#344440"],
 			["#4a2e3e", "#7a4450", "#b06a60", "#e0a078"], ["#d8b070", "#f4dca4", "#fff4dc"], ["#a83838", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#4a2a14", "#8a4a1e", "#c8742a", "#f0a040", "#ffd088"]]},
 	{name = "Natt", ev = 4, sun = [0, 0, 0], sun_i = 0.0, amb = [.15, .19, .29], gnd = [.05, .05, .07], fog = "#2c3a4c", fog_d = 230.0,
-	 top = "#121a28", hor = "#36465c", lamp_i = 1.8, wet = .3, stars = .6, rays = 0.0, srays = 0.0, halo = 1.0, win = .38,
+	 top = "#121a28", hor = "#36465c", lamp_i = 1.8, stars = .6, rays = 0.0, srays = 0.0, halo = 1.0, win = .38,
 	 pal = [["#141a24", "#243044", "#3a4a5e", "#5a6c80", "#8a9aa8", "#c8d0d4"], ["#1c2a24", "#34463a"], ["#3a2a2a", "#6a3e36"],
 			["#7a6448", "#c8a46c", "#f0d8a0", "#fff6e0"], ["#a83c3c", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#24221f", "#3e3a34"], ["#4a2a14", "#8a4a1e", "#c8742a", "#f0a040", "#ffd088"]]},
 ]
@@ -40,12 +40,12 @@ const Crops := preload("res://world/crops.gd")
 const SEASONS := [
 	{name = "Sommar", heat = 0, dirt = 0.35, day = 186},
 	{name = "Sensommar", heat = 0, dirt = 0.4, leaf = 0.1, litter = 0.1, day = 232, dn = -17, fgrass = "#a8984a", fgm = .5, grass = "#a09a48", gm = .35, la = "#b4a040", lb = "#6a7a2a", lm = .3, ramps = [["#6a6a2a", "#9a9640", "#c8b85a"]]},
-	{name = "Höst", heat = 0.3, dirt = 0.55, leaf = 1.0, litter = 0.6, day = 274, dn = -22, fgrass = "#b8622c", fgm = .7, grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, wet = .1, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
-	{name = "Senhöst", heat = 0.6, dirt = 0.7, leaf = 0.5, litter = 1.0, day = 305, dn = -30, fgrass = "#8a6240", fgm = .85, grass = "#7a6a46", gm = .7, la = "#8a5a30", lb = "#6a4a2c", lm = 1.0, bare = .55, wet = .25, ramps = [BROWN]},
-	{name = "Första snön", heat = 0.9, dirt = 0.85, leaf = 0.1, litter = 0.4, day = 329, dn = -36, fsnow = .6, grass = "#6a5e44", gm = .7, la = "#6a4a2c", lb = "#5a4434", lm = 1.0, bare = .9, snow = .4, fall = .35, wet = .1, ramps = [BROWN, SNOWR]},
+	{name = "Höst", heat = 0.3, dirt = 0.55, leaf = 1.0, litter = 0.6, day = 274, dn = -22, fgrass = "#b8622c", fgm = .7, grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
+	{name = "Senhöst", heat = 0.6, dirt = 0.7, leaf = 0.5, litter = 1.0, day = 305, dn = -30, fgrass = "#8a6240", fgm = .85, grass = "#7a6a46", gm = .7, la = "#8a5a30", lb = "#6a4a2c", lm = 1.0, bare = .55, ramps = [BROWN]},
+	{name = "Första snön", heat = 0.9, dirt = 0.85, leaf = 0.1, litter = 0.4, day = 329, dn = -36, fsnow = .6, grass = "#6a5e44", gm = .7, la = "#6a4a2c", lb = "#5a4434", lm = 1.0, bare = .9, snow = .4, fall = .35, ramps = [BROWN, SNOWR]},
 	{name = "Vinter", heat = 1.0, dirt = 1.0, day = 20, grass = "#6a5e44", gm = .7, bare = 1.0, snow = 1.0, fall = .5, ramps = [["#9aa0ac", "#c4c8d0", "#eef0f4"]]},
 	{name = "Snösmältning", heat = 0.8, dirt = 1.0, day = 84, dn = 51, fsnow = .55, grass = "#6a5e40", gm = .75, bare = 1.0, snow = .3, wet = .45, ramps = [["#42301c", "#66502c"], SNOWR]},
-	{name = "Vår", heat = 0.5, dirt = 0.8, day = 115, dn = 35, fsnow = .4, grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, wet = .2, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
+	{name = "Vår", heat = 0.5, dirt = 0.8, day = 115, dn = 35, fsnow = .4, grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
 	{name = "Försommar", heat = 0, dirt = 0.4, day = 156, dn = 14, fsnow = .1, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"], ["#b4a42a", "#e4d03a"]]},  # second ramp: rape in flower (crops.gd)
 ]
 static func day_of(i: int) -> int: return SEASONS[i].day + (SEASONS[i].get("dn", 0) if fjall else 0)
@@ -392,7 +392,7 @@ func apply() -> void:
 	rain = 0.0 if cold(state.season) else state.precip
 	drop = RAINS[state.get("rain_kind", 1)].drop
 	var moist: float = state.get("moist", 0.0)
-	RenderingServer.global_shader_parameter_set("g_wet", minf(1.0, T.wet + S.get("wet", 0.0) + .6 * maxf(rain, moist)))
+	RenderingServer.global_shader_parameter_set("g_wet", minf(1.0, S.get("wet", 0.0) + .9 * maxf(rain, moist)))  # dry roads do not shine: only rain and snowmelt wet them
 	var frost: float = clampf((float(S.get("heat", 0.0)) - .5) * 2.0, 0.0, 1.0)  # winter and its edges
 	RenderingServer.global_shader_parameter_set("g_frost", 0.0 if fjall else frost * maxf(1.0 - smoothstep(8.5, 11.0, state.hour), smoothstep(18.0, 21.0, state.hour)))  # forms in the evening, gone by late morning
 	RenderingServer.global_shader_parameter_set("g_wind", wind)

@@ -42,6 +42,7 @@ var fine := {}  # Vector2i cell -> PackedFloat32Array((F+1)^2) shaped heights
 var water := {}  # Vector2i lookup cell -> Array of [a, b, half_width, surface_a, surface_b]
 var org := Vector2.ZERO  # the tile's centre in the world: noise that shapes the water is asked at world positions, so tiles agree
 var edge := 0.0  # the tile's half width: water does not bend near it, so neighbouring tiles' clipped copies of a stream meet (meander)
+var joints := {}  # Vector2 -> true: the nodes where a waterway starts or ends, as in the data
 var water_lines := []  # [points, half width, levels] of each river and stream, as bent by meander()
 var wpolys := []  # [polygon, bounds, lookup cell -> 1 inside / 2 the shore crosses it (absent: outside)] water areas
 var rail_segs := {}  # Vector2i lookup cell -> Array of [a, b, formation_a, formation_b]
@@ -51,7 +52,7 @@ var under := []  # {p, arc, hw, level, sc, ramp, rect, a, b}: an underpass road 
 const BRIDGE_OPEN := 7.0
 var bridge_lines := []  # the line of each OSM bridge
 var bridge_spans := []  # [end, end, the widest water half width that passes between its abutments (wobble included)]
-var bridge_ends := {}  # Vector2i lookup cell -> Array of [end, direction away from the bridge, level, half width]: where a road meets a bridge (_bridges)
+var bridge_ends := {}  # Vector2i lookup cell -> Array of [end, direction away from the bridge, level, half width, level at the far end, abut()]: where a road meets a bridge (_bridges)
 var road_segs := {}  # Vector2i lookup cell -> Array of [a, b, level_a, level_b, half width incl. verge]
 var rails := []  # {p: PackedVector2Array every ~4 m, f: PackedFloat32Array formation height}
 
@@ -187,13 +188,15 @@ func shape(D: Dictionary) -> void:
 	edge = D.height.get("half", -x0)
 	var oa: Array = D.get("area", {}).get("origin", [0, 0])
 	org = Vector2(oa[0], oa[1])
-	D.river = D.river.map(func(raw): return meander(raw, 6.0, edge, org))  # everything after (water, banks, reeds, the drawn water) follows these lines
-	D.stream = D.stream.map(func(raw): return meander(raw, 2.5, edge, org))
+	joints = {}  # where a waterway starts or ends: the one it meets there keeps that node (rounded off, the two stood up to 16 m apart)
+	for raw in D.river + D.stream: for q in [raw[0], raw[-1]]: joints[Vector2(q[0], q[1])] = true
+	D.river = D.river.map(func(raw): return meander(raw, 6.0, edge, org, joints))  # everything after (water, banks, reeds, the drawn water) follows these lines
+	D.stream = D.stream.map(func(raw): return meander(raw, 2.5, edge, org, joints))
 	D.r = _over_tunnels(D)
 	for e in D.r:  # before the water, which narrows to pass between a bridge's abutments
 		if e.size() < 4 or e[3] != "bridge": continue
 		var bp := WorldGenerator.pts(e[1])
-		if bp.size() > 1: bridge_spans.append([bp[0], bp[bp.size() - 1], maxf(.8, (bp[0].distance_to(bp[bp.size() - 1]) / 2 - ABUT_IN - .5) / 1.3)])
+		if bp.size() > 1: bridge_spans.append([bp[0], bp[bp.size() - 1], maxf(.8, (bp[0].distance_to(bp[bp.size() - 1]) / 2 - abut(e)[1] - .5) / 1.3)])
 	_water(D)
 	tunnels = []
 	for e in D.r:
@@ -270,7 +273,7 @@ func shape(D: Dictionary) -> void:
 	for u in under:
 		for i in u.p.size() - 1: mark.call(u.p[i], u.p[i + 1], u.hw + SIDE)
 	for list in bridge_ends.values():  # the whole embankment, not only where the water's banks reach: past them it fell back to the coarse grid in a step
-		for ab in list: mark.call(ab[0] - ab[1] * ABUT_IN, ab[0] + ab[1] * ABUT_LEN, ab[3] + ABUT_SIDE)
+		for ab in list: mark.call(ab[0] - ab[1] * ab[5][1], ab[0] + ab[1] * ab[5][0], ab[3] + ABUT_SIDE)
 	var done := {}  # neighbouring cells share their edge points
 	for c in cells:
 		var f := PackedFloat32Array()
@@ -333,8 +336,8 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 		var rel: Vector2 = p - ab[0]
 		var along: float = rel.dot(ab[1])
 		var lat: float = absf(rel.cross(ab[1]))
-		if along < -ABUT_IN or along > ABUT_LEN: continue
-		var top := lerpf(ab[2], ab[4], smoothstep(0.0, 1.0, maxf(along, 0.0) / ABUT_LEN))
+		if along < -ab[5][1] or along > ab[5][0]: continue
+		var top := lerpf(ab[2], ab[4], smoothstep(0.0, 1.0, maxf(along, 0.0) / ab[5][0]))
 		var slope := maxf(.8, absf(top - g) * BANK_SLOPE)
 		if lat > ab[3] + slope: continue
 		g = lerpf(g, top, 1.0 - smoothstep(ab[3] - .4, ab[3] + slope, lat))
@@ -351,15 +354,15 @@ static func wobble(c: Vector2, side: float) -> float:
 
 # OSM's waterways are straight between nodes tens of metres apart: bend each run sideways, most mid-run and not at all at the
 # nodes (so junctions and lakes still meet), on points 3 m apart. raw: [[x, z], ...] as in the data; returns [[x, z, place along the nodes], ...]
-static func meander(raw: Array, most: float, half := INF, o := Vector2.ZERO) -> Array:
+static func meander(raw: Array, most: float, half := INF, o := Vector2.ZERO, joints := {}) -> Array:
 	var r := WorldGenerator.pts(raw)
 	var f := PackedFloat32Array()  # each point's place along the OSM nodes (2.5: halfway from the third to the fourth), for the data's levels
 	for i in r.size(): f.append(i)
 	for it in 2:  # Chaikin: round the corners at the nodes; the ends stay put
 		var sm := PackedVector2Array([r[0]])
 		var sf := PackedFloat32Array([f[0]])
-		for i in range(1, r.size() - 1):  # each inner node's corner cut at 1/4 of its two segments, unless it lies near the tile's edge
-			if bend_share(r[i], half) < 1:
+		for i in range(1, r.size() - 1):  # each inner node's corner cut at 1/4 of its two segments, unless it lies near the tile's edge or another waterway joins there
+			if bend_share(r[i], half) < 1 or joints.has(r[i]):
 				sm.append(r[i])
 				sf.append(f[i])
 				continue
@@ -620,6 +623,10 @@ func _water(D: Dictionary) -> void:
 			lev = minf(lev, g)
 			levs.append(maxf(lev, g - MAX_CUT) - WATER_DROP)
 		L[2] = levs
+	for L in lines: _join(L)
+	for L in lines:
+		var p: PackedVector2Array = L[0]
+		var levs: PackedFloat32Array = L[2]
 		for i in p.size() - 1: _add(water, p[i], p[i + 1], [p[i], p[i + 1], L[1], levs[i], levs[i + 1]], L[1] * 1.3 + BANK + 1)
 	for wk in D.water.size():
 		var poly := WorldGenerator.pts(D.water[wk])
@@ -648,6 +655,30 @@ func _water(D: Dictionary) -> void:
 		_lake(poly, levs, D, wk)
 
 
+func _join(L: Array) -> void:  # a waterway's last 15 m, at either end, runs to the level of the one it meets: each had its own, up to 0.7 m apart, a step in the water
+	var p: PackedVector2Array = L[0]
+	for e in [0, p.size() - 1]:
+		var best := 3.0
+		var off := 0.0
+		for M in water_lines:
+			if M == L: continue
+			var q: PackedVector2Array = M[0]
+			for i in q.size() - 1:
+				var c := Geometry2D.get_closest_point_to_segment(p[e], q[i], q[i + 1])
+				if c.distance_to(p[e]) >= best: continue
+				best = c.distance_to(p[e])
+				off = lerpf(M[2][i], M[2][i + 1], c.distance_to(q[i]) / maxf(q[i].distance_to(q[i + 1]), .01)) - L[2][e]
+		if best >= 3.0: continue
+		var arc := 0.0
+		var i: int = e
+		while arc < 15.0 and i >= 0 and i < p.size():
+			L[2][i] += off * (1.0 - arc / 15.0)
+			var k := i + (1 if e == 0 else -1)
+			if k < 0 or k >= p.size(): break
+			arc += p[i].distance_to(p[k])
+			i = k
+
+
 func _lake(poly: PackedVector2Array, levs: PackedFloat32Array, D: Dictionary, wk: int) -> void:
 	for n in 2:  # OSM's corners rounded off, at most 4 m back along each side (not at the tile's edge, where the neighbour's must meet)
 		var rp := PackedVector2Array()
@@ -656,7 +687,7 @@ func _lake(poly: PackedVector2Array, levs: PackedFloat32Array, D: Dictionary, wk
 			var a := poly[i - 1]
 			var p := poly[i]
 			var b := poly[(i + 1) % poly.size()]
-			var cut := minf(minf(a.distance_to(p), p.distance_to(b)) * .25, 4.0) * bend_share(p, edge)
+			var cut := minf(minf(a.distance_to(p), p.distance_to(b)) * .25, 4.0) * (0.0 if joints.has(p) else bend_share(p, edge))
 			if cut < .1:
 				rp.append(p)
 				rl.append(levs[i])
@@ -806,7 +837,12 @@ func _roads(D: Dictionary) -> void:
 const ABUT_LEN := 24.0
 const ABUT_IN := 4.0  # the abutment reaches this far in under the deck's end, so every ground vertex round the end is at the deck's level
 # (with 2.5 m cells the ground used to slope into the valley within the last cell, and the road met the deck up to 0.8 m below it)
+const PATH_ABUT := 5.0  # ABUT_LEN for a path's footbridge, which lies on its banks: a road's embankment filled the stream under it
 const ABUT_SIDE := 4.0  # lookup reach for the embankment's side slopes
+func abut(e: Array) -> Array:  # [length of a bridge's embankment, how far it reaches in under the deck: for a path no more than a ground cell's diagonal]
+	return [PATH_ABUT, step / F * 1.45] if e[0] == "path" and step / F < 2 else [ABUT_LEN, ABUT_IN]  # the towns' 2.5 m cells cannot hold it: steps up to 45 cm at the decks' ends
+
+
 func _bridges(D: Dictionary) -> void:
 	for e in D.r:
 		if e.size() < 4 or e[3] != "bridge": continue
@@ -814,19 +850,20 @@ func _bridges(D: Dictionary) -> void:
 		if p.size() < 2: continue
 		bridge_lines.append(p)
 		var hw: float = WorldGenerator.width(e) / 2 + (2.0 if WorldGenerator.SIDEWALK.has(e[0]) else .4) + 1.5  # the crest: the way and a shoulder
+		var ab := abut(e)
 		var q := [p[0], p[p.size() - 1]]
 		var d := [(p[0] - p[1]).normalized(), (p[p.size() - 1] - p[p.size() - 2]).normalized()]
-		var far := []  # the road's level ABUT_LEN beyond each end
+		var far := []  # the road's level ab[0] beyond each end
 		var own := []  # and at the end itself
 		for k in 2:
-			var rf := near_road(q[k] + d[k] * ABUT_LEN)
-			far.append(rf[1] if rf.size() and rf[0] <= 0 else blurred(q[k] + d[k] * ABUT_LEN, 2.0))
+			var rf := near_road(q[k] + d[k] * ab[0])
+			far.append(rf[1] if rf.size() and rf[0] <= 0 else blurred(q[k] + d[k] * ab[0], 2.0))
 			var ro := near_road(q[k])
 			own.append(ro[1] if ro.size() and ro[0] <= 0 else blurred(q[k] + d[k] * 6.0, 2.0))
-		var span: float = q[0].distance_to(q[1]) + 2 * ABUT_LEN
+		var span: float = q[0].distance_to(q[1]) + 2 * ab[0]
 		for k in 2:
-			var line := lerpf(far[0], far[1], (ABUT_LEN if k == 0 else span - ABUT_LEN) / span)
-			_add(bridge_ends, q[k] - d[k] * ABUT_IN, q[k] + d[k] * ABUT_LEN, [q[k], d[k], maxf(own[k], line), hw, far[k]], hw + ABUT_SIDE)
+			var line := lerpf(far[0], far[1], (ab[0] if k == 0 else span - ab[0]) / span)
+			_add(bridge_ends, q[k] - d[k] * ab[1], q[k] + d[k] * ab[0], [q[k], d[k], maxf(own[k], line), hw, far[k], ab], hw + ABUT_SIDE)
 
 
 # [distance beyond the road's verge (<= 0 on it), its level there], or [] away from roads. Where roads overlap, their levels average.
