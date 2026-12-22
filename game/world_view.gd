@@ -166,6 +166,7 @@ func _dist(k: Vector2i, p: Vector2) -> float:  # from p to tile k's square (0 on
 func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of the tiles already in, when streamed  # one tile's data, built and fitted to the ring: plain work, also on a thread
 	var t0 := Time.get_ticks_msec()
 	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % _tile_name(k)))
+	if not fjall_place: Edits.lay(D, Edits.read(_tile_name(k)).houses)
 	var g: WorldGenerator = FjallGenerator.new() if fjall_place else WorldGenerator.new()
 	var W: Dictionary = g.build(D)
 	var oa: Array = D.area.get("origin", [0, 0])

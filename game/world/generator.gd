@@ -72,6 +72,7 @@ var water_mirror := .72  # how much still water mirrors looking straight down (p
 var park_polys := []  # OSM parking areas as polygons (amenity=parking)
 var drive_ways := []  # [class, polyline, width, its row in the data] of the roads cars can use (traffic.gd)
 var leafy_at := PackedVector2Array()  # where the broadleaf trees stand: falling leaves follow them (leaves.gd)
+var local_draws := false  # inst() starts the streams over for every plant (here)
 var prng := RandomNumberGenerator.new()  # props and parking draw from this one, so adding them never moves the trees and cars the main stream placed
 var graveyards := []  # grave_yard polygons for the town lanterns
 var industrial := []  # [polygon, bounds] of landuse=industrial
@@ -146,6 +147,14 @@ var car_grid := {}  # 8 m cell -> [centre, length axis] of the parked cars stand
 var drive_grid := {}  # Vector2i cell -> [a, b, half width] of the plots' driveways (_plots)
 var drive_list := []  # each driveway once: [road end, inner end, gravel]
 const CARS := {"storgata": true, "tertiary": true, "secondary": true, "residential": true, "unclassified": true, "living_street": true, "service": true}
+
+
+# Starts both streams over from a place in the world, so what is drawn next depends on that spot only: taking away one house by hand
+# (edits.gd) then moves nothing further off. Called wherever a loop comes to its next house, stretch of road, tree or prop.
+# k: which loop, as several come to the same spot. The fjäll's generator never calls it (inst: local_draws), its draws are one sequence.
+func here(x: float, z: float, k: int) -> void:
+	seed = 1 + Pick.u32(0x5bd1e995, roundi(x * 10), roundi(z * 10), k) % 2147483645
+	prng.seed = seed
 
 
 func rnd() -> float:
@@ -588,7 +597,7 @@ func build(D: Dictionary) -> Dictionary:
 	terrain.shape(D)
 	_lap("shape terrain")
 	cover = D.get("cover", {})
-	prng.seed = 20261207
+	local_draws = true
 	bell_nodes = D.towers
 	D.r = _main_street(D.r)
 	for e in D.r:
@@ -611,6 +620,7 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("buildings")
 	_roads(D)
 	_lap("roads")
+	here(0, 0, 2)
 	_ground(D)
 	_lap("ground")
 	var lamps := _street_furniture(D.r)
@@ -1461,6 +1471,7 @@ func _buildings(D: Dictionary) -> void:
 	for bi in B.size():
 		var e: Array = B[bi]
 		open_wins.clear()
+		here(e[1][0][0], e[1][0][1], 1)
 		var type: String = e[0]
 		var poly := pts(e[1])
 		if poly.size() > 1 and poly[0] == poly[poly.size() - 1]: poly.remove_at(poly.size() - 1)
@@ -1493,6 +1504,8 @@ func _buildings(D: Dictionary) -> void:
 		elif not look.is_empty() and (flats or shed or not big):
 			fh = Region.facade(look, _hash(look.x, look.z, 46))
 			if shed and fh[1] != "wood": fh = ["#6a4a34", "wood"]  # a brick house's garage is brown boards
+		var painted := e.size() > 4  # by hand (edits.gd): wins over the region's, the shop's and the house type's own colours
+		if painted: fh = e[4]
 		var fc := {col = vary(fh[0]), cls = fh[1], bare = barn or shed}
 		var lo := INF
 		var hi := -INF
@@ -1528,6 +1541,7 @@ func _buildings(D: Dictionary) -> void:
 			fc.gk = GLASS_KIND.get(arche, 0)
 			fc.doorc = Color(av[4]) if av.size() > 4 else Color("#b8261f")
 			roof = Color(av[2])
+			if painted: fc.col = Color(fh[0]); fc.cls = fh[1]; fc.found = fc.col * Color(.7, .7, .7)
 		if not look.is_empty() and (barn or shed or flats or not big):
 			var kr := _hash(look.x, look.z, 30)
 			var metal: bool = _hash(cx, cz, 30) < look.region.barn_metal if barn else kr >= look.region.black[look.age]
@@ -1564,7 +1578,7 @@ func _buildings(D: Dictionary) -> void:
 				fc.floors = floors
 				if s > floors: fc.knee = .9
 			if shop1g: floors = 1
-			var mexi: bool = arche == "" and not church and A >= 60 and floors == 1 and plain and _hash(cx, cz, 1) < (.3 if look.is_empty() else look.region.brick[look.age])  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
+			var mexi: bool = not painted and arche == "" and not church and A >= 60 and floors == 1 and plain and _hash(cx, cz, 1) < (.3 if look.is_empty() else look.region.brick[look.age])  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
 			if mexi:
 				var yb := Color("#e2cf8e").lerp(Color("#cdb06a"), _hash(cx, cz, 2))
 				fc.col = yb
@@ -1579,7 +1593,7 @@ func _buildings(D: Dictionary) -> void:
 			var rise: float = W / 2 * (1.25 if church else (.45 if A < 30 else .72 if look.is_empty() else Region.RISE[look.age]))
 			# more Swedish types, all from the position hash: a long terrace of units, the brown 70s box with a mono-pitch roof, a 1.5-storey with a gable dormer
 			var radhus: bool = arche == "" and not mexi and not church and (look.get("kind", "") == "row" or (plain and not look.get("known", false) and A >= 110 and L >= 2.2 * W))
-			var box70: bool = arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and plain and _hash(cx, cz, 5) < (.25 if look.is_empty() else look.region.box[look.age])
+			var box70: bool = not painted and arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and plain and _hash(cx, cz, 5) < (.25 if look.is_empty() else look.region.box[look.age])
 			var fronte: bool = arche == "" and not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and plain and _hash(cx, cz, 6) < (.2 if look.is_empty() else Region.DORMER[look.age])
 			if box70:
 				rise = 1.3
@@ -1685,12 +1699,12 @@ func _buildings(D: Dictionary) -> void:
 					var sa := -hl + k * ul
 					for sd in [-1.0, 1.0]:
 						var tt: float = sd * (hw + .015)
-						quad(WOOD, Color(pal[(k + rot) % 5]), P.call(sa, tt, .45), P.call(sa + ul, tt, .45), P.call(sa + ul, tt, h), P.call(sa, tt, h))
+						if not painted: quad(WOOD, Color(pal[(k + rot) % 5]), P.call(sa, tt, .45), P.call(sa + ul, tt, .45), P.call(sa + ul, tt, h), P.call(sa, tt, h))
 					if k > 0: _box(SOLID, fc.trim, Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(cx, by, cz)), [sa - .06, sa + .06, 0, h, -hw - .15, hw + .15])
 					doors.append(sa + ul / 2)
 				var sd0 := -hl + (maxi(1, roundi(L / 3)) / 2 + .5) * L / maxi(1, roundi(L / 3))  # the door _wall drew: paint it over in its unit's colour
 				var kd := clampi(int((sd0 + hl) / ul), 0, un - 1)
-				quad(WOOD, Color(pal[(kd + rot) % 5]), P.call(sd0 - .66, -hw - .06, .4), P.call(sd0 + .66, -hw - .06, .4), P.call(sd0 + .66, -hw - .06, 2.4), P.call(sd0 - .66, -hw - .06, 2.4))
+				quad(WOOD, Color(fh[0] if painted else pal[(kd + rot) % 5]), P.call(sd0 - .66, -hw - .06, .4), P.call(sd0 + .66, -hw - .06, .4), P.call(sd0 + .66, -hw - .06, 2.4), P.call(sd0 - .66, -hw - .06, 2.4))
 			for s0 in doors:
 				var dt := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(-v.x, 0, -v.y)), Vector3(G2.call(s0, -hw).x, by, G2.call(s0, -hw).y))
 				_box(SOLID, fc.trim, dt, [-.95, .95, 2.5, 2.6, 0, 1.2])
@@ -1824,6 +1838,7 @@ func _plots() -> void:
 		var c := _centre(poly)
 		var plot := _plot(i, 8.0 if works else 9.0)
 		if plot.size() < 3: continue
+		here(c.x, c.y, 18)
 		# driveway past a gable to the nearest car road, or a gate towards the nearest road of any kind
 		var near := [INF]
 		var any := [INF]
@@ -3525,6 +3540,7 @@ func _street_furniture(R: Array) -> Array:
 		var cls: String = e[0]
 		if _is_bridge(e): continue  # nothing stands on a bridge deck
 		var p := pts(e[1])
+		here(p[0].x + p[-1].x, p[0].y + p[-1].y, 4)
 		var lamp := cls == "tertiary" or cls == "residential" or cls == "living_street" or cls == "storgata"
 		var power := cls == "unclassified" or cls == "track" or (cls == "residential" and rnd() < .5)
 		if not lamp and not power: continue
@@ -3645,7 +3661,9 @@ func inst(verts: PackedVector3Array, list: Array, place: Callable, colour: Calla
 	if list.is_empty() or verts.is_empty(): return {}
 	var xs: Array[Transform3D] = []
 	var cs := PackedColorArray()
+	var plants: bool = local_draws and cls in [LEAF, VEG] and list[0] is Array and list[0][0] is float  # the instances that draw from rnd()
 	for i in list.size():
+		if plants: here(list[i][0], list[i][1], 3)
 		var t: Transform3D = place.call(list[i], i)
 		if on_ground: t.origin.y += height(t.origin.x, t.origin.z)  # instances stand on the ground unless placed absolutely
 		xs.append(t)
@@ -3699,6 +3717,7 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 			if l == 0: continue
 			var n := Vector2(-(b.y - a.y), b.x - a.x) / l
 			var ra := atan2(b.x - a.x, b.y - a.y)
+			here(a.x + b.x, a.y + b.y, 5)
 			var t := 4.0
 			while t < l - 4:
 				if rnd() > (.12 if cls == "service" else .055): t += 9; continue
@@ -3710,6 +3729,7 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 				car_at.call(type, q.x, q.y, (ra + side * PI / 2 + (rnd() - .5) * .3) if drive else (ra + (0.0 if rnd() < .5 else PI)), null, false, drive)
 				t += 9
 	for sl in _parking_slots():  # the OSM parking areas: about half the bays are taken
+		here(sl[0].x, sl[0].y, 6)
 		if prng.randf() > .55: continue
 		var type := CarModels.pick(prng.randf())
 		var yaw: float = sl[1] + (prng.randf() - .5) * .08
@@ -4129,6 +4149,7 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		var gate: Vector2 = cp - out_dir * edge
 		if bd < edge + 3 or not ok.call(gate, .6): continue
 		var back: float = toward.call(out_dir)  # facing the road
+		here(c.x, c.y, 16)
 		if prng.randf() < .7: items.mail.append([gate.x, gate.y, back, colours.mail[prng.randi() % colours.mail.size()]])
 		if prng.randf() < .5:
 			var bc: String = colours.bin[prng.randi() % colours.bin.size()]
@@ -4286,6 +4307,7 @@ func _props(D: Dictionary, lamps: Array) -> void:
 		if e[0] != "storgata" and e[0] != "tertiary": continue
 		var p := pts(e[1])
 		var off: float = _verge(e, .7)  # benches behind the sidewalk, facing the road
+		here(p[0].x + p[-1].x, p[0].y + p[-1].y, 19)
 		var carry := 40.0
 		for i in p.size() - 1:
 			var a := p[i]
@@ -4313,6 +4335,7 @@ func _props(D: Dictionary, lamps: Array) -> void:
 	for e in D.r:  # cable cabinets on the residential streets, one every 100 m or so
 		if _is_bridge(e) or not (e[0] == "residential" or e[0] == "tertiary"): continue
 		var p := pts(e[1])
+		here(p[0].x + p[-1].x, p[0].y + p[-1].y, 17)
 		var carry := 30.0 + prng.randf() * 60.0
 		for i in p.size() - 1:
 			var a := p[i]
@@ -4810,6 +4833,7 @@ func _vegetation(D: Dictionary) -> void:
 	for p in out.solids:
 		if area(p) > 300: continue
 		var c := _centre(p)
+		here(c.x, c.y, 7)
 		for k in range(int(rnd() * 4), 0, -1):
 			var a := rnd() * 6.283
 			var r := 7 + rnd() * 8
@@ -4822,7 +4846,9 @@ func _vegetation(D: Dictionary) -> void:
 		for j in cover.n:
 			for i in cover.n:
 				var k: int = cover.c[j * cover.n + i]
-				if not CONIFER.has(k) or rnd() >= TREES_PER_CELL: continue
+				if not CONIFER.has(k): continue
+				here(i, j, 8)
+				if rnd() >= TREES_PER_CELL: continue
 				var x: float = cover.x0 + (i + rnd() - .5) * cover.step
 				var z: float = cover.x0 + (j + rnd() - .5) * cover.step
 				if not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
@@ -4835,11 +4861,13 @@ func _vegetation(D: Dictionary) -> void:
 		r = r.intersection(Rect2(terrain.x0, terrain.x0, -2.0 * terrain.x0, -2.0 * terrain.x0))  # relations can reach far beyond the data
 		var n := ceili(minf(2500, minf(area(f), r.get_area()) / 40))  # 04 loops while i < a fractional n
 		for i in n:
+			here(f[0].x + i, f[0].y, 9)
 			var x := r.position.x + rnd() * r.size.x
 			var z := r.position.y + rnd() * r.size.y
 			if in_poly(Vector2(x, z), f) and not in_street(Vector2(x, z), 1.0) and not _wet(x, z):
 				var kind := _kind(rnd() < .75, x, z)
 				_plant(trees, x, z, .8 + rnd() * .7, kind)
+	here(0, 0, 10)
 	for i in 1800:  # a ring of forest on the horizon, just inside the edge of the data
 		var a := rnd() * 6.283
 		var r: float = -terrain.x0 - 150 + rnd() * 140
@@ -4881,6 +4909,7 @@ func _vegetation(D: Dictionary) -> void:
 	for t in trees[BIRCH]: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .14 * t[2])
 	for t in trees[PINE]: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .18 * t[2])
 	for t in spruce: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .7 * t[2])  # the low branches, not just the trunk
+	here(0, 0, 11)  # the shapes of the spruce, the birch and the bush: the same in every town
 	var cone := MeshKit.cylinder(0, 1, 1, 8)
 	var tiers := []  # every crown's origin is the tree's foot, as the wind in world.gdshader leans it by the height above that
 	for i in 5: tiers.append([cone, _m4((rnd() - .5) * .08, .26 + i * .17, (rnd() - .5) * .08, 1 - i * .18, .34, 1 - i * .18, rnd() * .3)])
@@ -4888,6 +4917,7 @@ func _vegetation(D: Dictionary) -> void:
 		func(_it) -> Color: return vary("#2e4430", .1), VEG)
 	fir.lod = _coarse(tiers, MeshKit.cylinder(0, 1, 1, 5))
 	_stem(fir, Vector3(2.3, 10, 2.3), [[.18, .22, 1.4, .7, "#3a2e26"]], 5)
+	here(0, 0, 12)
 	var clumps := []
 	for i in 7:
 		var a := rnd() * 6.283
@@ -4905,6 +4935,7 @@ func _vegetation(D: Dictionary) -> void:
 	bushes = bushes.filter(func(b: Array) -> bool: return not _on_way(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2]))
 	for b in bushes: if _door_front(Vector2(b[0], b[1]), .7 * b[2]): b[2] = 0.0  # not before a door (#70): size 0 rather than out of the list, so the random stream is as before
 	for b in bushes: if b[2] > 0.0: block(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2])
+	here(0, 0, 13)
 	var bparts := []
 	for i in 4: bparts.append([MeshKit.icosphere(true), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])  # 20-face blobs: there are ~14,000 bushes
 	inst(_merge(bparts), bushes, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
@@ -4927,6 +4958,7 @@ func _vegetation(D: Dictionary) -> void:
 			if a.length() > 300: continue
 			var l := a.distance_to(b)
 			var n := Vector2(-(b.y - a.y), b.x - a.x) / l
+			here(a.x + b.x, a.y + b.y, 14)
 			var s := rnd() * 6
 			while s < l:  # a clump of 3-8 tufts every 6-18 m, on one side
 				var side := -1.0 if rnd() < .5 else 1.0
@@ -4954,6 +4986,7 @@ func _vegetation(D: Dictionary) -> void:
 			var b := p[i + 1]
 			var l := a.distance_to(b)
 			var n := Vector2(-(b.y - a.y), b.x - a.x) / l
+			here(a.x + b.x, a.y + b.y, 15)
 			var s := rnd() * 4
 			while s < l:
 				if rnd() < .6:  # a stand of reeds 2-5 m long; gaps of open bank between

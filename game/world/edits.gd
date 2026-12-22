@@ -1,0 +1,85 @@
+class_name Edits
+# Corrections made by hand to a place's map (D-013, Experiment): data/edits/<place>.json, kept apart from the map data and laid over it before the
+# generator sees it, so they outlive a new download. The map's buildings have no ids: an edit finds its house by where the house stands and how
+# big it is, and one that finds none is reported, never guessed at.
+#   {"version": 1, "houses": [{"at": [x, z], "area": m2, "remove": true, "kind": "shed", "floors": 2, "colour": "red"}]}  (only what is changed)
+
+const NEAR := 4.0  # metres between the edit's point and the house's middle
+const LIKE := .35  # how much smaller or larger it may have become
+const KINDS := {villa = ["Villa", "yes", "villa"], row = ["Radhus", "yes", "row"], flats = ["Flerfamiljshus", "apartments", "flats"], shed = ["Uthus", "yes", "shed"],
+	farm = ["Ladugård", "yes", "farm"], business = ["Butik", "retail", "business"], public = ["Offentligt", "yes", "public"], industry = ["Industri", "industrial", "industry"]}  # name, and the map's own type and use
+const COLOURS := {red = ["Faluröd", "#8a3a30", "wood"], yellow = ["Gul", "#cbb882", "wood"], white = ["Vit", "#d6d2c6", "wood"], ochre = ["Ockra", "#b58a4c", "wood"],
+	grey = ["Grå", "#7c8c98", "wood"], brick = ["Tegel", "#8c5040", "brick"], plaster = ["Puts", "#a8a49a", "plaster"]}
+const FLOORS := 8
+
+static var folder := "user://edits"  # variables so the tests keep off the player's own
+static var shipped := "res://data/edits"
+
+
+# What one makes is saved under user:// (a finished game cannot write to itself) and read before the file that ships with the place.
+static func path(place: String) -> String: return "%s/%s.json" % [folder, place]
+
+
+static func read(place: String) -> Dictionary:  # {houses, error}: error is a file that is there but cannot be read, which must not be written over
+	for file: String in [path(place), "%s/%s.json" % [shipped, place]]:
+		if not FileAccess.file_exists(file): continue
+		var json := JSON.new()  # parse_string would print an error for a damaged file
+		var bad: bool = json.parse(FileAccess.get_file_as_string(file)) != OK or not json.data is Dictionary or json.data.get("version") != 1.0 or not json.data.get("houses") is Array
+		if not bad: bad = not json.data.houses.all(valid)
+		if bad: push_warning("edits: cannot read " + file)
+		return {houses = [] if bad else json.data.houses, error = bad}
+	return {houses = [], error = false}
+
+
+static func valid(e: Variant) -> bool:
+	return e is Dictionary and e.get("at") is Array and e.at.size() == 2 and e.at.all(func(v: Variant) -> bool: return v is float or v is int) \
+		and (e.get("area") is float or e.get("area") is int) and e.area > 0 and e.get("remove", false) is bool and e.get("kind", "villa") in KINDS and e.get("colour", "red") in COLOURS \
+		and (e.get("floors", 1) is float or e.get("floors", 1) is int) and e.get("floors", 1) >= 1 and e.get("floors", 1) <= FLOORS
+
+
+static func save(place: String, houses: Array) -> bool:  # never leaves half a file under the real name
+	if not DirAccess.dir_exists_absolute(folder) and DirAccess.make_dir_recursive_absolute(folder) != OK: return false
+	var text := JSON.stringify({version = 1, houses = houses}, "\t")
+	var part := path(place) + ".part"
+	var f := FileAccess.open(part, FileAccess.WRITE)
+	if not f: return false
+	f.store_string(text)
+	f.close()
+	return FileAccess.get_file_as_string(part) == text and DirAccess.rename_absolute(part, path(place)) == OK
+
+
+static func key(house: Array) -> Dictionary:  # what an edit remembers a house of the map data by
+	var p := WorldGenerator.pts(house[1])
+	if p.size() > 1 and p[0] == p[-1]: p.remove_at(p.size() - 1)
+	var c := WorldGenerator._centre(p)
+	return {at = [snappedf(c.x, .1), snappedf(c.y, .1)], area = snappedf(maxf(WorldGenerator.area(p), .1), .1)}
+
+
+static func find(keys: Array, e: Dictionary) -> int:  # the house an edit means, -1 if it is gone. keys: key() of every building
+	var best := -1
+	var bd := NEAR
+	for i in keys.size():
+		var d := Vector2(keys[i].at[0], keys[i].at[1]).distance_to(Vector2(e.at[0], e.at[1]))
+		if d <= bd and absf(keys[i].area / e.area - 1.0) <= LIKE and (d < bd or best < 0): bd = d; best = i
+	return best
+
+
+static func lay(D: Dictionary, houses: Array) -> Array:  # changes the map data D; returns the edits that found no house
+	if houses.is_empty(): return []
+	var lost := []
+	var gone := {}
+	var keys: Array = D.b.map(key)
+	for e: Dictionary in houses:
+		var i := find(keys, e)
+		if i < 0: lost.append(e); continue
+		if e.get("remove", false): gone[i] = true; continue
+		var b: Array = D.b[i]
+		if b.size() < 4: b.append("")
+		if e.has("kind"):
+			b[0] = KINDS[e.kind][1]
+			b[3] = KINDS[e.kind][2]
+		if e.has("floors"): b[2] = float(e.floors)
+		if e.has("colour"): b.append([COLOURS[e.colour][1], COLOURS[e.colour][2]])  # b[4], which the map data never has
+	D.b = range(D.b.size()).filter(func(i: int) -> bool: return not gone.has(i)).map(func(i: int) -> Array: return D.b[i])
+	if lost.size(): push_warning("edits: %d of %d found no house" % [lost.size(), houses.size()])
+	return lost

@@ -16,11 +16,13 @@ var why := ""  # why the last clear() or fits() said no
 var rejects := {}  # kind -> {reason: tries}, the placements that fell through (handbook part 2, 21.6)
 
 
+func here(p: Vector2, k: int) -> void: rng.seed = Pick.u32(318219, roundi(p.x * 10), roundi(p.y * 10), k)  # as WorldGenerator.here: what is drawn next depends on this spot only
+
+
 func plan(view: WorldView) -> Array:
 	world = view
 	g = view.gen
 	limit = view.tiles[0].half-10
-	rng.seed = 318219
 	for kind in SIZE: counts[kind] = 0
 	graveyards()
 	driveways()
@@ -210,6 +212,7 @@ func driveways() -> void:
 		for d in cell:
 			if seen.has(d[0]): continue
 			seen[d[0]] = true
+			here(d[0], 0)
 			var kind: String = kinds[rng.randi_range(0,kinds.size()-1)]
 			if counts[kind]>=(4 if kind in ["slap","husvagn","batslap","epa"] else 1): continue
 			var dir: Vector2 = d[1].direction_to(d[0])
@@ -224,10 +227,12 @@ const BACK := ["vedbod","vaxthus","torkvinda"]  # behind or beside the house, no
 func yards() -> void:
 	var kinds := ["holk","matare","vedbod","vaxthus","torkvinda","gardesgard","katt","klippare","fjaril","humla"]
 	for i in g.solid_kind.size():
-		if g.solid_kind[i]!="house" or rng.randf()>.55: continue
+		if g.solid_kind[i]!="house": continue
+		var centre := WorldGenerator._centre(g.out.solids[i])
+		here(centre, 1)
+		if rng.randf()>.55: continue
 		var kind: String = kinds[rng.randi_range(0,kinds.size()-1)]
 		if counts[kind]>=12: continue
-		var centre := WorldGenerator._centre(g.out.solids[i])
 		var dir := Vector2.from_angle(rng.randf()*TAU)
 		var p := centre+dir*rng.randf_range(9,15)
 		var yaw := atan2(-dir.x,-dir.y)
@@ -254,6 +259,7 @@ func roadsides() -> void:
 	for road in g.drive_ways:
 		var cls: String = road[0]
 		var line: PackedVector2Array = road[1]
+		here(line[0]+line[-1], 2)
 		var next := rng.randf_range(6,37)
 		for i in line.size()-1:
 			var a := line[i]
@@ -368,6 +374,7 @@ func lane(p: Vector2, path: Vector2, crossing: bool) -> bool:
 
 func fields() -> void:
 	if g.cover.is_empty(): return
+	here(Vector2.ZERO, 3)
 	for trial in 2500:
 		if counts.hage>=4 and counts.radjur>=9: break
 		var p := Vector2(rng.randf_range(-limit,limit),rng.randf_range(-limit,limit))
@@ -454,6 +461,7 @@ func farm_plot(edge: Vector2, yaw: float, layout: Array) -> bool:
 
 
 func rivers() -> void:
+	here(Vector2.ZERO, 5)
 	for river in g.terrain.water_lines:
 		if river[1]<3.5: continue
 		var line: PackedVector2Array = river[0]
@@ -491,12 +499,18 @@ func rivers() -> void:
 func plots() -> void:  # a few trailers, caravans and boat trailers on the lawn beside a house's driveway, drawbar towards the road
 	var kinds := ["slap","husvagn","batslap"]
 	var left := 10
-	for trial in 400:
-		if left == 0: return
-		var i := rng.randi_range(0,g.solid_kind.size()-1)
+	var houses := []  # [a number of its own, index, centre]: taken in that order, so another house gone does not change who is asked
+	for i in g.solid_kind.size():
 		if g.solid_kind[i]!="house": continue
+		var c := WorldGenerator._centre(g.out.solids[i])
+		houses.append([WorldGenerator._hash(c.x,c.y,143), i, c])
+	houses.sort()
+	for house in houses.slice(0, 400):
+		if left == 0: return
+		var i: int = house[1]
+		here(house[2], 6)
 		var kind: String = kinds[rng.randi_range(0,kinds.size()-1)]
-		var centre := WorldGenerator._centre(g.out.solids[i])
+		var centre: Vector2 = house[2]
 		var first := 1.0 if rng.randf()<.5 else -1.0
 		var drive := own_drive(i, centre)  # backed in from the plot's own driveway (handbook part 1, 7.7)
 		if not tried(kind, not drive.is_empty(), "no way in"): continue
