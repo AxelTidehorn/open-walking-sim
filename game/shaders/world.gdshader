@@ -211,7 +211,7 @@ void vertex(){
     VERTEX.xz=vec2(VERTEX.x*h.y+VERTEX.z*h.x,-VERTEX.x*h.x+VERTEX.z*h.y);NORMAL.xz=vec2(NORMAL.x*h.y+NORMAL.z*h.x,-NORMAL.x*h.x+NORMAL.z*h.y);
     VERTEX.xz+=p/s;VERTEX.y+=.006*sin(TIME*1.7+h1(o)*9.)/s;
     if(g_snow>.6)VERTEX=vec3(0.);}
-  if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*8.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
+  if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*16.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
   if(instanced&&(cls==5||cls==12)){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
     vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),sp=length(g_wind),s=clamp(sp/6.,.15,1.6);
     float ph=h1(MODEL_MATRIX[3].xz)*6.283;
@@ -219,14 +219,18 @@ void vertex(){
     vec2 dir=sp>.1?g_wind/sp:vec2(1.,0.);
     vec3 d=vec3(dir.x,0.,dir.y)*(hh*hh*.0025*s*sw)+vec3(sin(TIME*3.1+dot(w0,vec3(1.3,2.1,1.7))),sin(TIME*2.7+dot(w0,vec3(2.2,1.1,1.9)))*.5,sin(TIME*2.9+dot(w0,vec3(1.7,1.4,2.3))))*(.02*s*clamp(hh*.3,.2,1.));
     VERTEX+=inverse(mat3(MODEL_MATRIX))*d;}
-  if(cls==24){  // the standing crop (sward.gd): height and ears from the parcel's crop on the day, bent by the wind
-    int k=int(INSTANCE_CUSTOM.r*8.);float id=fract(UV.x),ear=step(1.,UV.x),up=UV.y;vec4 c0=texelFetch(g_crops,ivec2(k,0),0),c1=texelFetch(g_crops,ivec2(k,1),0);
+  if(cls==24){  // what stands round the walker (sward.gd): a crop, grass or berry sprigs; height and ears from its state on the day, bent by the wind
+    int k=int(INSTANCE_CUSTOM.r*16.);vec4 c0=texelFetch(g_crops,ivec2(k,0),0),c1=texelFetch(g_crops,ivec2(k,1),0);
+    float id=fract(UV.x),ear=step(1.,UV.x),up=UV.y;
+    bool sprig=k>=12;
     vec3 o=MODEL_MATRIX[3].xyz;
-    float h=c0.a*3.*(.8+.4*fract(id*7.3+INSTANCE_CUSTOM.g*5.))*(1.-smoothstep(SWARD_R*.7,SWARD_R,distance(o.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz)));
-    bool ears=(k>=1&&k<=3)&&c0.a*3.>.45;
-    if((ear>.5&&!ears)||h<.02||g_snow>.6)VERTEX=vec3(0.);
-    else{VERTEX.y*=h;VERTEX.xz*=.6+.4*min(h,1.);
-      float sp=length(g_wind),s=clamp(sp/6.,.2,1.4);vec2 dir=sp>.1?g_wind/sp:vec2(1.,0.);
+    float far=sprig?SWARD_R*.65:SWARD_R;
+    float h=c0.a*3.*(.8+.4*fract(id*7.3+INSTANCE_CUSTOM.g*5.))*(1.-smoothstep(far*.7,far,distance(o.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz)));
+    // the small top pieces: a cereal's ears, a reed's panicle, flowers on some stalks of some tufts, berries
+    bool top=(k>=1&&k<=3)?c0.a*3.>.45:k==10?true:c1.a>.5&&(sprig?fract(id*5.7+INSTANCE_CUSTOM.b*3.)>.35:(k==8||k==11)&&fract(id*3.1+INSTANCE_CUSTOM.b*7.)>.8);
+    if((ear>.5&&!top)||h<.02||g_snow>.6)VERTEX=vec3(0.);
+    else{VERTEX.y*=h;VERTEX.xz*=sprig?1.:.6+.4*min(h,1.);
+      float sp=length(g_wind),s=clamp(sp/6.,.2,1.4)*(sprig?.25:1.);vec2 dir=sp>.1?g_wind/sp:vec2(1.,0.);
       float gust=vn(o.xz*.09-dir*TIME*(.6+s));  // waves running through the field with the wind
       float bend=up*up*h*s*(.1+.45*gust+.05*sin(TIME*3.+id*20.+o.x*2.+o.z));
       vec2 b=dir*bend;VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(b.x,-bend*bend*.5/h,b.y);
@@ -248,7 +252,7 @@ void vertex(){
       col.rgb=mix(col.rgb,vec3(.80,.64,.42),.72);
     col.a=1.; // restore vertical wood detail
   }
-  if(cls==22&&!instanced){float near=smoothstep(SWARD_R*.7,SWARD_R,distance(wp.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz));float dy=-COLOR.a*(3.-near*texelFetch(g_crops,ivec2(int(COLOR.r*8.),0),0).a*3.*(.85+.3*h1(floor(wp.xz*2.+.5))));wp.y+=dy;VERTEX.y+=dy;}  // a crop's side: built 3 m tall (generator.gd CROP_TOP), its top lowered to the crop
+  if(cls==22&&!instanced){float near=smoothstep(SWARD_R*.7,SWARD_R,distance(wp.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz));float dy=-COLOR.a*(3.-near*texelFetch(g_crops,ivec2(int(COLOR.r*16.),0),0).a*3.*(.85+.3*h1(floor(wp.xz*2.+.5))));wp.y+=dy;VERTEX.y+=dy;}  // a crop's side: built 3 m tall (generator.gd CROP_TOP), its top lowered to the crop
   if(cls==16){float k=smoothstep(.1,.8,g_snow);float dy=-(COLOR.a+.08)*(1.-k);wp.y+=dy;VERTEX.y+=dy;}  // plough ridges (alpha: height) sink under the ground until there is snow
 }
 
@@ -370,14 +374,20 @@ void fragment(){
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
   if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;if(fm>.5)a=field(a,P,fm,dist*g_pxk,1.-smoothstep(SWARD_R*.7,SWARD_R,distance(P.xz,CAMERA_POSITION_WORLD.xz)));}}
-  if(m==22&&!instanced){vec4 c0=texelFetch(g_crops,ivec2(int(col.r*8.),0),0),c1=texelFetch(g_crops,ivec2(int(col.r*8.),1),0);  // a crop's side: stalks, darker down among them
+  if(m==22&&!instanced){vec4 c0=texelFetch(g_crops,ivec2(int(col.r*16.),0),0),c1=texelFetch(g_crops,ivec2(int(col.r*16.),1),0);  // a crop's side: stalks, darker down among them
     vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
     float l=vn3(P*vec3(2.2,1.4,2.2))*.6+vn3(P*5.)*.4*fd(.25,dist*g_pxk);
     a=mix(c0.rgb,vec3(.3,.45,.2),c1.a*(1.-smoothstep(.55,.85,col.a)))*(l>.6?1.22:l<.4?.68:1.)*(.45+.55*smoothstep(0.,.9,col.a))*(.9+.2*step(.5,fract(s*7.))*fd(.14,dist*g_pxk));}
-  if(m==24){vec4 c0=texelFetch(g_crops,ivec2(int(col.r*8.),0),0),c1=texelFetch(g_crops,ivec2(int(col.r*8.),1),0);  // a blade or an ear
-    a=c0.rgb*(.85+.3*fract(col.b*5.3))*mix(.45,1.,col.a);  // dark down among the stalks, light tips: about the ground's colour on average
-    a=mix(a,vec3(.3,.45,.2)*mix(.6,1.,col.a),c1.a*(1.-smoothstep(.55,.85,col.a)));  // flowers on top, green stalks below
-    if(col.g>.5)a*=vec3(1.18,1.1,.85);  // ears
+  if(m==24){int k=int(col.r*16.);vec4 c0=texelFetch(g_crops,ivec2(k,0),0),c1=texelFetch(g_crops,ivec2(k,1),0);  // a blade, a leaf, an ear, a flower or a berry
+    a=c0.rgb*(.85+.3*fract(col.b*5.3))*mix(.45,1.,col.a);
+    if(k==4)a=mix(a,vec3(.3,.45,.2)*mix(.6,1.,col.a),c1.a*(1.-smoothstep(.55,.85,col.a)));  // rape: flowers on top, green stalks below
+    if(col.g>.5){float t=fract(col.b*11.7);
+      a=k==8?(t<.4?vec3(.95,.93,.85):t<.75?vec3(.96,.82,.18):vec3(.6,.4,.75))  // ox-eye daisy, buttercup, clover
+        :k==11?vec3(.78,.28,.56)  // fireweed
+        :k==10?vec3(.42,.3,.26)*(.85+.3*t)
+        :k==12?vec3(.2,.24,.48)
+        :k==13?vec3(.72,.08,.1)
+        :a*vec3(1.18,1.1,.85);}  // ears
     N=normalize(mix(N,vec3(0.,1.,0.),.7));}  // lit like the ground it grows from, not each blade its own facet
   if(m==10){float sd=shore(P.xz);if(sd<4.5){  // the waterline: wet earth, then sand and bare soil in patches up the bank; grass seldom grows into the water
     float d=sd+(vn(P.xz*.55)-.5)*1.4+(vn(P.xz*2.1)-.5)*.5;  // a ragged edge

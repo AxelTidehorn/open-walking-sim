@@ -3851,8 +3851,8 @@ func _fields(D: Dictionary) -> void:
 			var q := a.lerp(b, float(s + 1) / n)
 			var pb := Vector3(p.x, height(p.x, p.y) - .1, p.y)
 			var qb := Vector3(q.x, height(q.x, q.y) - .1, q.y)
-			var lo_c := Color((k + .5) / 8.0, 0, 0, 0)
-			var hi_c := Color((k + .5) / 8.0, 0, 0, 1)
+			var lo_c := Color((k + .5) / 16.0, 0, 0, 0)
+			var hi_c := Color((k + .5) / 16.0, 0, 0, 1)
 			v.append_array([pb, qb, qb + Vector3.UP * CROP_TOP, pb, qb + Vector3.UP * CROP_TOP, pb + Vector3.UP * CROP_TOP])
 			c.append_array([lo_c, lo_c, hi_c, lo_c, hi_c, hi_c])
 	var rims := {}  # parcel -> its stretches of the field's outer edge [a, b, inward normal], for the bales
@@ -3938,7 +3938,7 @@ func _fields(D: Dictionary) -> void:
 		for s in int(l / 1.25):
 			var q: Vector2 = a + u * (.6 + s * 1.25) + best[2] * -.6
 			if in_street(q, 1.5) or _house_dist(q, 5.0) < 5.0: continue
-			bales.append([q.x, q.y, atan2(u.x, u.y), Color(colour.r, colour.g, colour.b, (k + .5) / 8.0)])
+			bales.append([q.x, q.y, atan2(u.x, u.y), Color(colour.r, colour.g, colour.b, (k + .5) / 16.0)])
 	var bale := MeshKit.xf(MeshKit.cylinder(.62, .62, 1.2, 12), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, .62, 0)))  # lying, its axis along z
 	inst(bale, bales, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1])),
 		func(it: Array) -> Color: return it[3], CROP).far = 500.0
