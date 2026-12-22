@@ -38,6 +38,7 @@ const CARBODY := 23  # a car's paint: like SOLID, but the instance alpha is how 
 const SEATS := ["#3a3a3e", "#5a4a3a", "#2e3a52", "#6a6a66", "#4a2a2a"]
 const BIRD := 21  # feather colours on the mesh, head pivot, tempo and swimming radius in instance data
 const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a quad
+const Churches := preload("res://world/churches.gd")
 const Crops := preload("res://world/crops.gd")
 const SWARD := 24  # the standing crop round the walker (sward.gd)
 const CROP := 22  # what grows on a field (_fields): the crop's side at a parcel's edge, its top raised by the crop's height on the day (world.gdshader); wrapped bales (instanced) shown only in their months
@@ -547,7 +548,8 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 						for k in range(0, ix.size(), 3): tri(cls, col, [at.call(piece[ix[k]]), at.call(piece[ix[k + 1]]), at.call(piece[ix[k + 2]])])
 
 
-var bell_nodes := []  # D.towers: a church with one of these near it keeps it and gets no tower of its own (_church_tower)
+var bell_nodes := []  # D.towers
+var churches: RefCounted  # Churches: what each church looks like, and the churchyard walls
 var timings := {}  # phase -> ms of the last build(), for the bench (tests/bench.sh) and tests/test_generator.gd
 var _lap_t := 0
 
@@ -595,6 +597,7 @@ func build(D: Dictionary) -> Dictionary:
 		industrial.append([poly, r])
 	_lap("index ways")
 	poi = D.poi
+	churches = Churches.new(self, D)
 	_buildings(D)
 	_lap("buildings")
 	_roads(D)
@@ -619,6 +622,7 @@ func build(D: Dictionary) -> Dictionary:
 	_vegetation(D)
 	_lap("fences, vegetation")
 	_stone_walls()
+	churches.yards()
 	_fields(D)
 	_lap("walls, fields")
 	_snowbanks(D)
@@ -1449,9 +1453,10 @@ func _buildings(D: Dictionary) -> void:
 		if poly.size() < 3: continue
 		var A := area(poly)
 		out.solids.append(poly)
+		if churches.at.has(bi): churches.mark()
 		var look: Dictionary = looks[bi] if not poi_of.has(bi) else {}  # what the region and the block's age make of an untyped house (Region)
 		var outhouse: bool = look.get("known", false) and look.kind in ["shed", "barn"]  # it stands on its house's plot: no fence, drive or letter box of its own
-		solid_kind.append("industrial" if type == "industrial" else "" if outhouse else "house" if A >= 25 and A <= 300 and type in ["yes", "house", "detached", "residential", "semidetached_house", "farm"] else "")
+		solid_kind.append("industrial" if type == "industrial" else "" if outhouse or (churches.at.has(bi) and not churches.at[bi].free) else "house" if A >= 25 and A <= 300 and type in ["yes", "house", "detached", "residential", "semidetached_house", "farm"] else "")
 		var r := Rect2(poly[0], Vector2.ZERO)
 		for q in poly: r = r.expand(q)
 		for c in _cells(r.grow(3)):  # grown so near_building(.., d <= 2) finds it from neighbouring cells
@@ -1681,7 +1686,7 @@ func _buildings(D: Dictionary) -> void:
 						for pz in [-hw + .35, hw - .35]: _box(SOLID, fc.trim, cp, [x1 - .06, x1 + .06, 0, 2.4, pz - .06, pz + .06])
 						var gq := [G2.call(sg * hl, -hw + .3), G2.call(sg * (hl + 3.4), -hw + .3), G2.call(sg * (hl + 3.4), hw - .3), G2.call(sg * hl, hw - .3)]
 						_drape(PackedVector2Array(gq), GRAVEL, Color("#8a8478"), .04)
-		else:  # flat-roofed block on the real footprint; a church on its real footprint gets a gable roof over its long axis (_church_roof)
+		else:  # flat-roofed block on the real footprint; a church on its real footprint gets a gable roof over its long axis (_gable_roof)
 			var floors := (2 + (1 if rnd() < .4 else 0)) if big else 1
 			if levels > 0: floors = levels
 			var drawn := floors
@@ -1707,23 +1712,19 @@ func _buildings(D: Dictionary) -> void:
 				if facade_on and arche in SHOPFRONT and street_side: facades[-1].front = true  # its glazed door is the way in
 			facade_on = false
 			if not (big and works) and not barn and not shed: _rooms(poly, by, cx, cz)
-			if church:  # (walls and rooms drawn as for any block, so the random stream is the same as before churches had roofs)
-				var hc := maxf(h, by + 6.5)
-				_church_band(poly, h, hc, fc, cx, cz)
-				_church_roof(poly, hc, fc, roof)
-			elif pitched:
-				_church_roof(poly, h, fc, roof, .8 if barn else Region.RISE[look.age], true)
+			if pitched:
+				_gable_roof(poly, h, fc, roof, .8 if barn else Region.RISE[look.age])
 			else:
-				if fc.has("band") and arche != "" and A > 150: _church_band(poly, h - .1, h + .55, {cls = "plaster", col = fc.band}, cx, cz)  # a coloured parapet
+				if fc.has("band") and arche != "" and A > 150: _parapet(poly, h - .1, h + .55, {cls = "plaster", col = fc.band}, cx, cz)  # a coloured parapet
 				elif fk != "": _coping(poly, h, Color("#45484c"))
 				var ix := Geometry2D.triangulate_polygon(poly)
 				for k in range(0, ix.size(), 3):
 					tri(ROOF, roof, [Vector3(poly[ix[k]].x, h, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, h, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, h, poly[ix[k + 2]].y)])
-		if church: _church_tower(poly, by)
+		if churches.at.has(bi): churches.replace(bi, poly, by, fc.low)
 
 
-# A blank wall band from y0 to y1 on the footprint's edges, so a church's walls are as tall as a nave's
-func _church_band(poly: PackedVector2Array, y0: float, y1: float, fc: Dictionary, cx: float, cz: float) -> void:
+# A blank wall band from y0 to y1 on the footprint's edges: a parapet
+func _parapet(poly: PackedVector2Array, y0: float, y1: float, fc: Dictionary, cx: float, cz: float) -> void:
 	if y1 - y0 < .05: return
 	for i in poly.size():
 		var a := poly[i]
@@ -1739,7 +1740,7 @@ func _church_band(poly: PackedVector2Array, y0: float, y1: float, fc: Dictionary
 		else: quad(CLS[fc.cls], fc.col, vb, va, va + up, vb + up)
 
 
-# A church's long axis and size: the longest edge's direction and the footprint's extent along and across it -> [centre, u, half length, half width]
+# A footprint's long axis and size: the longest edge's direction and the footprint's extent along and across it -> [centre, u, half length, half width]
 func _obb(poly: PackedVector2Array) -> Array:
 	var u := Vector2.RIGHT
 	var best := 0.0
@@ -1756,8 +1757,8 @@ func _obb(poly: PackedVector2Array) -> Array:
 
 
 # Gable roof over the footprint's long axis, eaves at h (Experiment, D-008). shortcut: the roof covers the footprint's bounding box, so over an L-shaped
-# plan it overhangs the notch; a chancel or porch gets no roof of its own. Upgrade when a church needs its wings.
-func _church_roof(poly: PackedVector2Array, h: float, fc: Dictionary, roof: Color, steep := 1.05, barge := false) -> void:
+# plan it overhangs the notch; churches have a roof per part (churches.gd), use its _bays when a house needs it.
+func _gable_roof(poly: PackedVector2Array, h: float, fc: Dictionary, roof: Color, steep: float) -> void:
 	var o := _obb(poly)
 	var u: Vector2 = o[1]
 	var v := Vector2(-u.y, u.x)
@@ -1767,33 +1768,11 @@ func _church_roof(poly: PackedVector2Array, h: float, fc: Dictionary, roof: Colo
 	var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(o[0].x + u.x * s + v.x * t, y, o[0].y + u.y * s + v.y * t)
 	for sd in [-1, 1]: quad(ROOF, roof, P.call(-hl, sd * hw, h - .3), P.call(hl, sd * hw, h - .3), P.call(hl, 0, h + rise), P.call(-hl, 0, h + rise))
 	for s in [-hl + .4, hl - .4]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw + .5, h), P.call(s, hw - .5, h), P.call(s, 0, h + rise - .3)])
-	if barge: for s in [-hl, hl]:  # boards along the gable edges, as on the gabled houses
+	for s in [-hl, hl]:  # boards along the gable edges, as on the gabled houses
 		for sd in [-1, 1]:
 			var r0: Vector3 = P.call(s, sd * hw, h - .3)
 			var r1: Vector3 = P.call(s, 0, h + rise)
 			quad(SOLID, Color("#e8e4da") if fc.cls == "wood" else fc.trim, r0, r1, r1 - Vector3(0, .16, 0), r0 - Vector3(0, .16, 0))
-
-
-# A west tower with a steep spire, for a church OSM has no bell tower beside: the village's skyline is its church (Experiment, D-008). At the end of the
-# long axis that lies furthest west, 5 m square, 17 m to the eaves of the spire and 10 m more to its tip.
-func _church_tower(poly: PackedVector2Array, by: float) -> void:
-	var o := _obb(poly)
-	for t in bell_nodes:
-		if t[0] == "bell_tower" and Vector2(t[1], t[2]).distance_to(o[0]) < 60.0: return
-	var u: Vector2 = o[1]
-	var c: Vector2 = o[0] + u * o[2]
-	if c.x > (o[0] - u * o[2]).x: c = o[0] - u * o[2]  # the end with the smaller x
-	var w := 2.5
-	var v := Vector2(-u.y, u.x)
-	var corner := func(a: float, b: float, y: float) -> Vector3: return Vector3(c.x + u.x * a + v.x * b, y, c.y + u.y * a + v.y * b)
-	var top := 17.0
-	var cs := [[-w, -w], [w, -w], [w, w], [-w, w]]
-	for i in 4:
-		var a: Array = cs[i]
-		var b: Array = cs[(i + 1) % 4]
-		quad(PLASTER, Color("#d8d4c8"), corner.call(a[0], a[1], by - .3), corner.call(b[0], b[1], by - .3), corner.call(b[0], b[1], by + top), corner.call(a[0], a[1], by + top))
-		tri(ROOF, Color("#2e2a28"), [corner.call(a[0] * 1.15, a[1] * 1.15, by + top), corner.call(b[0] * 1.15, b[1] * 1.15, by + top), corner.call(0, 0, by + top + 10.0)])
-	block(c, c, w * 1.3)
 
 
 # ---------- plots ----------
@@ -3338,6 +3317,7 @@ func _landmarks(D: Dictionary) -> void:
 	inst(MeshKit.cbox(.12, 4, .12, Vector3(0, 2, 0)), signals, at, func(_it) -> Color: return Color("#3c4046"))
 	inst(MeshKit.cbox(.34, .8, .2, Vector3(0, 4.1, 0)), signals, at, func(_it) -> Color: return Color("#101114"))
 	for t in D.towers:
+		if churches.swallowed.has(t): continue
 		var g := _on(Vector2(t[1], t[2]), 0)
 		block(Vector2(t[1], t[2]), Vector2(t[1], t[2]), 1.2 if t[0] == "chimney" else 2.1)
 		if t[0] == "chimney":

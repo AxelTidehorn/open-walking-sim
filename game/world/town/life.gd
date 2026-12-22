@@ -9,7 +9,6 @@ const WARM := ["torgstand","gardsbod","appellador","blomlada","blomtunna","snitt
 var actors := []
 var world: WorldView
 var summer := Node3D.new()
-var winter := Node3D.new()
 var warm: Array[Node3D] = []  # the WARM props, which stay under the view's root (the walker's collision and the tests look them up there)
 var amber: MeshInstance3D
 var time := 0.0
@@ -20,11 +19,10 @@ var places: RefCounted  # Places, kept for its report of what fell through
 func _init(view: WorldView) -> void:
 	world = view
 	var models := Models.new(view)
-	view.root.add_child(winter)
 	view.root.add_child(summer)
 	places = Places.new()
 	for s in places.plan(view):
-		var parent := winter if s.kind=="sno" else (summer if s.kind in SUMMER else view.root)
+		var parent := summer if s.kind in SUMMER else view.root
 		var a := models.spawn(view,s.kind,parent,s.at,s.yaw)
 		if a.parts.has("amber"): amber = a.parts.amber
 		if s.kind in WARM: warm.append(a.node)
@@ -35,8 +33,7 @@ func _init(view: WorldView) -> void:
 
 
 func tick(dt: float, eye: Vector3, season: int, cars: Array) -> void:
-	winter.visible = Atmosphere.cold(season)
-	summer.visible = not winter.visible
+	summer.visible = not Atmosphere.cold(season)
 	for n in warm: n.visible = summer.visible
 	if dt<=0: return
 	time += dt

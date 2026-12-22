@@ -88,9 +88,9 @@ func _initialize() -> void:
 	var deer: Dictionary = first.radjur
 	var hare: Dictionary = first.hare
 	life.tick(0,deer.origin,5,[])
-	check(life.winter.visible and not life.summer.visible,"winter")
+	check(not life.summer.visible,"winter")
 	life.tick(.1,deer.origin,0,[])
-	check(not life.winter.visible and life.summer.visible,"summer")
+	check(life.summer.visible,"summer")
 	check(deer.running and deer.travel>0,"deer flight")
 	var before: Vector3 = deer.node.position
 	life.tick(0,deer.origin,0,[])

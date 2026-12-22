@@ -264,10 +264,6 @@ func roadsides() -> void:
 				var n := dir.orthogonal()*(1 if rng.randf()<.5 else -1)
 				var verge := WorldGenerator._verge(road,.74)
 				var rural := cls in ["secondary","tertiary","unclassified"]
-				if rural and counts.sno<210:
-					for s in [-1,1]:
-						var stake: Vector2 = q+n*s*verge
-						if clear(stake): place("sno",stake,0)
 				var pool := large if rural or cls=="service" else small
 				var k: String = pool[rng.randi_range(0,pool.size()-1)]
 				if counts[k]<(5 if k in ["anslag","mjolk","trafo"] else 1) and tried(k, errand(k,q,n), "no errand"):

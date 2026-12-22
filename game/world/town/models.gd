@@ -33,7 +33,7 @@ const SIZE := {
 	"torgstand": Vector2(3.24, 2.26), "snittblommor": Vector2(1.38, 1.12),
 	"pantstation": Vector2(2.15, 1.48), "kundvagnar": Vector2(1.25, 2.09),
 	"holk": Vector2(.27,.29), "matare": Vector2(.46,.46), "torkvinda": Vector2(3.3,3.3),
-	"klippare": Vector2(.67,.84), "sno": Vector2(.07,.07), "lykta": Vector2(.56,.64),
+	"klippare": Vector2(.67,.84), "lykta": Vector2(.56,.64),
 	"gardesgard": Vector2(3.42,.37), "hage": Vector2(12,12), "brygga": Vector2(2,5.6),
 	"eka": Vector2(1.6,4.3), "katt": Vector2(.35,.47), "hare": Vector2(.29,.57),
 	"radjur": Vector2(.45,1.68), "ko": Vector2(1,3.3), "hast": Vector2(.92,3.35),
@@ -93,7 +93,7 @@ static func build(kind: String, alternate := false) -> Dictionary:
 		"katt","hare": a.mammal(kind,alternate)
 		"humla","fjaril","trollslanda": a.insect(kind)
 		"fisk": a.fish()
-		"holk","matare","torkvinda","klippare","mjolk","sno","lykta": p.garden(kind)
+		"holk","matare","torkvinda","klippare","mjolk","lykta": p.garden(kind)
 		_: return Outdoors.new().make(kind)
 	if not v.current.v.is_empty(): return v.parts
 	if not a.current.v.is_empty(): return a.parts
