@@ -80,7 +80,7 @@ static func looks(g: WorldGenerator, D: Dictionary) -> Array:
 	var size: Array[float] = []
 	var near := {}  # 50 m cell -> buildings of 60 m² and up
 	for i in D.b.size():
-		var poly := WorldGenerator.pts(D.b[i][1])
+		var poly := WorldGenerator.pts(D.b[i][4].get("raw", D.b[i][1]) if D.b[i].size() > 4 else D.b[i][1])  # raw: as mapped, before it was turned by hand
 		if poly[0] == poly[-1]: poly.remove_at(poly.size() - 1)
 		var c := Vector2.ZERO
 		for q in poly: c += q / poly.size()

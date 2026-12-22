@@ -72,7 +72,7 @@ func _init() -> void:
 				var scroll := selected.get_parent().get_parent() as ScrollContainer
 				_check(scroll.get_global_rect().encloses(selected.get_global_rect()), "selected place clipped at 640x480")
 				_check(menu.place_preview.get_global_rect().position.x >= scroll.get_global_rect().end.x, "preview stacked in a landscape window")
-			for control in [menu.place_confirm, _button(menu, "Tillbaka"), menu.place_name, menu.place_preview]:
+			for control in [menu.place_confirm, menu.place_edit, _button(menu, "Tillbaka"), menu.place_name, menu.place_preview]:
 				_check(viewport_rect.encloses(control.get_global_rect()), "control overflow at %s: %s %s" % [dims, control, control.get_global_rect()])
 		_button(menu, "Tillbaka").pressed.emit()
 		_check(menu.screen == "start" and walks.is_empty(), "back started a walk")
@@ -93,6 +93,17 @@ func _init() -> void:
 		confirm.pressed.emit()
 		confirm.pressed.emit()  # stale signal / double tap in the same frame
 		_check(menu.screen == "loading" and walks[-1] == a, "confirm didn't emit selected place")
+	menu.show_places()  # the map editor (D-013): towns only, and out into the same place from there
+	menu.place_buttons["salka"].pressed.emit()
+	_check(menu.place_edit.disabled, "Sälka can be edited")
+	menu.place_buttons["vrigstad"].pressed.emit()
+	menu.place_edit.pressed.emit()
+	_check(menu.screen == "editor", "no editor")
+	_button(menu, "Tillbaka").pressed.emit()
+	_check(menu.screen == "places" and menu.selected_area == "vrigstad", "back from the editor loses the place")
+	menu.place_edit.pressed.emit()
+	_button(menu, "Gå ut hit").pressed.emit()
+	_check(menu.screen == "loading" and walks.pop_back() == "vrigstad", "the editor didn't start the walk")
 	_check(walks == Areas.ORDER, "unexpected new_walk signals: %s" % [walks])
 	menu.close()
 	vp.queue_free()

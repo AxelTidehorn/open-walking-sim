@@ -79,6 +79,7 @@ const Traffic := preload("res://traffic.gd")
 const Train := preload("res://train.gd")
 const Ducks := preload("res://ducks.gd")
 const TownLife := preload("res://world/town/life.gd")
+var stale := false  # the place was changed in the map editor since it was built: set_area builds it again
 const Menu := preload("res://menu.gd")
 
 
@@ -230,7 +231,7 @@ func _ready() -> void:
 	add_child(music)
 	get_viewport().size_changed.connect(resize)
 	resize()
-	if not shot.is_empty() and not ["start", "places"].has(shot.get("menu", "")):  # automation starts in its place; a player chooses one first and only that is built (#47)
+	if not shot.is_empty() and not ["start", "places", "editor"].has(shot.get("menu", "")):  # automation starts in its place; a player chooses one first and only that is built (#47)
 		set_area(area)
 		if traffic and shot.has("trafficnear"): traffic.near = float(shot.trafficnear)
 		to_spawn()
@@ -259,6 +260,7 @@ func _ready() -> void:
 		await go_to(a, Vector2.INF)
 		to_spawn()
 		play())
+	menu.edited.connect(func(a: String) -> void: if a == area: stale = true)
 	menu.resume.connect(resume_walk)
 	menu.revisit.connect(revisit)
 	menu.save.connect(func() -> void: menu.say("Sparat" if save_game() else "Kunde inte spara"))
@@ -281,10 +283,11 @@ func _ready() -> void:
 	if shot.has("switch"):  # --switch=area: build another area after the first (verifies choosing a place from the menu)
 		set_area(shot.switch)
 		to_spawn()
-	if shot.has("menu"):  # --menu=start|places|pause|gallery|lenses: a menu screen for verification
+	if shot.has("menu"):  # --menu=start|places|editor|pause|gallery|lenses: a menu screen for verification
 		match shot.menu:
 			"start": playing = false; menu.show_start()
 			"places": playing = false; menu.show_places()
+			"editor": playing = false; menu.show_editor(area)
 			"pause": menu.show_pause()
 			"gallery": menu.show_gallery()
 			"lenses": menu.show_lenses(photo.lens)
@@ -292,7 +295,7 @@ func _ready() -> void:
 
 func go_to(a: String, p: Vector2) -> void:  # the place a, with the tile that holds p, built behind the loading screen if it is not there
 	moving = true
-	var other := a != area or world == null
+	var other := a != area or world == null or stale
 	if other or (p.is_finite() and world.needs_tile(p)):
 		menu.loading(Areas.ALL[a].name)
 		await get_tree().process_frame  # the loading text gets drawn before the world is built
@@ -415,7 +418,8 @@ func use_area(a: String) -> void:
 
 
 func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old world's nodes go and the new one is built; at: where you will stand, if not at the spawn (its tiles are built first)
-	if a == area and world: return
+	if a == area and world and not stale: return
+	stale = false
 	camera.cancel()
 	use_area(a)
 	if world:  # the old place goes before the new one is built, so the two are never in memory together (#60: Moheda then Jokkmokk peaked at 543 MiB)
@@ -686,6 +690,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if menu and menu.visible:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "pause": menu.close(); play()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "places": menu.show_start()
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "editor": menu.show_places()
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_ESCAPE, KEY_O] and menu.screen == "lenses": menu.close()
 		return
 	if e is InputEventMouseButton and e.pressed:

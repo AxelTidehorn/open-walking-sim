@@ -3,6 +3,7 @@ extends Control
 # this only shows screens and says what was chosen.
 
 signal new_walk(area: String)  # the place to start in (areas.gd)
+signal edited(area: String)  # its map was changed by hand (editor.gd): what is built no longer matches
 signal resume
 signal save
 signal to_start
@@ -12,9 +13,9 @@ signal changed  # shown or hidden: main hides its HUD and buttons behind a menu
 
 const PHOTOS := "user://photos"
 
-var screen := ""  # "", "start", "places", "loading", "pause", "gallery", "viewer", "lenses"
+var screen := ""  # "", "start", "places", "editor", "loading", "pause", "gallery", "viewer", "lenses"
 var has_save := false
-const VERSION := "18"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "19"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []
@@ -27,6 +28,7 @@ var place_name: Label
 var place_sub: Label
 var place_preview: TextureRect
 var place_confirm: Button
+var place_edit: Button
 var place_buttons: Dictionary = {}
 
 
@@ -46,6 +48,7 @@ func _clear() -> void:
 	place_sub = null
 	place_preview = null
 	place_confirm = null
+	place_edit = null
 	status = null
 
 
@@ -223,6 +226,9 @@ func show_places() -> void:
 	place_sub.add_theme_font_size_override("font_size", 20)
 	place_sub.add_theme_color_override("font_color", Color("#b8b0a0"))
 	detail.add_child(place_sub)
+	place_edit = _button("Ändra kartan", func() -> void: show_editor(selected_area), detail)  # not in the footer: three buttons do not fit a narrow window
+	place_edit.custom_minimum_size.x = 160
+	place_edit.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 12)
@@ -259,10 +265,30 @@ func _select_place(a: String) -> void:
 	place_preview.texture = load(path) if ResourceLoader.exists(path) else null
 	place_preview.visible = place_preview.texture != null
 	place_confirm.disabled = false
+	place_edit.disabled = Areas.ALL[a].fjall  # its huts are not the map's buildings (FjallGenerator._huts)
+
+
+func show_editor(a: String) -> void:
+	_clear()
+	_shade(1.0)
+	var page := _page("Ändra kartan")
+	var editor := preload("res://editor.gd").new()
+	editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(editor)
+	editor.changed_place.connect(func() -> void: edited.emit(a))
+	editor.open(a)
+	var footer := HBoxContainer.new()
+	page.add_child(footer)
+	_button("Tillbaka", func() -> void: show_places(); _select_place(a), footer).custom_minimum_size.x = 130
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(space)
+	_button("Gå ut hit", func() -> void: selected_area = a; _confirm_place(), footer).custom_minimum_size.x = 200
+	_show("editor")
 
 
 func _confirm_place() -> void:
-	if screen != "places" or not Areas.ORDER.has(selected_area): return
+	if not screen in ["places", "editor"] or not Areas.ORDER.has(selected_area): return
 	var a := selected_area
 	loading(Areas.ALL[a].name)  # changes screen synchronously; another confirm cannot start another build
 	new_walk.emit(a)
