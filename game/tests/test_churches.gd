@@ -1,5 +1,5 @@
 extends SceneTree
-# Churches (#120): each part's roof keeps to the outline under it, free churches have no tower and no walled yard, churchyard walls stand clear of streets and leave the ways open.
+# Churches (#120): each part's roof keeps to the outline under it, free churches have no tower and no walled yard, churchyard walls stand clear of streets and leave the ways open, graves lie inside them.
 
 func _initialize() -> void:
 	var ok := true
@@ -30,6 +30,12 @@ func _initialize() -> void:
 			if C._on_street(m, 0.0) or G._on_way(w[0], w[1], .3): bad += 1
 		ok = _check(a + ": churchyard wall sections in a street or across a way", bad, 0) and ok
 		ok = _check("%s: a walled churchyard with gates (%d m, %d gates)" % [a, C.wall_m, C.gates.size()], int(C.wall_m > 200 and C.gates.size() > 0), int(a != "jokkmokk")) and ok
+		var wrong := 0
+		for it in C.graves:
+			var q: Vector2 = it[0]
+			if not G.graveyards.any(func(p: PackedVector2Array) -> bool: return WorldGenerator.in_poly(q, p)) or G.near_building(q.x, q.y, 1.0) or G._on_way(q, q, .5) or C._on_street(q, 0.0): wrong += 1
+		ok = _check("%s: graves outside the churchyard, by a wall or on a way (%d graves)" % [a, C.graves.size()], wrong, 0) and ok
+		ok = _check(a + ": has graves", int(C.graves.size() > 100), 1) and ok
 		var close := 0
 		for i in C.gates.size(): for j in i: if C.gates[i][0].distance_to(C.gates[j][0]) < C.gates[i][1] + C.gates[j][1] + .5: close += 1
 		ok = _check(a + ": gates on top of each other", close, 0) and ok

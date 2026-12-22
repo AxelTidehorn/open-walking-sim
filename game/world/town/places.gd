@@ -195,11 +195,11 @@ func work_plot(edge: Vector2, yaw: float, layout: Array) -> bool:
 
 func graveyards() -> void:
 	for poly in g.graveyards:
-		var centre := WorldGenerator._centre(poly)
-		for row in 4:
-			for col in 6:
-				var p := centre+Vector2((col-2.5)*1.8,(row-1.5)*3.1)
-				if WorldGenerator.in_poly(p,poly) and fits(p,SIZE.lykta,0): place("lykta",p,0,true)
+		var mine: Array = g.churches.graves.filter(func(it: Array) -> bool: return WorldGenerator.in_poly(it[0],poly))
+		for i in range(0,mine.size(),maxi(1,mine.size()/24)):  # a lantern beside a stone here and there
+			var it: Array = mine[i]
+			var p: Vector2 = it[0]+it[2]*.95
+			if fits(p,SIZE.lykta,it[1]): place("lykta",p,it[1],true)
 
 
 func driveways() -> void:

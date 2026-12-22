@@ -186,6 +186,8 @@ func _build(k: Vector2i) -> void:
 func _wild(g: WorldGenerator, to: Vector2, o: Vector2, xs: Array[Transform3D], cs: PackedColorArray, wxs: Array[Transform3D], wcs: PackedColorArray) -> void:
 	var side := int(CELL / WILD_SPACING)
 	var first := Vector2i((o / CELL).round()) * side
+	var mown := g.graveyards.filter(func(p: PackedVector2Array) -> bool:  # a churchyard is mown
+		return Geometry2D.intersect_polygons(p, PackedVector2Array([o - to, o - to + Vector2(CELL, 0), o - to + Vector2(CELL, CELL), o - to + Vector2(0, CELL)])).size() > 0)
 	for j in side:
 		for i in side:
 			var h := first + Vector2i(i, j)
@@ -203,7 +205,7 @@ func _wild(g: WorldGenerator, to: Vector2, o: Vector2, xs: Array[Transform3D], c
 			elif fm >= .5: kind = Crops.MEADOW  # the field's grass headland
 			else:  # ragged borders between the covers
 				kind = wild(g.cover_at(q.x + (r2 - .5) * 8.0, q.y + (fposmod(r * 131.0, 1.0) - .5) * 8.0), u)
-			if kind < 0 or g.in_street(q, .5) or g.near_building(q.x, q.y, 1.5): continue
+			if kind < 0 or mown.any(func(p: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(q, p)) or g.in_street(q, .5) or g.near_building(q.x, q.y, 1.5): continue
 			var s := .8 + .4 * fposmod(r * 131.0, 1.0)
 			var at := Transform3D(Basis(Vector3.UP, r * TAU).scaled(Vector3(s, 1, s)), Vector3(w.x, g.height(q.x, q.y), w.y))
 			var c := Color((kind + .5) / Crops.COLUMNS, s, fposmod(r * 917.0, 1.0), 1)

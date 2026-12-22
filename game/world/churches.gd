@@ -41,6 +41,7 @@ var swallowed := []  # OSM bell towers that are a church's own tower: not drawn 
 var gates := []  # [point, half width]
 var walls := []  # [a, b] of each two-metre section
 var wall_m := 0.0
+var graves := []  # [place, yaw, row direction, shape, gravel plot] of each
 var _kept := {}
 
 
@@ -98,7 +99,7 @@ func _draw(s: Dictionary, poly: PackedVector2Array, by: float, low: float) -> vo
 	var loc := PackedVector2Array()
 	for q in poly: loc.append(Vector2((q - o[0]).dot(u), (q - o[0]).dot(v)))
 	var bays := _bays(loc)
-	built.append({name = s.name, free = s.free, style = s.style, bays = bays, c = o[0], loc = loc})
+	built.append({name = s.name, free = s.free, style = s.style, bays = bays, c = o[0], u = u, loc = loc})
 	if s.style == "logs":
 		_tent(F, loc, o[2], o[3])
 		_door(F, Vector2(o[2], 0), Vector2(1, 0), 1.0, 2.3)
@@ -109,7 +110,7 @@ func _draw(s: Dictionary, poly: PackedVector2Array, by: float, low: float) -> vo
 	var ridge: float = s.eaves + minf(wide / 2 * s.steep, 9.0)
 	if s.tower > 0.0:
 		var hw := clampf(wide * .3, 2.4, 3.6)
-		var c := Vector2(bays[-1][1] - hw, (bays[-1][4] + bays[-1][5]) / 2)
+		var c := Vector2(bays[-1][1] - hw + .4, (bays[-1][4] + bays[-1][5]) / 2)
 		var own := false
 		for t in g.bell_nodes:  # OSM has the tower itself, against the end wall
 			var q := Vector2(t[1], t[2])
@@ -124,10 +125,13 @@ func _draw(s: Dictionary, poly: PackedVector2Array, by: float, low: float) -> vo
 			c.x = bays[-1][1] - hw
 			bays.remove_at(bays.size() - 1)
 		_tower(F, c, hw, maxf(s.tower, ridge + 3.0))
+		built[-1].tower = _w(F, c)
+		if not s.has("tower_at"): F.front = Vector2(c.y - hw, c.y + hw)
 	for i in bays.size():
 		var b: Array = bays[i]
 		var w := maxf(b[3] - b[2], b[5] - b[4])
 		var eaves: float = s.eaves * (.8 if w < wide * .85 else 1.0)
+		F.hidden = [Vector2(bays[i - 1][4], bays[i - 1][5]) if i > 0 else Vector2.ZERO, Vector2(bays[i + 1][2], bays[i + 1][3]) if i < bays.size() - 1 else F.get("front", Vector2.ZERO)]
 		var across: bool = i != nave and w > wide + 2.0 and w > 1.3 * (b[1] - b[0])
 		if across:  # a transept: its ridge runs across, and the nave goes on through it
 			_volume(F, [b[2], b[3], -b[1], -b[0], -b[1], -b[0]], s.eaves, true, false, false)
@@ -220,13 +224,19 @@ func _volume(F: Dictionary, b: Array, eaves: float, turned: bool, hip0: bool, hi
 		if n.dot(L.call(0, sd)) < 0: n = -n
 		var win: Array = s.win
 		var wh: float = minf(win[1], eaves - 2.0)
-		var cnt := int((q0.distance_to(q1) - 1.0) / win[2])
+		var cnt := int((q0.distance_to(q1) + .5) / win[2])
 		for i in cnt: _window(F, q0.lerp(q1, (i + .5) / cnt), n, win[0], (eaves - wh) * (.7 if s.style == "medieval" else .5), wh)
 	for e in 2:
 		var hipped: bool = [hip0, hip1][e]
 		if hipped: g.tri(ROOF, s.roof, [eave.call(e, -1), eave.call(e, 1), peak.call(e)])
 		if not walls: continue
 		_wall(F, L.call(b[e], m[e] - h[e]), L.call(b[e], m[e] + h[e]), eaves)
+		if not turned:  # the end wall: one window in the middle, or one each side of it, where no tower, part or door is in the way
+			var wh: float = minf(s.win[1], eaves - 2.0)
+			for t in ([0.0] if h[e] < 4.0 and not s.free else [-.62 * h[e], .62 * h[e]]):
+				var y: float = m[e] + t
+				if y + s.win[0] / 2 + .2 > F.hidden[e].x and y - s.win[0] / 2 - .2 < F.hidden[e].y: continue
+				_window(F, Vector2(b[e], y), Vector2(1 if e else -1, 0), s.win[0], (eaves - wh) * .5, wh)
 		if hipped: continue
 		g.tri(F.cls, F.col, [P.call(b[e], m[e] - h[e], eaves), P.call(b[e], m[e] + h[e], eaves), P.call(b[e], m[e], eaves + h[e] * steep)])
 		if turned and h[e] > 2.0: _window(F, L.call(b[e], m[e]), L.call(1 if e else -1, 0), s.win[0] * 1.3, 2.0, minf(s.win[1], eaves - 2.2))
@@ -301,6 +311,7 @@ func _tower(F: Dictionary, c: Vector2, w: float, h: float) -> void:
 		g.block(_w(F, c + cs[i]), _w(F, c + cs[(i + 1) % 4]), .15)
 		var n: Vector2 = ((cs[i] + cs[(i + 1) % 4]) / 2).normalized()
 		for x in [-.75, .75]: _arch(F, c + n * w + n.orthogonal() * x * w * .55, n, w * .2, h - 3.2, h - .9, .05, DARK)  # the bells' openings
+		_window(F, c + n * w, n, s.win[0], h * .36, minf(s.win[1], 2.4))
 	_door(F, c + Vector2(w, 0), Vector2(1, 0), 1.0, 2.5)
 	var roof := func(rings: Array, col: Color, cls: int) -> void:  # square rings [half width, height], bottom to top
 		for k in rings.size() - 1:
@@ -345,6 +356,11 @@ func _road_dist(q: Vector2) -> float:
 
 # ---------- the churchyard: a wall of dressed field stone along its edge, drawn in where a street takes the edge, an iron gate where a way goes in ----------
 func yards() -> void:
+	_walls()
+	_graves()
+
+
+func _walls() -> void:
 	var posts := []
 	var leaves := []  # [hinge, direction, width]
 	for poly: PackedVector2Array in g.graveyards:
@@ -431,6 +447,95 @@ func yards() -> void:
 		var d: Vector2 = it[1]
 		var q: Vector2 = it[0] + d * .25
 		return Transform3D(Basis(Vector3(d.x, 0, d.y) * it[2], Vector3.UP, Vector3(-d.y, 0, d.x)), Vector3(q.x, 0, q.y)), func(_it) -> Color: return Color("#1a1b1d")).far = 200.0
+
+
+# ---------- graves ----------
+# OSM has only the churchyard's edge, so where the rows run is our guess: quarters of four rows with a walk round each, rows across the nearest church's
+# long axis (graves lie east-west), some quarters still lawn, some with kerbed gravel plots. No inscriptions. Clear of ways, walls, trees and the
+# line from each gate to the church.
+const GRAVE := 1.9  # metres between stones in a row
+const ROW := 3.4
+const QUARTER := Vector2(16.4, 17.6)  # along the axis (four rows and a walk), along the rows (eight stones and a walk)
+
+func _graves() -> void:
+	for poly: PackedVector2Array in g.graveyards:
+		var u: Vector2 = g._obb(poly)[1]
+		var mid := WorldGenerator._centre(poly)
+		var near := YARD_REACH
+		for b in built:
+			var d := _away(b.c, poly)
+			if not b.free and d < near: near = d; u = b.u; mid = b.c
+		var v := u.orthogonal()
+		var r := Rect2(Vector2((poly[0] - mid).dot(u), (poly[0] - mid).dot(v)), Vector2.ZERO)
+		for q in poly: r = r.expand(Vector2((q - mid).dot(u), (q - mid).dot(v)))
+		for qi in range(floori(r.position.x / QUARTER.x), ceili(r.end.x / QUARTER.x)):
+			for qj in range(floori(r.position.y / QUARTER.y), ceili(r.end.y / QUARTER.y)):
+				var o := mid + u * (qi * QUARTER.x) + v * (qj * QUARTER.y)
+				var kind := WorldGenerator._hash(roundf(o.x), roundf(o.y), 140)
+				if kind < .25: continue  # lawn
+				for row in 4:
+					for n in 8:
+						var q := o + u * (2.0 + row * ROW) + v * (2.0 + n * GRAVE)
+						if WorldGenerator._hash(q.x, q.y, 141) < .18 or not _grave_fits(q, poly): continue
+						var k := WorldGenerator._hash(q.x, q.y, 142)
+						graves.append([q, atan2(u.x, u.y), v, 0 if k < .45 else 1 if k < .75 else 2 if k < .94 else 3, kind > .8])
+	var place := func(it: Array, _i: int) -> Transform3D:
+		var k := .85 + .3 * WorldGenerator._hash(it[0].x, it[0].y, 143)
+		return Transform3D((Basis(Vector3.UP, it[1]) * Basis(Vector3.RIGHT, (WorldGenerator._hash(it[0].x, it[0].y, 144) - .5) * .07)).scaled(Vector3(k, k, k)), Vector3(it[0].x, 0, it[0].y))
+	var stone := func(it: Array) -> Color: return WorldGenerator._offset_l(Color(["#7d7c78", "#94918a", "#4a4a4c", "#2e2f32", "#7c5a52"][int(WorldGenerator._hash(it[0].x, it[0].y, 145) * 5)]), (WorldGenerator._hash(it[0].x, it[0].y, 146) - .5) * .08)  # grey, black and red granite
+	for shape in 4: _far(g.inst(_stone(shape), graves.filter(func(it: Array) -> bool: return it[3] == shape), place, stone))
+	var plots := graves.filter(func(it: Array) -> bool: return it[4])
+	var kerb := PackedVector3Array()  # the plot lies before the stone, 2.1 m long
+	for b in [[-.8, .8, -.12, 0.0], [-.8, .8, 2.0, 2.12], [-.8, -.68, 0.0, 2.0], [.68, .8, 0.0, 2.0]]: kerb.append_array(MeshKit.box(b[0], b[1], -.1, .13, b[2], b[3]))
+	var flat := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[1]), Vector3(it[0].x, 0, it[0].y))
+	_far(g.inst(kerb, plots, flat, func(_it) -> Color: return Color("#8b8982")))
+	_far(g.inst(MeshKit.box(-.68, .68, -.1, .07, 0, 2.0), plots, flat, func(_it) -> Color: return Color("#a39b8c"), WorldGenerator.GRAVEL))
+	for it in graves: g.block(it[0] - it[2] * .3, it[0] + it[2] * .3, .15)
+
+
+static func _far(group: Dictionary) -> void:
+	if group.is_empty(): return
+	group.far = 130.0
+	group.tile = 64.0
+
+
+func _grave_fits(q: Vector2, poly: PackedVector2Array) -> bool:
+	if not WorldGenerator.in_poly(q, poly) or _on_street(q, 3.0) or g._wet(q.x, q.y) or g._in_sight(q) or g.near_building(q.x, q.y, 2.0): return false
+	for i in poly.size(): if WorldGenerator.seg_dist(q, poly[i], poly[(i + 1) % poly.size()]) < 2.0: return false
+	for c in g._cells(Rect2(q, Vector2.ZERO).grow(3.0)):
+		for s in g.seg_grid.get(c, []): if WorldGenerator.seg_dist(q, s[0], s[1]) < g.seg_w(s) / 2 + 1.3: return false
+	for t in g.bell_nodes: if q.distance_to(Vector2(t[1], t[2])) < 5.0: return false
+	for b in built:
+		if b.has("tower") and q.distance_to(b.tower) < 7.0: return false
+		if b.free: continue
+		for gate in gates: if gate[0].distance_to(b.c) < 60.0 and WorldGenerator.seg_dist(q, gate[0], b.c) < 2.0: return false
+	var cell := Vector2i((q / 8.0).floor())
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			for t in g.tree_grid.get(cell + Vector2i(dx, dz), []): if q.distance_to(t[0]) < 1.2: return false
+	return true
+
+
+# A headstone standing across z, its face towards +z: 0 a low wide slab, 1 a round top, 2 a tall one with a point, 3 a cross
+static func _stone(shape: int) -> PackedVector3Array:
+	if shape == 3:
+		var c := MeshKit.box(-.3, .3, -.1, .22, -.16, .16)
+		c.append_array(MeshKit.box(-.07, .07, .22, 1.15, -.06, .06))
+		c.append_array(MeshKit.box(-.3, .3, .78, .91, -.06, .06))
+		return c
+	var p: Array = [[Vector2(.45, .5), Vector2(.4, .58), Vector2(-.4, .58), Vector2(-.45, .5)],
+		[Vector2(.32, .72), Vector2(.25, .88), Vector2(0, .96), Vector2(-.25, .88), Vector2(-.32, .72)],
+		[Vector2(.27, 1.1), Vector2(0, 1.32), Vector2(-.27, 1.1)]][shape]
+	var w: float = p[0].x
+	p.push_front(Vector2(w, .08))
+	p.push_back(Vector2(-w, .08))
+	var out := MeshKit.box(-w - .07, w + .07, -.1, .1, -.17, .17)
+	for i in p.size():
+		var a: Vector2 = p[i]
+		var b: Vector2 = p[(i + 1) % p.size()]
+		for z in [-.08, .08]: if i > 0 and i < p.size() - 1: out.append_array([Vector3(p[0].x, p[0].y, z), Vector3(a.x, a.y, z), Vector3(b.x, b.y, z)])
+		out.append_array([Vector3(a.x, a.y, -.08), Vector3(b.x, b.y, -.08), Vector3(b.x, b.y, .08), Vector3(a.x, a.y, -.08), Vector3(b.x, b.y, .08), Vector3(a.x, a.y, .08)])
+	return out
 
 
 # two metres (x 0..2) of wall: the dark joints' core, and its rough stones in two shades
