@@ -18,6 +18,7 @@ const CAM_LENSES := [
 	{name = "28 mm f/2", desc = "vidvinkel, ljusstark", f = 28.0, n0 = 2.0, ca = .3, vig = .35, dist = .04, flare = .25},
 	{name = "85 mm f/1.4", desc = "porträtt: mycket kort skärpedjup", f = 85.0, n0 = 1.4, ca = .4, vig = .35, dist = 0.0, flare = .25, glow = .25},
 	{name = "200 mm f/4", desc = "lång tele, platt perspektiv", f = 200.0, n0 = 4.0, ca = .3, vig = .15, dist = -.03, flare = .2},
+	{name = "35 mm f/2", desc = "vardagsvidvinkel, ren", f = 35.0, n0 = 2.0, ca = .25, vig = .3, dist = .02, flare = .22},
 ]
 const BODIES := ["A1 · autofokus", "MF-7 · manuell fokus, prismaskärm", "RF-3 · mätsökare"]  # photo.body: the second has no autofocus, but a split-prism screen and a dusty finder
 # the third looks through a window beside the lens: always sharp, no lens character, framelines for the lens, a rangefinder patch to focus
