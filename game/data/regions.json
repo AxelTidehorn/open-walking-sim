@@ -1,0 +1,485 @@
+{
+ "schema_version": 1,
+ "status": "experiment",
+ "profiles": {
+  "smaland": {
+   "at": {
+    "Moheda": [57.004, 14.573],
+    "Vrigstad": [57.355, 14.474],
+    "Värnamo": [57.19, 14.04]
+   },
+   "reach_km": 40,
+   "records": ["r4_jonkoping_farms", "se_jonkoping_catalog_house", "r4_moheda_housing", "np_varnamo_farm", "np_alvesta_landscape", "np_horda_enclosure"],
+   "look": {
+    "facades": [
+     [
+      [0.6, "#8a3a30", "wood"],
+      [0.75, "#cbb882", "wood"],
+      [0.9, "#d6d2c6", "wood"],
+      [1.0, "#b58a4c", "wood"]
+     ],
+     [
+      [0.2, "#8a3a30", "wood"],
+      [0.4, "#d6d2c6", "wood"],
+      [0.6, "#cbb882", "wood"],
+      [0.85, "#cfc3a4", "plaster"],
+      [1.0, "#8c5040", "brick"]
+     ],
+     [
+      [0.25, "#d6d2c6", "wood"],
+      [0.5, "#8c5040", "brick"],
+      [0.7, "#b58a4c", "wood"],
+      [0.85, "#7c8c98", "wood"],
+      [1.0, "#8a3a30", "wood"]
+     ]
+    ],
+    "tile": [0.75, 0.8, 0.5],
+    "black": [0.8, 0.92, 0.9],
+    "brick": [0.0, 0.0, 0.5],
+    "box": [0.0, 0.0, 0.45],
+    "barn_metal": 0.7
+   },
+   "basis": {
+    "facades": "guess",
+    "tile": "guess",
+    "black": "guess",
+    "brick": "guess",
+    "box": "guess",
+    "barn_metal": "guess"
+   }
+  },
+  "norrbotten_inland": {
+   "at": {
+    "Jokkmokk": [66.606, 19.838],
+    "Porjus": [66.96, 19.82]
+   },
+   "reach_km": 60,
+   "records": ["se_northern_sweden_building_21", "np_jokkmokk_grid", "np_jokkmokk_1950s", "np_porjus_row"],
+   "look": {
+    "facades": [
+     [
+      [0.35, "#8a3a30", "wood"],
+      [0.65, "#cbb882", "wood"],
+      [0.9, "#d6d2c6", "wood"],
+      [1.0, "#8fa08c", "wood"]
+     ],
+     [
+      [0.3, "#cbb882", "wood"],
+      [0.55, "#d6d2c6", "wood"],
+      [0.7, "#7c8c98", "wood"],
+      [0.85, "#8fa08c", "wood"],
+      [1.0, "#8a3a30", "wood"]
+     ],
+     [
+      [0.25, "#d6d2c6", "wood"],
+      [0.45, "#b58a4c", "wood"],
+      [0.65, "#7c8c98", "wood"],
+      [0.8, "#8a3a30", "wood"],
+      [0.95, "#cbb882", "wood"],
+      [1.0, "#8c5040", "brick"]
+     ]
+    ],
+    "tile": [0.08, 0.08, 0.08],
+    "black": [0.12, 0.15, 0.25],
+    "brick": [0.0, 0.0, 0.06],
+    "box": [0.0, 0.0, 0.4],
+    "barn_metal": 1.0
+   },
+   "basis": {
+    "facades": "guess",
+    "tile": "guess",
+    "black": "guess",
+    "brick": "guess",
+    "box": "guess",
+    "barn_metal": "guess"
+   }
+  },
+  "kiruna": {
+   "at": {
+    "Kiruna": [67.86, 20.23]
+   },
+   "reach_km": 15,
+   "records": ["np_kiruna_plan"],
+   "base": "norrbotten_inland",
+   "plan": {
+    "layout": "terraces"
+   }
+  },
+  "bohuslan_coast": {
+   "at": {
+    "Krokstrand": [59.0, 11.45],
+    "Rossö": [58.83, 11.16],
+    "Grebbestad": [58.69, 11.26],
+    "Bovallstrand": [58.48, 11.33],
+    "Hunnebostrand": [58.44, 11.3],
+    "Grundsund": [58.21, 11.42]
+   },
+   "reach_km": 10,
+   "records": ["np_coast_houses"],
+   "base": "smaland",
+   "look": {
+    "facades": [
+     [
+      [0.098, "#8a3a30", "wood"],
+      [0.659, "#e2dfd4", "wood"],
+      [0.785, "#d8c078", "wood"],
+      [0.816, "#b4b8b6", "wood"],
+      [0.924, "#b9c8c0", "wood"],
+      [1.0, "#7c8c98", "wood"]
+     ],
+     [
+      [0.098, "#8a3a30", "wood"],
+      [0.659, "#e2dfd4", "wood"],
+      [0.785, "#d8c078", "wood"],
+      [0.816, "#b4b8b6", "wood"],
+      [0.924, "#b9c8c0", "wood"],
+      [1.0, "#7c8c98", "wood"]
+     ],
+     [
+      [0.25, "#d6d2c6", "wood"],
+      [0.5, "#8c5040", "brick"],
+      [0.7, "#b58a4c", "wood"],
+      [0.85, "#7c8c98", "wood"],
+      [1.0, "#8a3a30", "wood"]
+     ]
+    ],
+    "shed": [
+     [0.789, "#8a3a30", "wood"],
+     [0.892, "#e2dfd4", "wood"],
+     [0.959, "#d8c078", "wood"],
+     [1.0, "#8a8478", "wood"]
+    ],
+    "tile": [0.892, 0.892, 0.5],
+    "black": [0.932, 0.932, 0.9]
+   },
+   "basis": {
+    "facades": "counted",
+    "shed": "counted",
+    "tile": "counted",
+    "black": "guess"
+   },
+   "plan": {
+    "layout": "clustered",
+    "extras": ["picket_fence", "hedge"]
+   }
+  },
+  "uppland_ironworks": {
+   "at": {
+    "Lövstabruk": [60.41, 17.88],
+    "Österbybruk": [60.2, 17.9],
+    "Forsmark": [60.37, 18.16]
+   },
+   "reach_km": 5,
+   "records": ["np_uppland_works_street"],
+   "base": "smaland",
+   "look": {
+    "facades": [
+     [
+      [0.75, "#d9c07a", "plaster"],
+      [0.9, "#d8d4c8", "plaster"],
+      [1.0, "#8a3a30", "wood"]
+     ],
+     [
+      [0.2, "#8a3a30", "wood"],
+      [0.4, "#d6d2c6", "wood"],
+      [0.6, "#cbb882", "wood"],
+      [0.85, "#cfc3a4", "plaster"],
+      [1.0, "#8c5040", "brick"]
+     ],
+     [
+      [0.25, "#d6d2c6", "wood"],
+      [0.5, "#8c5040", "brick"],
+      [0.7, "#b58a4c", "wood"],
+      [0.85, "#7c8c98", "wood"],
+      [1.0, "#8a3a30", "wood"]
+     ]
+    ]
+   },
+   "basis": {
+    "facades": "described"
+   },
+   "plan": {
+    "layout": "works_street",
+    "storeys": [1, 1.5],
+    "outhouses": "by_the_row",
+    "extras": ["park", "avenue"]
+   }
+  },
+  "soderfors": {
+   "at": {
+    "Söderfors": [60.39, 17.23]
+   },
+   "reach_km": 5,
+   "records": ["np_soderfors_houses"],
+   "base": "smaland",
+   "look": {
+    "facades": [
+     [
+      [0.75, "#dcd8cc", "plaster"],
+      [1.0, "#8a3a30", "wood"]
+     ],
+     [
+      [0.2, "#8a3a30", "wood"],
+      [0.4, "#d6d2c6", "wood"],
+      [0.6, "#cbb882", "wood"],
+      [0.85, "#cfc3a4", "plaster"],
+      [1.0, "#8c5040", "brick"]
+     ],
+     [
+      [0.25, "#d6d2c6", "wood"],
+      [0.5, "#8c5040", "brick"],
+      [0.7, "#b58a4c", "wood"],
+      [0.85, "#7c8c98", "wood"],
+      [1.0, "#8a3a30", "wood"]
+     ]
+    ]
+   },
+   "basis": {
+    "facades": "described"
+   },
+   "plan": {
+    "layout": "works_street",
+    "storeys": [1, 1]
+   }
+  },
+  "varmland_ironworks": {
+   "at": {
+    "Borgvik": [59.35, 12.95]
+   },
+   "reach_km": 5,
+   "records": ["np_varmland_works_plan"],
+   "plan": {
+    "layout": "irregular"
+   }
+  },
+  "munkfors": {
+   "at": {
+    "Munkfors": [59.84, 13.54]
+   },
+   "reach_km": 5,
+   "records": ["np_munkfors_plan"],
+   "plan": {
+    "layout": "works_street"
+   }
+  },
+  "hogsjo": {
+   "at": {
+    "Högsjö": [59.03, 15.69]
+   },
+   "reach_km": 5,
+   "records": ["np_hogsjo_rings"],
+   "plan": {
+    "layout": "rings"
+   }
+  },
+  "smaland_glassworks": {
+   "at": {
+    "Kosta": [56.84, 15.39],
+    "Lessebo": [56.75, 15.27],
+    "Orrefors": [56.84, 15.75]
+   },
+   "reach_km": 5,
+   "records": ["np_kosta_housing", "np_kosta_plots", "np_lessebo_plots", "np_orrefors_homes"],
+   "base": "smaland",
+   "plan": {
+    "layout": "rings",
+    "storeys": [1, 2.5],
+    "plot_m2": [1500, 2500],
+    "house": "mid_plot",
+    "outhouses": "back_lane"
+   }
+  },
+  "almhult": {
+   "at": {
+    "Älmhult": [56.55, 14.14]
+   },
+   "reach_km": 5,
+   "records": ["np_almhult_plan"],
+   "base": "smaland",
+   "plan": {
+    "layout": "grid",
+    "storeys": [2, 3],
+    "extras": ["avenue"]
+   }
+  },
+  "liatorp": {
+   "at": {
+    "Liatorp": [56.67, 14.27]
+   },
+   "reach_km": 4,
+   "records": ["np_liatorp_plan"],
+   "base": "smaland",
+   "plan": {
+    "layout": "along_road"
+   }
+  },
+  "kavlinge": {
+   "at": {
+    "Kävlinge": [55.79, 13.11]
+   },
+   "reach_km": 4,
+   "records": ["np_kavlinge_town"],
+   "plan": {
+    "layout": "closed_street",
+    "storeys": [2, 2],
+    "house": "on_street"
+   }
+  },
+  "skane_sugar_works": {
+   "at": {
+    "Hasslarp": [56.13, 12.81],
+    "Köpingebro": [55.46, 13.93]
+   },
+   "reach_km": 4,
+   "records": ["np_skane_sugar"],
+   "plan": {
+    "layout": "works_street"
+   }
+  },
+  "osterlen_fishing": {
+   "at": {
+    "Kivik": [55.68, 14.23],
+    "Vitemölla": [55.7, 14.2],
+    "Vik": [55.62, 14.29],
+    "Baskemölla": [55.59, 14.31]
+   },
+   "reach_km": 4,
+   "records": ["np_skane_fishing"],
+   "plan": {
+    "layout": "terraces"
+   }
+  },
+  "oland_north": {
+   "at": {
+    "Långlöt": [56.75, 16.72]
+   },
+   "reach_km": 20,
+   "records": ["np_oland_north"],
+   "base": "smaland",
+   "plan": {
+    "layout": "row_village",
+    "outhouses": "on_street",
+    "extras": ["stone_wall"]
+   }
+  },
+  "oland_south": {
+   "at": {
+    "Mörbylånga": [56.53, 16.38],
+    "Segerstad": [56.37, 16.57]
+   },
+   "reach_km": 12,
+   "records": ["np_oland_south"],
+   "base": "smaland",
+   "look": {
+    "barn": ["#b9b3a2", "plaster"]
+   },
+   "basis": {
+    "barn": "described"
+   },
+   "plan": {
+    "layout": "row_village",
+    "outhouses": "on_street",
+    "extras": ["stone_wall"]
+   }
+  },
+  "norrbyskar": {
+   "at": {
+    "Norrbyskär": [63.56, 19.87]
+   },
+   "reach_km": 4,
+   "records": ["np_norrbyskar"],
+   "plan": {
+    "layout": "works_street",
+    "extras": ["avenue"]
+   }
+  },
+  "notodden": {
+   "at": {
+    "Notodden": [59.56, 9.26]
+   },
+   "reach_km": 5,
+   "records": ["np_notodden_terraces"],
+   "plan": {
+    "layout": "terraces"
+   }
+  },
+  "rjukan": {
+   "at": {
+    "Rjukan": [59.88, 8.59]
+   },
+   "reach_km": 8,
+   "records": ["np_rjukan_plan"],
+   "plan": {
+    "layout": "works_street",
+    "extras": ["front_garden"]
+   }
+  },
+  "roros": {
+   "at": {
+    "Røros": [62.57, 11.39]
+   },
+   "reach_km": 5,
+   "records": ["np_roros_houses"],
+   "plan": {
+    "layout": "grid",
+    "house": "on_street",
+    "outhouses": "in_yard"
+   }
+  },
+  "finnmark": {
+   "at": {
+    "Hammerfest": [70.66, 23.68],
+    "Lakselv": [70.05, 24.97],
+    "Vadsø": [70.07, 29.75]
+   },
+   "reach_km": 60,
+   "records": ["np_finnmark_rebuild"],
+   "plan": {
+    "oldest": 1945
+   }
+  },
+  "kristinestad": {
+   "at": {
+    "Kristinestad": [62.27, 21.38]
+   },
+   "reach_km": 4,
+   "records": ["np_kristinestad"],
+   "plan": {
+    "layout": "grid",
+    "house": "on_street",
+    "outhouses": "in_yard"
+   }
+  },
+  "kasko": {
+   "at": {
+    "Kaskö": [62.38, 21.22]
+   },
+   "reach_km": 4,
+   "records": ["np_kasko"],
+   "plan": {
+    "layout": "grid",
+    "extras": ["large_trees"]
+   }
+  },
+  "rafso": {
+   "at": {
+    "Räfsö": [61.62, 21.44]
+   },
+   "reach_km": 4,
+   "records": ["np_rafso"],
+   "plan": {
+    "layout": "grid"
+   }
+  },
+  "verla": {
+   "at": {
+    "Verla": [61.06, 26.64]
+   },
+   "reach_km": 4,
+   "records": ["np_verla_mill"],
+   "plan": {
+    "extras": ["park"]
+   }
+  }
+ }
+}

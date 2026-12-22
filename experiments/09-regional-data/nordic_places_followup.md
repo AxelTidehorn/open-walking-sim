@@ -1,6 +1,6 @@
 # Nordic regional differences, small towns and works communities
 
-Research-only, 2026-12-22 (issue #120, D-012). No game code or place is changed. Source links with ids `np_*` are in `catalog.json`; 49 records there carry the traits below. The pause on new places (#71) and urban work (#128) stands.
+Research-only, 2026-12-22 (issue #120, D-012). Source links with ids `np_*` are in `catalog.json`; 49 records there carry the traits below. The pause on new places (#71) and urban work (#128) stands.
 
 How to read it: statements come from the linked source, read in the original, unless marked **[W]** (Wikipedia) or **[S]** (only a search extract, not in the catalogue). *Use* lines are our own interpretation. Nothing here is a frequency except the counted table for Bohuslän.
 
@@ -86,6 +86,12 @@ Later layers matter as much as the origin. [Högsjö](https://www.lansstyrelsen.
 | Denmark, towns | Limed facades in yellow, pink or red under red tile. | [SLKS](https://slks.dk/fileadmin/user_upload/kulturarv/publikationer/emneopdelt/bygninger/Bygningsbevaring/1.2_Byggeskik_i_byerne_foer_1930.pdf) |
 | Faroe Islands | Tarred brown or black timber, white windows, turf roof, often whitewashed stone basement; later larger houses in painted corrugated sheeting. Not in the catalogue, whose country list lacks the Faroes. | [Visit Faroe Islands](https://visitfaroeislands.com/en/see-do/cultural-experiences/art-and-architecture/architecture) |
 | Iceland | Two or three storeys, pitched roof, timber frame clad in corrugated metal or boards, bright paint [W]. | [Architecture of Iceland](https://en.wikipedia.org/wiki/Architecture_of_Iceland) |
+
+## In the game's data
+
+`game/data/regions.json` holds the localised part of this as 26 profiles, picked by a place's coordinates (format: `game/README.md`). Only Bohuslän has counted shares: the seven rows above pooled, 817 facade entries. Its outbuildings are pooled from Rossö (18 of 20 Falu red), Bovallstrand (85 of 90) and Grundsund (50 of 84). Uppland's and Söderfors' rendered houses and south Öland's limestone barns are described in the sources, but their shares are ours.
+
+Left out because no single spot stands for them: Norwegian farmyard forms, the Danish east-west contrast, Danish town houses, the Finnish veteran's house, church towns, soils and the Norrland border, Iceland, the Faroes. Bergslagen, Lindshammar, the 1901 railway, the Värnamo stations and the Närpes post road stay in the catalogue.
 
 ## What it means for the existing places
 

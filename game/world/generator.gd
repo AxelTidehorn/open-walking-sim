@@ -1471,7 +1471,7 @@ func _buildings(D: Dictionary) -> void:
 		var flats: bool = look.get("kind", "") == "flats"
 		var barn: bool = look.get("kind", "") == "barn"
 		var shed: bool = look.get("kind", "") == "shed"
-		if barn: fh = [Region.RED, "wood"]
+		if barn: fh = Region.facade(look, 0.0)
 		elif not look.is_empty() and (flats or shed or not big):
 			fh = Region.facade(look, _hash(look.x, look.z, 46))
 			if shed and fh[1] != "wood": fh = ["#6a4a34", "wood"]  # a brick house's garage is brown boards

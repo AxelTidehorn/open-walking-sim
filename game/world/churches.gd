@@ -47,7 +47,7 @@ var _kept := {}
 
 func _init(gen: WorldGenerator, D: Dictionary) -> void:
 	g = gen
-	var north: bool = Areas.ALL.get(String(D.get("area", {}).get("name", "")).to_lower(), {}).get("region", "") == "norrbotten_inland"
+	var north: bool = Region.of(String(D.get("area", {}).get("name", "")).to_lower()) == "norrbotten_inland"
 	for i in D.b.size():
 		var poly := WorldGenerator.pts(D.b[i][1])
 		var name := ""

@@ -40,7 +40,15 @@ func _initialize() -> void:
 		var known: int = D.b.reduce(func(n: int, e: Array) -> int: return n + int(e.size() > 3), 0)
 		ok = _check("%s: Lantmäteriet knows %d of %d buildings" % [a, known, D.b.size()], known > .85 * D.b.size()) and ok
 	ok = _check("red tile in Småland, metal in Jokkmokk", share.moheda > .5 and share.vrigstad > .5 and share.jokkmokk < .2) and ok
-	for r in Region.ALL.values(): for f in r.facades: ok = _check("facade shares end at 1", f[-1][0] == 1.0) and ok
+	for r in Region.all().values(): for f in r.get("look", {}).get("facades", []): ok = _check("facade shares end at 1", f[-1][0] == 1.0) and ok
+	# where a place lies picks its profile: the works village before its province, nothing where nothing is known
+	for q in [["Moheda", 57.00436, 14.57281, "smaland"], ["Sälka", 67.9462, 18.2820, ""], ["Bräcke", 62.7515, 15.42, ""], ["Bovallstrand", 58.48, 11.33, "bohuslan_coast"],
+			["Kosta", 56.84, 15.39, "smaland_glassworks"], ["Kalmar, across the sound from Öland", 56.66, 16.36, ""], ["Kiruna", 67.86, 20.23, "kiruna"], ["Stockholm", 59.33, 18.07, ""]]:
+		var got := Region.at(q[1], q[2])
+		ok = _check("%s: %s" % [q[0], got if got != "" else "the general look"], got == q[3]) and ok
+	var coast := {region = Region.all().bohuslan_coast.look, kind = "house", age = Region.OLD}
+	ok = _check("a gap is filled from the base", coast.region.barn_metal == Region.all().smaland.look.barn_metal) and ok
+	ok = _check("Bohuslän: a white house, its shed red", Region.facade(coast, .3)[0] == "#e2dfd4" and Region.facade(coast.merged({kind = "shed"}, true), .3)[0] == Region.RED) and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 
