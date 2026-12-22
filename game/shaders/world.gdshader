@@ -117,6 +117,31 @@ float repair(vec2 p,float px){
   return 1.-(.16+.09*fract(pick*37.))*fill-.18*tar;
 }
 
+// Asphalt of a carriageway, from what generator.gd _wear() packed in its vertices: c.r the age, c.g the direction, c.b how patched, c.a the place across.
+// New: near black, even, with the seam between the two lanes. Old: bleached and speckled, dark wheel tracks, crumbling edges, cracks and patches
+float grain(vec2 p,float px){  // stones in the surface, about 0: mottles of 40 and 12 cm, then single stones of 2-3 cm close up; each layer turned its own way, so no grid shows
+  vec2 a=mat2(vec2(.80,.60),vec2(-.60,.80))*p,b=mat2(vec2(.39,.92),vec2(-.92,.39))*p,c=mat2(vec2(.96,-.28),vec2(.28,.96))*p;
+  return (vn(a*2.4)-.5)*.5+(vn(b*8.3+vn(a*5.)*1.5)-.5)*.6*fd(.12,px)+((smoothstep(.62,.85,vn(c*41.))-smoothstep(.62,.85,vn(b*37.+9.)))*.9)*fd(.025,px);}
+
+float mend(vec2 q,vec2 size,float chance,float px){  // one patch in some cells of `size` metres along and across: darker and smoother, with a tar edge
+  vec2 cell=floor(q/size);if(h1(cell+19.)>chance)return 1.;
+  vec2 h=size*(.16+.26*vec2(h1(cell+3.),h1(cell+7.))),o=(fract(q/size)-.5)*size-(size*.5-h)*(2.*vec2(h1(cell+11.),h1(cell+13.))-1.)*.8;
+  float d=max(abs(o.x)-h.x,abs(o.y)-h.y)+(vn(q*5.)-.5)*.05,aa=max(.01,px);
+  return 1.-(.2+.16*h1(cell+17.))*(1.-smoothstep(-aa,aa,d))-.2*(1.-smoothstep(.015,.03+aa,abs(d)))*fd(.06,px);}
+
+vec3 road_surface(vec4 c,vec2 p,float px){
+  float age=c.r,an=c.g*PI;vec2 t=vec2(cos(an),sin(an)),q=vec2(dot(p,t),dot(p,vec2(-t.y,t.x)));
+  bool wide=c.a>.475;float u=abs(c.a-(wide?.725:.225))/.2,old=smoothstep(.25,.8,age);
+  vec3 a=mix(vec3(.204,.212,.227),vec3(.533,.522,.478),clamp(age+(vn(p*.22)-.5)*.22*old,0.,1.));
+  float w=(vn(q*vec2(.15,1.3))-.5)*.06,d=wide?min(abs(u+w-.3),abs(u+w-.7)):abs(u+w-.36);  // wheel tracks, wandering a little
+  a*=1.-(.05+.19*old)*(1.-smoothstep(.05,wide?.13:.19,d));
+  a*=1.+.12*old*smoothstep(.86,.97,u+(vn(p*1.7)-.5)*.12);  // grit along the edge
+  if(wide)a*=1.-.22*(1.-old)*(1.-smoothstep(.0,.012,u))*fd(.06,px);
+  a*=mend(q,vec2(7.,2.3),c.b*old*.3,px)*mend(q+vec2(5.,1.),vec2(31.,3.1),c.b*old*.22,px);
+  if(px<.05){float k=abs(vn(p*2.1+vec2(0.,vn(p*.4)*3.))-.5);
+    a*=1.-(1.-smoothstep(.005,.017+px,k))*step(.7-.2*old,vn(p*.3+3.))*.3*old*fd(.05,px);}
+  return a*(1.+grain(p,px)*(.1+.16*old));}
+
 vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
   bool wallS=abs(N.y)<.35;vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
   if(m==6&&al<.75){  // horizontal boards (vertex alpha .5, generator.gd): each board's lower edge laps over the next and shades it
@@ -146,6 +171,7 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     float g=vn(P.xz*.35)*.45+vn(P.xz*1.7)*.35*fd(.6,px)+h1(floor(P.xz*7.))*.2*fd(.14,px);
     a*=g<.36?.74:g>.62?1.2:1.;
     float fl=h1(floor(P.xz*5.)+.3);if(fl>.994&&fd(.2,px)>.5)a=fl>.997?vec3(.95,.92,.8):vec3(.9,.78,.3);}
+  else if(m==2&&al<.95){}  // a carriageway: road_surface() below
   else if(m==2){  // existing ROAD class also includes white markings and raised pavements
     bool asphalt=a.r<.34;
     a*=1.+step(.62,vn(P.xz*.22))*.12-step(vn(P.xz*.5+7.),.3)*.1;
@@ -157,7 +183,7 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
         a*=1.-line*step(.59,vn(P.xz*.3+3.))*.32*fd(.033,px);
       }
     }
-    a*=1.+(h1(floor(P.xz*7.))-.5)*.12*fd(.14,px);}
+    a*=1.+grain(P.xz,px)*.16;}
   else if(m==11)a*=1.+(h1(floor(P.xz*8.))-.5)*.3*fd(.12,px);
   else if(m==12&&al<.95){  // a scrub carpet or a hedge (alpha .9, fjall_generator.gd _scrub; .92-.94, generator.gd _plots): twigs and leaves at a hand's scale, not the crowns' big clumps
     float l=vn3(P*2.8)*.45+vn3(P*7.)*.35*fd(.2,px)+h3(floor(P*14.))*.2*fd(.08,px);
@@ -333,6 +359,8 @@ void fragment(){
   if(m==17)a=col.a>.5&&g_tail_on>.5?vec3(1.,.98,.9):vec3(.84,.83,.78);  // headlamps
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk,col.a);
+  if(m==2&&col.a<.95)a=road_surface(col,P.xz,dist*g_pxk);
+  if(m==2)a*=1.-.4*g_wet;  // wet asphalt is darker, and mirrors the sky (refl, below)
   if(m==19){  // shop glass (generator.gd SHOPGLASS): a lit room behind the pane by interior mapping, mirrored by the sky; col.r = the kind of room /16, col.a = the floor's height mod 8 m, /8
     vec3 V=normalize(CAMERA_POSITION_WORLD-P),dd=-V;
     int kind=int(col.r*16.+.5);  // 0 general shop, 1 pizzeria, 2 pharmacy, 3 grocery, 4 kiosk, 6 library

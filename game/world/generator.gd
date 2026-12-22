@@ -2300,8 +2300,61 @@ func _water_colour(from: int) -> void:  # the lakes' vertices (from this one on)
 	geo[WATER][1] = c
 
 
+# ---------- asphalt ----------
+# How old a road's asphalt is, 0 newly laid to 1 bleached and cracked (Experiment, 2026-12-22). One street (a name; the unnamed ones by class) has one age,
+# save for stretches relaid later. Upkeep decides how old it gets and whether it is patched or relaid whole: the state's through roads are
+# relaid whole and often, a small place's streets wait and are mended bit by bit (Areas `people`). Our own guess, not data
+var asphalt_key := 0
+var asphalt_org := Vector2.ZERO
+var neglect := .8  # 0 a city's streets, 1 a village's
+const RELAID := 90.0  # metres: the cells a street's relaid stretches are drawn in
+
+
+func _street(e: Array) -> String: return e[4] if e.size() > 4 and e[4] != "" else e[0]
+
+
+func _neglect(e: Array) -> float: return .15 if e[0] == "secondary" else neglect * .7 if e[0] == "tertiary" or e[0] == "storgata" else neglect
+
+
+func _age(wi: int, q: Vector2) -> float:
+	var k := asphalt_key ^ hash(_street(roads[wi]))
+	var n := _neglect(roads[wi])
+	if Pick.at(k, q + asphalt_org, RELAID, 1) < .2 * n: return Pick.at(k, q + asphalt_org, RELAID, 2) * .25
+	if Pick.unit(k, 0, 0, 3) < .35 * (1.0 - n): return .08
+	return lerpf(.1 + .4 * n, .45 + .5 * n, Pick.unit(k, 0, 0, 4))
+
+
+static func _asphalt(age: float) -> Color: return Color("#34363a").lerp(Color("#88857a"), age)  # as road_surface() in world.gdshader
+
+
+# the carriageway's vertices from `from` on carry what the shader draws the surface from instead of a colour: r the age, g the road's direction (0..1 = 0..PI), b how patched,
+# a the place across it: .025-.425 from edge to edge of a narrow road, .525-.925 of one with two lanes (WIDE). Alpha 1 is a plain colour
+const WIDE := 5.5
+func _wear(from: int, wi: int, a: Vector2, u: Vector2, w: float, mid: Vector2) -> void:
+	var v: PackedVector3Array = geo[ROAD][0]
+	var c: PackedColorArray = geo[ROAD][1]
+	var col := Color(_age(wi, mid), fposmod(u.angle(), PI) / PI, _neglect(roads[wi]), .725 if w >= WIDE else .225)
+	for i in range(from, v.size()):
+		c[i] = Color(col, col.a + .2 * clampf((Vector2(v[i].x, v[i].z) - a).cross(u) / (w / 2), -1.0, 1.0))
+	geo[ROAD][1] = c
+
+
+# whether way o lies on top where it crosses way wi: both lie at one level, and two ages of asphalt would flicker through each other. The bigger road, then the
+# first; not where one street simply runs on into its next way
+func _on_top(o: int, wi: int, along: Vector2, dir: Vector2) -> bool:
+	var a: Array = roads[o]
+	var b: Array = roads[wi]
+	if not (CARS.has(a[0]) and CARS.has(b[0]) and _paved(a) and _paved(b)): return false
+	if _street(a) == _street(b) and absf(along.dot(dir)) > .95: return false
+	return RW[a[0]] > RW[b[0]] or (RW[a[0]] == RW[b[0]] and o < wi)
+
+
 func _roads(D: Dictionary) -> void:
 	roads = D.r
+	var place := String(D.get("area", {}).get("name", "")).to_lower()
+	asphalt_key = Pick.key(place, "asphalt")
+	asphalt_org = Vector2(D.get("area", {}).get("origin", [0, 0])[0], D.get("area", {}).get("origin", [0, 0])[1])
+	neglect = clampf(1.0 - log(Areas.ALL.get(place, {}).get("people", 2000) / 1000.0) / log(20.0), 0.0, 1.0)
 	_lap("")
 	_junctions(D.r)
 	_lap("roads: junctions")
@@ -2313,7 +2366,7 @@ func _roads(D: Dictionary) -> void:
 		var deck := _deck(p) if e.size() > 3 and e[3] == "bridge" else Callable()
 		var walk := SIDEWALK.has(cls)
 		var later := walk and not deck.is_valid()  # sidewalks wait for the driveways (_walks)
-		var c: Array = [ROAD, Color("#4a4c50")] if _paved(e) else [GRAVEL, Color("#8a8070")]
+		var c: Array = [ROAD, _asphalt(_age(wi, p[0]) if CARS.has(cls) else .45)] if _paved(e) else [GRAVEL, Color("#8a8070")]
 		_road(wi, p, w, c[0], c[1], deck, walk, 1 if later else 0)
 		if later: walk_later.append([wi, p, w, c[0], c[1]])
 		if deck.is_valid(): _bridge(p, w + (2 * WALK if walk else 0.0), deck)
@@ -2408,7 +2461,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 	var at := func(q: Vector2, y: float) -> Vector3: return Vector3(q.x, (maxf(deck.call(q), height(q.x, q.y)) if deck.is_valid() else height(q.x, q.y)) + y, q.y)  # a deck end never under the bank
 	var kerbed := walk and not deck.is_valid()
 	var y := _lift(roads[wi]) if wi < roads.size() else .04  # the fjäll's duckboard bridges keep theirs
-	var dip := func(q: Vector2) -> float: return 0.0 if deck.is_valid() or wi >= roads.size() else _dip(q, y, wi)
+	var worn := cls == ROAD and wi < roads.size() and CARS.has(roads[wi][0])
 	for i in p.size() - 1:
 		var a := p[i]
 		var b := p[i + 1]
@@ -2416,6 +2469,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 		if l < .01: continue
 		var u := (b - a) / l
 		var n := Vector2(-u.y, u.x)
+		var dip := func(q: Vector2) -> float: return 0.0 if deck.is_valid() or wi >= roads.size() else _dip(q, y, wi, u)
 		var e := u * w * .25  # overlap at joints
 		# a sidewalk ends on the bisector at each bend of its way (the mitre): run on past it, the inside of the bend would stick
 		# out into the next piece's carriageway. The outside's wedge is _bend's fan
@@ -2477,7 +2531,9 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 			var x0: Array = xs[s - 1]
 			var x: Array = xs[s]
 			var q := PackedVector2Array([c0 + n * x0[0], c + n * x[0], c - n * x[1], c0 - n * x0[1]])
-			if part == 2: pass
+			if worn and not deck.is_valid(): for j in 4: q[j] = mitre.call(q[j])  # the pieces meet at a bend, so their wheel tracks do not cross
+			var from: int = geo[ROAD][0].size() if geo.has(ROAD) else 0
+			if part == 2 or ((q[1] - q[0]).dot(u) < .01 and (q[2] - q[3]).dot(u) < .01): pass
 			elif not deck.is_valid() and _bulges(q): _drape(q, cls, col, y, Callable(), dip)  # the ground would show through a flat quad (as grass)
 			elif deck.is_valid():  # ~1 m pieces, so a deck end follows the bank it rests on
 				var g := ceili(q[0].distance_to(q[3]))
@@ -2487,7 +2543,11 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 					for i2 in h:
 						quad(cls, col, pt.call(float(i2) / h, float(j) / g), pt.call(float(i2 + 1) / h, float(j) / g),
 							pt.call(float(i2 + 1) / h, float(j + 1) / g), pt.call(float(i2) / h, float(j + 1) / g))
-			else: quad(cls, col, at.call(q[0], y + dip.call(q[0])), at.call(q[1], y + dip.call(q[1])), at.call(q[2], y + dip.call(q[2])), at.call(q[3], y + dip.call(q[3])))
+			else:  # both edges go down together where the middle does, or an end that meets another street askew stays half up
+				var d0: float = dip.call(c0) if worn else 0.0
+				var d1: float = dip.call(c) if worn else 0.0
+				quad(cls, col, at.call(q[0], y + minf(d0, dip.call(q[0]))), at.call(q[1], y + minf(d1, dip.call(q[1]))), at.call(q[2], y + minf(d1, dip.call(q[2]))), at.call(q[3], y + minf(d0, dip.call(q[3]))))
+			if worn and part != 2 and geo.has(ROAD): _wear(from, wi, a, u, w, (c0 + c) / 2)
 			for j in 2:
 				if part == 1 or x0[2 + j] <= 0 or x[2 + j] <= 0: continue
 				var sd := 1.0 if j == 0 else -1.0
@@ -2568,9 +2628,14 @@ static func _level(e: Array) -> bool: return e.size() < 4 or e[3] == ""  # neith
 # node), the one drawn higher wins instead of both fighting at one depth: paved car roads, gravel ones, then paths
 # where a way runs onto one that lies higher (a gravel road's or a path's end on a car road), it goes down to 5 mm over the ground
 # under it: the higher one's flat quads sag to 3 cm over the ground between corners (_bulges), and the lower one showed through in patches
-func _dip(q: Vector2, y: float, wi := -1) -> float:
+func _covers(s: Array, q: Vector2) -> bool:  # a piece of road ends square, a quarter of its width past its point (_road)
+	var u: Vector2 = (s[1] - s[0]).normalized()
+	return (q - s[0]).dot(u) > -seg_w(s) / 4 and (q - s[1]).dot(u) < seg_w(s) / 4
+
+
+func _dip(q: Vector2, y: float, wi := -1, dir := Vector2.ZERO) -> float:
 	for s in seg_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
-		if s[3] != wi and _lift(roads[s[3]]) > y + .001 and seg_dist(q, s[0], s[1]) < seg_w(s) / 2: return minf(.005 - y, 0.0)
+		if s[3] != wi and seg_dist(q, s[0], s[1]) < seg_w(s) / 2 and (_lift(roads[s[3]]) > y + .001 or (wi >= 0 and _on_top(s[3], wi, (s[1] - s[0]).normalized(), dir) and _covers(s, q))): return minf(.005 - y, 0.0)
 	return 0.0
 
 
@@ -2666,7 +2731,7 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 		return o
 	var fill: PackedVector2Array = PackedVector2Array([X]) + arc.call(r)
 	var paved := _paved(ea) and _paved(eb)
-	_drape(fill, ROAD if paved else GRAVEL, Color("#4a4c50") if paved else Color("#8a8070"), .04 if paved else .035, Callable(), func(q: Vector2) -> float: return 0.0 if paved else _dip(q, .035))
+	_drape(fill, ROAD if paved else GRAVEL, _asphalt(_age(B[2] if RW[eb[0]] > RW[ea[0]] else A[2], node)) if paved else Color("#8a8070"), .034 if paved else .035, Callable(), func(q: Vector2) -> float: return 0.0 if paved else _dip(q, .035))
 	if ea[0] == "service" or eb[0] == "service": street_area.append(fill); return []
 	# the sidewalks: where does each arm have one on this corner's side, and is the corner free of houses?
 	var walkA := _walk_at(A[2], node + dA * (TA - node).dot(dA), nA)
@@ -2729,7 +2794,7 @@ func _turning_circle(node: Vector2, A: Array) -> void:
 	if r <= hw + 1.0: return
 	var disc := PackedVector2Array()
 	for s in 24: disc.append(node + Vector2.from_angle(TAU * s / 24) * r)
-	_drape(disc, ROAD if _paved(e) else GRAVEL, Color("#4a4c50") if _paved(e) else Color("#8a8070"), _lift(e))
+	_drape(disc, ROAD if _paved(e) else GRAVEL, _asphalt(_age(A[2], node)) if _paved(e) else Color("#8a8070"), _lift(e) - .006)
 	street_area.append(disc)
 	turning_circles += 1
 
@@ -2754,7 +2819,7 @@ func _bend(node: Vector2, A: Array, B: Array) -> void:  # the outside of a bend:
 	var fan := PackedVector2Array([node])
 	for s in nseg + 1: fan.append(node + Vector2.from_angle(a0 + da * s / nseg) * hw)
 	var paved := _paved(ea) and _paved(roads[B[2]])
-	_drape(fan, ROAD if paved else GRAVEL, Color("#4a4c50") if paved else Color("#8a8070"), .04 if paved else .035, Callable(), func(q: Vector2) -> float: return 0.0 if paved else _dip(q, .035))
+	_drape(fan, ROAD if paved else GRAVEL, _asphalt(_age(A[2], node)) if paved else Color("#8a8070"), .034 if paved else .035, Callable(), func(q: Vector2) -> float: return 0.0 if paved else _dip(q, .035))
 	if not (_walk_at(A[2], node, nA) and _walk_at(B[2], node, nB)): return
 	var ro := hw + WALK
 	for s in nseg:

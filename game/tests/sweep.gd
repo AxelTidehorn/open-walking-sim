@@ -28,7 +28,7 @@ const PINS := {
 	"moheda": {zfight = 325, poke = 19, float = 322, sunk = 49},
 	"vrigstad": {zfight = 123, float = 353, sunk = 40},
 	"jokkmokk": {zfight = 137, poke = 29, float = 466, sunk = 32},
-	"bracke": {zfight = 105, poke = 26, float = 643, sunk = 93},
+	"bracke": {zfight = 87, poke = 26, float = 643, sunk = 93},
 	"salka": {zfight = 44, float = 7},  # 2026-12-19 the shore ramp (terrain.gd SHORE_K): the moss carpet meets the water at a shallower angle, so a
 	"salka_0_-1": {zfight = 16, float = 18},  # wider 3 mm band along the shore (~2 cm); the herd moved with the dry ground (_wet), a hoof up on a slope
 }
@@ -134,6 +134,7 @@ func sweep(G: WorldGenerator, W: Dictionary) -> Dictionary:
 					var oi := floori(px - lo.x) + floori(pz - lo.y) * gn
 					if oi >= 0 and oi < other.size(): other[oi] = 1
 					var col := cl[i] * (1 - w1 - w2) + cl[i + 1] * w1 + cl[i + 2] * w2 if has_col else Color.BLACK  # as drawn: shades vary across a triangle
+					if m.cls == WorldGenerator.ROAD and col.a < .95: col = WorldGenerator._asphalt(col.r)  # a carriageway carries its age, not a colour (_wear)
 					var q: int = m.cls << 24 | int(col.r8) << 16 | int(col.g8) << 8 | int(col.b8)
 					E.append((_key(ix, iz) << 23) | H.size())
 					H.append(a.y + w1 * (b.y - a.y) + w2 * (c.y - a.y))
@@ -164,6 +165,9 @@ func sweep(G: WorldGenerator, W: Dictionary) -> Dictionary:
 			if hu < g - .01:
 				if g - hu > .02 and g - hu < .2 and top <= g + .005 and not ((qu >> 24) in SINKS): add.call("poke", px, pz, A, cname.call(qu), g - hu, g)  # the top surface, just under the ground: grass through it (SINKS go under on purpose)
 				continue
+			var lid := false  # a surface 1-30 cm over it hides it: a road that dips under the one it meets
+			for w in range(i, j): lid = lid or (H[E[w] & 0x7FFFFF] > hu + .01 and H[E[w] & 0x7FFFFF] < hu + .3)
+			if lid: continue
 			var housed := hu < top - .5 and G.near_building(px, pz, 0.0)  # under a house's floor: walled in
 			if absf(hu - g) < FIGHT and not housed and not ((qu >> 24) in SINKS): add.call("zfight", px, pz, A, cname.call(qu) + "/ground", FIGHT - absf(hu - g), hu)
 			for w in range(u + 1, j):

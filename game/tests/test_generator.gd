@@ -19,6 +19,18 @@ func _init() -> void:
 		ms, W.meshes.size(), tris, W.inst.size(), inst, W.lamps.size(), W.tails.size(), W.solids.size(), W.obstacles.size()])
 	print("spawn ", W.spawn)
 	var ok := true
+	var laid := {}  # class -> [metres x age, metres]: the state's through roads are relaid more often than a small place's streets (_age)
+	for wi in G.roads.size():
+		var e: Array = G.roads[wi]
+		var line := WorldGenerator.pts(e[1])
+		for k in line.size() - 1:
+			var sum: Array = laid.get_or_add(e[0], [0.0, 0.0])
+			sum[0] += line[k].distance_to(line[k + 1]) * G._age(wi, line[k])
+			sum[1] += line[k].distance_to(line[k + 1])
+	ok = _check("through roads newer than the village's streets (1 = yes)", int(laid.secondary[0] / laid.secondary[1] < laid.residential[0] / laid.residential[1]), 1) and ok
+	var bare := 0  # carriageway vertices (alpha under 1) outside the shader's two bands across the road (_wear)
+	for c: Color in G.geo[WorldGenerator.ROAD][1]: if c.a < .999 and not (absf(c.a - .225) < .201 or absf(c.a - .725) < .201): bare += 1
+	ok = _check("carriageway vertices with no place across the road", bare, 0) and ok
 	var ragged := 0  # a hedge piece's two ends are alike and symmetric, so that pieces meet whichever way round they stand
 	for wild in [false, true]:
 		var piece := G._hedge(wild)
