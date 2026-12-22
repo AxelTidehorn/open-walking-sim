@@ -4463,8 +4463,8 @@ func _birches(list: Array) -> void:
 		var h := (i + r.randf()) / 14.0
 		var rad := (.15 + .45 * sin((h * .8 + .1) * 3.14)) * (.5 + .5 * r.randf())
 		var k := .2 + r.randf() * .14
-		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5 - rad * .25, sin(a) * rad, k, k * 1.1, k, r.randf())])  # outer clumps hang lower
-	inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.4, 3.2) * it[2]), Vector3(it[0], 6.4 * it[2], it[1])),
+		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5 - rad * .25 + 6.4 / 4.4, sin(a) * rad, k, k * 1.1, k, r.randf())])  # outer clumps hang lower
+	inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.4, 3.2) * it[2]), Vector3(it[0], 0, it[1])),
 		func(_it) -> Color: return vary("#66843c", .12), LEAF).lod = _coarse(clumps, MeshKit.octahedron())
 	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1]))
 	inst(MeshKit.xf(MeshKit.cylinder(.07, .14, 7.2, 6), Transform3D(Basis(), Vector3(0, 3.6, 0))), list, at, func(_it) -> Color: return Color("#d8d4c8")).lod = \
@@ -4488,8 +4488,8 @@ func _pines(list: Array) -> void:
 		var h := (i + r.randf()) / 11.0
 		var rad := (.1 + .55 * r.randf()) * (1.0 - h * .55)
 		var k := (.3 + r.randf() * .16) * (1.0 - h * .35)
-		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5, sin(a) * rad, k, k * .4, k, r.randf() * .3)])
-	inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.6, 3.2) * it[2]), Vector3(it[0], 7.4 * it[2], it[1])),
+		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5 + 7.4 / 4.6, sin(a) * rad, k, k * .4, k, r.randf() * .3)])
+	inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.6, 3.2) * it[2]), Vector3(it[0], 0, it[1])),
 		func(_it) -> Color: return vary("#33473a", .1), VEG).lod = _coarse(clumps, MeshKit.octahedron())
 	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1]))
 	for tr in [[.15, .22, 3.5, 1.75, "#4a3e34"], [.08, .15, 6.0, 6.5, "#9a6440"]]:
@@ -4587,9 +4587,9 @@ func _vegetation(D: Dictionary) -> void:
 	for t in trees[PINE]: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .18 * t[2])
 	for t in spruce: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .7 * t[2])  # the low branches, not just the trunk
 	var cone := MeshKit.cylinder(0, 1, 1, 8)
-	var tiers := []
-	for i in 5: tiers.append([cone, _m4((rnd() - .5) * .08, .16 + i * .17, (rnd() - .5) * .08, 1 - i * .18, .34, 1 - i * .18, rnd() * .3)])
-	inst(_merge(tiers), spruce, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(2.3, 10, 2.3) * it[2]), Vector3(it[0], it[2], it[1])),
+	var tiers := []  # every crown's origin is the tree's foot, as the wind in world.gdshader leans it by the height above that
+	for i in 5: tiers.append([cone, _m4((rnd() - .5) * .08, .26 + i * .17, (rnd() - .5) * .08, 1 - i * .18, .34, 1 - i * .18, rnd() * .3)])
+	inst(_merge(tiers), spruce, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(2.3, 10, 2.3) * it[2]), Vector3(it[0], 0, it[1])),
 		func(_it) -> Color: return vary("#2e4430", .1), VEG).lod = _coarse(tiers, MeshKit.cylinder(0, 1, 1, 5))
 	inst(MeshKit.xf(MeshKit.cylinder(.18, .22, 1.4, 5), Transform3D(Basis(), Vector3(0, .7, 0))), spruce,
 		func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])), func(_it) -> Color: return Color("#3a2e26")).lod = \
@@ -4599,8 +4599,8 @@ func _vegetation(D: Dictionary) -> void:
 		var a := rnd() * 6.283
 		var r := rnd() * .55
 		var k := .45 + rnd() * .3
-		clumps.append([MeshKit.icosphere(), _m4(cos(a) * r, (rnd() - .4) * .6, sin(a) * r, k, k * .85, k, rnd())])
-	inst(_merge(clumps), leafy, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.4, 3, 3.4) * it[2]), Vector3(it[0], 4.6 * it[2], it[1])),
+		clumps.append([MeshKit.icosphere(), _m4(cos(a) * r, (rnd() - .4) * .6 + 4.6 / 3.0, sin(a) * r, k, k * .85, k, rnd())])
+	inst(_merge(clumps), leafy, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.4, 3, 3.4) * it[2]), Vector3(it[0], 0, it[1])),
 		func(_it) -> Color: return vary("#4e6634", .12), LEAF).lod = _coarse(clumps, MeshKit.icosphere(true))
 	var bushes := []
 	for b in plot_bushes: if not in_street(Vector2(b[0], b[1]), .4) and not _near_car(Vector2(b[0], b[1]), .7 * b[2]): bushes.append(b)
