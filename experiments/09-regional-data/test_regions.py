@@ -29,7 +29,7 @@ class Regions(unittest.TestCase):
                 elif look:
                     self.assertLessEqual(LOOK - {"shed", "barn"}, set(look))
                 self.assertLessEqual(set(p.get("basis", {}).values()), {"counted", "described", "guess"})
-                self.assertLessEqual(set(p.get("basis", {})), set(look))
+                self.assertLessEqual(set(p.get("basis", {})), {*look, *p.get("plan", {})})
                 for table in look.get("facades", []) + ([look["shed"]] if "shed" in look else []):
                     shares = [row[0] for row in table]
                     self.assertEqual(shares, sorted(shares))
@@ -38,7 +38,10 @@ class Regions(unittest.TestCase):
                 for tile, black in zip(look.get("tile", []), look.get("black", [])):
                     self.assertTrue(0 <= tile <= black <= 1)
                 plan = p.get("plan", {})
-                self.assertLessEqual(set(plan), {*PLAN, "extras", "storeys", "plot_m2", "oldest"})
+                self.assertLessEqual(set(plan), {*PLAN, "extras", "storeys", "plot_m2", "oldest", "enclosure"})
+                shares = [share for share, _ in plan.get("enclosure", [[1, ""]])]
+                self.assertTrue(shares == sorted(shares) and shares[-1] == 1)
+                self.assertLessEqual({kind for _, kind in plan.get("enclosure", [])}, {"picket", "hedge", "low_hedge"})
                 self.assertTrue(all(plan[k] in PLAN[k] for k in PLAN if k in plan))
                 self.assertLessEqual(set(plan.get("extras", [])), EXTRAS)
 

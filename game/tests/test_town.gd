@@ -58,6 +58,29 @@ func _initialize() -> void:
 		if prop == null: continue
 		var at := Vector2(prop.position.x, prop.position.z)
 		check(life.places.house_at(at) != -1 and not view.gen.in_street(at, 6), k+" not in a back garden")
+	var g := view.gen
+	var sheds := {}
+	var added := 0  # woodsheds beyond the few yards() may put anywhere: on their own plot, never where the map has an outbuilding
+	for s in life.places.sites:
+		if s.kind != "vedbod": continue
+		var at := Vector2(s.at.x, s.at.z)
+		var i: int = life.places.house_at(at)
+		check(not sheds.has(i), "two woodsheds on one plot")
+		sheds[i] = true
+		if g.sheds.has(i): continue
+		added += 1
+		check(not g.yard.has(i) or added <= 12 or WorldGenerator.in_poly(at, g.yard[i][0]), "woodshed off its plot")
+	print("woodsheds where the map has no outbuilding: ", added)
+	check(added >= 30, "few woodsheds")
+	var sides := {back_lane = [0, 0], on_street = [0, 0]}  # the region's rule decides the side of the plot
+	for i in g.yard:
+		var c := WorldGenerator._centre(g.out.solids[i])
+		var street: Vector2 = c.direction_to(g.yard[i][1])
+		for where in sides:
+			for s in life.places.outhouse_spots(i, where):
+				sides[where][int((s[1] - c).dot(street) > 0)] += 1
+	print("spots [behind, before] the house: ", sides)
+	check(sides.back_lane[0] > 50 * sides.back_lane[1] and sides.on_street[1] > 50 * sides.on_street[0], "outhouse on the wrong side")
 	print("placement, what fell through:\n", life.places.report())
 	if failed:
 		quit(1)

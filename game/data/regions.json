@@ -45,7 +45,11 @@
     "black": "guess",
     "brick": "guess",
     "box": "guess",
-    "barn_metal": "guess"
+    "barn_metal": "guess",
+    "outhouses": "guess"
+   },
+   "plan": {
+    "outhouses": "in_yard"
    }
   },
   "norrbotten_inland": {
@@ -91,7 +95,11 @@
     "black": "guess",
     "brick": "guess",
     "box": "guess",
-    "barn_metal": "guess"
+    "barn_metal": "guess",
+    "outhouses": "guess"
+   },
+   "plan": {
+    "outhouses": "in_yard"
    }
   },
   "kiruna": {
@@ -156,11 +164,16 @@
     "facades": "counted",
     "shed": "counted",
     "tile": "counted",
-    "black": "guess"
+    "black": "guess",
+    "enclosure": "counted"
    },
    "plan": {
     "layout": "clustered",
-    "extras": ["picket_fence", "hedge"]
+    "enclosure": [
+     [0.682, "picket"],
+     [0.841, "hedge"],
+     [1.0, "low_hedge"]
+    ]
    }
   },
   "uppland_ironworks": {
@@ -196,7 +209,8 @@
     ]
    },
    "basis": {
-    "facades": "described"
+    "facades": "described",
+    "outhouses": "described"
    },
    "plan": {
     "layout": "works_street",
@@ -287,6 +301,9 @@
     "plot_m2": [1500, 2500],
     "house": "mid_plot",
     "outhouses": "back_lane"
+   },
+   "basis": {
+    "outhouses": "described"
    }
   },
   "almhult": {
@@ -360,6 +377,9 @@
     "layout": "row_village",
     "outhouses": "on_street",
     "extras": ["stone_wall"]
+   },
+   "basis": {
+    "outhouses": "described"
    }
   },
   "oland_south": {
@@ -374,7 +394,8 @@
     "barn": ["#b9b3a2", "plaster"]
    },
    "basis": {
-    "barn": "described"
+    "barn": "described",
+    "outhouses": "described"
    },
    "plan": {
     "layout": "row_village",

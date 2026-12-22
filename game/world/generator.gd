@@ -86,6 +86,9 @@ var near_geo := {}  # Vector2i cell -> [verts, colours]: furniture and inner wal
 var to_near := false
 const NEAR_CELL := 24.0
 const NEAR_RANGE := 70.0  # from the tile's centre: furniture shows within some 55 m, beyond that only the rooms' floors, ceilings and walls  # the current building's open ground-floor windows (world xz), so _rooms knows which rooms are seen
+var region_plan := {}  # how plots are laid out here (Region.plan), {} where nothing is known
+var solid_look := []  # per solid: what Region.looks made of the building, {} without
+var yard := {}  # house -> [its plot, the nearest point on a road], for what stands in the garden (Places.outhouses)
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
 var perches := {}  # species -> positions on actual fence posts and street furniture
 var pole_src := []  # [x, z, yaw] per power pole
@@ -1456,6 +1459,7 @@ func _buildings(D: Dictionary) -> void:
 		if churches.at.has(bi): churches.mark()
 		var look: Dictionary = looks[bi] if not poi_of.has(bi) else {}  # what the region and the block's age make of an untyped house (Region)
 		var outhouse: bool = look.get("known", false) and look.kind in ["shed", "barn"]  # it stands on its house's plot: no fence, drive or letter box of its own
+		solid_look.append(look)
 		solid_kind.append("industrial" if type == "industrial" else "" if outhouse or (churches.at.has(bi) and not churches.at[bi].free) else "house" if A >= 25 and A <= 300 and type in ["yes", "house", "detached", "residential", "semidetached_house", "farm"] else "")
 		var r := Rect2(poly[0], Vector2.ZERO)
 		for q in poly: r = r.expand(q)
@@ -1792,6 +1796,7 @@ func _plots() -> void:
 	var fences := []  # [x, z, angle, length, colour]
 	var hedges := [[], []]  # clipped and overgrown: [x, z, angle, length, colour, height, width, rise]
 	_own_sheds()
+	var enclosure: Array = region_plan.get("enclosure", [])
 	var lamp_grid := {}
 	for l in lamp_src:
 		for c in _cells(Rect2(l[0], l[1], 0, 0).grow(3)):
@@ -1820,6 +1825,7 @@ func _plots() -> void:
 				var q := Geometry2D.get_closest_point_to_segment(c, sg[0], sg[1])
 				if q.distance_to(c) < any[0]: any = [q.distance_to(c), q]
 				if CARS.has(sg[2]) and q.distance_to(c) < near[0]: near = [q.distance_to(c), q, sg]
+		if not works and any.size() > 1: yard[i] = [plot, any[1]]
 		var gap := []  # [a, b, half width]: openings in the enclosure
 		if near[0] < 30 and not works:
 			var sg: Array = near[2]
@@ -1866,7 +1872,11 @@ func _plots() -> void:
 				if q2.distance_to(any[1]) < g.distance_to(any[1]): g = q2
 			gap.append([g, g, 1.6 if works else .7])
 			if works: gates[i] = g  # a hall's loading doors face it (_facade_doors)
-		var kind := 3 if works else int(rnd() * 3)  # 0 picket, 1 hedge, 2 low hedge, 3 panel fence
+		var kind := 3  # 0 picket, 1 hedge, 2 low hedge, 3 panel fence
+		if not works:
+			var u := rnd()
+			kind = int(u * 3)
+			for e in enclosure: if u < e[0]: kind = ["picket", "hedge", "low_hedge"].find(e[1]); break  # what is common here, else a third each
 		var col := vary(pick(["#e4e0d6", "#e4e0d6", "#8a3a30", "#8a8478"]), .05) if kind == 0 else vary("#3e5a2e", .1)
 		var H := _hedge_style(i, kind == 2)
 		if kind == 1 or kind == 2: col = Color(_offset_l(Color(H.leaf), col.get_luminance() - Color("#3e5a2e").get_luminance()), .92 if H.evergreen else .94)  # alpha: world.gdshader draws small leaves, and .92 keeps them in winter
@@ -2335,6 +2345,7 @@ func _roads(D: Dictionary) -> void:
 	var place := String(D.get("area", {}).get("name", "")).to_lower()
 	asphalt_key = Pick.key(place, "asphalt")
 	asphalt_org = Vector2(D.get("area", {}).get("origin", [0, 0])[0], D.get("area", {}).get("origin", [0, 0])[1])
+	region_plan = Region.plan(place)
 	neglect = clampf(1.0 - log(Areas.ALL.get(place, {}).get("people", 2000) / 1000.0) / log(20.0), 0.0, 1.0)
 	_lap("")
 	_junctions(D.r)

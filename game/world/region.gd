@@ -5,7 +5,7 @@ class_name Region
 #   keeps the general look (Bräcke, held out).
 #   the age of the block: houses near a church or station and out among the fields are old, the rest comes in districts, so neighbours belong together.
 # A profile: at = known places [lat, lon], reach_km around each, base = the profile it fills its gaps from, look = what is drawn here, basis = how well each part of
-# the look is known (counted, described, guess), plan = how the place is laid out (not drawn yet), records = the evidence in experiments/09-regional-data/catalog.json.
+# the look is known (counted, described, guess), plan = how the place is laid out (outhouses and enclosure are drawn, the rest not yet), records = the evidence in experiments/09-regional-data/catalog.json.
 enum {OLD, MID, LATE}  # before 1940, 1940s-50s, 1960s-70s
 
 const RED := "#8a3a30"
@@ -14,6 +14,7 @@ static var _all := {}  # all(), read once
 const FLATS := [["#cfc3a4", "plaster"], ["#d8d4c8", "plaster"], ["#c9a878", "plaster"], ["#8c5040", "brick"], ["#c8b070", "brick"]]  # small blocks of flats, our guess
 const PORCH := [.6, .3, .0]  # a gabled porch roof, per age
 const DORMER := [.3, .15, .0]
+const OUTHOUSE := [.6, .35, .1]  # a woodshed on a plot where the map shows no outbuilding, per age: our guess
 const RISE := [.8, .8, .5]  # the ridge over the eaves as a share of half the width: steep, then low
 const HOUSE := ["yes", "house", "detached", "residential", "semidetached_house", "farm", "garage", "shed"]
 const DWELLING := ["villa", "linked", "row", "flats"]  # Lantmäteriet's purposes (tools/lm_buildings.py), a building row's fourth value
@@ -24,7 +25,7 @@ const CORE := 160.0  # within this of a church or station it is old
 static func all() -> Dictionary:  # the profiles, each look filled in from its base
 	if _all.is_empty():
 		var P: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/regions.json")).profiles
-		for r in P.values(): if r.has("base"): r.look = r.get("look", {}).merged(P[r.base].look)
+		for r in P.values(): if r.has("base"): r.look = r.get("look", {}).merged(P[r.base].look); r.plan = r.get("plan", {}).merged(P[r.base].get("plan", {}))
 		_all = P  # last: worlds are built on threads
 	return _all
 
@@ -42,6 +43,9 @@ static func at(lat: float, lon: float) -> String:  # the most local profile that
 
 static func of(place: String) -> String:
 	return at(Areas.ALL[place].lat, Areas.ALL[place].lon) if Areas.ALL.has(place) else ""
+
+
+static func plan(place: String) -> Dictionary: return all().get(of(place), {}).get("plan", {})
 
 
 # Per building of B: {} (the general look) or {region, known (Lantmäteriet says so), age, x, z (whose hash picks the facade: an outbuilding takes its house's), kind = "house", "row", "flats",
