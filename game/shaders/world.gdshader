@@ -447,6 +447,9 @@ void fragment(){
   float pud=0.;  // standing water on flat roads and gravel after rain: patches of 1-4 m, more the wetter the ground
   if((m==2||m==11)&&g_puddle>.05&&N.y>.97){pud=smoothstep(-.02,.02,vn(P.xz*.42+7.)*.65+vn(P.xz*1.3)*.35-.8+.22*g_puddle);
     a=mix(a,a*.55,pud);a=mix(a,a*1.5+.04,drops(P.xz,TIME)*g_rain*pud*fd(.5,dist*g_pxk));}
+  if((m==2||m==10||m==11)&&g_rain>.01&&N.y>.9){  // raindrops striking the ground: small rings in two layers, more the harder it rains
+    float hit=max(drops(P.xz*2.,TIME*1.6),drops(P.xz*2.+.37,TIME*1.6+.45)*step(.35,g_rain));
+    a=mix(a,a*1.5+.14,hit*min(1.,g_rain*1.6)*fd(.12,dist*g_pxk));}
   float refl=max(m==3?.28+.12*wv:m==2?g_wet:0.,pud*.95);
   if(refl>0.){float r=max(refl*.45,pud*.7);keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,.3)*.8*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;

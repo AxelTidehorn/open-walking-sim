@@ -186,6 +186,13 @@ func _initialize() -> void:
 	var bad := _check_wheels()
 	if bad: print("FAIL wheel rig")
 	if _check_ride(): bad += 1; print("FAIL suspension response")
+	# two stretches bending .3 rad: the lane is one unbroken curve through the point, near the road as drawn
+	var p := [Vector2(-40, 0), Vector2(0, 0), Vector2(40, 0), Vector2(40, 0) + Vector2.from_angle(.3) * 40.0]
+	var p4: Vector2 = p[3] + Vector2.from_angle(.6) * 40.0
+	var step: float = TR._lane(p[0], p[1], p[2], p[3], 40.0, 2.0).distance_to(TR._lane(p[1], p[2], p[3], p4, 0.0, 2.0))
+	var bulge := 0.0
+	for i in 41: bulge = maxf(bulge, absf(TR._lane(p[0], p[1], p[2], p[3], float(i), 0.0).y))
+	if step > .01 or bulge > .6 or bulge < .05: bad += 1; print("FAIL lane spline: step %.3f bulge %.2f" % [step, bulge])
 	bad += _check_buses(w)
 	bad += _check_trucks(w)
 	var vrigstad := Node3D.new()
