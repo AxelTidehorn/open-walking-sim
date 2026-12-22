@@ -146,8 +146,8 @@ func _check_turns(t) -> int:  # a corner mapped with three points close together
 	var keys: Array = p.map(func(q: Vector2) -> Vector2i: return Vector2i(100000, 0) + t._key(q))
 	for i in p.size():
 		t.nodes[keys[i]] = {p = p[i] + Vector2(5000, 0), to = []}
-		for j in [i - 1, i + 1]: if j >= 0 and j < p.size(): t.nodes[keys[i]].to.append({k = keys[j], cls = "residential", w = 6.0})
-	var c := {type = "estate00", from = keys[0], to = keys[1], next = t._edge(keys[1], keys[2]), cls = "residential", w = 6.0, d = 0.0, speed = 8.0, off = 1.5, yaw = PI / 2, pos = p[0] + Vector2(5000, 1.5)}
+		for j in [i - 1, i + 1]: if j >= 0 and j < p.size(): t.nodes[keys[i]].to.append({k = keys[j], cls = "residential", w = 6.0, v = 0.0})
+	var c := {type = "estate00", from = keys[0], to = keys[1], next = t._edge(keys[1], keys[2]), cls = "residential", w = 6.0, v = 0.0, d = 0.0, speed = 8.0, off = 1.5, yaw = PI / 2, pos = p[0] + Vector2(5000, 1.5)}
 	var back := 0.0
 	var brake := 0.0
 	var slip := 0.0

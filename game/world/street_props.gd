@@ -147,28 +147,29 @@ static func speed_sign(v: int) -> Dictionary:  # a round sign, thick red ring an
 	var digits := PackedVector3Array()
 	if v >= 100: for k in 3: digits.append_array(_digit(str(v)[k].to_int(), (k - 1) * .115, 2.3, .042))
 	else: digits = _digit(v / 10, -.07, 2.3) + _digit(v % 10, .075, 2.3)
-	return {Pole = sign_pole(2.3), Red = MeshKit.xf(MeshKit.cylinder(.34, .34, .03, 24), face.translated(Vector3(0, 0, .03))),
+	return {Pole = sign_pole(2.3) + _plate(24, .345, 2.3, .015), Red = MeshKit.xf(MeshKit.cylinder(.34, .34, .03, 24), face.translated(Vector3(0, 0, .03))),
 		White = MeshKit.xf(MeshKit.cylinder(.235, .235, .03, 24), face.translated(Vector3(0, 0, .04))), Black = digits}
 
 
 # a flat plate of n corners (circumradius r) facing +z at height y, z in front of the pole; spin turns it in its plane.
 # n = 3 points down (give way), 4 is a diamond, 8 an octagon with a corner down (spin TAU / 16 for flat top and bottom)
+# In the pole's part, a hair wider and behind: the bare metal back of a sign
 static func _plate(n: int, r: float, y: float, z: float, spin := 0.0) -> PackedVector3Array:
 	return MeshKit.xf(MeshKit.cylinder(r, r, .02, n), Transform3D(Basis(Vector3.FORWARD, spin) * Basis(Vector3.RIGHT, PI / 2), Vector3(0, y, z)))
 
 
 static func give_way_sign() -> Dictionary:  # väjningsplikt: a triangle on its point, red border, yellow face (side .9 m)
-	return {Pole = sign_pole(2.45), Red = _plate(3, .52, 2.25, .045), Face = _plate(3, .38, 2.25, .057)}
+	return {Pole = sign_pole(2.45) + _plate(3, .525, 2.25, .035), Red = _plate(3, .52, 2.25, .045), Face = _plate(3, .38, 2.25, .057)}
 
 
 static func stop_sign() -> Dictionary:  # stopplikt: a red octagon, white rim and STOP
 	var px := .016
-	return {Pole = sign_pole(2.5), White = _plate(8, .4, 2.2, .045, TAU / 16), Red = _plate(8, .37, 2.2, .057, TAU / 16),
+	return {Pole = sign_pole(2.5) + _plate(8, .405, 2.2, .035, TAU / 16), White = _plate(8, .4, 2.2, .045, TAU / 16), Red = _plate(8, .37, 2.2, .057, TAU / 16),
 		Text = _text("STOP", -(4 * 6 - 1) * px / 2, 2.2 - 3.5 * px, px, .068)}
 
 
 static func priority_sign() -> Dictionary:  # huvudled: a yellow square on its corner with a white rim
-	return {Pole = sign_pole(2.55), White = _plate(4, .42, 2.2, .045), Face = _plate(4, .3, 2.2, .057)}
+	return {Pole = sign_pole(2.55) + _plate(4, .425, 2.2, .035), White = _plate(4, .42, 2.2, .045), Face = _plate(4, .3, 2.2, .057)}
 
 
 static func crossing_sign() -> Dictionary:  # övergångsställe: a blue square, a white triangle and a walker, the same face both ways

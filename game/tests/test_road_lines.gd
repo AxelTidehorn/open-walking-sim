@@ -1,5 +1,6 @@
 extends SceneTree
 # Road lines, delineator posts and snow stakes (#120) in every town: the dash rhythm of the rules, posts only where NVDB has them, none on a road.
+# And where NVDB's speed limit changes along a road: it holds on its own side, with a sign for it.
 
 func _initialize() -> void:
 	var ok := true
@@ -33,6 +34,27 @@ func _initialize() -> void:
 		ok = _check(a + ": posts and stakes on a carriageway, a sidewalk or by no counted road", strewn, 0) and ok
 		var flagged: int = G.roads.filter(func(e: Array) -> bool: return e.size() > 9 and int(e[9]) == 1).size()
 		ok = _check(a + ": posts exactly where NVDB has some", int(G.road_posts.posts.size() > 0), int(flagged > 0)) and ok
+		var wrong := 0
+		var bare := 0
+		var edge := -G.terrain.x0 - 30
+		for c in G.limits:
+			var q := Vector2(c[0], c[1])
+			if absf(q.x) > edge or absf(q.y) > edge: continue
+			var hit := false
+			for e in G.roads:
+				if not WorldGenerator.SIGNED.has(e[0]): continue
+				var p := WorldGenerator.pts(e[1])
+				var s := WorldGenerator._arc(p, q)
+				if s.y > .5: continue
+				for side in [[2, -3.0], [3, 3.0]]:
+					var at := WorldGenerator._along(p, 0, 1, s.x + side[1]) if s.x + side[1] > 0 else []
+					if at.is_empty(): continue
+					hit = true
+					if G._speed_at(e, at[0]) != int(c[side[0]]): wrong += 1
+			if not hit: wrong += 1
+			if not [c[2], c[3]].any(func(v: float) -> bool: return G.traffic_signs.get("sp%d" % v, []).any(func(it: Array) -> bool: return q.distance_to(Vector2(it[0], it[1])) < 20.0)): bare += 1  # one of the two may lack room, or a crossing street the same limit
+		ok = _check("%s: places where the limit changes (%d) and does not hold on its own side" % [a, G.limits.size()], wrong, 0) and ok
+		ok = _check(a + ": limits that change with no sign for it", bare, 0) and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 

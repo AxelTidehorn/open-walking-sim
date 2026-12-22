@@ -70,7 +70,7 @@ var water_shallow := Color("#4a4236")  # the shallows, out to ~6 m from the shor
 var water_edge := Color("#6e6650")  # the line where the ground meets the water
 var water_mirror := .72  # how much still water mirrors looking straight down (post.gdshader): dark peat-brown water nearly all
 var park_polys := []  # OSM parking areas as polygons (amenity=parking)
-var drive_ways := []  # [class, polyline, width] of the roads cars can use (traffic.gd)
+var drive_ways := []  # [class, polyline, width, its row in the data] of the roads cars can use (traffic.gd)
 var leafy_at := PackedVector2Array()  # where the broadleaf trees stand: falling leaves follow them (leaves.gd)
 var prng := RandomNumberGenerator.new()  # props and parking draw from this one, so adding them never moves the trees and cars the main stream placed
 var graveyards := []  # grave_yard polygons for the town lanterns
@@ -328,7 +328,7 @@ func _main_street(R: Array) -> Array:  # the wide stretch of Storgatan becomes a
 
 # a road's width: the national road database's where build data carries it (tools/road_widths.py, the eighth field), else its class's
 static func width(e: Array) -> float:
-	if e.size() == 3: return e[2]  # a drive_ways entry: [class, polyline, width]
+	if e.size() == 4: return e[2]  # a drive_ways entry: [class, polyline, width, road]
 	if e.size() > 7 and e[3] != "tunnel" and e[7] > 0: return clampf(float(e[7]), 2.5, 9.0)  # 9: a 10 m stretch left a face over its junction (Moheda); a tunnel's eighth field is its crossing (terrain.gd)
 	return float(RW.get(e[0], 3.0))
 
@@ -552,6 +552,8 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 
 
 var bell_nodes := []  # D.towers
+var eaves := []  # where gutters hang (Gutters)
+var halls: Halls
 var churches: RefCounted  # Churches: what each church looks like, and the churchyard walls
 var timings := {}  # phase -> ms of the last build(), for the bench (tests/bench.sh) and tests/test_generator.gd
 var _lap_t := 0
@@ -588,7 +590,7 @@ func build(D: Dictionary) -> Dictionary:
 	bell_nodes = D.towers
 	D.r = _main_street(D.r)
 	for e in D.r:
-		if CARS.has(e[0]): drive_ways.append([e[0], pts(e[1]), width(e)])
+		if CARS.has(e[0]): drive_ways.append([e[0], pts(e[1]), width(e), e])
 	for e in D.areas: if e[0] == "parking": park_polys.append(pts(e[1]).slice(0, -1))
 	_index_roads(D.r)
 	for e in D.areas:
@@ -600,7 +602,9 @@ func build(D: Dictionary) -> Dictionary:
 		industrial.append([poly, r])
 	_lap("index ways")
 	poi = D.poi
+	limits = D.get("limits", [])
 	churches = Churches.new(self, D)
+	halls = Halls.new(self, D)
 	_buildings(D)
 	_lap("buildings")
 	_roads(D)
@@ -622,10 +626,12 @@ func build(D: Dictionary) -> Dictionary:
 	_industrial_fences()
 	_rail_fences()
 	_facade_doors(D)  # before the plants, which keep out of the doors' fronts
+	halls.windows()
 	_vegetation(D)
 	_lap("fences, vegetation")
 	_stone_walls()
 	churches.yards()
+	Gutters.draw(self)
 	_fields(D)
 	_lap("walls, fields")
 	_snowbanks(D)
@@ -1439,13 +1445,14 @@ func _out(poly: PackedVector2Array, i: int) -> Vector2:  # the outward normal of
 	var a := poly[i]
 	var b := poly[(i + 1) % poly.size()]
 	var n := Vector2(b.y - a.y, a.x - b.x).normalized()
-	return -n if in_poly((a + b) / 2 + n * .5, poly) else n
+	return -n if in_poly((a + b) / 2 + n * .05, poly) else n  # a close look: half a metre out can be inside another wing
 
 
 func _buildings(D: Dictionary) -> void:
 	region_plan = Region.plan(String(D.get("area", {}).get("name", "")).to_lower())
 	var B: Array = D.b
 	var looks := Region.looks(self, D)
+	var no_region: bool = looks.all(func(l: Dictionary) -> bool: return l.is_empty())
 	var poi_of := _match_pois(B)
 	var raw := B.map(func(e: Array) -> PackedVector2Array: return pts(e[1]))  # every footprint, as moved so far
 	var big_re := RegEx.create_from_string("industrial|retail|supermarket|commercial|school")
@@ -1474,7 +1481,8 @@ func _buildings(D: Dictionary) -> void:
 		var church := type == "church"
 		var works := type == "industrial"  # OSM's type, or LOCAL knowledge in build_world.py
 		var fh: Array = ["#d8d4c8", "plaster"] if church else (pick([["#8c5040", "brick"], ["#a8a49a", "plaster"], ["#7c8c98", "plaster"]]) if big else pick(FAC))
-		if big and works and not church: fh = ["#78a6dc", "wood"]  # light blue sheet metal, the board pattern reads as its ribs; drawn after pick() so the random sequence stays
+		var hall: Dictionary = halls.add(out.solids.size() - 1, poly, e[3] if e.size() > 3 else "") if works else {}
+		if works: fh = [hall.col, hall.cls]  # after pick() so the random sequence stays
 		var plain: bool = look.get("kind", "house") == "house"
 		var flats: bool = look.get("kind", "") == "flats"
 		var barn: bool = look.get("kind", "") == "barn"
@@ -1503,6 +1511,8 @@ func _buildings(D: Dictionary) -> void:
 		for q in poly:
 			cx += q.x / poly.size()
 			cz += q.y / poly.size()
+		fc.x = cx
+		fc.z = cz
 		var pm: Array = poi_of.get(bi, ["", ""])
 		var arche: String = pm[0] if not church and not works else ""
 		if arche == "grocery" and A > 700: arche = "grocery_big"
@@ -1645,6 +1655,9 @@ func _buildings(D: Dictionary) -> void:
 					var x: float = sg * hl
 					quad(SOLID, fc.get("frame", fc.trim), P.call(x + sg * .03, -.6, h - .1), P.call(x + sg * .03, .6, h - .1), P.call(x + sg * .03, .6, h + 1.0), P.call(x + sg * .03, -.6, h + 1.0))
 					quad(WIN, Color(CURTAINS[int(_hash(cx, cz, 37) * CURTAINS.size())], _hash(cx + sg, cz, 8)), P.call(x + sg * .05, -.5, h - .02), P.call(x + sg * .05, .5, h - .02), P.call(x + sg * .05, .5, h + .92), P.call(x + sg * .05, -.5, h + .92))
+			if A >= 15 and not mexi and not church and not churches.at.has(bi):
+				for sd in [-1.0] if box70 else [-1.0, 1.0]:
+					Gutters.add(self, P.call(0, sd * hw, h - (.05 if box70 else o * .7)), u, v * sd, .5 if box70 else o, hl + (.4 if box70 else .3), [-hl, hl], fc, look)
 			if fronte and win:  # a gable dormer on the door side, flush with the wall
 				var s0 := (_hash(cx, cz, 7) - .5) * L * .3
 				var fw := 1.25
@@ -1704,20 +1717,19 @@ func _buildings(D: Dictionary) -> void:
 						for pz in [-hw + .35, hw - .35]: _box(SOLID, fc.trim, cp, [x1 - .06, x1 + .06, 0, 2.4, pz - .06, pz + .06])
 						var gq := [G2.call(sg * hl, -hw + .3), G2.call(sg * (hl + 3.4), -hw + .3), G2.call(sg * (hl + 3.4), hw - .3), G2.call(sg * hl, hw - .3)]
 						_drape(PackedVector2Array(gq), GRAVEL, Color("#8a8478"), .04)
-		else:  # flat-roofed block on the real footprint; a church on its real footprint gets a gable roof over its long axis (_gable_roof)
+		else:  # flat-roofed block on the real footprint; a church on its real footprint is drawn by Churches
 			var floors := (2 + (1 if rnd() < .4 else 0)) if big else 1
 			if levels > 0: floors = levels
 			var drawn := floors
 			var shop1: bool = arche in ONE_STOREY and levels == 0  # a shop is one storey; _wall still makes the draws of the floors above
-			if shed: shop1 = true
+			if shed or (hall.get("low", false) and levels == 0): shop1 = true
 			if shop1: floors = 1
 			var h := floors * FH + by
 			# #70: a hall, a shop or a large untyped block reads as a building by a few working parts: a plinth in another tone, a door
 			# (loading doors on a hall and a big shop) and an unbroken roof edge. The doors wait for the fences (_facade_doors).
-			var pitched := false  # a house or barn whose footprint is a rectangle but for a porch or a corner gets a gable roof too
-			if not look.is_empty() and (barn or shed or flats or not big):
-				var ob := _obb(poly)
-				pitched = A > .78 * 4.0 * ob[2] * ob[3]
+			# a house or barn gets gable roofs by its parts (HouseRoof); where the place has no region, by OSM's type
+			var pitched: bool = not church and ((barn or shed or flats or not big) if not look.is_empty() else no_region and arche == "" and not big and type in Region.HOUSE)
+			if works: pitched = hall.gable
 			var fk := "works" if works or barn else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if arche == "" and not church and type == "yes" and A >= 250 and not shed and not flats else ""
 			facade_on = fk != ""
 			if facade_on:
@@ -1725,15 +1737,17 @@ func _buildings(D: Dictionary) -> void:
 				fc.plinth = .6 if works else .5
 				if not works: fc.found = fc.col.lerp(Color("#5e5c58"), .9 if barn else .6)  # concrete; a hall's sheet metal already stands on a dark band
 			for i in poly.size():  # sheet-metal halls: blank walls; a shop's street-facing walls get a shop front, a fire station's and car wash's big doors
-				var street_side := in_street(poly[i].lerp(poly[(i + 1) % poly.size()], .5) + _out(poly, i) * 6.0, 14.0)
-				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), cx, cz, false, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side)
+				var mid := poly[i].lerp(poly[(i + 1) % poly.size()], .5)
+				var street_side := in_street(mid + _out(poly, i) * 6.0, 14.0)
+				var inside := mid - _out(poly, i)  # not the footprint's middle: from a wall in an L's notch that lies on the outside
+				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), inside.x, inside.y, false, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side)
 				if facade_on and arche in SHOPFRONT and street_side: facades[-1].front = true  # its glazed door is the way in
 			facade_on = false
 			if not (big and works) and not barn and not shed: _rooms(poly, by, cx, cz)
 			if pitched:
-				_gable_roof(poly, h, fc, roof, .8 if barn else Region.RISE[look.age])
+				HouseRoof.draw(self, poly, h, fc, look, roof, Halls.STEEP[hall.kind] if works else .8 if barn else .72 if look.is_empty() else Region.RISE[look.age])
 			else:
-				if fc.has("band") and arche != "" and A > 150: _parapet(poly, h - .1, h + .55, {cls = "plaster", col = fc.band}, cx, cz)  # a coloured parapet
+				if fc.has("band") and arche != "" and A > 150: _parapet(poly, h - .1, h + .55, {cls = "plaster", col = fc.band})  # a coloured parapet
 				elif fk != "": _coping(poly, h, Color("#45484c"))
 				var ix := Geometry2D.triangulate_polygon(poly)
 				for k in range(0, ix.size(), 3):
@@ -1742,15 +1756,14 @@ func _buildings(D: Dictionary) -> void:
 
 
 # A blank wall band from y0 to y1 on the footprint's edges: a parapet
-func _parapet(poly: PackedVector2Array, y0: float, y1: float, fc: Dictionary, cx: float, cz: float) -> void:
+func _parapet(poly: PackedVector2Array, y0: float, y1: float, fc: Dictionary) -> void:
 	if y1 - y0 < .05: return
 	for i in poly.size():
 		var a := poly[i]
 		var b := poly[(i + 1) % poly.size()]
 		var d := b - a
 		if d.length() < .3: continue
-		var nrm := Vector2(d.y, -d.x).normalized()
-		if ((a + b) / 2 - Vector2(cx, cz)).dot(nrm) < 0: nrm = -nrm
+		var nrm := _out(poly, i)
 		var va := Vector3(a.x, y0, a.y)
 		var vb := Vector3(b.x, y0, b.y)
 		var up := Vector3(0, y1 - y0, 0)
@@ -1774,29 +1787,10 @@ func _obb(poly: PackedVector2Array) -> Array:
 	return [u * (lo.x + hi.x) / 2 + v * (lo.y + hi.y) / 2, u, (hi.x - lo.x) / 2, (hi.y - lo.y) / 2]
 
 
-# Gable roof over the footprint's long axis, eaves at h (Experiment, D-008). shortcut: the roof covers the footprint's bounding box, so over an L-shaped
-# plan it overhangs the notch; churches have a roof per part (churches.gd), use its _bays when a house needs it.
-func _gable_roof(poly: PackedVector2Array, h: float, fc: Dictionary, roof: Color, steep: float) -> void:
-	var o := _obb(poly)
-	var u: Vector2 = o[1]
-	var v := Vector2(-u.y, u.x)
-	var hl: float = o[2] + .4
-	var hw: float = o[3] + .5
-	var rise := minf(hw * steep, 7.0)
-	var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(o[0].x + u.x * s + v.x * t, y, o[0].y + u.y * s + v.y * t)
-	for sd in [-1, 1]: quad(ROOF, roof, P.call(-hl, sd * hw, h - .3), P.call(hl, sd * hw, h - .3), P.call(hl, 0, h + rise), P.call(-hl, 0, h + rise))
-	for s in [-hl + .4, hl - .4]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw + .5, h), P.call(s, hw - .5, h), P.call(s, 0, h + rise - .3)])
-	for s in [-hl, hl]:  # boards along the gable edges, as on the gabled houses
-		for sd in [-1, 1]:
-			var r0: Vector3 = P.call(s, sd * hw, h - .3)
-			var r1: Vector3 = P.call(s, 0, h + rise)
-			quad(SOLID, Color("#e8e4da") if fc.cls == "wood" else fc.trim, r0, r1, r1 - Vector3(0, .16, 0), r0 - Vector3(0, .16, 0))
-
-
 # ---------- plots ----------
 # Rules, as OSM has no plots here: every house gets a plot squared up to its street (_plot): all the way out to the road, to the line it
 # shares with each neighbour, else 9 m of garden, its sheds inside. It is enclosed all the way round by a picket fence, a hedge or a low
-# hedge, open for a driveway past a gable to the nearest car road (or a gate towards the nearest path). Industrial buildings get an
+# hedge, open for a driveway past a gable to the nearest car road (or a gate towards the nearest path). A few industrial buildings get an
 # 8 m yard behind a tall panel fence. A shared line is drawn once, by the first of the two, and a stub under 3 m not at all.
 func _plots() -> void:
 	for type in cars:
@@ -1886,6 +1880,9 @@ func _plots() -> void:
 				if q2.distance_to(any[1]) < g.distance_to(any[1]): g = q2
 			gap.append([g, g, 1.6 if works else .7])
 			if works: gates[i] = g  # a hall's loading doors face it (_facade_doors)
+		if works and not halls.at[i].fence:  # the yard lies open; its way in (gates) still tells which side the doors face
+			vary("#3e5a2e", .1)  # keeps the random sequence
+			continue
 		var face := INF  # houses in the street line: nothing stands between the house and the street
 		var out_way: Vector2 = (any[1] - c).normalized() if any.size() > 1 else Vector2.ZERO
 		if not works and region_plan.get("house", "") == "on_street":
@@ -2199,6 +2196,7 @@ func _panel(p0: Vector2, p1: Vector2) -> void:
 func _industrial_fences() -> void:
 	for ia in industrial:
 		var poly: PackedVector2Array = ia[0]
+		if not halls.area_fenced(poly): continue
 		for i in poly.size() - 1:
 			var a := poly[i]
 			var b := poly[i + 1]
@@ -2664,7 +2662,7 @@ func _paved(e: Array) -> bool:
 # Trafikverket's rules for state roads, VGU 2024 (consultation version): tables 12.6 and 12.9, K237678 (centre line), 12.2.2.1 (posts).
 static func _adt(e: Array) -> int: return int(e[8]) if e.size() > 8 else 0  # vehicles a day (NVDB); counted on the state's roads, so 0 is mostly a municipal or private one
 
-# out of town: the signed limit, or without one no house within 40 m of its middle. shortcut: a guess for the unsigned, until NVDB's limits are read
+# out of town: the signed limit, or without one no house within 40 m of its middle. That is a guess for the few NVDB does not know
 func _rural(e: Array) -> bool:
 	if e.size() > 5 and int(e[5]) > 0: return int(e[5]) >= 60
 	var p := pts(e[1])
@@ -4188,12 +4186,12 @@ func _coarse(parts: Array, mesh: PackedVector3Array) -> PackedVector3Array:  # t
 	return _merge(parts.map(func(p: Array) -> Array: return [mesh, p[1]]))
 
 
-# A tree's trunk, drawn with its crown in one call: group.stem and stem_lod in the crown's own space (stretch and mid: how the crown is placed at
-# size 1), kept apart from verts, which others read as the crown. parts: [top radius, foot radius, length, middle height, colour]. The corners'
+# A tree's trunk, drawn with its crown in one call: group.stem and stem_lod in the crown's own space (stretch: the crown's scale at size 1, its
+# origin is the tree's foot), kept apart from verts, which others read as the crown. parts: [top radius, foot radius, length, middle height, colour]. The corners'
 # colours tell the shader what is trunk: alpha .5 and the bark's colour, the crown is white
-func _stem(crown: Dictionary, stretch: Vector3, mid: float, parts: Array, sides: int) -> void:
+func _stem(crown: Dictionary, stretch: Vector3, parts: Array, sides: int) -> void:
 	if not crown.has("xforms"): return  # no such trees here
-	var to := Transform3D(Basis.from_scale(stretch), Vector3(0, mid, 0)).affine_inverse()
+	var to := Transform3D(Basis.from_scale(stretch), Vector3.ZERO).affine_inverse()
 	for v in [["stem", "vertex_colors", crown.verts, sides], ["stem_lod", "lod_colors", crown.lod, 3]]:
 		var stem := PackedVector3Array()
 		var cols := PackedColorArray()
@@ -4518,11 +4516,11 @@ func _birches(list: Array) -> void:
 		var h := (i + r.randf()) / 14.0
 		var rad := (.15 + .45 * sin((h * .8 + .1) * 3.14)) * (.5 + .5 * r.randf())
 		var k := .2 + r.randf() * .14
-		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5 - rad * .25, sin(a) * rad, k, k * 1.1, k, r.randf())])  # outer clumps hang lower
-	var crown := inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.4, 3.2) * it[2]), Vector3(it[0], 6.4 * it[2], it[1])),
+		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5 - rad * .25 + 6.4 / 4.4, sin(a) * rad, k, k * 1.1, k, r.randf())])  # outer clumps hang lower
+	var crown := inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.4, 3.2) * it[2]), Vector3(it[0], 0, it[1])),
 		func(_it) -> Color: return vary("#66843c", .12), LEAF)
 	crown.lod = _coarse(clumps, MeshKit.octahedron())
-	_stem(crown, Vector3(3.2, 4.4, 3.2), 6.4, [[.07, .14, 7.2, 3.6, "#d8d4c8"]], 6)
+	_stem(crown, Vector3(3.2, 4.4, 3.2), [[.07, .14, 7.2, 3.6, "#d8d4c8"]], 6)
 	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1]))
 	var marks := [[MeshKit.cylinder(.15, .17, 1.0, 6), Transform3D(Basis(), Vector3(0, .5, 0))]]  # the rough black foot
 	for i in 6:
@@ -4545,11 +4543,11 @@ func _pines(list: Array) -> void:
 		var h := (i + r.randf()) / 11.0
 		var rad := (.1 + .55 * r.randf()) * (1.0 - h * .55)
 		var k := (.3 + r.randf() * .16) * (1.0 - h * .35)
-		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5, sin(a) * rad, k, k * .4, k, r.randf() * .3)])
-	var crown := inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.6, 3.2) * it[2]), Vector3(it[0], 7.4 * it[2], it[1])),
+		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5 + 7.4 / 4.6, sin(a) * rad, k, k * .4, k, r.randf() * .3)])
+	var crown := inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.6, 3.2) * it[2]), Vector3(it[0], 0, it[1])),
 		func(_it) -> Color: return vary("#33473a", .1), VEG)
 	crown.lod = _coarse(clumps, MeshKit.octahedron())
-	_stem(crown, Vector3(3.2, 4.6, 3.2), 7.4, [[.15, .22, 3.5, 1.75, "#4a3e34"], [.08, .15, 6.0, 6.5, "#9a6440"]], 6)
+	_stem(crown, Vector3(3.2, 4.6, 3.2), [[.15, .22, 3.5, 1.75, "#4a3e34"], [.08, .15, 6.0, 6.5, "#9a6440"]], 6)
 
 
 func _house_dist(q: Vector2, far: float) -> float:  # to the nearest building wall (0 inside one), up to far
@@ -4642,24 +4640,24 @@ func _vegetation(D: Dictionary) -> void:
 	for t in trees[PINE]: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .18 * t[2])
 	for t in spruce: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .7 * t[2])  # the low branches, not just the trunk
 	var cone := MeshKit.cylinder(0, 1, 1, 8)
-	var tiers := []
-	for i in 5: tiers.append([cone, _m4((rnd() - .5) * .08, .16 + i * .17, (rnd() - .5) * .08, 1 - i * .18, .34, 1 - i * .18, rnd() * .3)])
-	var fir := inst(_merge(tiers), spruce, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(2.3, 10, 2.3) * it[2]), Vector3(it[0], it[2], it[1])),
+	var tiers := []  # every crown's origin is the tree's foot, as the wind in world.gdshader leans it by the height above that
+	for i in 5: tiers.append([cone, _m4((rnd() - .5) * .08, .26 + i * .17, (rnd() - .5) * .08, 1 - i * .18, .34, 1 - i * .18, rnd() * .3)])
+	var fir := inst(_merge(tiers), spruce, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(2.3, 10, 2.3) * it[2]), Vector3(it[0], 0, it[1])),
 		func(_it) -> Color: return vary("#2e4430", .1), VEG)
 	fir.lod = _coarse(tiers, MeshKit.cylinder(0, 1, 1, 5))
-	_stem(fir, Vector3(2.3, 10, 2.3), 1.0, [[.18, .22, 1.4, .7, "#3a2e26"]], 5)
+	_stem(fir, Vector3(2.3, 10, 2.3), [[.18, .22, 1.4, .7, "#3a2e26"]], 5)
 	var clumps := []
 	for i in 7:
 		var a := rnd() * 6.283
 		var r := rnd() * .55
 		var k := .45 + rnd() * .3
-		clumps.append([MeshKit.icosphere(), _m4(cos(a) * r, (rnd() - .4) * .6, sin(a) * r, k, k * .85, k, rnd())])
-	var crown := inst(_merge(clumps), leafy, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.4, 3, 3.4) * it[2]), Vector3(it[0], 4.6 * it[2], it[1])),
+		clumps.append([MeshKit.icosphere(), _m4(cos(a) * r, (rnd() - .4) * .6 + 4.6 / 3.0, sin(a) * r, k, k * .85, k, rnd())])
+	var crown := inst(_merge(clumps), leafy, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.4, 3, 3.4) * it[2]), Vector3(it[0], 0, it[1])),
 		func(_it) -> Color: return vary("#4e6634", .12), LEAF)
 	crown.lod = _coarse(clumps, MeshKit.icosphere(true))
 	# the trunk reaches 4.2 m, well into the crown (centred at 4.6 m): the crown's clumps are random, and with a 3 m trunk
 	# some draws left a gap between them
-	_stem(crown, Vector3(3.4, 3, 3.4), 4.6, [[.13, .22, 4.2, 2.1, "#3a2e26"]], 5)
+	_stem(crown, Vector3(3.4, 3, 3.4), [[.13, .22, 4.2, 2.1, "#3a2e26"]], 5)
 	var bushes := []
 	for b in plot_bushes: if not in_street(Vector2(b[0], b[1]), .4) and not _near_car(Vector2(b[0], b[1]), .7 * b[2]): bushes.append(b)
 	bushes = bushes.filter(func(b: Array) -> bool: return not _on_way(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2]))
@@ -4884,13 +4882,14 @@ const SIGN_Y := 2.35  # the board's lower edge above the floor: over the ground-
 
 # ---------- traffic signs (Experiment, 2026-12-18) ----------
 # From the map and the Swedish rules, no random numbers. A limit applies from its sign to the next, so a speed sign stands only where the limit
-# changes (OSM maxspeed; a way without one carries on what it meets, so it neither gets nor causes a sign); after a junction only where the side
+# changes (NVDB, else OSM maxspeed; a way without one carries on what it meets, so it neither gets nor causes a sign); after a junction only where the side
 # road's limit differs from the road it leaves. Give way where a street meets a huvudled or a through road (secondary and up: primary and trunk
 # are drawn as secondary), and the huvudled sign after that junction; street to street is the right-hand rule, and service roads and living
 # streets leave by the exit rule: no sign. Stop and give way the mapper saw (OSM nodes) win at their junction. Both kerbs of a zebra crossing get
 # the crossing sign. Not done: the end of a huvudled, town-limit and dead-end signs, signs on bridges.
 const RANK := {secondary = 4, storgata = 3, tertiary = 3, unclassified = 2, residential = 2, living_street = 1, service = 0}
 const SIGNED := {storgata = true, tertiary = true, unclassified = true, residential = true, secondary = true}  # classes that get and cause signs
+var limits := []  # [x, z, before, after]: where the limit changes along a road (NVDB)
 var line_m := {}  # road index -> metres painted (centre, edges)
 var road_posts := {}  # posts, stakes: [[x, z, yaw, side]] (_road_posts)
 var traffic_signs := {}  # kind -> [[x, z, yaw]]; kinds sp<limit>, give_way, stop, prio, cross
@@ -4899,6 +4898,32 @@ var signs_missed := {}  # kind -> signs the rules call for with nowhere free to 
 
 
 static func _speed(e: Array) -> int: return int(e[5]) if e.size() > 5 and SIGNED.has(e[0]) else 0
+
+
+# The limit at a point of a road: most roads have one all along, else that of the nearest change's side it lies on
+func _speed_at(e: Array, q: Vector2) -> int:
+	var v := _speed(e)
+	if v == 0: return 0
+	var p := pts(e[1])
+	var at := _arc(p, q)
+	var best := INF
+	for c in limits:
+		var x := Vector2(c[0], c[1])
+		var s := _arc(p, x)
+		if s.y > .5 or absf(s.x - at.x) >= best: continue
+		best = absf(s.x - at.x)
+		v = int(c[3] if at.x >= s.x else c[2])
+	return v
+
+
+static func _arc(p: PackedVector2Array, q: Vector2) -> Vector2:  # [how far along the line the point nearest q lies, how far off it q is]
+	var best := Vector2(0, INF)
+	var arc := 0.0
+	for i in p.size() - 1:
+		var c := Geometry2D.get_closest_point_to_segment(q, p[i], p[i + 1])
+		if c.distance_to(q) < best.y: best = Vector2(arc + p[i].distance_to(c), c.distance_to(q))
+		arc += p[i].distance_to(p[i + 1])
+	return best
 static func _huvudled(e: Array) -> bool: return e.size() > 6 and int(e[6]) == 1
 static func _through(e: Array) -> bool: return _huvudled(e) or e[0] == "secondary"
 
@@ -4980,17 +5005,24 @@ func _traffic_signs(D: Dictionary) -> void:
 		if put.call(rule[k], arms[k[1]], wide + 1.5, -1.0, -1.0): gave[k[0]] = true
 	for ji in gave:
 		for a in junction_arms[ji][1]: if _huvudled(roads[a[2]]): put.call("prio", a, 15.0, 1.0, 1.0)
-	for ji in junction_arms.size():  # speed limits where they change
-		var node: Vector2 = junction_arms[ji][0]
+	const CLEAR := 5.0  # a change this near a junction counts as at it
+	var out_on := func(arm: Array) -> int:  # the limit past such a change
+		var e: Array = roads[arm[2]]
+		var p := pts(e[1])
+		var c := _along(p, arm[4], arm[5], CLEAR)
+		return _speed_at(e, p[p.size() - 1 if arm[5] > 0 else 0] if c.is_empty() else c[0])
+	var meets := junction_arms.filter(func(j: Array) -> bool: return j[1].size() > 2 or j[1][0][2] != j[1][1][2])  # not a way's own bends
+	for j in meets:  # speed limits where they change
+		var node: Vector2 = j[0]
 		if absf(node.x) > edge or absf(node.y) > edge: continue
-		var arms: Array = junction_arms[ji][1]
+		var arms: Array = j[1]
 		for ai in arms.size():
-			var v := _speed(roads[arms[ai][2]])
-			if v == 0: continue
+			var v: int = out_on.call(arms[ai])
+			if v == 0 or (v == 70 and not _paved(roads[arms[ai][2]])): continue  # 70 is what holds out of town with no sign: a gravel road off another gets none
 			var top := -1
 			var same := false
 			for bi in arms.size():
-				var w := _speed(roads[arms[bi][2]])
+				var w: int = out_on.call(arms[bi])
 				if bi == ai or w == 0: continue
 				var r: int = RANK.get(roads[arms[bi][2]][0], 0)
 				if r > top:
@@ -4998,6 +5030,17 @@ func _traffic_signs(D: Dictionary) -> void:
 					same = false
 				if r == top and w == v: same = true
 			if top >= 0 and not same: put.call("sp%d" % v, arms[ai], 12.0, 1.0, 1.0)
+	for c in limits:  # and where it changes along a road, a sign each way
+		var q := Vector2(c[0], c[1])
+		if absf(q.x) > edge or absf(q.y) > edge: continue
+		for wi in roads.size():
+			if not SIGNED.has(roads[wi][0]): continue
+			var p := pts(roads[wi][1])
+			var s := _arc(p, q)
+			if s.y > .5 or meets.any(func(j: Array) -> bool: return j[0].distance_to(q) < CLEAR and j[1].any(func(a: Array) -> bool: return a[2] == wi)): continue
+			put.call("sp%d" % c[3], [0.0, Vector2.ZERO, wi, 0.0, 0, 1], s.x + 1.0, 1.0, 1.0)
+			put.call("sp%d" % c[2], [0.0, Vector2.ZERO, wi, 0.0, p.size() - 1, -1], _length(p) - s.x + 1.0, 1.0, 1.0)
+			break
 	for z in zebra_at:  # both kerbs of a crossing, just past the stripes on the far side from the junction
 		var cls: String = roads[z[3]][0]
 		for sd in [-1.0, 1.0]:
@@ -5043,16 +5086,13 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 				if d < bd: bd = d; bi = i
 		if bi < 0: continue
 		var poly: PackedVector2Array = out.solids[bi]
-		var c := _centre(poly)
 		var best := -1
 		var score := INF
 		for k in poly.size():
 			var a := poly[k]
 			var b := poly[(k + 1) % poly.size()]
 			if a.distance_to(b) < 3 or used.get(bi, []).has(k): continue
-			var nrm := Vector2(b.y - a.y, a.x - b.x).normalized()
-			if ((a + b) / 2 - c).dot(nrm) < 0: nrm = -nrm
-			var m := (a + b) / 2 + nrm * 2
+			var m := (a + b) / 2 + _out(poly, k) * 2
 			var d := 60.0
 			var g := Vector2i(floori(m.x / CELL), floori(m.y / CELL))
 			for dx in [-1, 0, 1]:
@@ -5066,8 +5106,7 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 		used[bi].append(best)
 		var a := poly[best]
 		var b := poly[(best + 1) % poly.size()]
-		var nrm := Vector2(b.y - a.y, a.x - b.x).normalized()
-		if ((a + b) / 2 - c).dot(nrm) < 0: nrm = -nrm
+		var nrm := _out(poly, best)
 		var floor_y := -INF  # as _buildings: the floor sits at the highest ground under the house
 		for p in poly: floor_y = maxf(floor_y, height(p.x, p.y))
 		var S := StreetProps.name_sign(q[1], a.distance_to(b) - .6, .08 if a.distance_to(b) > 20 else .046)  # a supermarket's long front gets half-metre letters

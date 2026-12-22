@@ -24,6 +24,7 @@ tests=(
   test_crops.gd
   test_road_lines.gd
   test_churches.gd
+  test_gutters.gd
   test_pick.gd
   test_region.gd
   test_local_choice.gd

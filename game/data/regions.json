@@ -37,7 +37,8 @@
     "black": [0.8, 0.92, 0.9],
     "brick": [0.0, 0.0, 0.5],
     "box": [0.0, 0.0, 0.45],
-    "barn_metal": 0.7
+    "barn_metal": 0.7,
+    "no_gutter": 0.0
    },
    "basis": {
     "facades": "guess",
@@ -46,6 +47,7 @@
     "brick": "guess",
     "box": "guess",
     "barn_metal": "guess",
+    "no_gutter": "guess",
     "outhouses": "guess",
     "storeys": "described"
    },
@@ -89,7 +91,8 @@
     "black": [0.12, 0.15, 0.25],
     "brick": [0.0, 0.0, 0.06],
     "box": [0.0, 0.0, 0.4],
-    "barn_metal": 1.0
+    "barn_metal": 1.0,
+    "no_gutter": 0.5
    },
    "basis": {
     "facades": "guess",
@@ -98,6 +101,7 @@
     "brick": "guess",
     "box": "guess",
     "barn_metal": "guess",
+    "no_gutter": "described",
     "outhouses": "guess"
    },
    "plan": {

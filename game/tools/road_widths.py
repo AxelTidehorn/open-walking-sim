@@ -3,9 +3,11 @@
   ninth field    vehicles a day (ADT_total). Counted on the state's roads, so 0 also means a municipal or private road
   tenth field    1 where delineator posts (Kantstolpe) stand along more than half of it
 The last two are left out when both are 0. Only through roads (MAIN) are asked for them.
+  sixth field    the speed limit most of the road has (Hastighetsgrans), in place of OSM's, which is years old in places; 0 where NVDB has none; service roads are not asked for
+and, at the top level, "limits": [x, z, before, after] where the limit changes along a road, before and after in the road's own direction.
 
-Usage (from game/): python3 tools/road_widths.py [--traffic] vrigstad [moheda bracke ...]   (needs numpy). --traffic keeps the widths and
-reads only the last two. build_world.py runs it all for every new build.
+Usage (from game/): python3 tools/road_widths.py [--traffic | --limits] vrigstad [moheda bracke ...]   (needs numpy). --traffic keeps the widths and
+reads only the last two, --limits reads only the limits. build_world.py runs it all for every new build.
 """
 import concurrent.futures, http.client, json, math, re, statistics, sys, time, urllib.parse, urllib.request
 import lantmateriet as lm
@@ -88,6 +90,89 @@ def traffic(points):
     return (round(statistics.median(adt)) if len(adt) * 2 > len(S) else 0), int(len(posts) * 2 > len(S))
 
 
+def limit(p, d):
+    v = match(p, d, segments(*p, "Hastighetsgrans", "Hogsta_tillatna_hastighet"))
+    return int(v) if v and v >= 20 else 0  # 5 is walking pace: another sign
+
+
+def runs(v):
+    """[value, first, last] of each stretch of samples; unknown ones (0) go with what is round them, and one odd sample between two alike is a crossing road's"""
+    out = []
+    for i, x in enumerate(v):
+        if not x: continue
+        if out and out[-1][0] == x: out[-1][2] = i
+        else: out.append([x, i, i])
+    i = 1
+    while i < len(out) - 1:
+        if out[i][1] == out[i][2] and out[i - 1][0] == out[i + 1][0]: out[i - 1:i + 2] = [[out[i - 1][0], out[i - 1][1], out[i + 1][2]]]
+        else: i += 1
+    return out
+
+
+def limits(points):
+    """(the limit most of a road has or 0, [(point, before, after)] where it changes, found to within a few metres)"""
+    S = along(points, 40.0)
+    with concurrent.futures.ThreadPoolExecutor(6) as pool: v = list(pool.map(lambda s: limit(*s), S))
+    if sum(x > 0 for x in v) * 2 <= len(v): return 0, []
+    R = runs(v)
+    changes = []
+    for a, b in zip(R, R[1:]):
+        lo, hi = S[a[2]], S[b[1]]
+        path = [lo[0]] + [p for p in points if ahead(points, lo[0]) < ahead(points, p) < ahead(points, hi[0])] + [hi[0]]
+        fine = along(path, 5.0)
+        i, j = 0, len(fine) - 1
+        while j - i > 1:
+            m = (i + j) // 2
+            if limit(*fine[m]) == b[0]: j = m
+            else: i = m
+        changes.append((fine[j][0], a[0], b[0]))
+    long = {}
+    for x, i, j in R: long[x] = long.get(x, 0) + j - i + 1
+    return max(long, key=long.get), changes
+
+
+def ahead(points, p):
+    """How far along the road p lies"""
+    best, arc = (math.inf, 0.0), 0.0
+    for a, b in zip(points, points[1:]):
+        l = math.dist(a, b)
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / max(l * l, 1e-9)))
+        best = min(best, (math.dist(p, (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)), arc + l * t))
+        arc += l
+    return best[1]
+
+
+def add_limits(D):
+    A = D["area"]
+    ky, kx = 110540, 111320 * math.cos(math.radians(A["lat"]))
+    ox, oz = A.get("origin", [0, 0])
+    D["limits"] = []
+    known, unknown = 0, []
+    for r in D["r"]:
+        if r[0] not in CARS[:7] or r[3] == "tunnel": continue
+        local = [tuple(p) for p in r[1]]
+        line = [tuple(map(float, lm.sweref(A["lat"] - (z + oz) / ky, A["lon"] + (x + ox) / kx))) for x, z in local]
+        v, changes = limits(line)
+        if not v:
+            unknown.append(r)
+            continue
+        known += 1
+        r[5] = v
+        whole = ahead(line, line[-1])
+        for p, before, after in changes:  # back to local metres by its share of the road's length
+            left = ahead(line, p) / whole * ahead(local, local[-1])
+            for a, b in zip(local, local[1:]):
+                l = math.dist(a, b)
+                if left <= l: break
+                left -= l
+            t = min(left / max(l, 1e-9), 1.0)
+            D["limits"].append([round(a[0] + (b[0] - a[0]) * t, 1), round(a[1] + (b[1] - a[1]) * t, 1), before, after])
+    if known:  # else NVDB does not cover the place at all, and OSM's hold
+        for r in unknown: r[5] = 0
+    for old in ("road widths: NVDB", "road widths and traffic: NVDB"): D["attribution"] = D["attribution"].replace(old, "road widths, traffic and speed limits: NVDB")
+    sys.stderr.write(f"{A['name']}: {known} roads have an NVDB limit, which changes along the way in {len(D['limits'])} places\n")
+
+
 def by_tunnel(line, tunnels, reach=15.0):
     """Whether a road comes within reach of an underpass (sampled every metre; crossing over it counts)."""
     if not tunnels: return False
@@ -122,17 +207,22 @@ def add(D, widths=True):
         posted += posts
     if "NVDB" not in D["attribution"]: D["attribution"] += "; road widths and traffic: NVDB, Trafikverket"
     sys.stderr.write(f"{A['name']}: {done} of {total} car roads have an NVDB width, {counted} a traffic count, {posted} posts\n")
+    if widths: add_limits(D)
 
 
-def apply(area, widths):
+def apply(area, mode):
     path = f"data/{area}.json"
     D = json.load(open(path))
-    add(D, widths)
+    if mode == "--limits": add_limits(D)
+    else: add(D, mode != "--traffic")
     json.dump(D, open(path, "w"), separators=(",", ":"))
 
 
 if __name__ == "__main__":
     road = [(5.0, [(0, 0), (100, 0)]), (9.0, [(50, -20), (50, 20)])]  # self-check: the street along the way, not the one crossing it
     assert match((50, 2), (1, 0), road, 6.0) is None and match((50, 2), (1, 0), road) == 5.0 and match((50, 30), (1, 0), road) is None
+    assert runs([40, 40, 0, 40, 70, 70]) == [[40, 0, 3], [70, 4, 5]] and runs([90, 90, 60, 90]) == [[90, 0, 3]] and runs([40, 70]) == [[40, 0, 0], [70, 1, 1]]
+    assert ahead([(0, 0), (10, 0), (10, 10)], (11, 4)) == 14.0
+    mode = next((a for a in sys.argv[1:] if a.startswith("--")), "")
     for area in sys.argv[1:]:
-        if area != "--traffic": apply(area, "--traffic" not in sys.argv)
+        if not area.startswith("--"): apply(area, mode)
