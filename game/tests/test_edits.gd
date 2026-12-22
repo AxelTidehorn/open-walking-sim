@@ -30,18 +30,42 @@ func _initialize() -> void:
 	check("no file is no edits", Edits.read("vrigstad") == {houses = [], error = false})
 	check("every building finds itself", range(keys.size()).filter(func(i: int) -> bool: return Edits.find(keys, keys[i]) != i).size() == 0)
 	var gone := {at = [9000.0, 0.0], area = 100.0, remove = true}
-	var edits := [keys[a].merged({remove = true}), keys[b].merged({colour = "white", floors = 2}), keys[c].merged({kind = "shed"}), gone]
-	check("saved and read back", Edits.save("vrigstad", edits) and Edits.read("vrigstad").houses.size() == 4 and not Edits.read("vrigstad").error)
+	# the garden: turned, its door on a gable, a plot of its own with a hedge and a gate in the side away from the street
+	var h: int = villas.filter(func(i: int) -> bool: return D.b[i][1].size() == 5 and keys[i].area < 200 and i not in [a, b, c])[8]
+	var mid := Vector2(keys[h].at[0], keys[h].at[1])
+	var ring := WorldGenerator.pts(D.b[h][1]).slice(0, -1)
+	var short := 0 if ring[0].distance_to(ring[1]) < ring[1].distance_to(ring[2]) else 1
+	var gable := (ring[short] + ring[short + 1]) / 2
+	var own := [mid + Vector2(-13, -12), mid + Vector2(14, -12), mid + Vector2(14, 13), mid + Vector2(-13, 13)].map(func(q: Vector2) -> Array: return [q.x, q.y])
+	var yard: Dictionary = keys[h].merged({turn = 20, front = [gable.x, gable.y], plot = own, fence = "low_hedge", opening = {at = [mid.x - 13, mid.y], kind = "gate"}})
+	var edits := [keys[a].merged({remove = true}), keys[b].merged({colour = "white", floors = 2}), keys[c].merged({kind = "shed"}), gone, yard]
+	check("saved and read back", Edits.save("vrigstad", edits) and Edits.read("vrigstad").houses.size() == 5 and not Edits.read("vrigstad").error)
 	var E := data()
 	var lost := Edits.lay(E, Edits.read("vrigstad").houses)
 	check("an edit without its house is reported", lost.size() == 1 and lost[0].at[0] == 9000.0)
-	check("one house gone, two changed", E.b.size() == D.b.size() - 1 and E.b[b - 1][2] == 2.0 and E.b[b - 1][4] == ["#d6d2c6", "wood"] and E.b[c - 1][3] == "shed")
+	check("one house gone, two changed", E.b.size() == D.b.size() - 1 and E.b[b - 1][2] == 2.0 and E.b[b - 1][4].paint == ["#d6d2c6", "wood"] and E.b[c - 1][3] == "shed")
 
 	var g0 := WorldGenerator.new()
 	var g1 := WorldGenerator.new()
 	var A := g0.build(D)
 	var B := g1.build(E)
-	var spots := [a, b, c].map(func(i: int) -> Vector2: return Vector2(keys[i].at[0], keys[i].at[1]))
+	var si := range(g1.solid_edit.size()).filter(func(i: int) -> bool: return g1.solid_edit[i].has("raw"))[0] as int
+	var want: Vector2 = Edits.turned([gable], WorldGenerator._centre(ring), 20.0)[0]
+	check("turned, with its door on the gable", WorldGenerator._centre(B.solids[si]).distance_to(mid) < .2 and g1.fronts[si][0].distance_to(want) < 2.0 and absf(g1.fronts[si][1].dot((want - mid).normalized())) > .95)
+	var mine: Array = g1.plot_fence.filter(func(f: Array) -> bool: return f[2] == si)
+	check("its own plot, hedged, open at the gate: %d sections" % mine.size(), g1.plots[si] == WorldGenerator.pts(own) and mine.size() > 20 and mine.all(func(f: Array) -> bool: return ((f[0] + f[1]) / 2).distance_to(mid + Vector2(-13, 0)) >= .8))
+	check("no neighbour's plot reaches into it", range(g1.solid_edit.size()).all(func(i: int) -> bool: return i == si or not g1.plots.has(i) or Geometry2D.intersect_polygons(g1.plots[i], g1.plots[si]).all(func(p: PackedVector2Array) -> bool: return WorldGenerator.area(p) < .5)))
+	var doorless := range(g0.solid_kind.size()).filter(func(i: int) -> bool: return g0.solid_kind[i] == "house" and WorldGenerator.area(A.solids[i]) >= 30.0 and g0.solid_look[i].get("kind", "") == "house" and not g0.fronts.has(i)).size()
+	check("every house has a door: %d without" % doorless, doorless == 0)
+	var off := 0
+	for i: int in [a, b, h, villas[20], villas[60]]:  # what the editor shows is what is built
+		var full: WorldGenerator = g0 if i != h else g1
+		var o := WorldGenerator.outline(D, [yard] if i == h else [], Vector2(keys[i].at[0], keys[i].at[1]))
+		var k: int = range(o.solid_edit.size()).filter(func(n: int) -> bool: return o.solid_edit[n].get("id", -1) == i)[0]
+		var n: int = range(full.out.solids.size()).filter(func(m: int) -> bool: return full.out.solids[m] == o.out.solids[k])[0]
+		if o.plots.get(k) != full.plots.get(n) or o.fronts.get(k) != full.fronts.get(n) or o.openings.get(k) != full.openings.get(n): off += 1; print("     ", i, o.openings.get(k), full.openings.get(n), o.fronts.get(k), full.fronts.get(n))
+	check("the editor's plots, doors and openings are the town's: %d differ" % off, off == 0)
+	var spots := [a, b, c, h].map(func(i: int) -> Vector2: return Vector2(keys[i].at[0], keys[i].at[1]))
 	for side in [[A, B, "gone"], [B, A, "new"]]:
 		var moved := 0
 		for j in side[0].inst.size():
@@ -82,7 +106,34 @@ func _initialize() -> void:
 	check("as on the map again", not Edits.read("vrigstad").houses[0].has("floors"))
 	ed.change("", null)
 	check("the house put back", Edits.read("vrigstad").houses.is_empty())
-	for i in 4: ed.step_back()
+	ed.canvas.size = Vector2(1000, 700)
+	var at_px := func(q: Vector2) -> Vector2: return ed.base.position + q * ed.zoom
+	var pull := func(from: Vector2, to: Vector2) -> void:  # as a finger does it
+		for step in [[from, true], [to, false]]:
+			if not step[1]:
+				var m := InputEventMouseMotion.new()
+				m.position = at_px.call(to)
+				ed._on_map(m)
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = step[1]
+			ev.position = at_px.call(step[0])
+			ed._on_map(ev)
+	var old: PackedVector2Array = ed.near.plots[ed.solid]
+	var to: Vector2 = old[0] + (old[0] - spots[1]).normalized() * 3.0
+	pull.call(old[0], to)
+	check("a corner dragged", ed.edits.size() == 1 and ed.edits[0].plot.size() == old.size() and ed.near.plots[ed.solid][0].distance_to(to) < .1)
+	pull.call(ed.near.plots[ed.solid][0], ed.near.plots[ed.solid][0] + (spots[1] - to) * 3.0)
+	check("not across itself", ed.near.plots[ed.solid][0].distance_to(to) < .1)
+	var back: Vector2 = spots[1] - ed.near.fronts[ed.solid][1] * 30.0
+	pull.call(ed.near.fronts[ed.solid][0] + ed.near.fronts[ed.solid][1] * ed.DOOR_OUT, back)
+	check("the door dragged to the other side", ed.edits[0].has("front") and ed.near.fronts[ed.solid][1].dot((back - spots[1]).normalized()) > .9)
+	ed.change("opening", "gate")
+	ed.change("fence", "none")
+	ed.turn(5.0)
+	ed.turn(-5.0)
+	check("way in, fence, turned and back", ed.edits[0].opening.kind == "gate" and ed.near.openings[ed.solid][1] < 1.0 and not ed.near.plot_fence.any(func(f: Array) -> bool: return f[2] == ed.solid) and not ed.edits[0].has("turn"))
+	for i in 10: ed.step_back()
 	check("undone to the start", ed.edits.is_empty() and ed.undo.disabled and Edits.read("vrigstad").houses.is_empty())
 	ed.free()
 	DirAccess.remove_absolute(Edits.path("vrigstad"))
