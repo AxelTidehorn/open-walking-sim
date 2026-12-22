@@ -3014,21 +3014,30 @@ const SUSPENSION := 18.0  # a path's bridge longer than this hangs from cables, 
 const FOOT_W := 1.2
 # a path's footbridge, as on Kungsleden: planks on two logs with a plain rail, on trestles where it is long; or a suspension bridge with a
 # floor of expanded metal you see the water through
-func _footbridge(p: PackedVector2Array) -> void:
+const HIGH := 1.1  # how far a high timber bridge's deck lies over its banks, reached by a ramp RAMP_IN long at each end
+const RAMP_IN := 4.5
+func _footbridge(p: PackedVector2Array, high := false) -> void:  # high: a larger timber bridge, whatever its length
 	var a := p[0]
 	var b := p[p.size() - 1]
 	var l := a.distance_to(b)
-	var hung := l > SUSPENSION
+	var hung := l > SUSPENSION and not high
 	var deck := _deck(PackedVector2Array([a, b]), .45 if hung else 0.0)
-	decks.append([PackedVector2Array([a, b]), FOOT_W / 2 + .1, deck])
 	var u := (b - a) / l
-	var n := Vector2(-u.y, u.x) * FOOT_W / 2
+	if high:
+		var low := deck
+		deck = func(q: Vector2) -> float:
+			var s := (q - a).dot(u)
+			return low.call(q) + HIGH * clampf(minf(s, l - s) / RAMP_IN, 0, 1)
+	var w := 1.6 if high else FOOT_W
+	decks.append([PackedVector2Array([a, b]), w / 2 + .1, deck])
+	var n := Vector2(-u.y, u.x) * w / 2
 	var at := func(s: float, side: float, y: float) -> Vector3:  # s along from a, side -1..1 across, y over the deck (the ends' level beyond them)
 		var q := a + u * s + n * side
 		return Vector3(q.x, deck.call(a + u * clampf(s, 0, l)) + y, q.y)
 	var rod := func(cls: int, col: Color, p0: Vector3, p1: Vector3, w: float) -> void: tri(cls, col, Array(MeshKit.bar(p0, p1, w)))
 	for sd in [-1.0, 1.0]: block(a + n * sd, b + n * sd, .06, minf(deck.call(a), deck.call(b)))
 	if hung: _hang(l, at, rod)
+	elif high: _timber(l, w, u, at, rod)
 	else:
 		var boards := ceili(l / .22)
 		for k in boards:
@@ -3052,6 +3061,47 @@ func _footbridge(p: PackedVector2Array) -> void:
 				foot.y = height(foot.x, foot.z) - .3
 				rod.call(SOLID, Color("#6e6455"), at.call(s, sd * .75, -.2), foot, .16)
 			rod.call(SOLID, Color("#6e6455"), at.call(s, -1.1, -.33), at.call(s, 1.1, -.33), .16)
+
+
+# heavy beams on two log cribs filled with stones, planks across, and a railing braced as a truss
+func _timber(l: float, w: float, u: Vector2, at: Callable, rod: Callable) -> void:
+	var log := Color("#6e6455")
+	var rail := Color("#8f8674")
+	var turned := func(s: float) -> Transform3D:  # x along the bridge, tilted with the deck
+		var x: Vector3 = (at.call(s + .1, 0, 0) - at.call(s - .1, 0, 0)).normalized()
+		var z := Vector3(-u.y, 0, u.x)
+		return Transform3D(Basis(x, z.cross(x), z), at.call(s, 0, 0))
+	var boards := ceili(l / .22)
+	for k in boards: _box(SOLID, Color("#a39a86").lerp(Color("#80786a"), Pick.unit(hash(l), k, 0, 0)), turned.call(clampf((k + .5) * l / boards, .1, l - .1)), [-.1, .1, -.03, .04, -w / 2 - .12, w / 2 + .12])
+	var stops := [0.0, RAMP_IN]  # posts: a bay per ramp half, then even bays over the span
+	stops.insert(1, RAMP_IN / 2)
+	var mid := roundi((l - 2 * RAMP_IN) / 2.4)
+	for k in range(1, mid + 1): stops.append(RAMP_IN + (l - 2 * RAMP_IN) * k / mid)
+	stops.append_array([l - RAMP_IN / 2, l])
+	for sd in [-1.0, 1.0]:
+		for k in stops.size():
+			var s1: float = stops[k]
+			rod.call(SOLID, log, at.call(s1, sd, -.5), at.call(s1, sd, 1.2), .14)
+			if k == 0: continue
+			var s0: float = stops[k - 1]
+			rod.call(SOLID, log, at.call(s0, sd * .8, -.22), at.call(s1, sd * .8, -.22), .36)
+			rod.call(SOLID, rail, at.call(s0, sd, 1.15), at.call(s1, sd, 1.15), .14)
+			rod.call(SOLID, rail, at.call(s0, sd, .6), at.call(s1, sd, .6), .08)
+			var up := (s0 + s1) / 2 < l / 2  # the braces lean in towards the middle
+			rod.call(SOLID, log, at.call(s0, sd, .05 if up else 1.1), at.call(s1, sd, 1.1 if up else .05), .1)
+	for s: float in [RAMP_IN, l - RAMP_IN]:
+		var c: Vector3 = at.call(s, 0, -.4)
+		var foot := INF
+		for k in 4: foot = minf(foot, height(at.call(s + (k % 2 - .5) * 1.8, k / 2 * 2.5 - 1.25, 0).x, at.call(s + (k % 2 - .5) * 1.8, k / 2 * 2.5 - 1.25, 0).z))
+		var hw := w / 2 + .25
+		var t := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(-u.y, 0, u.x)), c)
+		var deep := c.y - foot + .3
+		_box(SOLID, Color("#77786f"), t, [-.75, .75, -deep, -.1, -hw + .15, hw - .15])  # the stones inside
+		for k in ceili(deep / .22):  # the logs, crossing at the corners
+			var y := -.11 - k * .22
+			for e in [-1.0, 1.0]:
+				if k % 2: _box(SOLID, log, t, [e * .8 - .1, e * .8 + .1, y - .1, y + .1, -hw - .2, hw + .2])
+				else: _box(SOLID, log, t, [-1.0, 1.0, y - .1, y + .1, e * hw - .1, e * hw + .1])
 
 
 func _hang(l: float, at: Callable, rod: Callable) -> void:

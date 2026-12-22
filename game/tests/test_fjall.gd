@@ -54,6 +54,8 @@ func _init() -> void:
 			if w.size() and w[0] < 0 and G.height(c.x, c.y) < w[1]: wet += 1
 		if wet >= 3: over += 1
 	ok = _check("footbridges over water", over, 3) and ok
+	var rises: Array = G.decks.map(func(b: Array) -> float: return b[2].call((b[0][0] + b[0][-1]) / 2) - (b[2].call(b[0][0]) + b[2].call(b[0][-1])) / 2)
+	ok = _check("one high timber bridge", rises.filter(func(r: float) -> bool: return r > 1.0).size(), 1) and ok
 	var dry := 0  # samples every ~3 m along the waterways where the ground covers the water
 	for L in T.water_lines:
 		for c: Vector2 in L[0]:
