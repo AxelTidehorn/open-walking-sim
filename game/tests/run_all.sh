@@ -23,6 +23,7 @@ tests=(
   test_generator.gd
   test_crops.gd
   test_road_lines.gd
+  test_junctions.gd
   test_churches.gd
   test_gutters.gd
   test_pick.gd
