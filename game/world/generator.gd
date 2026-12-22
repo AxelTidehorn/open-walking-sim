@@ -324,7 +324,7 @@ func _main_street(R: Array) -> Array:  # the wide stretch of Storgatan becomes a
 # a road's width: the national road database's where build data carries it (tools/road_widths.py, the eighth field), else its class's
 static func width(e: Array) -> float:
 	if e.size() == 3: return e[2]  # a drive_ways entry: [class, polyline, width]
-	if e.size() > 7 and e[3] != "tunnel": return clampf(float(e[7]), 2.5, 9.0)  # 9: a 10 m stretch left a face over its junction (Moheda); a tunnel's eighth field is its crossing (terrain.gd)
+	if e.size() > 7 and e[3] != "tunnel" and e[7] > 0: return clampf(float(e[7]), 2.5, 9.0)  # 9: a 10 m stretch left a face over its junction (Moheda); a tunnel's eighth field is its crossing (terrain.gd)
 	return float(RW.get(e[0], 3.0))
 
 
