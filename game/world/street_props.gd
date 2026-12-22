@@ -64,6 +64,17 @@ static func bus_sign() -> Dictionary:  # the blue bus-stop sign with a white bus
 	return {Pole = sign_pole(), Blue = MeshKit.box(-.25, .25, 2.05, 2.55, .035, .06), White = MeshKit.box(-.17, .17, 2.2, 2.4, .06, .075)}
 
 
+static func delineator() -> Dictionary:  # VGU 2024 (consultation version) 12.2.2.1: white, 1.05 m, a .25 m black band with the reflector's middle at .8; oblong ahead (+z), two round behind
+	var o := PackedVector3Array()
+	for y in [.75, .85]: o.append_array(MeshKit.xf(MeshKit.cylinder(.03, .03, .01, 8), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, y, -.035))))
+	return {White = MeshKit.box(-.05, .05, 0, .675, -.03, .03) + MeshKit.box(-.05, .05, .925, 1.05, -.03, .03), Black = MeshKit.box(-.051, .051, .675, .925, -.031, .031),
+		Glass = MeshKit.box(-.0225, .0225, .71, .89, .03, .04) + o}
+
+
+static func snow_stake() -> Dictionary:  # orange, its white reflector .2 m high at about a metre; the length is our guess
+	return {Pole = MeshKit.box(-.018, .018, -.2, 1.7, -.018, .018), Glass = MeshKit.box(-.021, .021, .95, 1.15, -.021, .021)}
+
+
 static func parking_sign() -> Dictionary:  # the blue P sign: a square with a white P
 	return {Pole = sign_pole(2.4), Blue = MeshKit.box(-.3, .3, 1.8, 2.4, .035, .06),
 		White = MeshKit.box(-.14, -.07, 1.92, 2.28, .06, .075) + MeshKit.box(-.14, .12, 2.21, 2.28, .06, .075) + MeshKit.box(-.14, .12, 2.07, 2.14, .06, .075) + MeshKit.box(.05, .12, 2.07, 2.28, .06, .075)}

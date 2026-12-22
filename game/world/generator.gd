@@ -41,6 +41,7 @@ const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a 
 const Crops := preload("res://world/crops.gd")
 const SWARD := 24  # the standing crop round the walker (sward.gd)
 const CROP := 22  # what grows on a field (_fields): the crop's side at a parcel's edge, its top raised by the crop's height on the day (world.gdshader); wrapped bales (instanced) shown only in their months
+const STAKE := 25  # a snow stake: like SOLID, out from October to May (world.gdshader, g_stakes)
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
 const FH := 2.8  # floor height
@@ -623,6 +624,7 @@ func build(D: Dictionary) -> Dictionary:
 	_snowbanks(D)
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
 	_traffic_signs(D)
+	_road_posts()
 	_name_signs(D)
 	_fuel_canopies()
 	_school_yards()
@@ -2317,15 +2319,7 @@ func _roads(D: Dictionary) -> void:
 		_road(wi, p, w, c[0], c[1], deck, walk, 1 if later else 0)
 		if later: walk_later.append([wi, p, w, c[0], c[1]])
 		if deck.is_valid(): _bridge(p, w + (2 * WALK if walk else 0.0), deck)
-		if cls == "tertiary" or cls == "storgata":  # dashed centre line
-			for i in p.size() - 1:
-				var a := p[i]
-				var b := p[i + 1]
-				var l := a.distance_to(b)
-				var s := 2.0
-				while s + 3 < l:
-					_ribbon(PackedVector2Array([a.lerp(b, s / l), a.lerp(b, (s + 3) / l)]), .15, .05, ROAD, Color("#b8b8b0"), deck)
-					s += 9
+		_road_lines(wi, p, w, deck)
 	_lap("roads: ways")
 	_railway()
 	_lap("roads: railway")
@@ -2580,6 +2574,120 @@ func _lift(e: Array) -> float: return (.04 if CARS.has(e[0]) else .025) - (0.0 i
 func _paved(e: Array) -> bool:
 	var surf: String = e[2] if e.size() > 2 else ""
 	return surf == "paved" or (surf == "" and PAVED.search(e[0]) != null)
+
+
+# ---------- road lines, delineator posts, snow stakes (#120, Experiment) ----------
+# Trafikverket's rules for state roads, VGU 2024 (consultation version): tables 12.6 and 12.9, K237678 (centre line), 12.2.2.1 (posts).
+static func _adt(e: Array) -> int: return int(e[8]) if e.size() > 8 else 0  # vehicles a day (NVDB); counted on the state's roads, so 0 is mostly a municipal or private one
+
+# out of town: the signed limit, or without one no house within 40 m of its middle. shortcut: a guess for the unsigned, until NVDB's limits are read
+func _rural(e: Array) -> bool:
+	if e.size() > 5 and int(e[5]) > 0: return int(e[5]) >= 60
+	var p := pts(e[1])
+	var m := _along(p, 0, 1, _length(p) / 2)
+	return not m.is_empty() and not near_building(m[0].x, m[0].y, 40.0)
+
+
+static func _length(p: PackedVector2Array) -> float:
+	var l := 0.0
+	for i in p.size() - 1: l += p[i].distance_to(p[i + 1])
+	return l
+
+
+# on another car road's carriageway or a junction's corner, where a line along road wi breaks off (beside that road, not past its end: a way
+# that carries on, or the far side of a side road's mouth, breaks nothing)
+func _in_mouth(q: Vector2, wi: int) -> bool:
+	var g := Vector2i(floori(q.x / CELL), floori(q.y / CELL))
+	for s in seg_grid.get(g, []):
+		if s[3] == wi or not CARS.has(s[2]): continue
+		var d: Vector2 = s[1] - s[0]
+		var t := (q - Vector2(s[0])).dot(d) / maxf(d.length_squared(), .01)
+		if t > 0.0 and t < 1.0 and seg_dist(q, s[0], s[1]) < seg_w(s) / 2 + .3: return true
+	for poly in corner_grid.get(g, []): if in_poly(q, poly): return true
+	return false
+
+
+func _road_lines(wi: int, p: PackedVector2Array, w: float, deck: Callable) -> void:
+	var e: Array = roads[wi]
+	var through: bool = e[0] in ["tertiary", "storgata", "secondary"]
+	if not _paved(e) or not (through or _adt(e) > 0) or e[3] == "tunnel": return
+	var rural := _rural(e)
+	var broad: bool = rural and (_adt(e) >= 2000 or e[0] == "secondary")
+	var lw := .15 if broad else .1
+	var white := Color("#b8b8b0")
+	var total := _length(p)
+	var dash := func(s: float, l: float, off: float) -> void:
+		var a := _along(p, 0, 1, s)
+		var b := _along(p, 0, 1, s + l)
+		if a.is_empty() or b.is_empty(): return
+		var qa: Vector2 = a[0] + Vector2(-a[1].y, a[1].x) * off
+		var qb: Vector2 = b[0] + Vector2(-b[1].y, b[1].x) * off
+		if off != 0.0 and not deck.is_valid() and _walk_at(wi, a[0], Vector2(-a[1].y, a[1].x) * signf(off)): return  # a kerb there instead
+		if qa.distance_to(qb) < l * .5 or _in_mouth(qa, wi) or _in_mouth(qb, wi): return
+		line_m[wi] = line_m.get(wi, Vector2.ZERO) + (Vector2(l, 0) if off == 0.0 else Vector2(0, l))
+		_ribbon(PackedVector2Array([qa, qb]), lw, .05, ROAD, white, deck)
+	if w >= 5.5:
+		var s := 2.0
+		while s + 3 < total:
+			dash.call(s, 3.0, 0.0)
+			s += 12.0 if rural else 6.0
+	if _adt(e) > 0:
+		for off in [w / 2 - .25, .25 - w / 2]:
+			var s := .5
+			while s + 1 < total:
+				dash.call(s, 1.0, off)
+				s += 3.0
+
+
+# Posts where NVDB has them, else stakes along the state's country roads (that every such road is staked is our guess; the 60 m, the
+# colours and the lean are Trafikverket's SBV: r4_se_snow_pole in experiments/09-regional-data/catalog.json). No random numbers.
+func _road_posts() -> void:
+	var posts := []
+	var stakes := []
+	var signs: Array = []
+	for k in traffic_signs: signs.append_array(traffic_signs[k])
+	for wi in roads.size():
+		var e: Array = roads[wi]
+		if _adt(e) == 0 or e[3] == "tunnel" or _is_bridge(e): continue
+		var lined: bool = e.size() > 9 and int(e[9]) == 1
+		if not lined and not _rural(e): continue
+		var p := pts(e[1])
+		var total := _length(p)
+		var s := minf(12.0, total / 2)
+		while s < total:
+			var c := _along(p, 0, 1, s)
+			if c.is_empty(): break
+			var t: Vector2 = c[1]
+			for side in [1.0, -1.0]:  # +1: right of the way's direction
+				var q: Vector2 = c[0] + Vector2(-t.y, t.x) * side * (width(e) / 2 + (1.0 if lined else .3))
+				if _in_mouth(q, wi) or _on_drive(q, .3) or _walk_at(wi, c[0], Vector2(-t.y, t.x) * side) or near_building(q.x, q.y, .5) or _wet(q.x, q.y) or on_deck(q, .5) or terrain.in_underpass(q) or _near_car(q, .3) or _on_way(q, q, .06): continue
+				if signs.any(func(o: Array) -> bool: return Vector2(o[0], o[1]).distance_to(q) < .8): continue
+				(posts if lined else stakes).append([q.x, q.y, atan2(-t.x * side, -t.y * side), side])  # its front meets the traffic on its own side
+				if lined: block(q, q, .06)
+			s += (25.0 if _bend_radius(p, s) < 700.0 else 100.0) if lined else 60.0
+	road_posts = {posts = posts, stakes = stakes}
+	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1]))
+	var P := StreetProps.delineator()
+	for k in P:
+		var c := Color({White = "#e8e8e0", Black = "#1c1e20", Glass = "#f4f4ee"}[k])
+		var g := inst(P[k], posts, place, func(_it) -> Color: return c)
+		if not g.is_empty(): g.far = 250.0
+	var lean := func(it: Array, _i: int) -> Transform3D:  # 5-15 degrees out from the road
+		var b := Basis(Vector3.UP, it[2])
+		return Transform3D(Basis(b.z, -deg_to_rad(5.0 + 10.0 * _hash(it[0], it[1], 121))) * b, Vector3(it[0], 0, it[1]))
+	var S := StreetProps.snow_stake()
+	for k in S:
+		var c := Color({Pole = "#d8541e", Glass = "#f4f4ee"}[k])
+		var g := inst(S[k], stakes, lean, func(_it) -> Color: return c, STAKE)
+		if not g.is_empty(): g.far = 200.0
+	print("road posts: %d delineators, %d snow stakes" % [posts.size(), stakes.size()])
+
+
+static func _bend_radius(p: PackedVector2Array, s: float) -> float:  # over 50 m
+	var a := _along(p, 0, 1, maxf(s - 25.0, 0.0))
+	var b := _along(p, 0, 1, minf(s + 25.0, _length(p) - .1))
+	if a.is_empty() or b.is_empty(): return INF
+	return Vector2(a[0]).distance_to(b[0]) / maxf(absf(Vector2(a[1]).angle_to(b[1])), .0001)
 
 
 # ---------- junctions ----------
@@ -4610,6 +4718,8 @@ const SIGN_Y := 2.35  # the board's lower edge above the floor: over the ground-
 # the crossing sign. Not done: the end of a huvudled, town-limit and dead-end signs, signs on bridges.
 const RANK := {secondary = 4, storgata = 3, tertiary = 3, unclassified = 2, residential = 2, living_street = 1, service = 0}
 const SIGNED := {storgata = true, tertiary = true, unclassified = true, residential = true, secondary = true}  # classes that get and cause signs
+var line_m := {}  # road index -> metres painted (centre, edges)
+var road_posts := {}  # posts, stakes: [[x, z, yaw, side]] (_road_posts)
 var traffic_signs := {}  # kind -> [[x, z, yaw]]; kinds sp<limit>, give_way, stop, prio, cross
 var ctl_unplaced := 0  # OSM stop / give-way nodes with no junction near them
 var signs_missed := {}  # kind -> signs the rules call for with nowhere free to stand (houses, hedges, driveways)
