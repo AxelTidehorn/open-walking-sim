@@ -431,13 +431,13 @@ assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", 
 
 
 BASE = json.load(open(f"data/{AREA}.json"))["height"]["base_masl"] if TILE != (0, 0) else None  # a further tile shares the first one's zero
-LM_CREDIT = "; building types: Byggnader © Lantmäteriet, CC-BY-4.0"
+LM_CREDIT = "; building types, and buildings OSM lacks: Byggnader © Lantmäteriet, CC-BY-4.0"
 OSM_ONLY = "--osm-only" in sys.argv  # map data afresh, the ground and land cover kept from data/<area>.json (no Lantmäteriet or NMD calls)
 TRANSIT = "--transit" in sys.argv  # only the bus stops and lines afresh, written into data/<area>.json as it is (the rest of the world unchanged)
 if "--buildings" in sys.argv:  # only what each building is (Lantmäteriet's Byggnader, lm_buildings.py), written into data/<area>.json as it is
     import lm_buildings
     old = json.load(open(f"data/{AREA}.json"))
-    sys.stderr.write(f"{AREA}: {lm_buildings.tag(old['b'], LL, HALF)}\n")
+    sys.stderr.write(f"{AREA}: {lm_buildings.tag(old, LL, HALF)}\n")
     if LM_CREDIT not in old["attribution"]: old["attribution"] += LM_CREDIT
     json.dump(old, sys.stdout, separators=(",", ":"))
     sys.exit()
@@ -461,7 +461,7 @@ out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: " +
 if NEAR_SRC == "lm" and TILE == (0, 0):
     import lm_buildings
     try:
-        sys.stderr.write(f"{AREA}: {lm_buildings.tag(out['b'], LL, HALF)}\n")
+        sys.stderr.write(f"{AREA}: {lm_buildings.tag(out, LL, HALF)}\n")
         out["attribution"] += LM_CREDIT
     except Exception as e: sys.stderr.write(f"WARNING: no building types from Lantmäteriet ({e}); run --buildings later\n")
 json.dump(out, sys.stdout, separators=(",", ":"))

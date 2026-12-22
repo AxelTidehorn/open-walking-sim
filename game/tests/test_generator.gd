@@ -2,7 +2,7 @@
 # Counts pin the world built from data/moheda.json (rebuild the data with tools/build_world.py, then update them on purpose).
 extends SceneTree
 
-const CORNERS := 248  # pins the junction pass (_junctions) on moheda.json
+const CORNERS := 257  # pins the junction pass (_junctions) on moheda.json
 
 
 func _init() -> void:
@@ -19,10 +19,10 @@ func _init() -> void:
 		ms, W.meshes.size(), tris, W.inst.size(), inst, W.lamps.size(), W.tails.size(), W.solids.size(), W.obstacles.size()])
 	print("spawn ", W.spawn)
 	var ok := true
-	ok = _check("street lamps", W.lamps.size(), 664) and ok
+	ok = _check("street lamps", W.lamps.size(), 670) and ok
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
-	ok = _check("building footprints", W.solids.size(), 915) and ok
-	ok = _check("footprints with a wall top (sky-light map)", W.solid_h.size(), 915) and ok
+	ok = _check("building footprints", W.solids.size(), 1642) and ok
+	ok = _check("footprints with a wall top (sky-light map)", W.solid_h.size(), 1642) and ok
 	var ao: Array = WorldView._ao_image(W, G)  # each house stands in the sky-light map at its centre, the open ground beside the map's corner does not
 	var aimg: Image = ao[0]
 	var held := 0
@@ -35,7 +35,7 @@ func _init() -> void:
 		if not WorldGenerator.in_poly(c, sp) or edge < 1.0 or (px.r > 0.0 and px.g < .995): held += 1  # an L-shaped footprint's centre can lie outside it or by an edge, which the map rounds to its 1 m texels
 	ok = _check("houses held by the sky-light map", held, W.solids.size()) and ok
 	ok = _check("open ground at the sky-light map's corner", int(aimg.get_pixel(0, 0).r * 100), 0) and ok
-	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 546) and ok  # 2026-12-21: houses stepped back off the road, no plot slivers under .5 m; 2026-12-20 (#51): about two in five free driveways get a car (424 before); 2026-12-19: the bus shelter on the OSM platform
+	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 630) and ok  # 2026-12-22: Lantmäteriet's missing buildings, roads put right; 2026-12-21: houses stepped back off the road, no plot slivers under .5 m; 2026-12-20 (#51): about two in five free driveways get a car (424 before); 2026-12-19: the bus shelter on the OSM platform
 	# fields (Crops, Experiment): parcels on the arable land, every crop grown here, crop edges and bales built
 	var F: Dictionary = W.get("fields", {})
 	var seeds: PackedVector4Array = F.get("seeds", PackedVector4Array())
@@ -80,10 +80,10 @@ func _init() -> void:
 	ok = _check("platforms", G.platforms.size(), 2) and ok
 	ok = _check("platform points off rail head + PLATFORM_H, inside the train's clearance, not walkable", plat[0] + plat[1] + plat[2], 0) and ok
 	print("railway fences: %d m noise barrier, %d m panel fence" % [G.rail_fence_m.barrier, G.rail_fence_m.fence])
-	ok = _check("railway fence metres (barrier + panel, 10 m bins)", roundi((G.rail_fence_m.barrier + G.rail_fence_m.fence) / 10), 207) and ok
-	ok = _check("country-road letter boxes, and those in shared rows (2026-12-20)", G.mail_rows.reduce(func(a, n): return a + n, 0) * 100 + G.mail_rows.filter(func(n): return n > 1).size(), 12 * 100 + 2) and ok
+	ok = _check("railway fence metres (barrier + panel, 10 m bins)", roundi((G.rail_fence_m.barrier + G.rail_fence_m.fence) / 10), 273) and ok
+	ok = _check("country-road letter boxes, and those in shared rows (2026-12-20)", G.mail_rows.reduce(func(a, n): return a + n, 0) * 100 + G.mail_rows.filter(func(n): return n > 1).size(), 26 * 100 + 3) and ok
 	# collision: the ways stay walkable, and the walk does not start inside something
-	var sp0 := Vector2(W.spawn.x, W.spawn.z)  # z: until 2026-12-18 .y, the height, so it checked some other point
+	var sp0 := Vector2(W.spawn.x, W.spawn.y)  # (x, z, yaw)
 	print("walls: %d" % W.walls.size())
 	ok = _check("spawn inside a wall (0 = no)", blocked_metres({walls = W.walls}, [[0, [[sp0.x, sp0.y], [sp0.x, sp0.y]]]]), 0) and ok
 	ok = _check("metres of way centre line blocked by a wall", blocked_metres(W, D.r, .3, G), 0) and ok
@@ -139,11 +139,11 @@ func _init() -> void:
 	for w in W.walls: if w[0] == w[1] and G.in_street(w[0], -.3): in_way += 1
 	ok = _check("posts, props and plants standing in a street", in_way, 0) and ok
 	ok = _check("rounded junction corners and turning circles", G.street_area.size(), CORNERS) and ok
-	ok = _check("zebra crossings over side streets", G.zebras, 21) and ok
-	ok = _check("turning circles at dead ends", G.turning_circles, 14) and ok
+	ok = _check("zebra crossings over side streets", G.zebras, 25) and ok
+	ok = _check("turning circles at dead ends", G.turning_circles, 22) and ok
 	var signs := 0
 	for k in G.traffic_signs: signs += G.traffic_signs[k].size()
-	ok = _check("traffic signs (give way, speed limits where they change, zebra crossings)", signs, 53) and ok
+	ok = _check("traffic signs (give way, speed limits where they change, zebra crossings)", signs, 61) and ok
 	# where a plot's driveway crosses a sidewalk, the kerb is lowered (2 cm over the carriageway, 6 cm over the ground)
 	var walk_top := {}  # metre cell -> sidewalk vertices there
 	var rv: PackedVector3Array = G.geo[WorldGenerator.ROAD][0]
@@ -274,7 +274,7 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 	for b in G.decks:
 		for e in [b[0][0], b[0][b[0].size() - 1]]: step = maxf(step, absf(b[2].call(e) - G.height(e.x, e.y)))
 	ok = _check(place + ": road ends a step off a bridge deck (cm, 5 allowed)", maxi(0, roundi(step * 100) - 5), 0) and ok
-	var sp0 := Vector2(W.spawn.x, W.spawn.z)
+	var sp0 := Vector2(W.spawn.x, W.spawn.y)
 	ok = _check(place + ": spawn inside a wall (0 = no)", blocked_metres({walls = W.walls}, [[0, [[sp0.x, sp0.y], [sp0.x, sp0.y]]]]), 0) and ok
 	ok = _check(place + ": metres of way centre line blocked by a wall", blocked_metres(W, D.r, .3, G), 0) and ok
 	var worst := 0.0

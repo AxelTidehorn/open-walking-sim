@@ -84,6 +84,7 @@ const NEAR_CELL := 24.0
 const NEAR_RANGE := 70.0  # from the tile's centre: furniture shows within some 55 m, beyond that only the rooms' floors, ceilings and walls  # the current building's open ground-floor windows (world xz), so _rooms knows which rooms are seen
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
 var perches := {}  # species -> positions on actual fence posts and street furniture
+var pole_src := []  # [x, z, yaw] per power pole
 var lamp_src := []  # [x, z, yaw] per street lamp, and the instance groups and head positions built from it (moved by _nudge_lamps once the hedges exist)
 var lamp_groups := []
 var lamp_heads := []
@@ -1844,11 +1845,13 @@ func _plots() -> void:
 				var p0: Vector2 = q + t * s + n * (RW[sg[2]] / 2 - .2)
 				var p1: Vector2 = q + t * s + n * (lo + 4)
 				var ok: bool = (p1 - p0).dot(n) > float(sg[4]) + 1.5  # long enough to cross the sidewalk
+				for r in seg_grid.get(Vector2i(floori(p0.x / CELL), floori(p0.y / CELL)), []): ok = ok and not (_is_bridge(roads[r[3]]) and seg_dist(p0, r[0], r[1]) < float(RW.get(r[2], 3.0)) / 2 + r[4] + 1)  # not off a bridge deck
 				ok = ok and on_car_road.call(p0)  # q + t * s runs straight on past a road's end or bend: a driveway must start on the road (#51)
 				ok = ok and not (terrain.in_underpass(p0) and terrain.shaped(p0, true) - height(p0.x, p0.y) > .5)  # never down into an underpass cut
 				for k in 8: ok = ok and not near_building(p0.lerp(p1, k / 7.0).x, p0.lerp(p1, k / 7.0).y, 1.4)
 				for k in 8: ok = ok and not _on_drive(p0.lerp(p1, k / 7.0), 1.5)  # not over the neighbour's: two at one level flicker
 				for l in lamp_grid.get(Vector2i(floori(p0.x / CELL), floori(p0.y / CELL)), []): ok = ok and seg_dist(l, p0, p1) > 2.0  # no lamp in the way in
+				for pole in pole_src: ok = ok and seg_dist(Vector2(pole[0], pole[1]), p0, p1) > 1.7  # nor a power pole on the drive
 				for k in 8:  # and not out of a junction corner
 					var pk := p0.lerp(p1, k / 7.0)
 					for corner in corner_grid.get(Vector2i(floori(pk.x / CELL), floori(pk.y / CELL)), []): ok = ok and not in_poly(pk, corner)
@@ -2987,6 +2990,7 @@ func _street_furniture(R: Array) -> Array:
 	var metal := func(_it) -> Color: return Color("#8a9094")  # hot-dip galvanised grey, as on Swedish street lamps
 	var wood := func(_it) -> Color: return Color("#4a3b2d")
 	lamp_src = lamps
+	pole_src = poles
 	lamp_groups = [inst(MeshKit.cbox(.14, 6.2, .14, Vector3(0, 3.1, 0)), lamps, at, metal), inst(MeshKit.cbox(.1, .1, 1.4, Vector3(0, 6.15, .7)), lamps, at, metal),
 		inst(MeshKit.cbox(.5, .14, .7, Vector3(0, 6.07, 1.35)), lamps, at, metal)]
 	inst(MeshKit.xf(MeshKit.cylinder(.12, .16, 8.5, 5), Transform3D(Basis(), Vector3(0, 4.25, 0))), poles, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(), Vector3(it[0], 0, it[1])), wood)

@@ -233,7 +233,13 @@ func yards() -> void:
 		if not tried(kind, house_at(p) == i, "neighbour"): continue  # in this house's garden, not the one next door
 		if kind in BACK and not tried(kind, not g.in_street(p, 6), "front"): continue
 		if kind=="klippare":
-			if tried(kind, fits(p,Vector2(.81,5),yaw)): place(kind,p+dir*2,yaw,false,INF,-dir*4)
+			for k in 8:  # a mower needs a 5 m strip of lawn, and sheds and trees leave few: look round the house for one
+				if house_at(p) == i and tried(kind, fits(p,Vector2(.81,5),yaw)):
+					place(kind,p+dir*2,yaw,false,INF,-dir*4)
+					break
+				dir = dir.rotated(TAU / 8)
+				p = centre+dir*centre.distance_to(p)
+				yaw = atan2(-dir.x,-dir.y)
 		elif kind in ["fjaril","humla"]:
 			if tried(kind, clear(p)): place(kind,p,yaw,false,g.height(p.x,p.y)+.79)
 		elif tried(kind, fits(p,SIZE[kind],yaw)):
