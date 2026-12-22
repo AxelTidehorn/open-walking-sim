@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "experiment",
   "runtime_enabled": false,
-  "as_of": "2026-12-21",
+  "as_of": "2026-12-22",
   "sources": [
     {
       "id": "se_tsfs_2010_171",
@@ -7993,6 +7993,476 @@
       "edition_note": "Data archive referenced by article; terms/underlying street-view rights not independently cleared. Quarantine lead.",
       "reuse": "reference_only",
       "checked_on": "2026-12-21"
+    },
+    {
+      "id": "np_lovsta",
+      "name": "Lövsta bruk, Länsstyrelsen Uppsala",
+      "url": "https://www.lansstyrelsen.se/uppsala/besoksmal/kulturmiljoer/lovstabruk.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Site description.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_osterby",
+      "name": "Österby bruk, Länsstyrelsen Uppsala",
+      "url": "https://www.lansstyrelsen.se/uppsala/besoksmal/kulturmiljoer/osterby-bruk.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Site description.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_forsmark",
+      "name": "Forsmarks bruk, Länsstyrelsen Uppsala",
+      "url": "https://www.lansstyrelsen.se/uppsala/besoksmal/kulturmiljoer/forsmarks-bruk.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Site description.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_soderfors",
+      "name": "Söderfors bruk, Länsstyrelsen Uppsala",
+      "url": "https://www.lansstyrelsen.se/uppsala/besoksmal/kulturmiljoer/soderfors-bruk.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Site description.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_borgvik",
+      "name": "Borgvik, national-interest description K15",
+      "url": "https://www.lansstyrelsen.se/download/18.2c30d6f167c5e8e7c0d224/1546934121872/k15_grums_borgvik.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Explicitly contrasts western and eastern works plans.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_munkfors",
+      "name": "Munkfors, national-interest description K28",
+      "url": "https://www.lansstyrelsen.se/download/18.2c30d6f167c5e8e7c0d251/1546934369312/k28_munkfors.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "The documented exception in Värmland.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_orebro",
+      "name": "Örebro county, national interests for the cultural environment",
+      "url": "https://www.lansstyrelsen.se/orebro/samhalle/kulturmiljo/riksintressen-inom-kulturmiljovard.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "County list with short expressions per site.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_hogsjo",
+      "name": "Högsjö bruk D23, Länsstyrelsen Södermanland",
+      "url": "https://www.lansstyrelsen.se/download/18.2e0f9f621636c8440272f535/1528782198430/d23_hogsjo-kunskapsunderlag.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Knowledge report.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_kosta",
+      "name": "Kosta, national interest, Länsstyrelsen Kronoberg",
+      "url": "https://www.lansstyrelsen.se/download/18.2e0f9f621636c844027d720/1527510080021/Skrift%20om%20Kosta%20riksintresse.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Housing chronology and own-home plots.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_lessebo",
+      "name": "Lessebo, national interest, Länsstyrelsen Kronoberg",
+      "url": "https://www.lansstyrelsen.se/download/18.2e0f9f621636c844027d71f/1527510079801/Rapport%20Lessebo%20riksintresse.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Djurhult and Hästhagen own-home areas.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_nybro",
+      "name": "Nybro national interests, Länsstyrelsen Kalmar",
+      "url": "https://www.lansstyrelsen.se/download/18.746760b71768421ad55163d2/1611130128678/Riksintresse%20kultur%20Nybro_TGA.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Orrefors section.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_lindshammar",
+      "name": "Lindshammar glassworks guide, Länsstyrelsen",
+      "url": "https://www.lansstyrelsen.se/download/18.1b1d393819324610c374b505/1732521520257/Lindshammar%20glasbruk%20-%20Kulturhistorisk%20guide%20i%20glasbruksmilj%C3%B6%E2%80%8B.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Guide to the glassworks environment.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_varnamo",
+      "name": "Värnamo cultural environment programme, chapter 8",
+      "url": "https://kommun.varnamo.se/download/18.11dc785b15728c44724b737/1476881040594/8%20Bebyggelsem%C3%B6nster,%20byggnadstradition,%20arkitektur.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Settlement pattern, building tradition and stations.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_almhult",
+      "name": "Älmhult municipality, Kronoberg cultural environment programme",
+      "url": "https://www.lansstyrelsen.se/kronoberg/samhalle/kulturmiljo/kulturmiljoprogram/almhult-kommun.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Älmhult, Liatorp and Eneryda.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_alvesta",
+      "name": "Alvesta municipality, Kronoberg cultural environment programme",
+      "url": "https://www.lansstyrelsen.se/kronoberg/samhalle/kulturmiljo/kulturmiljoprogram/alvesta-kommun.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "The municipality Moheda lies in; Moheda itself is not one of the described areas.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_soej",
+      "name": "Sölvesborg–Olofström–Älmhult railway, Länsstyrelsen Skåne",
+      "url": "https://www.lansstyrelsen.se/skane/besoksmal/kulturmiljoprogram/kulturmiljoprogram-omraden/kulturmiljostrak/kulturmiljoprogram-solvesborg-olofstrom-elmhults-jarnvag.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Stations of the 1901 line.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_skane_comm",
+      "name": "Landscape of communications, Länsstyrelsen Skåne",
+      "url": "https://www.lansstyrelsen.se/skane/besoksmal/kulturmiljoprogram/kulturmiljoprogram-skanes-historia-och-utveckling/kulturmiljoprogram-kommunikationernas-landskap.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Kävlinge.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_sugar",
+      "name": "Sugar works, Länsstyrelsen Skåne",
+      "url": "https://www.lansstyrelsen.se/skane/besoksmal/kulturmiljoprogram/kulturmiljoprogram-skanes-historia-och-utveckling/kulturmiljoprogram-industrins-landskap/sockerbruk.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Housing, hostels and institutions of works communities.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_skane_fish",
+      "name": "Fishing and fishing villages, Länsstyrelsen Skåne",
+      "url": "https://www.lansstyrelsen.se/skane/besoksmal/kulturmiljoprogram/kulturmiljoprogram-skanes-historia-och-utveckling/kulturmiljoprogram-kustens-landskap/fiske-och-fiskelagen.html",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Coast forms and villages.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_borgholm",
+      "name": "Borgholm national interests, Länsstyrelsen Kalmar",
+      "url": "https://www.lansstyrelsen.se/download/18.746760b71768421ad55163d8/1611130128155/Riksintresse%20kultur%20Borgholm_TGA.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "North and central Öland.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_morbylanga",
+      "name": "Mörbylånga national interests, Länsstyrelsen Kalmar",
+      "url": "https://www.lansstyrelsen.se/download/18.5b7cca1b196f130deeadb8dc/1749542323572/Riksintressen%20kultur%20M%C3%B6rbyl%C3%A5nga.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "South Öland.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_jokkmokk",
+      "name": "Jokkmokk cultural environment programme",
+      "url": "https://ext-dokument.lansstyrelsen.se/Norrbotten/Planeringsunderlag/Kulturmiljo/Kulturmiljoprogram_Jokkmokk.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Jokkmokk, Porjus, Harsprånget, Murjek and Övre Kuouka.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_kiruna",
+      "name": "Kiruna cultural environment programme",
+      "url": "https://ext-dokument.lansstyrelsen.se/norrbotten/planeringsunderlag/kulturmiljo/Kulturmiljoprogram_Kiruna.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Describes the town before and around its relocation; use a dated map.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_vasterbotten",
+      "name": "Västerbotten heritage grants report",
+      "url": "https://www.lansstyrelsen.se/download/18.8cd5a1b19362fb4fc23ae1/1732539879949/Statsbidrag%20till%20kulturmilj%C3%B6v%C3%A5rd%20i%20V%C3%A4sterbottens%20l%C3%A4n.pdf",
+      "type": "heritage_reference",
+      "scope": "SE",
+      "edition_note": "Norrbyskär.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_kyrkstad",
+      "name": "Kyrkstad, Swedish Wikipedia",
+      "url": "https://sv.wikipedia.org/wiki/Kyrkstad",
+      "type": "community_guide",
+      "scope": "SE",
+      "edition_note": "Secondary source.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_shoreline",
+      "name": "Högsta kustlinjen, Swedish Wikipedia",
+      "url": "https://sv.wikipedia.org/wiki/H%C3%B6gsta_kustlinjen",
+      "type": "community_guide",
+      "scope": "SE",
+      "edition_note": "Secondary source.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_limes",
+      "name": "Biologiska norrlandsgränsen, Swedish Wikipedia",
+      "url": "https://sv.wikipedia.org/wiki/Biologiska_norrlandsgr%C3%A4nsen",
+      "type": "community_guide",
+      "scope": "SE",
+      "edition_note": "Secondary source.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_tun",
+      "name": "Tun, Store norske leksikon",
+      "url": "https://snl.no/tun",
+      "type": "heritage_reference",
+      "scope": "NO",
+      "edition_note": "Edited encyclopedia.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_rjukan",
+      "name": "Rjukan–Notodden World Heritage, Riksantikvaren",
+      "url": "https://riksantikvaren.no/content/uploads/2021/07/56350_RjukanNotodden_korr5.pdf",
+      "type": "heritage_reference",
+      "scope": "NO",
+      "edition_note": "Company towns.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_finnmark",
+      "name": "Reconstruction houses from Finnmark, Norsk Folkemuseum",
+      "url": "https://norskfolkemuseum.no/en/reconstruction-houses-from-finnmark",
+      "type": "heritage_reference",
+      "scope": "NO",
+      "edition_note": "Museum text on the rebuilding period.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_roros",
+      "name": "Røros (town), English Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/R%C3%B8ros_(town)",
+      "type": "community_guide",
+      "scope": "NO",
+      "edition_note": "Secondary source; the UNESCO page refused access.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_kristinestad",
+      "name": "Kristinestad grid town, RKY 1154",
+      "url": "https://www.rky.fi/read/asp/r_kohde_det.aspx?KOHDE_ID=1154",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "Finnish Heritage Agency inventory, in Finnish.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_kasko",
+      "name": "Kaskö grid town, RKY 1671",
+      "url": "https://www.rky.fi/read/asp/r_kohde_det.aspx?KOHDE_ID=1671",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "Finnish Heritage Agency inventory, in Finnish.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_rafso",
+      "name": "Räfsö/Reposaari community, RKY 1497",
+      "url": "https://www.rky.fi/read/asp/r_kohde_det.aspx?KOHDE_ID=1497",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "Finnish Heritage Agency inventory, in Finnish.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_narpes",
+      "name": "Närpes church stables, RKY 1628",
+      "url": "https://www.rky.fi/read/asp/r_kohde_det.aspx?KOHDE_ID=1628",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "Finnish Heritage Agency inventory, in Finnish.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_postroad",
+      "name": "Adolf Fredrik post road, RKY 2040",
+      "url": "https://www.rky.fi/read/asp/r_kohde_det.aspx?KOHDE_ID=2040",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "Finnish Heritage Agency inventory, in Finnish.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_verla",
+      "name": "Verla mill environment, RKY 1277",
+      "url": "https://www.rky.fi/read/asp/r_kohde_det.aspx?KOHDE_ID=1277",
+      "type": "heritage_reference",
+      "scope": "FI",
+      "edition_note": "Finnish Heritage Agency inventory, in Finnish.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_front",
+      "name": "Frontmannahus, Swedish Wikipedia",
+      "url": "https://sv.wikipedia.org/wiki/Frontmannahus",
+      "type": "community_guide",
+      "scope": "FI",
+      "edition_note": "Secondary source.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_dk_land",
+      "name": "Danmark – kulturlandskabet, Lex",
+      "url": "https://lex.dk/Danmark_-_kulturlandskabet",
+      "type": "heritage_reference",
+      "scope": "DK",
+      "edition_note": "Edited encyclopedia.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_dk_town",
+      "name": "Byggeskik i byerne før 1930, Slots- og Kulturstyrelsen",
+      "url": "https://slks.dk/fileadmin/user_upload/kulturarv/publikationer/emneopdelt/bygninger/Bygningsbevaring/1.2_Byggeskik_i_byerne_foer_1930.pdf",
+      "type": "heritage_reference",
+      "scope": "DK",
+      "edition_note": "Building conservation guidance.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_is_arch",
+      "name": "Architecture of Iceland, English Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Architecture_of_Iceland",
+      "type": "community_guide",
+      "scope": "IS",
+      "edition_note": "Secondary source.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_coast_1",
+      "name": "Kustbebyggelseprojektet 2011:29, part 1",
+      "url": "https://catalog.lansstyrelsen.se/store/13/resource/2011_29_part1",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "Quick field inventory, summer 2010; the report itself notes possible errors and missing entries.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_coast_2",
+      "name": "Kustbebyggelseprojektet 2011:29, part 2",
+      "url": "https://catalog.lansstyrelsen.se/store/13/resource/2011_29_part2",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "Quick field inventory, summer 2010; the report itself notes possible errors and missing entries.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_coast_5",
+      "name": "Kustbebyggelseprojektet 2011:29, part 5",
+      "url": "https://catalog.lansstyrelsen.se/store/13/resource/2011_29_part5",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "Quick field inventory, summer 2010; the report itself notes possible errors and missing entries.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_coast_6",
+      "name": "Kustbebyggelseprojektet 2011:29, part 6",
+      "url": "https://catalog.lansstyrelsen.se/store/13/resource/2011_29_part6",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "Quick field inventory, summer 2010; the report itself notes possible errors and missing entries.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_coast_9",
+      "name": "Kustbebyggelseprojektet 2011:29, part 9",
+      "url": "https://catalog.lansstyrelsen.se/store/13/resource/2011_29_part9",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "Quick field inventory, summer 2010; the report itself notes possible errors and missing entries.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "np_coast_10",
+      "name": "Kustbebyggelseprojektet 2011:29, part 10",
+      "url": "https://catalog.lansstyrelsen.se/store/13/resource/2011_29_part10",
+      "type": "research_report",
+      "scope": "SE",
+      "edition_note": "Quick field inventory, summer 2010; the report itself notes possible errors and missing entries.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-22"
     }
   ],
   "records": [
@@ -23220,6 +23690,1051 @@
       ],
       "note": "Independently paraphrased; see microregional_urban_research.md.",
       "limitations": "Era and area character description; never interpret the heritage classification map colors as paint. Research only; no occurrence weights or activation.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_uppland_works_street",
+      "country": "SE",
+      "region": "uppland",
+      "context": "Walloon-tradition ironworks village",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "one straight works street",
+          "uniform rendered workers houses with outhouses",
+          "manor, park and works pond on the opposite side or at the axis end",
+          "housing 1.5 storeys at Österby"
+        ]
+      },
+      "source_ids": [
+        "np_lovsta",
+        "np_forsmark",
+        "np_osterby"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_soderfors_houses",
+      "country": "SE",
+      "region": "uppland_soderfors",
+      "context": "Regular works plan about 1750",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "thirty one-storey log houses",
+          "red originally, white render since the mid 1800s",
+          "slag-stone anchor forge"
+        ]
+      },
+      "source_ids": [
+        "np_soderfors"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_varmland_works_plan",
+      "country": "SE",
+      "region": "varmland_borgvik",
+      "context": "Western ironworks",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "irregular plan following site and water",
+          "timber and slag-stone buildings"
+        ]
+      },
+      "source_ids": [
+        "np_borgvik"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "The source calls the irregular plan typical of western Sweden; Munkfors is a documented exception.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_munkfors_plan",
+      "country": "SE",
+      "region": "varmland_munkfors",
+      "context": "Exception to the irregular western plan",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "central manor",
+          "straight works streets in the eastern manner"
+        ]
+      },
+      "source_ids": [
+        "np_munkfors"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_bergslagen_mixed",
+      "country": "SE",
+      "region": "orebro_bergslagen",
+      "context": "Regulated and unregulated works, mining farms and station community",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "regulated works at Skyllberg",
+          "unregulated works at Karlsdal",
+          "substantial miner-farmer homesteads at Siggebohyttan",
+          "station street at Laxå"
+        ]
+      },
+      "source_ids": [
+        "np_orebro"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_hogsjo_rings",
+      "country": "SE",
+      "region": "sodermanland_hogsjo",
+      "context": "Works community built in successive layers",
+      "feature": "residential_fringe",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "estate, ironworks, then textile works",
+          "worker blocks of the 1910s",
+          "own homes of the 1930s",
+          "flats of the 1930s-1950s",
+          "terraces of the 1980s"
+        ]
+      },
+      "source_ids": [
+        "np_hogsjo"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_kosta_housing",
+      "country": "SE",
+      "region": "smaland_kosta",
+      "context": "Glassworks housing chronology",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "one storey in the 1700s and early 1800s",
+          "1.5 storeys in the mid 1800s",
+          "2.5-storey worker barracks around 1900",
+          "woodsheds, privies and wash-houses",
+          "potato plots"
+        ]
+      },
+      "source_ids": [
+        "np_kosta"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_kosta_plots",
+      "country": "SE",
+      "region": "smaland_kosta",
+      "context": "Own-home area from 1913",
+      "feature": "plot_layout",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "plots of 2500 square metres",
+          "often two-family houses",
+          "43 houses by 1940"
+        ]
+      },
+      "source_ids": [
+        "np_kosta"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_lessebo_plots",
+      "country": "SE",
+      "region": "smaland_lessebo",
+      "context": "Djurhult own-home area 1905-1914",
+      "feature": "plot_layout",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "plots of 1500-2000 square metres",
+          "large house in the middle of the plot",
+          "verandas with carved trim",
+          "outhouses along a back lane"
+        ]
+      },
+      "source_ids": [
+        "np_lessebo"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_orrefors_homes",
+      "country": "SE",
+      "region": "smaland_orrefors",
+      "context": "Glassworks own homes 1929-1945",
+      "feature": "residential_fringe",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "functionalist houses of 1-1.5 storeys along the old road",
+          "worker blocks near the works",
+          "disused railway embankment"
+        ]
+      },
+      "source_ids": [
+        "np_nybro"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_lindshammar_types",
+      "country": "SE",
+      "region": "smaland_lindshammar",
+      "context": "Small glassworks street and post-war catalogue houses",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "red-panelled gable-roof type houses in a row",
+          "fruit trees and outhouses",
+          "seven prefabricated houses 1956",
+          "twenty catalogue villas 1962-1967"
+        ]
+      },
+      "source_ids": [
+        "np_lindshammar"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_goteborg_alvesta_station",
+      "country": "SE",
+      "region": "smaland_varnamo",
+      "context": "Stations at Bor, Horda and Rydaholm",
+      "feature": "rail_station",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "shared type drawing",
+          "two storeys and steep gable roof",
+          "horizontal panel, red originally and light yellow now",
+          "red 1.5-storey line-guard cottages"
+        ]
+      },
+      "source_ids": [
+        "np_varnamo"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Gothenburg-Alvesta line only; Moheda is on the Southern Main Line and Vrigstad needs separate evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_varnamo_farm",
+      "country": "SE",
+      "region": "smaland_varnamo",
+      "context": "Farm buildings and their dated materials",
+      "feature": "farmyard",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "irregular building group with dwelling yard and cattle yard",
+          "red paint became common only in the late 1800s",
+          "light oil-painted panel and carved porches from the late 1800s",
+          "fibre-cement or concrete tile from the 1930s",
+          "grey fibre-cement facades in the 1950s"
+        ]
+      },
+      "source_ids": [
+        "np_varnamo"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Värnamo municipality; nearest detailed text to Moheda and Vrigstad but not about them.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_alvesta_landscape",
+      "country": "SE",
+      "region": "smaland_alvesta",
+      "context": "Farmed ridges around the parish centres near Moheda",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "villages along ridges or slopes with open fields",
+          "stone walls, ditches and strips of trees between fields",
+          "crofts scattered along forest roads",
+          "single-family houses along the parish road since about 1900"
+        ]
+      },
+      "source_ids": [
+        "np_alvesta"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Hjärtanäs-Dansjö area in the same municipality; Moheda itself is not described.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_horda_enclosure",
+      "country": "SE",
+      "region": "smaland_alvesta",
+      "context": "Horda village after enclosure 1866-1868",
+      "feature": "farmyard",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "farms moved to separate sites",
+          "stone-walled open fields",
+          "main houses of double-cottage type from 1850-1900"
+        ]
+      },
+      "source_ids": [
+        "np_alvesta"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_almhult_plan",
+      "country": "SE",
+      "region": "smaland_almhult",
+      "context": "Planned station town 1862",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "symmetrical grid plan",
+          "station and municipal hall closing the views",
+          "2-3 storeys with high roofs",
+          "marked corners around the station square",
+          "avenues"
+        ]
+      },
+      "source_ids": [
+        "np_almhult"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Described as the country's foremost example, so not the ordinary case.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_liatorp_plan",
+      "country": "SE",
+      "region": "smaland_liatorp",
+      "context": "Station community grown without a plan",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "buildings along the railway and the roads crossing it"
+        ]
+      },
+      "source_ids": [
+        "np_almhult"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_soej_station",
+      "country": "SE",
+      "region": "skane_osby",
+      "context": "Stations of the 1901 line",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "station placed away from the old village",
+          "growth along the road between station and village",
+          "timber buildings",
+          "shops with a cut-off corner entrance"
+        ]
+      },
+      "source_ids": [
+        "np_soej"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_kavlinge_town",
+      "country": "SE",
+      "region": "skane_kavlinge",
+      "context": "Fast-growing industrial station town",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "closed two-storey street fronts"
+        ]
+      },
+      "source_ids": [
+        "np_skane_comm"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_skane_sugar",
+      "country": "SE",
+      "region": "skane_sugar_district",
+      "context": "Sugar-works community",
+      "feature": "industrial_site",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "core housing for about 75 permanent staff",
+          "hostel for seasonal workers",
+          "office and manager villa",
+          "community hall and station"
+        ]
+      },
+      "source_ids": [
+        "np_sugar"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Best preserved at Hasslarp and Köpingebro according to the source.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_skane_fishing",
+      "country": "SE",
+      "region": "skane_coast",
+      "context": "Fishing villages",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "flat sandy coast with few natural harbours",
+          "east-coast villages climbing the slope"
+        ]
+      },
+      "source_ids": [
+        "np_skane_fish"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_oland_north",
+      "country": "SE",
+      "region": "oland_north_central",
+      "context": "Row village",
+      "feature": "farmyard",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "barns directly on the village street",
+          "dwellings behind the barns",
+          "red horizontal-infill timber barns",
+          "long straight stone walls"
+        ]
+      },
+      "source_ids": [
+        "np_borgholm"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_oland_south",
+      "country": "SE",
+      "region": "oland_south",
+      "context": "Row village",
+      "feature": "farmyard",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "limestone barns",
+          "limestone-walled gardens"
+        ]
+      },
+      "source_ids": [
+        "np_morbylanga"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_jokkmokk_grid",
+      "country": "SE",
+      "region": "norrbotten_jokkmokk",
+      "context": "Centre laid out in 1886",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "rectangular blocks and three squares",
+          "older timber buildings with rich panel work"
+        ]
+      },
+      "source_ids": [
+        "np_jokkmokk"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_jokkmokk_1950s",
+      "country": "SE",
+      "region": "norrbotten_jokkmokk",
+      "context": "Architect-drawn housing area 1954-1956 by the old market place",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "small one-storey houses of two rooms"
+        ]
+      },
+      "source_ids": [
+        "np_jokkmokk"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Unique in the county according to the source; one area only.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_porjus_row",
+      "country": "SE",
+      "region": "norrbotten_porjus",
+      "context": "Hydropower community",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "elongated between river and hill",
+          "plan of 1920",
+          "surviving shacks beside staff housing",
+          "own homes of the 1940s",
+          "brick station"
+        ]
+      },
+      "source_ids": [
+        "np_jokkmokk"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_murjek_station",
+      "country": "SE",
+      "region": "norrbotten_murjek",
+      "context": "Station community",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "shop street of the 1920s-1930s",
+          "functionalist houses",
+          "own homes of the 1940s-1950s"
+        ]
+      },
+      "source_ids": [
+        "np_jokkmokk"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_kuouka_row",
+      "country": "SE",
+      "region": "norrbotten_ovre_kuouka",
+      "context": "Row village on a moraine ridge",
+      "feature": "farmyard",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "about ten farms",
+          "dwellings mainly of the 1920s-1930s",
+          "log storehouses and outbuildings"
+        ]
+      },
+      "source_ids": [
+        "np_jokkmokk"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_kiruna_plan",
+      "country": "SE",
+      "region": "norrbotten_kiruna",
+      "context": "Mining town",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "streets following the slope and broken against wind",
+          "separate town, company and railway areas",
+          "two-storey compact worker houses"
+        ]
+      },
+      "source_ids": [
+        "np_kiruna"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Kiruna is being relocated; match to a dated map.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_norrbyskar",
+      "country": "SE",
+      "region": "vasterbotten_norrbyskar",
+      "context": "Planned sawmill island community from the 1890s",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "birch avenue as main street",
+          "worker housing kept after the mill closed in 1952"
+        ]
+      },
+      "source_ids": [
+        "np_vasterbotten"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_church_town",
+      "country": "SE",
+      "region": "northern_sweden",
+      "context": "Church town",
+      "feature": "settlement",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "dense small cottages near the parish church"
+        ]
+      },
+      "source_ids": [
+        "np_kyrkstad"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Secondary source; about seventy existed and sixteen are preserved.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_shoreline",
+      "country": "SE",
+      "region": "sweden",
+      "context": "Soils above and below the highest shoreline",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "moraine dominates above",
+          "sorted finer sediments common below",
+          "286 metres at Skuleberget and 10-20 metres in the far south"
+        ]
+      },
+      "source_ids": [
+        "np_shoreline"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Secondary source; use the geological survey map for a place.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_north_limit",
+      "country": "SE",
+      "region": "southern_norrland_border",
+      "context": "Biological border of Norrland",
+      "feature": "landscape",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "northern conifer forest north of it",
+          "mixed forest with southern broadleaves south of it"
+        ]
+      },
+      "source_ids": [
+        "np_limes"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Secondary source; a gradual zone, not a line.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_yard_forms",
+      "country": "NO",
+      "region": "norway_by_region",
+      "context": "Farmyard forms",
+      "feature": "farmyard",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "cluster in Vestlandet",
+          "row in Setesdal and Telemark",
+          "double yard in Gudbrandsdal",
+          "open square in Østlandet",
+          "closed square in Trøndelag",
+          "irregular in Northern Norway"
+        ]
+      },
+      "source_ids": [
+        "np_tun"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Historic main types; modern farms differ.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_notodden_terraces",
+      "country": "NO",
+      "region": "telemark_notodden",
+      "context": "Company town by social level",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "factory by the water",
+          "workers garden-city housing on the terrace above",
+          "officials housing on the next terrace",
+          "white company house at the top"
+        ]
+      },
+      "source_ids": [
+        "np_rjukan"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_rjukan_plan",
+      "country": "NO",
+      "region": "telemark_rjukan",
+      "context": "Company town built in about two decades",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "planned housing on the valley floor",
+          "garden-city model with many house types",
+          "front gardens"
+        ]
+      },
+      "source_ids": [
+        "np_rjukan"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_finnmark_rebuild",
+      "country": "NO",
+      "region": "finnmark_north_troms",
+      "context": "Rebuilt settlement after 1944-1945",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "almost no buildings older than 1945",
+          "rebuilding until the early 1960s"
+        ]
+      },
+      "source_ids": [
+        "np_finnmark"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_roros_houses",
+      "country": "NO",
+      "region": "innlandet_roros",
+      "context": "Copper mining town",
+      "feature": "settlement_structure",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "timber houses around courtyards",
+          "dark pitch-treated log facades on many houses"
+        ]
+      },
+      "source_ids": [
+        "np_roros"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Secondary source; about eighty historic houses.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_kristinestad",
+      "country": "FI",
+      "region": "ostrobothnia_kristinestad",
+      "context": "Wooden grid town planned 1651",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "narrow streets and low houses",
+          "main house parallel to the street",
+          "many outbuildings inside the plot"
+        ]
+      },
+      "source_ids": [
+        "np_kristinestad"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_kasko",
+      "country": "FI",
+      "region": "ostrobothnia_kasko",
+      "context": "Oversized wooden grid town planned in the 1700s",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "long straight streets with short cross streets",
+          "roomy plots, some unfenced",
+          "large broadleaved trees on the plots",
+          "square harbour market on the axis to the church"
+        ]
+      },
+      "source_ids": [
+        "np_kasko"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_rafso",
+      "country": "FI",
+      "region": "satakunta_rafso",
+      "context": "Harbour and sawmill community, grid of 1874",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "elongated grid",
+          "modest uniform wooden houses on green plots",
+          "row of nine workers houses"
+        ]
+      },
+      "source_ids": [
+        "np_rafso"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_narpes_stables",
+      "country": "FI",
+      "region": "ostrobothnia_narpes",
+      "context": "Church stables",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "about 150 red-painted one-room stables side by side",
+          "gable to the road",
+          "shingle-covered gable roof extended over the door"
+        ]
+      },
+      "source_ids": [
+        "np_narpes"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Unique in Finland according to the source.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_post_road",
+      "country": "FI",
+      "region": "ostrobothnia_narpes",
+      "context": "Crown road across drained bog",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "straight line of about thirty kilometres",
+          "birch rows",
+          "cut stone gateposts at farm entrances"
+        ]
+      },
+      "source_ids": [
+        "np_postroad"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_verla_mill",
+      "country": "FI",
+      "region": "kymenlaakso_verla",
+      "context": "Groundwood and board mill",
+      "feature": "industrial_site",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "ornate red-brick mill buildings",
+          "wooden owner house in a park",
+          "workers housing partly across the river"
+        ]
+      },
+      "source_ids": [
+        "np_verla"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_veteran_house",
+      "country": "FI",
+      "region": "finland_postwar",
+      "context": "Type-drawn house from 1944",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "1.5 storeys and near-square plan",
+          "timber, gable roof and central chimney",
+          "house at the street side of a square plot"
+        ]
+      },
+      "source_ids": [
+        "np_front"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Secondary source.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_dk_east_west",
+      "country": "DK",
+      "region": "denmark_east_west",
+      "context": "Farmed landscape",
+      "feature": "landscape",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "dense villages on clay moraine in the east",
+          "farms moved out to their fields after the late 1700s",
+          "small fields framed by windbreaks on sandy western soil",
+          "plantations on former heath"
+        ]
+      },
+      "source_ids": [
+        "np_dk_land"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_dk_town_house",
+      "country": "DK",
+      "region": "denmark_market_towns",
+      "context": "Older town houses",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "limed facades in yellow, pink or red",
+          "red clay tile roofs"
+        ]
+      },
+      "source_ids": [
+        "np_dk_town"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "One described place or area; not a frequency and not transferable to other regions without evidence.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_iceland_house",
+      "country": "IS",
+      "region": "iceland",
+      "context": "Ordinary low town house",
+      "feature": "building",
+      "evidence": "community_hypothesis",
+      "parameters": {
+        "candidate_traits": [
+          "two or three storeys and pitched roof",
+          "timber frame with corrugated metal or boards",
+          "bright paint"
+        ]
+      },
+      "source_ids": [
+        "np_is_arch"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Secondary source.",
+      "activation": "research_only"
+    },
+    {
+      "id": "np_coast_houses",
+      "country": "SE",
+      "region": "bohuslan_coast",
+      "context": "Older houses in seven coastal settlements, inventoried 2010",
+      "feature": "coastal_building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "white the commonest facade colour in every settlement",
+          "yellow, pastel or light grey as secondary colours",
+          "falu red a minority on dwellings",
+          "clay or concrete tile on nearly all roofs",
+          "timber panel on most facades"
+        ]
+      },
+      "source_ids": [
+        "np_coast_1",
+        "np_coast_2",
+        "np_coast_5",
+        "np_coast_6",
+        "np_coast_9",
+        "np_coast_10"
+      ],
+      "note": "Independently paraphrased; see nordic_places_followup.md.",
+      "limitations": "Counts are in the follow-up document. Quick assessment with missing entries; not valid for inland Småland or Norrbotten.",
       "activation": "research_only"
     }
   ]
