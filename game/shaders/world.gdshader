@@ -169,19 +169,6 @@ vec3 road_surface(vec4 c,vec2 p,float px){
     a*=1.-(1.-smoothstep(.005,.017+px,k))*step(.7-.2*old,vn(p*.3+3.))*.3*old*fd(.05,px);}
   return a*(1.+grain(p,px)*(.1+.16*old));}
 
-// the fjäll's dwarf shrub heath, as a surface: crowberry dark all year, bilberry and creeping birch that turn red, pale lichen on what is dry, in calm
-// patches metres across that run into each other. Fine contrast is kept low on purpose (the user, 2026-12-22: far too noisy); k: how much grows here
-vec3 heath(vec3 a,vec2 p,float px,float k){
-  mat2 r1=mat2(vec2(.80,.60),vec2(-.60,.80)),r2=mat2(vec2(.39,.92),vec2(-.92,.39));  // each layer turned its own way, so no grid shows
-  float f1=vn(r1*p*1.7),n1=fd(.6,px),big=fd(2.,px),fray=(f1-.5)*.16*n1;  // frays the patches' edges
-  float e=vn(p*.13)*.65+mix(.5,vn(r1*p*.5+3.),big)*.35+fray,d=vn(r2*p*.16+40.)*.65+mix(.5,vn(p*.6+17.),big)*.35-fray,l=vn(r1*p*.22+80.)*.65+mix(.5,vn(r2*p*.9+60.),fd(1.1,px))*.35+fray;
-  vec3 red=mix(vec3(.43,.31,.19),mix(g_leaf_a,g_leaf_b,.5)*vec3(.8,.42,.34),g_lm);
-  vec3 c=mix(mix(a*.84,vec3(.4,.35,.22),.4),vec3(.27,.28,.18),smoothstep(.485,.515,e)*.42);
-  c=mix(c,red,smoothstep(.505,.535,d)*.45);
-  c=mix(c,vec3(.6,.57,.46),smoothstep(.69,.71,l)*.28);
-  c*=1.+(f1-.5)*.16*n1+(vn(r2*p*6.)-.5)*.12*fd(.17,px);
-  return mix(a*clumps(turf(p,px)),c,k);}
-
 vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
   bool wallS=abs(N.y)<.35;vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
   if(m==6&&al<.75){  // horizontal boards (vertex alpha .5, generator.gd): each board's lower edge laps over the next and shades it
@@ -206,7 +193,7 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     float c=vn(P.xz*.9)*.5+vn(P.xz*3.3)*.3+(.5+grain(P.xz,px))*.2*fd(.2,px);
     a*=mix(1.,c<.4?.72:c>.62?1.15:1.,rk);
     if(N.y<.85)a*=1.-rk*.2*step(.78,fract(P.y*.45+vn(P.xz*.15)*2.))*fd(1.,px);  // strata on the steep faces
-  }  // what grows on it: heath(), after the season's tint
+    float gk=1.-rk;float g=turf(P.xz,px);a*=mix(clumps(g),1.,rk);}
   else if(m==10){  // grass in tufts and clumps, a few flowers
     float g=turf(P.xz,px);
     a*=clumps(g);
@@ -226,10 +213,7 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     }
     a*=1.+grain(P.xz,px)*.16;}
   else if(m==11)a*=(1.+grain(P.xz,px)*.2)*(.94+.12*vn(P.xz*.7))*stones(P.xz,px);
-  else if(m==12&&al<.91){  // the fjäll's dwarf birch and willow (fjall_generator.gd _scrub): soft bushes a metre across, low contrast
-    float l=vn3(P*.9)*.6+vn3(P*2.6)*.4*fd(.38,px)+.2*(1.-fd(.38,px));
-    a*=mix(.8,1.06,smoothstep(.46,.5,l))*(1.+(vn3(P*7.)-.5)*.14*fd(.14,px))*(.75+.4*clamp(N.y,0.,1.));}
-  else if(m==12&&al<.95){  // a hedge (alpha .92-.94, generator.gd _plots): twigs and leaves at a hand's scale, not the crowns' big clumps
+  else if(m==12&&al<.95){  // a scrub carpet or a hedge (alpha .9, fjall_generator.gd _scrub; .92-.94, generator.gd _plots): twigs and leaves at a hand's scale, not the crowns' big clumps
     float l=vn3(P*2.8)*.45+vn3(P*7.)*.35*fd(.2,px)+h3(floor(P*14.))*.2*fd(.08,px);
     a*=l>.6?1.28:l<.4?.6:1.;a*=.75+.4*clamp(N.y,0.,1.);}
   else if(m==5||m==12){  // foliage in clumps: lit tops, dark pockets
@@ -451,11 +435,9 @@ void fragment(){
   if(m==15){a=cabin(lp,normalize(lp-lc),ls,col.rgb,cgl,csun);
     float fr=g_frost*step(.3,car_h)*step(.4,fract(col.a*6.+.5));  // parked cars only (traffic.gd marks a moving car's alpha), most of them
     a=mix(a,vec3(.92,.95,.98),clamp(fr*(.8+1.4*vn(lp.zy*5.+lp.x*3.)-.5),0.,.95));}  // frost: patchy, thickest in the corners
-  if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,col.a<.91?vn(P.xz*.6)*.6+vn(P.xz*3.7)*.4:h3(floor(P*.9)))*(col.a<.91?mix(vec3(.62,.54,.42),vec3(.62,.34,.27),smoothstep(.87,.89,col.a)):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, willow (.86) a dull yellow; evergreen hedges (alpha .92) stay as they are
-    if(col.a<.91)a=mix(a,vec3(1.04,1.,.84)*dot(a,vec3(.3,.59,.11)),.42*(1.-smoothstep(0.,.12,a.r-a.g)));  // grey-green leaves, not a lawn's; autumn's reds stay
+  if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, not yellow; evergreen hedges (alpha .92) stay as they are
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
-  if(m==10&&col.a<.99)a=heath(a,P.xz,dist*g_pxk,smoothstep(.45,.9,col.a)*smoothstep(.6,.8,N.y)*mix(.25,1.,fd(2.5,dist*g_pxk)));
   if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;tilled=fm>.62;if(fm>.5)a=field(a,P,fm,dist*g_pxk,1.-smoothstep(SWARD_R*.7,SWARD_R,distance(P.xz,CAMERA_POSITION_WORLD.xz)));}}
   if(m==22&&!instanced){vec4 c0=texelFetch(g_crops,ivec2(int(col.r*16.),0),0),c1=texelFetch(g_crops,ivec2(int(col.r*16.),1),0);  // a crop's side: stalks, darker down among them
     vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);

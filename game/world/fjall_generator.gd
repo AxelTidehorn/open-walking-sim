@@ -191,7 +191,7 @@ func _alpine(x: float, z: float, alt: float, slope: float, wet: float, facing :=
 	c = c.lerp(Color("#a8a08a").lerp(Color("#8e8878"), n3), clampf(gravel, 0, 1) * (.55 + .45 * n2))  # bare gravel on knolls and river banks
 	var snow := _smooth(0, 1, (_smooth(1200, 1550, alt - 200 * facing + (n1 - .5) * 320) + _smooth(1800, 2050, alt) * .5) * _smooth(1.1, .5, slope) * (.4 + 1.0 * n2 * n3) - .22)  # summer snow: scattered patches in north-facing hollows; the orthophoto of mid-July shows 1-2 % snow
 	c = c.lerp(Color("#eaf0f6"), snow)
-	c.a = clampf(1.0 - rock * .85 - scree * .4 - gravel * .5, .1, .985) * (1 - snow)  # never 1: that is a lawn to world.gdshader
+	c.a = clampf(1.0 - rock * .85 - scree * .4 - gravel * .5, .1, 1.0) * (1 - snow)
 	return c
 
 
@@ -663,10 +663,10 @@ const MAT_H := .55  # dwarf birch, metres at its thickest
 const MAT_FROM := .5  # the field (times the ragged edge's noise) where a mat begins
 const WILLOW_H := 1.1
 const MAT_RANGE := 260.0  # drawn within this of a 64 m tile's middle
-const BIRCH_A := Color(.30, .345, .19, .9)  # alpha .9: the shader draws it as a carpet, red in autumn (willow .86: yellow; .92 is an evergreen hedge)
+const BIRCH_A := Color(.30, .345, .19, .9)  # alpha .9: the shader draws it as a carpet, red in autumn (willow .92: yellow)
 const BIRCH_B := Color(.37, .39, .2, .9)
-const WILLOW_A := Color(.35, .4, .28, .86)  # about as bright as the birch: the season's leaf tint scales by brightness
-const WILLOW_B := Color(.4, .44, .32, .86)
+const WILLOW_A := Color(.35, .4, .28, .92)  # about as bright as the birch: the season's leaf tint scales by brightness
+const WILLOW_B := Color(.4, .44, .32, .92)
 const MAT_EDGE := Color(.4, .4, .25, .9)
 var mat_field := PackedFloat32Array()  # _thicket on the MAT_CELL grid from -near
 var mat_n := 0
