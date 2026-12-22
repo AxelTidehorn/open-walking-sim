@@ -37,7 +37,7 @@ func _init() -> void:
 	# the tile's ground mesh must agree with height(), or huts and cairns float
 	var worst := 0.0
 	for m in W.meshes:
-		if m.cls != WorldGenerator.GRASS or m.verts.size() < 100000: continue
+		if not m.get("ground", false): continue  # the ground itself: a path's turf edges are grass too, and stand above it
 		for k in range(0, m.verts.size(), 3 * 53):
 			var c: Vector3 = (m.verts[k] + m.verts[k + 1] + m.verts[k + 2]) / 3
 			if absf(c.x) < 1190 and absf(c.z) < 1190: worst = maxf(worst, absf(c.y - G.height(c.x, c.z)))
