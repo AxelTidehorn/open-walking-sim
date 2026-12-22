@@ -4,7 +4,7 @@ extends Node
 
 const LENS := [14, 20, 24, 28, 35, 40, 50, 85]
 const ROWS := [270, 360, 480]
-const GRAIN := [0.0, .08, .17]
+const GRAIN := [0.0, .15, .3]
 const GRAIN_N := ["av", "lätt", "medel"]
 
 var state := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, fog = 0.0, season = 0, rows = 2, lens = 3, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline: blue hour (D-002), the sun at about -5° on the summer day

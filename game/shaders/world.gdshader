@@ -185,7 +185,7 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     a=mix(a,vec3(.62,.6,.56),max(step(fract(u),.08),step(fract(P.y/.16),.16))*.55*k);}
   else if(m==8){a*=1.+(vn3(P*.7)-.5)*.18+(vn3(P*3.)-.5)*.1*fd(.35,px);}  // plinths are geometry now (generator.gd): the ground is no longer at y = 0
   else if(m==9){  // roof rows; flat roofs get speckle
-    if(N.y>.9)a*=1.+(h1(floor(P.xz*4.))-.5)*.2*fd(.25,px);
+    if(N.y>.97)a*=1.+(h1(floor(P.xz*4.))-.5)*.2*fd(.25,px);
     else if(al<.75){a*=1.-step(fract(s/.55),.1)*.45*fd(.55,px);a*=.95+.1*fract(s/.55);}  // sheet metal (alpha .5): standing seams down the slope
     else{a*=1.-step(fract(P.y/.2),.3)*.25*fd(.2,px);a*=1.+(h1(vec2(floor(s/.3),floor(P.y/.2)))-.5)*.1*fd(.3,px);}}
   else if(m==10&&al<.99){  // ground with its own colour (alpha < 1, Sälka): scree, rock and gravel instead of grass tufts
@@ -286,12 +286,14 @@ void vertex(){
     // the small top pieces: a cereal's ears, a reed's panicle, flowers on some stalks of some tufts, berries
     bool top=(k>=1&&k<=3)?c0.a*3.>.45:k==10?true:c1.a>.5&&(sprig?fract(id*5.7+INSTANCE_CUSTOM.b*3.)>.35:(k==8||k==11)&&fract(id*3.1+INSTANCE_CUSTOM.b*7.)>.8);
     if((ear>.5&&!top)||h<.02||g_snow>.6)VERTEX=vec3(0.);
-    else{VERTEX.y*=h;VERTEX.xz*=sprig?1.:.6+.4*min(h,1.);
+    else{VERTEX.y*=h;VERTEX.xz*=sprig?1.:.6+.4*min(h,1.);col=vec4(INSTANCE_CUSTOM.r,0.,id,up);
+      if(up>0.){  // the foot stands still
       float s=min(wind_k(),1.4)*(sprig?.25:1.),g=gusts(o.xz);vec2 dir=wind_dir();
       float lean=min(s*(.06+.62*g+(.04+.13*g)*sin(TIME*4.6+id*5.+dot(o.xz,vec2(1.1,.8)))),1.15)*up;  // radians: gusts run through the field and lay it over, and it quivers in them
       vec2 b=(dir*sin(lean)+vec2(-dir.y,dir.x)*s*(.02+.06*g)*up*sin(TIME*3.7+id*20.+o.x*2.+o.z))*h*up;
-      VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(b.x,(cos(lean)-1.)*h*up,b.y);
-      col=vec4(INSTANCE_CUSTOM.r,ear>.5?1.:lean*.4,id,up);}}  // g: 1 a top piece, under .5 a stalk and how far it leans
+      vec3 mx=MODEL_MATRIX[0].xyz,mz=MODEL_MATRIX[2].xyz;  // the inverse of a turned and stretched, upright tuft
+      VERTEX+=vec3(dot(mx.xz,b)/dot(mx,mx),(cos(lean)-1.)*h*up,dot(mz.xz,b)/dot(mz,mz));
+      col.g=ear>.5?1.:lean*.4;}}}  // g: 1 a top piece, under .5 a stalk and how far it leans
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   if(cls==23)lp=VERTEX;  // a car's paint: its own space, so the dirt rides with it
   if(cls==15)car_h=h1(MODEL_MATRIX[3].xz);

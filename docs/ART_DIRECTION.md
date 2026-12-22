@@ -26,7 +26,7 @@ These traits define the style. A build that loses one of them has drifted.
 | Pixel detail per material | Boards, brick courses, roof rows, grass tufts, asphalt cracks, foliage clumps. Detail fades out before it becomes smaller than about 1.5 pixels, so it does not crawl. |
 | Bright silhouette edges | The top edge of a silhouette against distance catches the sky colour. |
 | Smeared reflections | Lamp and tail-lamp reflections on wet asphalt and water as broken vertical streaks. |
-| Grain | Animated film grain at screen resolution, after the palette snap. |
+| Grain | Animated film grain, 1/1000 of the screen's height per grain so it is as strong on a dense tablet screen, after the palette snap. |
 | Low internal resolution | Rendered at a few hundred rows and upscaled sharply. |
 
 **Baseline** (the state 04 opens in): blue hour, 480 rows, palette on, dither on, light effects on, medium grain, 40 mm, summer.

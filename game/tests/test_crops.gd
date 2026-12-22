@@ -52,6 +52,8 @@ func _init() -> void:
 	var on_rows := pts.size() > 0
 	for p in pts: on_rows = on_rows and absf(fposmod((p - Vector2(3, 5)).dot(across) - .0625 + .1, .375) - .1) < .001 and Rect2(8, 16, 8, 8).has_point(p)
 	_check("cereal tufts stand on the parcel's rows, inside their square", on_rows)
+	var far: Array = sward.TIERS.map(func(t: Array) -> int: return sward.tuft(t[1], t[2]).surface_get_array_index_len(0) / 3)
+	_check("a tuft's triangles by distance: %s" % [far], far[0] <= 27 and far[1] <= 10 and far[2] <= 4)
 	_check("wild growth by land cover", sward.wild(4232, 0) == Crops.MEADOW and sward.wild(112, .7) == Crops.BLUEBERRY and sward.wild(111, .9) == Crops.LINGON and sward.wild(112, .1) == -1 and sward.wild(3, .9) == -1)
 	_check("berries in August, none in winter", Crops.state(Crops.BLUEBERRY, 210, 57.0)[5] > .5 and Crops.state(Crops.LINGON, 250, 57.0)[5] > .5 and Crops.state(Crops.BLUEBERRY, 20, 57.0)[5] < .5)
 	print("crop checks passed" if ok else "CROP CHECKS FAILED")

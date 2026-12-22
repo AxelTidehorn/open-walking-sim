@@ -214,6 +214,9 @@ func _initialize() -> void:
 	var cam := w.spawn
 	var bad := _check_wheels()
 	if bad: print("FAIL wheel rig")
+	var foot := AABB()
+	for q in TR._footprint(2.55, 1.2): foot = foot.expand(q)
+	if foot.size.z < 5.0 or foot.size.x > 2.5 or TR.CONTACT_UP.S < 0.0: bad += 1; print("FAIL the dark under a car lies across it or in the road ", foot.size)
 	if _check_ride(): bad += 1; print("FAIL suspension response")
 	bad += _check_turns(t)
 	bad += _check_buses(w)

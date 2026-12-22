@@ -22,6 +22,7 @@ const PARTS := [["S", 4], ["Q", 4], ["B", 23], ["Gl", 15], ["K", 4], ["C", 4], [
 const WHEEL_PARTS := ["W", "R"]
 const CONTACT := ["S", "Q"]  # the dark footprint on the road under a moving car (as a parked one has, generator._car_contact): outer step, inner step
 const CONTACT_COL := {"S": "#2c2e34", "Q": "#1c1d21"}
+const CONTACT_UP := {"S": .05, "Q": .06}  # over the tyres' feet, which stand on the road: lower and the asphalt hides it
 const N := 8
 const FAR := 230.0
 const SPEED := {storgata = 12.0, tertiary = 12.0, secondary = 13.0, residential = 8.0, unclassified = 8.0, living_street = 4.5, service = 4.5}
@@ -117,14 +118,14 @@ func _init(world_: WorldView) -> void:
 	world.root.add_child(self)
 
 
-static func _footprint(hl: float, hw: float) -> PackedVector3Array:  # a rounded rectangle (cut corners), flat, facing up: a fan from its middle
+static func _footprint(hl: float, hw: float) -> PackedVector3Array:  # a rounded rectangle (cut corners) along z, as a car lies, flat: a fan from its middle
 	var c := .45
 	var ring := [[-hl, -(hw - c)], [-(hl - c), -hw], [hl - c, -hw], [hl, -(hw - c)], [hl, hw - c], [hl - c, hw], [-(hl - c), hw], [-hl, hw - c]]
 	var v := PackedVector3Array()
 	for i in ring.size():
 		var a: Array = ring[i]
 		var b: Array = ring[(i + 1) % ring.size()]
-		v.append_array([Vector3.ZERO, Vector3(b[0], 0, b[1]), Vector3(a[0], 0, a[1]), Vector3.ZERO, Vector3(a[0], 0, a[1]), Vector3(b[0], 0, b[1])])
+		v.append_array([Vector3.ZERO, Vector3(b[1], 0, b[0]), Vector3(a[1], 0, a[0]), Vector3.ZERO, Vector3(a[1], 0, a[0]), Vector3(b[1], 0, b[0])])
 	return v
 
 
@@ -710,7 +711,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 			mm.visible_instance_count = list.size()
 			for i in list.size():
 				var c: Dictionary = list[i]
-				mm.set_instance_transform(i, c.road * Transform3D(Basis(), Vector3(0, -.012 + (.004 if part[0] == "Q" else 0.0), 0)) if part[0] in CONTACT else c.node.transform)
+				mm.set_instance_transform(i, c.road * Transform3D(Basis(), Vector3(0, CONTACT_UP[part[0]], 0)) if part[0] in CONTACT else c.node.transform)
 				mm.set_instance_custom_data(i, _colour(part[0], c, lit))
 
 		for i in list.size():

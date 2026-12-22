@@ -1,7 +1,7 @@
 # What grows round the walker (Experiment, 2026-12-21): the fields' crops as tufts on their rows, and what grows wild by the land cover
 # (meadow, sedge, reed, clearing grass, blueberry and lingonberry), in CELL m squares built as you come near and dropped behind you. Only
 # the place and the kind are fixed here; height, colour, flowers, berries and wind are the shader's (world.gdshader, class SWARD), so the
-# season needs no rebuild. Past NEAR a tuft is drawn with fewer, wider stalks; past R the ground's own drawing carries on.
+# season needs no rebuild. Further off a tuft is drawn with fewer, wider stalks (TIERS); past R the ground's own drawing carries on.
 extends Node3D
 
 const Crops := preload("res://world/crops.gd")
@@ -9,17 +9,17 @@ const CELL := 8.0
 const SPACING := .36
 const WILD_SPACING := .45
 const R := 36.0  # world.gdshader SWARD_R
-const NEAR := 18.0
+const TIERS := [[11.0, 9, .032], [20.0, 5, .055], [INF, 2, .13]]  # up to so many metres off: stalks in a tuft, half their width
 const SPRIG_R := 23.0  # the shrubs are low: gone at .65 R (world.gdshader the same)
-const PER_FRAME := 2  # cells built a frame; the first frame in a place builds them all
 
 var world: WorldView
-var mat: ShaderMaterial
-var grass := tuft(9, .032)
-var grass_far := tuft(4, .07)
+var mats := []  # one per tier, alike but for when they are drawn: the nearest first and all before the ground, so what they hide is not shaded
+var grass := TIERS.map(func(t: Array) -> ArrayMesh: return tuft(t[1], t[2]))
 var shrub := sprig()
 var patch := FastNoiseLite.new()  # seed 0: the same patches every time
 var cells := {}  # Vector2i -> [grass MultiMeshInstance3D or null, shrubs or null]
+var task := -1  # the cell being worked out on another thread: up to 70 ms on a PC, a stutter for every few steps on the walker's own
+var made := []  # what it came to: [cell, world, grass, shrubs], the last two as _grown gives them
 
 
 static func tuft(stalks: int, width: float) -> ArrayMesh:  # 1 m tall, the shader scales it to the plant. UV: x a number per stalk (+1 on an ear), y the height up it
@@ -36,9 +36,12 @@ static func tuft(stalks: int, width: float) -> ArrayMesh:  # 1 m tall, the shade
 		c.append_array([Vector2(id, 0), Vector2(id, 0), Vector2(id, top.y)])
 		var low := top - Vector3.UP * .12
 		var mid := top - Vector3.UP * .05
+		var tip := top + Vector3.UP * .02
 		var w := width * .7
-		v.append_array([low, mid - side * w, top + Vector3.UP * .02, low, top + Vector3.UP * .02, mid + side * w])
-		for h in [low.y, mid.y, top.y, low.y, top.y, mid.y]: c.append(Vector2(id + 1.0, h))
+		var ear := [low, mid - side * w, tip, low, tip, mid + side * w] if stalks > 5 else [low - side * w, low + side * w, tip]
+		for p: Vector3 in ear:
+			v.append(p)
+			c.append(Vector2(id + 1.0, p.y))
 	return _mesh(v, c)
 
 
@@ -68,9 +71,10 @@ static func _mesh(v: PackedVector3Array, uv: PackedVector2Array) -> ArrayMesh:
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
 	a[Mesh.ARRAY_TEX_UV] = uv
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return am
+	var st := SurfaceTool.new()  # shared corners: each one's sway is worked out once
+	st.create_from_arrays(a)
+	st.index()
+	return st.commit()
 
 
 # What grows wild where the land cover is k (NMD): a Crops kind, or -1 for nothing. u picks the patch, 0..1.
@@ -91,7 +95,8 @@ func update(w: WorldView, eye: Vector3) -> void:
 		for m in cells.values(): for mi in m: if mi: mi.queue_free()
 		cells.clear()
 		world = w
-		mat = w.material(WorldGenerator.SWARD, true, false)
+		mats = TIERS.map(func(_t: Array) -> ShaderMaterial: return w.material(WorldGenerator.SWARD, true, false))
+		for i in TIERS.size(): mats[i].render_priority = i - TIERS.size()
 	var p := Vector2(eye.x, eye.z)
 	var n := ceili(R / CELL)
 	var here := Vector2i((p / CELL).floor())
@@ -99,9 +104,17 @@ func update(w: WorldView, eye: Vector3) -> void:
 	for j in range(-n, n + 1):
 		for i in range(-n, n + 1):
 			var k := here + Vector2i(i, j)
-			if not cells.has(k) and ((Vector2(k) + Vector2(.5, .5)) * CELL).distance_to(p) < R + CELL: want.append(k)
+			if not cells.has(k) and ((Vector2(k) + Vector2(.5, .5)) * CELL).distance_to(p) < R + CELL and not _tile(k, w).is_empty(): want.append(k)  # a tile not loaded yet: later
 	want.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a - here).length_squared() < Vector2(b - here).length_squared())
-	for i in want.size() if first else mini(want.size(), PER_FRAME): _build(want[i])
+	if first or w.sync: for k in want: _place(k, _build(k, _tile(k, w)))  # before the place is shown; automation, so every run draws the same
+	elif task >= 0:
+		if WorkerThreadPool.is_task_completed(task):
+			_wait()
+			if made[1] == w and not cells.has(made[0]): _place(made[0], made[2])
+	elif not want.is_empty():
+		var k := want[0]
+		var tile := _tile(k, w)  # here, not on the thread: tiles come and go
+		task = WorkerThreadPool.add_task(func() -> void: made = [k, w, _build(k, tile)])
 	for k: Vector2i in cells.keys():
 		var m: Array = cells[k]
 		if absi(k.x - here.x) > n + 1 or absi(k.y - here.y) > n + 1:
@@ -110,9 +123,18 @@ func update(w: WorldView, eye: Vector3) -> void:
 			continue
 		var d := ((Vector2(k) + Vector2(.5, .5)) * CELL).distance_to(p)
 		if m[0]:
-			var mesh := grass if d < NEAR else grass_far
-			if m[0].multimesh.mesh != mesh: m[0].multimesh.mesh = mesh
+			var i := TIERS.find_custom(func(t: Array) -> bool: return d < t[0])
+			if m[0].multimesh.mesh != grass[i]: m[0].multimesh.mesh = grass[i]
+			if m[0].material_override != mats[i]: m[0].material_override = mats[i]
 		if m[1]: m[1].visible = d < SPRIG_R + CELL * .7
+
+
+func _wait() -> void:
+	if task >= 0: WorkerThreadPool.wait_for_task_completion(task)
+	task = -1
+
+
+func _exit_tree() -> void: _wait()
 
 
 # The places for tufts in the CELL square at o for a parcel's seed [x, z, crop, row angle]: on its rows, the same ones the ground draws
@@ -144,12 +166,15 @@ static func lattice(o: Vector2, seed: Vector4) -> PackedVector2Array:
 	return out
 
 
-func _build(k: Vector2i) -> void:
-	var o := Vector2(k) * CELL
-	var mid := o + Vector2(.5, .5) * CELL
+func _tile(k: Vector2i, w: WorldView) -> Dictionary:  # the loaded tile a cell lies in, {} for none
+	var mid := (Vector2(k) + Vector2(.5, .5)) * CELL
 	var tile := {}
-	for t in world.tiles: if maxf(absf(mid.x - t.o.x), absf(mid.y - t.o.y)) <= t.half: tile = t
-	if tile.is_empty(): return  # not loaded yet: try again
+	for t in w.tiles: if maxf(absf(mid.x - t.o.x), absf(mid.y - t.o.y)) <= t.half: tile = t
+	return tile
+
+
+func _build(k: Vector2i, tile: Dictionary) -> Array:  # what grows in a cell: [grass, shrubs] as _grown gives them. Only reads: it runs on a thread
+	var o := Vector2(k) * CELL
 	var g: WorldGenerator = tile.gen
 	var xs: Array[Transform3D] = []
 	var cs := PackedColorArray()
@@ -158,15 +183,15 @@ func _build(k: Vector2i) -> void:
 	var lm: Vector2 = local + Vector2(.5, .5) * CELL
 	var near := INF
 	for sd in seeds: near = minf(near, lm.distance_to(Vector2(sd.x, sd.y)))
-	for pi in seeds.size():
+	var here := range(seeds.size()).filter(func(i: int) -> bool: return lm.distance_to(Vector2(seeds[i].x, seeds[i].y)) <= near + CELL * 1.5)  # the others are nearest to no point of this square
+	for pi: int in here:
 		var sd := seeds[pi]
-		if lm.distance_to(Vector2(sd.x, sd.y)) > near + CELL * 1.5: continue  # no point of this square is nearest to it
 		var crop := int(sd.z)
 		var ley := crop == 0 or crop == 7
 		var across := Vector2(-sin(sd.w), cos(sd.w))
 		var along := Vector2(cos(sd.w), sin(sd.w))
 		for q in lattice(local, sd):
-			if g.field_mask(q.x, q.y) < WorldGenerator.HEADLAND or g.parcel_at(q) != pi or g.in_street(q, .3): continue
+			if g.field_mask(q.x, q.y) < WorldGenerator.HEADLAND or here.any(func(i: int) -> bool: return q.distance_squared_to(Vector2(seeds[i].x, seeds[i].y)) < q.distance_squared_to(Vector2(sd.x, sd.y))) or g.in_street(q, .3): continue
 			var r := fposmod(sin((q.x + tile.o.x) * 127.1 + (q.y + tile.o.y) * 311.7) * 43758.5453, 1.0)
 			if ley: q += Vector2(r - .5, fposmod(r * 57.0, 1.0) - .5) * SPACING
 			else: q += along * (r - .5) * .15
@@ -180,7 +205,7 @@ func _build(k: Vector2i) -> void:
 	var wxs: Array[Transform3D] = []
 	var wcs := PackedColorArray()
 	if not Atmosphere.fjall: _wild(g, tile.o, o, xs, cs, wxs, wcs)  # the fjäll's ground has its own growth
-	cells[k] = [_instances(grass, o, xs, cs), _instances(shrub, o, wxs, wcs)]
+	return [_grown(xs, cs), _grown(wxs, wcs)]
 
 
 func _wild(g: WorldGenerator, to: Vector2, o: Vector2, xs: Array[Transform3D], cs: PackedColorArray, wxs: Array[Transform3D], wcs: PackedColorArray) -> void:
@@ -217,24 +242,42 @@ func _wild(g: WorldGenerator, to: Vector2, o: Vector2, xs: Array[Transform3D], c
 				cs.append(c)
 
 
-func _instances(mesh: Mesh, o: Vector2, xs: Array[Transform3D], cs: PackedColorArray) -> MultiMeshInstance3D:
-	if xs.is_empty(): return null
+func _place(k: Vector2i, grown: Array) -> void:
+	cells[k] = [_instances(grass[0], k, grown[0]), _instances(shrub, k, grown[1])]
+
+
+func _grown(xs: Array[Transform3D], cs: PackedColorArray) -> Array:  # [MultiMesh buffer, lowest foot, highest]
+	var b := PackedFloat32Array()
+	b.resize(xs.size() * 16)
+	var lo := INF
+	var hi := -INF
+	for i in xs.size():
+		var x := xs[i].basis.x
+		var y := xs[i].basis.y
+		var z := xs[i].basis.z
+		var o := xs[i].origin
+		var j := i * 16
+		b[j] = x.x; b[j + 1] = y.x; b[j + 2] = z.x; b[j + 3] = o.x
+		b[j + 4] = x.y; b[j + 5] = y.y; b[j + 6] = z.y; b[j + 7] = o.y
+		b[j + 8] = x.z; b[j + 9] = y.z; b[j + 10] = z.z; b[j + 11] = o.z
+		b[j + 12] = cs[i].r; b[j + 13] = cs[i].g; b[j + 14] = cs[i].b; b[j + 15] = cs[i].a
+		lo = minf(lo, o.y)
+		hi = maxf(hi, o.y)
+	return [b, lo, hi]
+
+
+func _instances(mesh: Mesh, k: Vector2i, grown: Array) -> MultiMeshInstance3D:
+	if grown[0].is_empty(): return null
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = mesh
-	mm.instance_count = xs.size()
-	var lo := xs[0].origin.y
-	var hi := lo
-	for i in xs.size():
-		mm.set_instance_transform(i, xs[i])
-		mm.set_instance_custom_data(i, cs[i])
-		lo = minf(lo, xs[i].origin.y)
-		hi = maxf(hi, xs[i].origin.y)
-	mm.custom_aabb = AABB(Vector3(o.x - .5, lo, o.y - .5), Vector3(CELL + 1, hi - lo + 3.5, CELL + 1))  # the mesh is 1 m, the shader stands it up to 3
+	mm.instance_count = grown[0].size() / 16
+	mm.buffer = grown[0]
+	mm.custom_aabb = AABB(Vector3(k.x * CELL - .5, grown[1], k.y * CELL - .5), Vector3(CELL + 1, grown[2] - grown[1] + 3.5, CELL + 1))  # the mesh is 1 m, the shader stands it up to 3
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	mi.material_override = mat
+	mi.material_override = mats[0]
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	return mi

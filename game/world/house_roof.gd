@@ -5,6 +5,7 @@ class_name HouseRoof
 const OUT := .5  # the eaves' overhang
 const DROP := .3  # how far the eave lies under the wall's top
 const END := .4  # the overhang at a gable
+const THIN := 1.25
 
 
 static func draw(g: WorldGenerator, poly: PackedVector2Array, h: float, fc: Dictionary, look: Dictionary, roof: Color, steep: float) -> void:
@@ -18,6 +19,8 @@ static func draw(g: WorldGenerator, poly: PackedVector2Array, h: float, fc: Dict
 	var ridge := []  # per part: [along x, rise]
 	for i in rs.size():
 		var r: Rect2 = rs[i]
+		var soffit := func(q: Vector2) -> Vector3: return Vector3((o + U * q.x + V * q.y).x, h - .06, (o + U * q.x + V * q.y).y)
+		g.quad(WorldGenerator.SOLID, fc.trim, soffit.call(r.position), soffit.call(Vector2(r.end.x, r.position.y)), soffit.call(r.end), soffit.call(Vector2(r.position.x, r.end.y)))  # where the roof goes on over a wall set back, no view up into the attic
 		var host := -1  # the earlier part it leans on, by the longest shared side
 		var best := .3
 		var side := 0
@@ -44,10 +47,11 @@ static func draw(g: WorldGenerator, poly: PackedVector2Array, h: float, fc: Dict
 			var q := o + (U * a + V * (m + t) if ax else U * (m + t) + V * a)
 			return Vector3(q.x, y, q.y)
 		var ends := [a0 - END, a1 + END]
-		var joined := [host >= 0 and side % 2 == 0, host >= 0 and side % 2 == 1]
-		for e in 2: if joined[e]:  # up to the host's ridge where that lies across, else against its gable
+		var into: bool = host >= 0 and ridge[host][0] != ax  # its roof runs into the host's; against a gable it keeps its own, or the space behind a wider part's would stand open
+		var joined := [into and side % 2 == 0, into and side % 2 == 1]
+		for e in 2: if joined[e]:  # up to the host's ridge
 			var c: Vector2 = rs[host].get_center()
-			ends[e] = [a0, a1][e] if ridge[host][0] == ax else c.x if ax else c.y
+			ends[e] = c.x if ax else c.y
 		for sd: float in [-1.0, 1.0]:
 			g.quad(WorldGenerator.ROOF, roof, P.call(ends[0], sd * half, yw), P.call(ends[1], sd * half, yw), P.call(ends[1], 0, h + rise), P.call(ends[0], 0, h + rise))
 			for iv in _free(rs, i, (2 if ax else 0) + (1 if sd > 0 else 0)):  # the eave, not where another part joins on
@@ -86,7 +90,7 @@ static func _drawn_out(g: WorldGenerator, r: Rect2, host: Rect2, side: int, o: V
 	Gutters.add(g, P.call((a + b) / 2, far, lip), V if ax else U, (U if ax else V) * out, OUT, (b - a) / 2 + .15, [(a - b) / 2, (b - a) / 2], fc, look)
 
 
-# The rectangles of a footprint given along its own axes, the largest first. Steps under .3 m are evened out and strips up to the overhang left to it.
+# The rectangles its roofs cover, for a footprint given along its own axes, the largest first. Steps under .3 m are evened out and strips up to the overhang left to it.
 static func parts(p: PackedVector2Array) -> Array[Rect2]:
 	var xs := _cuts(Array(p).map(func(q: Vector2) -> float: return q.x))
 	var ys := _cuts(Array(p).map(func(q: Vector2) -> float: return q.y))
@@ -96,6 +100,22 @@ static func parts(p: PackedVector2Array) -> Array[Rect2]:
 		var a := 0.0
 		for c in Geometry2D.intersect_polygons(cell, p): a += WorldGenerator.area(c)
 		if a > .2 * WorldGenerator.area(cell): on[Vector2i(i, j)] = true  # a slanting wall's cell too, or the wall would stand without a roof
+	for s in 2:  # a wall set back or out less than THIN along most of a side: one roof over both, not a second one just under the first
+		var across: Array[float] = ys if s == 0 else xs
+		var along: Array[float] = xs if s == 0 else ys
+		for j in across.size() - 1:
+			if across[j + 1] - across[j] >= THIN: continue
+			var there := 0.0
+			var gap := {}
+			var open := 0.0
+			for i in along.size() - 1:
+				var c := Vector2i(i, j) if s == 0 else Vector2i(j, i)
+				var step := Vector2i(0, 1) if s == 0 else Vector2i(1, 0)
+				if on.has(c): there += along[i + 1] - along[i]
+				elif on.has(c - step) or on.has(c + step):
+					gap[c] = true
+					open += along[i + 1] - along[i]
+			if there >= open: on.merge(gap)
 	var res: Array[Rect2] = []
 	while not on.is_empty():
 		var best := Rect2()

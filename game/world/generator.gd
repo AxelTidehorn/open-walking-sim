@@ -1728,7 +1728,7 @@ func _buildings(D: Dictionary) -> void:
 			# #70: a hall, a shop or a large untyped block reads as a building by a few working parts: a plinth in another tone, a door
 			# (loading doors on a hall and a big shop) and an unbroken roof edge. The doors wait for the fences (_facade_doors).
 			# a house or barn gets gable roofs by its parts (HouseRoof); where the place has no region, by OSM's type
-			var pitched: bool = not church and ((barn or shed or flats or not big) if not look.is_empty() else no_region and arche == "" and not big and type in Region.HOUSE)
+			var pitched: bool = not church and ((not big or look.kind != "house" or look.known) if not look.is_empty() else no_region and arche == "" and not big and type in Region.HOUSE)
 			if works: pitched = hall.gable
 			var fk := "works" if works or barn else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if arche == "" and not church and type == "yes" and A >= 250 and not shed and not flats else ""
 			facade_on = fk != ""
@@ -3770,14 +3770,14 @@ func _seat(it: Array, type: String) -> Color:  # rgb: seat colour, picked by pos
 	return c
 
 
-# A small grounding cue under a parked car (#52): two muted tonal steps on a rounded footprint inside the chassis, laid on the ground like a road
+# A small grounding cue under a parked car (#52): two dark steps on a rounded footprint a little outside the chassis, laid on the ground like a road
 # marking. Its class follows the surface, so the shader's snow and wet logic treats it as that surface. No random numbers.
 func _car_contact(x: float, z: float, yaw: float) -> void:
 	var q := Vector2(x, z)
 	var paved := ground_kind(x, z) == "road" or _on_drive(q, 0) or park_polys.any(func(pp: PackedVector2Array) -> bool: return in_poly(q, pp))
 	var f := Vector2(sin(yaw), cos(yaw))  # the car's length axis, as the instance transform turns it
 	var w := Vector2(cos(yaw), -sin(yaw))
-	var steps := [[2.1, .95, Color("#3e4044") if paved else Color("#445232")], [1.7, .75, Color("#34363a") if paved else Color("#35402a")]]
+	var steps := [[2.45, 1.15, Color("#2c2e34") if paved else Color("#364228")], [2.15, .95, Color("#1c1d21") if paved else Color("#232b1a")]]
 	for k in steps.size():
 		var hl: float = steps[k][0]
 		var hw: float = steps[k][1]
