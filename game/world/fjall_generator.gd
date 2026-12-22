@@ -421,9 +421,7 @@ func _trail(R: Array) -> void:
 		var e: Array = R[wi]
 		var p := pts(e[1])
 		if _is_bridge(e):
-			var deck := _deck(p)
-			_road(wi, p, 1.6, SOLID, Color("#c8a874"), deck, false)
-			_bridge(p, 1.6, deck)
+			_footbridge(p)
 			for i in p.size() - 1: _mark_planks(p[i], p[i + 1])
 		else: _path(wi, p, Color(0.69, 0.6, 0.41, 0.0) if e[2] == "unpaved" else Color(0.63, 0.55, 0.4, 0.0))
 	inst(MeshKit.icosphere(true), trail_stones, func(it: Array, _i: int) -> Transform3D:

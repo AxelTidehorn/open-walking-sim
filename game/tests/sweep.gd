@@ -29,7 +29,7 @@ const PINS := {
 	"vrigstad": {zfight = 123, float = 353, sunk = 40},
 	"jokkmokk": {zfight = 137, poke = 29, float = 466, sunk = 32},
 	"bracke": {zfight = 87, poke = 26, float = 643, sunk = 93},
-	"salka": {zfight = 44, float = 7},  # 2026-12-19 the shore ramp (terrain.gd SHORE_K): the moss carpet meets the water at a shallower angle, so a
+	"salka": {zfight = 59, float = 7},  # 2026-12-22 44 -> 59: the wider river, and waterways that meet at one level (the same water twice, seen clean in stills); 2026-12-19 the shore ramp (terrain.gd SHORE_K): the moss carpet meets the water at a shallower angle, so a
 	"salka_0_-1": {zfight = 16, float = 18},  # wider 3 mm band along the shore (~2 cm); the herd moved with the dry ground (_wet), a hoof up on a slope
 }
 

@@ -11,6 +11,7 @@ Markhöjdmodell grid 1+), the median over each grid cell. The far rings and Säl
 (zoom 14, ~5 m pixels over a ~30 m surface model).
 """
 import sys, re, json, math, struct, zlib, urllib.request, xml.etree.ElementTree as ET
+import water_fixes
 
 AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing, source)] or None, source of the near grid)
     "moheda": (57.00436, 14.57281, 1300, 5, None, "lm"),  # as in experiments 02-04
@@ -250,6 +251,13 @@ def osm(path):
         if t and inside(nodes[n.get("id")]): points.append((t, nodes[n.get("id")]))
     ways = {w.get("id"): (tags(w), [nodes[nd.get("ref")] for nd in w.findall("nd") if nd.get("ref") in nodes]) for w in root.iter("way")}
 
+    if TILE == (0, 0):  # a further tile meets the corrected water only in the first tile's square
+        water = {"river": ("river", "canal"), "stream": ("stream", "ditch")}
+        wet = [(k, i) for i, (t, pts) in ways.items() for k, v in water.items() if t.get("waterway") in v and t.get("tunnel") != "yes" and pts]
+        mended = water_fixes.mend(AREA, [(k, ways[i][1]) for k, i in wet])
+        for n, (k, pts) in enumerate(mended):
+            ways[wet[n][1] if n < len(wet) else f"fix{n}"] = ({"natural": "water"} if k == "water" else {"waterway": k}, pts)
+
     out = {"b": [], "r": [], "water": [], "river": [], "stream": [], "rail": [], "platform": [], "forest": [], "areas": [], "signals": [], "towers": [], "poi": [], "ctl": [], "stops": []}
     def add_area(key, pts, kind=None):
         if len(pts) >= 4 and pts[0] == pts[-1] and any(map(inside, pts)): out[key].append([kind, pts] if kind else pts)
@@ -439,6 +447,18 @@ if "--buildings" in sys.argv:  # only what each building is (Lantmäteriet's Byg
     old = json.load(open(f"data/{AREA}.json"))
     sys.stderr.write(f"{AREA}: {lm_buildings.tag(old, LL, HALF)}\n")
     if LM_CREDIT not in old["attribution"]: old["attribution"] += LM_CREDIT
+    json.dump(old, sys.stdout, separators=(",", ":"))
+    sys.exit()
+if "--water" in sys.argv:  # only the corrected waterways (water_fixes.py) and their levels, written into data/<area>.json as it is (once: a second run finds no nodes)
+    old = json.load(open(f"data/{AREA}.json"))
+    had = {(k, tuple(map(tuple, p))): L for k in ("river", "stream") for p, L in zip(old[k], old["levels"][k])}
+    lines = water_fixes.mend(AREA, [(k, p) for k in ("river", "stream") for p in old[k]])
+    for k in ("river", "stream"):
+        old[k] = [p for kk, p in lines if kk == k]
+        old["levels"][k] = [had.get((k, tuple(p))) or water_levels(p) for p in old[k]]
+    for p in [p for k, p in lines if k == "water"]:
+        old["water"].append(p)
+        old["levels"]["water"].append(lake_levels(p, [(q, L) for k in ("river", "stream") for q, L in zip(old[k], old["levels"][k])]))
     json.dump(old, sys.stdout, separators=(",", ":"))
     sys.exit()
 sys.argv = [a for a in sys.argv if a not in ("--osm-only", "--transit")]

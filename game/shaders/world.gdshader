@@ -367,7 +367,9 @@ void fragment(){
     vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
     bool wire=fract(s/.2)<.18||fract(P.y/.55)<.1;
     ivec2 f=ivec2(FRAGCOORD.xy)%4;
-    if(fd(.2,dist*g_pxk)>.5?!wire:(float(BAYER[f.y*4+f.x])+.5)/16.>.3)discard;}
+    float open=.3,cell=.2;
+    if(abs(N.y)>.7){wire=fract((P.x+2.*P.z)/.14)<.24||fract((P.x-2.*P.z)/.14)<.24;open=.42;cell=.07;}  // lying flat: expanded metal, the floor of a suspension bridge
+    if(fd(cell,dist*g_pxk)>.5?!wire:(float(BAYER[f.y*4+f.x])+.5)/16.>open)discard;}
 #endif
   float wv=0.;  // water: slow drifting patches and fine ripple lines, so the river reads as moving peat-brown water, not a flat sheet
   if(m==3){float t=TIME*.25;vec2 fl=flow(P.xz);

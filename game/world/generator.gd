@@ -2363,7 +2363,10 @@ func _roads(D: Dictionary) -> void:
 		var cls: String = e[0]
 		var p := pts(e[1])
 		var w := width(e)
-		var deck := _deck(p) if e.size() > 3 and e[3] == "bridge" else Callable()
+		if cls == "path" and _is_bridge(e):
+			_footbridge(p)
+			continue
+		var deck := _deck(p) if _is_bridge(e) else Callable()
 		var walk := SIDEWALK.has(cls)
 		var later := walk and not deck.is_valid()  # sidewalks wait for the driveways (_walks)
 		var c: Array = [ROAD, _asphalt(_age(wi, p[0]) if CARS.has(cls) else .45)] if _paved(e) else [GRAVEL, Color("#8a8070")]
@@ -2880,12 +2883,12 @@ func _extents(c: Vector2, n: Vector2, w: float, walk: bool, wi: int, bridge: boo
 
 
 # a bridge deck runs straight between its two ends, which are at the level of the roads that reach them (terrain.gd _bridges), and is never under the ground
-func _deck(p: PackedVector2Array) -> Callable:
+func _deck(p: PackedVector2Array, camber := NAN) -> Callable:
 	var a := p[0]
 	var b := p[p.size() - 1]
 	var ha := terrain.shaped(a)  # the exact level, not height(): the ground mesh's 2.5 m cells slope down into the valley between the bank and the end
 	var hb := terrain.shaped(b)
-	var rise := clampf(a.distance_to(b) * .04, .2, .8)  # camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
+	var rise := clampf(a.distance_to(b) * .04, .2, .8) if is_nan(camber) else camber  # camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
 	var ground := terrain  # decks live on this generator. Capture only the terrain so the tile can be released.
 	return func(q: Vector2) -> float:
 		var t := clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), .01), 0, 1)
@@ -2920,6 +2923,78 @@ func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck e
 		for sd in [-1.0, 1.0]:
 			block(a + nv * sd, b + nv * sd, .06, minf(deck.call(a + nv * sd), deck.call(b + nv * sd)))
 			tri(SOLID, RAIL_PAINT, Array(MeshKit.cbox(.09, 1.05, .09, Vector3(b.x + nv.x * sd, deck.call(b + nv * sd) + .65, b.y + nv.y * sd))))  # end post
+
+
+const SUSPENSION := 18.0  # a path's bridge longer than this hangs from cables, a shorter one is planks on logs
+const FOOT_W := 1.2
+# a path's footbridge, as on Kungsleden: planks on two logs with a plain rail, on trestles where it is long; or a suspension bridge with a
+# floor of expanded metal you see the water through
+func _footbridge(p: PackedVector2Array) -> void:
+	var a := p[0]
+	var b := p[p.size() - 1]
+	var l := a.distance_to(b)
+	var hung := l > SUSPENSION
+	var deck := _deck(PackedVector2Array([a, b]), .45 if hung else 0.0)
+	decks.append([PackedVector2Array([a, b]), FOOT_W / 2 + .1, deck])
+	var u := (b - a) / l
+	var n := Vector2(-u.y, u.x) * FOOT_W / 2
+	var at := func(s: float, side: float, y: float) -> Vector3:  # s along from a, side -1..1 across, y over the deck (the ends' level beyond them)
+		var q := a + u * s + n * side
+		return Vector3(q.x, deck.call(a + u * clampf(s, 0, l)) + y, q.y)
+	var rod := func(cls: int, col: Color, p0: Vector3, p1: Vector3, w: float) -> void: tri(cls, col, Array(MeshKit.bar(p0, p1, w)))
+	for sd in [-1.0, 1.0]: block(a + n * sd, b + n * sd, .06, minf(deck.call(a), deck.call(b)))
+	if hung: _hang(l, at, rod)
+	else:
+		var boards := ceili(l / .22)
+		for k in boards:
+			var c: Vector3 = at.call((k + .5) * l / boards, 0, 0)
+			var col := Color("#a39a86").lerp(Color("#80786a"), Pick.unit(hash(a), k, 0, 0))  # weathered grey
+			var t := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(-u.y, 0, u.x)), c)
+			_box(SOLID, col, t, [-.1, .1, -.03, .03, -FOOT_W / 2 - .08, FOOT_W / 2 + .08])
+		var bays := maxi(1, roundi(l / 2.0))
+		for sd in [-1.0, 1.0]:
+			for k in bays:
+				var s0 := l * k / bays
+				var s1 := l * (k + 1) / bays
+				rod.call(SOLID, Color("#6e6455"), at.call(s0, sd * .75, -.15), at.call(s1, sd * .75, -.15), .24)  # the logs
+				rod.call(SOLID, Color("#8f8674"), at.call(s0, sd, 1.0), at.call(s1, sd, 1.0), .08)
+				rod.call(SOLID, Color("#8f8674"), at.call(s0, sd, .55), at.call(s1, sd, .55), .06)
+			for k in bays + 1: rod.call(SOLID, Color("#7d7464"), at.call(l * k / bays, sd, -.25), at.call(l * k / bays, sd, 1.04), .09)
+		for k in range(1, roundi(l / 5.0)):  # trestles down to the bed
+			var s := l * k / roundi(l / 5.0)
+			for sd in [-1.0, 1.0]:
+				var foot: Vector3 = at.call(s, sd * 1.15, 0)
+				foot.y = height(foot.x, foot.z) - .3
+				rod.call(SOLID, Color("#6e6455"), at.call(s, sd * .75, -.2), foot, .16)
+			rod.call(SOLID, Color("#6e6455"), at.call(s, -1.1, -.33), at.call(s, 1.1, -.33), .16)
+
+
+func _hang(l: float, at: Callable, rod: Callable) -> void:
+	var steel := Color("#8d9396")
+	var wire := Color("#5a5f62")
+	var top := 1.1 + l * .07  # the pylons' height over the deck
+	var bays := roundi(l / 1.5)
+	var cable := func(s: float) -> float: return lerpf(top, .75, 4 * s / l * (1 - s / l))
+	for e in [[0.0, -1.0], [l, 1.0]]:
+		for sd in [-1.0, 1.0]:
+			rod.call(SOLID, steel, at.call(e[0], sd * 1.25, -.8), at.call(e[0], sd * 1.25, top + .1), .2)
+			var anchor: Vector3 = at.call(e[0] + e[1] * top * 1.5, sd * 1.6, 0)
+			anchor.y = height(anchor.x, anchor.z)
+			rod.call(SOLID, wire, at.call(e[0], sd * 1.25, top), anchor, .08)
+			tri(SOLID, Color("#8a867c"), Array(MeshKit.cbox(.7, .5, .7, anchor)))  # the cable's concrete block
+		rod.call(SOLID, steel, at.call(e[0], -1.25, top - .1), at.call(e[0], 1.25, top - .1), .16)
+		rod.call(SOLID, steel, at.call(e[0], -1.25, -.12), at.call(e[0], 1.25, -.12), .2)
+	for k in bays:
+		var s0 := l * k / bays
+		var s1 := l * (k + 1) / bays
+		quad(MESH, Color("#8d9396"), at.call(s0, -1, .02), at.call(s1, -1, .02), at.call(s1, 1, .02), at.call(s0, 1, .02))
+		rod.call(SOLID, steel, at.call(s0, -1.1, -.06), at.call(s0, 1.1, -.06), .07)  # cross beam
+		for sd in [-1.0, 1.0]:
+			rod.call(SOLID, wire, at.call(s0, sd * 1.25, cable.call(s0)), at.call(s1, sd * 1.25, cable.call(s1)), .08)
+			rod.call(SOLID, steel, at.call(s0, sd * 1.05, -.03), at.call(s1, sd * 1.05, -.03), .07)  # the floor's edge
+			for y in [.5, 1.0]: rod.call(SOLID, wire, at.call(s0, sd * 1.1, y), at.call(s1, sd * 1.1, y), .04)
+			quad(MESH, wire, at.call(s0, sd * 1.1, .05), at.call(s1, sd * 1.1, .05), at.call(s1, sd * 1.1, 1), at.call(s0, sd * 1.1, 1))  # netting
+			if k: rod.call(SOLID, wire, at.call(s0, sd * 1.1, -.06), at.call(s0, sd * 1.25, cable.call(s0)), .045)
 
 
 # Station platforms, normalised to the track (OSM draws their edges anywhere from on the ballast to a metre short of the train):
