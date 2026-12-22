@@ -263,7 +263,8 @@ void vertex(){
     if(g_snow>.6)VERTEX=vec3(0.);}
   if(cls==25&&g_stakes<.5)VERTEX=vec3(0.);  // snow stakes: out October to May
   if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*16.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
-  if(instanced&&(cls==5||cls==12)){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
+  bool stem=instanced&&(cls==5||cls==12)&&abs(COLOR.a-.5)<.1;  // a tree's trunk, in one mesh with its crown (generator.gd _stem)
+  if(instanced&&(cls==5||cls==12)&&!stem){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
     vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),sp=length(g_wind),s=clamp(sp/6.,.15,1.6);
     float ph=h1(MODEL_MATRIX[3].xz)*6.283;
     float sw=sin(g_drift.z+ph)*.6+sin(TIME*2.3+ph*1.7)*.4+mix(.35,1.05,g_drift.w);  // gusts: a lean with the wind that comes and goes, as it sounds
@@ -296,7 +297,7 @@ void vertex(){
     lp=VERTEX;lc=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;
     lp=vec3(lp.x,(lp.y-k.z)*k.w+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-k.z)*k.w+.86,-1.45+(lc.z-k.x)*k.y);
     ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.w,ls.z*k.y));}
-  if(cls!=24)col=instanced&&cls!=21?INSTANCE_CUSTOM:COLOR;  // the standing crop set its own above
+  if(cls!=24)col=stem?vec4(COLOR.rgb,2.):instanced&&cls!=21?INSTANCE_CUSTOM:COLOR;  // the standing crop set its own above
   if(instanced && cls==6 && col.a<.95){ // picket_colour: board centres at .185 + .2*i, rails sit behind them
     float centre=.185+.2*(round(col.a*10.)-1.);
     if(VERTEX.z>0. && abs(VERTEX.x-centre)<.045)
@@ -357,7 +358,7 @@ vec3 field(vec3 a,vec3 P,float fm,float px,float near){  // near: 1 where the bl
   return c;}
 
 void fragment(){
-  int m=cls;
+  int m=(cls==5||cls==12)&&col.a>1.5?4:cls;  // a trunk is SOLID, whatever its crown is
   vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));  // flat facets, like 04's depth normals
   if(dot(N,CAMERA_POSITION_WORLD-wp)<0.)N=-N;
   if(is_line)N=vec3(0.,1.,0.);

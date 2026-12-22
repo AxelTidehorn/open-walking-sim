@@ -350,8 +350,8 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 		var mat := material(m.cls, false, true)
 		for piece in m.pieces: add_mesh(_mesh(Mesh.PRIMITIVE_LINES, piece[0], piece[1]), mat)
 	for g in W.inst:  # one MultiMesh per tile and kind; a kind with a lod is drawn twice per tile, full near and coarse from LOD_NEAR out
-		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts, g.get("vertex_colors", PackedColorArray()))
-		var coarse: ArrayMesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, g.lod, PackedColorArray()) if g.has("lod") and (g.far == 0 or g.far > LOD_NEAR) else null
+		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts + g.get("stem", PackedVector3Array()), g.get("vertex_colors", PackedColorArray()))
+		var coarse: ArrayMesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, g.lod + g.get("stem_lod", PackedVector3Array()), g.get("lod_colors", PackedColorArray())) if g.has("lod") and (g.far == 0 or g.far > LOD_NEAR) else null
 		var near: float = g.get("lod_near", LOD_NEAR)
 		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
 		var tiles := {}
