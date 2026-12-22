@@ -76,6 +76,10 @@ func _init() -> void:
 	for b in G.decks:
 		var m: Vector2 = (b[0][0] + b[0][b[0].size() - 1]) / 2
 		sunk = maxf(sunk, b[2].call(m) - G.walk_height(m.x, m.y))
+	var hung := 0  # plants whose origin is not their foot: the wind (world.gdshader) would hold everything below it still
+	for g in W.inst: if g.cls == WorldGenerator.LEAF or g.cls == WorldGenerator.VEG:
+		for x: Transform3D in g.xforms: hung += int(absf(x.origin.y - G.height(x.origin.x, x.origin.z)) > .01)
+	ok = _check("plants not standing on their foot", hung, 0) and ok
 	ok = _check("bridges", G.decks.size(), 5) and ok
 	ok = _check("walker below a bridge deck (cm)", roundi(sunk * 100), 0) and ok
 	var step := 0.0  # the road reaching a deck's end meets it: the ground there is the abutment, at the deck's level (terrain.gd ABUT_IN)
