@@ -16,7 +16,7 @@ const ALL := {
 			[[.2, RED, "wood"], [.4, "#d6d2c6", "wood"], [.6, "#cbb882", "wood"], [.85, "#cfc3a4", "plaster"], [1.0, "#8c5040", "brick"]],
 			[[.25, "#d6d2c6", "wood"], [.5, "#8c5040", "brick"], [.7, "#b58a4c", "wood"], [.85, "#7c8c98", "wood"], [1.0, RED, "wood"]]],
 		tile = [.75, .8, .5], black = [.8, .92, .9],  # roofs per age: up to tile red tile, up to black black tile, the rest sheet metal
-		brick = [0.0, 0.0, .5], box = [0.0, 0.0, .45], barn_metal = .7},
+		brick = [0.0, 0.0, .5], box = [0.0, 0.0, .45], barn_metal = .7, no_gutter = 0.0},
 	# timber panel in varied colours, metal roofs, basements, a few brick villas: the plan for Nyborg, Jokkmokk 2024 (search extract only); grey metal
 	# roofs: se_northern_sweden_building_21 (community clue)
 	norrbotten_inland = {
@@ -24,7 +24,7 @@ const ALL := {
 			[[.3, "#cbb882", "wood"], [.55, "#d6d2c6", "wood"], [.7, "#7c8c98", "wood"], [.85, "#8fa08c", "wood"], [1.0, RED, "wood"]],
 			[[.25, "#d6d2c6", "wood"], [.45, "#b58a4c", "wood"], [.65, "#7c8c98", "wood"], [.8, RED, "wood"], [.95, "#cbb882", "wood"], [1.0, "#8c5040", "brick"]]],
 		tile = [.08, .08, .08], black = [.12, .15, .25],
-		brick = [0.0, 0.0, .06], box = [0.0, 0.0, .4], barn_metal = 1.0},
+		brick = [0.0, 0.0, .06], box = [0.0, 0.0, .4], barn_metal = 1.0, no_gutter = .5},  # old houses without gutters: r11_se_croft_gutter
 }
 const FLATS := [["#cfc3a4", "plaster"], ["#d8d4c8", "plaster"], ["#c9a878", "plaster"], ["#8c5040", "brick"], ["#c8b070", "brick"]]  # small blocks of flats, our guess
 const PORCH := [.6, .3, .0]  # a gabled porch roof, per age
