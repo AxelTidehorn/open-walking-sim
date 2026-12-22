@@ -41,6 +41,7 @@ var gen: WorldGenerator
 var nodes := {}  # Vector2i -> {p: Vector2, to: [{k: Vector2i, cls: String, w: float}]}
 var keys: Array = []
 var cars: Array = []
+var holds := {}  # junction -> the node of the car that has it (_drive)
 var groups := {}  # type -> {part -> MultiMesh}
 var hubs := {}  # type -> rear pair then front pair, local +Z forward
 var tail_z := {}  # car type -> z of its tail (CarModels tl): the tail-lamp lights sit 12 cm behind it, as on a parked car
@@ -134,6 +135,8 @@ func _pick(at: Vector2i, back: Vector2i, roads := []) -> Dictionary:  # the next
 	var opts: Array = nodes[at].to.filter(func(e): return e.k != back)
 	var kept: Array = opts.filter(func(e): return e.cls in roads)
 	if not kept.is_empty(): opts = kept
+	var open: Array = opts.filter(func(e): return nodes[e.k].to.size() > 1 or nodes[e.k].p.distance_to(nodes[at].p) > 15.0)
+	if not open.is_empty(): opts = open  # not into a stub too short to turn in: the next car stands in its mouth
 	if opts.is_empty(): opts = nodes[at].to
 	return opts[rng.randi() % opts.size()]
 
@@ -500,12 +503,17 @@ func _bus_lamps(model: String, body: MeshInstance3D) -> Array:  # once per model
 	return out
 
 
+const TOW_MAX := 1.15  # radians the drawbar can fold to either side; in a tighter turn the bogie is pushed sideways instead of through the truck
+
+
 # shortcut: one hinge at the hitch, the trailer swinging about its rear bogie; the real one also turns on its front dolly.
 func _tow(c: Dictionary) -> void:  # the trailer follows its hitch: its rear bogie is dragged towards it, keeping the drawbar's length
 	var hitch: Vector3 = c.node.transform * c.hitch
 	var h := Vector2(hitch.x, hitch.z)
 	var along: Vector2 = h - c.axle
-	if along.length_squared() > .0001: c.axle = h - along.normalized() * c.tow
+	var ahead: Vector3 = c.node.transform.basis.z
+	var fwd := Vector2(ahead.x, ahead.z).normalized()
+	if along.length_squared() > .0001: c.axle = h - fwd.rotated(clampf(fwd.angle_to(along), -TOW_MAX, TOW_MAX)) * c.tow
 	var back := Vector3(c.axle.x, gen.walk_height(c.axle.x, c.axle.y) + ROAD_HEIGHT, c.axle.y)
 	var at := Transform3D(Basis.looking_at(hitch - back, Vector3.UP, true), hitch)
 	c.trailer.transform = c.node.transform.affine_inverse() * at
@@ -775,13 +783,17 @@ func _drive(c: Dictionary, dt: float) -> void:
 		var rel: Vector2 = o.pos - c.pos
 		var ahead := rel.dot(fwd)
 		var behind: float = ahead - o.get("ext", 0.0)  # to its rear: a bus is longer
-		if ahead > 0.0 and behind < gap and absf(rel.dot(right) - c.off) < 1.7 and Vector2(sin(o.yaw), cos(o.yaw)).dot(fwd) > .3: gap = behind
+		if ahead > 0.0 and behind < gap and absf(rel.dot(right)) < 1.7 and Vector2(sin(o.yaw), cos(o.yaw)).dot(fwd) > .3: gap = behind
 	var left: float = L - c.d
-	if left < 12.0:  # at a junction, give way: to a car just through it, and to one nearer to it from another street
-		for o in cars:
-			if o == c: continue
-			if o.from == c.to and o.to != c.from and o.d < 6.0: gap = minf(gap, left + o.d)
-			elif o.to == c.to and o.from != c.from and nodes[o.from].p.distance_to(nodes[o.to].p) - o.d < left: gap = minf(gap, left)
+	if left < 9.0 + c.speed * c.speed / 9.0 and nodes[c.to].to.size() > 2:  # one car at a time through a junction, first come; those behind it on its street may follow
+		var h := {}
+		for o in cars: if is_same(o.node, holds.get(c.to)) and (o.to == c.to or (o.from == c.to and o.d < 9.0 + o.get("ext", 0.0))): h = o
+		if h.is_empty() or c.get("waited", 0.0) > 12.0:  # it may stand still (a bus at its stop): go on
+			holds[c.to] = c.node
+			c.waited = 0.0
+		elif not is_same(h, c) and (h.from if h.to == c.to else h.previous) != c.from:
+			gap = minf(gap, left)
+			if c.speed < .5: c.waited = c.get("waited", 0.0) + dt
 	want = minf(want, c.get("cap", want))
 	want = minf(want, maxf(0.0, gap - 7.0 - c.get("ext", 0.0)) * .7)
 	if c.has("halt"):  # the refuse truck: stops at the bins out for collection, else now and then on its round

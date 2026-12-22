@@ -86,6 +86,7 @@ const NEAR_CELL := 24.0
 const NEAR_RANGE := 70.0  # from the tile's centre: furniture shows within some 55 m, beyond that only the rooms' floors, ceilings and walls  # the current building's open ground-floor windows (world xz), so _rooms knows which rooms are seen
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
 var perches := {}  # species -> positions on actual fence posts and street furniture
+var pole_src := []  # [x, z, yaw] per power pole
 var lamp_src := []  # [x, z, yaw] per street lamp, and the instance groups and head positions built from it (moved by _nudge_lamps once the hedges exist)
 var lamp_groups := []
 var lamp_heads := []
@@ -593,7 +594,7 @@ func build(D: Dictionary) -> Dictionary:
 		industrial.append([poly, r])
 	_lap("index ways")
 	poi = D.poi
-	_buildings(D.b)
+	_buildings(D)
 	_lap("buildings")
 	_roads(D)
 	_lap("roads")
@@ -761,7 +762,9 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 				var c0 := at.call(sw, 0, 0) as Vector3
 				var open := f == 0 and _hash(c0.x, c0.z, 35) > .25  # upper floors and some downstairs have curtains drawn: no hole and no room to draw
 				holes.append([f, sw, f * FH + .9, f * FH + 2.15, rnd(), open, _hash(c0.x, c0.z, 36)])
-	if one: holes.clear()  # a one-storey shop: one floor of wall, no window rows (the draws above are still made, so the random stream is as before)
+	if fc.get("bare", false): holes.clear()  # a barn or a shed: a door, no window rows
+	elif one and fc.get("single", false): holes = holes.filter(func(h: Array) -> bool: return h[0] == 0)  # a house of one storey
+	elif one: holes.clear()  # a one-storey shop: one floor of wall, no window rows (the draws above are still made, so the random stream is as before)
 	elif shop or bigdoors: holes = holes.filter(func(h: Array) -> bool: return h[0] > 0)  # a shop front: windows only above the ground floor
 	var inner := Color("#e6e2d8")
 	var fcol: Color = fc.col
@@ -1427,7 +1430,9 @@ func _out(poly: PackedVector2Array, i: int) -> Vector2:  # the outward normal of
 	return -n if in_poly((a + b) / 2 + n * .5, poly) else n
 
 
-func _buildings(B: Array) -> void:
+func _buildings(D: Dictionary) -> void:
+	var B: Array = D.b
+	var looks := Region.looks(self, D)
 	var poi_of := _match_pois(B)
 	var raw := B.map(func(e: Array) -> PackedVector2Array: return pts(e[1]))  # every footprint, as moved so far
 	var big_re := RegEx.create_from_string("industrial|retail|supermarket|commercial|school")
@@ -1442,7 +1447,9 @@ func _buildings(B: Array) -> void:
 		if poly.size() < 3: continue
 		var A := area(poly)
 		out.solids.append(poly)
-		solid_kind.append("industrial" if type == "industrial" else "house" if A >= 25 and A <= 300 and type in ["yes", "house", "detached", "residential", "semidetached_house", "farm"] else "")
+		var look: Dictionary = looks[bi] if not poi_of.has(bi) else {}  # what the region and the block's age make of an untyped house (Region)
+		var outhouse: bool = look.get("known", false) and look.kind in ["shed", "barn"]  # it stands on its house's plot: no fence, drive or letter box of its own
+		solid_kind.append("industrial" if type == "industrial" else "" if outhouse else "house" if A >= 25 and A <= 300 and type in ["yes", "house", "detached", "residential", "semidetached_house", "farm"] else "")
 		var r := Rect2(poly[0], Vector2.ZERO)
 		for q in poly: r = r.expand(q)
 		for c in _cells(r.grow(3)):  # grown so near_building(.., d <= 2) finds it from neighbouring cells
@@ -1453,7 +1460,15 @@ func _buildings(B: Array) -> void:
 		var works := type == "industrial"  # OSM's type, or LOCAL knowledge in build_world.py
 		var fh: Array = ["#d8d4c8", "plaster"] if church else (pick([["#8c5040", "brick"], ["#a8a49a", "plaster"], ["#7c8c98", "plaster"]]) if big else pick(FAC))
 		if big and works and not church: fh = ["#78a6dc", "wood"]  # light blue sheet metal, the board pattern reads as its ribs; drawn after pick() so the random sequence stays
-		var fc := {col = vary(fh[0]), cls = fh[1]}
+		var plain: bool = look.get("kind", "house") == "house"
+		var flats: bool = look.get("kind", "") == "flats"
+		var barn: bool = look.get("kind", "") == "barn"
+		var shed: bool = look.get("kind", "") == "shed"
+		if barn: fh = [Region.RED, "wood"]
+		elif not look.is_empty() and (flats or shed or not big):
+			fh = Region.facade(look, _hash(look.x, look.z, 46))
+			if shed and fh[1] != "wood": fh = ["#6a4a34", "wood"]  # a brick house's garage is brown boards
+		var fc := {col = vary(fh[0]), cls = fh[1], bare = barn or shed}
 		var lo := INF
 		var hi := -INF
 		for q in poly:
@@ -1486,6 +1501,14 @@ func _buildings(B: Array) -> void:
 			fc.gk = GLASS_KIND.get(arche, 0)
 			fc.doorc = Color(av[4]) if av.size() > 4 else Color("#b8261f")
 			roof = Color(av[2])
+		if not look.is_empty() and (barn or shed or flats or not big):
+			var kr := _hash(look.x, look.z, 30)
+			var metal: bool = _hash(cx, cz, 30) < look.region.barn_metal if barn else kr >= look.region.black[look.age]
+			roof = Color("#8a3c2c") if barn or kr < look.region.tile[look.age] else Color("#2e3034")
+			if metal: roof = Color(["#5c6166", "#70757a", "#7a2e28"][int(_hash(look.x, look.z, 32) * 3)])
+			roof = _offset_l(roof, (_hash(cx, cz, 31) - .5) * .08)
+			if metal: roof.a = .5  # world.gdshader: sheet metal
+			if look.age == Region.MID and plain: fc.plinth = .75  # a raised basement
 		if poly.size() == 4 and not big:  # gabled house on the footprint's long axis
 			var p0 := poly[0]
 			var p1 := poly[1]
@@ -1505,8 +1528,11 @@ func _buildings(B: Array) -> void:
 			if levels > 0: floors = levels
 			var drawnf := floors
 			var shop1g: bool = arche in ["fuel", "grocery", "food", "carwash"] and levels == 0  # a kiosk or small shop is one storey; _wall still makes the draws of the floors above
+			if not look.is_empty() and not barn and levels == 0 and (shed or (plain and look.age == Region.LATE and L < 2.2 * W and _hash(cx, cz, 47) < .8)):
+				shop1g = true
+				fc.single = true
 			if shop1g: floors = 1
-			var mexi := arche == "" and not church and A >= 60 and floors == 1 and _hash(cx, cz, 1) < .3  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
+			var mexi: bool = arche == "" and not church and A >= 60 and floors == 1 and plain and _hash(cx, cz, 1) < (.3 if look.is_empty() else look.region.brick[look.age])  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
 			if mexi:
 				var yb := Color("#e2cf8e").lerp(Color("#cdb06a"), _hash(cx, cz, 2))
 				fc.col = yb
@@ -1518,11 +1544,11 @@ func _buildings(B: Array) -> void:
 				fc.mexi = true
 				roof = Color("#3e4044")
 			var h := floors * FH
-			var rise := W / 2 * (1.25 if church else (.45 if A < 30 else .72))
+			var rise: float = W / 2 * (1.25 if church else (.45 if A < 30 else .72 if look.is_empty() else Region.RISE[look.age]))
 			# more Swedish types, all from the position hash: a long terrace of units, the brown 70s box with a mono-pitch roof, a 1.5-storey with a gable dormer
-			var radhus := arche == "" and not mexi and not church and A >= 110 and L >= 2.2 * W
-			var box70 := arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and _hash(cx, cz, 5) < .25
-			var fronte := arche == "" and not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and _hash(cx, cz, 6) < .2
+			var radhus: bool = arche == "" and not mexi and not church and (look.get("kind", "") == "row" or (plain and not look.get("known", false) and A >= 110 and L >= 2.2 * W))
+			var box70: bool = arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and plain and _hash(cx, cz, 5) < (.25 if look.is_empty() else look.region.box[look.age])
+			var fronte: bool = arche == "" and not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and plain and _hash(cx, cz, 6) < (.2 if look.is_empty() else Region.DORMER[look.age])
 			if box70:
 				rise = 1.3
 				fc.col = Color("#6a4a34").lerp(Color("#7e5c40"), _hash(cx, cz, 2))
@@ -1534,13 +1560,14 @@ func _buildings(B: Array) -> void:
 			# the older wooden house, by place: horizontal boards on some (rarely on the red ones), window frames in green, blue or
 			# brown on some, its roof red tile, black tile or sheet metal, and on some a gabled porch roof (farstukvist) over the door
 			var trad: bool = arche == "" and not mexi and not box70 and not radhus and not church and fh[1] == "wood" and fh[0] != "#78a6dc"
-			var kvist: bool = trad and _hash(cx, cz, 26) < .45
+			var kvist: bool = trad and plain and _hash(cx, cz, 26) < (.45 if look.is_empty() else Region.PORCH[look.age])
 			if trad:
 				if _hash(cx, cz, 27) < (.1 if fh[0] == "#8a3a30" else .45): fc.col.a = .5  # world.gdshader: horizontal boards
 				if fh[0] != "#8a3a30" and _hash(cx, cz, 28) < .35: fc.frame = Color(["#3e5a46", "#3a4e66", "#6a3a2a"][int(_hash(cx, cz, 29) * 3)])
 				var rk := _hash(cx, cz, 30)
 				var rl := (_hash(cx, cz, 31) - .5) * .08
-				if rk < .35: roof = _offset_l(Color("#8a3c2c"), rl)  # red tile
+				if not look.is_empty(): pass  # the region's roof, above
+				elif rk < .35: roof = _offset_l(Color("#8a3c2c"), rl)  # red tile
 				elif rk < .6: roof = _offset_l(Color("#2e3034"), rl)  # black tile
 				elif rk < .85:  # sheet metal (alpha .5, world.gdshader): black, red or grey
 					roof = _offset_l(Color(["#2a2d32", "#7a2e28", "#70757a"][int(_hash(cx, cz, 32) * 3)]), rl)
@@ -1561,7 +1588,7 @@ func _buildings(B: Array) -> void:
 			_wall(G2.call(hl, hw), G2.call(-hl, hw), drawnf, fc, win, cx, cz, false, sf1, shop1g, bd1)
 			_wall(G2.call(hl, -hw), G2.call(hl, hw), drawnf, fc, win and W > 5, cx, cz, false, false, shop1g)
 			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), drawnf, fc, win and W > 5, cx, cz, false, false, shop1g)
-			if win: _rooms([G2.call(-hl, -hw), G2.call(hl, -hw), G2.call(hl, hw), G2.call(-hl, hw)], by, cx, cz)
+			if win and not fc.bare: _rooms([G2.call(-hl, -hw), G2.call(hl, -hw), G2.call(hl, hw), G2.call(-hl, hw)], by, cx, cz)
 			if box70:  # the gable ends of a mono-pitch roof are right triangles
 				for s in [-hl, hl]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, hw, h + rise)])
 				quad(CLS[fc.cls], fc.col, P.call(-hl, hw, h), P.call(hl, hw, h), P.call(hl, hw, h + rise), P.call(-hl, hw, h + rise))
@@ -1573,8 +1600,8 @@ func _buildings(B: Array) -> void:
 				var y0 := h + rise * .5
 				var y1 := h + rise + .9
 				var br := vary("#7a4a3a")
-				out.chimneys.append(P.call(cs, 0, y1))  # smoke.gd
-				for pr in [[[-c0, -c0], [c0, -c0]], [[c0, -c0], [c0, c0]], [[c0, c0], [-c0, c0]], [[-c0, c0], [-c0, -c0]]]:
+				if not fc.bare: out.chimneys.append(P.call(cs, 0, y1))  # smoke.gd
+				if not fc.bare: for pr in [[[-c0, -c0], [c0, -c0]], [[c0, -c0], [c0, c0]], [[c0, c0], [-c0, c0]], [[-c0, c0], [-c0, -c0]]]:
 					quad(BRICK, br, P.call(cs + pr[0][0], pr[0][1], y0), P.call(cs + pr[1][0], pr[1][1], y0), P.call(cs + pr[1][0], pr[1][1], y1), P.call(cs + pr[0][0], pr[0][1], y1))
 			if mexi:  # a flat roof slab with a deep brown fascia
 				var ov := .55
@@ -1657,26 +1684,33 @@ func _buildings(B: Array) -> void:
 			if levels > 0: floors = levels
 			var drawn := floors
 			var shop1: bool = arche in ONE_STOREY and levels == 0  # a shop is one storey; _wall still makes the draws of the floors above
+			if shed: shop1 = true
 			if shop1: floors = 1
 			var h := floors * FH + by
 			# #70: a hall, a shop or a large untyped block reads as a building by a few working parts: a plinth in another tone, a door
 			# (loading doors on a hall and a big shop) and an unbroken roof edge. The doors wait for the fences (_facade_doors).
-			var fk := "works" if works else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if arche == "" and not church and type == "yes" and A >= 250 else ""
+			var pitched := false  # a house or barn whose footprint is a rectangle but for a porch or a corner gets a gable roof too
+			if not look.is_empty() and (barn or shed or flats or not big):
+				var ob := _obb(poly)
+				pitched = A > .78 * 4.0 * ob[2] * ob[3]
+			var fk := "works" if works or barn else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if arche == "" and not church and type == "yes" and A >= 250 and not shed and not flats else ""
 			facade_on = fk != ""
 			if facade_on:
 				facades.append({i = out.solids.size() - 1, kind = fk, area = A, walls = [], front = false})
 				fc.plinth = .6 if works else .5
-				if not works: fc.found = fc.col.lerp(Color("#5e5c58"), .6)  # concrete; a hall's sheet metal already stands on a dark band
+				if not works: fc.found = fc.col.lerp(Color("#5e5c58"), .9 if barn else .6)  # concrete; a hall's sheet metal already stands on a dark band
 			for i in poly.size():  # sheet-metal halls: blank walls; a shop's street-facing walls get a shop front, a fire station's and car wash's big doors
 				var street_side := in_street(poly[i].lerp(poly[(i + 1) % poly.size()], .5) + _out(poly, i) * 6.0, 14.0)
 				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), cx, cz, false, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side)
 				if facade_on and arche in SHOPFRONT and street_side: facades[-1].front = true  # its glazed door is the way in
 			facade_on = false
-			if not (big and works): _rooms(poly, by, cx, cz)
+			if not (big and works) and not barn and not shed: _rooms(poly, by, cx, cz)
 			if church:  # (walls and rooms drawn as for any block, so the random stream is the same as before churches had roofs)
 				var hc := maxf(h, by + 6.5)
 				_church_band(poly, h, hc, fc, cx, cz)
 				_church_roof(poly, hc, fc, roof)
+			elif pitched:
+				_church_roof(poly, h, fc, roof, .8 if barn else Region.RISE[look.age], true)
 			else:
 				if fc.has("band") and arche != "" and A > 150: _church_band(poly, h - .1, h + .55, {cls = "plaster", col = fc.band}, cx, cz)  # a coloured parapet
 				elif fk != "": _coping(poly, h, Color("#45484c"))
@@ -1721,16 +1755,21 @@ func _obb(poly: PackedVector2Array) -> Array:
 
 # Gable roof over the footprint's long axis, eaves at h (Experiment, D-008). shortcut: the roof covers the footprint's bounding box, so over an L-shaped
 # plan it overhangs the notch; a chancel or porch gets no roof of its own. Upgrade when a church needs its wings.
-func _church_roof(poly: PackedVector2Array, h: float, fc: Dictionary, roof: Color) -> void:
+func _church_roof(poly: PackedVector2Array, h: float, fc: Dictionary, roof: Color, steep := 1.05, barge := false) -> void:
 	var o := _obb(poly)
 	var u: Vector2 = o[1]
 	var v := Vector2(-u.y, u.x)
 	var hl: float = o[2] + .4
 	var hw: float = o[3] + .5
-	var rise := minf(hw * 1.05, 7.0)
+	var rise := minf(hw * steep, 7.0)
 	var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(o[0].x + u.x * s + v.x * t, y, o[0].y + u.y * s + v.y * t)
 	for sd in [-1, 1]: quad(ROOF, roof, P.call(-hl, sd * hw, h - .3), P.call(hl, sd * hw, h - .3), P.call(hl, 0, h + rise), P.call(-hl, 0, h + rise))
 	for s in [-hl + .4, hl - .4]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw + .5, h), P.call(s, hw - .5, h), P.call(s, 0, h + rise - .3)])
+	if barge: for s in [-hl, hl]:  # boards along the gable edges, as on the gabled houses
+		for sd in [-1, 1]:
+			var r0: Vector3 = P.call(s, sd * hw, h - .3)
+			var r1: Vector3 = P.call(s, 0, h + rise)
+			quad(SOLID, Color("#e8e4da") if fc.cls == "wood" else fc.trim, r0, r1, r1 - Vector3(0, .16, 0), r0 - Vector3(0, .16, 0))
 
 
 # A west tower with a steep spire, for a church OSM has no bell tower beside: the village's skyline is its church (Experiment, D-008). At the end of the
@@ -1756,10 +1795,10 @@ func _church_tower(poly: PackedVector2Array, by: float) -> void:
 
 
 # ---------- plots ----------
-# Rules, as OSM has no plots here: every house gets a plot reaching up to 9 m round it, split with each neighbour halfway
-# between the two, stopping at road and track verges. It is enclosed all the way round by a picket fence, a hedge or a row of
-# bushes, open for a driveway past a gable to the nearest car road (or a gate towards the nearest path). Industrial buildings
-# get an 8 m yard behind a tall panel fence. Shared edges are drawn once.
+# Rules, as OSM has no plots here: every house gets a plot squared up to its street (_plot): all the way out to the road, to the line it
+# shares with each neighbour, else 9 m of garden, its sheds inside. It is enclosed all the way round by a picket fence, a hedge or a low
+# hedge, open for a driveway past a gable to the nearest car road (or a gate towards the nearest path). Industrial buildings get an
+# 8 m yard behind a tall panel fence. A shared line is drawn once, by the first of the two, and a stub under 3 m not at all.
 func _plots() -> void:
 	for type in cars:
 		for it in cars[type]: if it[5] == null: _grid_car(Vector2(it[0], it[1]), it[2])
@@ -1769,10 +1808,9 @@ func _plots() -> void:
 		picket.append_array([Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, y1, z), Vector3(x0, y0, z), Vector3(x1, y1, z), Vector3(x0, y1, z)])
 	for y in [.22, .68]: board.call(0, 2, y, y + .07, -.015)
 	for i in 9: board.call(.15 + i * .2, .22 + i * .2, 0, .9, .01)
-	var hedge := MeshKit.box(0, 2.0, 0, 1.15, -.38, .38)
 	var fences := []  # [x, z, angle, length, colour]
-	var hedges := []
-	var drawn := {}  # Vector2i -> fence midpoints there, so a shared edge is drawn once
+	var hedges := [[], []]  # clipped and overgrown: [x, z, angle, length, colour, height, width, rise]
+	_own_sheds()
 	var lamp_grid := {}
 	for l in lamp_src:
 		for c in _cells(Rect2(l[0], l[1], 0, 0).grow(3)):
@@ -1819,11 +1857,15 @@ func _plots() -> void:
 				var p0: Vector2 = q + t * s + n * (seg_w(sg) / 2 - .2)
 				var p1: Vector2 = q + t * s + n * (lo + 4)
 				var ok: bool = (p1 - p0).dot(n) > float(sg[4]) + 1.5  # long enough to cross the sidewalk
+				for k in range(3, 8):  # and on its own plot, not through the neighbour's fence
+					for w in [-1.6, 1.6]: ok = ok and (in_poly(p0.lerp(p1, k / 7.0) + t * w, plot) or in_street(p0.lerp(p1, k / 7.0) + t * w, .6, false))
+				for r in seg_grid.get(Vector2i(floori(p0.x / CELL), floori(p0.y / CELL)), []): ok = ok and not (_is_bridge(roads[r[3]]) and seg_dist(p0, r[0], r[1]) < seg_w(r) / 2 + r[4] + 1)  # not off a bridge deck
 				ok = ok and on_car_road.call(p0)  # q + t * s runs straight on past a road's end or bend: a driveway must start on the road (#51)
 				ok = ok and not (terrain.in_underpass(p0) and terrain.shaped(p0, true) - height(p0.x, p0.y) > .5)  # never down into an underpass cut
 				for k in 8: ok = ok and not near_building(p0.lerp(p1, k / 7.0).x, p0.lerp(p1, k / 7.0).y, 1.4)
 				for k in 8: ok = ok and not _on_drive(p0.lerp(p1, k / 7.0), 1.5)  # not over the neighbour's: two at one level flicker
 				for l in lamp_grid.get(Vector2i(floori(p0.x / CELL), floori(p0.y / CELL)), []): ok = ok and seg_dist(l, p0, p1) > 2.0  # no lamp in the way in
+				for pole in pole_src: ok = ok and seg_dist(Vector2(pole[0], pole[1]), p0, p1) > 1.7  # nor a power pole on the drive
 				for k in 8:  # and not out of a junction corner
 					var pk := p0.lerp(p1, k / 7.0)
 					for corner in corner_grid.get(Vector2i(floori(pk.x / CELL), floori(pk.y / CELL)), []): ok = ok and not in_poly(pk, corner)
@@ -1843,93 +1885,207 @@ func _plots() -> void:
 				if q2.distance_to(any[1]) < g.distance_to(any[1]): g = q2
 			gap.append([g, g, 1.6 if works else .7])
 			if works: gates[i] = g  # a hall's loading doors face it (_facade_doors)
-		var kind := 3 if works else int(rnd() * 3)  # 0 picket, 1 hedge, 2 bushes, 3 panel fence
+		var kind := 3 if works else int(rnd() * 3)  # 0 picket, 1 hedge, 2 low hedge, 3 panel fence
 		var col := vary(pick(["#e4e0d6", "#e4e0d6", "#8a3a30", "#8a8478"]), .05) if kind == 0 else vary("#3e5a2e", .1)
+		var H := _hedge_style(i, kind == 2)
+		if kind == 1 or kind == 2: col = Color(_offset_l(Color(H.leaf), col.get_luminance() - Color("#3e5a2e").get_luminance()), .92 if H.evergreen else .94)  # alpha: world.gdshader draws small leaves, and .92 keeps them in winter
+		var runs := [[]]  # sections [a, b] in unbroken stretches round the plot; a stretch the neighbour has drawn counts as [] (it carries on)
 		for k in plot.size():
 			var a: Vector2 = plot[k]
 			var b: Vector2 = plot[(k + 1) % plot.size()]
-			var l := a.distance_to(b)
-			if l < .5: continue  # a clipped corner: a stub of hedge or fence drew as a post on its own (round turning circles, at parking corners)
-			var m := maxi(1, ceili(l / 2.0))
-			for j in m:
-				var e0 := a.lerp(b, float(j) / m)
-				var e1 := a.lerp(b, float(j + 1) / m)
-				var mid := (e0 + e1) / 2
-				var open := false
-				for gp in gap: open = open or seg_dist(mid, gp[0], gp[1]) < gp[2]
-				if open or _in_sight(mid) or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1) or in_street(mid, -.3) or _near_car(mid, .3) or _near_car(e0, .1) or _near_car(e1, .1) or _on_way(e0, e1, .4): continue  # near_road only sees the centre line
-				var key := Vector2i(roundi(mid.x), roundi(mid.y))
-				var dup := false
-				for dx in [-1, 0, 1]:
-					for dz in [-1, 0, 1]:
-						for o in drawn.get(key + Vector2i(dx, dz), []): dup = dup or (o as Vector2).distance_to(mid) < .9
-				if dup: continue
-				if not drawn.has(key): drawn[key] = []
-				drawn[key].append(mid)
+			var from := 0.0
+			for span in _drawn_along(a, b) + [[1.0, 1.0]]:
+				var e := a.lerp(b, from)
+				var f := a.lerp(b, maxf(from, span[0]))
+				var m := maxi(1, roundi(e.distance_to(f) / 2.0)) if e.distance_to(f) > .3 else 0
+				for j in m:
+					var e0 := e.lerp(f, float(j) / m)
+					var e1 := e.lerp(f, float(j + 1) / m)
+					var mid := (e0 + e1) / 2
+					var open := false
+					for gp in gap: open = open or seg_dist(mid, gp[0], gp[1]) < gp[2]
+					if open or _in_sight(mid) or _wet(mid.x, mid.y) or terrain.in_underpass(mid) or near_building(mid.x, mid.y, .35) or near_road(mid.x, mid.y, .1) or in_street(mid, -.3) or _near_car(mid, .3) or _near_car(e0, .1) or _near_car(e1, .1) or _on_way(e0, e1, .4): runs.append([])  # near_road only sees the centre line
+					else: runs[-1].append([e0, e1])
+				if span[1] > span[0]: runs[-1].append([])
+				from = maxf(from, span[1])
+		if runs.size() > 1: runs[0] = runs.pop_back() + runs[0]  # round the corner where the walk began
+		for run in runs:
+			var length := 0.0
+			for e in run: length += e[0].distance_to(e[1]) if e.size() else 3.0
+			if length < 3.0: continue
+			for e in run:
+				if e.is_empty(): continue
+				var e0: Vector2 = e[0]
+				var e1: Vector2 = e[1]
+				for cell in _cells(Rect2(e0, Vector2.ZERO).expand(e1).grow(1)): fence_grid.get_or_add(cell, []).append(e)
+				plot_fence.append([e0, e1, i])
 				var ang := atan2(-(e1 - e0).y, (e1 - e0).x)
 				match kind:
 					0:
 						fences.append([e0.x, e0.y, ang, e0.distance_to(e1), StreetWear.picket_colour(col, _hash(e0.x, e0.y, 112))])
 						block(e0, e1, .08)
-					1:
-						hedges.append([e0.x, e0.y, ang, e0.distance_to(e1), col])
+					1, 2:
+						var h: float = H.height * (1.0 + (_hash(e0.x, e0.y, 114) - .5) * .25 if H.wild else 1.0)
+						if _hash(e0.x, e0.y, 115) < .5: hedges[int(H.wild)].append([e0.x, e0.y, ang, e0.distance_to(e1), col, h, H.width, height(e1.x, e1.y) - height(e0.x, e0.y)])
+						else: hedges[int(H.wild)].append([e1.x, e1.y, ang + PI, e0.distance_to(e1), col, h, H.width, height(e0.x, e0.y) - height(e1.x, e1.y)])  # turned round: a second shape for free
 						block(e0, e1, .4)
-						var hc := Vector2i(floori(mid.x / CELL), floori(mid.y / CELL))
-						if not hedge_grid.has(hc): hedge_grid[hc] = []
-						hedge_grid[hc].append([e0, e1])
-					2: plot_bushes.append([mid.x, mid.y, .7 + rnd() * .5])
+						hedge_grid.get_or_add(Vector2i(floori((e0.x + e1.x) / 2 / CELL), floori((e0.y + e1.y) / 2 / CELL)), []).append([e0, e1])
 					3: _panel(e0, e1)
-		if not works:
-			for k in 1 + int(rnd() * 3):  # bushes in the garden
-				var b := c + Vector2.from_angle(rnd() * TAU) * (6 + rnd() * 3)
-				if in_poly(b, plot) and not near_building(b.x, b.y, .8) and not _in_sight(b) and not _near_car(b, .8): plot_bushes.append([b.x, b.y, .6 + rnd() * .5])
+		if not works: _beds(i, plot)
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, 1, 1)), Vector3(it[0], 0, it[1]))
 	var colour := func(it: Array) -> Color: return it[4]
 	inst(picket, fences, place, colour, WOOD).far = 220.0
 	_perch(fences, 1.0, .009, ["talgoxe", "blames", "domherre", "koltrast"])
-	inst(hedge, hedges, place, colour, LEAF).far = 320.0
+	for k in 2:  # leaning with the ground, so the top runs on down a slope
+		var g := inst(_hedge(k == 1), hedges[k], func(it: Array, _i: int) -> Transform3D:
+			var b := Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, it[5], it[6]))
+			b.x.y = it[7] / 2
+			return Transform3D(b, Vector3(it[0], 0, it[1])), colour, LEAF)
+		if g.is_empty(): continue
+		g.far = 320.0
+		g.lod = MeshKit.box(0, 2.0, 0, 1.0, -.38, .38)
+		g.lod_near = 130.0
 
 
-# a house's plot: its footprint grown by r, cut halfway towards each neighbour, then clear of road and track verges
+# how a household keeps its hedge: about one in three has let it go, one in four is evergreen (spruce or thuja), and a low one is
+# knee to waist high. By _hash, so the random stream is as before
+func _hedge_style(i: int, low: bool) -> Dictionary:
+	var c := _centre(out.solids[i])
+	var h := _hash(c.x, c.y, 113)
+	var wild := _hash(c.x, c.y, 116) < .35
+	var evergreen := not low and _hash(c.x, c.y, 117) < .3
+	var leaf: String = "#3a5a3a" if evergreen else ["#3e5a2e", "#4a6430", "#36502c"][int(_hash(c.x, c.y, 118) * 3)]
+	return {wild = wild, evergreen = evergreen, leaf = leaf, height = lerpf(.45, .8, h) if low else lerpf(.95, 1.45, h) * (1.1 if wild else 1.0), width = lerpf(.75, 1.05, _hash(c.x, c.y, 119)) * (1.1 if wild else 1.0)}
+
+
+# a 2 m piece of hedge, 1 m high: six points round it at each of six stations along x. The two end stations are the same and
+# symmetric, so pieces meet whichever way round they stand
+func _hedge(wild: bool) -> PackedVector3Array:
+	var ring := [[-.33, 0.0], [-.38, .5], [-.24, .97], [.24, .97], [.38, .5], [.33, 0.0]] if wild else [[-.35, 0.0], [-.38, .5], [-.33, 1.0], [.33, 1.0], [.38, .5], [.35, 0.0]]
+	var o := []
+	for k in 6:
+		for j in 6:
+			var end := k == 0 or k == 5
+			var dy: float = 0.0 if end or ring[j][1] == 0.0 else (_hash(k, j, 120) - .5) * (.42 if wild else .07) * ring[j][1]
+			var dz: float = 0.0 if end else (_hash(k, j, 121) - .35) * (.24 if wild else .05) * signf(ring[j][0])
+			o.append(Vector3(k * .4, ring[j][1] + dy, ring[j][0] + dz))
+	var faces := [[0, 1, 4, 5], [1, 2, 3, 4], [30, 31, 34, 35], [31, 32, 33, 34]]
+	for k in 5: for j in 5: faces.append([k * 6 + j, k * 6 + j + 1, k * 6 + j + 7, k * 6 + j + 6])
+	var tris := MeshKit.quads(o, faces)
+	if wild:
+		for k in 7:  # long shoots nobody has cut
+			var foot := Vector3(.2 + k * .26, .8, (_hash(k, 0, 122) - .5) * .4)
+			var turn := Vector3(.05, 0, 0).rotated(Vector3.UP, _hash(k, 1, 122) * PI)
+			tris.append_array([foot - turn, foot + turn, foot + Vector3((_hash(k, 2, 122) - .5) * .25, .35 + _hash(k, 3, 122) * .3, (_hash(k, 4, 122) - .5) * .25)])
+	return tris
+
+
+# the stretches of a-b (as [from, to], 0..1, in order) that already have a fence on the same line
+func _drawn_along(a: Vector2, b: Vector2) -> Array:
+	var l := a.distance_to(b)
+	if l < .01: return []
+	var u := (b - a) / l
+	var o := []
+	for cell in _cells(Rect2(a, Vector2.ZERO).expand(b)):
+		for e in fence_grid.get(cell, []):
+			if absf((e[1] - e[0]).normalized().cross(u)) > .15 or absf((e[0] - a).cross(u)) > 1.0 or absf((e[1] - a).cross(u)) > 1.0: continue
+			var s0 := clampf((e[0] - a).dot(u) / l, 0, 1)
+			var s1 := clampf((e[1] - a).dot(u) / l, 0, 1)
+			if absf(s1 - s0) > .001: o.append([minf(s0, s1), maxf(s0, s1)])
+	o.sort_custom(func(x, y): return x[0] < y[0])
+	return o
+
+
+var fence_grid := {}  # cell -> the plot fence sections [a, b] there, so that a shared line is drawn once and no tree stands in one
+var plot_fence := []  # every section of plot fence and hedge drawn: [a, b, building]
+var sheds := {}  # house -> the outbuildings on its plot: each belongs to the nearest house within 15 m
+func _own_sheds() -> void:
+	for j in out.solids.size():
+		if not _is_shed(j): continue
+		var c := _centre(out.solids[j])
+		var best := 15.0
+		var owner := -1
+		for cell in _cells(Rect2(c, Vector2.ZERO).grow(15)):
+			for i in solid_grid.get(cell, []):
+				if solid_kind[i] != "house": continue
+				var d := poly_dist(c, out.solids[i])
+				if d < best: best = d; owner = i
+		if owner >= 0: sheds.get_or_add(owner, []).append(j)
+
+
+func _is_shed(j: int) -> bool: return solid_kind[j] == "" and area(out.solids[j]) < 90.0
+
+
+static func poly_dist(q: Vector2, p: PackedVector2Array) -> float:
+	var d := INF
+	for k in p.size(): d = minf(d, seg_dist(q, p[k], p[(k + 1) % p.size()]))
+	return d
+
+
+# the line between buildings i and j as [normal from i to j, distance from i's middle]. Two houses: their power diagram's line, the bigger
+# house a little more ground; it is the same line seen from both, and three plots meet in one point, so no fences cross.
+func _divide(i: int, j: int) -> Array:
+	var p: PackedVector2Array = out.solids[i]
+	var q: PackedVector2Array = out.solids[j]
+	var c := _centre(p)
+	var d := _centre(q) - c
+	var l := maxf(d.length(), .1)
+	var n := d / l
+	if solid_kind[i] == "house" and solid_kind[j] == "house": return [n, l / 2 + (area(p) - area(q)) / PI / (2 * l)]
+	var mine := -INF
+	var theirs := INF
+	for v in p: mine = maxf(mine, (v - c).dot(n))
+	for v in q: theirs = minf(theirs, (v - c).dot(n))
+	return [n, (mine + theirs) / 2]
+
+
+# a building's plot: a house's is a rectangle along its street, out to the road and to the lines it shares with its neighbours where they
+# are near, else r beyond its walls (and round its sheds); an industrial yard is the footprint grown by r. Then clear of road and rail verges.
 func _plot(i: int, r: float) -> PackedVector2Array:
 	var poly: PackedVector2Array = out.solids[i]
 	var c := _centre(poly)
-	var grown := Geometry2D.offset_polygon(poly, r, Geometry2D.JOIN_MITER)
-	if grown.is_empty(): return PackedVector2Array()
-	var plot: PackedVector2Array = grown[0]
+	var house: bool = solid_kind[i] == "house"
+	var lines := []
+	var seen := {}
+	var reach := Rect2(c, Vector2.ZERO)
+	for v in poly: reach = reach.expand(v)
+	for cell in _cells(reach.grow(45)):
+		for j in solid_grid.get(cell, []):
+			if j == i or seen.has(j) or _is_shed(j): continue
+			seen[j] = true
+			lines.append(_divide(i, j))
+	var plot: PackedVector2Array
+	if house: plot = _square(i, r, lines)
+	else:
+		var grown := Geometry2D.offset_polygon(poly, r, Geometry2D.JOIN_MITER)
+		if grown.is_empty(): return PackedVector2Array()
+		plot = grown[0]
 	var keep := func(parts: Array) -> PackedVector2Array:  # the piece the house stands in
 		for pp in parts:
 			if not Geometry2D.is_polygon_clockwise(pp) and in_poly(c, pp): return pp
 		for pp in parts:
 			if in_poly(c, pp): return pp
 		return PackedVector2Array()
+	for l in lines:
+		var o: Vector2 = c + l[0] * l[1]
+		var t := Vector2(-l[0].y, l[0].x) * 400
+		plot = keep.call(Geometry2D.intersect_polygons(plot, PackedVector2Array([o + t, o - t, o - t - l[0] * 400, o + t - l[0] * 400])))
+		if plot.size() < 3: return PackedVector2Array()
 	var box := Rect2(plot[0], Vector2.ZERO)
 	for q in plot: box = box.expand(q)
-	var seen := {}
-	for cell in _cells(box.grow(2)):
-		for j in solid_grid.get(cell, []):
-			if j == i or seen.has(j): continue
-			seen[j] = true
-			var other: PackedVector2Array = out.solids[j]
-			var n := (_centre(other) - c).normalized()
-			var mine := -INF
-			var theirs := INF
-			for v in poly: mine = maxf(mine, (v - c).dot(n))
-			for v in other: theirs = minf(theirs, (v - c).dot(n))
-			var o := c + n * ((mine + theirs) / 2 if theirs > mine else mine + .5)
-			var t := Vector2(-n.y, n.x) * 400
-			plot = keep.call(Geometry2D.intersect_polygons(plot, PackedVector2Array([o + t, o - t, o - t - n * 400, o + t - n * 400])))
-			if plot.size() < 3: return PackedVector2Array()
+	var ways := []  # [a, b, half width with sidewalk and verge]
 	for cell in _cells(box.grow(6)):
-		for sg in seg_grid.get(cell, []):
-			var w: float = seg_w(sg) / 2 + sg[4] + .4
-			var d: Vector2 = (sg[1] - sg[0]).normalized()
-			var nv := Vector2(-d.y, d.x) * w
-			var a: Vector2 = sg[0] - d * w
-			var b: Vector2 = sg[1] + d * w
-			if seg_dist(c, a, b) > box.size.length(): continue
-			plot = keep.call(Geometry2D.clip_polygons(plot, PackedVector2Array([a + nv, b + nv, b - nv, a - nv])))
-			if plot.size() < 3: return PackedVector2Array()
+		for sg in seg_grid.get(cell, []): ways.append([sg[0], sg[1], seg_w(sg) / 2 + sg[4] + (.8 if house else .4)])
+	for rail in terrain.rails:
+		for k in rail.p.size() - 1:
+			if box.grow(8).intersects(Rect2(rail.p[k], Vector2.ZERO).expand(rail.p[k + 1]).grow(.1)): ways.append([rail.p[k], rail.p[k + 1], Terrain.RAIL_HALF + 2.5])
+	for w in ways:  # a strip with round ends, so a bend leaves no notches
+		var d: Vector2 = (w[1] - w[0]).normalized()
+		var strip := PackedVector2Array()
+		for k in 7: strip.append(w[1] + d.rotated(-PI / 2 + PI * k / 6) * w[2])
+		for k in 7: strip.append(w[0] + d.rotated(PI / 2 + PI * k / 6) * w[2])
+		plot = keep.call(Geometry2D.clip_polygons(plot, strip))
+		if plot.size() < 3: return PackedVector2Array()
 	var cut := {}
 	for cell in _cells(box.grow(2)):
 		for corner in corner_grid.get(cell, []):  # and clear of the rounded junction corners
@@ -1938,7 +2094,76 @@ func _plot(i: int, r: float) -> PackedVector2Array:
 			for grown_corner in Geometry2D.offset_polygon(corner, .4):
 				plot = keep.call(Geometry2D.clip_polygons(plot, grown_corner))
 				if plot.size() < 3: return PackedVector2Array()
+	for cell in _cells(box):  # the fence turns off before a junction's sight triangle instead of ending at it
+		for t in sight_grid.get(cell, []):
+			if cut.has(t): continue
+			cut[t] = true
+			for grown_sight in Geometry2D.offset_polygon(PackedVector2Array([t[0], t[1], t[2]]), .3):
+				plot = keep.call(Geometry2D.clip_polygons(plot, grown_sight))
+				if plot.size() < 3: return PackedVector2Array()
+	var k := 0  # corners that hardly bend the line only make short sections
+	while plot.size() > 4 and k < plot.size():
+		var before := plot[(k + plot.size() - 1) % plot.size()]
+		if seg_dist(plot[k], before, plot[(k + 1) % plot.size()]) < .15: plot.remove_at(k)
+		else: k += 1
 	return plot
+
+
+func _square(i: int, r: float, lines: Array) -> PackedVector2Array:
+	var poly: PackedVector2Array = out.solids[i]
+	var c := _centre(poly)
+	var ways := []
+	for cell in _cells(Rect2(c, Vector2.ZERO).grow(45)):
+		for sg in seg_grid.get(cell, []): if CARS.has(sg[2]): ways.append(sg)
+	var t := Vector2.ZERO  # along the street, or the longest wall with none near
+	var near := 35.0
+	for sg in ways:
+		var d := seg_dist(c, sg[0], sg[1])
+		if d < near and sg[0].distance_to(sg[1]) > .5: near = d; t = (sg[1] - sg[0]).normalized()
+	if t == Vector2.ZERO:
+		for k in poly.size():
+			var e := poly[(k + 1) % poly.size()] - poly[k]
+			if e.length() > t.length(): t = e
+		t = t.normalized()
+	var side := []  # how far the plot reaches from the house's middle: along t, across, and back
+	for k in 4:
+		var d := t.rotated(k * PI / 2)
+		var wall := 0.0
+		for v in poly: wall = maxf(wall, (v - c).dot(d))
+		var reach := wall + r
+		for j in sheds.get(i, []):
+			for v in out.solids[j]: reach = maxf(reach, (v - c).dot(d) + 1.0)
+		var stop := INF  # the nearest line or road that way takes over if there is less than 16 m (a neighbour) or 25 m (a road) to it
+		for l in lines:
+			var along: float = l[0].dot(d)
+			if along > .5 and l[1] / along < wall + 16.0: stop = minf(stop, l[1] / along + 10.0)  # past it, so that the shared line cuts the whole side also where it slants
+		for sg in ways:
+			var hit = Geometry2D.segment_intersects_segment(c, c + d * (wall + 25.0), sg[0], sg[1])
+			if hit != null: stop = minf(stop, c.distance_to(hit) + 3.0)
+		side.append(stop if stop < INF else reach)
+	var n := t.rotated(PI / 2)
+	return PackedVector2Array([c + t * side[0] + n * side[1], c - t * side[2] + n * side[1], c - t * side[2] - n * side[3], c + t * side[0] - n * side[3]])
+
+
+# the garden's bushes: a bed of two to four along one wall and one in some corners of the plot, by place (_hash, not the stream)
+func _beds(i: int, plot: PackedVector2Array) -> void:
+	var poly: PackedVector2Array = out.solids[i]
+	var c := _centre(poly)
+	var wall := int(_hash(c.x, c.y, 131) * poly.size())
+	var a := poly[wall]
+	var b := poly[(wall + 1) % poly.size()]
+	var spots := []
+	if a.distance_to(b) > 4.0:
+		var u := (b - a).normalized()
+		var n := Vector2(-u.y, u.x)
+		if in_poly((a + b) / 2 + n * .5, poly): n = -n
+		var count := 2 + int(_hash(c.x, c.y, 132) * 3)
+		for k in count: spots.append((a + b) / 2 + u * (k - (count - 1) / 2.0) * 1.25 + n * 1.2)
+	for k in plot.size():
+		var u := (plot[(k + plot.size() - 1) % plot.size()] - plot[k]).normalized() + (plot[(k + 1) % plot.size()] - plot[k]).normalized()
+		if u.length() > .8 and _hash(plot[k].x, plot[k].y, 133) < .35: spots.append(plot[k] + u.normalized() * 2.0)
+	for q in spots:
+		if in_poly(q, plot) and not near_building(q.x, q.y, .8) and not _in_sight(q) and not _near_car(q, .8) and not _on_drive(q, .8) and not _wet(q.x, q.y): plot_bushes.append([q.x, q.y, .6 + _hash(q.x, q.y, 134) * .4])
 
 
 # a panel fence section: 2.2 m of wire panel (cut out by world.gdshader) on posts, with a top rail
@@ -2075,8 +2300,61 @@ func _water_colour(from: int) -> void:  # the lakes' vertices (from this one on)
 	geo[WATER][1] = c
 
 
+# ---------- asphalt ----------
+# How old a road's asphalt is, 0 newly laid to 1 bleached and cracked (Experiment, 2026-12-22). One street (a name; the unnamed ones by class) has one age,
+# save for stretches relaid later. Upkeep decides how old it gets and whether it is patched or relaid whole: the state's through roads are
+# relaid whole and often, a small place's streets wait and are mended bit by bit (Areas `people`). Our own guess, not data
+var asphalt_key := 0
+var asphalt_org := Vector2.ZERO
+var neglect := .8  # 0 a city's streets, 1 a village's
+const RELAID := 90.0  # metres: the cells a street's relaid stretches are drawn in
+
+
+func _street(e: Array) -> String: return e[4] if e.size() > 4 and e[4] != "" else e[0]
+
+
+func _neglect(e: Array) -> float: return .15 if e[0] == "secondary" else neglect * .7 if e[0] == "tertiary" or e[0] == "storgata" else neglect
+
+
+func _age(wi: int, q: Vector2) -> float:
+	var k := asphalt_key ^ hash(_street(roads[wi]))
+	var n := _neglect(roads[wi])
+	if Pick.at(k, q + asphalt_org, RELAID, 1) < .2 * n: return Pick.at(k, q + asphalt_org, RELAID, 2) * .25
+	if Pick.unit(k, 0, 0, 3) < .35 * (1.0 - n): return .08
+	return lerpf(.1 + .4 * n, .45 + .5 * n, Pick.unit(k, 0, 0, 4))
+
+
+static func _asphalt(age: float) -> Color: return Color("#34363a").lerp(Color("#88857a"), age)  # as road_surface() in world.gdshader
+
+
+# the carriageway's vertices from `from` on carry what the shader draws the surface from instead of a colour: r the age, g the road's direction (0..1 = 0..PI), b how patched,
+# a the place across it: .025-.425 from edge to edge of a narrow road, .525-.925 of one with two lanes (WIDE). Alpha 1 is a plain colour
+const WIDE := 5.5
+func _wear(from: int, wi: int, a: Vector2, u: Vector2, w: float, mid: Vector2) -> void:
+	var v: PackedVector3Array = geo[ROAD][0]
+	var c: PackedColorArray = geo[ROAD][1]
+	var col := Color(_age(wi, mid), fposmod(u.angle(), PI) / PI, _neglect(roads[wi]), .725 if w >= WIDE else .225)
+	for i in range(from, v.size()):
+		c[i] = Color(col, col.a + .2 * clampf((Vector2(v[i].x, v[i].z) - a).cross(u) / (w / 2), -1.0, 1.0))
+	geo[ROAD][1] = c
+
+
+# whether way o lies on top where it crosses way wi: both lie at one level, and two ages of asphalt would flicker through each other. The bigger road, then the
+# first; not where one street simply runs on into its next way
+func _on_top(o: int, wi: int, along: Vector2, dir: Vector2) -> bool:
+	var a: Array = roads[o]
+	var b: Array = roads[wi]
+	if not (CARS.has(a[0]) and CARS.has(b[0]) and _paved(a) and _paved(b)): return false
+	if _street(a) == _street(b) and absf(along.dot(dir)) > .95: return false
+	return RW[a[0]] > RW[b[0]] or (RW[a[0]] == RW[b[0]] and o < wi)
+
+
 func _roads(D: Dictionary) -> void:
 	roads = D.r
+	var place := String(D.get("area", {}).get("name", "")).to_lower()
+	asphalt_key = Pick.key(place, "asphalt")
+	asphalt_org = Vector2(D.get("area", {}).get("origin", [0, 0])[0], D.get("area", {}).get("origin", [0, 0])[1])
+	neglect = clampf(1.0 - log(Areas.ALL.get(place, {}).get("people", 2000) / 1000.0) / log(20.0), 0.0, 1.0)
 	_lap("")
 	_junctions(D.r)
 	_lap("roads: junctions")
@@ -2085,10 +2363,13 @@ func _roads(D: Dictionary) -> void:
 		var cls: String = e[0]
 		var p := pts(e[1])
 		var w := width(e)
-		var deck := _deck(p) if e.size() > 3 and e[3] == "bridge" else Callable()
+		if cls == "path" and _is_bridge(e):
+			_footbridge(p)
+			continue
+		var deck := _deck(p) if _is_bridge(e) else Callable()
 		var walk := SIDEWALK.has(cls)
 		var later := walk and not deck.is_valid()  # sidewalks wait for the driveways (_walks)
-		var c: Array = [ROAD, Color("#4a4c50")] if _paved(e) else [GRAVEL, Color("#8a8070")]
+		var c: Array = [ROAD, _asphalt(_age(wi, p[0]) if CARS.has(cls) else .45)] if _paved(e) else [GRAVEL, Color("#8a8070")]
 		_road(wi, p, w, c[0], c[1], deck, walk, 1 if later else 0)
 		if later: walk_later.append([wi, p, w, c[0], c[1]])
 		if deck.is_valid(): _bridge(p, w + (2 * WALK if walk else 0.0), deck)
@@ -2183,7 +2464,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 	var at := func(q: Vector2, y: float) -> Vector3: return Vector3(q.x, (maxf(deck.call(q), height(q.x, q.y)) if deck.is_valid() else height(q.x, q.y)) + y, q.y)  # a deck end never under the bank
 	var kerbed := walk and not deck.is_valid()
 	var y := _lift(roads[wi]) if wi < roads.size() else .04  # the fjäll's duckboard bridges keep theirs
-	var dip := func(q: Vector2) -> float: return 0.0 if deck.is_valid() or wi >= roads.size() else _dip(q, y, wi)
+	var worn := cls == ROAD and wi < roads.size() and CARS.has(roads[wi][0])
 	for i in p.size() - 1:
 		var a := p[i]
 		var b := p[i + 1]
@@ -2191,6 +2472,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 		if l < .01: continue
 		var u := (b - a) / l
 		var n := Vector2(-u.y, u.x)
+		var dip := func(q: Vector2) -> float: return 0.0 if deck.is_valid() or wi >= roads.size() else _dip(q, y, wi, u)
 		var e := u * w * .25  # overlap at joints
 		# a sidewalk ends on the bisector at each bend of its way (the mitre): run on past it, the inside of the bend would stick
 		# out into the next piece's carriageway. The outside's wedge is _bend's fan
@@ -2252,7 +2534,9 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 			var x0: Array = xs[s - 1]
 			var x: Array = xs[s]
 			var q := PackedVector2Array([c0 + n * x0[0], c + n * x[0], c - n * x[1], c0 - n * x0[1]])
-			if part == 2: pass
+			if worn and not deck.is_valid(): for j in 4: q[j] = mitre.call(q[j])  # the pieces meet at a bend, so their wheel tracks do not cross
+			var from: int = geo[ROAD][0].size() if geo.has(ROAD) else 0
+			if part == 2 or ((q[1] - q[0]).dot(u) < .01 and (q[2] - q[3]).dot(u) < .01): pass
 			elif not deck.is_valid() and _bulges(q): _drape(q, cls, col, y, Callable(), dip)  # the ground would show through a flat quad (as grass)
 			elif deck.is_valid():  # ~1 m pieces, so a deck end follows the bank it rests on
 				var g := ceili(q[0].distance_to(q[3]))
@@ -2262,7 +2546,11 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 					for i2 in h:
 						quad(cls, col, pt.call(float(i2) / h, float(j) / g), pt.call(float(i2 + 1) / h, float(j) / g),
 							pt.call(float(i2 + 1) / h, float(j + 1) / g), pt.call(float(i2) / h, float(j + 1) / g))
-			else: quad(cls, col, at.call(q[0], y + dip.call(q[0])), at.call(q[1], y + dip.call(q[1])), at.call(q[2], y + dip.call(q[2])), at.call(q[3], y + dip.call(q[3])))
+			else:  # both edges go down together where the middle does, or an end that meets another street askew stays half up
+				var d0: float = dip.call(c0) if worn else 0.0
+				var d1: float = dip.call(c) if worn else 0.0
+				quad(cls, col, at.call(q[0], y + minf(d0, dip.call(q[0]))), at.call(q[1], y + minf(d1, dip.call(q[1]))), at.call(q[2], y + minf(d1, dip.call(q[2]))), at.call(q[3], y + minf(d0, dip.call(q[3]))))
+			if worn and part != 2 and geo.has(ROAD): _wear(from, wi, a, u, w, (c0 + c) / 2)
 			for j in 2:
 				if part == 1 or x0[2 + j] <= 0 or x[2 + j] <= 0: continue
 				var sd := 1.0 if j == 0 else -1.0
@@ -2343,9 +2631,14 @@ static func _level(e: Array) -> bool: return e.size() < 4 or e[3] == ""  # neith
 # node), the one drawn higher wins instead of both fighting at one depth: paved car roads, gravel ones, then paths
 # where a way runs onto one that lies higher (a gravel road's or a path's end on a car road), it goes down to 5 mm over the ground
 # under it: the higher one's flat quads sag to 3 cm over the ground between corners (_bulges), and the lower one showed through in patches
-func _dip(q: Vector2, y: float, wi := -1) -> float:
+func _covers(s: Array, q: Vector2) -> bool:  # a piece of road ends square, a quarter of its width past its point (_road)
+	var u: Vector2 = (s[1] - s[0]).normalized()
+	return (q - s[0]).dot(u) > -seg_w(s) / 4 and (q - s[1]).dot(u) < seg_w(s) / 4
+
+
+func _dip(q: Vector2, y: float, wi := -1, dir := Vector2.ZERO) -> float:
 	for s in seg_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
-		if s[3] != wi and _lift(roads[s[3]]) > y + .001 and seg_dist(q, s[0], s[1]) < seg_w(s) / 2: return minf(.005 - y, 0.0)
+		if s[3] != wi and seg_dist(q, s[0], s[1]) < seg_w(s) / 2 and (_lift(roads[s[3]]) > y + .001 or (wi >= 0 and _on_top(s[3], wi, (s[1] - s[0]).normalized(), dir) and _covers(s, q))): return minf(.005 - y, 0.0)
 	return 0.0
 
 
@@ -2441,7 +2734,7 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 		return o
 	var fill: PackedVector2Array = PackedVector2Array([X]) + arc.call(r)
 	var paved := _paved(ea) and _paved(eb)
-	_drape(fill, ROAD if paved else GRAVEL, Color("#4a4c50") if paved else Color("#8a8070"), .04 if paved else .035, Callable(), func(q: Vector2) -> float: return 0.0 if paved else _dip(q, .035))
+	_drape(fill, ROAD if paved else GRAVEL, _asphalt(_age(B[2] if RW[eb[0]] > RW[ea[0]] else A[2], node)) if paved else Color("#8a8070"), .034 if paved else .035, Callable(), func(q: Vector2) -> float: return 0.0 if paved else _dip(q, .035))
 	if ea[0] == "service" or eb[0] == "service": street_area.append(fill); return []
 	# the sidewalks: where does each arm have one on this corner's side, and is the corner free of houses?
 	var walkA := _walk_at(A[2], node + dA * (TA - node).dot(dA), nA)
@@ -2504,7 +2797,7 @@ func _turning_circle(node: Vector2, A: Array) -> void:
 	if r <= hw + 1.0: return
 	var disc := PackedVector2Array()
 	for s in 24: disc.append(node + Vector2.from_angle(TAU * s / 24) * r)
-	_drape(disc, ROAD if _paved(e) else GRAVEL, Color("#4a4c50") if _paved(e) else Color("#8a8070"), _lift(e))
+	_drape(disc, ROAD if _paved(e) else GRAVEL, _asphalt(_age(A[2], node)) if _paved(e) else Color("#8a8070"), _lift(e) - .006)
 	street_area.append(disc)
 	turning_circles += 1
 
@@ -2529,7 +2822,7 @@ func _bend(node: Vector2, A: Array, B: Array) -> void:  # the outside of a bend:
 	var fan := PackedVector2Array([node])
 	for s in nseg + 1: fan.append(node + Vector2.from_angle(a0 + da * s / nseg) * hw)
 	var paved := _paved(ea) and _paved(roads[B[2]])
-	_drape(fan, ROAD if paved else GRAVEL, Color("#4a4c50") if paved else Color("#8a8070"), .04 if paved else .035, Callable(), func(q: Vector2) -> float: return 0.0 if paved else _dip(q, .035))
+	_drape(fan, ROAD if paved else GRAVEL, _asphalt(_age(A[2], node)) if paved else Color("#8a8070"), .034 if paved else .035, Callable(), func(q: Vector2) -> float: return 0.0 if paved else _dip(q, .035))
 	if not (_walk_at(A[2], node, nA) and _walk_at(B[2], node, nB)): return
 	var ro := hw + WALK
 	for s in nseg:
@@ -2590,12 +2883,12 @@ func _extents(c: Vector2, n: Vector2, w: float, walk: bool, wi: int, bridge: boo
 
 
 # a bridge deck runs straight between its two ends, which are at the level of the roads that reach them (terrain.gd _bridges), and is never under the ground
-func _deck(p: PackedVector2Array) -> Callable:
+func _deck(p: PackedVector2Array, camber := NAN) -> Callable:
 	var a := p[0]
 	var b := p[p.size() - 1]
 	var ha := terrain.shaped(a)  # the exact level, not height(): the ground mesh's 2.5 m cells slope down into the valley between the bank and the end
 	var hb := terrain.shaped(b)
-	var rise := clampf(a.distance_to(b) * .04, .2, .8)  # camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
+	var rise := clampf(a.distance_to(b) * .04, .2, .8) if is_nan(camber) else camber  # camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
 	var ground := terrain  # decks live on this generator. Capture only the terrain so the tile can be released.
 	return func(q: Vector2) -> float:
 		var t := clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), .01), 0, 1)
@@ -2630,6 +2923,78 @@ func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck e
 		for sd in [-1.0, 1.0]:
 			block(a + nv * sd, b + nv * sd, .06, minf(deck.call(a + nv * sd), deck.call(b + nv * sd)))
 			tri(SOLID, RAIL_PAINT, Array(MeshKit.cbox(.09, 1.05, .09, Vector3(b.x + nv.x * sd, deck.call(b + nv * sd) + .65, b.y + nv.y * sd))))  # end post
+
+
+const SUSPENSION := 18.0  # a path's bridge longer than this hangs from cables, a shorter one is planks on logs
+const FOOT_W := 1.2
+# a path's footbridge, as on Kungsleden: planks on two logs with a plain rail, on trestles where it is long; or a suspension bridge with a
+# floor of expanded metal you see the water through
+func _footbridge(p: PackedVector2Array) -> void:
+	var a := p[0]
+	var b := p[p.size() - 1]
+	var l := a.distance_to(b)
+	var hung := l > SUSPENSION
+	var deck := _deck(PackedVector2Array([a, b]), .45 if hung else 0.0)
+	decks.append([PackedVector2Array([a, b]), FOOT_W / 2 + .1, deck])
+	var u := (b - a) / l
+	var n := Vector2(-u.y, u.x) * FOOT_W / 2
+	var at := func(s: float, side: float, y: float) -> Vector3:  # s along from a, side -1..1 across, y over the deck (the ends' level beyond them)
+		var q := a + u * s + n * side
+		return Vector3(q.x, deck.call(a + u * clampf(s, 0, l)) + y, q.y)
+	var rod := func(cls: int, col: Color, p0: Vector3, p1: Vector3, w: float) -> void: tri(cls, col, Array(MeshKit.bar(p0, p1, w)))
+	for sd in [-1.0, 1.0]: block(a + n * sd, b + n * sd, .06, minf(deck.call(a), deck.call(b)))
+	if hung: _hang(l, at, rod)
+	else:
+		var boards := ceili(l / .22)
+		for k in boards:
+			var c: Vector3 = at.call((k + .5) * l / boards, 0, 0)
+			var col := Color("#a39a86").lerp(Color("#80786a"), Pick.unit(hash(a), k, 0, 0))  # weathered grey
+			var t := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(-u.y, 0, u.x)), c)
+			_box(SOLID, col, t, [-.1, .1, -.03, .03, -FOOT_W / 2 - .08, FOOT_W / 2 + .08])
+		var bays := maxi(1, roundi(l / 2.0))
+		for sd in [-1.0, 1.0]:
+			for k in bays:
+				var s0 := l * k / bays
+				var s1 := l * (k + 1) / bays
+				rod.call(SOLID, Color("#6e6455"), at.call(s0, sd * .75, -.15), at.call(s1, sd * .75, -.15), .24)  # the logs
+				rod.call(SOLID, Color("#8f8674"), at.call(s0, sd, 1.0), at.call(s1, sd, 1.0), .08)
+				rod.call(SOLID, Color("#8f8674"), at.call(s0, sd, .55), at.call(s1, sd, .55), .06)
+			for k in bays + 1: rod.call(SOLID, Color("#7d7464"), at.call(l * k / bays, sd, -.25), at.call(l * k / bays, sd, 1.04), .09)
+		for k in range(1, roundi(l / 5.0)):  # trestles down to the bed
+			var s := l * k / roundi(l / 5.0)
+			for sd in [-1.0, 1.0]:
+				var foot: Vector3 = at.call(s, sd * 1.15, 0)
+				foot.y = height(foot.x, foot.z) - .3
+				rod.call(SOLID, Color("#6e6455"), at.call(s, sd * .75, -.2), foot, .16)
+			rod.call(SOLID, Color("#6e6455"), at.call(s, -1.1, -.33), at.call(s, 1.1, -.33), .16)
+
+
+func _hang(l: float, at: Callable, rod: Callable) -> void:
+	var steel := Color("#8d9396")
+	var wire := Color("#5a5f62")
+	var top := 1.1 + l * .07  # the pylons' height over the deck
+	var bays := roundi(l / 1.5)
+	var cable := func(s: float) -> float: return lerpf(top, .75, 4 * s / l * (1 - s / l))
+	for e in [[0.0, -1.0], [l, 1.0]]:
+		for sd in [-1.0, 1.0]:
+			rod.call(SOLID, steel, at.call(e[0], sd * 1.25, -.8), at.call(e[0], sd * 1.25, top + .1), .2)
+			var anchor: Vector3 = at.call(e[0] + e[1] * top * 1.5, sd * 1.6, 0)
+			anchor.y = height(anchor.x, anchor.z)
+			rod.call(SOLID, wire, at.call(e[0], sd * 1.25, top), anchor, .08)
+			tri(SOLID, Color("#8a867c"), Array(MeshKit.cbox(.7, .5, .7, anchor)))  # the cable's concrete block
+		rod.call(SOLID, steel, at.call(e[0], -1.25, top - .1), at.call(e[0], 1.25, top - .1), .16)
+		rod.call(SOLID, steel, at.call(e[0], -1.25, -.12), at.call(e[0], 1.25, -.12), .2)
+	for k in bays:
+		var s0 := l * k / bays
+		var s1 := l * (k + 1) / bays
+		quad(MESH, Color("#8d9396"), at.call(s0, -1, .02), at.call(s1, -1, .02), at.call(s1, 1, .02), at.call(s0, 1, .02))
+		rod.call(SOLID, steel, at.call(s0, -1.1, -.06), at.call(s0, 1.1, -.06), .07)  # cross beam
+		for sd in [-1.0, 1.0]:
+			rod.call(SOLID, wire, at.call(s0, sd * 1.25, cable.call(s0)), at.call(s1, sd * 1.25, cable.call(s1)), .08)
+			rod.call(SOLID, steel, at.call(s0, sd * 1.05, -.03), at.call(s1, sd * 1.05, -.03), .07)  # the floor's edge
+			for y in [.5, 1.0]: rod.call(SOLID, wire, at.call(s0, sd * 1.1, y), at.call(s1, sd * 1.1, y), .04)
+			quad(MESH, wire, at.call(s0, sd * 1.1, .05), at.call(s1, sd * 1.1, .05), at.call(s1, sd * 1.1, 1), at.call(s0, sd * 1.1, 1))  # netting
+			if k: rod.call(SOLID, wire, at.call(s0, sd * 1.1, -.06), at.call(s0, sd * 1.25, cable.call(s0)), .045)
 
 
 # Station platforms, normalised to the track (OSM draws their edges anywhere from on the ballast to a metre short of the train):
@@ -2962,6 +3327,7 @@ func _street_furniture(R: Array) -> Array:
 	var metal := func(_it) -> Color: return Color("#8a9094")  # hot-dip galvanised grey, as on Swedish street lamps
 	var wood := func(_it) -> Color: return Color("#4a3b2d")
 	lamp_src = lamps
+	pole_src = poles
 	lamp_groups = [inst(MeshKit.cbox(.14, 6.2, .14, Vector3(0, 3.1, 0)), lamps, at, metal), inst(MeshKit.cbox(.1, .1, 1.4, Vector3(0, 6.15, .7)), lamps, at, metal),
 		inst(MeshKit.cbox(.5, .14, .7, Vector3(0, 6.07, 1.35)), lamps, at, metal)]
 	inst(MeshKit.xf(MeshKit.cylinder(.12, .16, 8.5, 5), Transform3D(Basis(), Vector3(0, 4.25, 0))), poles, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(), Vector3(it[0], 0, it[1])), wood)
@@ -3733,6 +4099,7 @@ func _kind(conifer: bool, x: float, z: float, forest := 0) -> int:
 func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
 	var q := Vector2(x, z)
 	if kind == SPRUCE and _in_sight(q): return  # low branches hide the traffic
+	for e in fence_grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), []): if seg_dist(q, e[0], e[1]) < .5 + (.7 * size if kind == SPRUCE else .25): return  # nor through a hedge or fence
 	if _near_car(q, 1.0 if kind == SPRUCE else .4): return  # a trunk (or a spruce's low branches) through a parked car
 	var ru: float = CROWN_R[kind]
 	size = minf(size, _house_dist(q, ru * size) / .9 / ru)
@@ -4095,7 +4462,7 @@ func _vegetation(D: Dictionary) -> void:
 		var r: float = -terrain.x0 - 150 + rnd() * 140
 		var sz := 1.2 + rnd() * 1.1
 		var q := Vector2(cos(a) * r, sin(a) * r)
-		if not in_street(q, 1.0) and not _on_way(q, q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
+		if not in_street(q, 1.0) and not _on_way(q, q, .7 * sz) and not _door_front(q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
 	for sp in out.solids:  # flats, schools and halls (over 300 m²) had no garden trees at all: some along each long wall, by place (_hash, not the stream)
 		var p: PackedVector2Array = sp
 		if area(p) <= 300: continue
@@ -4148,15 +4515,6 @@ func _vegetation(D: Dictionary) -> void:
 	inst(_merge(clumps), leafy, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.4, 3, 3.4) * it[2]), Vector3(it[0], 4.6 * it[2], it[1])),
 		func(_it) -> Color: return vary("#4e6634", .12), LEAF).lod = _coarse(clumps, MeshKit.icosphere(true))
 	var bushes := []
-	for p in out.solids:
-		if area(p) > 300: continue
-		var c := _centre(p)
-		for k in range(2 + int(rnd() * 4), 0, -1):
-			var a := rnd() * 6.283
-			var r := 5 + rnd() * 6
-			var x := c.x + cos(a) * r
-			var z := c.y + sin(a) * r
-			if not in_street(Vector2(x, z), .5) and not _in_sight(Vector2(x, z)) and not near_building(x, z, .6) and not _wet(x, z) and not _near_car(Vector2(x, z), .8): bushes.append([x, z, .7 + rnd() * .6])
 	for b in plot_bushes: if not in_street(Vector2(b[0], b[1]), .4) and not _near_car(Vector2(b[0], b[1]), .7 * b[2]): bushes.append(b)
 	bushes = bushes.filter(func(b: Array) -> bool: return not _on_way(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2]))
 	for b in bushes: if _door_front(Vector2(b[0], b[1]), .7 * b[2]): b[2] = 0.0  # not before a door (#70): size 0 rather than out of the list, so the random stream is as before

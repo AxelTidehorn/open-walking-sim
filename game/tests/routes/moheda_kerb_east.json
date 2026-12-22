@@ -1,13 +1,13 @@
 {
  "name": "moheda_kerb_east",
- "note": "Across Storgatan from the west pavement to the east one at z 148, raising the camera and going 24 to 135 mm at the kerb",
+ "note": "Across Storgatan from the west pavement to the east one at z 80, raising the camera and going 24 to 135 mm at the kerb",
  "area": "moheda",
  "hour": 13,
  "season": 0,
  "cover": 0.3,
  "at": [
   71,
-  148,
+  80,
   90
  ],
  "segments": [

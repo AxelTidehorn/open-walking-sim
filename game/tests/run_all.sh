@@ -23,6 +23,7 @@ tests=(
   test_generator.gd
   test_crops.gd
   test_pick.gd
+  test_region.gd
   test_local_choice.gd
   test_street_wear.gd
   test_music.gd
@@ -40,6 +41,7 @@ tests=(
   test_map.gd
   test_traffic.gd
   test_buses.gd
+  test_parking.gd
   test_town.gd
   test_train.gd
   test_ducks.gd

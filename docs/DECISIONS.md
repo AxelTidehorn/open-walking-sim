@@ -181,3 +181,15 @@ Do not rewrite history to make an old decision look inevitable.
 - Order: stabilise startup, place switching, saves/photos and PC performance (D-010); clean up UI and polish existing locations; independent journeys (#79), then clock/calendar/weather (#80, #72); then discovery, field journal and optional activities. Preserve the summer-to-winter photo milestone (#41, #59). Moheda and Sälka are the contrasting player experience; Vrigstad and Jokkmokk continue to exercise general rules.
 - Evidence to seek: people want to spend time (~30 minutes as a qualitative playtest goal) exploring an existing place and voluntarily revisit in different conditions. This is a product review, not a hard timer or an automatic release gate.
 - Consequences: D-007 and D-008's long-term goals and the regional/urban research are retained; runtime expansion (#120, #128) is deferred. No new location is added in this phase without owner approval. Do not trade the visual direction away for an iPad-specific target. No new persistence architecture is decided by this picker.
+
+---
+
+## D-012 — Regional depth at the existing places, Sweden and the Nordics first (#120)
+
+- Date: 2026-12-22
+- Status: Accepted (direction, by the owner); the implementation is an Experiment.
+- Decision: The owner lifts D-011's pause on #120 for the existing places: bring the regional research (`experiments/09-regional-data`) into the generator, Sweden and the Nordics first, and go deep rather than wide. The pause on new places (#71) and on the urban work (#128) stands, so other Nordic regions wait until a place there exists.
+- How: a place names its region in `Areas.ALL`; `world/region.gd` holds what is common there and decides the age of each block. It is a default for houses the map only calls "yes": map types, named places and mapped floor counts win. Bräcke has no region, so it stays held out.
+- Facts first: what each building is (villa, terrace, flats, outbuilding, industry) comes from Lantmäteriet's Byggnader (CC-BY-4.0) for 91-98 % of the buildings. The owner then approved adding the buildings OSM lacks (726 in Moheda, 237 in Vrigstad, 736 in Jokkmokk, most of them outbuildings) and putting Moheda right: its OSM buildings lay 12.5 m too far west and 3 m too far north, and so did a quarter of its roads. `tools/lm_align.py` moves a road only where the ground model and the true houses say it lies off; the rest, and the railway, stay.
+- Known weakness: the age of a block and the shares of colours and materials are our own guesses; the research names traits but not how common they are. Värnamo's kulturmiljöprogram (read in the original, a neighbouring Småland municipality) confirms Falu red on farmhouses and outbuildings; Nässjö's and the plan for Nyborg in Jokkmokk have only been read as search extracts.
+- Open: a few roads in Moheda may still be on the wrong side of that choice (about 60 road samples of 4 m lie under a house, 155 before); land use and tree cover were not moved. Real plot boundaries (Fastighetsindelning) are not used.

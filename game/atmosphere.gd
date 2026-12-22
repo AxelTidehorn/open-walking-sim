@@ -8,23 +8,23 @@ extends RefCounted
 # The five looks, keyed by the sun's height (look()): night, blue hour, golden hour, midday; overcast is weather and blends in by cloud cover.
 const TOD := [
 	{name = "Gyllene timme", ev = 12, sun = [1.3, .88, .56], sun_i = 1.0, amb = [.6, .57, .68], gnd = [.3, .24, .18], fog = "#c9a98e", fog_d = 380.0,
-	 top = "#46639c", hor = "#efb47e", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .75, srays = 1.2, halo = 1.0, win = .1,
+	 top = "#46639c", hor = "#efb47e", lamp_i = 0.0, stars = 0.0, rays = .75, srays = 1.2, halo = 1.0, win = .1,
 	 pal = [["#1e2236", "#3a3a58", "#5e5674", "#8a7488"], ["#2e3a2a", "#4e5e34", "#7a8240", "#b0a85a"],
 			["#5a3026", "#9a4a32", "#d07a44", "#f0aa5a", "#ffd890", "#fff4d8"], ["#5a6a90", "#8aa0c0"], ["#8a6a7c", "#c08a84"], ["#40462e", "#62663e", "#867c58", "#ac9470"]]},
 	{name = "Mitt på dagen", ev = 15, sun = [1.25, 1.08, .74], sun_i = 1.0, amb = [.6, .66, .76], gnd = [.25, .25, .2], fog = "#a2bfdc", fog_d = 620.0,
-	 top = "#2c64c0", hor = "#98c0e8", lamp_i = 0.0, wet = 0.0, stars = 0.0, rays = .25, srays = .5, halo = .6, win = 0.0,  # clear summer day: deep blue sky, yellow sun
+	 top = "#2c64c0", hor = "#98c0e8", lamp_i = 0.0, stars = 0.0, rays = .25, srays = .5, halo = .6, win = 0.0,  # clear summer day: deep blue sky, yellow sun
 	 pal = [["#1e2630", "#34404c", "#566270", "#7e8a96", "#aab4bc", "#dfe4e6"], ["#26361e", "#3e5428", "#62763a", "#94a058", "#c4c068"],
 			["#5a3428", "#8a4c38", "#b88a5c", "#e0c08a", "#f6e2a0"], ["#24509c", "#2c64c0", "#4e82d0", "#78a4dc", "#a6c6ec"], ["#45542e", "#68783f", "#8a9658", "#acb478"], ["#64261e", "#8c3426"], ["#62666a", "#828688", "#a2a4a2"]]},
 	{name = "Mulet", ev = 12, sun = [0, 0, 0], sun_i = 0.0, amb = [.86, .88, .9], gnd = [.2, .2, .2], fog = "#9aa2a8", fog_d = 260.0,
-	 top = "#868e95", hor = "#babebe", lamp_i = 0.0, wet = .1, stars = 0.0, rays = 0.0, srays = 0.0, halo = 0.0, win = .06,
+	 top = "#868e95", hor = "#babebe", lamp_i = 0.0, stars = 0.0, rays = 0.0, srays = 0.0, halo = 0.0, win = .06,
 	 pal = [["#22262a", "#383e44", "#525a60", "#6e767c", "#8e9498", "#b4b8ba", "#d6d8d8"], ["#2a3428", "#40503a", "#5c6c50", "#82904e"], ["#4e3632", "#764a40", "#a08060"],
 			["#6a2e28", "#8e4034"], ["#7a6434", "#a68c4a", "#c8b270", "#e0d09a"], ["#3c5068", "#587290", "#8098b0"]]},
 	{name = "Blå timme", ev = 9, sun = [0, 0, 0], sun_i = 0.0, amb = [.3, .34, .56], gnd = [.1, .1, .14], fog = "#4c5272", fog_d = 300.0,
-	 top = "#1e2a50", hor = "#8c7a98", lamp_i = 1.3, wet = .25, stars = .3, rays = 0.0, srays = 0.0, halo = 1.0, win = .5,
+	 top = "#1e2a50", hor = "#8c7a98", lamp_i = 1.3, stars = .3, rays = 0.0, srays = 0.0, halo = 1.0, win = .5,
 	 pal = [["#161a30", "#262a4a", "#3a3e66", "#565a84", "#7a7ca4", "#a8a4c4"], ["#1e2a2e", "#344440"],
 			["#4a2e3e", "#7a4450", "#b06a60", "#e0a078"], ["#d8b070", "#f4dca4", "#fff4dc"], ["#a83838", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#4a2a14", "#8a4a1e", "#c8742a", "#f0a040", "#ffd088"]]},
 	{name = "Natt", ev = 4, sun = [0, 0, 0], sun_i = 0.0, amb = [.15, .19, .29], gnd = [.05, .05, .07], fog = "#2c3a4c", fog_d = 230.0,
-	 top = "#121a28", hor = "#36465c", lamp_i = 1.8, wet = .3, stars = .6, rays = 0.0, srays = 0.0, halo = 1.0, win = .38,
+	 top = "#121a28", hor = "#36465c", lamp_i = 1.8, stars = .6, rays = 0.0, srays = 0.0, halo = 1.0, win = .38,
 	 pal = [["#141a24", "#243044", "#3a4a5e", "#5a6c80", "#8a9aa8", "#c8d0d4"], ["#1c2a24", "#34463a"], ["#3a2a2a", "#6a3e36"],
 			["#7a6448", "#c8a46c", "#f0d8a0", "#fff6e0"], ["#a83c3c", "#f07a64"], ["#1e2a48", "#34487a", "#5a70a0"], ["#24221f", "#3e3a34"], ["#4a2a14", "#8a4a1e", "#c8742a", "#f0a040", "#ffd088"]]},
 ]
@@ -40,12 +40,12 @@ const Crops := preload("res://world/crops.gd")
 const SEASONS := [
 	{name = "Sommar", heat = 0, dirt = 0.35, day = 186},
 	{name = "Sensommar", heat = 0, dirt = 0.4, leaf = 0.1, litter = 0.1, day = 232, dn = -17, fgrass = "#a8984a", fgm = .5, grass = "#a09a48", gm = .35, la = "#b4a040", lb = "#6a7a2a", lm = .3, ramps = [["#6a6a2a", "#9a9640", "#c8b85a"]]},
-	{name = "Höst", heat = 0.3, dirt = 0.55, leaf = 1.0, litter = 0.6, day = 274, dn = -22, fgrass = "#b8622c", fgm = .7, grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, wet = .1, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
-	{name = "Senhöst", heat = 0.6, dirt = 0.7, leaf = 0.5, litter = 1.0, day = 305, dn = -30, fgrass = "#8a6240", fgm = .85, grass = "#7a6a46", gm = .7, la = "#8a5a30", lb = "#6a4a2c", lm = 1.0, bare = .55, wet = .25, ramps = [BROWN]},
-	{name = "Första snön", heat = 0.9, dirt = 0.85, leaf = 0.1, litter = 0.4, day = 329, dn = -36, fsnow = .6, grass = "#6a5e44", gm = .7, la = "#6a4a2c", lb = "#5a4434", lm = 1.0, bare = .9, snow = .4, fall = .35, wet = .1, ramps = [BROWN, SNOWR]},
+	{name = "Höst", heat = 0.3, dirt = 0.55, leaf = 1.0, litter = 0.6, day = 274, dn = -22, fgrass = "#b8622c", fgm = .7, grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
+	{name = "Senhöst", heat = 0.6, dirt = 0.7, leaf = 0.5, litter = 1.0, day = 305, dn = -30, fgrass = "#8a6240", fgm = .85, grass = "#7a6a46", gm = .7, la = "#8a5a30", lb = "#6a4a2c", lm = 1.0, bare = .55, ramps = [BROWN]},
+	{name = "Första snön", heat = 0.9, dirt = 0.85, leaf = 0.1, litter = 0.4, day = 329, dn = -36, fsnow = .6, grass = "#6a5e44", gm = .7, la = "#6a4a2c", lb = "#5a4434", lm = 1.0, bare = .9, snow = .4, fall = .35, ramps = [BROWN, SNOWR]},
 	{name = "Vinter", heat = 1.0, dirt = 1.0, day = 20, grass = "#6a5e44", gm = .7, bare = 1.0, snow = 1.0, fall = .5, ramps = [["#9aa0ac", "#c4c8d0", "#eef0f4"]]},
 	{name = "Snösmältning", heat = 0.8, dirt = 1.0, day = 84, dn = 51, fsnow = .55, grass = "#6a5e40", gm = .75, bare = 1.0, snow = .3, wet = .45, ramps = [["#42301c", "#66502c"], SNOWR]},
-	{name = "Vår", heat = 0.5, dirt = 0.8, day = 115, dn = 35, fsnow = .4, grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, wet = .2, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
+	{name = "Vår", heat = 0.5, dirt = 0.8, day = 115, dn = 35, fsnow = .4, grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
 	{name = "Försommar", heat = 0, dirt = 0.4, day = 156, dn = 14, fsnow = .1, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"], ["#b4a42a", "#e4d03a"]]},  # second ramp: rape in flower (crops.gd)
 ]
 static func day_of(i: int) -> int: return SEASONS[i].day + (SEASONS[i].get("dn", 0) if fjall else 0)
@@ -78,14 +78,30 @@ var burst := 0.0  # game seconds to a shower's start or end
 var drop := .5  # the kind of rain's drop size now (RAINS), for snow.gd
 var fog_to := 0.0  # fog (state.fog) drifts toward this
 var next := 1800.0  # game seconds until a new weather
+# The one wind (#56): metres a second over the place's x (east) and z (south), pointing where it blows to. Clouds, rain, snow, leaves, motes, smoke, crowns,
+# crops and the sound all take it from here. `wind` eases toward `wind_to` in game time (step); what it carries is summed in real time (blow), as the rain falls,
+# since time x wind would throw every drop sideways each time the wind turned.
 var wind := Vector2(6, 2)
-var off := Vector2.ZERO
+var wind_to := Vector2(6, 2)
+var gust := .5  # 0 a lull .. 1 a gust: the crowns lean and the sound swells together
+var drift_x := 0.0  # metres the wind has blown since the start, wrapped at DRIFT_WRAP; not a Vector2, whose 32 bits lose a frame's step far out
+var drift_z := 0.0
+var sway := 0.0  # the crowns' swing, 0..TAU
+var blown := 0.0
+const DRIFT_WRAP := 83200.0  # a whole number of the shaders' boxes (32, 26 and 12 m) at their shares of the wind, so nothing jumps
+# northern lights (Experiment): now and then, unannounced, on dark nights in the north; its own dice, so the weather's do not move
+var aurora := 0.0
+var aurora_to := 0.0
+var aurora_next := 0.0  # game seconds until it comes or goes
+var arng := RandomNumberGenerator.new()
+var off := Vector2.ZERO  # metres the clouds have gone
 var haze := 0.0
 var wrng := RandomNumberGenerator.new()
 
 
 func _init(state_: Dictionary, post_: ShaderMaterial, sun_: DirectionalLight3D) -> void:
 	state = state_
+	arng.randomize()
 	post = post_
 	sun = sun_
 
@@ -243,20 +259,21 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 	if next < 0:  # a new weather on the way: cover heads somewhere near where it is, the wind turns
 		next = wrng.randf_range(1200, 4000)
 		target = clampf(target + wrng.randf_range(-.5, .5), 0, 1)
-		wind = Vector2.from_angle(wrng.randf() * TAU) * wrng.randf_range(3, 11)
+		wind_to = Vector2.from_angle(wrng.randf() * TAU) * wrng.randf_range(1, 11)
 		var wet := (target > .75 and wrng.randf() < .55) or (cold(state.season) and wrng.randf() < .15)  # so a winter is not always snowing, a summer can rain, and snow falls from a clear sky now and then
 		var d := day_of(state.season)
 		var k := wrng.randf()  # summer rain comes mostly in showers, now and then a cloudburst; the rest of the year drizzle and steady rain
 		state.rain_kind = (2 if k < .45 else 3 if k < .55 else 1 if k < .85 else 0) if d > 140 and d < 250 else (0 if k < .35 else 1 if k < .85 else 2)
 		spell = RAINS[state.rain_kind].precip if wet else 0.0
 		precip_to = spell
-		fog_to = 1.0 if wind.length() < 5 and target > .3 and target < .85 and wrng.randf() < .3 else 0.0  # fog on still days
+		fog_to = 1.0 if wind_to.length() < 5 and target > .3 and target < .85 and wrng.randf() < .3 else 0.0  # fog on still days
 	var showers: bool = spell > 0.0 and RAINS[state.get("rain_kind", 1)].has("shower")
 	if showers:  # within a showery spell the rain comes and goes
 		burst -= dt
 		if burst < 0:
 			burst = wrng.randf_range(300, 1200)
 			precip_to = spell if precip_to == 0.0 else 0.0
+	wind = wind.lerp(wind_to, 1.0 - exp(-dt / 400.0))  # it turns and rises over some ten minutes, never in a jump
 	state.cover = move_toward(state.cover, target, dt / 2400.0)
 	state.precip = move_toward(state.precip, precip_to, dt / (240.0 if showers else 1200.0))  # a shower sets in within minutes
 	state.fog = move_toward(state.fog, fog_to, dt / 1800.0)
@@ -265,8 +282,31 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 	var sun_k: float = (1.0 - state.cover) * smoothstep(0.0, 25.0, sun_pos(day_of(state.season), state.hour).x)
 	var tau: float = WET_IN if r > m else DRY / (1.0 + 2.0 * sun_k + .05 * wind.length())
 	state.moist = clampf(lerpf(m, r, 1.0 - exp(-dt / tau)), 0.0, 1.0)  # exponential: the same at any step length
+	aurora_next -= dt
+	if aurora_next < 0:
+		var on := aurora_to == 0.0 and arng.randf() < .25
+		aurora_to = arng.randf_range(.4, 1.0) if on else 0.0
+		aurora_next = arng.randf_range(2400, 7200)
+	aurora = move_toward(aurora, aurora_to, dt / 900.0)
 	off += wind * dt
 	RenderingServer.global_shader_parameter_set("g_cloud_off", off)
+
+
+func blow(dt: float) -> void:  # what the wind carries near the ground, dt in real seconds (0 while the walk is paused)
+	blown += dt
+	gust = clampf(.55 + .35 * sin(blown * .31 + 1.3 * sin(blown * .13)) + .15 * sin(blown * .9), 0.0, 1.0)
+	drift_x = fposmod(drift_x + wind.x * dt, DRIFT_WRAP)
+	drift_z = fposmod(drift_z + wind.y * dt, DRIFT_WRAP)
+	sway = fposmod(sway + (.9 + .25 * clampf(wind.length() / 6.0, .15, 1.6)) * dt, TAU)
+	RenderingServer.global_shader_parameter_set("g_drift", Vector4(drift_x, drift_z, sway, gust))
+
+
+static func aurora_seen(sun_h: float, fog: float) -> float:  # how much of a display shows here: full dark, no fog, and the north (Sälka and Jokkmokk; none in Småland)
+	return smoothstep(-7.0, -12.0, sun_h) * (1.0 - fog) * smoothstep(62.0, 66.0, lat)
+
+
+static func wind_sound(speed: float) -> float:  # 0..1, for the ear and the leaves: 1 m/s is a hush, 11 a roar; more on the open fjäll
+	return clampf((.32 if fjall else .1) + .05 * speed, 0.0, 1.0)
 
 
 # Image based light, first order: the sky as the look has it (the gradient the post pass draws, the sun's glow, the ground in the look's ground colour)
@@ -318,7 +358,9 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_cover", state.cover)
 	var sc: Vector3 = _a(T.sun) * T.sun_i
 	RenderingServer.global_shader_parameter_set("g_sun", sc)
-	RenderingServer.global_shader_parameter_set("g_amb", _a(T.amb))
+	var north := aurora * aurora_seen(sp.x, state.fog)
+	post.set_shader_parameter("aurora", north)
+	RenderingServer.global_shader_parameter_set("g_amb", _a(T.amb) + Vector3(.01, .06, .025) * north * (1.0 - state.cover))  # a strong one shows green on the snow
 	RenderingServer.global_shader_parameter_set("g_gnd", _a(T.gnd))
 	var snow: float = S.get("fsnow", S.get("snow", 0.0)) if fjall else S.get("snow", 0.0)
 	RenderingServer.global_shader_parameter_set("g_bounce", sc * maxf(sin(el), 0.0) * lerpf(.12, .6, snow))  # sunlight off the ground (grass ~12 %, snow ~60 %), on top of the look's own g_gnd; world.gdshader drops it under cloud shadows
@@ -349,7 +391,7 @@ func apply() -> void:
 	rain = 0.0 if cold(state.season) else state.precip
 	drop = RAINS[state.get("rain_kind", 1)].drop
 	var moist: float = state.get("moist", 0.0)
-	RenderingServer.global_shader_parameter_set("g_wet", minf(1.0, T.wet + S.get("wet", 0.0) + .6 * maxf(rain, moist)))
+	RenderingServer.global_shader_parameter_set("g_wet", minf(1.0, S.get("wet", 0.0) + .9 * maxf(rain, moist)))  # dry roads do not shine: only rain and snowmelt wet them
 	var frost: float = clampf((float(S.get("heat", 0.0)) - .5) * 2.0, 0.0, 1.0)  # winter and its edges
 	RenderingServer.global_shader_parameter_set("g_frost", 0.0 if fjall else frost * maxf(1.0 - smoothstep(8.5, 11.0, state.hour), smoothstep(18.0, 21.0, state.hour)))  # forms in the evening, gone by late morning
 	RenderingServer.global_shader_parameter_set("g_wind", wind)

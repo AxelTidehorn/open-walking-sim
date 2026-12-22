@@ -7,6 +7,7 @@ global uniform vec3 g_leaf_a;
 global uniform vec3 g_leaf_b;
 global uniform vec3 g_amb;
 global uniform vec3 g_sun;
+global uniform vec4 g_drift;  // metres the wind has carried things over x, z; the crowns' swing; the gust now (atmosphere.gd blow)
 uniform float mode = 0.;
 uniform float amount;
 const vec3 BOX = vec3(26., 14., 26.);
@@ -25,7 +26,8 @@ void vertex() {
 		vec3 base = h * BOX;
 		float fall = .55 + h.x * .5;
 		base.y -= TIME * fall;
-		base.x += TIME * .6 + sin(TIME * (.8 + h.y) + id) * .9;  // a leaf slides sideways as it falls, from side to side
+		base.xz += g_drift.xy * .1;
+		base.x += sin(TIME * (.8 + h.y) + id) * .9;  // a leaf slides sideways as it falls, from side to side
 		base.z += cos(TIME * (.7 + h.z) + id * 1.3) * .9;
 		vec3 rel = mod(base - cam, BOX) - BOX * .5;
 		float d = length(rel);

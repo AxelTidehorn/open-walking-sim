@@ -6,7 +6,7 @@ Short walks replayed through the game's own input path: `main.gd` feeds each seg
 
 | File | Where | What it checks |
 |---|---|---|
-| `moheda_kerb_east.json`, `moheda_kerb_west.json` | Storgatan at z 148, x 71 ↔ 88 | Crossing the street and its pavements both ways; raising the camera and going 24 → 135 mm at the kerb |
+| `moheda_kerb_east.json`, `moheda_kerb_west.json` | Storgatan at z 80, x 71 ↔ 88 | Crossing the street and its pavements both ways; raising the camera and going 24 → 135 mm at the kerb |
 | `moheda_underpass_west.json`, `moheda_underpass_east.json` | Cycleway tunnel under the railway, x 241 ↔ 196 at z ~273 | Walking through the tunnel both ways (waypoints at its two mouths, 235.5 and 211.0) |
 | `salka_seam_north.json`, `salka_seam_south.json` | x 20, z −1170 ↔ −1235 | Crossing the seam between Sälka's tile and the next one (z −1200) both ways, then a slow 10°/s turn (#45, #53) |
 | `moheda_into_wall.json` | From Storgatan (83, 148) east into the house at x 91.5 | Deliberately blocked: must report *stuck* in its segment |

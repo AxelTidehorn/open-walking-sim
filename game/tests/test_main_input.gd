@@ -30,6 +30,76 @@ func _idle() -> void:  # until the shutter has closed (at most ~10 s)
 func _check(ok: bool, what: String) -> void:
 	if not ok: print("FAIL ", what); fail += 1
 
+func _put(text: String) -> void:
+	var f := FileAccess.open(m.save_path, FileAccess.WRITE)
+	f.store_string(text)
+
+func _on_disk() -> String: return FileAccess.get_file_as_string(m.save_path)
+
+func _saves() -> void:  # #131: a failed save keeps the old one, a restored walk stands somewhere walkable, nothing is saved on the way. Starts on Sälka's northern tile
+	m.save_path = "user://test_save.json"
+	var part: String = m.save_path + ".part"
+	for f in [part, m.save_path]: DirAccess.remove_absolute(f)
+	var at := Vector2(m.player.x, m.player.z)
+	_check(m.save_game() and not FileAccess.file_exists(part), "save failed or left its part")
+	var good := _on_disk()
+	_check(JSON.parse_string(good).area == "salka", "the save does not say salka")
+	m.player.yaw = .5
+	DirAccess.make_dir_absolute(part)  # the new file cannot be written
+	_check(not m.save_game() and _on_disk() == good, "an unwritable save harmed the old one")
+	m.menu.show_pause()
+	m.menu.to_start.emit()
+	_check(m.playing and m.menu.screen == "pause" and m.menu.status.text != "", "left the walk although it was not saved")
+	DirAccess.remove_absolute(part)
+	m.moving = true
+	_check(not m.save_game() and _on_disk() == good, "saved on the way to another place")
+	m.moving = false
+	var kept: String = m.save_path
+	m.save_path = "user://test_save_dir"  # the new file cannot take the old one's place
+	DirAccess.make_dir_absolute(m.save_path)
+	_check(not m.save_game() and not FileAccess.file_exists(m.save_path + ".part"), "a failed replacement passed as saved")
+	DirAccess.remove_absolute(m.save_path)
+	m.save_path = kept
+
+	# damaged saves: told on the start screen, no world built, the file as it was; a leftover .part is not a save
+	var w = m.world
+	m.menu.to_start.emit()
+	_check(not m.playing and m.menu.screen == "start", "did not reach the start screen")
+	good = _on_disk()
+	for bad in ["", good.left(40), "[1]", '{"area": "nowhere"}', '{"area": 5}', " ".repeat(70000)]:
+		_put(bad)
+		await m.resume_walk()
+		_check(not m.playing and m.world == w and m.menu.screen == "start" and m.menu.status != null and _on_disk() == bad, "damaged save: %s" % bad.left(30))
+	DirAccess.rename_absolute(m.save_path, part)
+	await m.resume_walk()
+	_check(not m.playing, "a part file passed as a save")
+	DirAccess.remove_absolute(part)
+
+	# back on the northern tile, unloaded meanwhile
+	_put(good)
+	for t in m.world.tiles.duplicate(): if t.k != Vector2i.ZERO: m.world._drop(t)
+	_check(m.world.needs_tile(at), "the northern tile did not go")
+	m.to_spawn()
+	await m.resume_walk()
+	_check(m.playing and m.world == w and m.world.inside(at.x, at.y) and Vector2(m.player.x, m.player.z).distance_to(at) < .01 and is_equal_approx(m.player.yaw, .5), "not back on the northern tile: %s" % Vector2(m.player.x, m.player.z))
+	# off the map or no position at all: the start, and it says so. Settings still come back
+	for p in ['{"x": 90000.0, "z": 0.0}', '{"x": 1e300, "z": 0.0}', '{"x": "3"}', '7']:
+		m.playing = false
+		m.player.x = 5.0
+		_put('{"area": "salka", "player": %s, "state": {"season": 2}}' % p)
+		await m.resume_walk()
+		_check(m.playing and m.player.x == m.world.spawn.x and m.note.contains("starten") and m.state.season == 2, "position %s" % p)
+	# inside something: beside it
+	var b: Vector2 = Vector2.INF
+	for i in 40000:
+		var c: Vector2 = Vector2(m.world.spawn.x, m.world.spawn.y) + Vector2(i % 200 - 100, i / 200 - 100)
+		if m.world.blocked(c.x, c.y): b = c; break
+	m.playing = false
+	_put(JSON.stringify({area = "salka", player = {x = b.x, z = b.y}}))
+	await m.resume_walk()
+	_check(b.is_finite() and not m.world.blocked(m.player.x, m.player.z), "restored inside something at %s" % b)
+	DirAccess.remove_absolute(m.save_path)
+
 func _init() -> void:
 	var sv := SubViewport.new()  # the headless window is 64 px: give the game a tablet-sized screen of its own
 	sv.size = Vector2i(1600, 900)
@@ -43,9 +113,8 @@ func _init() -> void:
 	await process_frame
 	_check(m.menu.screen == "gallery", "gallery before a world")
 	m.menu.show_start()
-	_check(m.saved_area(null) == m.area and m.saved_area({area = "salka"}) == "salka" and m.saved_area({area = "nowhere"}) == m.area and m.saved_area({area = 5}) == m.area, "saved_area")
 	# #129: a selection (or Escape) must leave the world and save untouched until explicit confirmation.
-	var save_before := FileAccess.get_file_as_bytes(m.SAVE) if FileAccess.file_exists(m.SAVE) else PackedByteArray()
+	var save_before := FileAccess.get_file_as_bytes(m.save_path) if FileAccess.file_exists(m.save_path) else PackedByteArray()
 	m.menu.show_places()
 	m.menu._select_place("salka")
 	_check(m.world == null and not m.playing, "browsing built a world")
@@ -53,7 +122,7 @@ func _init() -> void:
 	escape.pressed = true; escape.keycode = KEY_ESCAPE
 	m._unhandled_input(escape)
 	_check(m.menu.screen == "start" and m.world == null, "escape did not return to start")
-	var save_after := FileAccess.get_file_as_bytes(m.SAVE) if FileAccess.file_exists(m.SAVE) else PackedByteArray()
+	var save_after := FileAccess.get_file_as_bytes(m.save_path) if FileAccess.file_exists(m.save_path) else PackedByteArray()
 	_check(save_before == save_after, "browsing changed the save")
 	m.menu.show_places()
 	m.menu._select_place("moheda")
@@ -266,6 +335,8 @@ func _init() -> void:
 	# another place: Sälka's northern tile
 	await m.revisit({v = 1, area = "salka", x = 20.0, z = -2400.0, yaw = 0.0}, false)
 	_check(m.area == "salka" and m.world != w0 and m.world.inside(m.player.x, m.player.z) and Vector2(m.player.x, m.player.z).distance_to(Vector2(20, -2400)) <= 5.0 and m.playing, "Sälka north tile: %s at %s" % [m.area, Vector2(m.player.x, m.player.z)])
+
+	await _saves()
 
 	print("PASS" if fail == 0 else "FAILED: %d" % fail)
 	quit(1 if fail else 0)

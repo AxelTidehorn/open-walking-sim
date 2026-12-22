@@ -72,7 +72,9 @@ var seen := ""  # the place, season and weather last shown
 var map: Map  # the paper map in the hand (M)
 var menu: Menu
 var playing := false  # false on the start screen: the camera turns slowly at the spawn
-const SAVE := "user://save.json"
+var save_path := "user://save.json"  # a variable so the tests keep off the player's own
+const UNREADABLE := "Den sparade promenaden går inte att läsa"
+var moving := false  # on the way to another place or tile: no saving (place and position do not belong together yet), no second journey
 const Traffic := preload("res://traffic.gd")
 const Train := preload("res://train.gd")
 const Ducks := preload("res://ducks.gd")
@@ -202,7 +204,8 @@ func _ready() -> void:
 	sun.light_angular_distance = .5  # penumbra widening with distance from the caster where the renderer does PCSS
 	vp.add_child(sun)
 	sky = Atmosphere.new(state, post, sun)
-	if shot.has("wind"): sky.wind = Vector2(float(shot.wind), 0)  # --wind=m/s: the weather's wind until it turns (midges keep off in more than ~5)
+	if shot.has("wind"): sky.wind = Vector2(float(shot.wind), 0); sky.wind_to = sky.wind  # --wind=m/s: the weather's wind until it turns (midges keep off in more than ~5)
+	if shot.has("aurora"): sky.aurora = float(shot.aurora); sky.aurora_to = sky.aurora; sky.aurora_next = 7200.0  # --aurora=0..1: northern lights, where and when they can be seen
 	snow = Snow.new()
 	vp.add_child(snow)
 	swarm = Swarm.new()
@@ -252,26 +255,15 @@ func _ready() -> void:
 	menu = Menu.new()
 	add_child(menu)
 	menu.new_walk.connect(func(a: String) -> void:
-		if a != area or world == null:
-			await get_tree().process_frame  # the loading text gets drawn before the world is built
-			await get_tree().process_frame
-			set_area(a)
+		if moving: return
+		await go_to(a, Vector2.INF)
 		to_spawn()
-		menu.close()
 		play())
-	menu.resume.connect(func() -> void:
-		if not playing:
-			var a := saved_area(JSON.parse_string(FileAccess.get_file_as_string(SAVE)))
-			if world == null or a != area:
-				menu.loading(Areas.ALL[a].name)
-				await get_tree().process_frame
-				await get_tree().process_frame
-			load_game()
-		play())
+	menu.resume.connect(resume_walk)
 	menu.revisit.connect(revisit)
 	menu.save.connect(func() -> void: menu.say("Sparat" if save_game() else "Kunde inte spara"))
 	menu.to_start.connect(func() -> void:
-		save_game()
+		if not save_game(): menu.say("Kunde inte spara: promenaden är kvar här"); return
 		playing = false
 		camera.cancel()
 		if photo.on: act(KEY_C)
@@ -283,7 +275,7 @@ func _ready() -> void:
 		apply_tod())
 	menu.changed.connect(ui_refresh)
 	if shot.is_empty():
-		menu.has_save = FileAccess.file_exists(SAVE)
+		menu.has_save = FileAccess.file_exists(save_path)
 		menu.show_start()
 	else: playing = true; announce()
 	if shot.has("switch"):  # --switch=area: build another area after the first (verifies choosing a place from the menu)
@@ -298,6 +290,27 @@ func _ready() -> void:
 			"lenses": menu.show_lenses(photo.lens)
 
 
+func go_to(a: String, p: Vector2) -> void:  # the place a, with the tile that holds p, built behind the loading screen if it is not there
+	moving = true
+	var other := a != area or world == null
+	if other or (p.is_finite() and world.needs_tile(p)):
+		menu.loading(Areas.ALL[a].name)
+		await get_tree().process_frame  # the loading text gets drawn before the world is built
+		await get_tree().process_frame
+		if other: set_area(a, p)
+		else: await world.load_at(p)
+	moving = false
+
+
+func resume_walk() -> void:  # Fortsätt: from the pause menu, or the saved walk from the start screen
+	if moving: return
+	if playing: play(); return
+	var note_ := await load_game()
+	if not playing and note_ == UNREADABLE: menu.show_start(note_); return
+	play()
+	if note_: flash(note_)
+
+
 func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was taken (#41): same place or another; today's light and weather stay
 	var a = r.get("area")
 	var num := func(k: String, or_else: float) -> float:
@@ -305,18 +318,10 @@ func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was
 		return float(v) if (v is float or v is int) and is_finite(float(v)) else or_else
 	var p := Vector2(num.call("x", NAN), num.call("z", NAN))
 	if not (a is String and Areas.ALL.has(a)) or not p.is_finite(): menu.say("Bilden säger inte var den togs"); return
+	if moving: return
 	camera.cancel()
 	var moved_place: bool = a != area or world == null
-	if moved_place:
-		menu.loading(Areas.ALL[a].name)
-		await get_tree().process_frame
-		await get_tree().process_frame
-		set_area(a, p)
-	elif world.needs_tile(p):  # a spot on a tile of this place not loaded now
-		menu.loading(Areas.ALL[a].name)
-		await get_tree().process_frame
-		await get_tree().process_frame
-		await world.load_at(p)
+	await go_to(a, p)
 	var q := free_spot(p)
 	var lost := not q.is_finite()
 	if lost:  # the spot is inside something now (the world changed) or off the map
@@ -400,11 +405,6 @@ func to_spawn() -> void:
 	player.pitch = 0.0
 
 
-func saved_area(d) -> String:  # the place a save was made in, or the current one if the save says nothing usable
-	var a = d.get("area") if d is Dictionary else null
-	return a if a is String and Areas.ALL.has(a) else area
-
-
 func use_area(a: String) -> void:
 	area = a
 	Atmosphere.lat = Areas.ALL[a].lat  # the sun and the clock follow the map's place
@@ -462,7 +462,7 @@ func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment 
 
 func apply_tod() -> void:
 	sky.apply()
-	snow.set_fall(sky.fall, sky.rain, sky.drop, sky.wind)
+	snow.set_fall(sky.fall, sky.rain, sky.drop)
 	var LS: Dictionary = Atmosphere.SEASONS[state.season]
 	var lk := .3 if Atmosphere.fjall else 1.0  # the fjäll has dwarf birch only
 	leaves.set_amounts(0.0 if Atmosphere.fjall else LS.get("leaf", 0.0), LS.get("litter", 0.0) * lk)  # no falling leaves above the tree line
@@ -793,19 +793,40 @@ func ui_refresh() -> void:  # a menu covers the HUD, the viewfinder marks and th
 
 
 # one save: where you stand, the preset and the camera. shortcut: plain JSON of these dictionaries; the persistence model is still a hypothesis
-func save_game() -> bool:
-	var f := FileAccess.open(SAVE, FileAccess.WRITE)
-	if f == null: return false
+func save_game() -> bool:  # written beside the old save, read back and only then put in its place: a failure leaves the old one as it was
+	if moving or world == null: return false
 	var ph := {}
 	for k in PhotoCamera.SAVED: ph[k] = photo[k]
-	f.store_string(JSON.stringify({area = area, player = player, state = state, photo = ph}))
-	return true
+	var text := JSON.stringify({area = area, player = player, state = state, photo = ph})
+	var part := save_path + ".part"  # never read as a save
+	var f := FileAccess.open(part, FileAccess.WRITE)
+	if f == null: return false
+	f.store_string(text)
+	f.close()
+	# shortcut: on Windows Godot's rename removes the old file first, so a crash in that instant leaves only the .part; keep a second copy if it ever happens
+	if FileAccess.get_file_as_string(part) == text and DirAccess.rename_absolute(part, save_path) == OK: return true
+	DirAccess.remove_absolute(part)
+	return false
 
 
-func load_game() -> void:
-	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
-	set_area(saved_area(d))  # there is a world to walk in even if the save is unreadable
-	if not d is Dictionary: return
+func read_save() -> Dictionary:  # {} when missing, too big, damaged or from a place this build does not have
+	var f := FileAccess.open(save_path, FileAccess.READ)
+	if f == null or f.get_length() > 65536: return {}
+	var json := JSON.new()  # parse_string would print an error for a damaged file
+	if json.parse(f.get_as_text()) != OK or not json.data is Dictionary: return {}
+	var d: Dictionary = json.data
+	if not d.has("area"): d.area = area  # saves from before there was more than one place
+	return d if d.area is String and Areas.ALL.has(d.area) else {}
+
+
+func load_game() -> String:  # stand where the save says; returns what to tell the player, "" when all is as it was
+	var d := read_save()
+	if d.is_empty(): return UNREADABLE  # no world is built and the file is left alone
+	var at = d.get("player")
+	var ok: bool = at is Dictionary and at.get("x") is float and at.get("z") is float
+	var p := Vector2(at.x, at.z) if ok else Vector2.INF  # INF: the start
+	camera.cancel()
+	await go_to(d.area, p)
 	for pair in [[player, d.get("player", {}), player.keys()], [state, d.get("state", {}), state.keys()], [photo, d.get("photo", {}), PhotoCamera.SAVED]]:
 		if not pair[1] is Dictionary: continue
 		for k in pair[1]:
@@ -823,6 +844,14 @@ func load_game() -> void:
 	sky.spell = state.precip
 	sky.fog_to = state.fog
 	resize()
+	player.pitch = clampf(player.pitch, -1.4, 1.4)
+	foot = INF  # a new place or start: the level comes afresh
+	walker.stop()
+	var q := free_spot(p) if p.is_finite() else Vector2.INF
+	if not q.is_finite(): to_spawn(); return "Den sparade platsen gick inte att nå: vid starten"
+	player.x = q.x if q != p else float(at.x)
+	player.z = q.y if q != p else float(at.z)
+	return ""
 
 
 func _notification(what: int) -> void:  # iPadOS may end a backgrounded app without warning, so save on the way out
@@ -855,6 +884,7 @@ func _process(dt: float) -> void:
 		sky.step(dt * (1.0 if photo.slow else clock_rate))
 		tick += dt
 		if tick > .25: tick = 0.0; apply_tod()  # the light follows the clock four times a second
+	if not (playing and menu.visible): sky.blow(dt)
 	if not playing or menu.visible:
 		f = 0.0; s = 0.0
 		touch.move = -1; touch.look = -1; touch.mx = 0.0; touch.mz = 0.0; touch.far.clear()  # a menu may take a finger's release: never walk on by itself after it
@@ -900,7 +930,7 @@ func _process(dt: float) -> void:
 		swarm.set_ground(world.walk_height(player.x, player.z, foot), near)
 		smoke.set_heat(0.0 if Atmosphere.fjall else float(Atmosphere.SEASONS[state.season].get("heat", 0.0)), state.hour, sky.wind)  # the fjäll has no houses with chimneys in it
 	var S: Dictionary = Atmosphere.SEASONS[state.season]
-	audio.tick(dt, {rain = minf(sky.rain * (.55 + .55 * sky.drop), 1.0), summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0),
+	audio.tick(dt, {rain = minf(sky.rain * (.55 + .55 * sky.drop), 1.0), summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = Atmosphere.wind_sound(sky.wind.length()), gust = sky.gust,
 		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
 	var held := playing and menu.visible  # the pause menu or gallery over a walk: the walker and the cars wait (#38); the start screen lives on
 	var d := Vector2.ZERO if held else walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
@@ -932,7 +962,7 @@ func _process(dt: float) -> void:
 	if Vector2(player.x, player.z).distance_to(mist_at) > 300.0: mist_floor()
 	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: smoke.update(world.chimneys, cam.position)
-	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, clampf((.42 if Atmosphere.fjall else .2) + .45 * state.cover, 0.0, 1.0))
+	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, Atmosphere.wind_sound(sky.wind.length()))
 	end_frame()
 
 

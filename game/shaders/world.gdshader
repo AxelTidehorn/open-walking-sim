@@ -39,6 +39,7 @@ global uniform vec4 g_ibl_r;  // the sky as light, first order per colour channe
 global uniform vec4 g_ibl_g;
 global uniform vec4 g_ibl_b;
 global uniform vec2 g_wind;  // the wind now, m/s on x, z (atmosphere.gd): crowns and bushes sway with it
+global uniform vec4 g_drift;  // metres the wind has carried things over x, z; the crowns' swing; the gust now (atmosphere.gd blow)
 global uniform float g_dew;  // dew on the grass, 0..1 (atmosphere.gd): clear, mild mornings
 global uniform float g_dirt;  // how dirty the season leaves the cars (atmosphere.gd SEASONS dirt): dust in summer, mud and road salt in the cold months
 global uniform float g_puddle;  // the ground's wetness after rain (atmosphere.gd moist): puddles on roads and gravel
@@ -78,7 +79,7 @@ float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
 // the cloud deck, shared by the sky (post.gdshader) and cloud shadows (world.gdshader): two layers drifting at different speeds, so shapes change
 const float DECK=1500.;
-float cloud(vec2 w,float soft){vec2 q=(w+g_cloud_off)/DECK,q2=(w+g_cloud_off*1.7+vec2(g_cloud_off.y,-g_cloud_off.x)*.35)/DECK;
+float cloud(vec2 w,float soft){vec2 q=(w-g_cloud_off)/DECK,q2=(w-g_cloud_off*1.7-vec2(g_cloud_off.y,-g_cloud_off.x)*.35)/DECK;
   float n=vn(q*vec2(.9,4.5))*.6+vn(q2*vec2(2.2,11.))*.4,th=mix(.84,.3,g_cover);return smoothstep(th-soft,th+.2+soft,n);}  // soft: a wider edge (shadows on the ground are blurred by the sun's size)
 float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float drops(vec2 q,float t){  // raindrops ringing out on still water: in each 0.5 m cell now and then a ring widens and fades
@@ -116,6 +117,52 @@ float repair(vec2 p,float px){
   return 1.-(.16+.09*fract(pick*37.))*fill-.18*tar;
 }
 
+// Asphalt of a carriageway, from what generator.gd _wear() packed in its vertices: c.r the age, c.g the direction, c.b how patched, c.a the place across.
+// New: near black, even, with the seam between the two lanes. Old: bleached and speckled, dark wheel tracks, crumbling edges, cracks and patches
+float grain(vec2 p,float px){  // stones in the surface, about 0: mottles of 40 and 12 cm, then single stones of 2-3 cm close up; each layer turned its own way, so no grid shows
+  vec2 a=mat2(vec2(.80,.60),vec2(-.60,.80))*p,b=mat2(vec2(.39,.92),vec2(-.92,.39))*p,c=mat2(vec2(.96,-.28),vec2(.28,.96))*p;
+  float g=(vn(a*2.4)-.5)*.5;
+  if(px<.09)g+=(vn(b*8.3+vn(a*5.)*1.5)-.5)*.6*fd(.12,px);
+  if(px<.019)g+=(smoothstep(.62,.85,vn(c*41.))-smoothstep(.62,.85,vn(b*37.+9.)))*.9*fd(.025,px);
+  return g;}
+
+// grass, 0..1: clumps of 3 and .6 m, tufts of 15 cm, and short blades lying every way within them
+float turf(vec2 p,float px){
+  vec2 a=mat2(vec2(.80,.60),vec2(-.60,.80))*p,b=mat2(vec2(.39,.92),vec2(-.92,.39))*p;float g=vn(a*.35)*.45;
+  if(px<.45)g+=vn(b*1.7)*.35*fd(.6,px);
+  if(px<.105){float bl=0.;  // finer than a pixel further off
+    if(px<.0375){float an=vn(a*1.3+4.)*6.3;bl=(vn(vec2(dot(p,vec2(cos(an),sin(an)))*7.,dot(p,vec2(-sin(an),cos(an)))*30.))-.5)*1.7*fd(.05,px);}
+    g+=(.5+(vn(a*6.5+vn(b*3.)*1.5)-.5)*1.5+bl)*.2*fd(.14,px);}
+  return g;}
+float clumps(float g){return mix(.74,1.,smoothstep(.33,.39,g))*mix(1.,1.2,smoothstep(.59,.65,g));}
+
+// gravel: loose stones of 3-7 cm, each its own shade, with dark gaps between
+float stones(vec2 p,float px){
+  float k=fd(.06,px);if(k<=0.)return 1.;
+  vec2 q=p*19.+vn(p*3.)*2.,c=floor(q);float d1=9.,d2=9.,shade=0.;
+  for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 o=c+vec2(float(i),float(j));vec2 v=o+.15+.7*vec2(h1(o),h1(o+31.))-q;float d=dot(v,v);
+    if(d<d1){d2=d1;d1=d;shade=h1(o+73.);}else d2=min(d2,d);}
+  return 1.+k*((shade-.5)*.26-.17*(1.-smoothstep(.05,.22,sqrt(d2)-sqrt(d1))));}
+
+float mend(vec2 q,vec2 size,float chance,float px){  // one patch in some cells of `size` metres along and across: darker and smoother, with a tar edge
+  vec2 cell=floor(q/size);if(h1(cell+19.)>chance)return 1.;
+  vec2 h=size*(.16+.26*vec2(h1(cell+3.),h1(cell+7.))),o=(fract(q/size)-.5)*size-(size*.5-h)*(2.*vec2(h1(cell+11.),h1(cell+13.))-1.)*.8;
+  float d=max(abs(o.x)-h.x,abs(o.y)-h.y)+(vn(q*5.)-.5)*.05,aa=max(.01,px);
+  return 1.-(.2+.16*h1(cell+17.))*(1.-smoothstep(-aa,aa,d))-.2*(1.-smoothstep(.015,.03+aa,abs(d)))*fd(.06,px);}
+
+vec3 road_surface(vec4 c,vec2 p,float px){
+  float age=c.r,an=c.g*PI;vec2 t=vec2(cos(an),sin(an)),q=vec2(dot(p,t),dot(p,vec2(-t.y,t.x)));
+  bool wide=c.a>.475;float u=abs(c.a-(wide?.725:.225))/.2,old=smoothstep(.25,.8,age);
+  vec3 a=mix(vec3(.204,.212,.227),vec3(.533,.522,.478),clamp(age+(vn(p*.22)-.5)*.22*old,0.,1.));
+  float w=(vn(q*vec2(.15,1.3))-.5)*.06,d=wide?min(abs(u+w-.3),abs(u+w-.7)):abs(u+w-.36);  // wheel tracks, wandering a little
+  a*=1.-(.05+.19*old)*(1.-smoothstep(.05,wide?.13:.19,d));
+  a*=1.+.12*old*smoothstep(.86,.97,u+(vn(p*1.7)-.5)*.12);  // grit along the edge
+  if(wide)a*=1.-.22*(1.-old)*(1.-smoothstep(.0,.012,u))*fd(.06,px);
+  a*=mend(q,vec2(7.,2.3),c.b*old*.3,px)*mend(q+vec2(5.,1.),vec2(31.,3.1),c.b*old*.22,px);
+  if(px<.05){float k=abs(vn(p*2.1+vec2(0.,vn(p*.4)*3.))-.5);
+    a*=1.-(1.-smoothstep(.005,.017+px,k))*step(.7-.2*old,vn(p*.3+3.))*.3*old*fd(.05,px);}
+  return a*(1.+grain(p,px)*(.1+.16*old));}
+
 vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
   bool wallS=abs(N.y)<.35;vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
   if(m==6&&al<.75){  // horizontal boards (vertex alpha .5, generator.gd): each board's lower edge laps over the next and shades it
@@ -137,14 +184,16 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     else{a*=1.-step(fract(P.y/.2),.3)*.25*fd(.2,px);a*=1.+(h1(vec2(floor(s/.3),floor(P.y/.2)))-.5)*.1*fd(.3,px);}}
   else if(m==10&&al<.99){  // ground with its own colour (alpha < 1, Sälka): scree, rock and gravel instead of grass tufts
     float rk=1.-clamp(al*1.4-.2,0.,1.);
-    float c=vn(P.xz*.9)*.5+vn(P.xz*3.3)*.3+h1(floor(P.xz*5.))*.2*fd(.2,px);
+    float c=vn(P.xz*.9)*.5+vn(P.xz*3.3)*.3+(.5+grain(P.xz,px))*.2*fd(.2,px);
     a*=mix(1.,c<.4?.72:c>.62?1.15:1.,rk);
     if(N.y<.85)a*=1.-rk*.2*step(.78,fract(P.y*.45+vn(P.xz*.15)*2.))*fd(1.,px);  // strata on the steep faces
-    float gk=1.-rk;float g=vn(P.xz*.35)*.45+vn(P.xz*1.7)*.35*fd(.6,px)+h1(floor(P.xz*7.))*.2*fd(.14,px);a*=mix(g<.36?.74:g>.62?1.2:1.,1.,rk);}
+    float gk=1.-rk;float g=turf(P.xz,px);a*=mix(clumps(g),1.,rk);}
   else if(m==10){  // grass in tufts and clumps, a few flowers
-    float g=vn(P.xz*.35)*.45+vn(P.xz*1.7)*.35*fd(.6,px)+h1(floor(P.xz*7.))*.2*fd(.14,px);
-    a*=g<.36?.74:g>.62?1.2:1.;
-    float fl=h1(floor(P.xz*5.)+.3);if(fl>.994&&fd(.2,px)>.5)a=fl>.997?vec3(.95,.92,.8):vec3(.9,.78,.3);}
+    float g=turf(P.xz,px);
+    a*=clumps(g);
+    vec2 fc=floor(P.xz*5.);float fl=h1(fc+.3);
+    if(fl>.994&&fd(.2,px)>.5&&length(fract(P.xz*5.)-.3-.4*vec2(h1(fc+5.),h1(fc+8.)))<.28)a=fl>.997?vec3(.95,.92,.8):vec3(.9,.78,.3);}
+  else if(m==2&&al<.95){}  // a carriageway: road_surface() below
   else if(m==2){  // existing ROAD class also includes white markings and raised pavements
     bool asphalt=a.r<.34;
     a*=1.+step(.62,vn(P.xz*.22))*.12-step(vn(P.xz*.5+7.),.3)*.1;
@@ -156,9 +205,9 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
         a*=1.-line*step(.59,vn(P.xz*.3+3.))*.32*fd(.033,px);
       }
     }
-    a*=1.+(h1(floor(P.xz*7.))-.5)*.12*fd(.14,px);}
-  else if(m==11)a*=1.+(h1(floor(P.xz*8.))-.5)*.3*fd(.12,px);
-  else if(m==12&&al<.95){  // a scrub carpet (alpha .9, fjall_generator.gd _scrub): twigs and leaves at a hand's scale, not the crowns' big clumps
+    a*=1.+grain(P.xz,px)*.16;}
+  else if(m==11)a*=(1.+grain(P.xz,px)*.2)*(.94+.12*vn(P.xz*.7))*stones(P.xz,px);
+  else if(m==12&&al<.95){  // a scrub carpet or a hedge (alpha .9, fjall_generator.gd _scrub; .92-.94, generator.gd _plots): twigs and leaves at a hand's scale, not the crowns' big clumps
     float l=vn3(P*2.8)*.45+vn3(P*7.)*.35*fd(.2,px)+h3(floor(P*14.))*.2*fd(.08,px);
     a*=l>.6?1.28:l<.4?.6:1.;a*=.75+.4*clamp(N.y,0.,1.);}
   else if(m==5||m==12){  // foliage in clumps: lit tops, dark pockets
@@ -215,7 +264,7 @@ void vertex(){
   if(instanced&&(cls==5||cls==12)){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
     vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),sp=length(g_wind),s=clamp(sp/6.,.15,1.6);
     float ph=h1(MODEL_MATRIX[3].xz)*6.283;
-    float sw=sin(TIME*(.9+.25*s)+ph)*.6+sin(TIME*2.3+ph*1.7)*.4+.7;  // gusts: a lean with the wind that comes and goes
+    float sw=sin(g_drift.z+ph)*.6+sin(TIME*2.3+ph*1.7)*.4+mix(.35,1.05,g_drift.w);  // gusts: a lean with the wind that comes and goes, as it sounds
     vec2 dir=sp>.1?g_wind/sp:vec2(1.,0.);
     vec3 d=vec3(dir.x,0.,dir.y)*(hh*hh*.0025*s*sw)+vec3(sin(TIME*3.1+dot(w0,vec3(1.3,2.1,1.7))),sin(TIME*2.7+dot(w0,vec3(2.2,1.1,1.9)))*.5,sin(TIME*2.9+dot(w0,vec3(1.7,1.4,2.3))))*(.02*s*clamp(hh*.3,.2,1.));
     VERTEX+=inverse(mat3(MODEL_MATRIX))*d;}
@@ -253,7 +302,7 @@ void vertex(){
     col.a=1.; // restore vertical wood detail
   }
   if(cls==22&&!instanced){float near=smoothstep(SWARD_R*.7,SWARD_R,distance(wp.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz));float dy=-COLOR.a*(3.-near*texelFetch(g_crops,ivec2(int(COLOR.r*16.),0),0).a*3.*(.85+.3*h1(floor(wp.xz*2.+.5))));wp.y+=dy;VERTEX.y+=dy;}  // a crop's side: built 3 m tall (generator.gd CROP_TOP), its top lowered to the crop
-  if(cls==16){float k=smoothstep(.1,.8,g_snow);float dy=-(COLOR.a+.08)*(1.-k);wp.y+=dy;VERTEX.y+=dy;}  // plough ridges (alpha: height) sink under the ground until there is snow
+  if(cls==16){float k=smoothstep(.1,.8,g_snow);float dy=-(COLOR.a+.6)*(1.-k);wp.y+=dy;VERTEX.y+=dy;}  // plough ridges (alpha: height) sink under the ground until there is snow, deep enough for a 6 m piece over a hollow
 }
 
 // how much of the sky the houses and tree crowns round P hide (0..1): the mean height of what stands round about (the map's mipmaps: squares of
@@ -286,14 +335,14 @@ vec3 field(vec3 a,vec3 P,float fm,float px,float near){  // near: 1 where the bl
   vec2 rd=vec2(cos(fp.w),sin(fp.w)),q=P.xz-fp.xy,u=vec2(dot(q,vec2(-rd.y,rd.x)),dot(q,rd));  // u.x across the rows, u.y along them
   float sp=k==5||k==6?.75:.125;  // maize and potatoes in wide rows, the rest drilled
   float fx=max(px,fwidth(u.x)*1.5);  // the pixel's size across the rows: at a low angle far more than px, and the rows would shimmer
-  vec3 soil=vec3(.48,.34,.22)*(1.-.3*g_wet)*(.86+.28*h1(floor(P.xz*6.))*fd(.17,px));
+  vec3 soil=vec3(.48,.34,.22)*(1.-.3*g_wet)*(.86+.28*(.5+grain(P.xz,px))*fd(.17,px));
   soil*=1.-.16*c1.r*(1.-c1.g)*step(.6,fract(u.x/.35))*fd(.35,fx);  // furrows of the plough
   float r=fract(u.x/sp),cov=1.-c1.r;
   float band=1.-smoothstep(cov-.08,cov+.08,abs(r-.5)*2.);  // the plants along each row, as wide as the cover
   cov=mix(cov,band,c1.g*fd(sp,fx));
-  vec3 crop=c0.rgb*(.92+.16*vn(P.xz*.5))*(1.+(h1(floor(P.xz*9.))-.5)*.14*fd(.11,px));
+  vec3 crop=c0.rgb*(.92+.16*vn(P.xz*.5))*(1.+grain(P.xz,px)*.14);
   float h=c0.a*3.;
-  crop*=1.+.14*(vn(P.xz*.08+vec2(TIME*.35,TIME*.12))-.5)*smoothstep(.3,.6,h)*(1.-c1.b);  // wind going through the standing crop
+  crop*=1.+.14*(vn(P.xz*.08-g_drift.xy*.06)-.5)*smoothstep(.3,.6,h)*(1.-c1.b);  // wind going through the standing crop
   vec3 c=mix(soil,crop,cov);
   // where the blades stand (sward.gd) the ground is what is under them: soil, litter under a ley, straw over it in stubble
   float under=near*step(.04,h);
@@ -318,7 +367,9 @@ void fragment(){
     vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
     bool wire=fract(s/.2)<.18||fract(P.y/.55)<.1;
     ivec2 f=ivec2(FRAGCOORD.xy)%4;
-    if(fd(.2,dist*g_pxk)>.5?!wire:(float(BAYER[f.y*4+f.x])+.5)/16.>.3)discard;}
+    float open=.3,cell=.2;
+    if(abs(N.y)>.7){wire=fract((P.x+2.*P.z)/.14)<.24||fract((P.x-2.*P.z)/.14)<.24;open=.42;cell=.07;}  // lying flat: expanded metal, the floor of a suspension bridge
+    if(fd(cell,dist*g_pxk)>.5?!wire:(float(BAYER[f.y*4+f.x])+.5)/16.>open)discard;}
 #endif
   float wv=0.;  // water: slow drifting patches and fine ripple lines, so the river reads as moving peat-brown water, not a flat sheet
   if(m==3){float t=TIME*.25;vec2 fl=flow(P.xz);
@@ -332,6 +383,8 @@ void fragment(){
   if(m==17)a=col.a>.5&&g_tail_on>.5?vec3(1.,.98,.9):vec3(.84,.83,.78);  // headlamps
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk,col.a);
+  if(m==2&&col.a<.95)a=road_surface(col,P.xz,dist*g_pxk);
+  if(m==2)a*=1.-.4*g_wet;  // wet asphalt is darker, and mirrors the sky (refl, below)
   if(m==19){  // shop glass (generator.gd SHOPGLASS): a lit room behind the pane by interior mapping, mirrored by the sky; col.r = the kind of room /16, col.a = the floor's height mod 8 m, /8
     vec3 V=normalize(CAMERA_POSITION_WORLD-P),dd=-V;
     int kind=int(col.r*16.+.5);  // 0 general shop, 1 pizzeria, 2 pharmacy, 3 grocery, 4 kiosk, 6 library
@@ -370,7 +423,7 @@ void fragment(){
   if(m==15){a=cabin(lp,normalize(lp-lc),ls,col.rgb,cgl,csun);
     float fr=g_frost*step(.3,car_h)*step(.4,fract(col.a*6.+.5));  // parked cars only (traffic.gd marks a moving car's alpha), most of them
     a=mix(a,vec3(.92,.95,.98),clamp(fr*(.8+1.4*vn(lp.zy*5.+lp.x*3.)-.5),0.,.95));}  // frost: patchy, thickest in the corners
-  if(m==12){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, not yellow
+  if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, not yellow; evergreen hedges (alpha .92) stay as they are
     a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
   if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;if(fm>.5)a=field(a,P,fm,dist*g_pxk,1.-smoothstep(SWARD_R*.7,SWARD_R,distance(P.xz,CAMERA_POSITION_WORLD.xz)));}}

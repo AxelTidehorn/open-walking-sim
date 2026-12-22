@@ -11,6 +11,7 @@ Markhöjdmodell grid 1+), the median over each grid cell. The far rings and Säl
 (zoom 14, ~5 m pixels over a ~30 m surface model).
 """
 import sys, re, json, math, struct, zlib, urllib.request, xml.etree.ElementTree as ET
+import water_fixes
 
 AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing, source)] or None, source of the near grid)
     "moheda": (57.00436, 14.57281, 1300, 5, None, "lm"),  # as in experiments 02-04
@@ -250,6 +251,13 @@ def osm(path):
         if t and inside(nodes[n.get("id")]): points.append((t, nodes[n.get("id")]))
     ways = {w.get("id"): (tags(w), [nodes[nd.get("ref")] for nd in w.findall("nd") if nd.get("ref") in nodes]) for w in root.iter("way")}
 
+    if TILE == (0, 0):  # a further tile meets the corrected water only in the first tile's square
+        water = {"river": ("river", "canal"), "stream": ("stream", "ditch")}
+        wet = [(k, i) for i, (t, pts) in ways.items() for k, v in water.items() if t.get("waterway") in v and t.get("tunnel") != "yes" and pts]
+        mended = water_fixes.mend(AREA, [(k, ways[i][1]) for k, i in wet])
+        for n, (k, pts) in enumerate(mended):
+            ways[wet[n][1] if n < len(wet) else f"fix{n}"] = ({"natural": "water"} if k == "water" else {"waterway": k}, pts)
+
     out = {"b": [], "r": [], "water": [], "river": [], "stream": [], "rail": [], "platform": [], "forest": [], "areas": [], "signals": [], "towers": [], "poi": [], "ctl": [], "stops": []}
     def add_area(key, pts, kind=None):
         if len(pts) >= 4 and pts[0] == pts[-1] and any(map(inside, pts)): out[key].append([kind, pts] if kind else pts)
@@ -431,8 +439,28 @@ assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", 
 
 
 BASE = json.load(open(f"data/{AREA}.json"))["height"]["base_masl"] if TILE != (0, 0) else None  # a further tile shares the first one's zero
+LM_CREDIT = "; building types, and buildings OSM lacks: Byggnader © Lantmäteriet, CC-BY-4.0"
 OSM_ONLY = "--osm-only" in sys.argv  # map data afresh, the ground and land cover kept from data/<area>.json (no Lantmäteriet or NMD calls)
 TRANSIT = "--transit" in sys.argv  # only the bus stops and lines afresh, written into data/<area>.json as it is (the rest of the world unchanged)
+if "--buildings" in sys.argv:  # only what each building is (Lantmäteriet's Byggnader, lm_buildings.py), written into data/<area>.json as it is
+    import lm_buildings
+    old = json.load(open(f"data/{AREA}.json"))
+    sys.stderr.write(f"{AREA}: {lm_buildings.tag(old, LL, HALF)}\n")
+    if LM_CREDIT not in old["attribution"]: old["attribution"] += LM_CREDIT
+    json.dump(old, sys.stdout, separators=(",", ":"))
+    sys.exit()
+if "--water" in sys.argv:  # only the corrected waterways (water_fixes.py) and their levels, written into data/<area>.json as it is (once: a second run finds no nodes)
+    old = json.load(open(f"data/{AREA}.json"))
+    had = {(k, tuple(map(tuple, p))): L for k in ("river", "stream") for p, L in zip(old[k], old["levels"][k])}
+    lines = water_fixes.mend(AREA, [(k, p) for k in ("river", "stream") for p in old[k]])
+    for k in ("river", "stream"):
+        old[k] = [p for kk, p in lines if kk == k]
+        old["levels"][k] = [had.get((k, tuple(p))) or water_levels(p) for p in old[k]]
+    for p in [p for k, p in lines if k == "water"]:
+        old["water"].append(p)
+        old["levels"]["water"].append(lake_levels(p, [(q, L) for k in ("river", "stream") for q, L in zip(old[k], old["levels"][k])]))
+    json.dump(old, sys.stdout, separators=(",", ":"))
+    sys.exit()
 sys.argv = [a for a in sys.argv if a not in ("--osm-only", "--transit")]
 out = osm(sys.argv[-1] if len(sys.argv) > (2 if sys.argv[1:2] and sys.argv[1] in AREAS else 1) else None)
 if TRANSIT:
@@ -450,6 +478,12 @@ else:
     out["cover"] = nmd_cover(HALF)
     if FAR: out["far"] = [heights(f[0], f[1], out["height"]["base_masl"], f[2]) for f in FAR]
 out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: " + ("Markhöjdmodell grid 1+ © Lantmäteriet, CC-BY-4.0" if NEAR_SRC == "lm" else "Tilezen/Mapzen Terrarium (SRTM, EU-DEM © Copernicus, and others)") + ("; far terrain: Markhöjdmodell grid 1+ © Lantmäteriet (CC-BY-4.0) and Tilezen/Mapzen Terrarium" if FAR else "") + "; land cover: NMD, Naturvårdsverket (CC0)"
+if NEAR_SRC == "lm" and TILE == (0, 0):
+    import lm_buildings
+    try:
+        sys.stderr.write(f"{AREA}: {lm_buildings.tag(out, LL, HALF)}\n")
+        out["attribution"] += LM_CREDIT
+    except Exception as e: sys.stderr.write(f"WARNING: no building types from Lantmäteriet ({e}); run --buildings later\n")
 import road_widths
 road_widths.add(out)  # NVDB: Swedish places; a road it does not know keeps its class width
 json.dump(out, sys.stdout, separators=(",", ":"))

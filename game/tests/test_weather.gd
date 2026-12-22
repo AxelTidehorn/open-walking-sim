@@ -51,5 +51,72 @@ func _init() -> void:
 	print("midges: fjäll %.2f, Moheda %.2f, by water %.2f" % [fj, mo, mw])
 	ok = ok and fj > .9 and mo < .3 and mw > mo and Swarm.amount(20, 21.0, 1.0, 0.0, 68.0, 0.0) == 0.0
 	ok = ok and Swarm.amount(195, 21.0, 9.0, 0.0, 68.0, 0.0) == 0.0 and Swarm.amount(195, 21.0, 1.0, 1.0, 68.0, 0.0) == 0.0
+	ok = _wind() and _aurora() and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
+
+
+func _check(good: bool, what: String) -> bool:
+	if not good: print("FAIL ", what)
+	return good
+
+
+func _wind() -> bool:  # #56: one wind for all; what it carries follows it at any frame rate, stands still in a pause and never jumps when it turns
+	var A = load("res://atmosphere.gd")
+	var ok := true
+	var ends := []
+	for hz in [30, 60]:
+		var a = A.new({hour = 12.0, cover = .3, precip = 0.0, fog = 0.0, season = 0}, null, null)
+		a.wind = Vector2(4, -3); a.wind_to = a.wind
+		for i in 10 * hz: a.blow(1.0 / hz)
+		ends.append([Vector2(a.drift_x, a.drift_z), a.sway, a.gust])
+	ok = _check((ends[0][0] - Vector2(40, A.DRIFT_WRAP - 30)).length() < .1 and (ends[0][0] - ends[1][0]).length() < .1 and absf(ends[0][1] - ends[1][1]) < .01 and absf(ends[0][2] - ends[1][2]) < .01, "drift at 30 and 60 Hz: %s" % [ends]) and ok
+	var b = A.new({hour = 12.0, cover = .3, precip = 0.0, fog = 0.0, season = 0}, null, null)
+	b.blow(5.0)
+	var held := [b.drift_x, b.sway, b.gust]
+	b.blow(0.0)
+	ok = _check(held == [b.drift_x, b.sway, b.gust], "the wind blows in a pause") and ok
+	b.wind = Vector2(8, 0); b.wind_to = Vector2(-8, 0); b.next = 1e9  # a full turn about, at the game clock's 20x and 60 Hz
+	b.drift_x = 5000.0
+	var worst := 0.0
+	var before: float = b.drift_x
+	for i in 60 * 120:
+		b.step(20.0 / 60.0); b.blow(1.0 / 60.0)
+		worst = maxf(worst, absf(b.drift_x - before))
+		before = b.drift_x
+	ok = _check(worst < 8.1 / 60.0 and b.wind.x < -7.9 and b.wind.is_finite(), "turning about: worst step %.3f m, wind %s" % [worst, b.wind]) and ok
+	b.wind = Vector2.ZERO; b.wind_to = Vector2.ZERO
+	var still: float = b.drift_x
+	b.blow(10.0)
+	ok = _check(b.drift_x == still, "a calm carries things") and ok
+	for box in [[32.0, .1], [32.0, .3], [32.0, .12], [32.0, .5], [26.0, .1], [12.0, .15]]:  # snow.gdshader, leaves, motes: the wrap is whole boxes at their share
+		var n: float = A.DRIFT_WRAP * box[1] / box[0]
+		ok = _check(absf(n - roundf(n)) < 1e-6, "the wrap jumps in a box of %s m" % box[0]) and ok
+	var was: bool = A.fjall
+	A.fjall = false
+	ok = _check(A.wind_sound(1.0) < A.wind_sound(6.0) and A.wind_sound(6.0) < A.wind_sound(11.0) and A.wind_sound(11.0) < 1.0, "the sound does not follow the wind") and ok
+	A.fjall = was
+	return ok
+
+
+func _aurora() -> bool:  # northern lights: only in the north, in the dark, without fog; now and then, and the weather's own dice do not notice
+	var A = load("res://atmosphere.gd")
+	var ok := true
+	var was: float = A.lat
+	A.lat = 67.9
+	ok = _check(A.aurora_seen(-20.0, 0.0) == 1.0 and A.aurora_seen(-3.0, 0.0) == 0.0 and A.aurora_seen(-20.0, 1.0) == 0.0, "Sälka's sky") and ok
+	A.lat = 57.0
+	ok = _check(A.aurora_seen(-20.0, 0.0) == 0.0, "northern lights in Småland") and ok
+	A.lat = was
+	var a = A.new({hour = 12.0, cover = .3, precip = 0.0, fog = 0.0, season = 5}, null, null)
+	a.arng.seed = 3
+	var share := 0.0
+	var jump := 0.0
+	var before := 0.0
+	for i in 40000:
+		a.step(60.0)
+		if a.aurora > .3: share += 1.0 / 40000
+		jump = maxf(jump, absf(a.aurora - before))
+		before = a.aurora
+	print("northern lights: %.0f %% of the dark" % (100 * share))
+	return _check(share > .05 and share < .3 and jump < .07, "share %.2f, jump %.2f" % [share, jump]) and ok
