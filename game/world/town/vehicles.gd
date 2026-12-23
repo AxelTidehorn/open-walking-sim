@@ -178,10 +178,8 @@ func van(kind: String) -> void:
 				oval(["ed8d92","fff3c9","916047"][i%3],p+Vector3.UP*.14,Vector3.ONE*.121)
 			box(STEEL,Vector3(s*.48,2.716,-.32),Vector3(.44,.185,.88))
 		elif kind == "postnord":
-			text(CREAM,"POSTNORD",Vector3(s*1.016,1.74,-1.15),.056,yaw)
 			box("90d5ea",Vector3(s*1.015,1.31,-1.15),Vector3(.018,.056,3.19))
 		else:
-			text("cf162b","DHL",Vector3(s*1.016,1.7,-1.15),.091,yaw)
 			for i in 3:
 				for side in SIDES: box("cf162b",Vector3(s*1.015,1.58+.107*i,-1.15+1.205*side),Vector3(.02,.052,.59))
 		box(INK,Vector3(.88*s,1.033,-2.845),Vector3(.148,.64,.04))
@@ -251,7 +249,6 @@ func tractor() -> void:
 		box(TRACTOR,Vector3(.91*s,1.611,-1.04),Vector3(.57,.14,1.75))
 		box(LIGHT,Vector3(s*.58,1.302,1.787),Vector3(.16,.15,.13))
 		box(INK,Vector3(.507*s,1.358,.896),Vector3(.037,.184,1.53))
-		text(CREAM,"VOLVO BM",Vector3(.531*s,1.358,.896),.021,s*PI/2)
 		for i in 18:
 			var a := i*TAU/18
 			box(TYRE,Vector3(.88*s,.766+.753*cos(a),-1.057+.753*sin(a)),Vector3(.455,.071,.11),Vector3(a,0,0))
