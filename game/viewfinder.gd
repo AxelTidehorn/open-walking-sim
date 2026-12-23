@@ -88,6 +88,7 @@ func _draw() -> void:  # the eyepiece: black surround, rounded window, focus poi
 	seg_text(Vector2(rx + h * 1.2, y), h, ("%.1f" % photo.focus if photo.focus < 10 else str(roundi(photo.focus))) if not photo.af else "", 3)
 	lcd_icon(Vector2(rx + h * 3.4, y + h * .62), h, "m", not photo.af)
 	lcd_icon(Vector2(fr.end.x - h * 4.2, fr.end.y + fr.size.y * .1), h, "TID 1:1", photo.slow)
+	lcd_icon(Vector2(fr.end.x - h * 6.8, fr.end.y + fr.size.y * .1), h, "STATIV", photo.tripod)
 	draw_string(ThemeDB.fallback_font, Vector2(fr.position.x + h * .6, fr.end.y + fr.size.y * .135), PhotoCamera.CAM_LENSES[photo.lens].name + "  ·  " + PhotoCamera.BODIES[photo.body], HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * .4), Color(LCD_ON, .82))
 
 

@@ -56,7 +56,7 @@ var mist_at := Vector2.INF  # where the mist's floor was last measured (mist_flo
 var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO, far = {}}  # far: finger index -> has moved beyond TAP
 const BUSY_KEYS := [KEY_O, KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_TAB, KEY_F, KEY_N, KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_C, KEY_P]
 const TAP := 12.0  # px a finger may wander and still be a tap
-var photo := {body = 0, on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, t0 = 0, expo = 1.0, slow = false}
+var photo := {body = 0, on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, t0 = 0, expo = 1.0, slow = false, tripod = false}
 var acc: SubViewport  # the photo: frames of the exposure averaged here, lens effects included
 var acc_rect: TextureRect
 var vf: Viewfinder  # viewfinder marks
@@ -114,9 +114,11 @@ func _ready() -> void:
 	if shot.has("fog"): state.fog = float(shot.fog)
 	if shot.has("grain"): state.grain = int(shot.grain)
 	if shot.has("nohud"): state.hud = false  # --nohud: no text on the picture (posters, trailer)
-	if shot.has("photo"):  # --photo [--lens=i --ap=i --iso=i --mf=metres]: photo mode for verification (--body=2: the rangefinder); --shoot takes the picture into --shot
+	if shot.has("photo"):  # --photo [--lens=i --ap=i --iso=i --sh=i --mf=metres --tripod]: photo mode for verification (--body=2: the rangefinder); --shoot takes the picture into --shot
 		photo.on = true
 		for k in ["lens", "ap", "iso"]: if shot.has(k): photo[k] = int(shot[k])
+		if shot.has("sh"): photo.sh = int(shot.sh); photo.auto = false
+		photo.tripod = shot.has("tripod")
 		if shot.has("body"): photo.body = int(shot.body); photo.af = photo.body == 0  # --body=1: the manual camera
 		if shot.has("mf"): photo.af = false; photo.focus = float(shot.mf)
 		if shot.has("afp"): photo.afp = int(shot.afp)
@@ -365,6 +367,7 @@ func leave() -> void:  # from a walk to the start screen
 
 func go_to(a: String, p: Vector2) -> void:  # the place a, with the tile that holds p, built behind the loading screen if it is not there
 	moving = true
+	photo.tripod = false
 	var other := a != area or world == null or stale
 	if other or (p.is_finite() and world.needs_tile(p)):
 		menu.loading(Areas.ALL[a].name)
@@ -569,6 +572,7 @@ func eye_to(v: float) -> void:  # raise the camera to the eye (or lower it): the
 
 func shoot() -> void:  # the picture is saved and shown for a moment
 	if photo.busy: return
+	if photo.tripod: walker.eye = Walker.EYE[walker.stance]  # at its height, not still on the way there
 	audio.shutter(PhotoCamera.SHUTTERS[photo.sh])
 	var rec := capture_record()  # as the shutter opens: walking on during a long exposure does not move it
 	var seen_things: Array = []
@@ -634,7 +638,7 @@ func draw_hud() -> void:  # quiet by default: what changed for a moment, the hel
 	var lines := PackedStringArray()
 	if state.hud:  # H or --nohud: a clean picture
 		if Time.get_ticks_msec() < info_until: lines.append("%s · %s · %s%s" % [Areas.ALL[area].name, clock_text(), Atmosphere.SEASONS[state.season].name, "" if help else "   Hjälp: Mer" if touch_ui else "   F1 hjälp"])
-		if help and photo.on: lines.append("C sänk kameran · mellanslag/klick ta bild · O objektiv · Tab kamerahus · Q/E bländare · Z/X slutartid · I ISO\nM auto/manuell exponering · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus · J sakta tid · Esc meny · F1 dölj hjälpen")
+		if help and photo.on: lines.append("C sänk kameran · mellanslag/klick ta bild · O objektiv · Tab kamerahus · Q/E bländare · Z/X slutartid · I ISO\nM auto/manuell exponering · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus · P stativ · J sakta tid · Esc meny · F1 dölj hjälpen")
 		elif help: lines.append("WASD gå · Shift spring · Ctrl huka · Alt ligg · M karta · C kamera · Esc meny · . musik\nH ren bild · F1 dölj hjälpen · F3 diagnostik")
 		if help and touch_ui: lines.append("Pekskärm: vänster halva går, höger halva tittar; i sökaren väljer ett tryck AF-punkt")
 		var rid := vp.get_viewport_rid()
@@ -682,7 +686,7 @@ func build_touch() -> void:  # compact: a few controls at hand, the rest behind 
 	more.columns = 3
 	# mode: p photo only, "" both, d walking with the diagnostics on (instant time, weather and season are the developer's, D-009)
 	for b in [["Objektiv", KEY_O, "p"], ["ISO", KEY_I, "p"], ["Auto / Man.", KEY_M, "p"], ["Kamerahus", KEY_TAB, "p"], ["AF / MF", KEY_F, "p"], ["AF-punkt", KEY_N, "p"], ["Sakta tid", KEY_J, "p"], ["Meny", KEY_ESCAPE, "p"],
-			["Huka", KEY_CTRL, ""], ["Ligg", KEY_ALT, ""], ["Musik", KEY_PERIOD, ""], ["Hjälp", KEY_F1, ""], ["Diagnostik", KEY_F3, ""], ["Ren bild", KEY_H, ""],
+			["Huka", KEY_CTRL, ""], ["Ligg", KEY_ALT, ""], ["Musik", KEY_PERIOD, ""], ["Hjälp", KEY_F1, ""], ["Diagnostik", KEY_F3, ""], ["Ren bild", KEY_H, ""], ["Stativ", KEY_P, "p"],
 			["+1 h", KEY_T, "d"], ["Väder", KEY_U, "d"], ["Årstid", KEY_Y, "d"], ["Ljus", KEY_L, "d"], ["Palett", KEY_K, "d"], ["Dither", KEY_B, "d"], ["Grain", KEY_G, "d"], ["Upplösn.", KEY_P, "d"]]:
 		var btn := touch_button(b[0], b[1], Vector2(84, 52))
 		btn.add_theme_font_size_override("font_size", 14)
@@ -794,8 +798,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif photo.on and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: shoot()
 		else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		player.yaw -= e.relative.x * .0025
-		player.pitch = clampf(player.pitch - e.relative.y * .0025, -1.4, 1.4)
+		look_by(e.relative * .0025)
 	elif e is InputEventScreenTouch:  # touch, as in 04: left half moves, right half looks; in the finder a tap on either half picks the focus point
 		if e.pressed:
 			if e.position.x < get_viewport().get_visible_rect().size.x / 2 and touch.move < 0:
@@ -814,10 +817,15 @@ func _unhandled_input(e: InputEvent) -> void:
 			touch.mx = clampf((e.position.x - touch.mo.x) / 60.0, -1, 1)
 			touch.mz = clampf((e.position.y - touch.mo.y) / 60.0, -1, 1)
 		elif e.index == touch.look:
-			player.yaw -= e.relative.x * .005
-			player.pitch = clampf(player.pitch - e.relative.y * .005, -1.4, 1.4)
+			look_by(e.relative * .005)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if not (photo.on and e.keycode in [KEY_R, KEY_V]): act(KEY_F1 if e.unicode == 63 else e.keycode)  # ? is help on any layout; the keyboard turns the focus ring smoothly in _process; the wheel and the touch buttons step it
+
+
+func look_by(d: Vector2) -> void:  # radians; the head of a tripod is locked while the shutter is open
+	if photo.tripod and photo.busy: return
+	player.yaw -= d.x
+	player.pitch = clampf(player.pitch - d.y, -1.4, 1.4)
 
 
 func focus_tap(p: Vector2) -> void:  # the A1's focus point nearest a tap inside the picture (not the LCD strip or the black surround)
@@ -832,14 +840,14 @@ func focus_tap(p: Vector2) -> void:  # the A1's focus point nearest a tap inside
 
 
 func act(key: int) -> void:
-	if photo.busy and key in BUSY_KEYS: return  # the shutter is open: one picture, one camera setting
+	if photo.busy and (key in BUSY_KEYS or (photo.tripod and key in [KEY_CTRL, KEY_ALT])): return  # the shutter is open: one picture, one camera setting
 	if photo.on and key in [KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_O, KEY_TAB, KEY_F]: audio.click()
 	if key in [KEY_T, KEY_U, KEY_Y] and not free_mode: flash("Tid, väder och årstid ändras bara i fritt läge"); return
 	match key:
 		KEY_T: state.hour = fposmod(state.hour + 1, 24); announce()
 		KEY_U: sky.set_weather_now(); announce()
 		KEY_Y: state.season = (state.season + 1) % Atmosphere.SEASONS.size(); state.day = 0; announce()
-		KEY_P: state.rows = (state.rows + 1) % ROWS.size(); resize()
+		KEY_P: if not photo.on: state.rows = (state.rows + 1) % ROWS.size(); resize()  # in photo mode P is the tripod
 		KEY_K: state.pal = not state.pal
 		KEY_B: state.dith = not state.dith
 		KEY_PERIOD: music_on = not music_on
@@ -858,6 +866,7 @@ func act(key: int) -> void:
 		KEY_C:
 			photo.on = not photo.on
 			photo.slow = photo.slow and photo.on
+			photo.tripod = false
 			if photo.on: resize()
 			var tw := create_tween()
 			tw.tween_method(eye_to, photo.eye, 1.0 if photo.on else 0.0, .25).set_trans(Tween.TRANS_SINE)
@@ -866,6 +875,8 @@ func act(key: int) -> void:
 		match key:
 			KEY_SPACE: shoot()
 			KEY_J: photo.slow = not photo.slow
+			KEY_P: photo.tripod = not photo.tripod; walker.stop()  # planted: the view turns, the feet stay (_process), nothing shakes (hand_drift)
+			KEY_W, KEY_A, KEY_S, KEY_D: if photo.tripod: flash("Kameran står på stativ. P tar upp det")
 			KEY_O: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu.show_lenses(photo.lens)
 			KEY_Q: photo.ap -= 1
 			KEY_E: photo.ap += 1
@@ -980,6 +991,7 @@ func _process(dt: float) -> void:
 		f = 0.0; s = 0.0
 		touch.move = -1; touch.look = -1; touch.mx = 0.0; touch.mz = 0.0; touch.far.clear()  # a menu may take a finger's release: never walk on by itself after it
 		if not playing: player.yaw += dt * .04  # start screen: a slow look round
+	if photo.tripod: f = 0.0; s = 0.0
 	if frame_n == 0 and shot.has("at"):  # --at=x,z,heading_deg (heading 0 looks north, 90 east)
 		var a: PackedStringArray = shot.at.split(",")
 		player.x = float(a[0])

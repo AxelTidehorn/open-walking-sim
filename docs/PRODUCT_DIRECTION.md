@@ -68,7 +68,7 @@ The user has set the direction in issue #72: **journeys, a living calendar, disc
 3. **Discovery and a field journal** — birds, cars, wildlife, natural phenomena and local events, found by being in the right place at the right time. First version in build 25 (D-018, Experiment): a bullfinch in winter, written into the field journal when photographed.
 4. **Journey awards** — badges, stamps and pins for real route coverage. First version in build 27 (D-021, Experiment): a cloth badge for walking all of Kungsleden through Sälka, over as many walks as it takes.
 5. **Optional activities** — photo bingo, themed series, assignments. First version in build 29 (D-022, Experiment): a photo bingo of nine subjects in the gallery, where the player decides what each picture shows.
-6. **Equipment** (Candidate) — new gear opens real photographic possibilities through the camera model.
+6. **Equipment** (Candidate) — new gear opens real photographic possibilities through the camera model. The first piece, a tripod, is there from the start (build 30, D-023).
 
 Each part is a Hypothesis until it is prototyped and played, and #72 is split into focused issues one phase at a time, after the foundation work (prio:P0–P1).
 
