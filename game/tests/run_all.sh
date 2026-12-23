@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Import the project once (including its class_name cache), then run every non-rendering GDScript self-check.
 # Usage from the repository root: bash game/tests/run_all.sh
-# CI splits the run: SHARD=1, 2 or 3 runs that shard's slow tests, SHARD=4 everything else (so a new test lands there).
+# CI splits the run: SHARD=1 to 5 runs that shard's slow tests, SHARD=6 everything else (so a new test lands there).
 # Screenshot comparisons stay in regression.sh because they need a display/renderer.
 
 set -euo pipefail
@@ -57,21 +57,23 @@ tests=(
   test_weather.gd
 )
 
-# Balanced on CI times of 2026-12-21, about 5 minutes each.
+# Balanced on CI times of 2026-12-23, about 5 minutes each. A test that builds whole towns costs 30-45 s per town: keep those out of 6.
 shard1="test_generator.gd test_town.gd"
 shard2="test_routes.gd test_tile_stream.gd"
 shard3="test_edits.gd test_edits_roads.gd test_release.gd test_traffic.gd test_grids.gd"
+shard4="test_junctions.gd test_gutters.gd"
+shard5="test_road_lines.gd test_churches.gd test_parking.gd"
 shard="${SHARD:-}"
 case "$shard" in
   "") ;;
-  1|2|3) name="shard$shard"; read -ra tests <<< "${!name}" ;;
-  4) rest=(); for test in "${tests[@]}"; do
-       [[ " $shard1 $shard2 $shard3 " == *" $test "* ]] || rest+=("$test")
+  [1-5]) name="shard$shard"; read -ra tests <<< "${!name}" ;;
+  6) rest=(); for test in "${tests[@]}"; do
+       [[ " $shard1 $shard2 $shard3 $shard4 $shard5 " == *" $test "* ]] || rest+=("$test")
      done; tests=("${rest[@]}") ;;
   *) echo "Unknown SHARD: $shard" >&2; exit 1 ;;
 esac
 
-if [[ -z "$shard" || "$shard" == 4 ]]; then
+if [[ -z "$shard" || "$shard" == 6 ]]; then
   echo
   echo "===== test_review_views.py ====="
   python3 "$TEST_DIR/test_review_views.py"

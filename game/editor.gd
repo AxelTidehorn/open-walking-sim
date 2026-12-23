@@ -66,6 +66,7 @@ var remove: Button
 var reset: Button
 var undo: Button
 var check: Button
+var share: Button
 var notes: VBoxContainer  # what the check found
 
 
@@ -176,7 +177,11 @@ func _layout() -> void:
 	_button(pen_end, "Avbryt", func() -> void: draw_new("")).size_flags_horizontal = SIZE_EXPAND_FILL
 	pen_box.set_meta("end", pen_end)
 	undo = _button(v, "Ångra", step_back)
-	check = _button(v, "Kontrollera", look_over)
+	var row_c := HBoxContainer.new()
+	v.add_child(row_c)
+	check = _button(row_c, "Kontrollera", look_over)
+	share = _button(row_c, "Exportera", hand_on)
+	for b in [check, share]: b.size_flags_horizontal = SIZE_EXPAND_FILL
 	say = _label(v)
 	say.add_theme_color_override("font_color", Color("#e7bd80"))
 	notes = _box(v)
@@ -424,6 +429,7 @@ func _refresh() -> void:
 	if picked < 0:
 		_refresh_other()
 		undo.disabled = past.is_empty() or locked
+		share.disabled = all == Edits.none() or locked
 		marks.queue_redraw()
 		return
 	var e := of(picked)
@@ -450,16 +456,18 @@ func _refresh() -> void:
 	remove.disabled = none
 	reset.disabled = none or e.is_empty()
 	undo.disabled = past.is_empty() or locked
+	share.disabled = all == Edits.none() or locked
 	marks.queue_redraw()
 
 
-func look_over() -> void:  # PlaceCheck: the map at once, then the street as it will be built round each edited one
+func look_over() -> int:  # PlaceCheck: the map at once, then the street as it will be built round each edited one. How many errors, -1 if it was broken off
 	picked = -1  # its choices would push what is found out of sight
 	sel = -1
 	_refresh()
 	var of_all := all.duplicate(true)
 	var found := PlaceCheck.map(data, all)
 	check.disabled = true
+	share.disabled = true
 	for i in all.roads.size():
 		say.text = "Kontrollerar gata %d av %d …" % [i + 1, all.roads.size()]
 		await get_tree().process_frame
@@ -467,7 +475,8 @@ func look_over() -> void:  # PlaceCheck: the map at once, then the street as it 
 		var at := Vector2(all.roads[i].at[0], all.roads[i].at[1])
 		for n in PlaceCheck.built(WorldGenerator.outline(data, all, at)): if not n in found: found.append(n)
 	check.disabled = false
-	if all != of_all: say.text = "Kartan ändrades under kontrollen. Kör den igen."; return
+	share.disabled = all == Edits.none() or locked
+	if all != of_all: say.text = "Kartan ändrades under kontrollen. Kör den igen."; return -1
 	_clear_notes()
 	var bad: int = found.filter(func(n: Array) -> bool: return n[0] == PlaceCheck.STOP).size()
 	say.text = "Inget att anmärka på." if found.is_empty() else "%d fel, %d att se över. Tryck för att gå dit." % [bad, found.size() - bad]
@@ -477,6 +486,35 @@ func look_over() -> void:  # PlaceCheck: the map at once, then the street as it 
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if n[0] == PlaceCheck.STOP: b.add_theme_color_override("font_color", Color("#ff8a78"))
+	return bad
+
+
+func hand_on() -> void:  # the place's file off the device, to be sent to somebody or put in data/edits; what the check finds is told, not a hindrance
+	var bad := await look_over()
+	if bad < 0: return
+	var text := Edits.text_of(all)
+	var file := place + ".json"
+	if OS.has_feature("web"):
+		JavaScriptBridge.download_buffer(text.to_utf8_buffer(), file, "application/json")
+		_handed("Nedladdad: " + file, bad)
+	elif DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
+		DisplayServer.file_dialog_show("Exportera %s" % Areas.ALL[place].name, "", file, false, DisplayServer.FILE_DIALOG_MODE_SAVE_FILE, PackedStringArray(["*.json"]),
+			func(ok: bool, paths: PackedStringArray, _f: int) -> void: if ok and paths.size(): _write_out(paths[0], text, bad))
+	else:  # as the photos: run from the editor on the iPad, the project's folder can be reached in Files
+		var dir := ProjectSettings.globalize_path("res://exports" if OS.has_feature("editor") else "user://exports")
+		DirAccess.make_dir_recursive_absolute(dir)
+		if OS.has_feature("editor"): FileAccess.open(dir + "/.gdignore", FileAccess.WRITE)
+		_write_out(dir + "/" + file, text, bad)
+
+
+func _write_out(to: String, text: String, bad: int) -> void:
+	var f := FileAccess.open(to, FileAccess.WRITE)
+	if f: f.store_string(text); f.close()
+	if not f or FileAccess.get_file_as_string(to) != text: say.text = "Kunde inte spara filen: " + to
+	else: _handed("Exporterad: " + to, bad)
+
+
+func _handed(text: String, bad: int) -> void: say.text = text + ("\nDen har %d fel som behöver rättas innan den kan ingå i spelet." % bad if bad else "")
 
 
 func _go(at: Vector2) -> void:

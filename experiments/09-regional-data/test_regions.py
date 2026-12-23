@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).parent
-LOOK = {"facades", "shed", "barn", "tile", "black", "brick", "box", "barn_metal"}
+LOOK = {"facades", "shed", "barn", "tile", "black", "brick", "box", "barn_metal", "no_gutter"}
 PLAN = {"layout": {"works_street", "irregular", "rings", "grid", "along_road", "closed_street", "terraces", "clustered", "row_village"},
         "house": {"mid_plot", "on_street"}, "outhouses": {"by_the_row", "back_lane", "on_street", "in_yard"}}
 EXTRAS = {"picket_fence", "hedge", "park", "avenue", "stone_wall", "front_garden", "large_trees"}
