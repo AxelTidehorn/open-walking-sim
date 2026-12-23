@@ -49,10 +49,41 @@ const SEASONS := [
 	{name = "Försommar", heat = 0, dirt = 0.4, day = 156, dn = 14, fsnow = .1, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"], ["#b4a42a", "#e4d03a"]]},  # second ramp: rape in flower (crops.gd)
 ]
 static func day_of(i: int, high := fjall) -> int: return SEASONS[i].day + (SEASONS[i].get("dn", 0) if high else 0)
-static func season_on(day: int, high := fjall) -> int:  # the look whose own day is nearest, the year round. shortcut: it changes in one night; blend the two nearest when the seam shows
+static func season_on(day: int, high := fjall) -> int:  # the look whose own day is nearest, the year round: its name, and rain or snow. What is seen glides between the looks (season_look)
 	var best := 0
 	for i in SEASONS.size(): if absi(wrapi(day - day_of(i, high), -182, 183)) < absi(wrapi(day - day_of(best, high), -182, 183)): best = i
 	return best
+static func _own(i: int, high: bool) -> Dictionary:  # a season's look on its own day, the fjäll's own figures in their place
+	var o: Dictionary = SEASONS[i].duplicate()
+	for k in ["grass", "gm", "snow"]: if high and o.has("f" + k): o[k] = o["f" + k]
+	o.hot = 0.0 if o.heat > 0 else 1.0 if i == 0 else .6  # the ground wavers on a clear midday (post.gdshader)
+	return o
+
+
+# The look of a day: between the seasons' own days it glides from the one to the next, slowest near each, a small step every midnight.
+# A colour only one of them has is that one's (its amount, gm or lm, fades). Both palettes' ramps are kept on the way.
+static func season_look(day: int, high := fjall) -> Dictionary:
+	if _look_of == [day, high]: return _look
+	var a := 0
+	var b := 0
+	for i in SEASONS.size():
+		if posmod(day - day_of(i, high), 365) < posmod(day - day_of(a, high), 365): a = i
+		if posmod(day_of(i, high) - day - 1, 365) < posmod(day_of(b, high) - day - 1, 365): b = i
+	var A := _own(a, high)
+	var B := _own(b, high)
+	var since := posmod(day - day_of(a, high), 365)
+	var w := smoothstep(0.0, 1.0, since / float(since + posmod(day_of(b, high) - day - 1, 365) + 1))
+	if w > 0.0:
+		for k in ["heat", "hot", "dirt", "leaf", "litter", "gm", "lm", "bare", "snow", "wet"]: A[k] = lerpf(A.get(k, 0.0), B.get(k, 0.0), w)
+		for k in ["grass", "la", "lb"]: if B.has(k): A[k] = Color(A.get(k, B[k])).lerp(Color(B[k]), w)
+		var near: Array = A.get("ramps", [])
+		var far: Array = B.get("ramps", []).filter(func(r: Array) -> bool: return not r in near)
+		A.ramps = near + far if w < .5 else far + near  # when they do not all fit, the last lose their midpoints
+	_look_of = [day, high]
+	_look = A
+	return A
+static var _look_of := []
+static var _look := {}
 static var lat := 57.00436  # the map origin (tools/build_world.py, areas.gd): Moheda until the world says otherwise; the map has north at -z
 static var lon := 14.57281
 static var fjall := false  # which closing ramps the palette takes: sheet metal for Moheda's halls, granite for the fjäll
@@ -444,7 +475,7 @@ func _ibl(T: Dictionary, ld: Vector3, sun_rgb: Vector3) -> void:
 
 
 func apply() -> void:
-	var S: Dictionary = SEASONS[state.season]
+	var S := season_look(today())
 	var sp := sun_pos(today(), state.hour)
 	haze = .6 * smoothstep(3.5, 5.0, state.hour) * (1 - smoothstep(7.0, 9.5, state.hour)) * (1 - state.cover)  # morning mist on clear days (here, not in step(), so screenshots have it too)
 	var T := look(sp.x, state.cover)
@@ -472,17 +503,17 @@ func apply() -> void:
 	post.set_shader_parameter("aurora", north)
 	RenderingServer.global_shader_parameter_set("g_amb", _a(T.amb) + Vector3(.01, .06, .025) * north * (1.0 - state.cover))  # a strong one shows green on the snow
 	RenderingServer.global_shader_parameter_set("g_gnd", _a(T.gnd))
-	var snow: float = S.get("fsnow", S.get("snow", 0.0)) if fjall else S.get("snow", 0.0)
+	var snow: float = S.get("snow", 0.0)
 	RenderingServer.global_shader_parameter_set("g_bounce", sc * maxf(sin(el), 0.0) * lerpf(.12, .6, snow))  # sunlight off the ground (grass ~12 %, snow ~60 %), on top of the look's own g_gnd; world.gdshader drops it under cloud shadows
 	_ibl(T, ld, sc)
 	RenderingServer.global_shader_parameter_set("g_win", T.win)
 	RenderingServer.global_shader_parameter_set("g_tail_on", 1.0 if lit else 0.0)
-	RenderingServer.global_shader_parameter_set("g_grass", _v(Color(S.get("fgrass", S.get("grass", "#000")) if fjall else S.get("grass", "#000"))))
+	RenderingServer.global_shader_parameter_set("g_grass", _v(Color(S.get("grass", "#000"))))
 	RenderingServer.global_shader_parameter_set("g_leaf_a", _v(Color(S.get("la", "#000"))))
 	RenderingServer.global_shader_parameter_set("g_leaf_b", _v(Color(S.get("lb", "#000"))))
 	Crops.apply(today(), lat)
 	RenderingServer.global_shader_parameter_set("g_stakes", float(today() >= 274 or today() <= 151))  # 1 October to 31 May
-	for k in ["gm", "lm", "bare", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, S.get("f" + k, S.get(k, 0.0)) if fjall else S.get(k, 0.0))
+	for k in ["gm", "lm", "bare", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, S.get(k, 0.0))
 	post.set_shader_parameter("sun_dir", sd)
 	post.set_shader_parameter("sun_col", _a(T.sun))
 	post.set_shader_parameter("sun_i", T.sun_i)
@@ -498,7 +529,7 @@ func apply() -> void:
 	post.set_shader_parameter("moon_k", lerpf(1.0, 0.3, smoothstep(-6.0, 4.0, sp.x)))  # by day a pale ghost, evening and morning alike
 	for k in ["rays", "srays", "lamp_i", "stars", "halo"]: post.set_shader_parameter(k, T[k] * (GLARE_K if k in ["rays", "srays", "halo"] else 1.0))
 	if morning: post.set_shader_parameter("stars", T.stars * (1.0 - smoothstep(-11.0, -6.0, sp.x)))  # the stars go out before dawn has coloured the sky
-	fall = S.get("fall", 0.0) * 1.6 * state.precip  # the season's figure was its constant snowfall; as a peak it may be heavier
+	fall = SEASONS[state.season].get("fall", 0.0) * 1.6 * state.precip  # the season's figure was its constant snowfall; as a peak it may be heavier
 	rain = 0.0 if cold(state.season) else state.precip
 	drop = RAINS[state.get("rain_kind", 1)].drop
 	var moist: float = state.get("moist", 0.0)
@@ -507,7 +538,7 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_frost", 0.0 if fjall else frost * maxf(1.0 - smoothstep(8.5, 11.0, state.hour), smoothstep(18.0, 21.0, state.hour)))  # forms in the evening, gone by late morning
 	RenderingServer.global_shader_parameter_set("g_wind", wind)
 	RenderingServer.global_shader_parameter_set("g_dew", (1.0 - S.get("snow", 0.0)) * smoothstep(2.0, 4.5, state.hour) * (1.0 - smoothstep(7.5, 10.0, state.hour)) * (1.0 - smoothstep(.5, .85, state.cover)) * (1.0 - clampf(state.precip * 3.0, 0.0, 1.0)))  # clear, mild mornings, not in snow or rain
-	var hot := 0.0 if fjall or float(S.get("heat", 0.0)) > 0.0 else (1.0 if S.name == "Sommar" else .6)  # the warm seasons; the ground wavers on a clear midday (post.gdshader)
+	var hot: float = 0.0 if fjall else S.hot
 	RenderingServer.global_shader_parameter_set("g_hot", hot * smoothstep(10.0, 13.0, state.hour) * (1.0 - smoothstep(16.0, 19.0, state.hour)) * (1.0 - smoothstep(.3, .7, state.cover)) * (1.0 - clampf(state.precip * 3.0, 0.0, 1.0)))
 	RenderingServer.global_shader_parameter_set("g_dirt", S.get("dirt", .4))  # cars: dust, mud, road salt
 	RenderingServer.global_shader_parameter_set("g_puddle", moist)  # standing water on roads and gravel (world.gdshader)

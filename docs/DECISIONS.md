@@ -294,3 +294,13 @@ Do not rewrite history to make an old decision look inevitable.
 - Status: Accepted (by the owner)
 - Decision: only cars the owner builds and puts in are added to the game. Agents do not model cars or choose which car to add. No badges, and no make may be recognisable.
 - Why now: an agent built a vintage car by hand after a real make, unasked, during build 25. It was removed before reaching `main`.
+
+## D-020 — The seasons glide into each other (#72)
+
+- Date: 2026-12-23
+- Status: Experiment. #72 asks for continuous seasons instead of presets; how it is done is ours.
+- Decision: the nine looks stay as they are on their own days. On the days between two of them everything seen is a mix of both (`Atmosphere.season_look`): colour of grass and leaves, how bare the trees are, snow, litter, wet, dust and chimney smoke. The change is slowest near each look's own day and moves one small step every midnight.
+- What still turns in one night is the season's name and whether it rains or snows, at the look whose day is nearest (`season_on`).
+- Replaces the overnight change of D-016. Crops already followed the date.
+- Alternatives considered: figures per day of the year from climate data (rejected for now: the nine looks are tuned by eye, and data would not say how they should look).
+- Open: latitude and height within Sweden beyond the fjäll's own dates; the same date in Småland and Norrland still looks alike apart from light and crops.
