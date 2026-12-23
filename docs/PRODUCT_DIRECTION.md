@@ -93,7 +93,7 @@ Creator tooling is separate from gameplay.
 
 It exists to improve and share places, not to give the player a second game mode. The creator layer remains important to the long-term openness of Somewhere, but it should not determine the immediate gameplay scope.
 
-A first map editor exists since 2026-12-22 (D-013, Experiment): from the place picker one can remove a house, change its type, storeys or colour, turn it, choose its front, and set its plot's border, enclosure and opening. Other editing (new or moved houses, roads, trees, ground) is not built.
+A first map editor exists since 2026-12-22 (D-013, Experiment): from the place picker one can remove a house, change its type, storeys or colour, turn it, choose its front, and set its plot's border, enclosure and opening. Since 2026-12-23 it also changes streets (type, width, sidewalks, rows of trees, roadside bays, islands to wind between) and car parks, and draws car parks, foot and cycle ways. Other editing (new or moved houses, new streets, single trees, ground) is not built.
 
 Build creator functionality when there is a concrete authoring need. Do not treat it as a requirement for the current player loop.
 

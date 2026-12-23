@@ -29,6 +29,7 @@ tests=(
   test_pick.gd
   test_region.gd
   test_edits.gd
+  test_edits_roads.gd
   test_local_choice.gd
   test_street_wear.gd
   test_music.gd
@@ -57,7 +58,7 @@ tests=(
 # Balanced on CI times of 2026-12-21, about 5 minutes each.
 shard1="test_generator.gd test_town.gd"
 shard2="test_routes.gd test_tile_stream.gd"
-shard3="test_edits.gd test_release.gd test_traffic.gd test_grids.gd"
+shard3="test_edits.gd test_edits_roads.gd test_release.gd test_traffic.gd test_grids.gd"
 shard="${SHARD:-}"
 case "$shard" in
   "") ;;

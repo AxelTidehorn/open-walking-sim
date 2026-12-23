@@ -120,6 +120,9 @@ const LAMP_H := 5.95  # lamp head above its ground; the shaders find the ground 
 const TAIL_H := .72
 const WALK := 1.8  # sidewalk width
 const SIDEWALK := {"storgata": true, "tertiary": true, "secondary": true}  # OSM has no sidewalk tags here: through roads get them where there are houses
+const PARK_W := 2.2  # roadside bays, between the carriageway and the rest (by hand: world/edits.gd)
+const PARK_L := 6.0
+const TREE_W := 2.0  # the strip of grass with a row of trees
 const KERB_H := .16  # sidewalk top above the ground
 const KERB_LOW := .06  # a lowered kerb: 2 cm above the carriageway (.04)
 const RAMP := 1.2  # metres from a lowered kerb up to full height
@@ -320,7 +323,32 @@ func in_street(q: Vector2, m: float, drives := true) -> bool:  # drives: plot dr
 
 
 # the distance from a way's centre line to where street furniture stands: behind the sidewalk, if the road has one, plus x
-static func _verge(e: Array, x: float) -> float: return width(e) / 2 + (WALK if SIDEWALK.has(e[0]) else 0.0) + x
+static func _verge(e: Array, x: float) -> float: return width(e) / 2 + reach(e) + x
+
+
+static func hand(e: Array) -> Dictionary: return e[10] if e.size() > 10 else {}  # what the map editor says of a road (world/edits.gd): {walk, trees, parking, islands}
+
+
+# what lies beside the carriageway, from its edge out: [parking bays, a strip for trees, the sidewalk], in metres. j 0: on the right along the way, 1: on the left
+static func flank(e: Array, j: int) -> Array:
+	var h := hand(e)
+	if h.is_empty(): return [0.0, 0.0, WALK if SIDEWALK.has(e[0]) else 0.0]
+	if not CARS.has(e[0]): return [0.0, 0.0, 0.0]
+	var on := func(f: String) -> bool: return h.get(f, "none") in ["both", ["right", "left"][j]]
+	var level := _level(e)
+	return [PARK_W if on.call("parking") and level and not h.has("islands") else 0.0, TREE_W if on.call("trees") and level else 0.0,
+		WALK if (on.call("walk") if h.has("walk") else SIDEWALK.has(e[0])) else 0.0]
+
+
+static func shoulder(e: Array) -> float: return reach(e) + .2 if reach(e) > 0.0 else .4  # the level ground beside the carriageway (terrain.gd)
+
+
+# how far beyond the carriageway a road keeps the ground for itself. shortcut: the wider side's for both, so a fence opposite a lone sidewalk
+# stands as far back; give seg_grid one per side if that shows
+static func reach(e: Array) -> float:
+	var a := flank(e, 0)
+	var b := flank(e, 1)
+	return maxf(a[0] + a[1] + a[2], b[0] + b[1] + b[2])
 
 
 func near_road(x: float, z: float, d: float) -> bool:
@@ -357,7 +385,7 @@ func _index_roads(R: Array) -> void:
 	for wi in R.size():
 		var e: Array = R[wi]
 		var p := pts(e[1])
-		var walk := WALK if SIDEWALK.has(e[0]) else 0.0
+		var walk := reach(e)
 		for i in p.size() - 1:
 			for c in _cells(Rect2(p[i], Vector2.ZERO).expand(p[i + 1]).grow(5 + walk)):
 				if not seg_grid.has(c): seg_grid[c] = []
@@ -587,8 +615,8 @@ const CLASS_AS := {primary = "secondary", trunk = "secondary", pedestrian = "foo
 
 
 # The buildings, plots, fences and ways in around a point, by the same rules as the town itself, for the map editor: a second or less.
-# edits: Edits' list. solid_edit[i].id is the building's index in D.b
-static func outline(D: Dictionary, edits: Array, at: Vector2) -> WorldGenerator:
+# edits: as Edits.read gives them. solid_edit[i].id is the building's index in D.b
+static func outline(D: Dictionary, edits: Dictionary, at: Vector2) -> WorldGenerator:
 	var box := Rect2(at, Vector2.ZERO).grow(120)
 	var near := func(raw: Array) -> bool:
 		var p := pts(raw)
@@ -605,7 +633,7 @@ static func outline(D: Dictionary, edits: Array, at: Vector2) -> WorldGenerator:
 	C.areas = D.areas.filter(func(e: Array) -> bool: return near.call(e[1])).duplicate(true)
 	C.poi = D.poi.filter(func(q: Array) -> bool: return box.has_point(Vector2(q[2], q[3])))
 	for f in ["water", "river", "stream", "forest"]: C[f] = []  # slow to shape, and no plot follows them
-	Edits.lay(C, edits.filter(func(e: Dictionary) -> bool: return box.grow(-20).has_point(Vector2(e.at[0], e.at[1]))))
+	Edits.lay(C, edits.merged({houses = edits.houses.filter(func(e: Dictionary) -> bool: return box.grow(-20).has_point(Vector2(e.at[0], e.at[1])))}, true), true)
 	var g := WorldGenerator.new()
 	g.sketch = true
 	g.build(C)
@@ -634,6 +662,7 @@ func build(D: Dictionary) -> Dictionary:
 	for e in D.r:
 		if CARS.has(e[0]): drive_ways.append([e[0], pts(e[1]), width(e), e])
 	for e in D.areas: if e[0] == "parking": park_polys.append(pts(e[1]).slice(0, -1))
+	for e in D.areas: if e.size() > 2: street_area.append(pts(e[1]).slice(0, -1))  # a car park drawn by hand is street: nothing grows or stands on it
 	_index_roads(D.r)
 	for e in D.areas:
 		if e[0] == "grave_yard": graveyards.append(pts(e[1]))
@@ -663,9 +692,10 @@ func build(D: Dictionary) -> Dictionary:
 	_drive_wear(D)
 	_lap("plots")
 	_walks()
+	for wi in D.r.size(): if not hand(D.r[wi]).is_empty() and CARS.has(D.r[wi][0]) and _level(D.r[wi]): _street_sides(wi)
 	_lap("walks")
 	_nudge_lamps()
-	for t in lamp_groups[0].xforms: block(Vector2(t.origin.x, t.origin.z), Vector2(t.origin.x, t.origin.z), .1)
+	for t in lamp_groups[0].get("xforms", []): block(Vector2(t.origin.x, t.origin.z), Vector2(t.origin.x, t.origin.z), .1)
 	_industrial_fences()
 	_rail_fences()
 	_facade_doors(D)  # before the plants, which keep out of the doors' fronts
@@ -2557,8 +2587,8 @@ func _roads(D: Dictionary) -> void:
 			_footbridge(p)
 			continue
 		var deck := _deck(p) if _is_bridge(e) else Callable()
-		var walk := SIDEWALK.has(cls)
-		var later := walk and not deck.is_valid()  # sidewalks wait for the driveways (_walks)
+		var walk: bool = flank(e, 0)[2] + flank(e, 1)[2] > 0.0
+		var later: bool = walk and not deck.is_valid()  # sidewalks wait for the driveways (_walks)
 		var c: Array = [ROAD, _asphalt(_age(wi, p[0]) if CARS.has(cls) else .45)] if _paved(e) else [GRAVEL, Color("#8a8070")]
 		_road(wi, p, w, c[0], c[1], deck, walk, 1 if later else 0)
 		if later: walk_later.append([wi, p, w, c[0], c[1]])
@@ -2679,7 +2709,9 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 		var low := [[], []]  # per side: [distance along, half width] where a path or driveway crosses the sidewalk
 		if kerbed:
 			for j in 2:
-				var off := n * (1.0 if j == 0 else -1.0) * (w / 2 + WALK / 2)
+				var by := flank(roads[wi], j)
+				if by[2] == 0.0: continue
+				var off: Vector2 = n * (1.0 if j == 0 else -1.0) * (w / 2 + by[0] + by[1] + WALK / 2)
 				for hit in _crossings(a0 + off - u * 4, b + e + off + u * 4, wi):  # past the ends too: the next piece overlaps this one
 					var m: float = (hit[0] - a0 - off).dot(u)
 					low[j].append([m, hit[1]])
@@ -2750,8 +2782,8 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 				var sd := 1.0 if j == 0 else -1.0
 				var h0: float = kh[s - 1][j]
 				var h1: float = kh[s][j]
-				var i0: Vector2 = mitre.call(c0 + n * sd * x0[j])
-				var i1: Vector2 = mitre.call(c + n * sd * x[j])
+				var i0: Vector2 = mitre.call(c0 + n * sd * x0[4 + j])
+				var i1: Vector2 = mitre.call(c + n * sd * x[4 + j])
 				var o0: Vector2 = mitre.call(c0 + n * sd * x0[2 + j])
 				var o1: Vector2 = mitre.call(c + n * sd * x[2 + j])
 				if (i1 - i0).dot(u) < .01 and (o1 - o0).dot(u) < .01: continue  # wholly past the mitre
@@ -2779,6 +2811,166 @@ const SEAM := .15  # metres a street runs in over the surface of the junction it
 
 func _walks() -> void:
 	for r in walk_later: _road(r[0], r[1], r[2], r[3], r[4], Callable(), true, 2)
+
+
+# --- what the map editor puts beside and on a carriageway (D-013): bays, a strip with trees, islands ---
+
+const ISLE_L := 24.0  # an island's length along the street, and the way between it and the next, on the other side
+const ISLE_GAP := 16.0
+const ISLE_TIP := 5.0  # its ends round off over this
+const ISLE_LEAD := 8  # metres before an island where cars are already past its side
+var islands := []  # [[inner edge, outer edge], ...] of each island, as polylines (the editor's map)
+var bays := []  # [middle, across, along] of each roadside bay
+var street_trees := []  # [x, z, size, kind]
+var island_bushes := []
+var push_grid := {}  # 4 m cell -> [point on the centre line, how far and which way the lane is pushed there] (traffic.gd)
+
+
+# points about a metre apart along a way: [point, normal to the right (longer in a bend, so an offset line keeps its distance), metres along]
+static func _stations(p: PackedVector2Array) -> Array:
+	var o := []
+	var s := 0.0
+	for i in p.size() - 1:
+		var l := p[i].distance_to(p[i + 1])
+		if l < .01: continue
+		var u := p[i].direction_to(p[i + 1])
+		var k := maxi(1, roundi(l))
+		for m in k + (1 if i == p.size() - 2 else 0):
+			var v := u
+			if m == 0 and i > 0: v = (u + p[i - 1].direction_to(p[i])).normalized()
+			if v.dot(u) < .5: v = u  # a hairpin
+			o.append([p[i].lerp(p[i + 1], float(m) / k), v.rotated(PI / 2) / v.dot(u), s + l * m / k])
+		s += l
+	return o
+
+
+func _pushed(q: Vector2) -> Vector2:  # from the centre line at q away from an island, as deep as the island is
+	var best := [1.0, Vector2.ZERO]
+	if push_grid.is_empty(): return best[1]
+	var g := Vector2i((q / 4.0).floor())
+	for dx in [-1, 0, 1]: for dz in [-1, 0, 1]:
+		for v in push_grid.get(g + Vector2i(dx, dz), []): if v[0].distance_to(q) < best[0]: best = [v[0].distance_to(q), v[1]]
+	return best[1]
+
+
+# 0 free, 1 a driveway or a path crosses here (paved, nothing on it), 2 not this street's ground
+func _beside(q: Vector2, wi: int) -> int:
+	if near_building(q.x, q.y, .5) or terrain.in_underpass(q) or _wet(q.x, q.y) or _in_mouth(q, wi) or _in_other_road(q, wi, true): return 2
+	return 1 if _on_drive(q, .5) or _in_other_road(q, wi) else 0
+
+
+func _raised(a0: Vector2, a1: Vector2, b1: Vector2, b0: Vector2, col: Color, cls: int, y: float) -> void:
+	if a0.distance_to(b0) + a1.distance_to(b1) > .02: _drape(PackedVector2Array([a0, a1, b1, b0]), cls, col, y)
+
+
+func _kerb_stone(a: Vector2, b: Vector2, into: Vector2) -> void:  # a kerb's face towards the carriageway and its top, 14 cm wide
+	quad(SOLID, KERB, _on(a, .0), _on(b, .0), _on(b, KERB_H + .01), _on(a, KERB_H + .01))
+	quad(SOLID, KERB, _on(a, KERB_H + .01), _on(b, KERB_H + .01), _on(b + into, KERB_H + .01), _on(a + into, KERB_H + .01))
+
+
+func _street_sides(wi: int) -> void:
+	var e: Array = roads[wi]
+	var st := _stations(pts(e[1]))
+	if st.size() < 3: return
+	var hw := width(e) / 2
+	var total: float = st[-1][2]
+	var lawn := Color("#5a7238")
+	var tar := [ROAD, _asphalt(_age(wi, st[0][0]))] if _paved(e) else [GRAVEL, Color("#8a8070")]
+	for j in 2:
+		var sd := 1.0 if j == 0 else -1.0
+		var by := flank(e, j)
+		var at := func(i: int, off: float) -> Vector2: return st[i][0] + st[i][1] * sd * off
+		if by[0] > 0.0:
+			var run := 0
+			for i in st.size():
+				var state := 2 if i == st.size() - 1 else _beside(at.call(i, hw + by[0] / 2).lerp(at.call(i + 1, hw + by[0] / 2), .5), wi)
+				if state < 2: _raised(at.call(i, hw - .05), at.call(i + 1, hw - .05), at.call(i + 1, hw + by[0]), at.call(i, hw + by[0]), tar[1], tar[0], .035)
+				if state == 0: continue
+				_bays(st, run, i, sd, hw, wi)
+				run = i + 1
+		if by[1] > 0.0:
+			var a: float = hw + by[0]
+			var next := 0.0
+			for i in st.size() - 1:
+				var q: Vector2 = at.call(i, a + by[1] / 2)
+				var state := maxi(_beside(q, wi), _beside(at.call(i + 1, a + by[1] / 2), wi))
+				if by[2] > 0.0 and state < 2 and _extents(st[i][0], st[i][1].normalized(), hw * 2, true, wi, false)[2 + j] > 0.0:
+					if state == 1: _raised(at.call(i, a - .05), at.call(i + 1, a - .05), at.call(i + 1, a + by[1]), at.call(i, a + by[1]), PAVE, ROAD, .05)
+					else:
+						_raised(at.call(i, a), at.call(i + 1, a), at.call(i + 1, a + by[1]), at.call(i, a + by[1]), lawn, GRASS, KERB_H)
+						_kerb_stone(at.call(i, a), at.call(i + 1, a), st[i][1].normalized() * sd * .14)
+				if state == 0 and st[i][2] >= next and st[i][2] > 6.0 and st[i][2] < total - 6.0 and not _on_drive(q, 1.5):
+					street_trees.append([q.x, q.y, .5 + .12 * _hash(q.x, q.y, 131), LEAFY])
+					next = st[i][2] + 9.0
+	if hand(e).has("islands"): _islands(wi, st, 1.0 if e[10].islands == "right" else -1.0)
+
+
+func _bays(st: Array, from: int, to: int, sd: float, hw: float, wi: int) -> void:  # the marked bays in a free stretch, about half of them taken
+	var n := floori((st[to][2] - st[from][2]) / PARK_L)
+	var line := func(q: Vector2, d: Vector2) -> void: _ribbon(PackedVector2Array([q, q + d * PARK_W]), .1, .05, ROAD, Color("#d0d0c8"))
+	for b in n + 1:
+		var i := from
+		while i < to and st[i][2] < st[from][2] + b * PARK_L: i += 1
+		var d: Vector2 = st[i][1].normalized() * sd
+		if _paved(roads[wi]): line.call(st[i][0] + d * hw, d)
+		if b == n: continue
+		var m := mini(i + int(PARK_L / 2), to)
+		d = st[m][1].normalized() * sd
+		var q: Vector2 = st[m][0] + d * (hw + PARK_W / 2 + .05)
+		bays.append([q, d, d.rotated(-PI / 2)])
+		if _hash(q.x, q.y, 132) > BAY_TAKEN or _near_car(q, 2.6): continue
+		var type := CarModels.pick(_hash(q.x, q.y, 133))
+		var along := d.rotated(-PI / 2) * sd  # on the right one parks along the way, on the left against it
+		var yaw := atan2(along.x, along.y)
+		var o := {x = q.x, z = q.y, r = yaw, hl = 2.4, hw = 1.0}
+		cars[type].append([q.x, q.y, yaw, PAINT[type][int(_hash(q.x, q.y, 134) * PAINT[type].size()) % PAINT[type].size()], false, null, null, o])
+		out.obstacles.append(o)
+
+
+# islands of grass within kerbs, from the right and the left by turns, that the carriageway winds between (as Villagatan in Moheda has).
+# One gives way to driveways, side streets and bends: the longest free part of its place is built, or nothing where that is under 8 m
+func _islands(wi: int, st: Array, first: float) -> void:
+	var hw := width(roads[wi]) / 2
+	var deep := clampf(hw * 2 - 5.0, 1.0, 4.0)  # 5 m of carriageway is left, on a narrow street less
+	var total: float = st[-1][2]
+	var count := floori((total - 24.0 + ISLE_GAP) / (ISLE_L + ISLE_GAP))
+	var start := (total - count * (ISLE_L + ISLE_GAP) + ISLE_GAP) / 2
+	for k in count:
+		var sd := first if k % 2 == 0 else -first
+		var s0 := start + k * (ISLE_L + ISLE_GAP)
+		var best := [0, 0]
+		var from := -1
+		for i in st.size():
+			var free: bool = st[i][2] >= s0 and st[i][2] <= s0 + ISLE_L \
+				and absf(st[maxi(i - 6, 0)][1].angle_to(st[mini(i + 6, st.size() - 1)][1])) < .2  # not in a bend, where cars cut the corner
+			for m in 6: free = free and _beside(st[i][0] + st[i][1] * sd * (hw + .3 - (deep + .3) * m / 5), wi) == 0
+			if free and from < 0: from = i
+			if free and i - from > best[1] - best[0]: best = [from, i]
+			if not free: from = -1
+		if st[best[1]][2] - st[best[0]][2] < 8.0: continue
+		var len: float = st[best[1]][2] - st[best[0]][2]
+		var inner := PackedVector2Array()
+		var outer := PackedVector2Array()
+		for i in range(best[0], best[1] + 1):
+			var to_end := minf(st[i][2] - st[best[0]][2], st[best[1]][2] - st[i][2])
+			var d := deep * sin(minf(to_end / ISLE_TIP, 1.0) * PI / 2)
+			inner.append(st[i][0] + st[i][1] * sd * (hw - d))
+			outer.append(st[i][0] + st[i][1] * sd * hw)
+		islands.append([inner, outer])
+		for i in range(maxi(best[0] - ISLE_LEAD, 0), mini(best[1] + ISLE_LEAD + 1, st.size())): push_grid.get_or_add(Vector2i((st[i][0] / 4.0).floor()), []).append([st[i][0], -st[i][1].normalized() * sd * deep])
+		var planted := _hash(inner[0].x, inner[0].y, 135) < .6
+		for i in inner.size() - 1:
+			var o: Vector2 = (outer[i] - st[best[0] + i][0]).normalized()
+			_raised(inner[i], inner[i + 1], outer[i + 1], outer[i], Color("#5a7238"), GRASS, KERB_H)
+			_kerb_stone(inner[i], inner[i + 1], o * .14)
+			quad(GRASS, Color("#5a7238"), _on(outer[i], KERB_H), _on(outer[i + 1], KERB_H), _on(outer[i + 1] + o * .6, -.03), _on(outer[i] + o * .6, -.03))
+			var s: float = st[best[0] + i][2] - st[best[0]][2]
+			var m := inner[i].lerp(outer[i], .55)
+			if planted and s > 4.0 and s < len - 4.0 and deep > 1.5: island_bushes.append([m.x, m.y, .7 + .5 * _hash(m.x, m.y, 136)])
+		if not planted and deep > 1.5:
+			for f in [.3, .7]:
+				var m := inner[int(inner.size() * f)].lerp(outer[int(inner.size() * f)], .55)
+				street_trees.append([m.x, m.y, .5 + .15 * _hash(m.x, m.y, 137), BIRCH])
 
 
 func _in_sight(q: Vector2) -> bool:
@@ -3117,6 +3309,7 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 	var walkA := _walk_at(A[2], node + dA * (TA - node).dot(dA), nA)
 	var walkB := _walk_at(B[2], node + dB * (TB - node).dot(dB), nB)
 	var wrap := (walkA or walkB) and r > WALK + .5
+	for by in [_side_at(A[2], node + dA, nA), _side_at(B[2], node + dB, nB)]: if by[0] + by[1] > 0.0: wrap = false  # shortcut: beside bays or trees the sidewalk stops at the corner
 	if wrap:
 		for q in arc.call(r - WALK - .3): if near_building(q.x, q.y, .1) or terrain.in_underpass(q): wrap = false
 	for st in [[A, dA, nA, TA], [B, dB, nB, TB]]:
@@ -3179,10 +3372,10 @@ func _turning_circle(node: Vector2, A: Array) -> void:
 	turning_circles += 1
 
 
-func _walk_at(wi: int, c: Vector2, side: Vector2) -> bool:  # whether way wi has a sidewalk at c on the given side
+func _walk_at(wi: int, c: Vector2, out_: Vector2) -> bool:  # whether way wi has a sidewalk at c on the given side
 	var e: Array = roads[wi]
-	if not SIDEWALK.has(e[0]): return false
-	return _extents(c, side, width(e), true, wi, false)[2] > 0
+	if flank(e, 0)[2] + flank(e, 1)[2] == 0.0: return false
+	return _extents(c, out_, width(e), true, wi, false)[2] > 0
 
 
 func _bend(node: Vector2, A: Array, B: Array) -> void:  # a round of carriageway under a bend, and outside it a fan of sidewalk where both arms have one there
@@ -3201,6 +3394,8 @@ func _bend(node: Vector2, A: Array, B: Array) -> void:  # a round of carriageway
 	var paved := _paved(ea) and _paved(roads[B[2]])
 	_plain(disc, A[2] if paved or not _paved(ea) else B[2], node, dA, .015 if paved else .01)
 	if not (_walk_at(A[2], node, nA) and _walk_at(B[2], node, nB)): return
+	var by := _side_at(A[2], node + dA, nA)
+	hw += by[0] + by[1]
 	var ro := hw + WALK
 	for s in nseg:
 		var d0 := Vector2.from_angle(a0 + da * s / nseg)
@@ -3242,20 +3437,34 @@ func _bulges(q: PackedVector2Array) -> bool:  # would the ground show through th
 	return false
 
 
+func _side_at(wi: int, c: Vector2, n: Vector2) -> Array:  # flank() of way wi at c on the side n points to
+	var e: Array = roads[wi]
+	if hand(e).is_empty(): return flank(e, 0)
+	var p := pts(e[1])
+	var best := [INF, 0]
+	for i in p.size() - 1:
+		var d := seg_dist(c, p[i], p[i + 1])
+		if d < best[0]: best = [d, 0 if (p[i + 1] - p[i]).rotated(PI / 2).dot(n) > 0.0 else 1]
+	return flank(e, best[1])
+
+
+# [road edge, road edge, sidewalk's outer edge, the same, its inner edge, the same], on the side n points to and the other
 func _extents(c: Vector2, n: Vector2, w: float, walk: bool, wi: int, bridge: bool) -> Array:
 	var hw := w / 2
-	if bridge: return [hw, hw, hw + WALK if walk else 0.0, hw + WALK if walk else 0.0]
-	var built := walk and _built_up(c)
-	var far := hw + (WALK + .5 if built else .5)
-	var x := [hw, hw, 0.0, 0.0]
+	var by := [_side_at(wi, c, n), _side_at(wi, c, -n)] if walk else []
+	if bridge: return [hw, hw, hw + WALK if walk and by[0][2] > 0.0 else 0.0, hw + WALK if walk and by[1][2] > 0.0 else 0.0, hw, hw]
+	var built := walk and (hand(roads[wi]).has("walk") or _built_up(c))
+	var far := hw + (reach(roads[wi]) + .5 if built else .5)
+	var x := [hw, hw, 0.0, 0.0, 0.0, 0.0]
 	var tight := near_building(c.x, c.y, far)
 	for j in 2:
 		var sd := 1.0 if j == 0 else -1.0
 		var room := _room(c, n * sd, far) if tight else far
 		x[j] = clampf(room - .3, minf(hw, .5), hw)
-		if not built: continue
-		var o := minf(x[j] + WALK, room - .2)
-		if o - x[j] >= WALK_MIN and not _in_other_road(c + n * sd * (x[j] + WALK / 2), wi, true): x[2 + j] = o
+		if not built or by[j][2] == 0.0: continue
+		x[4 + j] = x[j] + by[j][0] + by[j][1]
+		var o := minf(x[4 + j] + WALK, room - .2)
+		if o - x[4 + j] >= WALK_MIN and not _in_other_road(c + n * sd * (x[4 + j] + WALK / 2), wi, true): x[2 + j] = o
 	return x
 
 
@@ -3702,7 +3911,7 @@ func _street_furniture(R: Array) -> Array:
 		var power := cls == "unclassified" or cls == "track" or (cls == "residential" and rnd() < .5)
 		if not lamp and not power: continue
 		var step := 30.0 if lamp else 42.0
-		var off: float = _verge(e, .4) if lamp and SIDEWALK.has(cls) else width(e) / 2 + (1.2 if lamp else 2.2)  # a lamp stands behind a sidewalk, not on it
+		var off: float = _verge(e, .4) if lamp and reach(e) > 0.0 else width(e) / 2 + reach(e) + (1.2 if lamp else 2.2)  # a lamp stands behind a sidewalk, not on it
 		var carry := step * (.5 if cls == "storgata" else rnd())  # not rnd(): a new road class must not move what the stream places after it
 		var key := [cls, e[4] if e.size() > 4 else "", Vector2i(roundi(p[0].x * 10), roundi(p[0].y * 10))]
 		if lamp and chain.has(key): carry = chain[key]
@@ -3883,6 +4092,7 @@ func _cars(R: Array, ctx: Dictionary) -> void:
 				var off: float = width(e) / 2 + 4 if drive else width(e) / 2 - 1.05
 				var q := a + (b - a) * t / l + n * off * side
 				var type := CarModels.pick(rnd())
+				if not drive and (hand(e).has("islands") or flank(e, 0 if side > 0 else 1)[0] > 0.0): t += 9; continue  # no cars at the kerb there
 				car_at.call(type, q.x, q.y, (ra + side * PI / 2 + (rnd() - .5) * .3) if drive else (ra + (0.0 if rnd() < .5 else PI)), null, false, drive)
 				t += 9
 	for sl in _parking_slots():  # the OSM parking areas: about half the bays are taken
@@ -4987,6 +5197,7 @@ func _house_dist(q: Vector2, far: float) -> float:  # to the nearest building wa
 
 func _vegetation(D: Dictionary) -> void:
 	var trees := [[], [], [], []]  # SPRUCE, LEAFY, BIRCH, PINE
+	for t in street_trees: _plant(trees, t[0], t[1], t[2], t[3])
 	for p in out.solids:
 		if area(p) > 300: continue
 		var c := _centre(p)
@@ -5088,6 +5299,7 @@ func _vegetation(D: Dictionary) -> void:
 	# some draws left a gap between them
 	_stem(crown, Vector3(3.4, 3, 3.4), [[.13, .22, 4.2, 2.1, "#3a2e26"]], 5)
 	var bushes := []
+	bushes.append_array(island_bushes)
 	for b in plot_bushes: if not in_street(Vector2(b[0], b[1]), .4) and not _near_car(Vector2(b[0], b[1]), .7 * b[2]): bushes.append(b)
 	bushes = bushes.filter(func(b: Array) -> bool: return not _on_way(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2]))
 	for b in bushes: if _door_front(Vector2(b[0], b[1]), .7 * b[2]): b[2] = 0.0  # not before a door (#70): size 0 rather than out of the list, so the random stream is as before
@@ -5108,7 +5320,7 @@ func _vegetation(D: Dictionary) -> void:
 	for e in D.r:
 		if _is_bridge(e): continue
 		var p := pts(e[1])
-		var w: float = width(e) / 2 + (WALK if SIDEWALK.has(e[0]) else 0.0)
+		var w: float = width(e) / 2 + reach(e)
 		for i in p.size() - 1:
 			var a := p[i]
 			var b := p[i + 1]

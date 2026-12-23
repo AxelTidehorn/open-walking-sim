@@ -209,7 +209,9 @@ func _track(c: Dictionary) -> void:
 		for m in [j - 1, j]:  # a junction's corner is still cut no wider than in town
 			if m >= 0 and m + 2 < pts.size() and absf(pts[m].direction_to(pts[m + 1]).angle_to(pts[m + 1].direction_to(pts[m + 2]))) > .35: wide = mini(wide, even)
 		for k in n:
-			raw.append(pts[j].lerp(pts[j + 1], (k + .5) / n) + side)
+			var mid: Vector2 = pts[j].lerp(pts[j + 1], (k + .5) / n)
+			var off: Vector2 = gen._pushed(mid)  # round an island: in the lane of what is left beside it
+			raw.append(mid + side * (1.0 - off.length() / ways[j][1]) + off / 2.0)
 			c.limit.append(top)
 			reach.append(wide)
 			sway.append(COUNTRY_SWAY if country else SWAY)

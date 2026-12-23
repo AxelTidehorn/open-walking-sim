@@ -4,7 +4,11 @@ class_name Edits
 # big it is, and one that finds none is reported, never guessed at.
 #   {"version": 1, "houses": [{"at": [x, z], "area": m2, "remove": true, "kind": "shed", "floors": 2, "colour": "red", "turn": degrees,
 #     "front": [x, z], "plot": [[x, z], ...], "fence": "hedge", "opening": {"at": [x, z], "kind": "drive"}}]}  (only what is changed)
-# Points are in the map's metres. front is a point on the wall the door is on, as the house stands before it is turned.
+#   and beside "houses", each left out when empty:
+#   "roads": [{"at": [x, z] halfway along, "length": m, "remove": true, "kind": "main", "width": m, "walk": "both", "trees": "left", "parking": "right", "islands": "left"}]
+#   "lots": [{"at": [x, z], "area": m2, "remove": true, "shape": [[x, z], ...]}]   the map's own car parks
+#   "drawn": [{"kind": "parking", "shape": [[x, z], ...]}]   new ones, and new foot and cycle ways
+# Left and right are along the way as the map has it drawn; the editor shows which is which. Points are in the map's metres. front is a point on the wall the door is on, as the house stands before it is turned.
 
 const NEAR := 4.0  # metres between the edit's point and the house's middle
 const LIKE := .35  # how much smaller or larger it may have become
@@ -16,6 +20,14 @@ const FLOORS := 8
 const FENCES := {picket = "Staket", hedge = "Häck", low_hedge = "Låg häck", panel = "Stängsel", none = "Inget"}
 const OPENINGS := {drive = "Infart", gate = "Grind", none = "Ingen"}
 
+const ROADS := {main = ["Huvudgata", "tertiary"], street = ["Villagata", "residential"], calm = ["Gångfartsgata", "living_street"], country = ["Landsväg", "unclassified"],
+	service = ["Infart", "service"], gravel = ["Grusväg", "track"], cycle = ["Cykelväg", "cycleway"], foot = ["Gångväg", "footway"]}  # name, and the map's own class
+const SIDES := {none = "Ingen", right = "Höger", left = "Vänster", both = "Båda"}
+const ISLANDS := {right = "Först höger", left = "Först vänster"}  # by turns from there
+const BESIDE := ["walk", "trees", "parking", "islands"]  # what the generator is told of a road apart from the map's own fields
+const DRAWN := {parking = "Parkering", footway = "Gångväg", cycleway = "Cykelväg"}
+const LISTS := ["houses", "roads", "lots", "drawn"]
+
 static var folder := "user://edits"  # variables so the tests keep off the player's own
 static var shipped := "res://data/edits"
 
@@ -24,15 +36,43 @@ static var shipped := "res://data/edits"
 static func path(place: String) -> String: return "%s/%s.json" % [folder, place]
 
 
-static func read(place: String) -> Dictionary:  # {houses, error}: error is a file that is there but cannot be read, which must not be written over
+static func none() -> Dictionary: return {houses = [], roads = [], lots = [], drawn = []}
+
+
+static func read(place: String) -> Dictionary:  # none() filled in, and error: a file that is there but cannot be read, which must not be written over
 	for file: String in [path(place), "%s/%s.json" % [shipped, place]]:
 		if not FileAccess.file_exists(file): continue
 		var json := JSON.new()  # parse_string would print an error for a damaged file
 		var bad: bool = json.parse(FileAccess.get_file_as_string(file)) != OK or not json.data is Dictionary or json.data.get("version") != 1.0 or not json.data.get("houses") is Array
-		if not bad: bad = not json.data.houses.all(valid)
+		var o := none()
+		if not bad:
+			for l in LISTS: o[l] = json.data.get(l, [])
+			bad = not (LISTS.all(func(l: String) -> bool: return o[l] is Array) and o.houses.all(valid) and o.roads.all(valid_road) and o.lots.all(valid_lot) and o.drawn.all(valid_drawn))
 		if bad: push_warning("edits: cannot read " + file)
-		return {houses = [] if bad else json.data.houses, error = bad}
-	return {houses = [], error = false}
+		return (none() if bad else o).merged({error = bad})
+	return none().merged({error = false})
+
+
+static func valid_road(e: Variant) -> bool:
+	return e is Dictionary and _is_point(e.get("at")) and _is_number(e.get("length")) and e.length > 0 and e.get("remove", false) is bool and e.get("kind", "main") in ROADS \
+		and _is_number(e.get("width", 5)) and e.get("width", 5) >= 2.5 and e.get("width", 5) <= 9 and e.get("islands", "left") in ISLANDS \
+		and ["walk", "trees", "parking"].all(func(f: String) -> bool: return e.get(f, "none") in SIDES)
+
+
+static func valid_lot(e: Variant) -> bool:
+	return e is Dictionary and _is_point(e.get("at")) and _is_number(e.get("area")) and e.area > 0 and e.get("remove", false) is bool and (not e.has("shape") or _is_ring(e.shape))
+
+
+static func valid_drawn(e: Variant) -> bool:
+	if not (e is Dictionary and e.get("kind") in DRAWN and e.get("shape") is Array): return false
+	if e.kind == "parking": return _is_ring(e.shape)
+	return e.shape.size() >= 2 and e.shape.all(_is_point)
+
+
+static func _is_number(v: Variant) -> bool: return v is float or v is int
+
+
+static func _is_ring(v: Variant) -> bool: return v is Array and v.size() >= 3 and v.all(_is_point) and not Geometry2D.triangulate_polygon(WorldGenerator.pts(v)).is_empty()
 
 
 static func valid(e: Variant) -> bool:
@@ -43,7 +83,7 @@ static func valid(e: Variant) -> bool:
 
 	if not (e.get("front", [0, 0]) is Array and _is_point(e.get("front", [0, 0]))) or not (e.get("turn", 0) is float or e.get("turn", 0) is int) or not e.get("fence", "none") in FENCES: return false
 	if e.has("opening") and not (e.opening is Dictionary and _is_point(e.opening.get("at")) and e.opening.get("kind") in OPENINGS): return false
-	return not e.has("plot") or (e.plot is Array and e.plot.size() >= 3 and e.plot.all(_is_point) and not Geometry2D.triangulate_polygon(WorldGenerator.pts(e.plot)).is_empty())
+	return not e.has("plot") or _is_ring(e.plot)
 
 
 static func _is_point(v: Variant) -> bool: return v is Array and v.size() == 2 and v.all(func(n: Variant) -> bool: return n is float or n is int)
@@ -53,9 +93,11 @@ static func turned(p: PackedVector2Array, about: Vector2, degrees: float) -> Pac
 	return Transform2D(deg_to_rad(degrees), about) * (Transform2D(0.0, -about) * p)
 
 
-static func save(place: String, houses: Array) -> bool:  # never leaves half a file under the real name
+static func save(place: String, all: Dictionary) -> bool:  # never leaves half a file under the real name
 	if not DirAccess.dir_exists_absolute(folder) and DirAccess.make_dir_recursive_absolute(folder) != OK: return false
-	var text := JSON.stringify({version = 1, houses = houses}, "\t")
+	var out := {version = 1, houses = all.houses}
+	for l in LISTS: if not all.get(l, []).is_empty(): out[l] = all[l]
+	var text := JSON.stringify(out, "\t")
 	var part := path(place) + ".part"
 	var f := FileAccess.open(part, FileAccess.WRITE)
 	if not f: return false
@@ -71,16 +113,78 @@ static func key(house: Array) -> Dictionary:  # what an edit remembers a house o
 	return {at = [snappedf(c.x, .1), snappedf(c.y, .1)], area = snappedf(maxf(WorldGenerator.area(p), .1), .1)}
 
 
-static func find(keys: Array, e: Dictionary) -> int:  # the house an edit means, -1 if it is gone. keys: key() of every building
+static func road_key(road: Array) -> Dictionary:
+	var p := WorldGenerator.pts(road[1])
+	var l := WorldGenerator._length(p)
+	var c := p[0]
+	var s := l / 2
+	for i in p.size() - 1:
+		var d := p[i].distance_to(p[i + 1])
+		if s <= d and d > 0: c = p[i].lerp(p[i + 1], s / d); break
+		s -= d
+	return {at = [snappedf(c.x, .1), snappedf(c.y, .1)], length = snappedf(maxf(l, .1), .1)}
+
+
+static func find(keys: Array, e: Dictionary, size := "area") -> int:  # the house an edit means, -1 if it is gone. keys: key() of every building
 	var best := -1
 	var bd := NEAR
 	for i in keys.size():
 		var d := Vector2(keys[i].at[0], keys[i].at[1]).distance_to(Vector2(e.at[0], e.at[1]))
-		if d <= bd and absf(keys[i].area / e.area - 1.0) <= LIKE and (d < bd or best < 0): bd = d; best = i
+		if d <= bd and absf(keys[i][size] / e[size] - 1.0) <= LIKE and (d < bd or best < 0): bd = d; best = i
 	return best
 
 
-static func lay(D: Dictionary, houses: Array) -> Array:  # changes the map data D; returns the edits that found no house
+static func lay(D: Dictionary, all: Dictionary, part := false) -> Array:  # changes the map data D; returns the edits that found nothing. part: D is a piece of the place, so that is no fault
+	var lost := _houses(D, all.houses) + _ways(D, all.get("roads", [])) + _lots(D, all.get("lots", []))
+	for e: Dictionary in all.get("drawn", []):
+		if e.kind == "parking": D.areas.append(["parking", e.shape + [e.shape[0]], true])  # true: by hand, so what the land cover grows there gives way
+		else: D.r.append([e.kind, e.shape, "paved", "", ""])
+	if lost.size() and not part: push_warning("edits: %d found nothing on the map" % lost.size())
+	return lost
+
+
+static func _ways(D: Dictionary, roads: Array) -> Array:
+	var lost := []
+	var gone := {}
+	var keys: Array = D.r.map(road_key) if roads.size() else []
+	for e: Dictionary in roads:
+		var i := find(keys, e, "length")
+		if i < 0: lost.append(e); continue
+		if e.get("remove", false): gone[i] = true; continue
+		var r: Array = D.r[i]
+		while r.size() < 10: r.append("" if r.size() < 5 else 0)
+		if e.has("kind"):
+			r[0] = ROADS[e.kind][1]
+			r[2] = "unpaved" if e.kind == "gravel" else "paved"
+		if r[3] != "tunnel":
+			if e.has("width"): r[7] = e.width
+			elif e.has("islands"): r[7] = 9.0  # room to wind in
+			elif e.has("kind"): r[7] = 0.0  # its class's own
+		var hand := {}
+		for f in BESIDE: if e.has(f): hand[f] = e[f]
+		if hand.size(): r.append(hand)
+	if gone.size(): D.r = range(D.r.size()).filter(func(i: int) -> bool: return not gone.has(i)).map(func(i: int) -> Array: return D.r[i])
+	return lost
+
+
+static func lots(D: Dictionary) -> Array: return range(D.areas.size()).filter(func(i: int) -> bool: return D.areas[i][0] == "parking")  # rows of D.areas
+
+
+static func _lots(D: Dictionary, edits: Array) -> Array:
+	var lost := []
+	var gone := {}
+	var rows := lots(D)
+	var keys: Array = rows.map(func(i: int) -> Dictionary: return key(D.areas[i]))
+	for e: Dictionary in edits:
+		var k := find(keys, e)
+		if k < 0: lost.append(e)
+		elif e.get("remove", false): gone[rows[k]] = true
+		elif e.has("shape"): D.areas[rows[k]] = ["parking", e.shape + [e.shape[0]], true]
+	if gone.size(): D.areas = range(D.areas.size()).filter(func(i: int) -> bool: return not gone.has(i)).map(func(i: int) -> Array: return D.areas[i])
+	return lost
+
+
+static func _houses(D: Dictionary, houses: Array) -> Array:
 	if houses.is_empty(): return []
 	var lost := []
 	var gone := {}
@@ -105,5 +209,4 @@ static func lay(D: Dictionary, houses: Array) -> Array:  # changes the map data 
 		if e.has("plot"): hand.plot = WorldGenerator.pts(e.plot)
 		for f in ["fence", "opening"]: if e.has(f): hand[f] = e[f]
 	D.b = range(D.b.size()).filter(func(i: int) -> bool: return not gone.has(i)).map(func(i: int) -> Array: return D.b[i])
-	if lost.size(): push_warning("edits: %d of %d found no house" % [lost.size(), houses.size()])
 	return lost
