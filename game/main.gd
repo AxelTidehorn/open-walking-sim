@@ -76,6 +76,7 @@ var menu: Menu
 var playing := false  # false on the start screen: the camera turns slowly at the spawn
 const Journeys := preload("res://journeys.gd")
 const Discoveries := preload("res://discoveries.gd")
+const Trails := preload("res://trails.gd")
 const FRESH := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, fog = 0.0, season = 0, day = 0}  # the conditions in `state` a walk starts from; the rest of it is how the game looks
 var save_path := Journeys.session  # the walk being walked, or the one Fortsätt opens (journeys.gd)
 var walk_id := ""  # the walk's own, from its first step and for good; its photos carry it
@@ -1051,6 +1052,9 @@ func _process(dt: float) -> void:
 		var now: float = sky.today() * 24.0 + state.hour
 		world.show_finches(Discoveries.finches_out(sky.today(), state.hour, sky.wind.length(), state.precip), cam.position, finch_clock < 0.0 or absf(now - finch_clock) > .5)
 		finch_clock = now
+	if frame_n % 15 == 0 and playing and not (free_mode or menu.visible or moving or route) and Trails.TRAILS.values().any(func(t: Dictionary) -> bool: return t.area == area):
+		var done := Trails.walk(area, Vector2(player.x, player.z), {area = area, day = sky.today(), hour = state.hour, weather = sky.weather_name(), walk = walk_id})
+		if done: flash("Nytt märke i fältjournalen: " + Trails.TRAILS[done].name)
 	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: smoke.update(world.chimneys, cam.position)
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, Atmosphere.wind_sound(sky.wind.length()))

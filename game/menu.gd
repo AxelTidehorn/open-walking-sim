@@ -20,11 +20,12 @@ signal changed  # shown or hidden: main hides its HUD and buttons behind a menu
 const PHOTOS := "user://photos"
 const Journeys := preload("res://journeys.gd")
 const Discoveries := preload("res://discoveries.gd")
+const Trails := preload("res://trails.gd")
 const HOURS := [["Morgon 08:00", 8.0], ["Middag 12:00", 12.0], ["Eftermiddag 16:00", 16.0], ["Kväll 19:00", 19.0], ["Blå timmen", NAN]]  # when a walk can start
 
 var screen := ""  # "", "start", "places", "journeys", "end", "rest", "resting", "editor", "loading", "pause", "gallery", "viewer", "lenses", "journal"
 var has_save := false
-const VERSION := "26"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "27"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []
@@ -179,7 +180,7 @@ func show_start(note := "") -> void:  # note: why you are back here
 	if has_save: _button("Fortsätt", func() -> void: close(); resume.emit(), v)
 	_button("Ny promenad", show_places, v)
 	if not Journeys.list().is_empty(): _button("Resor", show_journeys, v)
-	if not Discoveries.journal().is_empty(): _button("Fältjournal", func() -> void: back_to = "start"; show_journal(), v)
+	if not (Discoveries.journal().is_empty() and Trails.book().is_empty()): _button("Fältjournal", func() -> void: back_to = "start"; show_journal(), v)
 	_button("Galleri", func() -> void: back_to = "start"; show_gallery(), v)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"): _button("Avsluta", func() -> void: get_tree().quit(), v)
 	var actions := v.find_children("*", "Button", false, false)
@@ -350,7 +351,7 @@ func show_journeys() -> void:
 	(first if first else back).grab_focus()
 
 
-func show_journal() -> void:  # what has been found (discoveries.gd), in the order it was. Nothing here tells what is left to find
+func show_journal() -> void:  # the trails walked on (trails.gd) and what has been found (discoveries.gd), in the order it was. Nothing here tells what is left to find
 	_clear()
 	_shade(.92)
 	var page := _page("Fältjournal")
@@ -363,12 +364,18 @@ func show_journal() -> void:  # what has been found (discoveries.gd), in the ord
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 16)
 	scroll.add_child(v)
+	var b := Trails.book()
+	for id: String in Trails.TRAILS:
+		var w := Trails.walked(b, id)
+		if w.is_empty(): continue
+		var done = b[id].get("done")
+		var badge := Control.new()
+		badge.custom_minimum_size = Vector2(300, 200)
+		badge.draw.connect(func() -> void: Trails.draw_badge(badge, id, w, done is Dictionary))
+		_entry(v, badge, [[Trails.TRAILS[id].name, 24], ["Hela leden gången · " + found_text(done) if done is Dictionary else "%s av %s km gångna" % [Trails.km(w.size()), Trails.km(Trails.marks(id).size())], 16], [Trails.TRAILS[id].text, 16]])
 	var j := Discoveries.journal()
 	for id in j:
 		if not Discoveries.KINDS.has(id) or not j[id] is Dictionary: continue  # from a newer version, or damaged
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 20)
-		v.add_child(row)
 		var pic := TextureRect.new()
 		pic.custom_minimum_size = Vector2(300, 200)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -376,22 +383,29 @@ func show_journal() -> void:  # what has been found (discoveries.gd), in the ord
 		var file := PHOTOS + "/" + str(j[id].get("photo")).get_file()
 		var img := Image.load_from_file(file) if FileAccess.file_exists(file) else null  # the photo may be deleted; the find stays
 		if img: pic.texture = ImageTexture.create_from_image(img)
-		row.add_child(pic)
-		var words := VBoxContainer.new()
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(words)
-		for t in [[Discoveries.KINDS[id].name, 24], [found_text(j[id]), 16], [Discoveries.KINDS[id].text, 16]] + ([] if img else [["Bilden är borttagen.", 16]]):
-			var l := Label.new()
-			l.text = t[0]
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			l.add_theme_font_size_override("font_size", t[1])
-			words.add_child(l)
+		_entry(v, pic, [[Discoveries.KINDS[id].name, 24], [found_text(j[id]), 16], [Discoveries.KINDS[id].text, 16]] + ([] if img else [["Bilden är borttagen.", 16]]))
 	_status(page)
-	if j.has("err"): say("Fältjournalen går inte att läsa. Den lämnas orörd.")
+	if j.has("err") or b.has("err"): say("Fältjournalen går inte att läsa. Den lämnas orörd.")
 	elif v.get_child_count() == 0: say("Tomt än. Vissa saker syns bara ibland. Fotografera dem, så skrivs de in här.")
 	var back := _button("Tillbaka", _back, page)
 	_show("journal")
 	back.grab_focus()
+
+
+func _entry(v: Control, pic: Control, lines: Array) -> void:  # a row in the journal: the picture and lines of [text, size]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	v.add_child(row)
+	row.add_child(pic)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(words)
+	for t in lines:
+		var l := Label.new()
+		l.text = t[0]
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("font_size", t[1])
+		words.add_child(l)
 
 
 static func found_text(r: Dictionary) -> String:  # "Moheda · 12 december 09:40 · Halvklart"

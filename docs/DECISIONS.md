@@ -304,3 +304,13 @@ Do not rewrite history to make an old decision look inevitable.
 - Replaces the overnight change of D-016. Crops already followed the date.
 - Alternatives considered: figures per day of the year from climate data (rejected for now: the nine looks are tuned by eye, and data would not say how they should look).
 - Open: latitude and height within Sweden beyond the fjäll's own dates; the same date in Småland and Norrland still looks alike apart from light and crops.
+
+## D-021 — Trail badges: walk all of a marked trail, once (#72)
+
+- Date: 2026-12-23
+- Status: Experiment. The owner agreed to begin with one trail at Sälka and one simple badge; the measures and the badge's look are ours and unplayed.
+- Decision: the first trail is Kungsleden through the Sälka place as far as it is built, 5.0 km. It has a mark every 25 m; passing within 15 m of one counts, in either direction, over as many walks as it takes. 95 % of the marks give the badge, so standing at the far end, or going there from a photo, gives only that spot.
+- Where it is seen: in the field journal, from the first mark. The badge is a round cloth patch of our own drawing (no real association's mark). Its edge is sewn one stitch for each walked mark, which shows how far you have come and where the gaps are; the picture comes when it is done, with the date and weather. Otherwise one line on the screen, once. Nothing on the map or in the world points at it.
+- Kept in the profile (`user://trails.json`), apart from the walks: a discarded walk still counts, free mode does not, and a finished trail is never given again.
+- Alternatives considered: only the two ends (rejected: #72 asks for real coverage); saving every step of a walk (rejected: large, and nothing else needs it); trails derived from the map data while playing (rejected: the marks must stay the same when the data is fetched again).
+- Open: whether running (6 m/s) should count; whether the walked part should show on the paper map; which trails come next. When the place grows north, the trail here stays as it is and a longer one gets its own badge.
