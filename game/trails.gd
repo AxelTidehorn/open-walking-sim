@@ -1,6 +1,6 @@
 # Trails and their badges (D-021, Experiment): walk a marked trail and you get its cloth badge, once. The trail has a mark every STEP
 # metres; a mark is walked when you pass within NEAR of it, in either direction and over as many walks as you like. Standing at the far
-# end gives that mark only, so all the way has to be walked. Nothing on the screen or the map points at it.
+# end gives that mark only, so all the way has to be walked. Nothing points at it; what is walked is inked on the paper map.
 # One file in the profile, apart from the walks: {v, trails: {id: {walked: [mark numbers], done: the note of the moment, or not there}}}.
 extends RefCounted
 
@@ -64,6 +64,18 @@ static func walk(area: String, p: Vector2, note: Dictionary) -> String:  # you a
 		if done: b[id].done = note
 		if Journeys.write(path, {v = V, trails = b}) and done: return id  # not written: the marks are still unwalked and are tried again
 	return ""
+
+
+static func path_walked(area: String) -> PackedVector2Array:  # the stretches walked in this place, pairs of points; all of a finished trail
+	var out := PackedVector2Array()
+	var b := book()
+	for id: String in TRAILS:
+		if TRAILS[id].area != area: continue
+		var M := marks(id)
+		var all: bool = b.get(id) is Dictionary and b[id].has("done")
+		var w := walked(b, id)
+		for k in M.size() - 1: if all or (k in w and k + 1 in w): out.append_array([M[k], M[k + 1]])
+	return out
 
 
 static func km(n: int) -> String: return ("%.1f" % (n * STEP / 1000.0)).replace(".", ",")

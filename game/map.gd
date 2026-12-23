@@ -13,6 +13,8 @@ var you := Vector3.ZERO  # x, z, yaw
 var bob := 0.0
 var paper: Control
 var sheet: Node2D
+var pen: Node2D  # over the sheet, so that a few new metres do not redraw all of it
+var inked := PackedVector2Array()  # the marked trail as far as it is walked (trails.gd), pairs of points
 var top: Control
 var k := 1.0  # pixels per metre
 var covers := []  # [ImageTexture, Rect2]
@@ -44,6 +46,9 @@ func _init() -> void:
 	sheet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # the land cover smooth, not in 10 m blocks (the project draws nearest)
 	sheet.draw.connect(_draw_sheet)
 	paper.add_child(sheet)
+	pen = Node2D.new()
+	pen.draw.connect(func() -> void: if inked.size(): pen.draw_multiline(inked, Color("#7d1712"), 3.6 / k))
+	sheet.add_child(pen)
 	top = Control.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -91,6 +96,12 @@ func add_tile(t: Dictionary) -> void:
 	for raw in M.rail: rails.append(_moved(WorldGenerator.pts(raw), o))
 	for q in M.poi: if q[0] == "alpine_hut" and q[1] != "": names.append([q[1], Vector2(q[2], q[3]) + o])
 	sheet.queue_redraw()
+
+
+func ink(p: PackedVector2Array) -> void:
+	if p == inked: return
+	inked = p
+	pen.queue_redraw()
 
 
 static func _moved(p: PackedVector2Array, o: Vector2) -> PackedVector2Array:
@@ -158,6 +169,7 @@ func _layout() -> void:
 	k = paper.size.x / SPAN
 	sheet.scale = Vector2(k, k)
 	sheet.queue_redraw()
+	pen.queue_redraw()
 
 
 func tick(show: bool, x: float, z: float, yaw: float, phase: float, speed: float) -> void:  # show: no camera to the eye, no menu
