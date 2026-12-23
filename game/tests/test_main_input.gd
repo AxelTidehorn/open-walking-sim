@@ -304,6 +304,28 @@ func _init() -> void:
 	m.act(KEY_I)
 	_check(m.photo.iso != before.iso, "keys still blocked after the exposure")
 
+	# the tripod: the feet stay while the head turns, and with the shutter open nothing of the camera moves; it comes up with the camera
+	m.walker.vel = Vector2(2, 0)
+	m.act(KEY_P)
+	_check(m.photo.tripod and m.state.rows == rows, "P in photo mode is the tripod, not the picture's size")
+	var stood := Vector3(m.player.x, m.player.z, m.player.yaw)
+	m.touch.mz = -1.0  # walks on
+	for i in 5: await process_frame
+	_check(Vector2(m.player.x, m.player.z) == Vector2(stood.x, stood.y) and m.walker.vel == Vector2.ZERO, "walked off with the tripod")
+	m.look_by(Vector2(.1, .1))
+	_check(not is_equal_approx(m.player.yaw, stood.z), "the head does not turn")
+	m.photo.sh = PhotoCamera.SHUTTERS.find(1.0)
+	m.camera.expose()
+	for i in 3: await process_frame
+	var pose: Transform3D = m.cam.global_transform
+	m.look_by(Vector2(.1, .1)); m.act(KEY_CTRL); m.act(KEY_P)
+	for i in 20: await process_frame
+	_check(m.photo.busy and m.photo.tripod and m.camera.hand_drift() == Vector3.ZERO and m.cam.global_transform == pose, "the camera moved during the exposure")
+	await _idle()
+	m.touch.mz = 0.0
+	m.act(KEY_C); m.act(KEY_C)
+	_check(m.photo.on and not m.photo.tripod, "the tripod stayed when the camera was lowered")
+
 	# leaving the walk or changing place with the shutter open: no picture, the camera is free, a new picture can start
 	m.photo.sh = PhotoCamera.SHUTTERS.find(4.0)
 	var shots_before: int = m.shots

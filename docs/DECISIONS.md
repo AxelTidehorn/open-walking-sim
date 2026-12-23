@@ -325,3 +325,11 @@ Do not rewrite history to make an old decision look inevitable.
 - Kept in the profile (`user://bingo.json`). Photos from free mode do not count, as in D-009. A deleted photo leaves its square filled, without the picture.
 - Alternatives considered: letting the game check the subject as for the bullfinch (rejected: it could never tell a reflection, backlight or silence, and it would refuse good answers); conditions the photo's note already holds, such as fog or a lens (rejected for now: a checklist of settings, not something to look for).
 - Open: whether one card is enough, whether subjects should change with place or season, themed series (photo marathons), and the rare event #72 asks to try beside it.
+
+## D-023 — The tripod is there from the start (#72, #43)
+
+- Date: 2026-12-23
+- Status: Accepted by the owner that everyone has the tripod from the beginning; how it works is an Experiment.
+- Decision: P in photo mode (or Stativ under Mer) plants the camera. The feet stay, the view still turns and tilts, crouching and lying still set the height. While the shutter is open the camera is locked, so what stands still is sharp and what moves is drawn out. Clock, weather, traffic and shutter time are as without it. It is taken up with P, by lowering the camera or by going to another place, and stays through a pause and a rest, so the same picture can be taken in another light.
+- Alternatives considered: earning it with the trail badge at Sälka (rejected by the owner).
+- Open: whether any equipment is ever earned; finer steps when placing the camera (#43); shutter times over 4 s, and more than the 16 exposures that make up a long one.

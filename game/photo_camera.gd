@@ -147,7 +147,7 @@ func _close() -> void:
 	post.set_shader_parameter("prism", 1.0 if photo.body == 1 and photo.on else 0.0)
 
 
-func hand_drift() -> Vector3:  # the hand drifts while the shutter is open, ~8 mrad a second
-	if not photo.busy: return Vector3.ZERO
+func hand_drift() -> Vector3:  # the hand drifts while the shutter is open, ~8 mrad a second; a tripod does not
+	if not photo.busy or photo.tripod: return Vector3.ZERO
 	var el: float = minf((Time.get_ticks_msec() - photo.t0) / 1000.0, t_exp)  # never more than the exposure, however slow the frames
 	return Vector3(sin(el * 2.3 + 1.0), sin(el * 3.1), 0) * .008 * el
