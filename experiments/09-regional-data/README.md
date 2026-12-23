@@ -14,9 +14,9 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
   candidates, including the candidate road-sign package's reported metadata.
   The reported 13,826 records and 13,541 vector entries include aliases; no
   vectors have been imported, and the counts are not independently validated.
-- `catalog.json`: 846 source references and 777 small, independently written
+- `catalog.json`: 857 source references and 817 small, independently written
   factual or candidate records across all 51 inventory jurisdiction keys. Of the
-  777, 120 are scoped reference geometry or standards, 570 are documented landscape or heritage
+  817, 120 are scoped reference geometry or standards, 610 are documented landscape or heritage
   observations and 87 are community hypotheses (not verified prevalence).
   Many more entries in the source registry are leads, not extracted data.
 - `landscape_index.json`: 159 Natural England National Character Area IDs
@@ -33,6 +33,7 @@ calling an AI, loading images or launching Godot. The expanded catalogue contain
   GIS layers or production spawn weights have been imported.
 - `rural_farm_followup.md` and `rural_rail_followup.md`: 21 farm/field-edge observations and 13 railway-environment observations, with distinct dataset and rights leads. The exact region strings are research labels, not geographic polygon IDs.
 - `nordic_places_followup.md`: local differences between Nordic areas, works communities, station towns and small towns with their history; 49 records, and counted facade colours and roofs for seven Bohuslän settlements. What the game can use of it is in `game/data/regions.json`, checked against this catalogue by `test_regions.py`.
+- `european_architecture_followup.md`: what the catalogue holds on regional architecture per country, the gaps, and 40 records for Spanish Galicia, Mazowsze (counted from 87 survey catalogues), Germany, Austria, Switzerland, northern Italy, Croatia and Bulgaria. Not used by the game.
 - `rural_services_followup.md`: service shapes, counts, access statistics and the distinction between premises and service functions.
 - `industrial_fringe_followup.md`, `settlement_edge_followup.md` and `road_edge_followup.md`: 68 scoped references for industrial/parking, housing plots and roadside transitions; spatial metadata, code semantics and measured regional aggregates. Planning proposals and observed character are distinct; exact geometry still needs a licensed fixture.
 - `everyday_facilities_followup.md`: 45 scoped references on play areas, sport, allotments, burial grounds, recycling and generic visible utility enclosures; 14 code mappings, 19 dataset leads and Berlin 2025 allotment aggregates. Distinguishes site, component and individual objects; excludes actual utility locations and real inscriptions.

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "experiment",
   "runtime_enabled": false,
-  "as_of": "2026-12-22",
+  "as_of": "2026-12-23",
   "sources": [
     {
       "id": "se_tsfs_2010_171",
@@ -8463,6 +8463,116 @@
       "edition_note": "Quick field inventory, summer 2010; the report itself notes possible errors and missing entries.",
       "reuse": "reference_only",
       "checked_on": "2026-12-22"
+    },
+    {
+      "id": "ea_gal_camino",
+      "name": "Xunta de Galicia, Guía de boas prácticas para as actuacións nos camiños de Santiago",
+      "url": "https://ficheiros-web.xunta.gal/cultura/publicacions/guia_boas_practicas_actuacions_camino_santiago.pdf",
+      "type": "heritage_reference",
+      "scope": "ES",
+      "edition_note": "Read in the original; pages cited are PDF pages. Written for the Camino routes, but the cited passages speak of Galicia or a named district.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-23"
+    },
+    {
+      "id": "ea_maz_audit",
+      "name": "Mazovian Office for Regional Planning, landscape audit of Mazowieckie, main report",
+      "url": "https://mbpr.pl/audyt-krajobrazowy/",
+      "type": "research_report",
+      "scope": "PL",
+      "edition_note": "Section 3.7: 425 cards for 2,960 buildings in 87 priority landscapes, fieldwork April-June 2023.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-23"
+    },
+    {
+      "id": "ea_maz_cards",
+      "name": "Mazowieckie landscape audit, 87 catalogues of local architectural forms",
+      "url": "https://mbpr.pl/wp-content/uploads/AK_ostateczny/Szczeg%C3%B3%C5%82owa%20dokumentacja%20audytu%20krajobrazowego%20wojew%C3%B3dztwa%20mazowieckiego.xlsx",
+      "type": "research_report",
+      "scope": "PL",
+      "edition_note": "The spreadsheet links each catalogue PDF. Shares are our own count by text search.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-23"
+    },
+    {
+      "id": "ea_de_atlas",
+      "name": "Nationalatlas Bundesrepublik Deutschland, Bauernhaustypen (Haversath and Ratusny)",
+      "url": "https://archiv.nationalatlas.de/wp-content/art_pdf/Band5_48-49_archiv.pdf",
+      "type": "research_report",
+      "scope": "DE",
+      "edition_note": "Volume 5, pages 48-49; simplified typology after Gebhard 1982.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-23"
+    },
+    {
+      "id": "ea_de_burbach",
+      "name": "LWL, design primer for Burbach (Siegerland)",
+      "url": "https://www.lwl.org/302a-download/PDF/Dorflesung_Gestaltungsfibel_fuer_historisch_und_neue_Bauten_in_der_Gemeinde_Burbach.pdf",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "One municipality; describes existing character and recommends for new building.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-23"
+    },
+    {
+      "id": "ea_de_hahnenklee",
+      "name": "Stadt Goslar, local building rule for Hahnenklee-Bockswiese",
+      "url": "https://www.goslar.de/fileadmin/media-goslar/standort/bauen_und_wohnen/bauleitplanung/bebauungsplaene/oebv_hahnenklee.pdf",
+      "type": "authority_guide",
+      "scope": "DE",
+      "edition_note": "Adopted 2003, sign rules amended 2013.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-23"
+    },
+    {
+      "id": "ea_at_styria",
+      "name": "Building culture guide for the Styrian central area",
+      "url": "https://www.zentralraum-stmk.at/wp-content/uploads/2021/07/Baukulturelles_Leitbild_SZR.pdf",
+      "type": "authority_guide",
+      "scope": "AT",
+      "edition_note": "Graz-Umgebung and Voitsberg districts; mostly recommendations.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-23"
+    },
+    {
+      "id": "ea_ch_hls",
+      "name": "Historisches Lexikon der Schweiz, Bauernhaus (Benno Furrer)",
+      "url": "https://hls-dhs-dss.ch/de/articles/010998/",
+      "type": "heritage_reference",
+      "scope": "CH",
+      "edition_note": "Farmhouses up to the mid 20th century.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-23"
+    },
+    {
+      "id": "ea_it_ossola",
+      "name": "GAL Laghi e Monti, manual for traditional buildings in Verbano-Cusio-Ossola",
+      "url": "https://www.gallaghiemonti.it/manuale-gal/pdf/Gal_ManRecuperoArch.pdf",
+      "type": "authority_guide",
+      "scope": "IT",
+      "edition_note": "Restoration rules with description of local practice.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-23"
+    },
+    {
+      "id": "ea_hr_htg",
+      "name": "Croatian Ministry of Culture, Hrvatsko tradicijsko graditeljstvo",
+      "url": "https://min-kulture.gov.hr/UserDocsImages/arhiva/Bastina/HTG_web.pdf",
+      "type": "heritage_reference",
+      "scope": "HR",
+      "edition_note": "306 pages by region; pages cited are PDF pages. Traditional building, not present-day stock.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-23"
+    },
+    {
+      "id": "ea_bg_gekov",
+      "name": "A. V. Gekov, Building traditions and identity of contemporary Bulgarian houses, TU Wien 2016",
+      "url": "https://repositum.tuwien.at/bitstream/20.500.12708/4758/2/Gekov%20Angel%20Vladimirov%20-%202016%20-%20Building%20traditions%20and%20identity%20of%20contemporary...pdf",
+      "type": "research_report",
+      "scope": "BG",
+      "edition_note": "Master's thesis; secondary source.",
+      "reuse": "reference_only",
+      "checked_on": "2026-12-23"
     }
   ],
   "records": [
@@ -24735,6 +24845,852 @@
       ],
       "note": "Independently paraphrased; see nordic_places_followup.md.",
       "limitations": "Counts are in the follow-up document. Quick assessment with missing entries; not valid for inland Småland or Norrbotten.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_gal_roof_tile",
+      "country": "ES",
+      "region": "galicia_west",
+      "context": "A Coruna, Pontevedra, most of Ourense, parts of west Lugo; pp. 46-48",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "clay tile the usual roof",
+          "pitch 25-40 percent (about 14-22 degrees)",
+          "stones along the roof edge against wind"
+        ]
+      },
+      "source_ids": [
+        "ea_gal_camino"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_gal_roof_slate",
+      "country": "ES",
+      "region": "galicia_lugo_northwest_ourense",
+      "context": "Most of Lugo and north-west Ourense; pp. 46, 50-51",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "slate roof with irregular scale-like slabs",
+          "pitch 25-40 percent (about 14-22 degrees)",
+          "interlocked slabs at the ridge"
+        ]
+      },
+      "source_ids": [
+        "ea_gal_camino"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_gal_terra_cha",
+      "country": "ES",
+      "region": "galicia_terra_cha",
+      "context": "Large compact houses on the Lugo plain; p. 54",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "four-sided hipped slate roof",
+          "lower pitch than gabled roofs",
+          "large compact volume"
+        ]
+      },
+      "source_ids": [
+        "ea_gal_camino"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_gal_walls",
+      "country": "ES",
+      "region": "galicia",
+      "context": "Rural houses; pp. 20-28, 91",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "irregular granite or slate rubble",
+          "granite corners and opening surrounds left visible",
+          "dwellings often rendered and limewashed",
+          "outbuildings left as bare stone"
+        ]
+      },
+      "source_ids": [
+        "ea_gal_camino"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_gal_volume",
+      "country": "ES",
+      "region": "galicia",
+      "context": "Rural houses; pp. 42, 108",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "simple prismatic volume, two three or four roof slopes",
+          "working ground floor with dwelling above",
+          "upper rooms about 2.2-2.3 m high",
+          "wider than tall and set into the slope",
+          "outside stone stair, wooden balcony or stone terrace"
+        ]
+      },
+      "source_ids": [
+        "ea_gal_camino"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_gal_gallery",
+      "country": "ES",
+      "region": "galicia_coast_and_towns",
+      "context": "Coastal and town houses; p. 42",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "glazed timber gallery with small panes across the upper facade"
+        ]
+      },
+      "source_ids": [
+        "ea_gal_camino"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_gal_boundary",
+      "country": "ES",
+      "region": "galicia",
+      "context": "Village and field boundaries; pp. 92-93",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "stone walls the commonest boundary",
+          "house enclosures higher than field walls, sometimes over 2 m",
+          "large gates, some with a small roof"
+        ]
+      },
+      "source_ids": [
+        "ea_gal_camino"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_gal_hamlets",
+      "country": "ES",
+      "region": "galicia",
+      "context": "Settlement pattern; p. 101",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "more than 31000 named settlements",
+          "widely dispersed small hamlets of varied layout"
+        ]
+      },
+      "source_ids": [
+        "ea_gal_camino"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "The number is the guide's own statement for all Galicia; layout per district is not given.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_maz_houses",
+      "country": "PL",
+      "region": "mazowsze",
+      "context": "256 dwelling-house cards, 2023",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "one storey the commonest",
+          "long side towards the road the commonest",
+          "metal sheet or metal tile roofs the commonest",
+          "corrugated fibre cement on about a third",
+          "clay tile rare, thatch absent"
+        ]
+      },
+      "source_ids": [
+        "ea_maz_audit",
+        "ea_maz_cards"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Counts are in the follow-up document. Cards select buildings with a distinctive local form in priority landscapes, one card may cover several houses, and shares come from text search; not the ordinary housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_maz_siedlce",
+      "country": "PL",
+      "region": "mazowsze_siedlce",
+      "context": "127 dwelling-house cards in the Siedlce subregion",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "mostly timber or timber with masonry",
+          "one storey, gable roof",
+          "grey or brown metal and fibre-cement roofs"
+        ]
+      },
+      "source_ids": [
+        "ea_maz_audit",
+        "ea_maz_cards"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Counts are in the follow-up document. Cards select buildings with a distinctive local form in priority landscapes, one card may cover several houses, and shares come from text search; not the ordinary housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_maz_radom",
+      "country": "PL",
+      "region": "mazowsze_radom",
+      "context": "42 dwelling-house cards in the Radom subregion",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "mostly timber",
+          "one storey",
+          "metal and fibre cement roofs about equally common"
+        ]
+      },
+      "source_ids": [
+        "ea_maz_audit",
+        "ea_maz_cards"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Counts are in the follow-up document. Cards select buildings with a distinctive local form in priority landscapes, one card may cover several houses, and shares come from text search; not the ordinary housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_maz_zyrardow",
+      "country": "PL",
+      "region": "mazowsze_zyrardow",
+      "context": "40 dwelling-house cards in the Zyrardow subregion",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "mostly masonry",
+          "two storeys as common as one",
+          "roofing felt frequent beside metal"
+        ]
+      },
+      "source_ids": [
+        "ea_maz_audit",
+        "ea_maz_cards"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Counts are in the follow-up document. Cards select buildings with a distinctive local form in priority landscapes, one card may cover several houses, and shares come from text search; not the ordinary housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_de_north",
+      "country": "DE",
+      "region": "northwest_and_north_germany",
+      "context": "Muensterland to Western Pomerania, also parts of Sauerland and Weserbergland",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "Low German hall house",
+          "dwelling, stalls and hay under one roof",
+          "wide central threshing passage"
+        ]
+      },
+      "source_ids": [
+        "ea_de_atlas"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_de_middle",
+      "country": "DE",
+      "region": "central_germany",
+      "context": "The most widespread farm type",
+      "feature": "farmyard",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "house divided crosswise by a wide hall",
+          "separate buildings from a single range to a four-sided yard"
+        ]
+      },
+      "source_ids": [
+        "ea_de_atlas"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_de_slate_cladding",
+      "country": "DE",
+      "region": "erzgebirge_thuringian_forest_hesse_eifel",
+      "context": "Erzgebirge, Thuringian Forest, parts of Hesse, south-west Westphalia and Eifel",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "slate-clad walls characteristic"
+        ]
+      },
+      "source_ids": [
+        "ea_de_atlas"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_de_yards",
+      "country": "DE",
+      "region": "germany_farmyards",
+      "context": "Yard shapes",
+      "feature": "farmyard",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "three-sided yards very widespread except East Frisia, Black Forest, Baar and Alpine foreland",
+          "closed four-sided yards mainly Cologne basin, Altmark, Erzgebirge foreland and Isar-Inn hills"
+        ]
+      },
+      "source_ids": [
+        "ea_de_atlas"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_de_burbach",
+      "country": "DE",
+      "region": "siegerland_burbach",
+      "context": "Historic village cores; pp. 14-15, 26-27 of the primer",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "steep gable roof up to 48 degrees",
+          "dark slate roof with narrow eaves",
+          "black timber frame with white infill, or slate-clad walls",
+          "white wooden windows, coloured doors"
+        ]
+      },
+      "source_ids": [
+        "ea_de_burbach"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "One municipality; do not extend to other parts of Germany.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_de_burbach_plots",
+      "country": "DE",
+      "region": "siegerland_burbach",
+      "context": "Yards and front gardens; pp. 40-43 of the primer",
+      "feature": "plot_boundary",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "front garden set off by a low wall or hedge",
+          "upright picket fence, sometimes with a hedge",
+          "dry-stone walls on slopes"
+        ]
+      },
+      "source_ids": [
+        "ea_de_burbach"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "One municipality; do not extend to other parts of Germany.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_de_hahnenklee",
+      "country": "DE",
+      "region": "harz_hahnenklee",
+      "context": "Local building rule, paragraphs 2, 4 and 6",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "symmetrical gable or half-hipped roof over 20 degrees",
+          "roof light red to dark brown, or anthracite and slate",
+          "walls beige, ivory, off-white or light grey",
+          "timber cladding also yellow, red, blue or green"
+        ]
+      },
+      "source_ids": [
+        "ea_de_hahnenklee"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "A rule for new and altered buildings in one district, not a survey of what stands there.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_at_styria",
+      "country": "AT",
+      "region": "styria_central",
+      "context": "Graz-Umgebung and Voitsberg; pp. 24-28",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "elongated gable-roofed house is the regional form",
+          "hipped roofs traditionally only on large rectories and inns",
+          "red, red-brown or grey matt roofing"
+        ]
+      },
+      "source_ids": [
+        "ea_at_styria"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Design guide; colours are partly recommendations.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_ch_midland",
+      "country": "CH",
+      "region": "swiss_mittelland_jura",
+      "context": "Farmhouses",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "multi-purpose house, dwelling and farm under one roof",
+          "masonry in the north and west",
+          "half-timber in the north-east and along the Rhine",
+          "timber with hipped roof, formerly thatched, in Aargau-Bern"
+        ]
+      },
+      "source_ids": [
+        "ea_ch_hls"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_ch_alps",
+      "country": "CH",
+      "region": "swiss_prealps_alps",
+      "context": "Farmhouses",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "log-built dwelling separate from the barn",
+          "gable end is the main facade",
+          "small canopy roofs across the facade"
+        ]
+      },
+      "source_ids": [
+        "ea_ch_hls"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_ch_valais",
+      "country": "CH",
+      "region": "valais",
+      "context": "Farmhouses",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "stone houses much commoner in the French-speaking part",
+          "log houses dominate in the German-speaking part"
+        ]
+      },
+      "source_ids": [
+        "ea_ch_hls"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_ch_engadin",
+      "country": "CH",
+      "region": "engadin",
+      "context": "Farmhouses rebuilt mostly in the 17th century",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "stone or stone-clad log house",
+          "wide passage for hay carts through the house",
+          "facades often decorated with sgraffito"
+        ]
+      },
+      "source_ids": [
+        "ea_ch_hls"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_ch_ticino",
+      "country": "CH",
+      "region": "ticino",
+      "context": "Farmhouses",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "tall stone houses with rooms stacked vertically",
+          "courtyard farms in the southern lowland",
+          "dense villages"
+        ]
+      },
+      "source_ids": [
+        "ea_ch_hls"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_it_ossola",
+      "country": "IT",
+      "region": "verbano_cusio_ossola",
+      "context": "Alpine valleys and lakes; articles 8-9",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "thick or thin stone-slab roofs in the valleys",
+          "stone and timber walls in the mountains",
+          "rendered brick only near the lakes",
+          "stone or timber fences"
+        ]
+      },
+      "source_ids": [
+        "ea_it_ossola"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Restoration manual; visible brick and concrete fences are described as mostly after 1950.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_it_orta",
+      "country": "IT",
+      "region": "lake_orta",
+      "context": "Older roof structures; article 8",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "steep roofs of 45-55 degrees originally built for thatch"
+        ]
+      },
+      "source_ids": [
+        "ea_it_ossola"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_hr_pitch",
+      "country": "HR",
+      "region": "croatia",
+      "context": "Roof covering decides the pitch; pp. 61-62",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "wood shingle steeper than 45 degrees",
+          "thatch and reed about 45 degrees",
+          "stone slab gentler than 45 degrees"
+        ]
+      },
+      "source_ids": [
+        "ea_hr_htg"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_hr_slavonia",
+      "country": "HR",
+      "region": "slavonia_podravina",
+      "context": "Lowland street villages; pp. 101-117",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "wide main street",
+          "rows of limewashed houses with gable to the street",
+          "some houses with the long side to the street"
+        ]
+      },
+      "source_ids": [
+        "ea_hr_htg"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_hr_baranja",
+      "country": "HR",
+      "region": "baranja",
+      "context": "Village houses; pp. 111-113",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "rammed earth or adobe",
+          "gable to the street with two windows",
+          "porch along the whole yard side",
+          "white with small areas of green, blue or brown",
+          "reed roof, later plain tile"
+        ]
+      },
+      "source_ids": [
+        "ea_hr_htg"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_hr_medimurje",
+      "country": "HR",
+      "region": "medimurje",
+      "context": "Village plan as quoted from 1895; p. 127",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "long village with one straight wide main street",
+          "houses close together with gable to the street in larger villages",
+          "scattered houses in smaller villages"
+        ]
+      },
+      "source_ids": [
+        "ea_hr_htg"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_hr_zagorje",
+      "country": "HR",
+      "region": "hrvatsko_zagorje",
+      "context": "Hill settlements; pp. 133-136",
+      "feature": "settlement_structure",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "small irregular groups of farmsteads",
+          "no proper fence round the yard but an orchard",
+          "small limewashed house, also blue or green, under a large thatched roof"
+        ]
+      },
+      "source_ids": [
+        "ea_hr_htg"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_hr_posavina",
+      "country": "HR",
+      "region": "posavina_turopolje_pokuplje",
+      "context": "Two-storey timber house; pp. 151-159",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "two-storey oak plank house",
+          "hipped or half-hipped steep roof",
+          "small canopy roof between the storeys",
+          "carved porch and gable"
+        ]
+      },
+      "source_ids": [
+        "ea_hr_htg"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_hr_gorski",
+      "country": "HR",
+      "region": "gorski_kotar",
+      "context": "Mountain houses; pp. 181-188",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "large house with stable below and hay above",
+          "stone and timber combined",
+          "steep shingle or board roof"
+        ]
+      },
+      "source_ids": [
+        "ea_hr_htg"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_hr_dalmatia",
+      "country": "HR",
+      "region": "dalmatia",
+      "context": "Coast, islands and hinterland; pp. 16, 232-235",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "bare stone walls and small windows",
+          "stone-slab roof with small eaves",
+          "outside stone stair to the upper floor",
+          "high stone walls round the yard in Bukovica and Ravni kotari"
+        ]
+      },
+      "source_ids": [
+        "ea_hr_htg"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_hr_brac",
+      "country": "HR",
+      "region": "brac",
+      "context": "Island villages; p. 268",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "stone-slab roofs whitened with lime",
+          "hipped and half-hipped slab roofs, unlike the other islands",
+          "dense villages"
+        ]
+      },
+      "source_ids": [
+        "ea_hr_htg"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_bg_general",
+      "country": "BG",
+      "region": "bulgaria",
+      "context": "Traditional house; pp. 59-74",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "stone ground floor with small openings",
+          "projecting plastered timber-frame upper floor",
+          "long eaves",
+          "clay tile in plains and towns"
+        ]
+      },
+      "source_ids": [
+        "ea_bg_gekov"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_bg_mountain",
+      "country": "BG",
+      "region": "bulgaria_mountains",
+      "context": "Mountain areas; p. 61",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "four-sided stone-slab roof",
+          "pitch 20-22 degrees"
+        ]
+      },
+      "source_ids": [
+        "ea_bg_gekov"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_bg_rhodope",
+      "country": "BG",
+      "region": "rhodope",
+      "context": "Hill houses; p. 72",
+      "feature": "building",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "tall house without a courtyard",
+          "service rooms in the lower levels",
+          "open top living floor"
+        ]
+      },
+      "source_ids": [
+        "ea_bg_gekov"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
+      "activation": "research_only"
+    },
+    {
+      "id": "ea_bg_black_sea",
+      "country": "BG",
+      "region": "bulgarian_black_sea",
+      "context": "Coastal houses such as Nesebar; p. 60",
+      "feature": "building_detail",
+      "evidence": "documented_character",
+      "parameters": {
+        "candidate_traits": [
+          "horizontal oak planks on the upper floor",
+          "short eaves"
+        ]
+      },
+      "source_ids": [
+        "ea_bg_gekov"
+      ],
+      "note": "Independently paraphrased; see european_architecture_followup.md.",
+      "limitations": "Traditional building as described by the source; not a frequency and not the present-day housing stock.",
       "activation": "research_only"
     }
   ]
