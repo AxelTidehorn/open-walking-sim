@@ -216,3 +216,26 @@ Do not rewrite history to make an old decision look inevitable.
 - The check knows the map, not the street outside. Whether a contribution is true still takes a source and a person looking at it; that flow (before and after pictures, sources, licence of contributions) is not built or decided.
 - "Exportera" in the editor (Experiment) runs the check and then hands out `<place>.json`, exactly as it would lie in `game/data/edits/`: a download on the web, the system's save dialog, or, where there is none (iPad), a folder `exports` beside the game's own files. It holds the place's shipped edits with one's own over them, as of the build it was made in; put in unread, an old one would take away what others have added since, so the difference is read before it is approved. There is no import in the editor.
 - What remains uncertain: moving and drawing houses, drawing streets, and trees and the ground, which are not built.
+
+---
+
+## D-014 — Long-term direction: people build the places they come from, Europe first, then the world
+
+- Date: 2026-12-23
+- Status: Accepted (the direction and the three rules below, by the owner). The architecture is a Hypothesis; nothing of it is built, and it is not work to start on now.
+- Decision: In the long run anyone should be able to point at a place, say a small town in Germany, get a first pass generated without fetching data or having accounts with map agencies, correct it in the editor and contribute it to a shared world. Europe first, the whole world as the hope. D-011's pause on new places holds until the owner lifts it, and the community, accounts and online parts stay deferred.
+- Rules that hold from now on:
+  1. Nothing may require a Swedish source. Lantmäteriet, NVDB and NMD make a place better; without them it must still build from data that covers the world.
+  2. New regional looks go in as data (today `game/data/regions.json`), not in code. What is Swedish in the code already is moved when it is worked on, not in a sweep.
+  3. A place must be able to become a package of its own: nothing new may tie it to the game's code or to other places. (Today its name and coordinates stand in `world/areas.gd` and `tools/build_world.py`.)
+- Hypothesis, the architecture:
+  - Data is fetched for one place when it is asked for, not prepared for the whole world: land cover alone is about 120 GB, a place 1-2 MB.
+  - A base that covers the world (OpenStreetMap; Copernicus DEM, 30 m; ESA WorldCover, 10 m) with better national sources on top where a country has them.
+  - A small map service between the game and the sources takes a coordinate and gives back a finished place file, kept for the next person. It needs map extracts of its own: OpenStreetMap's API is not meant for that many downloads.
+  - Regional profiles are contributions too. A good one for the Harz lifts every village there.
+  - A place is a package: map data frozen at a version (edits find their house by position, D-013), edits, regional profile, sources and author. The game fetches places as needed instead of shipping them all.
+  - Review in steps: pull requests for the first contributions, later the automatic check (`world/place_check.gd`), local reviewers and a mark for draft or reviewed.
+- Evidence: a trial outside the repository on 2026-12-23 built Walkenried (Harz, Germany) from OpenStreetMap and the open Terrarium heights alone, with no land cover: about 8 seconds to fetch, 1.4 MB, and the game's generator built it unchanged. Judged from three pictures: streets, houses and church stand as on the map, but it looks like Småland, with Falu red fences. So local character is the largest known gap, not data. One village; WorldCover, Copernicus' own files and other countries are not tried.
+- Alternatives considered: preparing the data of the whole world beforehand (rejected: the size, and most of it never visited); contributors running the tools with their own accounts, as today (rejected as a goal: too few could).
+- Open: what OpenStreetMap's licence (ODbL) asks of place files, edits and the game, and the terms for contributions, which need legal review before others contribute; uneven data (houses without type or height, 30 m heights that miss banks and small ravines); who runs, pays for and moderates it.
+- First trial when the pause is lifted: a proper German regional profile, since that is where the uncertainty is largest.

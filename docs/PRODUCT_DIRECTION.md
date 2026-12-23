@@ -109,6 +109,8 @@ Sälka is a useful second place for testing whether the experience and visual di
 
 **Current phase: existing places first (D-011, 2026-12-21).** The owner has paused generation of additional locations, including the next D-008 exam (#71), until explicitly released. The four already playable locations are sufficient; Bräcke remains out of the player menu. Improve reliability, PC performance, a dedicated place picker (#129), existing surroundings and the photography loop. Then prioritise independent journeys (#79) and clock/calendar/weather (#80, #72), followed by discovery and optional activities. A place worth exploring and revisiting voluntarily (~30 minutes of enjoyable play as a qualitative milestone) matters more than a larger catalogue. Regional depth at the existing places (#120) is released since D-012 (2026-12-22), Sweden and the Nordics first; the urban research (#128) stays for later. D-007 and D-008 remain long-term goals.
 
+**Long-term: places built by the people who come from them (D-014, 2026-12-23).** Anyone should be able to point at a place, get a first pass generated, correct it and contribute it; Europe first, the whole world as the hope. This is a direction, not current work: the pause above holds, and no community platform or map service is being built. Three rules hold already: nothing may require a Swedish source, new regional looks are data and not code, and a place must be able to become a package of its own.
+
 ## How to judge a proposed feature
 
 Prefer a simple question:
