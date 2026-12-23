@@ -5,6 +5,8 @@ extends Control
 signal new_walk(area: String, season: int, hour: float, free_mode: bool)  # the place (areas.gd) and moment to start in; hour NAN: its blue hour
 signal keep  # the walk being left becomes a journey
 signal discard  # or is thrown away; the photos stay
+signal ask_rest  # main answers with show_rest
+signal rest(hour: float)  # sleep until the clock shows it
 signal open_journey(path: String)
 signal journeys_changed  # one was deleted
 signal edited(area: String)  # its map was changed by hand (editor.gd): what is built no longer matches
@@ -19,9 +21,9 @@ const PHOTOS := "user://photos"
 const Journeys := preload("res://journeys.gd")
 const HOURS := [["Morgon 08:00", 8.0], ["Middag 12:00", 12.0], ["Eftermiddag 16:00", 16.0], ["Kväll 19:00", 19.0], ["Blå timmen", NAN]]  # when a walk can start
 
-var screen := ""  # "", "start", "places", "journeys", "end", "editor", "loading", "pause", "gallery", "viewer", "lenses"
+var screen := ""  # "", "start", "places", "journeys", "end", "rest", "resting", "editor", "loading", "pause", "gallery", "viewer", "lenses"
 var has_save := false
-const VERSION := "22"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "23"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []
@@ -353,12 +355,31 @@ static func journey_text(d: Dictionary) -> String:  # "Vrigstad · 5 juli 22:41 
 	var h = st.get("hour") if st is Dictionary else null
 	var A: Dictionary = Areas.ALL[d.area]
 	if not i is float or i < 0 or i >= Atmosphere.SEASONS.size() or not h is float or h < 0 or h >= 24: return A.name
-	return "%s · %s · %s" % [A.name, Atmosphere.moment_text(Atmosphere.day_of(int(i), A.fjall), h), Atmosphere.SEASONS[int(i)].name]
+	var day = st.get("day")
+	var d_ := int(day) if day is float and day >= 1 and day <= 365 else Atmosphere.day_of(int(i), A.fjall)
+	return "%s · %s · %s" % [A.name, Atmosphere.moment_text(d_, h), Atmosphere.SEASONS[int(i)].name]
 
 
 func _saved_at(path: String) -> String:  # the player's own clock
 	var t := Time.get_datetime_dict_from_unix_time(FileAccess.get_modified_time(path) + int(Time.get_time_zone_from_system().bias) * 60)
 	return "%d %s %d %02d:%02d" % [t.day, Atmosphere.MONTHS[t.month - 1], t.year, t.hour, t.minute]
+
+
+func show_rest(until: Array) -> void:  # [[name, hour, "6 juli 03:41"], ...]
+	_clear()
+	_shade(.55)
+	var v := _column("Vila till")
+	for u: Array in until: _button("%s · %s" % [u[0], u[2]], func() -> void: rest.emit(u[1]), v)
+	_button("Tillbaka", show_pause, v)
+	_show("rest")
+	v.find_children("*", "Button", false, false)[0].grab_focus()
+
+
+func resting() -> void:
+	_clear()
+	_shade(1.0)
+	_column("Vilar …")
+	_show("resting")
 
 
 func show_end() -> void:  # leaving a walk nobody has decided about
@@ -415,6 +436,7 @@ func show_pause() -> void:
 	_shade(.55)
 	var v := _column("Paus")
 	var resume_button := _button("Fortsätt", func() -> void: close(); resume.emit(), v)
+	_button("Vila", func() -> void: ask_rest.emit(), v)
 	_button("Spara", func() -> void: save.emit(), v)
 	_button("Galleri", func() -> void: back_to = "pause"; show_gallery(), v)
 	_button("Till startsidan", func() -> void: to_start.emit(), v)

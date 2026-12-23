@@ -49,6 +49,10 @@ const SEASONS := [
 	{name = "Försommar", heat = 0, dirt = 0.4, day = 156, dn = 14, fsnow = .1, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"], ["#b4a42a", "#e4d03a"]]},  # second ramp: rape in flower (crops.gd)
 ]
 static func day_of(i: int, high := fjall) -> int: return SEASONS[i].day + (SEASONS[i].get("dn", 0) if high else 0)
+static func season_on(day: int, high := fjall) -> int:  # the look whose own day is nearest, the year round. shortcut: it changes in one night; blend the two nearest when the seam shows
+	var best := 0
+	for i in SEASONS.size(): if absi(wrapi(day - day_of(i, high), -182, 183)) < absi(wrapi(day - day_of(best, high), -182, 183)): best = i
+	return best
 static var lat := 57.00436  # the map origin (tools/build_world.py, areas.gd): Moheda until the world says otherwise; the map has north at -z
 static var lon := 14.57281
 static var fjall := false  # which closing ramps the palette takes: sheet metal for Moheda's halls, granite for the fjäll
@@ -235,6 +239,11 @@ func weather_name() -> String:
 	return n % RAINS[state.get("rain_kind", 1)]["snow" if cold(state.season) else "name"] if "%s" in n else n
 
 
+func today() -> int:  # day of the year; state.day is 0 until the first midnight: the season's own day
+	var d: int = state.get("day", 0)
+	return d if d > 0 else day_of(state.season)
+
+
 static func date_text(d: int) -> String:  # day of the year, 1..365: "5 juli"
 	var m := 0
 	var days := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -245,11 +254,31 @@ static func date_text(d: int) -> String:  # day of the year, 1..365: "5 juli"
 static func moment_text(day: int, hour: float) -> String: return "%s %02d:%02d" % [date_text(day), int(hour), int(fmod(hour, 1.0) * 60)]
 
 
-func clock_text() -> String: return "%s · %s" % [moment_text(day_of(state.season), state.hour), weather_name()]  # "5 juli 22:41 · Halvklart"
+func clock_text() -> String: return "%s · %s" % [moment_text(today(), state.hour), weather_name()]  # "5 juli 22:41 · Halvklart"
 
 
 func coming() -> Dictionary:  # what the sky is on its way to and the wind, for the save: `state` has only the sky now
 	return {target = target, precip_to = precip_to, spell = spell, burst = burst, fog_to = fog_to, next = next, wx = wind.x, wz = wind.y, wtx = wind_to.x, wtz = wind_to.y}
+
+
+static func hours_to(now: float, to: float) -> float:  # on the clock now is a whole day off, not no time at all
+	var h := fposmod(to - now, 24.0)
+	return h if h > 0.0 else 24.0
+
+
+func rest(to: float) -> void:  # on to the next time the clock shows `to`, the weather going its own way meanwhile
+	var left := hours_to(state.hour, to) * 3600.0
+	while left > 0.0:
+		step(minf(left, 120.0))
+		left -= 120.0
+	state.hour = to  # not a rounding error short of it
+
+
+static func sun_at(day: int, height: float, morning: bool) -> float:  # the hour when the sun passes a height, NAN if it does not: searched from noon, back to midnight or on to the next
+	for k in 720:
+		var h := 12.0 + (-k if morning else k) / 60.0
+		if sun_pos(day, h).x < height: return h
+	return NAN
 
 
 func settle(saved = null) -> void:  # a walk begins or is taken up again: the weather carries on from its own sky, not from the walk before
@@ -274,14 +303,18 @@ func set_weather_now() -> void:  # the next weather in WEATHERS, at once
 
 
 func step(dt: float) -> void:  # the game clock and the weather, dt in game seconds
-	state.hour = fposmod(state.hour + dt / 3600.0, 24.0)
+	state.hour += dt / 3600.0
+	if state.hour >= 24.0:  # shortcut: a year of 365 days
+		state.hour -= 24.0
+		state.day = today() % 365 + 1
+		state.season = season_on(state.day)
 	next -= dt
 	if next < 0:  # a new weather on the way: cover heads somewhere near where it is, the wind turns
 		next = wrng.randf_range(1200, 4000)
 		target = clampf(target + wrng.randf_range(-.5, .5), 0, 1)
 		wind_to = Vector2.from_angle(wrng.randf() * TAU) * wrng.randf_range(1, 11)
 		var wet := (target > .75 and wrng.randf() < .55) or (cold(state.season) and wrng.randf() < .15)  # so a winter is not always snowing, a summer can rain, and snow falls from a clear sky now and then
-		var d := day_of(state.season)
+		var d := today()
 		var k := wrng.randf()  # summer rain comes mostly in showers, now and then a cloudburst; the rest of the year drizzle and steady rain
 		state.rain_kind = (2 if k < .45 else 3 if k < .55 else 1 if k < .85 else 0) if d > 140 and d < 250 else (0 if k < .35 else 1 if k < .85 else 2)
 		spell = RAINS[state.rain_kind].precip if wet else 0.0
@@ -299,7 +332,7 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 	state.fog = move_toward(state.fog, fog_to, dt / 1800.0)
 	var r: float = 0.0 if cold(state.season) else state.precip  # the ground's wetness after rain: soaks fast, dries slowly, faster in sun and wind
 	var m: float = state.get("moist", 0.0)
-	var sun_k: float = (1.0 - state.cover) * smoothstep(0.0, 25.0, sun_pos(day_of(state.season), state.hour).x)
+	var sun_k: float = (1.0 - state.cover) * smoothstep(0.0, 25.0, sun_pos(today(), state.hour).x)
 	var tau: float = WET_IN if r > m else DRY / (1.0 + 2.0 * sun_k + .05 * wind.length())
 	state.moist = clampf(lerpf(m, r, 1.0 - exp(-dt / tau)), 0.0, 1.0)  # exponential: the same at any step length
 	aurora_next -= dt
@@ -355,7 +388,7 @@ func _ibl(T: Dictionary, ld: Vector3, sun_rgb: Vector3) -> void:
 
 func apply() -> void:
 	var S: Dictionary = SEASONS[state.season]
-	var sp := sun_pos(day_of(state.season), state.hour)
+	var sp := sun_pos(today(), state.hour)
 	haze = .6 * smoothstep(3.5, 5.0, state.hour) * (1 - smoothstep(7.0, 9.5, state.hour)) * (1 - state.cover)  # morning mist on clear days (here, not in step(), so screenshots have it too)
 	var T := look(sp.x, state.cover)
 	if state.fog > 0.0:  # fog: the sky goes to the look's own haze colour, a little lighter, and the view closes in
@@ -390,8 +423,8 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_grass", _v(Color(S.get("fgrass", S.get("grass", "#000")) if fjall else S.get("grass", "#000"))))
 	RenderingServer.global_shader_parameter_set("g_leaf_a", _v(Color(S.get("la", "#000"))))
 	RenderingServer.global_shader_parameter_set("g_leaf_b", _v(Color(S.get("lb", "#000"))))
-	Crops.apply(day_of(state.season), lat)
-	RenderingServer.global_shader_parameter_set("g_stakes", float(day_of(state.season) >= 274 or day_of(state.season) <= 151))  # 1 October to 31 May
+	Crops.apply(today(), lat)
+	RenderingServer.global_shader_parameter_set("g_stakes", float(today() >= 274 or today() <= 151))  # 1 October to 31 May
 	for k in ["gm", "lm", "bare", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, S.get("f" + k, S.get(k, 0.0)) if fjall else S.get(k, 0.0))
 	post.set_shader_parameter("sun_dir", sd)
 	post.set_shader_parameter("sun_col", _a(T.sun))
@@ -401,7 +434,7 @@ func apply() -> void:
 	post.set_shader_parameter("fog_col", _v(Color(T.fog)))
 	post.set_shader_parameter("sky_top", _v(Color(T.top)))
 	post.set_shader_parameter("sky_hor", _v(Color(T.hor)))
-	var cel := celestial(day_of(state.season), state.hour)
+	var cel := celestial(today(), state.hour)
 	post.set_shader_parameter("sky_m", cel.m.transposed())  # world to celestial
 	post.set_shader_parameter("moon_dir", cel.moon)
 	var morning: bool = state.hour < 12.0

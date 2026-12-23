@@ -107,8 +107,17 @@ func _init() -> void:
 	_check(m.state.precip < .05 and m.state.moist < .05 and m.sky.spell == 0.0 and m.sky.wind.x > 0.0 and m.walk_id != a.id, "the new walk took over the old one's weather")
 	m.player.z += .5
 	var b := {id = m.walk_id, x = m.player.x, z = m.player.z}
+	m.act(KEY_ESCAPE)
+	_press("Vila")
+	var first: Button = m.menu.find_children("*", "Button", true, false)[0]
+	_check(m.menu.screen == "rest" and "20 januari" in first.text and first.text.begins_with("Blå timmen"), "the soonest rest is not first: %s" % first.text)
+	m.menu.rest.emit(11.0)
+	_check(not m.save_game() and m.menu.screen == "resting", "saved halfway through a rest")
+	await create_timer(1.5).timeout
+	_check(m.playing and not m.menu.visible and m.state.day == 21 and absf(m.state.hour - 11.0) < .1 and m.player.z == b.z, "rest to the next day: %s" % m.state)
 	m.menu.to_start.emit()
 	_press("Behåll som resa")
+	_check("21 januari 11:0" in MenuS.journey_text(J.read(J.dir + "/" + b.id + ".json")), "the journey's date: %s" % MenuS.journey_text(J.read(J.dir + "/" + b.id + ".json")))
 	_check(J.list().size() == 2, "two journeys expected: %s" % J.list())
 
 	# a third is thrown away: its photo stays, the journeys too
@@ -160,7 +169,7 @@ func _init() -> void:
 	for i in 6000:
 		if m.playing: break
 		await process_frame
-	_check(m.area == "salka" and not m.free_mode and m.state.season == 5 and absf(m.state.hour - 12.0) < .2 and m.state.precip < .05 and Vector2(m.player.x, m.player.z).distance_to(Vector2(b.x, b.z)) < .01, "Sälka: elsewhere or another moment")
+	_check(m.area == "salka" and not m.free_mode and m.state.season == 5 and m.state.day == 21 and absf(m.state.hour - 11.0) < .2 and Vector2(m.player.x, m.player.z).distance_to(Vector2(b.x, b.z)) < .01, "Sälka: elsewhere or another moment")
 	m.menu.to_start.emit()
 	_check(m.menu.screen == "start" and m.save_path == pb and J.list().size() == 2, "a journey left is asked about or doubled")
 
