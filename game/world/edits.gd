@@ -32,25 +32,47 @@ static var folder := "user://edits"  # variables so the tests keep off the playe
 static var shipped := "res://data/edits"
 
 
-# What one makes is saved under user:// (a finished game cannot write to itself) and read before the file that ships with the place.
+# What one makes is saved under user:// (a finished game cannot write to itself) and laid over the file that ships with the place.
 static func path(place: String) -> String: return "%s/%s.json" % [folder, place]
 
 
 static func none() -> Dictionary: return {houses = [], roads = [], lots = [], drawn = []}
 
 
-static func read(place: String) -> Dictionary:  # none() filled in, and error: a file that is there but cannot be read, which must not be written over
-	for file: String in [path(place), "%s/%s.json" % [shipped, place]]:
-		if not FileAccess.file_exists(file): continue
-		var json := JSON.new()  # parse_string would print an error for a damaged file
-		var bad: bool = json.parse(FileAccess.get_file_as_string(file)) != OK or not json.data is Dictionary or json.data.get("version") != 1.0 or not json.data.get("houses") is Array
-		var o := none()
-		if not bad:
-			for l in LISTS: o[l] = json.data.get(l, [])
-			bad = not (LISTS.all(func(l: String) -> bool: return o[l] is Array) and o.houses.all(valid) and o.roads.all(valid_road) and o.lots.all(valid_lot) and o.drawn.all(valid_drawn))
-		if bad: push_warning("edits: cannot read " + file)
-		return (none() if bad else o).merged({error = bad})
-	return none().merged({error = false})
+static func read(place: String) -> Dictionary:  # none() filled in, and error: one's own file is there but cannot be read, and must not be written over
+	var ship := _file("%s/%s.json" % [shipped, place])
+	var mine := _file(path(place))
+	if mine.error: return none().merged({error = true})
+	return (_merged(mine, ship) if mine.there else ship).merged({error = false}, true)
+
+
+static func _file(file: String) -> Dictionary:  # its lists, base (what shipped with the place when it was saved), and whether it is there and is damaged
+	var o := none().merged({base = none(), there = FileAccess.file_exists(file), error = false})
+	if not o.there: return o
+	var json := JSON.new()  # parse_string would print an error for a damaged file
+	var ok: bool = json.parse(FileAccess.get_file_as_string(file)) == OK and json.data is Dictionary and json.data.get("version") == 1.0 and json.data.get("houses") is Array and json.data.get("base", {}) is Dictionary
+	if ok:
+		for to in [[o, json.data], [o.base, json.data.get("base", {})]]:
+			for l in LISTS: to[0][l] = to[1].get(l, [])
+			ok = ok and LISTS.all(func(l: String) -> bool: return to[0][l] is Array) and to[0].houses.all(valid) and to[0].roads.all(valid_road) and to[0].lots.all(valid_lot) and to[0].drawn.all(valid_drawn)
+	if ok: return o
+	push_warning("edits: cannot read " + file)
+	return none().merged({base = none(), there = true, error = true})
+
+
+# One's own edits over those that ship with the place, which others may have added to since: what one has changed, put back or rubbed out stays so, the rest follows the place
+static func _merged(mine: Dictionary, ship: Dictionary) -> Dictionary:
+	var o := none()
+	for l in LISTS:
+		var base: Array = mine.base[l]
+		var own: Array = mine[l].filter(func(e: Dictionary) -> bool: return not e in base)
+		var decided: Array = own + base.filter(func(e: Dictionary) -> bool: return not e in mine[l])
+		o[l] = own + ship[l].filter(func(e: Dictionary) -> bool: return not decided.any(func(d: Dictionary) -> bool: return _same(d, e)))
+	return o
+
+
+static func _same(a: Dictionary, b: Dictionary) -> bool:  # they mean one house, road or car park; a drawn thing is only like itself
+	return a.at == b.at and a.get("area", a.get("length")) == b.get("area", b.get("length")) if a.has("at") else a == b
 
 
 static func valid_road(e: Variant) -> bool:
@@ -97,6 +119,8 @@ static func save(place: String, all: Dictionary) -> bool:  # never leaves half a
 	if not DirAccess.dir_exists_absolute(folder) and DirAccess.make_dir_recursive_absolute(folder) != OK: return false
 	var out := {version = 1, houses = all.houses}
 	for l in LISTS: if not all.get(l, []).is_empty(): out[l] = all[l]
+	var ship := _file("%s/%s.json" % [shipped, place])
+	if ship.there and not ship.error: out.base = {houses = ship.houses, roads = ship.roads, lots = ship.lots, drawn = ship.drawn}  # to tell one's own from the place's later (_merged)
 	var text := JSON.stringify(out, "\t")
 	var part := path(place) + ".part"
 	var f := FileAccess.open(part, FileAccess.WRITE)

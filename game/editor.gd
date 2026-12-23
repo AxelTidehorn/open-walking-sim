@@ -65,6 +65,8 @@ var plot: Button
 var remove: Button
 var reset: Button
 var undo: Button
+var check: Button
+var notes: VBoxContainer  # what the check found
 
 
 func open(a: String) -> void:
@@ -174,8 +176,10 @@ func _layout() -> void:
 	_button(pen_end, "Avbryt", func() -> void: draw_new("")).size_flags_horizontal = SIZE_EXPAND_FILL
 	pen_box.set_meta("end", pen_end)
 	undo = _button(v, "Ångra", step_back)
+	check = _button(v, "Kontrollera", look_over)
 	say = _label(v)
 	say.add_theme_color_override("font_color", Color("#e7bd80"))
+	notes = _box(v)
 	var z := HBoxContainer.new()
 	side_col.add_child(z)
 	for f in [["−", 1 / 1.5], ["+", 1.5]]: _button(z, f[0], func() -> void: _zoom(f[1], canvas.size / 2)).size_flags_horizontal = SIZE_EXPAND_FILL
@@ -350,7 +354,7 @@ func step_back() -> void:
 	all = past.pop_back()
 	if what == "drawn": sel = -1
 	if not Edits.save(place, all): past.append(all); all = now; say.text = "Kunde inte spara."
-	else: say.text = "Ångrat."; changed_place.emit()
+	else: say.text = "Ångrat."; _clear_notes(); changed_place.emit()
 	_refresh()
 
 
@@ -358,6 +362,7 @@ func _store(before: Dictionary) -> void:
 	if Edits.save(place, all):
 		past.append(before)
 		say.text = "Sparat. Syns när du går ut hit."
+		_clear_notes()
 		changed_place.emit()
 	else:
 		all = before
@@ -446,6 +451,43 @@ func _refresh() -> void:
 	reset.disabled = none or e.is_empty()
 	undo.disabled = past.is_empty() or locked
 	marks.queue_redraw()
+
+
+func look_over() -> void:  # PlaceCheck: the map at once, then the street as it will be built round each edited one
+	picked = -1  # its choices would push what is found out of sight
+	sel = -1
+	_refresh()
+	var of_all := all.duplicate(true)
+	var found := PlaceCheck.map(data, all)
+	check.disabled = true
+	for i in all.roads.size():
+		say.text = "Kontrollerar gata %d av %d …" % [i + 1, all.roads.size()]
+		await get_tree().process_frame
+		if all != of_all: break  # changed meanwhile: what is found no longer holds
+		var at := Vector2(all.roads[i].at[0], all.roads[i].at[1])
+		for n in PlaceCheck.built(WorldGenerator.outline(data, all, at)): if not n in found: found.append(n)
+	check.disabled = false
+	if all != of_all: say.text = "Kartan ändrades under kontrollen. Kör den igen."; return
+	_clear_notes()
+	var bad: int = found.filter(func(n: Array) -> bool: return n[0] == PlaceCheck.STOP).size()
+	say.text = "Inget att anmärka på." if found.is_empty() else "%d fel, %d att se över. Tryck för att gå dit." % [bad, found.size() - bad]
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] == PlaceCheck.STOP and b[0] != PlaceCheck.STOP)
+	for n in found:
+		var b := _button(notes, "%s: %s" % [n[0], n[1]], func() -> void: if n[2].is_finite(): _go(n[2]))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if n[0] == PlaceCheck.STOP: b.add_theme_color_override("font_color", Color("#ff8a78"))
+
+
+func _go(at: Vector2) -> void:
+	if pen != "": draw_new("")
+	_zoom(maxf(zoom, 4.0) / zoom, canvas.size / 2)
+	pick(at)
+	base.position = canvas.size / 2 - at * zoom
+	marks.position = base.position
+
+
+func _clear_notes() -> void: for n in notes.get_children(): notes.remove_child(n); n.queue_free()
 
 
 func _refresh_other() -> void:

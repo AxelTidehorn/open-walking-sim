@@ -96,7 +96,7 @@ func _initialize() -> void:
 	ed.changed_place.connect(func() -> void: said[0] += 1)
 	ed.open("vrigstad")
 	ed.pick(Vector2(9000, 0))
-	check("nothing picked off the map", ed.picked == -1 and ed.remove.disabled)
+	check("nothing picked off the map", ed.picked == -1 and not ed.house_box.visible)
 	ed.pick(spots[1])
 	check("a tap picks the house", ed.picked == b and not ed.kind.disabled)
 	ed.change("floors", 3)

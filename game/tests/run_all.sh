@@ -30,6 +30,8 @@ tests=(
   test_region.gd
   test_edits.gd
   test_edits_roads.gd
+  test_place_check.gd
+  test_shipped_edits.gd
   test_local_choice.gd
   test_street_wear.gd
   test_music.gd
