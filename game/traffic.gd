@@ -14,9 +14,11 @@ extends Node3D
 const Vehicles := preload("res://world/town/vehicles.gd")
 const TRUCKS := {  # roads it keeps to (else any), top speed m/s, how wide it takes a corner (EVEN), hours it is out
 	timmerbil = {roads = ["secondary", "tertiary", "storgata", "unclassified"], cap = 22.0, corner = 11, hours = Vector2(5.5, 21.0)},
+	veteranbil = {roads = ["secondary", "tertiary", "storgata", "residential", "unclassified"], cap = 11.0, corner = EVEN, hours = Vector2(9, 20), rare = true},  # the one vintage car (discoveries.gd), on its own clock
 	sopbil = {roads = ["residential", "living_street", "unclassified"], cap = 6.0, corner = 7, hours = Vector2(6.5, 15.5)},
 }
 const TRUCK_GAP := Vector2(120, 300)  # real seconds between trucks
+const RARE_GAP := Vector2(480, 1200)  # and between the vintage car's drives
 
 const PARTS := [["S", 4], ["Q", 4], ["B", 23], ["Gl", 15], ["K", 4], ["C", 4], ["Pl", 4], ["T", 13], ["H", 17], ["W", 4], ["R", 4]]  # model part, material class (generator.gd; 17 = headlamps)
 const WHEEL_PARTS := ["W", "R"]
@@ -54,6 +56,7 @@ var tail_z := {}  # car type -> z of its tail (CarModels tl): the tail-lamp ligh
 var obst := {}  # 16 m cell -> obstacles (parked cars)
 var rng := RandomNumberGenerator.new()
 var sound: AudioStream
+var net: AStar2D  # the road graph for ways through given points, its ids the indices of keys
 var spawn_t := 0.0
 var spawned := 0
 var near := 70.0  # spawn no closer than this (main.gd --trafficnear=m brings them into a screenshot)
@@ -62,6 +65,7 @@ var stops: Array = []  # [x, z, name] where a bus stops, on the road (WorldGener
 var bus_t := 20.0  # the first bus comes soon
 var bus_far := 300.0  # a bus appears no nearer than this (main.gd --bus: 0, one just before the stop now)
 var truck_t := 60.0
+var rare_t := 240.0
 var truck_near := 120.0  # a truck appears no nearer than this (main.gd --truck: 30)
 var truck_kind := ""  # main.gd --truck=kind: only that one
 var solid: Material
@@ -255,8 +259,9 @@ static func _evened(p: PackedVector2Array, reach: PackedInt32Array) -> PackedVec
 
 func _lines() -> void:  # the place's own lines (build_world.py: OSM's routes or the timetable), else two guessed through the first stop
 	var given: Array = gen.out.get("bus_lines", [])
-	if keys.size() < 3 or (stops.is_empty() and given.is_empty()): return
+	if keys.size() < 3: return
 	var astar := AStar2D.new()
+	net = astar
 	var lo := Vector2(INF, INF)
 	var hi := -lo
 	var id := {}
@@ -269,6 +274,7 @@ func _lines() -> void:  # the place's own lines (build_world.py: OSM's routes or
 		hi = hi.max(nodes[keys[i]].p)
 	for i in keys.size():
 		for e in nodes[keys[i]].to: astar.connect_points(i, id[e.k])
+	if stops.is_empty() and given.is_empty(): return
 	var edge := func(q: Vector2) -> float: return minf(minf(q.x - lo.x, hi.x - q.x), minf(q.y - lo.y, hi.y - q.y))
 	var near := func(q) -> int: return astar.get_closest_point(Vector2(q[0], q[1]))
 	var at_stop := func(v) -> Array:  # the stop (WorldGenerator out.stops) nearest a stop of OSM's route: its own side of the road
@@ -465,8 +471,8 @@ func _boards(c: Dictionary) -> void:  # the line and where it is going on the bu
 		label.pixel_size = minf(BOARD[b].y * .7 / size.y, BOARD[b].x / maxf(size.x, 1.0))  # as tall as fits, narrower if it is long
 
 
-func _truck(cam: Vector3, hour: float) -> bool:  # whichever truck is out at this hour and not already about, on one of its roads out of sight
-	var kinds := TRUCKS.keys().filter(func(k): return hour >= TRUCKS[k].hours.x and hour < TRUCKS[k].hours.y and not cars.any(func(o): return o.type == k) and truck_kind in ["", k])
+func _truck(cam: Vector3, hour: float, only := "") -> bool:  # only: that kind, else whichever truck is out at this hour and not already about, on one of its roads out of sight
+	var kinds := TRUCKS.keys().filter(func(k): return hour >= TRUCKS[k].hours.x and hour < TRUCKS[k].hours.y and not cars.any(func(o): return o.type == k) and (k == only if only else not TRUCKS[k].has("rare")))
 	if kinds.is_empty(): return false
 	var kind: String = kinds[rng.randi() % kinds.size()]
 	var spec: Dictionary = TRUCKS[kind]
@@ -482,10 +488,19 @@ func _truck(cam: Vector3, hour: float) -> bool:  # whichever truck is out at thi
 		c.pos = nodes[k].p + Vector2(-cos(c.yaw), sin(c.yaw)) * c.off
 		c.spin = PackedFloat32Array([0, 0, 0, 0])
 		c.curvature = 0.0
+		if spec.has("rare"):  # by way of the road nearest you, or it would seldom be met; from there wherever it likes
+			var way := net.get_id_path(keys.find(k), net.get_closest_point(Vector2(cam.x, cam.z)))
+			if way.size() < 3: continue
+			e = _edge(k, keys[way[1]])
+			c.merge({to = e.k, cls = e.cls, w = e.w, v = e.v, off = e.w / 4.0, yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)}, true)
+			c.pos = nodes[k].p + Vector2(-cos(c.yaw), sin(c.yaw)) * c.off
+			c.queue = range(1, way.size() - 1).map(func(i: int) -> Dictionary: return _edge(keys[way[i]], keys[way[i + 1]]))
+			c.next = c.queue[0]
 		if kind == "sopbil": c.merge({halt = 0.0, to_halt = rng.randf_range(20, 60), served = {}})
 		var v := Vehicles.new()
 		v.moving = true
-		v.truck(kind == "timmerbil")
+		if spec.has("rare"): v.vintage()
+		else: v.truck(kind == "timmerbil")
 		var parts := {}
 		for key in v.parts:
 			var mi := MeshInstance3D.new()
@@ -532,8 +547,8 @@ func _truck(cam: Vector3, hour: float) -> bool:  # whichever truck is out at thi
 		c.half = parts.body.get_aabb().size.z / 2.0
 		c.ext = c.half - 2.2 + (c.tow + 1.5 if c.has("tow") else 0.0)
 		var pl := AudioStreamPlayer3D.new()
-		pl.stream = sound
-		pl.unit_size = 16.0
+		pl.stream = _putt() if spec.has("rare") else sound
+		pl.unit_size = 22.0 if spec.has("rare") else 16.0  # heard well before it is seen
 		pl.max_distance = 230.0
 		pl.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
 		pl.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
@@ -617,6 +632,28 @@ func _tow(c: Dictionary) -> void:  # the trailer follows its hitch: its rear bog
 	c.trailer.transform = c.node.transform.affine_inverse() * at
 
 
+static func _putt() -> AudioStreamWAV:  # the vintage car's engine, a 1 s loop: twelve soft thumps with a hiss, the four cylinders not quite alike
+	var r := RandomNumberGenerator.new()
+	r.seed = 27
+	var n := 22050
+	var x := PackedByteArray()
+	x.resize(n * 2)
+	var low := 0.0
+	for i in n:
+		var beat := i * 12.0 / n
+		var t := fmod(beat, 1.0) / 12.0  # seconds since the thump
+		low += (r.randf() * 2.0 - 1.0 - low) * .2
+		var s: float = (sin(t * TAU * 78.0) * exp(-t / .022) + low * 1.4 * exp(-t / .03)) * [1.0, .72, .9, .64][int(beat) % 4] * minf(t / .002, 1.0)
+		x.encode_s16(i * 2, int(clampf(s * .7, -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = n
+	w.data = x
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_end = n
+	return w
+
+
 func _spawn(cam: Vector3) -> bool:
 	for tries in 40:
 		var k: Vector2i = keys[rng.randi() % keys.size()]
@@ -663,7 +700,7 @@ func _spawn(cam: Vector3) -> bool:
 	return false
 
 
-func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
+func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0, rare := false) -> void:  # rare: a day for the vintage car (Discoveries.vintage_out)
 	if nodes.is_empty(): return
 	spawn_t -= dt
 	if cars.size() < N and spawn_t <= 0.0 and dt > 0.0:  # dt 0: the walk is paused, nothing new arrives
@@ -673,7 +710,10 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 		bus_t = rng.randf_range(BUS_GAP.x, BUS_GAP.y) if _bus(cam) else 10.0
 	truck_t -= dt
 	if truck_t <= 0.0 and dt > 0.0:
-		truck_t = rng.randf_range(TRUCK_GAP.x, TRUCK_GAP.y) if _truck(cam, hour) else 15.0
+		truck_t = rng.randf_range(TRUCK_GAP.x, TRUCK_GAP.y) if _truck(cam, hour, truck_kind) else 15.0
+	if rare and dt > 0.0:
+		rare_t -= dt
+		if rare_t <= 0.0: rare_t = rng.randf_range(RARE_GAP.x, RARE_GAP.y) if _truck(cam, hour, "veteranbil") else 15.0
 	var cam2 := Vector2(cam.x, cam.z)
 	for c in cars.duplicate():
 		if c.get("end", false) or (not c.has("path") and c.pos.distance_to(cam2) > FAR):
@@ -704,6 +744,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 		var bus: bool = c.has("wheels")  # or a truck
 		var revs := minf(v, 16.0)  # higher gears from there: the pitch stays
 		c.player.pitch_scale = (.5 + revs * .03) if bus else (.75 + revs * .04)  # a bus: a deeper diesel, louder
+		if c.type == "veteranbil": c.player.pitch_scale = .8 + revs * .06
 		c.player.volume_db = (-9.0 if bus else -14.0) + 7.0 * clampf(v / 12.0, 0.0, 1.0)
 		c.player.stream_paused = mute
 		if c.has("spot"): c.spot.visible = lit
