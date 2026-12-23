@@ -332,4 +332,13 @@ Do not rewrite history to make an old decision look inevitable.
 - Status: Accepted by the owner that everyone has the tripod from the beginning; how it works is an Experiment.
 - Decision: P in photo mode (or Stativ under Mer) plants the camera. The feet stay, the view still turns and tilts, crouching and lying still set the height. While the shutter is open the camera is locked, so what stands still is sharp and what moves is drawn out. Clock, weather, traffic and shutter time are as without it. It is taken up with P, by lowering the camera or by going to another place, and stays through a pause and a rest, so the same picture can be taken in another light.
 - Alternatives considered: earning it with the trail badge at Sälka (rejected by the owner).
-- Open: whether any equipment is ever earned; finer steps when placing the camera (#43); shutter times over 4 s, and more than the 16 exposures that make up a long one.
+- Open: whether any equipment is ever earned; finer steps when placing the camera (#43); shutter times over 4 s.
+
+## D-024 — Long exposures: every frame counts, and car lamps leave trails
+
+- Date: 2026-12-24
+- Status: Experiment. The owner asked for the cars' light trails; how strong they are is set by eye in night pictures from Moheda and unplayed.
+- Decision: a photo averages every frame while the shutter is open, up to 60 a second (240 in 4 s), instead of 16 spread over it. The lit cars' own lamps are drawn on top as unbroken strokes, front and back, along the way they really went through the picture (`streak`, `shaders/trail.gdshader`), in the colour the picture has there. A lamp hidden by a house or by its own car leaves nothing. As on film a trail is stronger with a wide aperture, a high ISO and a slow car, and does not depend on the shutter time.
+- Why strokes: an average alone makes a passing lamp a hundredth of a spot's exposure, so it vanishes. Keeping whatever is bright (tried first) burnt in the whole lit road.
+- Works on 8-bit layers, so Compatibility needs nothing of its own.
+- Not included: trails from the train, from street lamps in a moving hand, or from the player's own movement; these are averaged as before.

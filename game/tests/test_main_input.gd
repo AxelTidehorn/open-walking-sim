@@ -326,6 +326,22 @@ func _init() -> void:
 	m.act(KEY_C); m.act(KEY_C)
 	_check(m.photo.on and not m.photo.tripod, "the tripod stayed when the camera was lowered")
 
+	# light trails: a lamp's stroke goes from where it was to where it is; one behind you, or a frame not in the picture, draws nothing
+	var ahead := func(right: float, far: float) -> Vector3: return m.cam.global_transform * Vector3(right, 0, -far)
+	var tm: ShaderMaterial = m.film.trail_rect.material
+	m.camera.was = {}
+	m.camera.burning = .5
+	m.camera.streak(m.cam, {a = ahead.call(-1.0, 10.0), b = ahead.call(0.0, -5.0)})
+	_check(tm.get_shader_parameter("count") == 1 and m.camera.burning == 0.0, "a lamp ahead and one behind: %s strokes" % tm.get_shader_parameter("count"))
+	var first: Vector4 = tm.get_shader_parameter("seg")[0]
+	var slow: float = tm.get_shader_parameter("lamp")[0].y
+	m.camera.streak(m.cam, {a = ahead.call(9.0, 10.0)})
+	_check(tm.get_shader_parameter("seg")[0] == first, "drew on a frame that is not in the picture")
+	m.camera.burning = .5
+	m.camera.streak(m.cam, {a = ahead.call(1.0, 10.0)})
+	var stroke: Vector4 = tm.get_shader_parameter("seg")[0]
+	_check(Vector2(stroke.x, stroke.y).is_equal_approx(Vector2(first.z, first.w)) and stroke.z > stroke.x and tm.get_shader_parameter("lamp")[0].y < slow, "stroke %s after %s" % [stroke, first])
+
 	# leaving the walk or changing place with the shutter open: no picture, the camera is free, a new picture can start
 	m.photo.sh = PhotoCamera.SHUTTERS.find(4.0)
 	var shots_before: int = m.shots

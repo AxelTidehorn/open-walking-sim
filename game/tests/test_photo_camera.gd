@@ -194,7 +194,7 @@ func _make_rig() -> Dictionary:
 		"af_uv": Vector2(0.5, 0.5),
 		"busy": false,
 		"expo": 1.0,
-		"t0": 0
+		"tripod": false
 	}
 
 	var shader := Shader.new()
@@ -237,7 +237,7 @@ func _test_saved_settings() -> bool:  # #36: a save from an older or damaged gam
 	rig.camera.apply(15.0)  # sets transient keys, which a save must not carry
 	var saved := {}
 	for k in PhotoCameraScript.SAVED: saved[k] = rig.photo[k]
-	ok = _check("a save holds only settings", not saved.has("busy") and not saved.has("on") and not saved.has("t0") and not saved.has("af_uv") and not saved.has("expo")) and ok
+	ok = _check("a save holds only settings", not saved.has("busy") and not saved.has("on") and not saved.has("tripod") and not saved.has("af_uv") and not saved.has("expo")) and ok
 	_dispose_rig(rig)
 	return ok
 

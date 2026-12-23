@@ -38,7 +38,14 @@ var post: ShaderMaterial
 var view_mat: ShaderMaterial  # the screen's grain and lens-effect pass
 var acc: SubViewport  # the photo: frames of the exposure averaged here, lens effects included
 var acc_rect: TextureRect
+var film := {}  # what expose() needs besides: mean, trail and out (SubViewports), mean_rect and trail_rect; main.gd builds it, out holds the others
 var gen := 0  # exposures started or cancelled; a shutter coroutine that is no longer the latest gives up
+const BLOCK := 16
+const BURN := 60.0  # how fast a lamp burns in at f/8 and ISO 100, a second; set by eye
+const LAMP := .06  # radius, m
+var burning := 0.0  # how much of it this frame, 0 when no picture is taken of it
+var was := {}  # lamp -> where it was in the last frame taken
+var open_for := 0.0  # how long the shutter has been open, s
 var t_exp := 0.0  # the open exposure's length, fixed when the shutter opens
 
 
@@ -107,33 +114,88 @@ func apply(ev: float) -> void:
 		m.set_shader_parameter("soft", L.get("soft", 0.0) * (.3 + .7 * open) * on)
 		m.set_shader_parameter("fringe", L.get("fringe", 0.0) * on)
 	acc_rect.material.set_shader_parameter("grain", 0.0)
+	if film: film.trail_rect.material.set_shader_parameter("dist_k", L.dist * (1.0 if photo.on else 0.0))
 
 
 # the shutter: frames over the exposure time averaged (a slow shutter blurs walking and the hand's sway). null if cancel() came first
+# Every frame while the shutter is open is in the picture, at most 60 a second. Eight bits cannot hold an average of 240, so they are
+# averaged BLOCK at a time (acc) and the blocks in turn (film.mean). A lamp that passes is on a spot for a hundredth of the time and would
+# vanish in the average; on film it burns in, being far brighter than white: film.trail gathers the strokes of the cars' lamps (streak),
+# stronger with a wide aperture, a high ISO and a slow lamp, whatever the shutter time.
 func expose() -> Image:
 	photo.busy = true
 	gen += 1
 	var me := gen
 	post.set_shader_parameter("prism", 0.0)  # the prism is in the finder, not in the picture
-	photo.t0 = Time.get_ticks_msec()
 	var tree := Engine.get_main_loop() as SceneTree
 	t_exp = SHUTTERS[photo.sh]
-	var t := t_exp
-	var n := clampi(ceili(t * 60.0), 1, 16)  # shortcut: 8-bit averaging, so at most 16 frames; use_hdr_2d would allow more
+	open_for = 0.0
 	var am: ShaderMaterial = acc_rect.material
-	for k in n:
-		while (Time.get_ticks_msec() - photo.t0) / 1000.0 < t * k / n:
-			await tree.process_frame
-			if me != gen: return null
-		am.set_shader_parameter("alpha", 1.0 / (k + 1))
-		acc.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS if k == 0 else SubViewport.CLEAR_MODE_NEVER
-		acc.render_target_update_mode = SubViewport.UPDATE_ONCE
+	was = {}
+	var burn: float = BURN * ISOS[photo.iso] / 100.0 * pow(8.0 / APERTURES[photo.ap], 2.0)  # a second
+	var n := 0  # frames so far
+	var seen := 0.0  # exposed up to here
+	while n == 0 or open_for < t_exp - .008:
+		if open_for >= (n - .5) / 60.0:
+			var k := n % BLOCK
+			var dt := maxf(open_for - seen, 1.0 / 60.0)
+			seen = open_for
+			n += 1
+			am.set_shader_parameter("alpha", 1.0 / (k + 1))
+			_draw(acc, k == 0)
+			burning = burn * dt
+			_draw(film.trail, n == 1)
+			if k == BLOCK - 1: _mean(BLOCK, n)
 		await RenderingServer.frame_post_draw
 		if me != gen: return null
-	var img := acc.get_texture().get_image()  # null without a renderer (headless): no picture, as when cancelled
+		await tree.process_frame
+		if me != gen: return null
+		open_for += tree.root.get_process_delta_time()
+	if n % BLOCK: _mean(n % BLOCK, n)
+	_draw(film.out, true)
+	await RenderingServer.frame_post_draw
+	if me != gen: return null
+	var img: Image = film.out.get_texture().get_image()  # null without a renderer (headless): no picture, as when cancelled
 	if img: img.resize(img.get_width() * 3, img.get_height() * 3, Image.INTERPOLATE_NEAREST)
 	_close()
 	return img
+
+
+func streak(cam: Camera3D, lamps: Dictionary) -> void:  # each frame, with the lamps where they are drawn: key -> place in the world
+	if burning == 0.0: return  # no picture taken of this frame
+	var H := 2.0 * tan(deg_to_rad(cam.fov) / 2.0)
+	var size := Vector2(acc.size)
+	var now := {}
+	var seg := PackedVector4Array()
+	var lamp := PackedVector2Array()
+	for id in lamps:
+		if cam.is_position_behind(lamps[id]): continue
+		var at := cam.unproject_position(lamps[id]) / size
+		now[id] = at
+		var from: Vector2 = was.get(id, at)
+		if seg.size() == 24 or not Rect2(-.2, -.2, 1.4, 1.4).has_point(at): continue
+		var r := maxf(LAMP / (H * cam.global_position.distance_to(lamps[id])), .8 / size.y)
+		var far := ((at - from) * Vector2(size.x / size.y, 1)).length()
+		seg.append(Vector4(from.x, from.y, at.x, at.y))
+		lamp.append(Vector2(r, 1.0 - exp(-burning * minf(1.0, 2.0 * r / maxf(far, .0001)))))  # a fast lamp is a shorter time on each spot
+	was = now
+	burning = 0.0
+	var m: ShaderMaterial = film.trail_rect.material
+	m.set_shader_parameter("count", seg.size())
+	seg.resize(24)
+	lamp.resize(24)
+	m.set_shader_parameter("seg", seg)
+	m.set_shader_parameter("lamp", lamp)
+
+
+func _mean(frames: int, n: int) -> void:  # the block just averaged goes into the picture's mean of n frames
+	film.mean_rect.material.set_shader_parameter("alpha", float(frames) / n)
+	_draw(film.mean, n == frames)
+
+
+static func _draw(v: SubViewport, clear: bool) -> void:  # once, at the next frame, over what is there or afresh
+	v.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS if clear else SubViewport.CLEAR_MODE_NEVER
+	v.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func cancel() -> void:  # the walk ends or the place changes with the shutter open: no picture, the camera is free again
@@ -149,5 +211,5 @@ func _close() -> void:
 
 func hand_drift() -> Vector3:  # the hand drifts while the shutter is open, ~8 mrad a second; a tripod does not
 	if not photo.busy or photo.tripod: return Vector3.ZERO
-	var el: float = minf((Time.get_ticks_msec() - photo.t0) / 1000.0, t_exp)  # never more than the exposure, however slow the frames
+	var el := minf(open_for, t_exp)
 	return Vector3(sin(el * 2.3 + 1.0), sin(el * 3.1), 0) * .008 * el

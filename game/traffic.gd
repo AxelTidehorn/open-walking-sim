@@ -63,6 +63,7 @@ var bus_t := 20.0  # the first bus comes soon
 var bus_far := 300.0  # a bus appears no nearer than this (main.gd --bus: 0, one just before the stop now)
 var truck_t := 60.0
 var truck_near := 120.0  # a truck appears no nearer than this (main.gd --truck: 30)
+var lamps := {}  # the lit cars' lamps, front and back, this frame: [the car's player, the lamp on the car] -> place in the world (light trails, photo_camera.gd)
 var truck_kind := ""  # main.gd --truck=kind: only that one
 var solid: Material
 var glass := {}  # a truck's lamp glass: head and tail, lit at dusk like a car's (world.gdshader cls 17 and 13)
@@ -696,6 +697,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 	var by_type := {}
 	var beams: Array = []  # per lit car: [[place, direction] of the left lamp, of the right lamp]
 	var tails: Array[Vector3] = []
+	lamps.clear()
 	var boards := []  # [the text's middle, half its length] of each lit LED board facing you, nearest buses first
 	for c in cars:
 		if not by_type.has(c.type): by_type[c.type] = []
@@ -721,7 +723,8 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 					if lt.basis.z.dot(cam - lt.origin) <= 0.0: continue  # it faces away
 					var box := label.get_aabb()
 					boards.append([lt * box.get_center(), lt.basis * Vector3(box.size.x / 2.0, 0, 0)])
-			for q in c.get("tails", [Vector3(.64, WorldGenerator.TAIL_H, tail_z.get(c.type, 0.0) - .12), Vector3(-.64, WorldGenerator.TAIL_H, tail_z.get(c.type, 0.0) - .12)]): tails.append(rear * q)
+			for q in c.get("tails", [Vector3(.64, WorldGenerator.TAIL_H, tail_z.get(c.type, 0.0) - .12), Vector3(-.64, WorldGenerator.TAIL_H, tail_z.get(c.type, 0.0) - .12)]): tails.append(rear * q); lamps[[c.player, q]] = rear * q
+			for q in at: lamps[[c.player, q]] = body * q
 	var near_first := func(a, b) -> bool: return Vector2(a[0][0].x - cam.x, a[0][0].z - cam.z).length_squared() < Vector2(b[0][0].x - cam.x, b[0][0].z - cam.z).length_squared()
 	beams.sort_custom(near_first)
 	world.dyn_beams = beams
