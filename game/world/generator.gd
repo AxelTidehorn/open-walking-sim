@@ -2631,6 +2631,11 @@ func _roads(D: Dictionary) -> void:
 			if drawn.has(key): continue
 			drawn[key] = true
 			_ribbon(PackedVector2Array([m - sl[3] * BAY_D / 2, m + sl[3] * BAY_D / 2]), .1, .05, ROAD, Color("#d0d0c8"))
+		var head: Vector2 = sl[0] + Vector2(sin(sl[1]), cos(sl[1])) * BAY_D / 2  # across its end: without it two rows back to back look like bays 10 m long
+		var at := Vector2i(roundi(head.x * 10), roundi(head.y * 10))
+		if drawn.has(at): continue
+		drawn[at] = true
+		_ribbon(PackedVector2Array([head - sl[2] * BAY_W / 2, head + sl[2] * BAY_W / 2]), .1, .05, ROAD, Color("#d0d0c8"))
 
 
 # the bays of the OSM parking areas: rows of 2.5 x 5 m along the longest side, back to back with a 6 m aisle to the next pair;
