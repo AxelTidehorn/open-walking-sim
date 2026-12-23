@@ -102,6 +102,7 @@ func _ready() -> void:
 	if shot.size(): clock_rate = float(shot.get("rate", "0"))  # --rate=n: let the clock run in a screenshot
 	if shot.has("area") and Areas.ALL.has(shot.area): use_area(shot.area)  # first of all: the sun's place decides what --tod finds
 	if shot.has("stance"): walker.stance = int(shot.stance); walker.eye = Walker.EYE[walker.stance]  # --stance=0..2
+	if shot.has("day"): state.day = int(shot.day); state.season = Atmosphere.season_on(state.day)  # --day=1..365: any day of the year
 	if shot.has("season"): state.season = int(shot.season)  # first: --tod finds its moment on this season's day
 	if shot.has("tod"): shot_tod(int(shot.tod))
 	if shot.has("hour"): state.hour = float(shot.hour)
@@ -542,10 +543,10 @@ func dusk(want: float) -> float:  # evening on the season's own day: the first m
 func apply_tod() -> void:
 	sky.apply()
 	snow.set_fall(sky.fall, sky.rain, sky.drop)
-	var LS: Dictionary = Atmosphere.SEASONS[state.season]
+	var LS := Atmosphere.season_look(sky.today())
 	var lk := .3 if Atmosphere.fjall else 1.0  # the fjäll has dwarf birch only
 	leaves.set_amounts(0.0 if Atmosphere.fjall else LS.get("leaf", 0.0), LS.get("litter", 0.0) * lk)  # no falling leaves above the tree line
-	if world: world.show_snow(LS.get("fsnow" if Atmosphere.fjall else "snow", 0.0) > .1)
+	if world: world.show_snow(LS.get("snow", 0.0) > .1)
 	if world and world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
 	camera.apply(sky.scene_ev)
@@ -1015,10 +1016,10 @@ func _process(dt: float) -> void:
 		midge = Swarm.amount(sky.today(), state.hour, sky.wind.length(), sky.rain, Atmosphere.lat, near)
 		swarm.set_amount(midge)
 		swarm.set_ground(world.walk_height(player.x, player.z, foot), near)
-		smoke.set_heat(0.0 if Atmosphere.fjall else float(Atmosphere.SEASONS[state.season].get("heat", 0.0)), state.hour, sky.wind)  # the fjäll has no houses with chimneys in it
-	var S: Dictionary = Atmosphere.SEASONS[state.season]
+		smoke.set_heat(0.0 if Atmosphere.fjall else float(Atmosphere.season_look(sky.today()).heat), state.hour, sky.wind)  # the fjäll has no houses with chimneys in it
+	var S := Atmosphere.season_look(sky.today())
 	audio.tick(dt, {rain = minf(sky.rain * (.55 + .55 * sky.drop), 1.0), summer = sky.today() >= 160 and sky.today() <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = Atmosphere.wind_sound(sky.wind.length()), gust = sky.gust,
-		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
+		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
 	var held := playing and menu.visible  # the pause menu or gallery over a walk: the walker and the cars wait (#38); the start screen lives on
 	var d := Vector2.ZERO if held else walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
 	var nx: float = player.x + d.x
@@ -1028,7 +1029,7 @@ func _process(dt: float) -> void:
 	if not world.blocked(player.x, nz, foot): player.z = nz
 	else: walker.vel.y = 0.0
 	foot = world.walk_height(player.x, player.z, foot)
-	prints.tick(world, Vector3(player.x, foot, player.z), d, float(Atmosphere.SEASONS[state.season].get("fsnow" if Atmosphere.fjall else "snow", 0.0)) >= .8 and not held, snd.kind)
+	prints.tick(world, Vector3(player.x, foot, player.z), d, float(S.get("snow", 0.0)) >= .8 and not held, snd.kind)
 	if route: route.record(frame_ms, Vector2(player.x, player.z), foot, fposmod(-rad_to_deg(player.yaw), 360.0))
 	map.tick(playing and not photo.on and not menu.visible, player.x, player.z, player.yaw, walker.phase, walker.vel.length())
 	var sw := walker.sway(photo.eye)
@@ -1037,12 +1038,11 @@ func _process(dt: float) -> void:
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing, state.hour)  # dt 0: still mutes the engines
 	if traffic:
-		var now: Dictionary = Atmosphere.SEASONS[state.season]
-		var snowy := float(now.get("fsnow" if Atmosphere.fjall else "snow", 0.0))
-		spray.update(traffic.cars, cam.position, 0.0 if snowy > .3 else clampf(maxf(sky.rain * 2.0, state.moist), 0.0, 1.0), snowy, float(now.get("heat", 0.0)), traffic.hubs)
+		var snowy := float(S.get("snow", 0.0))
+		spray.update(traffic.cars, cam.position, 0.0 if snowy > .3 else clampf(maxf(sky.rain * 2.0, state.moist), 0.0, 1.0), snowy, float(S.heat), traffic.hubs)
 	else: spray.visible = false
 	if train: train.tick(0.0 if held else dt, cam.position, state.hour, menu.visible or not playing)
-	if ducks: ducks.tick(0.0 if held else dt, cam.position, float(Atmosphere.SEASONS[state.season].get("snow", 0.0)) > .6)  # frozen water: none
+	if ducks: ducks.tick(0.0 if held else dt, cam.position, float(S.get("snow", 0.0)) > .6)  # frozen water: none
 	if town_life: town_life.tick(0.0 if held else dt, cam.position, state.season, traffic.cars)
 	world.update_near(cam.position, frame_n)
 	sward.update(world, cam.position)

@@ -69,6 +69,14 @@ func _calendar() -> bool:  # #80: midnight is the next day, the look follows the
 		var turns := 0
 		for d in range(1, 366): turns += int(A.season_on(d, high) != A.season_on(d % 365 + 1, high))
 		ok = _check(turns == A.SEASONS.size(), "the seasons change %d times a year" % turns) and ok
+		for i in A.SEASONS.size():  # its own day is that look alone
+			var own: Dictionary = A.season_look(A.day_of(i, high), high)
+			ok = _check(own.get("ramps", []) == A.SEASONS[i].get("ramps", []) and own.heat == A.SEASONS[i].heat and own.name == A.SEASONS[i].name, "season %d on its own day" % i) and ok
+		for d in range(1, 366):  # and between them nothing leaps
+			var one: Dictionary = A.season_look(d, high)
+			var two: Dictionary = A.season_look(d % 365 + 1, high)
+			for k in ["snow", "gm", "lm", "bare", "leaf", "litter", "heat", "wet", "dirt", "hot"]:
+				ok = _check(absf(one.get(k, 0.0) - two.get(k, 0.0)) < .12, "day %d: %s goes from %s to %s" % [d, k, one.get(k, 0.0), two.get(k, 0.0)]) and ok
 	var st := {hour = 23.9, cover = .3, precip = 0.0, fog = 0.0, season = 0}
 	var a = A.new(st, null, null)
 	ok = _check(a.today() == 186, "no day of its own is not the season's") and ok
