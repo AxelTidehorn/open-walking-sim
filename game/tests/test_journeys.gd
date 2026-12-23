@@ -2,6 +2,7 @@ extends SceneTree
 # #79: walks kept as journeys. Two of them come back each at its own place, date, clock and weather; a discarded one leaves its photos; old, damaged,
 # newer and homeless files are told apart and left alone; nothing is ever lost or doubled on the way. Run with game/tests/run_all.sh.
 
+const Trails := preload("res://trails.gd")
 const J = preload("res://journeys.gd")
 const MenuS = preload("res://menu.gd")
 var m
@@ -72,6 +73,8 @@ func _files() -> void:
 func _init() -> void:
 	J.session = "user://test_journeys_save.json"
 	J.dir = "user://test_journeys"
+	Trails.path = "user://test_journeys_trails.json"
+	DirAccess.remove_absolute(Trails.path)
 	_files()
 	_wipe()
 	var sv := SubViewport.new()
@@ -105,6 +108,9 @@ func _init() -> void:
 	# another on the fjäll in winter: a fresh sky, not Vrigstad's rain
 	await _walk("salka", 5, 12.0)
 	_check(m.state.precip < .05 and m.state.moist < .05 and m.sky.spell == 0.0 and m.sky.wind.x > 0.0 and m.walk_id != a.id, "the new walk took over the old one's weather")
+	for i in 16: await process_frame
+	var trod := FileAccess.get_file_as_string(Trails.path)
+	_check(Trails.walked(Trails.book(), "kungsleden_salka").size() in [1, 2], "the start is on Kungsleden: " + trod)
 	m.player.z += .5
 	var b := {id = m.walk_id, x = m.player.x, z = m.player.z}
 	m.act(KEY_ESCAPE)
@@ -157,6 +163,10 @@ func _init() -> void:
 	# to a photo from another place: the journey stays where it is, the visit is a free walk
 	await m.revisit({v = 1, area = "salka", x = b.x, z = b.z}, false)
 	_check(m.area == "salka" and m.free_mode and m.save_path == J.session and m.walk_id != a.id and not J.counts(m.capture_record()), "the visit is not a free walk")
+	m.player.x = 45.0; m.player.z = 135.0  # on Kungsleden, but in free mode
+	for i in 16: await process_frame
+	_check(Trails.walked(Trails.book(), "kungsleden_salka").size() in [1, 2], "a free walk counted")
+	DirAccess.remove_absolute(Trails.path)
 	_check(m.save_game() and J.read(pa).area == "vrigstad" and J.list().size() == 2, "the visit moved the journey, or doubled it")
 	m.act(KEY_Y)
 	_check(m.state.season == 3, "free mode cannot change season")
