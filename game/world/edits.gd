@@ -43,7 +43,7 @@ static func read(place: String) -> Dictionary:  # none() filled in, and error: o
 	var ship := _file("%s/%s.json" % [shipped, place])
 	var mine := _file(path(place))
 	if mine.error: return none().merged({error = true})
-	return (_merged(mine, ship) if mine.there else ship).merged({error = false}, true)
+	return _merged(mine, ship).merged({error = false})
 
 
 static func _file(file: String) -> Dictionary:  # its lists, base (what shipped with the place when it was saved), and whether it is there and is damaged
