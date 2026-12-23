@@ -13,6 +13,7 @@ var root: Node3D  # everything this world adds: freeing it removes the world (ch
 var post: ShaderMaterial
 var gen: WorldGenerator  # the first tile's generator (Moheda's only one; traffic and leaves read it)
 var snowy := true  # show_snow()
+var finches := false  # show_finches()
 var tiles := []  # {k, gen, o: Vector2 its centre, half, sides, map, grids, node, water, mats}: the place's loaded squares, each built in its own metres (Areas tiles); the first is the place's own and stays
 var into: Node3D  # the layer the tile being added draws into: moved to the tile's centre
 var spawn := Vector3.ZERO
@@ -375,6 +376,9 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 			if g.cls == WorldGenerator.BIRD:
 				# Shader movement can carry the bill outside the rest mesh, especially when swimming.
 				mi.extra_cull_margin = 2.5 if g.cols[0].a > 0 else .15
+				if g.get("species", "") == "domherre":
+					mi.add_to_group("domherrar")
+					mi.visible = finches
 			if coarse: _tile(_multimesh(coarse, g, idx), mat, near, g.far, 20.0).custom_aabb = mi.custom_aabb  # the same box, so both measure the same distance and swap at once
 	for p in W.lamps:
 		heads.append(p + o3)
@@ -994,6 +998,19 @@ func add_mesh(am: ArrayMesh, mat: ShaderMaterial, far := 0.0) -> MeshInstance3D:
 		mi.visible = snowy
 	into.add_child(mi)
 	return mi
+
+
+func show_finches(on: bool, me: Vector3, all: bool) -> void:  # the bullfinches come and go with season and hour (Discoveries.finches_out), where you cannot see it; all: at once, after a rest
+	finches = on
+	for mi: MultiMeshInstance3D in root.get_tree().get_nodes_in_group("domherrar"):
+		if mi.visible != on and (all or (mi.global_transform * mi.custom_aabb).grow(90.0).has_point(me) == false): mi.visible = on
+
+
+func finch_spots() -> Array:  # where each one that is out sits
+	var out := []
+	for mi: MultiMeshInstance3D in root.get_tree().get_nodes_in_group("domherrar") if finches else []:
+		if mi.visible: for j in mi.multimesh.instance_count: out.append(mi.global_transform * mi.multimesh.get_instance_transform(j))
+	return out
 
 
 func show_snow(on: bool) -> void:  # the banks lie under the ground without snow (world.gdshader sinks them below g_snow .1): not drawn then

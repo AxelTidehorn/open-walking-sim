@@ -34,6 +34,8 @@ var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
 var foot := INF  # the walker's feet last frame: over or under a deck (walk_height); INF takes the deck
 var traffic  # Traffic: cars on the roads of Moheda (none on the fjäll: no roads)
 var train  # Train: the passing train on Moheda's main line (#58)
+var discoveries: Discoveries
+var finch_clock := -1.0  # day and hour when show_finches was last told, -1 a new place
 var ducks  # Ducks: the mallards on the towns' rivers and lakes
 var town_life
 var world: WorldView  # the generator's data as nodes, lamps and window light
@@ -73,6 +75,7 @@ var map: Map  # the paper map in the hand (M)
 var menu: Menu
 var playing := false  # false on the start screen: the camera turns slowly at the spawn
 const Journeys := preload("res://journeys.gd")
+const Discoveries := preload("res://discoveries.gd")
 const FRESH := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, fog = 0.0, season = 0, day = 0}  # the conditions in `state` a walk starts from; the rest of it is how the game looks
 var save_path := Journeys.session  # the walk being walked, or the one Fortsätt opens (journeys.gd)
 var walk_id := ""  # the walk's own, from its first step and for good; its photos carry it
@@ -198,6 +201,8 @@ func _ready() -> void:
 	quad.extra_cull_margin = 16384
 	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cam.add_child(quad)
+	quad.layers = 2  # not seen by discoveries.gd's camera, whose own pass is on layer 3
+	cam.cull_mask &= ~4
 	quad.position = Vector3(0, 0, -1)
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
@@ -228,6 +233,8 @@ func _ready() -> void:
 	camera = PhotoCamera.new(photo, post, view.material, acc, acc_rect)
 
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
+	discoveries = Discoveries.new()
+	add_child(discoveries)
 	audio = SoundScape.new()
 	add_child(audio)
 	music = MusicNode.new()
@@ -307,12 +314,13 @@ func _ready() -> void:
 	if shot.has("switch"):  # --switch=area: build another area after the first (verifies choosing a place from the menu)
 		set_area(shot.switch)
 		to_spawn()
-	if shot.has("menu"):  # --menu=start|places|journeys|end|rest|editor|pause|gallery|lenses: a menu screen for verification
+	if shot.has("menu"):  # --menu=start|places|journeys|journal|end|rest|editor|pause|gallery|lenses: a menu screen for verification
 		match shot.menu:
 			"start": playing = false; menu.show_start()
 			"places": playing = false; menu.show_places()
 			"editor": playing = false; menu.show_editor(area)
 			"journeys": playing = false; menu.show_journeys()
+			"journal": menu.back_to = "pause"; menu.show_journal()
 			"end": menu.show_end()
 			"rest": menu.show_rest(rests())
 			"pause": menu.show_pause()
@@ -497,6 +505,7 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 	world = null
 	world = WorldView.new(vp, post)
 	mist_at = Vector2.INF
+	finch_clock = -1.0
 	world.sync = not shot.is_empty() and not shot.has("stream")  # automation: a tile you near is built in that frame, so every run draws the same; --stream: as in play
 	world.stream = not shot.has("bench")  # the bench keeps measuring every tile of the place in view (tests/bench.sh's budgets)
 	if not at.is_finite() and shot.has("at"): at = Vector2(float(shot.at.split(",")[0]), float(shot.at.split(",")[1]))
@@ -559,6 +568,12 @@ func shoot() -> void:  # the picture is saved and shown for a moment
 	if photo.busy: return
 	audio.shutter(PhotoCamera.SHUTTERS[photo.sh])
 	var rec := capture_record()  # as the shutter opens: walking on during a long exposure does not move it
+	var seen_things: Array = []
+	if Journeys.counts(rec) or shot.has("look"):
+		var there := {domherre = world.finch_spots()}
+		var j := Discoveries.journal()
+		for id in there.keys(): if j.has(id) or j.has("err"): there.erase(id)  # it is in the journal already
+		if not discoveries.busy: discoveries.look(cam, float(vp.size.x) / vp.size.y, there, seen_things)  # beside the exposure: it sees what the opening shutter sees
 	if photo.body == 2:  # the rangefinder takes the picture through the lens, not through its finder window
 		photo.busy = true
 		lens_fov()
@@ -568,9 +583,15 @@ func shoot() -> void:  # the picture is saved and shown for a moment
 	if photo.body == 2: lens_fov(); apply_tod()  # back to the finder window, also after a cancel
 	if resize_pending: resize_pending = false; resize()
 	if img == null: return  # cancelled: the walk ended or the place changed
-	if shot.has("shoot"): img.save_png(shot.shot); get_tree().quit(); return
+	while discoveries.busy: await get_tree().process_frame
+	if shot.has("shoot"):
+		if shot.has("look"): print("in the picture: ", seen_things)  # --shoot --look: what a photo would put in the journal
+		img.save_png(shot.shot); get_tree().quit(); return
 	var path := Menu.save_photo(img, Menu.PHOTOS, Time.get_datetime_string_from_system().replace(":", "-"))
 	var noted := path != "" and Menu.save_record(path, rec)
+	var found := PackedStringArray()
+	for id: String in seen_things if path else []:
+		if Discoveries.enter(id, rec, path): found.append(Discoveries.KINDS[id].name.to_lower())
 	shots += 1
 	var me := shots
 	review.texture = ImageTexture.create_from_image(img)
@@ -582,12 +603,13 @@ func shoot() -> void:  # the picture is saved and shown for a moment
 	review.visible = false
 	note = ""
 	draw_hud()
+	if found: flash("Ny i fältjournalen: " + ", ".join(found))
 
 
 func capture_record() -> Dictionary:  # where, when and how a photo is taken, kept beside it so the spot can be found again (#40)
 	var L: Dictionary = PhotoCamera.CAM_LENSES[photo.lens]
 	return {v = 1, walk = walk_id, free = free_mode, area = area, x = player.x, z = player.z, eye_y = cam.position.y, yaw = player.yaw, pitch = player.pitch, stance = walker.stance,
-		season = state.season, day = sky.today(), hour = state.hour, cover = state.cover, precip = state.precip, fog = state.fog,
+		season = state.season, day = sky.today(), hour = state.hour, weather = sky.weather_name(), cover = state.cover, precip = state.precip, fog = state.fog,
 		lens = L.name, mm = L.f, body = PhotoCamera.BODIES[photo.body], f = PhotoCamera.APERTURES[photo.ap], s = PhotoCamera.SHUTTERS[photo.sh],
 		iso = PhotoCamera.ISOS[photo.iso], auto = photo.auto, af = photo.af, focus_m = null if photo.af else photo.focus}  # AF depth is measured in the shader: no distance to give
 
@@ -757,6 +779,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "pause": menu.close(); play()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["places", "journeys"]: menu.show_start()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["end", "rest"]: menu.show_pause()
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "journal": menu._back()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "editor": menu.show_places()
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_ESCAPE, KEY_O] and menu.screen == "lenses": menu.close()
 		return
@@ -1024,6 +1047,10 @@ func _process(dt: float) -> void:
 	world.update_near(cam.position, frame_n)
 	sward.update(world, cam.position)
 	if Vector2(player.x, player.z).distance_to(mist_at) > 300.0: mist_floor()
+	if frame_n % 30 == 0:
+		var now: float = sky.today() * 24.0 + state.hour
+		world.show_finches(Discoveries.finches_out(sky.today(), state.hour, sky.wind.length(), state.precip), cam.position, finch_clock < 0.0 or absf(now - finch_clock) > .5)
+		finch_clock = now
 	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: smoke.update(world.chimneys, cam.position)
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, Atmosphere.wind_sound(sky.wind.length()))
