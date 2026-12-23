@@ -67,7 +67,7 @@ The user has set the direction in issue #72: **journeys, a living calendar, disc
 2. **Calendar and weather** — seasons that change continuously with date, latitude and height; weather that favours striking but plausible conditions in coherent sequences; no instant weather or season switch inside a journey. First version in build 23 (D-016): the date runs, the nearest of the fixed looks follows it, and the player can rest until dawn, midday, evening or the blue hour. Build 24 (D-017, Experiment): the weather follows a course over days. Build 26 (D-020, Experiment): the looks glide into each other day by day.
 3. **Discovery and a field journal** — birds, cars, wildlife, natural phenomena and local events, found by being in the right place at the right time. First version in build 25 (D-018, Experiment): a bullfinch in winter, written into the field journal when photographed.
 4. **Journey awards** — badges, stamps and pins for real route coverage. First version in build 27 (D-021, Experiment): a cloth badge for walking all of Kungsleden through Sälka, over as many walks as it takes.
-5. **Optional activities** — photo bingo, themed series, assignments.
+5. **Optional activities** — photo bingo, themed series, assignments. First version in build 29 (D-022, Experiment): a photo bingo of nine subjects in the gallery, where the player decides what each picture shows.
 6. **Equipment** (Candidate) — new gear opens real photographic possibilities through the camera model.
 
 Each part is a Hypothesis until it is prototyped and played, and #72 is split into focused issues one phase at a time, after the foundation work (prio:P0–P1).

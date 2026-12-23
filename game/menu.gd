@@ -21,11 +21,12 @@ const PHOTOS := "user://photos"
 const Journeys := preload("res://journeys.gd")
 const Discoveries := preload("res://discoveries.gd")
 const Trails := preload("res://trails.gd")
+const Bingo := preload("res://bingo.gd")
 const HOURS := [["Morgon 08:00", 8.0], ["Middag 12:00", 12.0], ["Eftermiddag 16:00", 16.0], ["Kväll 19:00", 19.0], ["Blå timmen", NAN]]  # when a walk can start
 
-var screen := ""  # "", "start", "places", "journeys", "end", "rest", "resting", "editor", "loading", "pause", "gallery", "viewer", "lenses", "journal"
+var screen := ""  # "", "start", "places", "journeys", "end", "rest", "resting", "editor", "loading", "pause", "gallery", "viewer", "lenses", "journal", "bingo"
 var has_save := false
-const VERSION := "28"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "29"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []
@@ -617,6 +618,7 @@ func show_gallery() -> void:
 	root.add_child(top)
 	var back := _button("◀ Tillbaka", _back, top)
 	back.focus_mode = Control.FOCUS_ALL
+	_button("Fotobingo", show_bingo, top)
 	if files.size(): _button("Exportera alla", func() -> void: export_files(files), top)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"): _button("Öppna mappen", func() -> void: OS.shell_open(ProjectSettings.globalize_path(PHOTOS)), top)
 	_status(root)
@@ -687,6 +689,7 @@ func show_viewer(i: int) -> void:
 	if rec.get("area") is String and Areas.ALL.has(rec.area):
 		_button("Gå dit", func() -> void: revisit.emit(rec, false), row)
 		_button("Ta om bilden", func() -> void: revisit.emit(rec, true), row)
+	if Journeys.counts(rec): _button("Fotobingo", func() -> void: show_bingo(files[at]), row)
 	_button("Exportera", func() -> void: export_files([files[at]]), row)
 	var del := _button("Ta bort", Callable(), row)
 	del.pressed.connect(func() -> void:
@@ -699,6 +702,69 @@ func show_viewer(i: int) -> void:
 	say(files[i].get_file() + ("\n" + cap if cap else ""))
 	_show("viewer")
 	gallery.grab_focus()
+
+
+func show_bingo(photo := "") -> void:  # photo: the one to place; without it the card is only looked at
+	_clear()
+	_shade(.92)
+	var page := _page("Fotobingo")
+	var c := Bingo.card()
+	var lines := Bingo.full(c)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	page.add_child(grid)
+	for i in Bingo.SUBJECTS.size():
+		var id: String = Bingo.SUBJECTS[i][0]
+		var b := _button("", Callable(), grid)
+		b.custom_minimum_size = Vector2(180, 120)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		b.tooltip_text = Bingo.SUBJECTS[i][1]
+		if photo: b.pressed.connect(func() -> void: _place(id, photo))
+		elif c.has(id) and FileAccess.file_exists(PHOTOS + "/" + c[id].get_file()): b.pressed.connect(func() -> void: _list(); show_viewer(files.find(PHOTOS + "/" + c[id].get_file())))
+		else: b.pressed.connect(func() -> void: say("Bilden är borttagen. Välj en ny i galleriet." if c.has(id) else BINGO_HOW))
+		var file: String = PHOTOS + "/" + c[id].get_file() if c.has(id) else ""
+		var img := Image.load_from_file(file) if file and FileAccess.file_exists(file) else null
+		if img:
+			img.resize(480, roundi(480.0 * img.get_height() / img.get_width()), Image.INTERPOLATE_BILINEAR)
+			var pic := TextureRect.new()
+			pic.texture = ImageTexture.create_from_image(img)
+			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(pic)
+			pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+			pic.offset_bottom = -30
+		var name_ := Label.new()
+		name_.text = Bingo.SUBJECTS[i][1]
+		name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if c.has(id) else VERTICAL_ALIGNMENT_CENTER
+		name_.add_theme_font_size_override("font_size", 16 if c.has(id) else 20)
+		if lines.any(func(l: Array) -> bool: return i in l): name_.add_theme_color_override("font_color", Color("#d9a441"))  # in a full line
+		b.add_child(name_)
+		name_.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+	_status(page)
+	if c.has("err"): say("Fotobingot går inte att läsa. Det lämnas orört.")
+	elif photo: say("Vilken ruta hör bilden till? Du avgör själv vad den visar.")
+	elif c.is_empty(): say(BINGO_HOW)
+	var back := _button("Tillbaka", show_gallery, page)
+	_show("bingo")
+	back.grab_focus()
+
+
+const BINGO_HOW := "Öppna en bild i galleriet och välj Fotobingo. Du avgör själv vad den visar. Bilder från fritt läge räknas inte."
+
+
+func _place(id: String, photo: String) -> void:
+	var before := Bingo.full(Bingo.card())
+	if not Bingo.place(id, photo): say("Kunde inte spara"); return
+	show_bingo()
+	var now := Bingo.full(Bingo.card())
+	if now.size() == Bingo.LINES.size(): say("Hela brickan är full.")
+	elif now.any(func(l: Array) -> bool: return not l in before): say("Bingo! Tre i rad.")
 
 
 # get photos off the device: a download on the web, the system's save dialog where there is one, else a folder the user can reach

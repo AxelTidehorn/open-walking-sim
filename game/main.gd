@@ -316,7 +316,7 @@ func _ready() -> void:
 	if shot.has("switch"):  # --switch=area: build another area after the first (verifies choosing a place from the menu)
 		set_area(shot.switch)
 		to_spawn()
-	if shot.has("menu"):  # --menu=start|places|journeys|journal|end|rest|editor|pause|gallery|lenses: a menu screen for verification
+	if shot.has("menu"):  # --menu=start|places|journeys|journal|bingo|end|rest|editor|pause|gallery|lenses: a menu screen for verification
 		match shot.menu:
 			"start": playing = false; menu.show_start()
 			"places": playing = false; menu.show_places()
@@ -327,6 +327,7 @@ func _ready() -> void:
 			"rest": menu.show_rest(rests())
 			"pause": menu.show_pause()
 			"gallery": menu.show_gallery()
+			"bingo": menu.back_to = "pause"; menu.show_bingo()
 			"lenses": menu.show_lenses(photo.lens)
 
 
@@ -782,6 +783,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["places", "journeys"]: menu.show_start()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["end", "rest"]: menu.show_pause()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "journal": menu._back()
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "bingo": menu.show_gallery()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "editor": menu.show_places()
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_ESCAPE, KEY_O] and menu.screen == "lenses": menu.close()
 		return

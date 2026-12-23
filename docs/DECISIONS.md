@@ -315,3 +315,13 @@ Do not rewrite history to make an old decision look inevitable.
 - Alternatives considered: only the two ends (rejected: #72 asks for real coverage); saving every step of a walk (rejected: large, and nothing else needs it); trails derived from the map data while playing (rejected: the marks must stay the same when the data is fetched again).
 - Answered by the owner, 2026-12-23: running counts too, and the walked part shows on the paper map.
 - Open: which trails come next. When the place grows north, the trail here stays as it is and a longer one gets its own badge.
+
+## D-022 — Photo bingo: the player decides what the picture shows (#72)
+
+- Date: 2026-12-23
+- Status: Experiment. The owner asked for the next build in #72's order; the form, the nine subjects and where it lives are ours and unplayed.
+- Decision: one card of nine subjects, some plain (a bridge, a red car) and some open (silence, tracks). The player opens a photo in the gallery, chooses Fotobingo and puts it in a square. The game neither recognises the subject nor judges the picture. A photo sits in one square at a time and can be changed at any time. A full line or card gets one line of text on the page, nothing more: no points, no reward.
+- Where: from the gallery only. Nothing in the world, on the HUD or on the start screen asks for it.
+- Kept in the profile (`user://bingo.json`). Photos from free mode do not count, as in D-009. A deleted photo leaves its square filled, without the picture.
+- Alternatives considered: letting the game check the subject as for the bullfinch (rejected: it could never tell a reflection, backlight or silence, and it would refuse good answers); conditions the photo's note already holds, such as fog or a lens (rejected for now: a checklist of settings, not something to look for).
+- Open: whether one card is enough, whether subjects should change with place or season, themed series (photo marathons), and the rare event #72 asks to try beside it.
