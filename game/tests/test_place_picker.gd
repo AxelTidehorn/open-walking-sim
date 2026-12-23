@@ -2,6 +2,7 @@ extends SceneTree
 # #129: real menu controls, no world needed. Run with game/tests/run_all.sh.
 
 const MenuS = preload("res://menu.gd")
+const Journeys = preload("res://journeys.gd")
 var fail := 0
 var walks: Array[String] = []
 var resumes := 0
@@ -28,12 +29,13 @@ func _key(vp: SubViewport, code: Key) -> void:
 
 
 func _init() -> void:
+	Journeys.dir = "user://test_no_journeys"
 	var vp := SubViewport.new()
 	vp.size = Vector2i(1600, 900)
 	root.add_child(vp)
 	var menu := MenuS.new()
 	vp.add_child(menu)
-	menu.new_walk.connect(func(a: String) -> void: walks.append(a))
+	menu.new_walk.connect(func(a: String, _season: int, _hour: float, _free: bool) -> void: walks.append(a))
 	menu.resume.connect(func() -> void: resumes += 1)
 	await process_frame
 	for saved in [false, true]:
@@ -72,7 +74,7 @@ func _init() -> void:
 				var scroll := selected.get_parent().get_parent() as ScrollContainer
 				_check(scroll.get_global_rect().encloses(selected.get_global_rect()), "selected place clipped at 640x480")
 				_check(menu.place_preview.get_global_rect().position.x >= scroll.get_global_rect().end.x, "preview stacked in a landscape window")
-			for control in [menu.place_confirm, menu.place_edit, _button(menu, "Tillbaka"), menu.place_name, menu.place_preview]:
+			for control in [menu.place_confirm, menu.place_edit, menu.place_date, _button(menu, "Fritt läge: av"), _button(menu, "Tillbaka"), menu.place_name, menu.place_preview]:
 				_check(viewport_rect.encloses(control.get_global_rect()), "control overflow at %s: %s %s" % [dims, control, control.get_global_rect()])
 		_button(menu, "Tillbaka").pressed.emit()
 		_check(menu.screen == "start" and walks.is_empty(), "back started a walk")

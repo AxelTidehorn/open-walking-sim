@@ -72,8 +72,11 @@ var seen := ""  # the place, season and weather last shown
 var map: Map  # the paper map in the hand (M)
 var menu: Menu
 var playing := false  # false on the start screen: the camera turns slowly at the spawn
-var save_path := "user://save.json"  # a variable so the tests keep off the player's own
-const UNREADABLE := "Den sparade promenaden går inte att läsa"
+const Journeys := preload("res://journeys.gd")
+const FRESH := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, fog = 0.0, season = 0}  # the conditions in `state` a walk starts from; the rest of it is how the game looks
+var save_path := Journeys.session  # the walk being walked, or the one Fortsätt opens (journeys.gd)
+var walk_id := ""  # the walk's own, from its first step and for good; its photos carry it
+var free_mode := false  # free mode: time, weather and season at will, never a journey (D-009)
 var moving := false  # on the way to another place or tile: no saving (place and position do not belong together yet), no second journey
 const Traffic := preload("res://traffic.gd")
 const Train := preload("res://train.gd")
@@ -231,7 +234,7 @@ func _ready() -> void:
 	add_child(music)
 	get_viewport().size_changed.connect(resize)
 	resize()
-	if not shot.is_empty() and not ["start", "places", "editor"].has(shot.get("menu", "")):  # automation starts in its place; a player chooses one first and only that is built (#47)
+	if not shot.is_empty() and not ["start", "places", "journeys", "editor"].has(shot.get("menu", "")):  # automation starts in its place; a player chooses one first and only that is built (#47)
 		set_area(area)
 		if traffic and shot.has("trafficnear"): traffic.near = float(shot.trafficnear)
 		to_spawn()
@@ -255,9 +258,14 @@ func _ready() -> void:
 	apply_tod()
 	menu = Menu.new()
 	add_child(menu)
-	menu.new_walk.connect(func(a: String) -> void:
+	menu.new_walk.connect(func(a: String, season: int, hour: float, free_: bool) -> void:
 		if moving: return
+		if not begin(free_): menu.show_start("Den förra promenaden gick inte att spara undan"); return
 		await go_to(a, Vector2.INF)
+		state.merge(FRESH, true)
+		state.season = season
+		state.hour = dusk(-4.5) if is_nan(hour) else hour
+		sky.settle()
 		to_spawn()
 		play())
 	menu.edited.connect(func(a: String) -> void: if a == area: stale = true)
@@ -265,32 +273,64 @@ func _ready() -> void:
 	menu.revisit.connect(revisit)
 	menu.save.connect(func() -> void: menu.say("Sparat" if save_game() else "Kunde inte spara"))
 	menu.to_start.connect(func() -> void:
-		if not save_game(): menu.say("Kunde inte spara: promenaden är kvar här"); return
-		playing = false
-		camera.cancel()
-		if photo.on: act(KEY_C)
-		menu.has_save = true
-		menu.show_start())
+		if save_path == Journeys.session and not free_mode: menu.show_end(); return  # keep it as a journey or not: the player's choice
+		if save_game(): leave()
+		else: menu.say("Kunde inte spara: promenaden är kvar här"))
+	menu.keep.connect(func() -> void:
+		var to := Journeys.keep() if save_game() else ""
+		if to == "": menu.say("Kunde inte spara: promenaden är kvar här"); return
+		save_path = to
+		leave())
+	menu.discard.connect(func() -> void:  # the walk only: its photos are the profile's
+		if FileAccess.file_exists(save_path) and DirAccess.remove_absolute(save_path) != OK: menu.say("Kunde inte ta bort promenaden"); return
+		save_path = Journeys.latest()
+		leave())
+	menu.open_journey.connect(func(path: String) -> void:
+		if moving: return
+		save_path = path
+		resume_walk())
+	menu.journeys_changed.connect(func() -> void:
+		save_path = Journeys.latest()
+		menu.has_save = FileAccess.file_exists(save_path))
 	menu.lens_chosen.connect(func(i: int) -> void:
 		photo.lens = i
 		resize()
 		apply_tod())
 	menu.changed.connect(ui_refresh)
 	if shot.is_empty():
+		save_path = Journeys.latest()
 		menu.has_save = FileAccess.file_exists(save_path)
 		menu.show_start()
-	else: playing = true; announce()
+	else: free_mode = true; playing = true; announce()
 	if shot.has("switch"):  # --switch=area: build another area after the first (verifies choosing a place from the menu)
 		set_area(shot.switch)
 		to_spawn()
-	if shot.has("menu"):  # --menu=start|places|editor|pause|gallery|lenses: a menu screen for verification
+	if shot.has("menu"):  # --menu=start|places|journeys|end|editor|pause|gallery|lenses: a menu screen for verification
 		match shot.menu:
 			"start": playing = false; menu.show_start()
 			"places": playing = false; menu.show_places()
 			"editor": playing = false; menu.show_editor(area)
+			"journeys": playing = false; menu.show_journeys()
+			"end": menu.show_end()
 			"pause": menu.show_pause()
 			"gallery": menu.show_gallery()
 			"lenses": menu.show_lenses(photo.lens)
+
+
+func begin(free_: bool) -> bool:  # a new walk in the session's place; false if the one there could not be moved out of the way
+	if not Journeys.make_way(): return false
+	save_path = Journeys.session
+	walk_id = Journeys.new_id()
+	free_mode = free_
+	return true
+
+
+func leave() -> void:  # from a walk to the start screen
+	playing = false
+	camera.cancel()
+	if photo.on: act(KEY_C)
+	menu.has_save = FileAccess.file_exists(save_path)
+	menu.show_start()
 
 
 func go_to(a: String, p: Vector2) -> void:  # the place a, with the tile that holds p, built behind the loading screen if it is not there
@@ -308,13 +348,14 @@ func go_to(a: String, p: Vector2) -> void:  # the place a, with the tile that ho
 func resume_walk() -> void:  # Fortsätt: from the pause menu, or the saved walk from the start screen
 	if moving: return
 	if playing: play(); return
-	var note_ := await load_game()
-	if not playing and note_ == UNREADABLE: menu.show_start(note_); return
+	var d := Journeys.read(save_path)
+	if d.err: menu.show_start(d.err); return  # no world is built and the file is left alone
+	var note_ := await load_game(d)
 	play()
 	if note_: flash(note_)
 
 
-func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was taken (#41): same place or another; today's light and weather stay
+func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was taken (#41): same place or another; today's light and weather stay. To another place it is a walk of its own, in free mode: a journey stays where it is
 	var a = r.get("area")
 	var num := func(k: String, or_else: float) -> float:
 		var v = r.get(k)
@@ -324,11 +365,15 @@ func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was
 	if moving: return
 	camera.cancel()
 	var moved_place: bool = a != area or world == null
+	var own: bool = not playing or (a != area and not free_mode)
+	if own and playing and not save_game(): menu.say("Kunde inte spara: promenaden är kvar här"); return
 	await go_to(a, p)
 	var q := free_spot(p)
 	var lost := not q.is_finite()
 	if lost:  # the spot is inside something now (the world changed) or off the map
 		if not moved_place: menu.say("Platsen går inte att nå"); return
+	if own and not begin(true): playing = false; menu.show_start("Den förra promenaden gick inte att spara undan"); return
+	if lost:
 		to_spawn()
 		q = Vector2(player.x, player.z)
 	player.x = q.x
@@ -453,15 +498,17 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 
 
 func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment of the season's day
-	var d: int = Atmosphere.day_of(state.season)
 	state.cover = .95 if i == 2 else .3
 	var want: float = [4.5, 0.0, 0.0, -4.5, -99.0][i]
 	if i == 1 or i == 2: state.hour = 13.3; return
 	if i == 4: state.hour = .5; return
-	for k in 720:  # evening: the first minute the sun is below the wanted height
-		var h := 12.0 + k / 60.0
-		if Atmosphere.sun_pos(d, h).x < want: state.hour = h; return
-	state.hour = 23.9
+	state.hour = dusk(want)
+
+
+func dusk(want: float) -> float:  # evening: the first minute the sun is below the wanted height
+	for k in 720:
+		if Atmosphere.sun_pos(Atmosphere.day_of(state.season), 12.0 + k / 60.0).x < want: return 12.0 + k / 60.0
+	return 23.9
 
 
 func apply_tod() -> void:
@@ -520,7 +567,7 @@ func shoot() -> void:  # the picture is saved and shown for a moment
 
 func capture_record() -> Dictionary:  # where, when and how a photo is taken, kept beside it so the spot can be found again (#40)
 	var L: Dictionary = PhotoCamera.CAM_LENSES[photo.lens]
-	return {v = 1, area = area, x = player.x, z = player.z, eye_y = cam.position.y, yaw = player.yaw, pitch = player.pitch, stance = walker.stance,
+	return {v = 1, walk = walk_id, free = free_mode, area = area, x = player.x, z = player.z, eye_y = cam.position.y, yaw = player.yaw, pitch = player.pitch, stance = walker.stance,
 		season = state.season, day = Atmosphere.day_of(state.season), hour = state.hour, cover = state.cover, precip = state.precip, fog = state.fog,
 		lens = L.name, mm = L.f, body = PhotoCamera.BODIES[photo.body], f = PhotoCamera.APERTURES[photo.ap], s = PhotoCamera.SHUTTERS[photo.sh],
 		iso = PhotoCamera.ISOS[photo.iso], auto = photo.auto, af = photo.af, focus_m = null if photo.af else photo.focus}  # AF depth is measured in the shader: no distance to give
@@ -552,7 +599,7 @@ func draw_hud() -> void:  # quiet by default: what changed for a moment, the hel
 			var info := func(i: int) -> int: return RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, i) + RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, i)
 			lines.append("Bildruta: skript %.1f ms · rita (CPU) %.1f ms · grafik (GPU) %.1f ms · %d ritanrop · %.2f M trianglar" % [script_ms, RenderingServer.viewport_get_measured_render_time_cpu(rid), RenderingServer.viewport_get_measured_render_time_gpu(rid),
 				info.call(RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), info.call(RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6])
-		if diag: lines.append("Godot %s · %s · %d fps · %s\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nT +1 timme · U väder · Y årstid · P upplösning · K palett · B dither · L ljus · G grain · F3 dölj" % [
+		if diag: lines.append("Godot %s · %s · %d fps · %s\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nT +1 timme · U väder · Y årstid (fritt läge) · P upplösning · K palett · B dither · L ljus · G grain · F3 dölj" % [
 			Engine.get_version_info().string, RenderingServer.get_current_rendering_method(), Engine.get_frames_per_second(), clock_text(), ROWS[state.rows],
 			"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]])
 	if note: lines.append(note)  # a save message or failure shows even with the HUD hidden
@@ -689,7 +736,8 @@ func lens_fov() -> void:  # the field of view: the lens's, or the rangefinder's 
 func _unhandled_input(e: InputEvent) -> void:
 	if menu and menu.visible:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "pause": menu.close(); play()
-		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "places": menu.show_start()
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["places", "journeys"]: menu.show_start()
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "end": menu.show_pause()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "editor": menu.show_places()
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_ESCAPE, KEY_O] and menu.screen == "lenses": menu.close()
 		return
@@ -740,6 +788,7 @@ func focus_tap(p: Vector2) -> void:  # the A1's focus point nearest a tap inside
 func act(key: int) -> void:
 	if photo.busy and key in BUSY_KEYS: return  # the shutter is open: one picture, one camera setting
 	if photo.on and key in [KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_O, KEY_TAB, KEY_F]: audio.click()
+	if key in [KEY_T, KEY_U, KEY_Y] and not free_mode: flash("Tid, väder och årstid ändras bara i fritt läge"); return
 	match key:
 		KEY_T: state.hour = fposmod(state.hour + 1, 24); announce()
 		KEY_U: sky.set_weather_now(); announce()
@@ -804,41 +853,22 @@ func ui_refresh() -> void:  # a menu covers the HUD, the viewfinder marks and th
 	draw_hud()
 
 
-# one save: where you stand, the preset and the camera. shortcut: plain JSON of these dictionaries; the persistence model is still a hypothesis
-func save_game() -> bool:  # written beside the old save, read back and only then put in its place: a failure leaves the old one as it was
+func save_game() -> bool:  # where you stand, the conditions and the camera, to the walk's own file (journeys.gd has the format). shortcut: plain JSON of these dictionaries
 	if moving or world == null: return false
 	var ph := {}
 	for k in PhotoCamera.SAVED: ph[k] = photo[k]
-	var text := JSON.stringify({area = area, player = player, state = state, photo = ph})
-	var part := save_path + ".part"  # never read as a save
-	var f := FileAccess.open(part, FileAccess.WRITE)
-	if f == null: return false
-	f.store_string(text)
-	f.close()
-	# shortcut: on Windows Godot's rename removes the old file first, so a crash in that instant leaves only the .part; keep a second copy if it ever happens
-	if FileAccess.get_file_as_string(part) == text and DirAccess.rename_absolute(part, save_path) == OK: return true
-	DirAccess.remove_absolute(part)
-	return false
+	return Journeys.write(save_path, {v = Journeys.V, id = walk_id, free = free_mode, area = area, player = player, state = state, weather = sky.coming(), photo = ph})
 
 
-func read_save() -> Dictionary:  # {} when missing, too big, damaged or from a place this build does not have
-	var f := FileAccess.open(save_path, FileAccess.READ)
-	if f == null or f.get_length() > 65536: return {}
-	var json := JSON.new()  # parse_string would print an error for a damaged file
-	if json.parse(f.get_as_text()) != OK or not json.data is Dictionary: return {}
-	var d: Dictionary = json.data
-	if not d.has("area"): d.area = area  # saves from before there was more than one place
-	return d if d.area is String and Areas.ALL.has(d.area) else {}
-
-
-func load_game() -> String:  # stand where the save says; returns what to tell the player, "" when all is as it was
-	var d := read_save()
-	if d.is_empty(): return UNREADABLE  # no world is built and the file is left alone
+func load_game(d: Dictionary) -> String:  # stand where the save says; returns what to tell the player, "" when all is as it was
+	walk_id = save_path.get_file().get_basename() if save_path != Journeys.session else d.id if d.get("id") is String and d.id else Journeys.new_id()
+	free_mode = d.get("free") is bool and d.free
 	var at = d.get("player")
 	var ok: bool = at is Dictionary and at.get("x") is float and at.get("z") is float
 	var p := Vector2(at.x, at.z) if ok else Vector2.INF  # INF: the start
 	camera.cancel()
 	await go_to(d.area, p)
+	state.merge(FRESH, true)  # nothing of the walk before
 	for pair in [[player, d.get("player", {}), player.keys()], [state, d.get("state", {}), state.keys()], [photo, d.get("photo", {}), PhotoCamera.SAVED]]:
 		if not pair[1] is Dictionary: continue
 		for k in pair[1]:
@@ -849,12 +879,9 @@ func load_game() -> String:  # stand where the save says; returns what to tell t
 	state.rows = clampi(state.rows, 0, ROWS.size() - 1)
 	state.grain = clampi(state.grain, 0, GRAIN.size() - 1)
 	state.lens = clampi(state.lens, 0, LENS.size() - 1)
-	sky.target = state.cover  # the weather carries on from the saved sky instead of drifting back to the default
 	state.rain_kind = clampi(state.rain_kind, 0, Atmosphere.RAINS.size() - 1)
 	state.moist = clampf(state.moist, 0.0, 1.0)
-	sky.precip_to = state.precip
-	sky.spell = state.precip
-	sky.fog_to = state.fog
+	sky.settle(d.get("weather"))
 	resize()
 	player.pitch = clampf(player.pitch, -1.4, 1.4)
 	foot = INF  # a new place or start: the level comes afresh

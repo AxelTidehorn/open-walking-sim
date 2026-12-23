@@ -2,7 +2,11 @@ extends Control
 # Start screen, pause menu and photo gallery, drawn over the running world. main.gd owns the game state and the save file;
 # this only shows screens and says what was chosen.
 
-signal new_walk(area: String)  # the place to start in (areas.gd)
+signal new_walk(area: String, season: int, hour: float, free_mode: bool)  # the place (areas.gd) and moment to start in; hour NAN: its blue hour
+signal keep  # the walk being left becomes a journey
+signal discard  # or is thrown away; the photos stay
+signal open_journey(path: String)
+signal journeys_changed  # one was deleted
 signal edited(area: String)  # its map was changed by hand (editor.gd): what is built no longer matches
 signal resume
 signal save
@@ -12,10 +16,12 @@ signal lens_chosen(i: int)  # the lens picker: index into PhotoCamera.CAM_LENSES
 signal changed  # shown or hidden: main hides its HUD and buttons behind a menu
 
 const PHOTOS := "user://photos"
+const Journeys := preload("res://journeys.gd")
+const HOURS := [["Morgon 08:00", 8.0], ["Middag 12:00", 12.0], ["Eftermiddag 16:00", 16.0], ["Kväll 19:00", 19.0], ["Blå timmen", NAN]]  # when a walk can start
 
-var screen := ""  # "", "start", "places", "editor", "loading", "pause", "gallery", "viewer", "lenses"
+var screen := ""  # "", "start", "places", "journeys", "end", "editor", "loading", "pause", "gallery", "viewer", "lenses"
 var has_save := false
-const VERSION := "21"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "22"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []
@@ -30,6 +36,10 @@ var place_preview: TextureRect
 var place_confirm: Button
 var place_edit: Button
 var place_buttons: Dictionary = {}
+var place_date: OptionButton
+var season := 0  # the last choices, kept through the map editor and to the next walk
+var hour := HOURS.size() - 1  # the blue hour (D-002)
+var free_mode := false
 
 
 func _ready() -> void:
@@ -49,6 +59,7 @@ func _clear() -> void:
 	place_preview = null
 	place_confirm = null
 	place_edit = null
+	place_date = null
 	status = null
 
 
@@ -164,6 +175,7 @@ func show_start(note := "") -> void:  # note: why you are back here
 	if note: _status(v); say(note)
 	if has_save: _button("Fortsätt", func() -> void: close(); resume.emit(), v)
 	_button("Ny promenad", show_places, v)
+	if not Journeys.list().is_empty(): _button("Resor", show_journeys, v)
 	_button("Galleri", func() -> void: back_to = "start"; show_gallery(), v)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"): _button("Avsluta", func() -> void: get_tree().quit(), v)
 	var actions := v.find_children("*", "Button", false, false)
@@ -226,9 +238,24 @@ func show_places() -> void:
 	place_sub.add_theme_font_size_override("font_size", 20)
 	place_sub.add_theme_color_override("font_color", Color("#b8b0a0"))
 	detail.add_child(place_sub)
-	place_edit = _button("Ändra kartan", func() -> void: show_editor(selected_area), detail)  # not in the footer: three buttons do not fit a narrow window
-	place_edit.custom_minimum_size.x = 160
-	place_edit.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var choices := HFlowContainer.new()  # wraps in a narrow window
+	choices.add_theme_constant_override("h_separation", 8)
+	choices.add_theme_constant_override("v_separation", 6)
+	detail.add_child(choices)
+	place_date = _choice(choices, func(i: int) -> void: season = i)
+	for S: Dictionary in Atmosphere.SEASONS: place_date.add_item(S.name)
+	place_date.select(season)
+	var time := _choice(choices, func(i: int) -> void: hour = i)
+	for h: Array in HOURS: time.add_item(h[0])
+	time.select(hour)
+	var label := func() -> String: return "Fritt läge: " + ("på" if free_mode else "av")
+	var free_box := _button(label.call(), Callable(), choices)  # a check box's empty square hardly shows on the dark theme
+	free_box.tooltip_text = "Ändra tid, väder och årstid när du vill. Promenaden kan inte bli en resa."
+	free_box.add_theme_font_size_override("font_size", 16)
+	free_box.toggle_mode = true
+	free_box.button_pressed = free_mode
+	free_box.toggled.connect(func(on: bool) -> void: free_mode = on; free_box.text = label.call())
+	place_edit = _button("Ändra kartan", func() -> void: show_editor(selected_area), choices)
 
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 12)
@@ -265,7 +292,89 @@ func _select_place(a: String) -> void:
 	place_preview.texture = load(path) if ResourceLoader.exists(path) else null
 	place_preview.visible = place_preview.texture != null
 	place_confirm.disabled = false
+	for i in Atmosphere.SEASONS.size(): place_date.set_item_text(i, "%s, %s" % [Atmosphere.SEASONS[i].name, Atmosphere.date_text(Atmosphere.day_of(i, Areas.ALL[a].fjall))])  # the fjäll's autumn comes earlier
 	place_edit.disabled = Areas.ALL[a].fjall  # its huts are not the map's buildings (FjallGenerator._huts)
+
+
+func _choice(parent: Control, chosen: Callable) -> OptionButton:
+	var o := OptionButton.new()
+	o.focus_mode = Control.FOCUS_ALL
+	o.custom_minimum_size = Vector2(0, 44)
+	o.add_theme_font_size_override("font_size", 16)
+	o.item_selected.connect(chosen)
+	parent.add_child(o)
+	return o
+
+
+func show_journeys() -> void:
+	_clear()
+	_shade(.88)
+	var page := _page("Resor")
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(scroll)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 8)
+	scroll.add_child(v)
+	var first: Button
+	for path in Journeys.list():
+		var d := Journeys.read(path)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		v.add_child(row)
+		var b := _button(journey_text(d) + "\nSparad " + _saved_at(path), func() -> void: open_journey.emit(path), row)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 60
+		b.disabled = d.err != ""  # left alone: another version of the game may read it
+		if not first and not b.disabled: first = b
+		var del := _button("Ta bort", Callable(), row)
+		del.custom_minimum_size.x = 110
+		del.pressed.connect(func() -> void:
+			if del.text != "Säker?": del.text = "Säker?"; return
+			if DirAccess.remove_absolute(path) != OK: say("Kunde inte ta bort resan"); return
+			journeys_changed.emit()
+			show_journeys())
+	_status(page)
+	if v.get_child_count() == 0: say("Inga sparade resor")
+	var back := _button("Tillbaka", show_start, page)
+	_show("journeys")
+	(first if first else back).grab_focus()
+
+
+static func journey_text(d: Dictionary) -> String:  # "Vrigstad · 5 juli 22:41 · Sommar", or why it cannot be walked
+	if d.err: return d.err
+	var st = d.get("state")
+	var i = st.get("season") if st is Dictionary else null
+	var h = st.get("hour") if st is Dictionary else null
+	var A: Dictionary = Areas.ALL[d.area]
+	if not i is float or i < 0 or i >= Atmosphere.SEASONS.size() or not h is float or h < 0 or h >= 24: return A.name
+	return "%s · %s · %s" % [A.name, Atmosphere.moment_text(Atmosphere.day_of(int(i), A.fjall), h), Atmosphere.SEASONS[int(i)].name]
+
+
+func _saved_at(path: String) -> String:  # the player's own clock
+	var t := Time.get_datetime_dict_from_unix_time(FileAccess.get_modified_time(path) + int(Time.get_time_zone_from_system().bias) * 60)
+	return "%d %s %d %02d:%02d" % [t.day, Atmosphere.MONTHS[t.month - 1], t.year, t.hour, t.minute]
+
+
+func show_end() -> void:  # leaving a walk nobody has decided about
+	_clear()
+	_shade(.55)
+	var v := _column("Behåll promenaden?")
+	var yes := _button("Behåll som resa", func() -> void: keep.emit(), v)
+	var no := _button("Släng promenaden", Callable(), v)
+	no.pressed.connect(func() -> void:
+		if no.text != "Säker?": no.text = "Säker?"; return
+		discard.emit())
+	_button("Tillbaka", show_pause, v)
+	_status(v)
+	say("Bilderna finns kvar i galleriet hur du än väljer.")
+	_show("end")
+	yes.grab_focus()
 
 
 func show_editor(a: String) -> void:
@@ -291,7 +400,7 @@ func _confirm_place() -> void:
 	if not screen in ["places", "editor"] or not Areas.ORDER.has(selected_area): return
 	var a := selected_area
 	loading(Areas.ALL[a].name)  # changes screen synchronously; another confirm cannot start another build
-	new_walk.emit(a)
+	new_walk.emit(a, season, HOURS[hour][1], free_mode)
 
 
 func loading(place: String) -> void:  # shown while main builds the world: the menu is not closed until it is done
@@ -391,11 +500,7 @@ static func caption(r: Dictionary) -> String:  # "Moheda · 5 juli 22:41 · 50 m
 	var d: float = num.call("day")
 	var h: float = num.call("hour")
 	if d >= 1 and d <= 365 and h >= 0 and h < 24:
-		var m := 0
-		var days := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-		var dd := int(d)
-		while dd > days[m]: dd -= days[m]; m += 1
-		t.append("%d %s %02d:%02d" % [dd, Atmosphere.MONTHS[m], int(h), int(fmod(h, 1.0) * 60)])
+		t.append(Atmosphere.moment_text(int(d), h))
 	if r.get("lens") is String: t.append(r.lens.left(40))
 	if num.call("f") > 0: t.append("f/" + ("%.1f" % num.call("f")).trim_suffix(".0"))
 	var s: float = num.call("s")
