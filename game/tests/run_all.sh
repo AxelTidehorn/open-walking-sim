@@ -56,6 +56,7 @@ tests=(
   test_ducks.gd
   test_discoveries.gd
   test_trails.gd
+  test_bingo.gd
   test_walker.gd
   test_weather.gd
 )
