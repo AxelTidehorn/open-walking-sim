@@ -1055,6 +1055,7 @@ func _process(dt: float) -> void:
 	if frame_n % 15 == 0 and playing and not (free_mode or menu.visible or moving or route) and Trails.TRAILS.values().any(func(t: Dictionary) -> bool: return t.area == area):
 		var done := Trails.walk(area, Vector2(player.x, player.z), {area = area, day = sky.today(), hour = state.hour, weather = sky.weather_name(), walk = walk_id})
 		if done: flash("Nytt märke i fältjournalen: " + Trails.TRAILS[done].name)
+	if frame_n % 15 == 0 and map.open: map.ink(Trails.path_walked(area))
 	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: smoke.update(world.chimneys, cam.position)
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, Atmosphere.wind_sound(sky.wind.length()))

@@ -31,6 +31,7 @@ func _init() -> void:
 	var note := {area = "salka", day = 220, hour = 14.5, weather = "Klart"}
 	check(T.walk("salka", M[0] + Vector2(40, 0), note) == "" and T.walk("moheda", M[0], note) == "" and T.book().is_empty(), "beside the trail, or elsewhere: nothing")
 	for k in [0, M.size() - 1]: T.walk("salka", M[k], note)
+	check(T.path_walked("salka").size() < 8 and T.path_walked("moheda").is_empty(), "on the map: only the ends")
 	check(T.walked(T.book(), ID).size() < 6 and not T.book()[ID].has("done"), "both ends only: no badge")
 	var got := []
 	for k in range(M.size() - 1, -1, -1):  # southwards end first, 8 m to the side
@@ -40,6 +41,7 @@ func _init() -> void:
 	check(got == [ID] and T.book()[ID].done.day == 220.0, "all of it, the other way: one badge")
 	for k in M.size(): check(T.walk("salka", M[k], {day = 1}) == "", "never again")
 	check(T.book()[ID].done.day == 220.0, "the first time stays")
+	check(T.path_walked("salka").size() == (M.size() - 1) * 2, "on the map: a finished trail is whole")
 
 	FileAccess.open(T.path, FileAccess.WRITE).store_string('{"v": 1, "trails": {"%s": {"walked": [3, 3, -1, 99999, "x"]}}}' % ID)
 	check(T.walked(T.book(), ID) == [3], "only marks the trail has")
