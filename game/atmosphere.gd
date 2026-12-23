@@ -81,7 +81,11 @@ var spell := 0.0  # the weather's rain or snow, as strong as its kind (RAINS); s
 var burst := 0.0  # game seconds to a shower's start or end
 var drop := .5  # the kind of rain's drop size now (RAINS), for snow.gd
 var fog_to := 0.0  # fog (state.fog) drifts toward this
-var next := 1800.0  # game seconds until a new weather
+var next := 1800.0  # game seconds until the sky shifts within its phase
+var phase := 0  # where in the weather's course we are (PHASES)
+var kind := 1  # and its rain (RAINS); state.rain_kind is what falls now
+var left := 0.0  # game seconds of the phase
+var dry := 1e6  # game seconds since it rained
 # The one wind (#56): metres a second over the place's x (east) and z (south), pointing where it blows to. Clouds, rain, snow, leaves, motes, smoke, crowns,
 # crops and the sound all take it from here. `wind` eases toward `wind_to` in game time (step); what it carries is summed in real time (blow), as the rain falls,
 # since time x wind would throw every drop sideways each time the wind turned.
@@ -258,7 +262,7 @@ func clock_text() -> String: return "%s · %s" % [moment_text(today(), state.hou
 
 
 func coming() -> Dictionary:  # what the sky is on its way to and the wind, for the save: `state` has only the sky now
-	return {target = target, precip_to = precip_to, spell = spell, burst = burst, fog_to = fog_to, next = next, wx = wind.x, wz = wind.y, wtx = wind_to.x, wtz = wind_to.y}
+	return {target = target, precip_to = precip_to, spell = spell, burst = burst, fog_to = fog_to, next = next, phase = phase, kind = kind, left = left, dry = dry, wx = wind.x, wz = wind.y, wtx = wind_to.x, wtz = wind_to.y}
 
 
 static func hours_to(now: float, to: float) -> float:  # on the clock now is a whole day off, not no time at all
@@ -288,8 +292,55 @@ func settle(saved = null) -> void:  # a walk begins or is taken up again: the we
 	target = w.target; precip_to = w.precip_to; spell = w.spell; burst = w.burst; fog_to = w.fog_to; next = w.next
 	wind = Vector2(w.wx, w.wz)
 	wind_to = Vector2(w.wtx, w.wtz)
+	_phase_of_sky()
+	dry = 1e6
+	if saved is Dictionary and saved.get("phase") is float and saved.get("kind") is float and saved.get("left") is float and saved.get("dry") is float:  # not in saves from before build 24
+		phase = clampi(int(saved.phase), 0, PHASES.size() - 1)
+		kind = clampi(int(saved.kind), 0, RAINS.size() - 1)
+		left = clampf(saved.left, 0.0, 4e5)
+		dry = clampf(saved.dry, 0.0, 1e6)
 	aurora = 0.0
 	aurora_to = 0.0
+
+
+# The weather comes in phases that follow each other over days (#72, D-017, Experiment): hours they last, cloud cover, the chance of rain at each shift, wind in m/s,
+# and what comes after with its share. A high, clouds moving in, the front's rain, showers behind it, clearing; or grey and still. shortcut: one chain for the whole country; give a place its own when one feels wrong
+const PHASES := [
+	{hours = [16, 60], cover = [.05, .5], wet = 0.0, wind = [1, 5], then = [[1, .85], [5, .15]]},
+	{hours = [5, 10], cover = [.4, .92], wet = 0.0, wind = [4, 8], then = [[2, .85], [4, .15]]},  # now and then the front misses
+	{hours = [4, 12], cover = [.9, 1.0], wet = .85, wind = [5, 11], then = [[3, .75], [5, .25]]},
+	{hours = [4, 12], cover = [.5, .8], wet = .5, wind = [5, 10], then = [[4, .8], [1, .2]]},
+	{hours = [6, 14], cover = [.1, .4], wet = 0.0, wind = [1, 4], then = [[0, .5], [1, .5]]},
+	{hours = [10, 36], cover = [.8, .95], wet = .2, wind = [1, 4], then = [[4, .6], [1, .4]]},
+]
+const KINDS := [2, 3, 5]  # the phases with rain of their own
+
+
+func _next_phase() -> void:
+	var k := wrng.randf()
+	for t: Array in PHASES[phase].then:
+		phase = t[0]
+		k -= t[1]
+		if k < 0.0: break
+	_enter()
+
+
+func _enter() -> void:  # how long the phase lasts, its kind of rain (RAINS), and the wind's turn as the front passes
+	var warm := today() > 120 and today() < 250
+	left = wrng.randf_range(PHASES[phase].hours[0], PHASES[phase].hours[1]) * 3600.0 * ((1.2 if warm else .6) if phase == 0 else 1.0)
+	var k := wrng.randf()
+	if phase == 2: kind = (3 if k < .2 else 1 if k < .85 else 0) if warm else (0 if k < .35 else 1)
+	elif phase == 3: kind = 2; wind_to = wind_to.rotated(1.2)
+	elif phase == 5: kind = 0
+
+
+func _phase_of_sky() -> void:  # the sky was set by hand, or a walk begins: somewhere in a phase that looks like it
+	if state.precip > .2: phase = 3 if RAINS[state.get("rain_kind", 1)].has("shower") else 2
+	elif state.cover > .75: phase = 5
+	elif state.cover > .45: phase = 1
+	else: phase = [0, 0, 1, 4][wrng.randi() % 4]
+	_enter()
+	left *= wrng.randf()
 
 
 func set_weather_now() -> void:  # the next weather in WEATHERS, at once
@@ -299,6 +350,7 @@ func set_weather_now() -> void:  # the next weather in WEATHERS, at once
 	burst = 600.0  # a shower starts at once
 	state.cover = target; state.precip = precip_to; state.fog = fog_to
 	if not cold(state.season): state.moist = maxf(state.get("moist", 0.0), state.precip)  # rain at once is wet at once; clearing leaves it to dry
+	_phase_of_sky()
 	next = 2400.0
 
 
@@ -309,17 +361,22 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 		state.day = today() % 365 + 1
 		state.season = season_on(state.day)
 	next -= dt
-	if next < 0:  # a new weather on the way: cover heads somewhere near where it is, the wind turns
+	left -= dt
+	dry = 0.0 if state.precip > .2 else dry + dt
+	if next < 0:  # within the phase the sky and the wind keep shifting
 		next = wrng.randf_range(1200, 4000)
-		target = clampf(target + wrng.randf_range(-.5, .5), 0, 1)
-		wind_to = Vector2.from_angle(wrng.randf() * TAU) * wrng.randf_range(1, 11)
-		var wet := (target > .75 and wrng.randf() < .55) or (cold(state.season) and wrng.randf() < .15)  # so a winter is not always snowing, a summer can rain, and snow falls from a clear sky now and then
-		var d := today()
-		var k := wrng.randf()  # summer rain comes mostly in showers, now and then a cloudburst; the rest of the year drizzle and steady rain
-		state.rain_kind = (2 if k < .45 else 3 if k < .55 else 1 if k < .85 else 0) if d > 140 and d < 250 else (0 if k < .35 else 1 if k < .85 else 2)
+		if left <= 0.0: _next_phase()
+		var P: Dictionary = PHASES[phase]
+		target = minf(maxf(state.cover, .4) + wrng.randf_range(.1, .2), .92) if phase == 1 else wrng.randf_range(P.cover[0], P.cover[1])  # clouds move in step by step
+		wind_to = Vector2.from_angle(wind_to.angle() + wrng.randf_range(-.4, .4)) * wrng.randf_range(P.wind[0], P.wind[1])
+		var wet: bool = wrng.randf() < P.wet
+		if not wet and cold(state.season) and phase != 1 and wrng.randf() < .08: wet = true; state.rain_kind = 0  # light snow now and then, from a clear sky too
+		elif phase in KINDS: state.rain_kind = kind
 		spell = RAINS[state.rain_kind].precip if wet else 0.0
 		precip_to = spell
-		fog_to = 1.0 if wind_to.length() < 5 and target > .3 and target < .85 and wrng.randf() < .3 else 0.0  # fog on still days
+		var damp := dry < 72000.0 or today() > 230  # rain within 20 hours, or the season's own
+		if state.hour >= 8.5 or state.hour < 1.0 or wind_to.length() >= 4.0: fog_to = 0.0  # morning fog: it forms in a still, damp, open night and is gone by mid-morning
+		elif damp and target < .6 and wrng.randf() < .15: fog_to = 1.0
 	var showers: bool = spell > 0.0 and RAINS[state.get("rain_kind", 1)].has("shower")
 	if showers:  # within a showery spell the rain comes and goes
 		burst -= dt

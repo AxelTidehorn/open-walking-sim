@@ -51,7 +51,7 @@ func _init() -> void:
 	print("midges: fjäll %.2f, Moheda %.2f, by water %.2f" % [fj, mo, mw])
 	ok = ok and fj > .9 and mo < .3 and mw > mo and Swarm.amount(20, 21.0, 1.0, 0.0, 68.0, 0.0) == 0.0
 	ok = ok and Swarm.amount(195, 21.0, 9.0, 0.0, 68.0, 0.0) == 0.0 and Swarm.amount(195, 21.0, 1.0, 1.0, 68.0, 0.0) == 0.0
-	ok = _calendar() and _wind() and _aurora() and ok
+	ok = _calendar() and _phases() and _wind() and _aurora() and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 
@@ -92,6 +92,48 @@ func _calendar() -> bool:  # #80: midnight is the next day, the look follows the
 	A.lat = 68.0
 	ok = _check(is_nan(A.sun_at(172, -4.5, true)) and is_nan(A.sun_at(172, -4.5, false)), "a blue hour under the midnight sun") and ok
 	A.lat = lat
+	return ok
+
+
+func _phases() -> bool:  # D-017: the weather comes in a course over days: rain out of gathered cloud, fog in the morning only, and it is taken up again where it was
+	var A = load("res://atmosphere.gd")
+	var ok := true
+	for s in [[0, 186, 5, 20], [2, 274, 8, 28], [5, 20, 12, 40]]:  # season, day, the share of wet hours in % at least and at most
+		var st := {hour = 12.0, cover = .3, precip = 0.0, fog = 0.0, moist = 0.0, season = s[0]}
+		var a = A.new(st, null, null)
+		a.wrng.seed = 7
+		var covers := []
+		var wet := 0
+		var fog := 0
+		var spells := 0
+		var sudden := 0
+		var late := 0
+		var was := false
+		for h in 24 * 100:
+			for k in 30: a.step(120.0)
+			st.season = s[0]; st.day = s[1]  # the same day over and over
+			var rains: bool = st.precip > .2
+			wet += int(rains)
+			if rains and not was:
+				spells += 1
+				if covers.slice(-3).max() < .5: sudden += 1
+			was = rains
+			covers.append(st.cover)
+			fog += int(st.fog > .5)
+			late += int(st.fog > .5 and (st.hour > 10.5 or st.hour < 1.0))
+		ok = _check(wet >= 24 * s[2] and wet <= 24 * s[3], "%s: wet %d %% of the time" % [A.SEASONS[s[0]].name, wet / 24]) and ok
+		ok = _check(fog > 0 and late == 0, "%s: fog %d h, %d of them at the wrong time of day" % [A.SEASONS[s[0]].name, fog, late]) and ok
+		if s[0] != 5: ok = _check(spells > 20 and sudden <= spells / 20, "%s: %d of %d rains out of a clear sky" % [A.SEASONS[s[0]].name, sudden, spells]) and ok  # light snow may
+	var st := {hour = 12.0, cover = .95, precip = .8, rain_kind = 1, fog = 0.0, season = 0}
+	var a = A.new(st, null, null)
+	a.phase = 2; a.kind = 3; a.left = 7200.0; a.dry = 0.0
+	var b = A.new(st, null, null)
+	b.settle(JSON.parse_string(JSON.stringify(a.coming())))
+	ok = _check(b.phase == 2 and b.kind == 3 and b.left == 7200.0 and b.dry == 0.0, "the course was not taken up again: %s" % b.coming()) and ok
+	b.settle({target = .2, phase = 99.0, kind = -4.0, left = 1e30, dry = -1.0})
+	ok = _check(b.phase == A.PHASES.size() - 1 and b.kind == 0 and b.left <= 4e5 and b.dry == 0.0, "a damaged course: %s" % b.coming()) and ok
+	b.settle({target = .9})
+	ok = _check(b.phase == 2 and b.left > 0.0, "a save from before phases, in rain: %s" % b.coming()) and ok
 	return ok
 
 

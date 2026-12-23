@@ -265,3 +265,13 @@ Do not rewrite history to make an old decision look inevitable.
   - **Rest:** *Vila* in the pause menu goes on to the next dawn, midday, evening (19:00) or blue hour, across midnight if need be. The weather is stepped through that time as in play, not set. Dawn and the blue hour are not offered where the sun does not pass −4.5° that day.
 - Not done: #80 asked for two timed runs of a trail (1:4 against another pace) before settling the clock. The owner settled it without them; the comparison is still open if the pace feels wrong on a longer hike.
 - Open: whether rest should later need a place; resting several days at once; what resting does to people and cars already in view (they stand where they stood).
+
+## D-017 — Weather as a course of phases over days (#72)
+
+- Date: 2026-12-23
+- Status: Experiment. The owner asked for weather that hangs together over days; the phases and their figures are ours and unplayed.
+- Decision: the weather is in one of six phases (`Atmosphere.PHASES`): a high, clouds moving in, the front's rain, showers behind it, clearing, or grey and still. Each lasts hours to days and leads to the next by fixed shares. Within a phase the sky and wind keep shifting every 20-65 game minutes as before. The phase, its kind of rain, what is left of it and the time since rain are saved with the walk; older saves start in a phase that looks like their sky.
+- Fog forms only in still, open nights between 1 and 8:30, when it has rained within 20 hours or from late August on, and lifts by mid-morning. Light snow from a clear sky still happens now and then in the cold seasons.
+- Evidence, 100 simulated days on one July day, before and after: rain that began within three hours of a clear sky went from 53 of 157 to 1 of 81, dry spells from 12 to 24 hours on average, rain from 15 to 16 % of the time, fog in the middle of the day or evening from 79 hours to none. `tests/test_weather.gd` holds these properties.
+- Alternatives considered: real recorded weather per place and date (rejected for now: data and sources for something not known to matter); a forecast shown to the player (not asked for).
+- Open: whether the phases feel right at 20×, where a day is 72 real minutes; differences between places (one chain serves all).
