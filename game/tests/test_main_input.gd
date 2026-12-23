@@ -37,7 +37,9 @@ func _put(text: String) -> void:
 func _on_disk() -> String: return FileAccess.get_file_as_string(m.save_path)
 
 func _saves() -> void:  # #131: a failed save keeps the old one, a restored walk stands somewhere walkable, nothing is saved on the way. Starts on Sälka's northern tile
-	m.save_path = "user://test_save.json"
+	m.Journeys.session = "user://test_save.json"
+	m.save_path = m.Journeys.session
+	m.free_mode = true  # leaves for the start screen without being asked to keep it; test_journeys.gd has the rest
 	var part: String = m.save_path + ".part"
 	for f in [part, m.save_path]: DirAccess.remove_absolute(f)
 	var at := Vector2(m.player.x, m.player.z)
@@ -105,6 +107,10 @@ func _init() -> void:
 	sv.size = Vector2i(1600, 900)
 	root.add_child(sv)
 	m = load("res://main.gd").new()
+	m.Journeys.session = "user://test_save.json"  # never the player's own
+	m.Journeys.dir = "user://test_journeys_input"
+	for f in DirAccess.get_files_at(m.Journeys.dir) if DirAccess.dir_exists_absolute(m.Journeys.dir) else PackedStringArray(): DirAccess.remove_absolute(m.Journeys.dir + "/" + f)
+	DirAccess.remove_absolute(m.Journeys.session)
 	sv.add_child(m)
 	for i in 3: await process_frame
 	# #47: the start screen comes up with no world built; the gallery works; a new walk builds exactly the place chosen
@@ -287,6 +293,7 @@ func _init() -> void:
 	_check(during == before, "settings changed under an open shutter: %s -> %s" % [before, during])
 	_check(m.vp.size == size and m.state.rows == rows, "picture size changed under an open shutter")
 	var hour: float = m.state.hour
+	m.free_mode = true
 	m.act(KEY_T)  # the world is not frozen
 	_check(m.state.hour != hour, "the clock key was blocked")
 	m.state.hour = hour

@@ -239,3 +239,18 @@ Do not rewrite history to make an old decision look inevitable.
 - Alternatives considered: preparing the data of the whole world beforehand (rejected: the size, and most of it never visited); contributors running the tools with their own accounts, as today (rejected as a goal: too few could).
 - Open: what OpenStreetMap's licence (ODbL) asks of place files, edits and the game, and the terms for contributions, which need legal review before others contribute; uneven data (houses without type or height, 30 m heights that miss banks and small ravines); who runs, pays for and moderates it.
 - First trial when the pause is lifted: a proper German regional profile, since that is where the uncertainty is largest.
+
+## D-015 — Walks on disk: a session, journeys and the profile apart (#79)
+
+- Date: 2026-12-23
+- Status: Experiment. The behaviour follows D-009 and the plan the owner approved for build 22; the file format is the smallest that carries it, not a settled persistence model.
+- Decision: One file per walk, all in one format (`game/journeys.gd`): `{v: 2, id, free, area, player, state, weather, photo}`.
+  - The **session** is `user://save.json`: the walk nobody has decided about yet, or a walk in free mode.
+  - A **journey** is a session the player kept: the same file, moved to `user://journeys/<id>.json`. Moved, never copied, so an interruption cannot leave two or none. The id is set at the walk's first step and never changes.
+  - The **profile** is, so far, the photos and their notes in `user://photos`. Nothing that keeps, discards or deletes a walk touches it. The journal, awards and equipment get their own file there when they exist.
+- How older saves load: a save from before build 22 has no `v`, `id`, `free` or `weather`. It loads as an ordinary session at its place and moment, and is written in the new format first when that walk is saved. A new walk moves it to the journeys byte for byte. Damaged files, files from a newer version and files from a place this build lacks are named as such and never rewritten.
+- What the player meets: a new walk takes a place, a date (one of the eight seasons' days), a time of day and, if wanted, free mode. Leaving a session asks whether to keep it. A session never decided about (the app was closed) becomes a journey when the next walk begins, rather than being lost. Time, weather and season keys work in free mode only. Going to a photo from another place is a free walk of its own, so the journey stays where it is.
+- Progress: each photo's note carries its walk's id and whether it was free. `Journeys.counts()` says which may earn journal or awards later: not free ones, and not photos from before build 22, when anyone could change time and weather. Because the evidence is the photo, saving or resuming a walk repeatedly cannot count anything twice.
+- Consequences: a journey cannot skip the night until rest exists (#80), so the time of day is chosen at the start. The date does not run: midnight passes and the day is the same. Display settings still follow the walk file, as before.
+- Alternatives considered: one file with all journeys (rejected: one interrupted write or damaged byte would risk them all); copying a session into a journey (rejected: two files for one walk after an interruption).
+- Open: how the date runs and rest (#80); whether photos from before build 22 should count after all; naming journeys; a record of where the player has been.

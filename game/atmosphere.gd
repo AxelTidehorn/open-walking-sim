@@ -1,7 +1,7 @@
 # The atmosphere and the look: sun path, the five looks blended by sun height and cloud cover, seasons, the game clock and the weather.
 # Pushes the result to the shader globals, the post pass and the sun light. It knows nothing about lamps, windows, the camera or the HUD;
 # main.gd reads `lit`, `lamp_i`, `win` and `scene_ev` for those. shortcut: `state` is main.gd's dictionary, shared by reference
-# (hour, cover, season and the display toggles); give it its own hour/cover/season when the save format is touched.
+# (hour, cover, season and the display toggles); the first seven are the walk's conditions (main.gd FRESH).
 class_name Atmosphere
 extends RefCounted
 
@@ -48,7 +48,7 @@ const SEASONS := [
 	{name = "Vår", heat = 0.5, dirt = 0.8, day = 115, dn = 35, fsnow = .4, grass = "#7a6a44", gm = .65, la = "#8aa040", lb = "#6a7a3a", lm = .3, bare = .8, ramps = [["#4a3a22", "#6e5a34", "#94804c"]]},
 	{name = "Försommar", heat = 0, dirt = 0.4, day = 156, dn = 14, fsnow = .1, grass = "#6a9a3a", gm = .3, la = "#7aa83c", lb = "#94b84a", lm = .5, ramps = [["#3a5a24", "#5e8a34", "#86ac4e"], ["#b4a42a", "#e4d03a"]]},  # second ramp: rape in flower (crops.gd)
 ]
-static func day_of(i: int) -> int: return SEASONS[i].day + (SEASONS[i].get("dn", 0) if fjall else 0)
+static func day_of(i: int, high := fjall) -> int: return SEASONS[i].day + (SEASONS[i].get("dn", 0) if high else 0)
 static var lat := 57.00436  # the map origin (tools/build_world.py, areas.gd): Moheda until the world says otherwise; the map has north at -z
 static var lon := 14.57281
 static var fjall := false  # which closing ramps the palette takes: sheet metal for Moheda's halls, granite for the fjäll
@@ -235,12 +235,32 @@ func weather_name() -> String:
 	return n % RAINS[state.get("rain_kind", 1)]["snow" if cold(state.season) else "name"] if "%s" in n else n
 
 
-func clock_text() -> String:  # "5 juli 22:41 · Halvklart"
-	var d: int = day_of(state.season)
+static func date_text(d: int) -> String:  # day of the year, 1..365: "5 juli"
 	var m := 0
 	var days := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 	while d > days[m]: d -= days[m]; m += 1
-	return "%d %s %02d:%02d · %s" % [d, MONTHS[m], int(state.hour), int(fmod(state.hour, 1.0) * 60), weather_name()]
+	return "%d %s" % [d, MONTHS[m]]
+
+
+static func moment_text(day: int, hour: float) -> String: return "%s %02d:%02d" % [date_text(day), int(hour), int(fmod(hour, 1.0) * 60)]
+
+
+func clock_text() -> String: return "%s · %s" % [moment_text(day_of(state.season), state.hour), weather_name()]  # "5 juli 22:41 · Halvklart"
+
+
+func coming() -> Dictionary:  # what the sky is on its way to and the wind, for the save: `state` has only the sky now
+	return {target = target, precip_to = precip_to, spell = spell, burst = burst, fog_to = fog_to, next = next, wx = wind.x, wz = wind.y, wtx = wind_to.x, wtz = wind_to.y}
+
+
+func settle(saved = null) -> void:  # a walk begins or is taken up again: the weather carries on from its own sky, not from the walk before
+	var w := {target = state.cover, precip_to = state.precip, spell = state.precip, burst = 0.0, fog_to = state.fog, next = 1800.0, wx = 6.0, wz = 2.0, wtx = 6.0, wtz = 2.0}
+	if saved is Dictionary:
+		for k in w: if saved.get(k) is float and is_finite(saved[k]): w[k] = clampf(saved[k], -20.0, 20.0) if k.begins_with("w") else clampf(saved[k], 0.0, 4000.0 if k in ["burst", "next"] else 1.0)
+	target = w.target; precip_to = w.precip_to; spell = w.spell; burst = w.burst; fog_to = w.fog_to; next = w.next
+	wind = Vector2(w.wx, w.wz)
+	wind_to = Vector2(w.wtx, w.wtz)
+	aurora = 0.0
+	aurora_to = 0.0
 
 
 func set_weather_now() -> void:  # the next weather in WEATHERS, at once
