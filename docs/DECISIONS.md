@@ -279,11 +279,18 @@ Do not rewrite history to make an old decision look inevitable.
 ## D-018 — Discoveries: found by photographing them, kept in the field journal (#72)
 
 - Date: 2026-12-23
-- Status: Experiment. The owner chose the first two finds and this form for build 25; the hours, thresholds and frequencies are ours and unplayed.
+- Status: Experiment. The owner chose the first finds and this form for build 25; the hours, thresholds and frequencies are ours and unplayed.
 - Decision: a few things are out only at their own time. Photograph one and it is written into the field journal once, with that picture, the place, date and weather. No markers, points, counters or list of what is left; one line on the screen says it is new. The journal (`user://journal.json`) belongs to the player's profile, so it survives a discarded walk. Free mode does not count (`Journeys.counts`).
   - **Bullfinch:** November to mid-March, calm and dry, every morning and every third day after noon too. Before, it sat on the fences all year. The birds come and go only more than 90 m from you, except after a rest.
-  - **Vintage car:** a closed car of the late 1920s, mid-May to mid-September, 09-20, on dry roads, every 8-20 real minutes. It drives by way of the road nearest you, and its engine is louder than other cars'.
 - What counts as photographed: its middle is inside the frame, it is large enough, and it is not hidden. Whether the picture is sharp, well exposed or good is never judged.
 - How hidden is decided: as the shutter opens, a camera of 32 x 32 pixels at the same spot, aimed at the thing, reads the depth of the world as drawn (`shaders/probe.gdshader`). Whatever hides it in the photo hides it here: leaves, fences, houses, hills. It runs only for something not yet found that is inside the frame.
 - Alternatives considered: rays against the walking collision (rejected: it knows neither trees, heights nor roofs); collision meshes for the whole world (rejected: heavy, and no truer than the picture).
 - Open: whether they are met too often or too seldom; dense fog and darkness do not count as hiding; no species-specific bird calls.
+- A vintage car was meant to be the second find. It waits for a model from the owner (D-019).
+
+## D-019 — Car models come from the owner, with no badges or recognisable makes
+
+- Date: 2026-12-23
+- Status: Accepted (by the owner)
+- Decision: only cars the owner builds and puts in are added to the game. Agents do not model cars or choose which car to add. No badges, and no make may be recognisable.
+- Why now: an agent built a vintage car by hand after a real make, unasked, during build 25. It was removed before reaching `main`.

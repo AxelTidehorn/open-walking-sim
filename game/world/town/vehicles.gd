@@ -234,68 +234,6 @@ func truck(timber: bool) -> void:
 				box(RED,Vector3(1.163*s,2.017,centre+2.28*k),Vector3(.109,2.196,.128))
 
 
-# A closed Swedish car of about 1928 (Volvo PV4 in outline, no badge): upright radiator, long wings, wooden spokes, the spare on the tail.
-func vintage() -> void:
-	var paint := "2c3f63"
-	var half := .66
-	box(INK, Vector3(0, .47, -.1), Vector3(.9, .14, 3.5))
-	for z in [1.38, -1.47]: spoked(z, .7, .375)
-	add(paint, MeshKit.prism([.34, .5, 1.52, .55], [.34, .5, 1.52, 1.08]))  # bonnet, its shoulders rounded off
-	add(paint, MeshKit.prism([.34, .5, 1.52, 1.08], [.2, .5, 1.52, 1.2]))
-	for s in SIDES:
-		for i in 7: box(INK, Vector3(s * .343, .83, .72 + i * .09), Vector3(.012, .3, .028))  # louvres
-	box(STEEL, Vector3(0, .87, 1.55), Vector3(.62, .7, .1))  # radiator
-	box(INK, Vector3(0, .84, 1.605), Vector3(.5, .56, .012))
-	box(STEEL, Vector3(0, .84, 1.612), Vector3(.02, .56, .012))
-	drum(STEEL, Vector3(0, 1.27, 1.55), .045, .09)
-	add(paint, MeshKit.prism([half, -1.72, .5, .5], [half + .02, -1.76, .5, 1.2]))  # body
-	box(INK, Vector3(0, 1.2, -.63), Vector3(2 * half + .06, .035, 2.28))  # waistline
-	add(INK, MeshKit.prism([half, -1.74, .48, 1.2], [half - .04, -1.68, .4, 1.8]))  # the covered top
-	add(INK, MeshKit.prism([half, -1.72, .5, 1.8], [half - .12, -1.6, .36, 1.89]))
-	box(INK, Vector3(0, 1.77, .53), Vector3(1.26, .03, .24), Vector3(.25, 0, 0))  # sun visor
-	box(GLASS, Vector3(0, 1.49, .45), Vector3(1.08, .44, .03), Vector3(-.13, 0, 0))
-	box(GLASS, Vector3(0, 1.52, -1.72), Vector3(.62, .28, .03), Vector3(.1, 0, 0))
-	for s in SIDES:
-		for w in [[-.02, .64], [-.73, .62], [-1.35, .46]]: box(GLASS, Vector3(s * .645, 1.49, w[0]), Vector3(.03, .43, w[1]), Vector3(0, 0, s * .067))
-		for z in [.33, -.375, -1.09]: box(INK, Vector3(s * (half + .012), .87, z), Vector3(.012, .62, .014))  # door gaps
-		for z in [-.27, -.98]: box(STEEL, Vector3(s * (half + .035), 1.08, z), Vector3(.03, .025, .11))
-		var x: float = s * .74
-		var front := [Vector2(1.86, .56), Vector2(1.74, .76), Vector2(1.52, .87), Vector2(1.24, .87), Vector2(.98, .74), Vector2(.76, .5), Vector2(.6, .37)]  # wings, z and y
-		var rear := [Vector2(-.9, .37), Vector2(-1.0, .62), Vector2(-1.2, .81), Vector2(-1.47, .87), Vector2(-1.75, .8), Vector2(-1.95, .56)]
-		for wing in [front, rear]:
-			for i in wing.size() - 1: bar(INK, Vector3(x, wing[i].y, wing[i].x), Vector3(x, wing[i + 1].y, wing[i + 1].x), .27, .035)
-		box(INK, Vector3(x, .36, -.15), Vector3(.27, .035, 1.52))  # running board
-		bar(INK, Vector3(s * .3, .72, 1.5), Vector3(s * .42, .9, 1.62), .035)
-	var ahead := Basis(Vector3.RIGHT, PI / 2)
-	for s in SIDES: add(STEEL, Transform3D(ahead, Vector3(s * .42, .98, 1.64)) * MeshKit.cylinder(.13, .07, .2, 12))
-	bar(TRIM, Vector3(-.7, .5, 1.72), Vector3(.7, .5, 1.72), .04)
-	box(CREAM, Vector3(0, .5, 1.75), Vector3(.44, .11, .012))
-	add(TYRE, Transform3D(ahead, Vector3(0, .84, -1.86)) * MeshKit.cylinder(.36, .36, .13, 16))  # the spare
-	add(WOOD, Transform3D(ahead, Vector3(0, .84, -1.87)) * MeshKit.cylinder(.24, .24, .13, 16))
-	add(STEEL, Transform3D(ahead, Vector3(0, .84, -1.88)) * MeshKit.cylinder(.07, .07, .14, 8))
-	var body := current
-	part("head")
-	for s in SIDES: add(LIGHT, Transform3D(ahead, Vector3(s * .42, .98, 1.745)) * MeshKit.cylinder(.115, .115, .015, 12))
-	part("tail")
-	for s in SIDES: box("ed3527", Vector3(s * .7, .66, -1.95), Vector3(.08, .08, .05))
-	current = body
-
-
-func spoked(z: float, track: float, r: float) -> void:  # an axle with wooden-spoked wheels; driving only (each wheel its own part)
-	axles += 1
-	var body := current
-	for s in SIDES:
-		var hub := Vector3(s * track, r, z)
-		part("Wheel_%d_%s" % [axles, "L" if s > 0 else "R"], hub)
-		add(TYRE, MeshKit.xcyl(r, .12, hub, 18))
-		add(INK, MeshKit.xcyl(r * .76, .128, hub, 18))
-		for i in 12:
-			var a := Vector2.from_angle(TAU * i / 12) * r * .74
-			bar(PLANK, hub + Vector3(s * .064, 0, 0), hub + Vector3(s * .064, a.x, a.y), .035)
-		add(STEEL, MeshKit.xcyl(r * .17, .2, hub, 10))
-	current = body
-
-
 func tractor() -> void:
 	box(INK,Vector3(0,.728,0),Vector3(.98,.35,3.82))
 	axle(-1.057,.88,.766,.446)

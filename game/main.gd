@@ -570,8 +570,7 @@ func shoot() -> void:  # the picture is saved and shown for a moment
 	var rec := capture_record()  # as the shutter opens: walking on during a long exposure does not move it
 	var seen_things: Array = []
 	if Journeys.counts(rec) or shot.has("look"):
-		var cars: Array = traffic.cars.filter(func(c: Dictionary) -> bool: return c.type == "veteranbil") if traffic else []
-		var there := {domherre = world.finch_spots(), veteranbil = cars.map(func(c: Dictionary) -> Transform3D: return c.node.transform)}
+		var there := {domherre = world.finch_spots()}
 		var j := Discoveries.journal()
 		for id in there.keys(): if j.has(id) or j.has("err"): there.erase(id)  # it is in the journal already
 		if not discoveries.busy: discoveries.look(cam, float(vp.size.x) / vp.size.y, there, seen_things)  # beside the exposure: it sees what the opening shutter sees
@@ -1036,7 +1035,7 @@ func _process(dt: float) -> void:
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
 	cam.position = Vector3(player.x, walker.eye + sw.y + foot + float(shot.get("rise", "0")), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
-	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing, state.hour, Discoveries.vintage_out(sky.today(), state.hour, state.precip, state.moist))  # dt 0: still mutes the engines
+	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing, state.hour)  # dt 0: still mutes the engines
 	if traffic:
 		var now: Dictionary = Atmosphere.SEASONS[state.season]
 		var snowy := float(now.get("fsnow" if Atmosphere.fjall else "snow", 0.0))

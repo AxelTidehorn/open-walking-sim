@@ -9,8 +9,6 @@ const Journeys := preload("res://journeys.gd")
 const KINDS := {  # at, half: the middle and half size of its box, m, feet at 0 and front to +z; share: its least size, of the picture's height; clear: how much of the box it fills at least
 	domherre = {name = "Domherre", text = "Sitter i trädgårdarna från senhöst till vårvinter, oftast på morgonen när det är lugnt.",
 		at = Vector3(0, .05, -.015), half = Vector3(.034, .055, .08), share = .05, clear = .2},
-	veteranbil = {name = "Veteranbil", text = "En täckt tjugotalsvagn med ekerhjul. Ute på sommarvägarna när det är torrt.",
-		at = Vector3(0, 1.0, 0), half = Vector3(.95, .95, 2.3), share = .15, clear = .2},
 }
 const V := 1
 const TRIES := 4  # of the same kind in one picture, the largest first
@@ -24,10 +22,6 @@ var mat: ShaderMaterial
 
 static func finches_out(day: int, hour: float, wind: float, precip: float) -> bool:  # November to mid-March, calm and dry; every morning, every third day also after noon
 	return (day >= 305 or day <= 75) and wind < 5.0 and precip < .2 and Atmosphere.sun_pos(day, hour).x > -2.0 and (hour < 11.5 or day % 3 == 0)
-
-
-static func vintage_out(day: int, hour: float, precip: float, moist: float) -> bool:  # mid-May to mid-September, on dry roads in the daytime
-	return day >= 135 and day <= 258 and hour >= 9.0 and hour < 20.0 and precip < .05 and moist < .2
 
 
 static func size_in(view: Transform3D, fov: float, aspect: float, at: Vector3, radius: float) -> float:  # of the picture's height; 0 when its middle is not in the picture
