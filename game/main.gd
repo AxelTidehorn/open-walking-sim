@@ -7,7 +7,7 @@ const ROWS := [270, 360, 480]
 const GRAIN := [0.0, .15, .3]
 const GRAIN_N := ["av", "lätt", "medel"]
 
-var state := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, fog = 0.0, season = 0, rows = 2, lens = 3, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline: blue hour (D-002), the sun at about -5° on the summer day
+var state := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, fog = 0.0, season = 0, day = 0, rows = 2, lens = 3, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline: blue hour (D-002), the sun at about -5° on the summer day
 var vp: SubViewport
 var cam: Camera3D
 var post: ShaderMaterial
@@ -73,7 +73,7 @@ var map: Map  # the paper map in the hand (M)
 var menu: Menu
 var playing := false  # false on the start screen: the camera turns slowly at the spawn
 const Journeys := preload("res://journeys.gd")
-const FRESH := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, fog = 0.0, season = 0}  # the conditions in `state` a walk starts from; the rest of it is how the game looks
+const FRESH := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, fog = 0.0, season = 0, day = 0}  # the conditions in `state` a walk starts from; the rest of it is how the game looks
 var save_path := Journeys.session  # the walk being walked, or the one Fortsätt opens (journeys.gd)
 var walk_id := ""  # the walk's own, from its first step and for good; its photos carry it
 var free_mode := false  # free mode: time, weather and season at will, never a journey (D-009)
@@ -276,6 +276,8 @@ func _ready() -> void:
 		if save_path == Journeys.session and not free_mode: menu.show_end(); return  # keep it as a journey or not: the player's choice
 		if save_game(): leave()
 		else: menu.say("Kunde inte spara: promenaden är kvar här"))
+	menu.ask_rest.connect(func() -> void: menu.show_rest(rests()))
+	menu.rest.connect(rest)
 	menu.keep.connect(func() -> void:
 		var to := Journeys.keep() if save_game() else ""
 		if to == "": menu.say("Kunde inte spara: promenaden är kvar här"); return
@@ -305,13 +307,14 @@ func _ready() -> void:
 	if shot.has("switch"):  # --switch=area: build another area after the first (verifies choosing a place from the menu)
 		set_area(shot.switch)
 		to_spawn()
-	if shot.has("menu"):  # --menu=start|places|journeys|end|editor|pause|gallery|lenses: a menu screen for verification
+	if shot.has("menu"):  # --menu=start|places|journeys|end|rest|editor|pause|gallery|lenses: a menu screen for verification
 		match shot.menu:
 			"start": playing = false; menu.show_start()
 			"places": playing = false; menu.show_places()
 			"editor": playing = false; menu.show_editor(area)
 			"journeys": playing = false; menu.show_journeys()
 			"end": menu.show_end()
+			"rest": menu.show_rest(rests())
 			"pause": menu.show_pause()
 			"gallery": menu.show_gallery()
 			"lenses": menu.show_lenses(photo.lens)
@@ -323,6 +326,22 @@ func begin(free_: bool) -> bool:  # a new walk in the session's place; false if 
 	walk_id = Journeys.new_id()
 	free_mode = free_
 	return true
+
+
+func rests() -> Array:  # [name, hour] to rest until, the soonest first; no dawn or blue hour where the sun does not pass
+	var a := [["Gryning", Atmosphere.sun_at(sky.today(), -4.5, true)], ["Middag", 12.0], ["Kväll", 19.0], ["Blå timmen", Atmosphere.sun_at(sky.today(), -4.5, false)]].filter(func(x: Array) -> bool: return not is_nan(x[1]))
+	a.sort_custom(func(x: Array, y: Array) -> bool: return Atmosphere.hours_to(state.hour, x[1]) < Atmosphere.hours_to(state.hour, y[1]))
+	return a.map(func(x: Array) -> Array: return [x[0], x[1], Atmosphere.moment_text(sky.today() % 365 + 1 if x[1] <= state.hour else sky.today(), x[1])])
+
+
+func rest(hour: float) -> void:  # anywhere, for now (#80): the time goes by in the dark, the place and the walker as they were
+	if moving or not playing: return
+	moving = true
+	menu.resting()
+	await get_tree().create_timer(1.2).timeout
+	sky.rest(hour)
+	moving = false
+	play()
 
 
 func leave() -> void:  # from a walk to the start screen
@@ -368,6 +387,7 @@ func revisit(r: Dictionary, compose: bool) -> void:  # back to where a photo was
 	var own: bool = not playing or (a != area and not free_mode)
 	if own and playing and not save_game(): menu.say("Kunde inte spara: promenaden är kvar här"); return
 	await go_to(a, p)
+	if state.day: state.season = Atmosphere.season_on(state.day)  # the fjäll's autumn comes earlier
 	var q := free_spot(p)
 	var lost := not q.is_finite()
 	if lost:  # the spot is inside something now (the world changed) or off the map
@@ -505,10 +525,9 @@ func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment 
 	state.hour = dusk(want)
 
 
-func dusk(want: float) -> float:  # evening: the first minute the sun is below the wanted height
-	for k in 720:
-		if Atmosphere.sun_pos(Atmosphere.day_of(state.season), 12.0 + k / 60.0).x < want: return 12.0 + k / 60.0
-	return 23.9
+func dusk(want: float) -> float:  # evening on the season's own day: the first minute the sun is below the wanted height
+	var h := Atmosphere.sun_at(Atmosphere.day_of(state.season), want, false)
+	return 23.9 if is_nan(h) else h
 
 
 func apply_tod() -> void:
@@ -568,7 +587,7 @@ func shoot() -> void:  # the picture is saved and shown for a moment
 func capture_record() -> Dictionary:  # where, when and how a photo is taken, kept beside it so the spot can be found again (#40)
 	var L: Dictionary = PhotoCamera.CAM_LENSES[photo.lens]
 	return {v = 1, walk = walk_id, free = free_mode, area = area, x = player.x, z = player.z, eye_y = cam.position.y, yaw = player.yaw, pitch = player.pitch, stance = walker.stance,
-		season = state.season, day = Atmosphere.day_of(state.season), hour = state.hour, cover = state.cover, precip = state.precip, fog = state.fog,
+		season = state.season, day = sky.today(), hour = state.hour, cover = state.cover, precip = state.precip, fog = state.fog,
 		lens = L.name, mm = L.f, body = PhotoCamera.BODIES[photo.body], f = PhotoCamera.APERTURES[photo.ap], s = PhotoCamera.SHUTTERS[photo.sh],
 		iso = PhotoCamera.ISOS[photo.iso], auto = photo.auto, af = photo.af, focus_m = null if photo.af else photo.focus}  # AF depth is measured in the shader: no distance to give
 
@@ -576,7 +595,7 @@ func capture_record() -> Dictionary:  # where, when and how a photo is taken, ke
 func clock_text() -> String: return sky.clock_text() + (" · tiden 1:1" if photo.slow else "")
 
 
-func info_key() -> String: return "%s|%d|%s" % [area, state.season, sky.weather_name()]
+func info_key() -> String: return "%s|%d|%d|%s" % [area, state.season, sky.today(), sky.weather_name()]
 
 
 func announce() -> void:  # place, time and weather on the HUD for a few seconds
@@ -737,7 +756,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if menu and menu.visible:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "pause": menu.close(); play()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["places", "journeys"]: menu.show_start()
-		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "end": menu.show_pause()
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["end", "rest"]: menu.show_pause()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "editor": menu.show_places()
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_ESCAPE, KEY_O] and menu.screen == "lenses": menu.close()
 		return
@@ -792,7 +811,7 @@ func act(key: int) -> void:
 	match key:
 		KEY_T: state.hour = fposmod(state.hour + 1, 24); announce()
 		KEY_U: sky.set_weather_now(); announce()
-		KEY_Y: state.season = (state.season + 1) % Atmosphere.SEASONS.size(); announce()
+		KEY_Y: state.season = (state.season + 1) % Atmosphere.SEASONS.size(); state.day = 0; announce()
 		KEY_P: state.rows = (state.rows + 1) % ROWS.size(); resize()
 		KEY_K: state.pal = not state.pal
 		KEY_B: state.dith = not state.dith
@@ -875,7 +894,8 @@ func load_game(d: Dictionary) -> String:  # stand where the save says; returns w
 			var v = pair[1][k]
 			if k in pair[2] and typeof(v) in [TYPE_FLOAT, TYPE_INT, TYPE_BOOL] and is_finite(float(v)): pair[0][k] = int(v) if pair[0][k] is int else v  # JSON numbers come back as floats
 	PhotoCamera.sane(photo)
-	state.season = clampi(state.season, 0, Atmosphere.SEASONS.size() - 1)
+	state.day = clampi(state.day, 0, 365)  # 0 in saves from before the calendar (build 23): the season's own day
+	state.season = Atmosphere.season_on(state.day) if state.day else clampi(state.season, 0, Atmosphere.SEASONS.size() - 1)
 	state.rows = clampi(state.rows, 0, ROWS.size() - 1)
 	state.grain = clampi(state.grain, 0, GRAIN.size() - 1)
 	state.lens = clampi(state.lens, 0, LENS.size() - 1)
@@ -969,12 +989,12 @@ func _process(dt: float) -> void:
 		var wt: Array = world.near_water(Vector2(player.x, player.z))
 		var near := 0.0 if wt.is_empty() else pow(clampf(1.0 - maxf(wt[0], 0.0) / 70.0, 0.0, 1.0), 2.0)  # the midges keep close to the water
 		snd.water = world.water_sound(Vector2(player.x, player.z))  # by the width of the river or stream; a lake is still
-		midge = Swarm.amount(Atmosphere.day_of(state.season), state.hour, sky.wind.length(), sky.rain, Atmosphere.lat, near)
+		midge = Swarm.amount(sky.today(), state.hour, sky.wind.length(), sky.rain, Atmosphere.lat, near)
 		swarm.set_amount(midge)
 		swarm.set_ground(world.walk_height(player.x, player.z, foot), near)
 		smoke.set_heat(0.0 if Atmosphere.fjall else float(Atmosphere.SEASONS[state.season].get("heat", 0.0)), state.hour, sky.wind)  # the fjäll has no houses with chimneys in it
 	var S: Dictionary = Atmosphere.SEASONS[state.season]
-	audio.tick(dt, {rain = minf(sky.rain * (.55 + .55 * sky.drop), 1.0), summer = Atmosphere.day_of(state.season) >= 160 and Atmosphere.day_of(state.season) <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = Atmosphere.wind_sound(sky.wind.length()), gust = sky.gust,
+	audio.tick(dt, {rain = minf(sky.rain * (.55 + .55 * sky.drop), 1.0), summer = sky.today() >= 160 and sky.today() <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = Atmosphere.wind_sound(sky.wind.length()), gust = sky.gust,
 		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("fsnow" if Atmosphere.fjall else "snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
 	var held := playing and menu.visible  # the pause menu or gallery over a walk: the walker and the cars wait (#38); the start screen lives on
 	var d := Vector2.ZERO if held else walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)

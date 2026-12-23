@@ -51,7 +51,7 @@ func _init() -> void:
 	print("midges: fjäll %.2f, Moheda %.2f, by water %.2f" % [fj, mo, mw])
 	ok = ok and fj > .9 and mo < .3 and mw > mo and Swarm.amount(20, 21.0, 1.0, 0.0, 68.0, 0.0) == 0.0
 	ok = ok and Swarm.amount(195, 21.0, 9.0, 0.0, 68.0, 0.0) == 0.0 and Swarm.amount(195, 21.0, 1.0, 1.0, 68.0, 0.0) == 0.0
-	ok = _wind() and _aurora() and ok
+	ok = _calendar() and _wind() and _aurora() and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 
@@ -59,6 +59,40 @@ func _init() -> void:
 func _check(good: bool, what: String) -> bool:
 	if not good: print("FAIL ", what)
 	return good
+
+
+func _calendar() -> bool:  # #80: midnight is the next day, the look follows the date, rest crosses midnight with the weather going on
+	var A = load("res://atmosphere.gd")
+	var ok := true
+	for high in [false, true]:
+		for i in A.SEASONS.size(): ok = _check(A.season_on(A.day_of(i, high), high) == i, "season %d is not its own day's" % i) and ok
+		var turns := 0
+		for d in range(1, 366): turns += int(A.season_on(d, high) != A.season_on(d % 365 + 1, high))
+		ok = _check(turns == A.SEASONS.size(), "the seasons change %d times a year" % turns) and ok
+	var st := {hour = 23.9, cover = .3, precip = 0.0, fog = 0.0, season = 0}
+	var a = A.new(st, null, null)
+	ok = _check(a.today() == 186, "no day of its own is not the season's") and ok
+	a.step(720.0)
+	ok = _check(st.day == 187 and absf(st.hour - .1) < .001 and st.season == 0, "midnight: %s" % st) and ok
+	a.rest(12.0)
+	ok = _check(st.day == 187 and st.hour == 12.0, "rest the same day: %s" % st) and ok
+	a.rest(4.0)
+	ok = _check(st.day == 188 and st.hour == 4.0, "rest over midnight: %s" % st) and ok
+	a.rest(4.0)
+	ok = _check(st.day == 189 and st.hour == 4.0, "resting until the hour it is did not take a day") and ok
+	for i in 29: a.rest(12.0); a.rest(4.0)
+	ok = _check(st.day == 218 and st.season == 1, "a month on it is not late summer: %s" % st) and ok
+	st.day = 365; st.season = A.season_on(365)
+	a.rest(12.0); a.rest(4.0)
+	ok = _check(st.day == 1 and st.season == 5, "New Year: %s" % st) and ok
+	var dawn: float = A.sun_at(186, -4.5, true)
+	var dusk: float = A.sun_at(186, -4.5, false)
+	ok = _check(dawn > 1.0 and dawn < 5.0 and dusk > 21.0 and dusk < 24.0, "dawn %.2f, dusk %.2f in Småland in July" % [dawn, dusk]) and ok
+	var lat: float = A.lat
+	A.lat = 68.0
+	ok = _check(is_nan(A.sun_at(172, -4.5, true)) and is_nan(A.sun_at(172, -4.5, false)), "a blue hour under the midnight sun") and ok
+	A.lat = lat
+	return ok
 
 
 func _wind() -> bool:  # #56: one wind for all; what it carries follows it at any frame rate, stands still in a pause and never jumps when it turns
