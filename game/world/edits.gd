@@ -115,13 +115,18 @@ static func turned(p: PackedVector2Array, about: Vector2, degrees: float) -> Pac
 	return Transform2D(deg_to_rad(degrees), about) * (Transform2D(0.0, -about) * p)
 
 
-static func save(place: String, all: Dictionary) -> bool:  # never leaves half a file under the real name
-	if not DirAccess.dir_exists_absolute(folder) and DirAccess.make_dir_recursive_absolute(folder) != OK: return false
+static func text_of(all: Dictionary, more := {}) -> String:  # as a file. Without more it is what ships with a place, and what one hands on
 	var out := {version = 1, houses = all.houses}
 	for l in LISTS: if not all.get(l, []).is_empty(): out[l] = all[l]
+	return JSON.stringify(out.merged(more), "\t")
+
+
+static func save(place: String, all: Dictionary) -> bool:  # never leaves half a file under the real name
+	if not DirAccess.dir_exists_absolute(folder) and DirAccess.make_dir_recursive_absolute(folder) != OK: return false
 	var ship := _file("%s/%s.json" % [shipped, place])
+	var out := {}
 	if ship.there and not ship.error: out.base = {houses = ship.houses, roads = ship.roads, lots = ship.lots, drawn = ship.drawn}  # to tell one's own from the place's later (_merged)
-	var text := JSON.stringify(out, "\t")
+	var text := text_of(all, out)
 	var part := path(place) + ".part"
 	var f := FileAccess.open(part, FileAccess.WRITE)
 	if not f: return false
