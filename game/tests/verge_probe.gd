@@ -12,7 +12,7 @@ func _initialize() -> void:
 	for e in D.r:
 		if e[0] not in ["residential", "secondary", "tertiary", "unclassified", "service", "living_street"] or (e.size() > 3 and e[3] in ["bridge", "tunnel"]): continue
 		var src := WorldGenerator.pts(e[1])
-		var hw: float = WorldGenerator.width(e) / 2 + (2.0 if WorldGenerator.SIDEWALK.has(e[0]) else .4) + 3.0
+		var hw: float = WorldGenerator.width(e) / 2 + WorldGenerator.shoulder(e) + 3.0
 		var worst := 0.0
 		var wat := Vector2.ZERO
 		for i in src.size() - 1:

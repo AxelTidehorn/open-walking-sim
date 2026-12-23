@@ -27,7 +27,7 @@ func _initialize() -> void:
 	var a: int = villas[3]
 	var b: int = villas[villas.size() / 2]
 	var c: int = villas[-4]
-	check("no file is no edits", Edits.read("vrigstad") == {houses = [], error = false})
+	check("no file is no edits", Edits.read("vrigstad") == Edits.none().merged({error = false}))
 	check("every building finds itself", range(keys.size()).filter(func(i: int) -> bool: return Edits.find(keys, keys[i]) != i).size() == 0)
 	var gone := {at = [9000.0, 0.0], area = 100.0, remove = true}
 	# the garden: turned, its door on a gable, a plot of its own with a hedge and a gate in the side away from the street
@@ -39,9 +39,9 @@ func _initialize() -> void:
 	var own := [mid + Vector2(-13, -12), mid + Vector2(14, -12), mid + Vector2(14, 13), mid + Vector2(-13, 13)].map(func(q: Vector2) -> Array: return [q.x, q.y])
 	var yard: Dictionary = keys[h].merged({turn = 20, front = [gable.x, gable.y], plot = own, fence = "low_hedge", opening = {at = [mid.x - 13, mid.y], kind = "gate"}})
 	var edits := [keys[a].merged({remove = true}), keys[b].merged({colour = "white", floors = 2}), keys[c].merged({kind = "shed"}), gone, yard]
-	check("saved and read back", Edits.save("vrigstad", edits) and Edits.read("vrigstad").houses.size() == 5 and not Edits.read("vrigstad").error)
+	check("saved and read back", Edits.save("vrigstad", {houses = edits}) and Edits.read("vrigstad").houses.size() == 5 and not Edits.read("vrigstad").error)
 	var E := data()
-	var lost := Edits.lay(E, Edits.read("vrigstad").houses)
+	var lost := Edits.lay(E, Edits.read("vrigstad"))
 	check("an edit without its house is reported", lost.size() == 1 and lost[0].at[0] == 9000.0)
 	check("one house gone, two changed", E.b.size() == D.b.size() - 1 and E.b[b - 1][2] == 2.0 and E.b[b - 1][4].paint == ["#d6d2c6", "wood"] and E.b[c - 1][3] == "shed")
 
@@ -60,7 +60,7 @@ func _initialize() -> void:
 	var off := 0
 	for i: int in [a, b, h, villas[20], villas[60]]:  # what the editor shows is what is built
 		var full: WorldGenerator = g0 if i != h else g1
-		var o := WorldGenerator.outline(D, [yard] if i == h else [], Vector2(keys[i].at[0], keys[i].at[1]))
+		var o := WorldGenerator.outline(D, {houses = [yard] if i == h else []}, Vector2(keys[i].at[0], keys[i].at[1]))
 		var k: int = range(o.solid_edit.size()).filter(func(n: int) -> bool: return o.solid_edit[n].get("id", -1) == i)[0]
 		var n: int = range(full.out.solids.size()).filter(func(m: int) -> bool: return full.out.solids[m] == o.out.solids[k])[0]
 		if o.plots.get(k) != full.plots.get(n) or o.fronts.get(k) != full.fronts.get(n) or o.openings.get(k) != full.openings.get(n): off += 1; print("     ", i, o.openings.get(k), full.openings.get(n), o.fronts.get(k), full.fronts.get(n))
@@ -96,7 +96,7 @@ func _initialize() -> void:
 	ed.changed_place.connect(func() -> void: said[0] += 1)
 	ed.open("vrigstad")
 	ed.pick(Vector2(9000, 0))
-	check("nothing picked off the map", ed.picked == -1 and ed.remove.disabled)
+	check("nothing picked off the map", ed.picked == -1 and not ed.house_box.visible)
 	ed.pick(spots[1])
 	check("a tap picks the house", ed.picked == b and not ed.kind.disabled)
 	ed.change("floors", 3)

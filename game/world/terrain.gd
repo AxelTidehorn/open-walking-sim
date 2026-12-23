@@ -457,7 +457,7 @@ func _over_tunnels(D: Dictionary) -> Array:
 				arc += q[i].distance_to(q[i + 1])
 			if hit == null: continue
 			var skew := maxf(absf(d.cross(hit[2])), .3)
-			var rhw: float = WorldGenerator.width(e) / 2 + (2.0 if WorldGenerator.SIDEWALK.has(e[0]) else .4)
+			var rhw: float = WorldGenerator.width(e) / 2 + WorldGenerator.shoulder(e)
 			var span: float = thw / skew + ABUT_IN + 1.0  # half the deck: past the walls, then the abutment under its end
 			var cut := _cut_line(q, [hit[1] - span, hit[1] + span])
 			if cut[1].size() < 2: continue
@@ -827,7 +827,7 @@ func _roads(D: Dictionary) -> void:
 			for j in range(i - k, i + k + 1): sum += f[j]
 			g[i] = sum / (2 * k + 1)
 		f = g
-		var hw: float = WorldGenerator.width(e) / 2 + (2.0 if WorldGenerator.SIDEWALK.has(e[0]) else .4)
+		var hw: float = WorldGenerator.width(e) / 2 + WorldGenerator.shoulder(e)
 		for i in p.size() - 1: _add(road_segs, p[i], p[i + 1], [p[i], p[i + 1], f[i], f[i + 1], hw], hw + ROAD_SHOULDER)
 
 
@@ -849,7 +849,7 @@ func _bridges(D: Dictionary) -> void:
 		var p := WorldGenerator.pts(e[1])
 		if p.size() < 2: continue
 		bridge_lines.append(p)
-		var hw: float = WorldGenerator.width(e) / 2 + (2.0 if WorldGenerator.SIDEWALK.has(e[0]) else .4) + 1.5  # the crest: the way and a shoulder
+		var hw: float = WorldGenerator.width(e) / 2 + WorldGenerator.shoulder(e) + 1.5  # the crest: the way and a shoulder
 		var ab := abut(e)
 		var q := [p[0], p[p.size() - 1]]
 		var d := [(p[0] - p[1]).normalized(), (p[p.size() - 1] - p[p.size() - 2]).normalized()]
