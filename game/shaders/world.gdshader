@@ -34,6 +34,7 @@ global uniform float g_lamp_i;
 global uniform float g_wet;
 global uniform float g_fx;
 global uniform float g_shader_lamps;
+global uniform float g_parch;  // grass gone to straw in a long heat, in patches (atmosphere.gd)
 global uniform float g_rime;  // hoarfrost on twigs, leaves and grass in hard cold (atmosphere.gd)
 global uniform float g_frost;  // frost on parked cars' glass (atmosphere.gd): cold seasons, nights and mornings
 global uniform vec4 g_ibl_r;  // the sky as light, first order per colour channel: mean, then direction (atmosphere.gd _ibl)
@@ -612,6 +613,8 @@ void fragment(){
     if(!tree)a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare*(1.-held));
     if(held*g_bare>.6&&abs(col.a-.93)<.005)a=vec3(.47,.31,.18)*(.7+.6*h3(floor(P*13.)+3.));}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
+  if(g_parch>0.&&((m==10&&col.a>=.99)||(m==12&&abs(col.a-.8)<.02))){float pw=vn(P.xz*.09+7.)*.65+vn(P.xz*.5)*.35;  // some lawns and slopes dry out first, others stay green
+    a=mix(a,vec3(.40,.355,.215)*(dot(a,vec3(.3,.59,.11))/.32),.85*g_parch*smoothstep(.38,.68,pw));}
   if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;tilled=fm>.62;if(fm>.5)a=field(a,P,fm,dist*g_pxk,1.-smoothstep(SWARD_R*.7,SWARD_R,distance(P.xz,CAMERA_POSITION_WORLD.xz)));}}
   if(m==22&&!instanced){vec4 c0=texelFetch(g_crops,ivec2(int(col.r*16.),0),0),c1=texelFetch(g_crops,ivec2(int(col.r*16.),1),0);  // a crop's side: stalks, darker down among them
     vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);

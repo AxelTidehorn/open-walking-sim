@@ -30,6 +30,8 @@ uniform float mist = 0.;  // ground mist (atmosphere.gd): 0 none, 1 thick
 uniform vec2 mist_y = vec2(0., 6.);  // its floor, an absolute height: the low ground around the walker (main.gd), and how fast it thins upward (m)
 uniform float lamp_i;
 uniform float stars;
+uniform vec3 bank = vec3(1.,0.,0.);  // a shower cloud over the horizon: which way (x, z), and how much of it 0..1 (atmosphere.gd)
+uniform float bow = 0.;  // sunshine for a rainbow, 0..1; it needs rain to stand in: the bank or rain here
 uniform float aurora = 0.;  // northern lights, 0 none .. 1 a strong display (atmosphere.gd)
 uniform mat3 sky_m = mat3(1.);  // world direction to the celestial frame (atmosphere.gd celestial): the stars turn with the night
 uniform float moon_k = 1.;  // 1 at night, .3 in daylight: a pale moon whose dark side is just sky (atmosphere.gd)
@@ -107,6 +109,22 @@ vec3 northern(vec3 rd,float t,int steps,float jit){
     float st=dh*length(rd.xz)/rd.y,wd=mix(.009,.03,k),s=exp(-w*w/(wd+st*st*.5))*sqrt(wd/(wd+st*st*.5))*on*ray;  // never thinner than a step, or it breaks into stripes low down
     c+=s*exp(-k*3.)*smoothstep(0.,.03,k)*mix(vec3(.16,1.,.42),vec3(.55,.22,.75),smoothstep(.25,.9,k));}
   return c*dh*7.*aurora*smoothstep(.03,.16,rd.y);}
+float bank_at(vec3 rd){  // how much of the shower cloud lies along rd: a wide wall with a billowing top, round one side of the sky
+  if(bank.z<=0.)return 0.;
+  float az=atan(rd.z,rd.x),n=vn(vec2(az*3.+20.,rd.y*5.))*.45+abs(vn(vec2(az*8.+50.,rd.y*12.))*2.-1.)*.3+abs(vn(vec2(az*21.,rd.y*30.))*2.-1.)*.16+abs(vn(vec2(az*50.,rd.y*70.))*2.-1.)*.09;
+  float side=smoothstep(-.15,.75,dot(normalize(rd.xz+1e-5),bank.xy));
+  return smoothstep(0.,.03,(.75*side-.02)*bank.z+(.42-n)*.4*smoothstep(0.,.2,side)-max(rd.y,0.)-.02)*smoothstep(0.,.25,bank.z);}  // folded noise: round heads with creases between them
+vec3 bank_col(vec3 rd,float sun_up){  // slate blue under, paler where the rain hangs to the ground in slanting curtains, the billows a little lit
+  float az=atan(rd.z,rd.x),y=max(rd.y,0.),n=vn(vec2(az*5.+3.,y*9.))*.6+vn(vec2(az*15.,y*24.))*.4;
+  vec3 c=mix(sky_top,vec3(dot(sky_hor,vec3(.33))),.55)*vec3(.5,.55,.62)*(.75+.5*n*smoothstep(.05,.5,y));
+  float edge=1.-bank_at(vec3(rd.x,rd.y+.05,rd.z));  // its heads stand in the sun
+  c=mix(c,sky_hor*.8+sun_col*sun_i*.22,edge*.55*smoothstep(.03,.2,y));
+  float fall=vn(vec2((az+y*.5)*16.,1.))*smoothstep(.16,.02,y);
+  return mix(c,sky_hor*vec3(.6,.65,.7),.25*smoothstep(.12,0.,y)+.35*fall);}
+vec3 rainbow(vec3 rd){  // round the point opposite the sun: red outside at 42.4 degrees, violet at 40.5; the weaker second one the other way round at 50 to 53
+  float a=degrees(acos(clamp(-dot(rd,sun_dir),-1.,1.))),u=(a-40.3)/2.3,v=(53.3-a)/3.4;
+  #define ARC(x) (vec3(smoothstep(.45,.85,x)*smoothstep(1.15,.9,x)+.35*smoothstep(-.15,.05,x)*smoothstep(.3,.1,x),smoothstep(.2,.5,x)*smoothstep(.95,.65,x),smoothstep(-.15,.15,x)*smoothstep(.6,.3,x)))
+  float az=atan(rd.z,rd.x);return (ARC(u)+ARC(v)*.28)*mix(.35,1.,vn(vec2(az*4.,rd.y*4.)))*smoothstep(.75,.25,rd.y)+vec3(.1)*smoothstep(41.,39.,a)*smoothstep(15.,40.,a);}
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
 
 // world position of a pixel at a depth (uses IP, IV, zk, zo from the scope it is used in)
@@ -188,7 +206,9 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
         vec3 mcol=(vec3(1.,.96,.86)*alb*lit*1.3+vec3(.5,.6,.8)*.05)*mix(1.,.8,r2);
         c=mix(c,mcol,edge);clean=max(clean,edge);}
       c+=vec3(.8,.86,1.)*pow(max(mc,0.),500.)*.25*full*vis;}}
-    c+=sun_col*sun_i*glare*(pow(sun_up,80.)*.5+pow(sun_up,16.)*.08)*(1.-cl*mix(.55,.9,g_cover));  // the disc behind the deck
+    float bk=bank_at(rd);if(bk>0.){c=mix(c,bank_col(rd,sun_up),bk*.94);clean*=1.-bk;}
+    if(bow>0.&&(bk>0.||g_rain>0.))c+=rainbow(rd)*.17*bow*max(bk,min(g_rain*1.2,1.)*.8);
+    c+=sun_col*sun_i*glare*(pow(sun_up,80.)*.5+pow(sun_up,16.)*.08)*(1.-cl*mix(.55,.9,g_cover))*(1.-bk);  // the disc behind the deck
     dist=1e4;
     if(mist>0.){float fm=1.-exp(-mist_tau(cam,rd,dist)+mist_tau(cam,rd,40.));c=mix(c,mist_col(cam,rd,dist,sun_up),floor(fm*6.+.5)/6.);}  // the far mist only, so its top lies along the horizon and not as a veil round the walker
   }else{
@@ -204,7 +224,9 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
       // haze and mist in flat layers, like stage flats; the mist lies low, so roofs and crowns stand out of it
     vec3 fc=mix(fog_col,sun_col*.75+fog_col*.35,pow(sun_up,5.)*sun_i*glare*(.3+.7*lit));  // air in shadow glows less toward the sun
     if(tm>0.)fc=mix(fc,mist_col(cam,rd,dist,sun_up),tm/(th+tm));
+    if(bank.z>0.){vec3 hd=normalize(vec3(rd.x,.01,rd.z));float bk=bank_at(hd);fc=mix(fc,bank_col(hd,sun_up),bk*.7);f=max(f,bk*smoothstep(400.,2500.,dist)*.8);}  // the far land lies in its shadow and rain
     c=mix(c,fc,f);
+    if(bow>0.&&dist>80.)c+=rainbow(rd)*.12*bow*max(bank.z*bank_at(normalize(vec3(rd.x,.01,rd.z))),min(g_rain*1.2,1.)*.8)*smoothstep(80.,500.,dist);
   }
   return c;
 }

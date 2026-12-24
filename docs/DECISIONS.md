@@ -351,3 +351,11 @@ Do not rewrite history to make an old decision look inevitable.
 - Decision: heat and hard cold come from the weather's own course (a high that lasts), not from a filter the player picks. Only the ends of the scale change the picture; ordinary days look as before.
 - Rejected by the owner: visible breath. Tried and dropped: a strong yellow tint for heat; it looked like sepia, and hot Swedish light is rather bleached and hard.
 - Open: how often the extremes should come, sound for them, dust behind cars on dry gravel, grass that yellows in a long heat, normals per place.
+
+## D-026 — Showers are seen coming and going
+
+- Date: 2026-12-24
+- Status: Experiment. The owner asked to go on heightening the atmosphere after D-025; what to add and how strong is ours, set by eye in pictures from Moheda and unplayed.
+- Decision: the drama comes at the edges of the weather, not in more grading of every day: a dark cloud over sunlit ground before a shower, clear washed air and a rainbow after it, patches of dry grass in a long heat. Nothing announces them.
+- The rainbow follows geometry: only opposite the sun, only with sun and rain at once. It is kept faint; the first version looked like a sticker.
+- Open: thunder and lightning (needs a recording), steam off warm wet asphalt, how often it happens in ordinary play.
