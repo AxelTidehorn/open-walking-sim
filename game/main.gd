@@ -39,6 +39,7 @@ var discoveries: Discoveries
 var finch_clock := -1.0  # day and hour when show_finches was last told, -1 a new place
 var ducks  # Ducks: the mallards on the towns' rivers and lakes
 var town_life
+var oddities
 var world: WorldView  # the generator's data as nodes, lamps and window light
 var area := "moheda"  # which map (areas.gd)
 var camera: PhotoCamera  # exposure, lens effects and the shutter (cam is the 3D camera)
@@ -88,6 +89,7 @@ var moving := false  # on the way to another place or tile: no saving (place and
 const Traffic := preload("res://traffic.gd")
 const Train := preload("res://train.gd")
 const Ducks := preload("res://ducks.gd")
+const Oddities := preload("res://oddities.gd")
 const TownLife := preload("res://world/town/life.gd")
 var stale := false  # the place was changed in the map editor since it was built: set_area builds it again
 const Menu := preload("res://menu.gd")
@@ -549,6 +551,7 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 	train = null
 	ducks = null
 	town_life = null
+	oddities = null
 	world = null
 	world = WorldView.new(vp, post)
 	mist_at = Vector2.INF
@@ -567,6 +570,7 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 			traffic.bus_t = 0.0
 			for i in int(float(shot.bus) * 10): traffic.tick(.1, Vector3(player.x, 0, player.z), false, true, 12.0)
 		town_life = TownLife.new(world)
+		oddities = Oddities.new(world)
 	if a == "moheda":
 		train = Train.new(world)
 		if shot.has("train"): train.start(String(shot.get("trainmodel", "x2000")), float(shot.train), 1.0)  # --train=m: a train now, its front m along the line (--trainmodel=)
@@ -1130,6 +1134,7 @@ func _process(dt: float) -> void:
 	if train: train.tick(0.0 if held else dt, cam.position, state.hour, menu.visible or not playing)
 	if ducks: ducks.tick(0.0 if held else dt, cam.position, float(S.get("snow", 0.0)) > .6)  # frozen water: none
 	if town_life: town_life.tick(0.0 if held else dt, cam.position, state.season, traffic.cars)
+	if oddities: oddities.tick(0.0 if held else dt, cam, sky.today(), state.hour, sky.win, sky.lit)
 	world.update_near(cam.position, frame_n)
 	sward.update(world, cam.position)
 	if Vector2(player.x, player.z).distance_to(mist_at) > 300.0: mist_floor()
