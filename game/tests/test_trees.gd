@@ -38,6 +38,11 @@ func _init() -> void:
 				var c: Color = t.vertex_colors[k]
 				if t.verts[k].distance_to((Vector3(c.r, c.g, c.b) - Vector3(.5, 0, .5)) * WorldGenerator.CLUMP_BOX) > 2.6: off += 1
 			_check("%s: clumps know their middle (%d do not)" % [names[i], off], off == 0)
+	g.out.inst.clear()
+	g._draw_bushes([[0.0, 0.0, 1.0]])
+	var b: Dictionary = g.out.inst[0]
+	_check("bush: %d triangles, %d far off" % [(b.verts.size() + b.stem.size()) / 3, (b.lod.size() + b.stem_lod.size()) / 3], (b.lod.size() + b.stem_lod.size()) * 2 < b.verts.size() + b.stem.size())
+	_check("bush: a colour per corner", b.vertex_colors.size() == b.verts.size() + b.stem.size() and b.lod_colors.size() == b.lod.size() + b.stem_lod.size())
 	var grows := func(at: float) -> Array:
 		g.lat = at
 		var n := {}

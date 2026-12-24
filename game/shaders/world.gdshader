@@ -317,9 +317,9 @@ void vertex(){
   if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*16.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
   int part=instanced&&(cls==5||cls==12)?int(COLOR.a*32.+.5):32;  // what this corner of a tree is (generator.gd _tree); 32: not one
   bool stem=part<16;  // its wood, in one mesh with its crown
-  if(part==24&&g_bare>0.){  // the leaves fall: clump by clump shrinks into its bough, so the bare tree is its boughs and twigs
-    vec3 c=(COLOR.rgb-vec3(.5,0.,.5))*vec3(14.,20.,14.);float k=h3(floor(COLOR.rgb*255.+.5))*.45;
-    VERTEX=c+(VERTEX-c)*(1.-smoothstep(k,k+.5,g_bare));}
+  if(part==24&&g_bare>0.){  // the leaves fall: corner by corner a clump is drawn into its bough, some clumps before others, so what hangs on is ragged, and the bare tree is its boughs and twigs
+    vec3 c=(COLOR.rgb-vec3(.5,0.,.5))*vec3(14.,20.,14.);float k=h3(floor(COLOR.rgb*255.+.5))*.45+h3(floor(VERTEX*64.+.5))*.4;
+    VERTEX=c+(VERTEX-c)*(1.-smoothstep(k,k+.15,g_bare));}
   if(part==24)lp=mat3(MODEL_MATRIX)*(VERTEX-(COLOR.rgb-vec3(.5,0.,.5))*vec3(14.,20.,14.));  // out from the clump's middle: which way its leaves face
   if(instanced&&(cls==5||cls==12)&&!stem){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
     vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),s=wind_k(),g=gusts(MODEL_MATRIX[3].xz);
@@ -492,7 +492,7 @@ void fragment(){
   if(m==4&&col.a>2.5){int k=int(col.a-1.5);if(k>8)a=bark(k,col.rgb,lp,car_h,dist*g_pxk);else a=col.rgb*(.8+.4*vn3(P*6.));}
   if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);
     if(tree){float au=smoothstep(0.,.2,g_leaf_a.r-g_leaf_a.g);  // autumn: maple orange, rowan red with its berries, oak brown, birch and aspen yellow
-      a*=mix(vec3(1.),abs(col.a-.97)<.004?vec3(.8,.5,.32):abs(col.a-.96)<.004?vec3(.72,.36,.3):abs(col.a-.99)<.004?vec3(.55,.5,.4):vec3(.7,.78,.42),au);
+      a*=mix(vec3(1.),abs(col.a-.97)<.004?vec3(.66,.42,.28):abs(col.a-.96)<.004?vec3(.72,.36,.3):abs(col.a-.99)<.004?vec3(.55,.5,.4):vec3(.7,.78,.42),au);
       if(abs(col.a-.96)<.004)a=mix(a,vec3(.78,.09,.04),smoothstep(0.,.05,au)*step(.91,h3(floor(P*11.)))*fd(.09,dist*g_pxk));}  // dwarf birch (alpha .9) turns red, not yellow; evergreen hedges (alpha .92) stay as they are
     if(!tree)a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)

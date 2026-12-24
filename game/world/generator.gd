@@ -5259,6 +5259,59 @@ func _draw_trees() -> void:
 		group.far_fit = Vector3(w, k[2] / 8.6, w)
 
 
+# bushes: shoots straight from the ground into four clumps of leaves, which shrink into them as the leaves fall (as _tree's). ~14,000 in Moheda, so
+# few triangles, and coarse from BUSH_NEAR
+const BUSH_NEAR := 70.0
+
+
+func _draw_bushes(list: Array) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 31
+	var leaves := PackedVector3Array()
+	var far := PackedVector3Array()
+	var stem := PackedVector3Array()
+	var stem_far := PackedVector3Array()
+	var marks := PackedColorArray()
+	var marks_far := PackedColorArray()
+	for i in 4:
+		var a := i * 1.57 + r.randf() * .8
+		var c := Vector3(cos(a) * .42, .55 + r.randf() * .3, sin(a) * .42)
+		var ball := Transform3D(Basis.from_euler(Vector3(r.randf(), r.randf() * 6, r.randf()) * .5).scaled(Vector3(.62, .56, .62) * (.9 + .25 * r.randf())), c)
+		var mark := Color(c.x / CLUMP_BOX.x + .5, c.y / CLUMP_BOX.y, c.z / CLUMP_BOX.z + .5, CLUMP / 32.0)
+		leaves.append_array(MeshKit.xf(MeshKit.icosphere(true), ball))
+		for j in 7:  # sprays that break the outline
+			var d := Vector3(r.randf() * 2 - 1, r.randf() * 1.5 - .3, r.randf() * 2 - 1).normalized()
+			var u := d.cross(Vector3(r.randf() - .5, r.randf() - .5, r.randf() - .5)).normalized() * .22
+			leaves.append_array(MeshKit.xf(PackedVector3Array([d * .8 - u, d * .8 + u, d * (1.15 + .2 * r.randf()) + d.cross(u)]), ball))
+		far.append_array(MeshKit.xf(MeshKit.octahedron(), ball.scaled_local(Vector3.ONE * 1.18)))
+		while marks.size() < leaves.size(): marks.append(mark)
+		while marks_far.size() < far.size(): marks_far.append(mark)
+		for j in 9:  # shoots, one long triangle each, fanning out and up
+			var foot := Vector3(r.randf() - .5, 0, r.randf() - .5) * .3
+			var tip := c + Vector3(r.randf() * 2 - 1, r.randf() * 1.3 - .3, r.randf() * 2 - 1).normalized() * Vector3(.55, .6, .55)
+			if j > 3: foot = foot.lerp(tip, .3 + .3 * r.randf()) + Vector3(0, .08, 0)  # twigs, off the shoots
+			var side := (tip - foot).cross(Vector3(r.randf() - .5, .2, r.randf() - .5)).normalized() * (.016 if j < 4 else .01)
+			stem.append_array([foot - side, foot + side, tip])
+			if j < 4: stem_far.append_array([foot - side * 2.5, foot + side * 2.5, tip])
+	var wood := Color(Color("#5e4a3e"), WOOD_PLAIN / 32.0)
+	while marks.size() < leaves.size() + stem.size(): marks.append(wood)
+	while marks_far.size() < far.size() + stem_far.size(): marks_far.append(wood)
+	var group := inst(leaves, list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
+		func(_it) -> Color:
+			var kind: String = pick(["#46602e", "#3a5232", "#56683a"])
+			var c := vary(kind, .1)
+			c.a = .97 if kind == "#56683a" else .98  # a third turn orange in autumn, the others yellow
+			return c, LEAF)
+	if group.is_empty(): return
+	group.far = 220.0
+	group.lod = far
+	group.lod_near = BUSH_NEAR
+	group.stem = stem
+	group.stem_lod = stem_far
+	group.vertex_colors = marks
+	group.lod_colors = marks_far
+
+
 # spruce: skirts of branches that hang over each other with ragged tips, on a short trunk
 func _spruces(list: Array) -> void:
 	var r := RandomNumberGenerator.new()
@@ -5391,11 +5444,7 @@ func _vegetation(D: Dictionary) -> void:
 	bushes = bushes.filter(func(b: Array) -> bool: return not _on_way(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2]))
 	for b in bushes: if _door_front(Vector2(b[0], b[1]), .7 * b[2]): b[2] = 0.0  # not before a door (#70): size 0 rather than out of the list, so the random stream is as before
 	for b in bushes: if b[2] > 0.0: block(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2])
-	here(0, 0, 13)
-	var bparts := []
-	for i in 4: bparts.append([MeshKit.icosphere(true), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])  # 20-face blobs: there are ~14,000 bushes
-	inst(_merge(bparts), bushes, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return vary(pick(["#46602e", "#3a5232", "#56683a"]), .1), LEAF).far = 220.0
+	_draw_bushes(bushes)
 	# weeds where a mower doesn't reach: in clumps along the road edge, never on a carriageway or out on the lawn
 	var tuft := PackedVector3Array()
 	for k in 3:
