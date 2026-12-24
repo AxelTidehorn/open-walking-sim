@@ -53,6 +53,7 @@ var stone_box: HBoxContainer
 var road_choices := []
 var road_remove: Button
 var road_reset: Button
+var way_surface: OptionButton  # of a drawn foot or cycle way
 var shape_remove: Button
 var shape_reset: Button
 var say: Label
@@ -159,14 +160,18 @@ func _layout() -> void:
 		_choice(v, "Yta", "surface", Edits.SURFACES.keys(), Edits.SURFACES.values()),
 		_choice(v, "Bredd", "width", range(3, 10), range(3, 10).map(func(n: int) -> String: return "%d m" % n)),
 		_choice(v, "Trottoar", "walk", Edits.SIDES.keys(), Edits.SIDES.values()),
+		_choice(v, "Gångyta", "walk_surface", WorldGenerator.STONES.keys(), WorldGenerator.STONES.keys().map(func(k: String) -> String: return Edits.SURFACES[k])),
 		_choice(v, "Trädrad", "trees", Edits.SIDES.keys().slice(1), Edits.SIDES.values().slice(1)),
 		_choice(v, "P-fickor", "parking", Edits.SIDES.keys().slice(1), Edits.SIDES.values().slice(1)),
 		_choice(v, "Slalom", "islands", Edits.ISLANDS.keys(), Edits.ISLANDS.values())]
-	for i in range(4, 7): road_choices[i].set_item_text(0, "Inga")
+	for i in range(5, 8): road_choices[i].set_item_text(0, "Inga")
+	road_choices[4].set_item_text(0, "Asfalt")
 	road_remove = _button(v, "Ta bort vägen", func() -> void: change("remove", null if of_sel().get("remove", false) else true))
 	road_reset = _button(v, "Återställ vägen", func() -> void: change("", null))
 	v = _box(panel)
 	draw_box = v
+	way_surface = _choice(v, "Yta", "surface", Edits.SURFACES.keys().slice(1), Edits.SURFACES.values().slice(1))
+	way_surface.set_item_text(0, "Asfalt")
 	shape_remove = _button(v, "Ta bort", func() -> void: change("remove", null if of_sel().get("remove", false) else true))
 	shape_reset = _button(v, "Återställ", func() -> void: change("", null))
 	v = panel
@@ -310,6 +315,7 @@ func _change_other(field: String, value: Variant) -> void:
 	var e := of_sel()
 	if what == "drawn":
 		if field == "remove": all.drawn.remove_at(sel); sel = -1
+		elif value == null: e.erase(field)
 		else: e[field] = value
 		_store(before)
 		return
@@ -557,6 +563,9 @@ func _refresh_other() -> void:
 	else:
 		var p := held()
 		info.text = "%s%s" % [Edits.DRAWN[e.kind] if what == "drawn" else "Parkering", ", borttagen" if gone else (", %d m" % roundi(WorldGenerator._length(p)) if _is_open() else ", %d m²" % roundi(WorldGenerator.area(p))) + ".\nDra punkterna på kartan."]
+		way_surface.get_parent().visible = _is_open()
+		way_surface.disabled = locked
+		way_surface.select(way_surface.get_meta("values").find(e.get("surface", "")) + 1)
 		shape_remove.text = "Ta tillbaka" if gone else "Ta bort"
 		shape_remove.disabled = locked
 		shape_reset.visible = what == "lots"

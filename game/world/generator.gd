@@ -328,7 +328,7 @@ func in_street(q: Vector2, m: float, drives := true) -> bool:  # drives: plot dr
 static func _verge(e: Array, x: float) -> float: return width(e) / 2 + reach(e) + x
 
 
-static func hand(e: Array) -> Dictionary: return e[10] if e.size() > 10 else {}  # what the map editor says of a road (world/edits.gd): {walk, trees, parking, islands}
+static func hand(e: Array) -> Dictionary: return e[10] if e.size() > 10 else {}  # what the map editor says of a road (world/edits.gd): {walk, walk_surface, trees, parking, islands}
 
 
 # what lies beside the carriageway, from its edge out: [parking bays, a strip for trees, the sidewalk], in metres. j 0: on the right along the way, 1: on the left
@@ -2882,8 +2882,9 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 				var sw := PackedVector2Array([i0, i1, o1, o0])
 				pedestrian_edges.append([(i0 + o0) * .5, (i1 + o1) * .5, h0, h1, false])
 				var span := maxf(c0.distance_to(c), .01)
-				if not deck.is_valid() and _bulges(sw): _drape(sw, ROAD, PAVE, 0, Callable(), func(q2: Vector2) -> float: return lerpf(h0, h1, clampf((q2 - c0).dot(u) / span, 0, 1)))
-				else: quad(ROAD, PAVE, at.call(i0, h0), at.call(i1, h1), at.call(o1, h1), at.call(o0, h0))
+				var on := _walk_on(wi, u)
+				if not deck.is_valid() and _bulges(sw): _drape(sw, on[0], on[1], 0, Callable(), func(q2: Vector2) -> float: return lerpf(h0, h1, clampf((q2 - c0).dot(u) / span, 0, 1)))
+				else: quad(on[0], on[1], at.call(i0, h0), at.call(i1, h1), at.call(o1, h1), at.call(o0, h0))
 				quad(SOLID, KERB, at.call(i0, .02), at.call(i1, .02), at.call(i1, h1), at.call(i0, h0))
 				quad(SOLID, KERB, at.call(o0, -.05), at.call(o1, -.05), at.call(o1, h1), at.call(o0, h0))
 				if not deck.is_valid() and minf(h0, h1) >= KERB_H and o0.distance_to(o1) > .65:
@@ -2981,11 +2982,12 @@ func _street_sides(wi: int) -> void:
 		if by[1] > 0.0:
 			var a: float = hw + by[0]
 			var next := 0.0
+			var on := _walk_on(wi, st[0][0].direction_to(st[-1][0]))
 			for i in st.size() - 1:
 				var q: Vector2 = at.call(i, a + by[1] / 2)
 				var state := maxi(_beside(q, wi), _beside(at.call(i + 1, a + by[1] / 2), wi))
 				if by[2] > 0.0 and state < 2 and _extents(st[i][0], st[i][1].normalized(), hw * 2, true, wi, false)[2 + j] > 0.0:
-					if state == 1: _raised(at.call(i, a - .05), at.call(i + 1, a - .05), at.call(i + 1, a + by[1]), at.call(i, a + by[1]), PAVE, ROAD, .05)
+					if state == 1: _raised(at.call(i, a - .05), at.call(i + 1, a - .05), at.call(i + 1, a + by[1]), at.call(i, a + by[1]), on[1], on[0], .05)
 					else:
 						_raised(at.call(i, a), at.call(i + 1, a), at.call(i + 1, a + by[1]), at.call(i, a + by[1]), lawn, GRASS, KERB_H)
 						_kerb_stone(at.call(i, a), at.call(i + 1, a), st[i][1].normalized() * sd * .14)
@@ -3134,6 +3136,16 @@ const STONES := {cobble = 0.0, sett = 1.0, sett_square = .5}  # a way's surface 
 # gravel, or stones with their courses across dir: the shader lays them (world.gdshader laid) where the alpha is under .75, r is the direction
 static func _loose(e: Array, dir: Vector2) -> Color:
 	return _stones(e[2], dir) if e.size() > 2 and STONES.has(e[2]) else Color("#8a8070")
+
+
+func _walk_on(wi: int, along: Vector2) -> Array:  # [class, colour] of way wi's sidewalks
+	var kind: String = hand(roads[wi]).get("walk_surface", "") if wi < roads.size() else ""
+	return [GRAVEL, _stones(kind, along)] if STONES.has(kind) else [ROAD, PAVE]
+
+
+func _walk_round(A: Array, B: Array) -> Array:  # round a corner or bend between two arms: stone if either has it, laid one way all along
+	var on := _walk_on(A[2], A[1])
+	return on if on[0] == GRAVEL else _walk_on(B[2], B[1])
 
 
 static func _stones(kind: String, along: Vector2) -> Color: return Color(fposmod(along.angle(), PI) / PI, STONES[kind], 0, .5)
@@ -3426,6 +3438,7 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 	var inner: PackedVector2Array = arc.call(r)
 	var outer: PackedVector2Array = arc.call(r - WALK)
 	street_area.append(PackedVector2Array([X]) + outer)
+	var on := _walk_round(A if walkA else B, B if walkB else A)
 	var len := absf(da) * r
 	var top := func(f: float) -> float:  # f: 0 at TA, 1 at TB; an end without a sidewalk to meet is a lowered crossing
 		var h := KERB_H
@@ -3437,7 +3450,7 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 		var h1: float = top.call(float(s + 1) / nseg)
 		var sw := PackedVector2Array([inner[s], inner[s + 1], outer[s + 1], outer[s]])
 		pedestrian_edges.append([(inner[s] + outer[s]) * .5, (inner[s+1] + outer[s+1]) * .5, h0, h1, false])
-		_drape(sw, ROAD, PAVE, 0, Callable(), func(q: Vector2) -> float: return lerpf(h0, h1, clampf(absf(wrapf((q - C).angle() - a0, -PI, PI)) / absf(da) * nseg - s, 0, 1)))
+		_drape(sw, on[0], on[1], 0, Callable(), func(q: Vector2) -> float: return lerpf(h0, h1, clampf(absf(wrapf((q - C).angle() - a0, -PI, PI)) / absf(da) * nseg - s, 0, 1)))
 		quad(SOLID, KERB, _on(inner[s], .02), _on(inner[s + 1], .02), _on(inner[s + 1], h1), _on(inner[s], h0))
 		quad(SOLID, KERB, _on(outer[s], -.05), _on(outer[s + 1], -.05), _on(outer[s + 1], h1), _on(outer[s], h0))
 	var ends := []
@@ -3504,11 +3517,12 @@ func _bend(node: Vector2, A: Array, B: Array) -> void:  # a round of carriageway
 	var by := _side_at(A[2], node + dA, nA)
 	hw += by[0] + by[1]
 	var ro := hw + WALK
+	var on := _walk_round(A, B)
 	for s in nseg:
 		var d0 := Vector2.from_angle(a0 + da * s / nseg)
 		var d1 := Vector2.from_angle(a0 + da * (s + 1) / nseg)
 		pedestrian_edges.append([node + d0 * (hw + WALK*.5), node + d1 * (hw + WALK*.5), KERB_H, KERB_H, false])
-		_drape(PackedVector2Array([node + d0 * hw, node + d1 * hw, node + d1 * ro, node + d0 * ro]), ROAD, PAVE, KERB_H)
+		_drape(PackedVector2Array([node + d0 * hw, node + d1 * hw, node + d1 * ro, node + d0 * ro]), on[0], on[1], KERB_H)
 		quad(SOLID, KERB, _on(node + d0 * hw, .02), _on(node + d1 * hw, .02), _on(node + d1 * hw, KERB_H), _on(node + d0 * hw, KERB_H))
 		quad(SOLID, KERB, _on(node + d0 * ro, -.05), _on(node + d1 * ro, -.05), _on(node + d1 * ro, KERB_H), _on(node + d0 * ro, KERB_H))
 
