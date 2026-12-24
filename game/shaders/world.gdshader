@@ -156,6 +156,42 @@ float mend(vec2 q,vec2 size,float chance,float px){  // one patch in some cells 
   float d=max(abs(o.x)-h.x,abs(o.y)-h.y)+(vn(q*5.)-.5)*.05,aa=max(.01,px);
   return 1.-(.2+.16*h1(cell+17.))*(1.-smoothstep(-aa,aa,d))-.2*(1.-smoothstep(.015,.03+aa,abs(d)))*fd(.06,px);}
 
+// One stone of a laid way at q (metres across, along): x how high its top stands here (0 the joint, 1 the crown), yz which stone.
+// Cobbles: rounded, 12-18 cm, each its own width, in courses that wander (w). Setts (z their size): sawn, an even running bond
+vec3 stone(vec2 q,vec2 z,float w){
+  if(z.x>0.){float y=q.y/z.y,r=floor(y),x=q.x/z.x+mod(r,2.)*.5,c=floor(x);
+    float e=min((.5-abs(x-c-.5))*z.x,(.5-abs(y-r-.5))*z.y);  // metres to the middle of the nearest joint
+    return vec3(smoothstep(.002,.012,e)*(.88+.12*h1(vec2(c+5.,r))),c,r);}
+  float y=q.y/.13+w,r=floor(y),x=q.x/(.12+.06*h1(vec2(r,3.)))+h1(vec2(r,9.))*7.,c=floor(x),f=x-c,e0=(h1(vec2(c,r))-.5)*.36,e1=1.+(h1(vec2(c+1.,r))-.5)*.36;
+  if(f<e0){c-=1.;f+=1.;e1=1.+e0;e0=(h1(vec2(c,r))-.5)*.36;}
+  else if(f>e1){c+=1.;f-=1.;e0=e1-1.;e1=1.+(h1(vec2(c+1.,r))-.5)*.36;}
+  vec2 u=abs(vec2(((f-e0)/(e1-e0)-.5)*2.,(y-r-.5)*2.));float d=(u.x*u.x*u.x+u.y*u.y*u.y);
+  return vec3(pow(max(0.,1.-d*1.03),.4)*(.8+.2*h1(vec2(c+5.,r))),c,r);}
+
+// A way or square laid with stones (generator.gd _loose; c.r the direction, c.g the kind). Close by they have depth: the eye's ray is followed down
+// between them, so a stone hides the joint behind it, each is lit by its own slope (N), and its edge throws a shadow into the joint
+vec3 laid(vec4 c,vec3 P,vec3 V,float px,inout vec3 N){
+  bool sett=c.g>.25;vec2 size=!sett?vec2(0.):c.g>.75?vec2(.21,.14):vec2(.1);vec2 p=P.xz,t=vec2(cos(c.r*PI),sin(c.r*PI)),n=vec2(-t.y,t.x);float k=fd(sett?size.y*2.1:.3,px),big=.88+.24*vn(p*.45);
+  vec3 mean=(sett?vec3(.465,.46,.45):vec3(.4,.392,.376))*big;if(k<=0.)return mean;
+  vec2 q=vec2(dot(p,n),dot(p,t));float w=sett?0.:(vn(p*.8)-.5)*.9,deep=sett?.012:.028,near=smoothstep(.03,.012,px)*(1.-smoothstep(.2,.7,g_snow));
+  vec3 o=stone(q,size,w);
+  if(near>0.){vec2 v=-vec2(dot(V.xz,n),dot(V.xz,t))/max(V.y,.22)*deep*near;float z=1.,was=0.;
+    for(int i=0;i<10&&o.x<z;i++){was=z-o.x;z-=.1;o=stone(q+v*(1.-z),size,w);}
+    if(o.x>z)z+=.1*(o.x-z)/max(o.x-z+was,1e-3);
+    o=stone(q+v*(1.-z),size,w);  // where the ray met the stone, between the last two steps
+    q+=v*(1.-z);}
+  float slope=fd(sett?size.y*1.4:.2,px)*(1.-smoothstep(.2,.7,g_snow)),e=max(.006,px*.7);
+  if(slope>0.){vec2 g=(vec2(stone(q+vec2(e,0.),size,w).x,stone(q+vec2(0.,e),size,w).x)-o.x)/e*deep;
+    g*=min(1.,1.1/max(length(g),1e-3))*.75*slope;N=normalize(N-vec3(n.x*g.x+t.x*g.y,0.,n.y*g.x+t.y*g.y));}
+  float sh=0.;if(near>0.&&g_sun_dir.y>.02){vec2 s=vec2(dot(g_sun_dir.xz,n),dot(g_sun_dir.xz,t))/max(g_sun_dir.y,.25)*deep;
+    for(int i=1;i<4;i++){float f=float(i)*.3*(1.-o.x);sh=max(sh,smoothstep(.02,.25,stone(q+s*f,size,w).x-o.x-f));}}
+  float h=h1(o.yz+vec2(17.,0.)),u=h1(o.yz+vec2(0.,29.)),moss=vn(p*.3+5.)*.7+vn(p*2.1)*.3;
+  vec3 a=(sett?mix(vec3(.44,.437,.43),vec3(.53,.523,.51),h):mix(vec3(.385,.38,.37),vec3(.52,.51,.49),h))*big*(1.+grain(q,px)*(sett?.12:.18));  // each its own granite, a few red, a few dark
+  a=u>.89?a*vec3(1.03,.94,.89):u<.09?a*.84:a;
+  vec3 jo=sett?mix(vec3(.33,.32,.3),vec3(.25,.29,.17),smoothstep(.62,.75,moss)):mix(vec3(.31,.29,.255),vec3(.24,.3,.14),smoothstep(.5,.68,moss));
+  a=mix(jo,a,smoothstep(.04,sett?.5:.3,o.x))*mix(sett?.8:.72,1.05,smoothstep(0.,.75,o.x))*(1.-.45*sh*near);
+  return mix(mean,a,k);}
+
 vec3 road_surface(vec4 c,vec2 p,float px){
   float age=c.r,an=c.g*PI;vec2 t=vec2(cos(an),sin(an)),q=vec2(dot(p,t),dot(p,vec2(-t.y,t.x)));
   bool wide=c.a>.475;float u=abs(c.a-(wide?.725:.225))/.2,old=smoothstep(.25,.8,age);
@@ -240,6 +276,7 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
       }
     }
     a*=1.+grain(P.xz,px)*.16;}
+  else if(m==11&&al<.75){}  // stones: laid() below
   else if(m==11)a*=(1.+grain(P.xz,px)*.2)*(.94+.12*vn(P.xz*.7))*stones(P.xz,px);
   else if(m==12&&abs(al-.8)<.02)a*=.85+.3*h1(floor(P.xz*9.));  // uncut grass
   else if(m==12&&al<.95){  // a scrub carpet or a hedge (alpha .9, fjall_generator.gd _scrub; .92-.94, generator.gd _plots): twigs and leaves at a hand's scale, not the crowns' big clumps
@@ -483,6 +520,8 @@ void fragment(){
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk,col.a);
   if(m==2&&col.a<.95)a=road_surface(col,P.xz,dist*g_pxk);
+  vec3 flat_n=N;
+  if(m==11&&col.a<.75)a=laid(col,P,normalize(CAMERA_POSITION_WORLD-P),dist*g_pxk,N)*(1.-.35*g_wet);
   if(m==2)a*=1.-.4*g_wet;  // wet asphalt is darker, and mirrors the sky (refl, below)
   if(m==19){  // shop glass (generator.gd SHOPGLASS): a lit room behind the pane by interior mapping, mirrored by the sky; col.r = the kind of room /16, col.a = the floor's height mod 8 m, /8
     vec3 V=normalize(CAMERA_POSITION_WORLD-P),dd=-V;
@@ -608,12 +647,12 @@ void fragment(){
     sk*=.85+.35*smoothstep(.45,.55,fract(lp.z*1.1-lp.y*1.8));
     float F=.1+.7*pow(1.-abs(dot(N,V)),3.);keep=1.-F;ex=ex*keep+sk*F+vec3(1.,.55,.25)*cgl*g_lamp_i*.12*keep;}  // lit dashboard at dusk
   float pud=0.;  // standing water on flat roads and gravel after rain: patches of 1-4 m, more the wetter the ground
-  if((m==2||m==11)&&g_puddle>.05&&N.y>.97){pud=smoothstep(-.02,.02,vn(P.xz*.42+7.)*.65+vn(P.xz*1.3)*.35-.8+.22*g_puddle);
-    a=mix(a,a*.55,pud);a=mix(a,a*1.5+.04,drops(P.xz,TIME)*g_rain*pud*fd(.5,dist*g_pxk));}
-  if((m==2||m==10||m==11)&&g_rain>.01&&N.y>.9){  // raindrops striking the ground: small rings in two layers, more the harder it rains
+  if((m==2||m==11)&&g_puddle>.05&&flat_n.y>.97){pud=smoothstep(-.02,.02,vn(P.xz*.42+7.)*.65+vn(P.xz*1.3)*.35-.8+.22*g_puddle-(m==11&&col.a<.75?.08:0.));  // stones drain
+    N=normalize(mix(N,flat_n,pud));a=mix(a,a*.55,pud);a=mix(a,a*1.5+.04,drops(P.xz,TIME)*g_rain*pud*fd(.5,dist*g_pxk));}
+  if((m==2||m==10||m==11)&&g_rain>.01&&flat_n.y>.9){  // raindrops striking the ground: small rings in two layers, more the harder it rains
     float hit=max(drops(P.xz*2.,TIME*1.6),drops(P.xz*2.+.37,TIME*1.6+.45)*step(.35,g_rain));
     a=mix(a,a*1.5+.14,hit*min(1.,g_rain*1.6)*fd(.12,dist*g_pxk));}
-  float refl=max(m==3?.28+.12*wv:m==2?g_wet:0.,pud*.95);
+  float refl=max(m==3?.28+.12*wv:m==2?g_wet:m==11&&col.a<.75?g_wet*.6:0.,pud*.95);
   if(refl>0.){float r=max(refl*.45,pud*.7);keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,.3)*.8*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;
     if(g_lamp_i>0.)for(int i=0;i<24;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks

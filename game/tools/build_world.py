@@ -273,7 +273,10 @@ def osm(path):
     wlines = []  # whole waterways and their levels, for the water areas (Lantmäteriet's ground only)
     if NEAR_SRC == "lm": out["levels"] = {"river": [], "stream": [], "water": []}  # m a.s.l., one per point of out[key]
     KINDS = {"industrial": "industrial", "grave_yard": "grave_yard", "park": "park", "parking": "parking", "residential": "residential"}  # not AREA: that is the place's name
+    COBBLE = {"sett": "sett", "cobblestone": "cobble", "unhewn_cobblestone": "cobble"}  # sawn or hewn, and rounded
+
     def area_kind(t):
+        if t.get("surface") in COBBLE and (t.get("area") == "yes" or t.get("place") == "square") and "building" not in t: return COBBLE[t["surface"]]  # a square or yard
         return KINDS.get(t.get("landuse")) or KINDS.get(t.get("amenity")) or KINDS.get(t.get("leisure"))
 
     for t, pts in ways.values():
@@ -284,9 +287,10 @@ def osm(path):
         elif "building" in t:
             lv = t.get("building:levels", "")
             out["b"].append([t["building"], pts, int(lv) if lv.isdigit() else 0])
+        elif area_kind(t) in COBBLE.values(): add_area("areas", pts, area_kind(t))  # before the roads: a square is often highway=pedestrian too
         elif "highway" in t and t["highway"] not in ("platform",):
             s = t.get("surface", "")
-            s = "paved" if s in ("asphalt", "paved", "concrete", "paving_stones") else "unpaved" if s in ("gravel", "unpaved", "dirt", "ground", "fine_gravel", "compacted", "grass") else ""
+            s = COBBLE[s] if s in COBBLE else "paved" if s in ("asphalt", "paved", "concrete", "paving_stones") else "unpaved" if s in ("gravel", "unpaved", "dirt", "ground", "fine_gravel", "compacted", "grass") else ""
             kind = "bridge" if t.get("bridge") not in (None, "no") else "tunnel" if t.get("tunnel") not in (None, "no") else ""  # here: tunnels are underpasses below the railway
             v = re.match(r"\d+", t.get("maxspeed", ""))  # km/h, 0 unknown; huvudled: priority_road=designated (signed; yes_unposted is not)
             rule = [int(v.group()) if v else 0, 1 if t.get("priority_road") == "designated" else 0]

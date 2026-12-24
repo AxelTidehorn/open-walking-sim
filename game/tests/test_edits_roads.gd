@@ -29,15 +29,16 @@ func _initialize() -> void:
 	var isle: int = streets[0]
 	var tree: int = streets[1]
 	var lot: int = Edits.lots(D)[0]
-	var edits := {houses = [], roads = [keys[isle].merged({islands = "left"}), keys[tree].merged({walk = "right", trees = "right", parking = "left"}), {at = [9000.0, 0.0], length = 50.0, kind = "main"}],
-		lots = [Edits.key(D.areas[lot]).merged({remove = true})], drawn = [{kind = "cycleway", shape = [[700, 700], [740, 720]]}, {kind = "parking", shape = [[700, 730], [740, 730], [740, 760], [700, 760]]}]}
-	check("saved and read back", Edits.save(AREA, edits) and Edits.read(AREA).roads.size() == 3 and Edits.read(AREA).drawn.size() == 2 and not Edits.read(AREA).error)
-	for bad: Dictionary in [{roads = [keys[0].merged({walk = "up"})]}, {roads = [keys[0].merged({width = 40})]}, {drawn = [{kind = "parking", shape = [[0, 0], [1, 1]]}]}, {drawn = [{kind = "cycleway", shape = "x"}]}, {lots = [3]}]:
+	var stone: int = streets[2]
+	var edits := {houses = [], roads = [keys[isle].merged({islands = "left"}), keys[tree].merged({walk = "right", trees = "right", parking = "left"}), keys[stone].merged({surface = "cobble"}), {at = [9000.0, 0.0], length = 50.0, kind = "main"}],
+		lots = [Edits.key(D.areas[lot]).merged({remove = true})], drawn = [{kind = "cycleway", shape = [[700, 700], [740, 720]]}, {kind = "parking", shape = [[700, 730], [740, 730], [740, 760], [700, 760]]}, {kind = "sett", shape = [[760, 730], [780, 730], [780, 760], [760, 760]]}]}
+	check("saved and read back", Edits.save(AREA, edits) and Edits.read(AREA).roads.size() == 4 and Edits.read(AREA).drawn.size() == 3 and not Edits.read(AREA).error)
+	for bad: Dictionary in [{roads = [keys[0].merged({walk = "up"})]}, {roads = [keys[0].merged({width = 40})]}, {roads = [keys[0].merged({surface = "ice"})]}, {drawn = [{kind = "cobble", shape = [[0, 0], [1, 1]]}]}, {drawn = [{kind = "parking", shape = [[0, 0], [1, 1]]}]}, {drawn = [{kind = "cycleway", shape = "x"}]}, {lots = [3]}]:
 		Edits.save(AREA, {houses = []}.merged(bad))
 		check("refused: %s" % bad, Edits.read(AREA).error)
 	var E := data()
 	check("a road that is gone is reported", Edits.lay(E, edits).size() == 1)
-	check("a car park gone and one drawn, and a cycle way", E.areas.size() == D.areas.size() and E.areas[-1][1].size() == 5 and E.r.size() == D.r.size() + 1 and E.r[-1][0] == "cycleway")
+	check("a car park gone and one drawn, and a cycle way", E.areas.size() == D.areas.size() + 1 and E.areas[-1][0] == "sett" and E.areas[-2][1].size() == 5 and E.r.size() == D.r.size() + 1 and E.r[-1][0] == "cycleway")
 	var g := WorldGenerator.new()
 	g.build(E)
 	var way := func(i: int) -> PackedVector2Array: return WorldGenerator.pts(D.r[i][1])
@@ -59,6 +60,16 @@ func _initialize() -> void:
 	var grown := 0
 	for t in g.tree_grid.values(): for q in t: grown += int(Geometry2D.is_point_in_polygon(q[0], lot2))
 	check("nothing grows on the drawn car park: %d" % grown, grown == 0 and g.in_street(Vector2(720, 745), 0.0))
+	var laid := [0, 0]  # corners of cobbles on the street, of setts on the square
+	for i in g.geo[WorldGenerator.GRAVEL][0].size():
+		if g.geo[WorldGenerator.GRAVEL][1][i].a > .75: continue
+		var v: Vector3 = g.geo[WorldGenerator.GRAVEL][0][i]
+		var sett: bool = g.geo[WorldGenerator.GRAVEL][1][i].g > .5
+		laid[0] += int(not sett and right_of.call(way.call(stone), Vector2(v.x, v.z))[0] < 6.0)
+		laid[1] += int(sett and Rect2(759.9, 729.9, 20.2, 30.2).has_point(Vector2(v.x, v.z)))
+	var tells := WorldGenerator.STONES.keys().all(func(k: String) -> bool: return Edits.SURFACES.has(k) and Edits.DRAWN.has(k) and k in Edits.RINGS)
+	check("every stone can be chosen and drawn", tells)
+	check("a cobbled street and square: %s" % [laid], laid[0] > 100 and laid[1] > 10 and g.ground_kind(770, 745) == "road" and g.in_street(Vector2(770, 745), 0.0))
 	check("none on a driveway", not g.bays.any(func(b: Array) -> bool: return g._on_drive(b[0], 1.0)) and not g.street_trees.any(func(t: Array) -> bool: return g._on_drive(Vector2(t[0], t[1]), .5)))
 	check("%d islands, by turns" % g.islands.size(), g.islands.size() >= 3)
 	var wi: int = range(g.roads.size()).filter(func(i: int) -> bool: return WorldGenerator.hand(g.roads[i]).has("islands"))[0]  # the generator may have split a road before it

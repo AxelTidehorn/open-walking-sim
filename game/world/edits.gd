@@ -5,9 +5,9 @@ class_name Edits
 #   {"version": 1, "houses": [{"at": [x, z], "area": m2, "remove": true, "kind": "shed", "floors": 2, "colour": "red", "turn": degrees,
 #     "front": [x, z], "plot": [[x, z], ...], "fence": "hedge", "opening": {"at": [x, z], "kind": "drive"}}]}  (only what is changed)
 #   and beside "houses", each left out when empty:
-#   "roads": [{"at": [x, z] halfway along, "length": m, "remove": true, "kind": "main", "width": m, "walk": "both", "trees": "left", "parking": "right", "islands": "left"}]
+#   "roads": [{"at": [x, z] halfway along, "length": m, "remove": true, "kind": "main", "surface": "cobble", "width": m, "walk": "both", "trees": "left", "parking": "right", "islands": "left"}]
 #   "lots": [{"at": [x, z], "area": m2, "remove": true, "shape": [[x, z], ...]}]   the map's own car parks
-#   "drawn": [{"kind": "parking", "shape": [[x, z], ...]}]   new ones, and new foot and cycle ways
+#   "drawn": [{"kind": "parking", "shape": [[x, z], ...]}]   new ones, ground laid with stones ("cobble", "sett", "sett_square"), and new foot and cycle ways
 # Left and right are along the way as the map has it drawn; the editor shows which is which. Points are in the map's metres. front is a point on the wall the door is on, as the house stands before it is turned.
 
 const NEAR := 4.0  # metres between the edit's point and the house's middle
@@ -25,7 +25,9 @@ const ROADS := {main = ["Huvudgata", "tertiary"], street = ["Villagata", "reside
 const SIDES := {none = "Ingen", right = "Höger", left = "Vänster", both = "Båda"}
 const ISLANDS := {right = "Först höger", left = "Först vänster"}  # by turns from there
 const BESIDE := ["walk", "trees", "parking", "islands"]  # what the generator is told of a road apart from the map's own fields
-const DRAWN := {parking = "Parkering", footway = "Gångväg", cycleway = "Cykelväg"}
+const SURFACES := {paved = "Asfalt", unpaved = "Grus", cobble = "Kullersten", sett = "Gatsten", sett_square = "Kvadratisk gatsten"}  # the map data's own words
+const RINGS := ["parking", "cobble", "sett", "sett_square"]  # drawn as an outline, not a line
+const DRAWN := {parking = "Parkering", cobble = "Kullersten", sett = "Gatsten", sett_square = "Kvadratisk gatsten", footway = "Gångväg", cycleway = "Cykelväg"}
 const LISTS := ["houses", "roads", "lots", "drawn"]
 
 static var folder := "user://edits"  # variables so the tests keep off the player's own
@@ -77,7 +79,7 @@ static func _same(a: Dictionary, b: Dictionary) -> bool:  # they mean one house,
 
 static func valid_road(e: Variant) -> bool:
 	return e is Dictionary and _is_point(e.get("at")) and _is_number(e.get("length")) and e.length > 0 and e.get("remove", false) is bool and e.get("kind", "main") in ROADS \
-		and _is_number(e.get("width", 5)) and e.get("width", 5) >= 2.5 and e.get("width", 5) <= 9 and e.get("islands", "left") in ISLANDS \
+		and _is_number(e.get("width", 5)) and e.get("width", 5) >= 2.5 and e.get("width", 5) <= 9 and e.get("islands", "left") in ISLANDS and e.get("surface", "paved") in SURFACES \
 		and ["walk", "trees", "parking"].all(func(f: String) -> bool: return e.get(f, "none") in SIDES)
 
 
@@ -87,7 +89,7 @@ static func valid_lot(e: Variant) -> bool:
 
 static func valid_drawn(e: Variant) -> bool:
 	if not (e is Dictionary and e.get("kind") in DRAWN and e.get("shape") is Array): return false
-	if e.kind == "parking": return _is_ring(e.shape)
+	if e.kind in RINGS: return _is_ring(e.shape)
 	return e.shape.size() >= 2 and e.shape.all(_is_point)
 
 
@@ -166,7 +168,7 @@ static func find(keys: Array, e: Dictionary, size := "area") -> int:  # the hous
 static func lay(D: Dictionary, all: Dictionary, part := false) -> Array:  # changes the map data D; returns the edits that found nothing. part: D is a piece of the place, so that is no fault
 	var lost := _houses(D, all.houses) + _ways(D, all.get("roads", [])) + _lots(D, all.get("lots", []))
 	for e: Dictionary in all.get("drawn", []):
-		if e.kind == "parking": D.areas.append(["parking", e.shape + [e.shape[0]], true])  # true: by hand, so what the land cover grows there gives way
+		if e.kind in RINGS: D.areas.append([e.kind, e.shape + [e.shape[0]], true])  # true: by hand, so what the land cover grows there gives way
 		else: D.r.append([e.kind, e.shape, "paved", "", ""])
 	if lost.size() and not part: push_warning("edits: %d found nothing on the map" % lost.size())
 	return lost
@@ -185,6 +187,7 @@ static func _ways(D: Dictionary, roads: Array) -> Array:
 		if e.has("kind"):
 			r[0] = ROADS[e.kind][1]
 			r[2] = "unpaved" if e.kind == "gravel" else "paved"
+		if e.has("surface"): r[2] = e.surface
 		if r[3] != "tunnel":
 			if e.has("width"): r[7] = e.width
 			elif e.has("islands"): r[7] = 9.0  # room to wind in

@@ -69,6 +69,7 @@ var water_col := Color("#3a3430")  # open water: peat-brown in Moheda; FjallGene
 var water_shallow := Color("#4a4236")  # the shallows, out to ~6 m from the shore
 var water_edge := Color("#6e6650")  # the line where the ground meets the water
 var water_mirror := .72  # how much still water mirrors looking straight down (post.gdshader): dark peat-brown water nearly all
+var cobbles := []  # ground laid with stones (STONES): squares and yards, as polygons
 var park_polys := []  # OSM parking areas as polygons (amenity=parking)
 var drive_ways := []  # [class, polyline, width, its row in the data] of the roads cars can use (traffic.gd)
 var leafy_at := PackedVector2Array()  # where the broadleaf trees stand: falling leaves follow them (leaves.gd)
@@ -309,7 +310,7 @@ func ground_kind(x: float, z: float) -> String:  # what the feet meet, for the s
 	var q := Vector2(x, z)  # the whole carriageway and the sidewalk (s[4]) sound alike
 	for s in seg_grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), []):
 		if seg_dist(q, s[0], s[1]) < maxf(1.5, seg_w(s) / 2) + s[4]: return "road"
-	return "grass"
+	return "road" if cobbles.any(func(p: PackedVector2Array) -> bool: return in_poly(q, p)) else "grass"
 
 
 # on a carriageway, a sidewalk (where its road may have one), a path or a junction corner, or within m of the ways' edges:
@@ -726,7 +727,8 @@ func build(D: Dictionary) -> Dictionary:
 	for e in D.r:
 		if CARS.has(e[0]): drive_ways.append([e[0], pts(e[1]), width(e), e])
 	for e in D.areas: if e[0] == "parking": park_polys.append(pts(e[1]).slice(0, -1))
-	for e in D.areas: if e.size() > 2: street_area.append(pts(e[1]).slice(0, -1))  # a car park drawn by hand is street: nothing grows or stands on it
+	for e in D.areas: if STONES.has(e[0]): cobbles.append(pts(e[1]).slice(0, -1))
+	for e in D.areas: if e.size() > 2 or STONES.has(e[0]): street_area.append(pts(e[1]).slice(0, -1))  # a car park drawn by hand is street: nothing grows or stands on it
 	_index_roads(D.r)
 	for e in D.areas:
 		if e[0] == "grave_yard": graveyards.append(pts(e[1]))
@@ -2670,7 +2672,7 @@ func _roads(D: Dictionary) -> void:
 		var deck := _deck(p) if _is_bridge(e) else Callable()
 		var walk: bool = flank(e, 0)[2] + flank(e, 1)[2] > 0.0
 		var later: bool = walk and not deck.is_valid()  # sidewalks wait for the driveways (_walks)
-		var c: Array = [ROAD, _asphalt(_age(wi, p[0]) if CARS.has(cls) else .45)] if _paved(e) else [GRAVEL, Color("#8a8070")]
+		var c: Array = [ROAD, _asphalt(_age(wi, p[0]) if CARS.has(cls) else .45)] if _paved(e) else [GRAVEL, _loose(e, Vector2.RIGHT)]
 		_road(wi, p, w, c[0], c[1], deck, walk, 1 if later else 0)
 		if later: walk_later.append([wi, p, w, c[0], c[1]])
 		if deck.is_valid(): _bridge(p, w + (2 * WALK if walk else 0.0), deck)
@@ -2689,6 +2691,7 @@ func _roads(D: Dictionary) -> void:
 	for raw in D.water: polys.append([raw, WATER, water_col, 0.0])
 	var lakes_from: int = geo[WATER][0].size() if geo.has(WATER) else 0
 	for e in D.areas: if flat.has(e[0]): polys.append([e[1], flat[e[0]][0], Color(flat[e[0]][1]), flat[e[0]][2]])
+	for e in D.areas: if STONES.has(e[0]): polys.append([e[1], GRAVEL, _stones(e[0], _long_side(pts(e[1]))), .018])
 	for q in polys:
 		var poly := pts(q[0])
 		poly.remove_at(poly.size() - 1)
@@ -2770,6 +2773,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 		if l < .01: continue
 		var u := (b - a) / l
 		var n := Vector2(-u.y, u.x)
+		if cls == GRAVEL and wi < roads.size(): col = _loose(roads[wi], u)
 		var dip := func(q: Vector2) -> float: return 0.0 if deck.is_valid() or wi >= roads.size() else _dip(q, y, wi, u)
 		var e := u * w * .25  # overlap at joints
 		# a sidewalk ends on the bisector at each bend of its way (the mitre): run on past it, the inside of the bend would stick
@@ -2961,7 +2965,7 @@ func _street_sides(wi: int) -> void:
 	var hw := width(e) / 2
 	var total: float = st[-1][2]
 	var lawn := Color("#5a7238")
-	var tar := [ROAD, _asphalt(_age(wi, st[0][0]))] if _paved(e) else [GRAVEL, Color("#8a8070")]
+	var tar := [ROAD, _asphalt(_age(wi, st[0][0]))] if _paved(e) else [GRAVEL, _loose(e, st[0][0].direction_to(st[-1][0]))]
 	for j in 2:
 		var sd := 1.0 if j == 0 else -1.0
 		var by := flank(e, j)
@@ -3124,7 +3128,24 @@ func _stops_at(wi: int, q: Vector2) -> bool:  # q is by a junction way wi stops 
 func _lift(e: Array) -> float: return (.04 if CARS.has(e[0]) else .025) - (0.0 if _paved(e) else .005)
 
 
-func _paved(e: Array) -> bool:
+const STONES := {cobble = 0.0, sett = 1.0, sett_square = .5}  # a way's surface (e[2]) and an area's kind: rounded cobbles, or sawn setts, oblong or square. The green that tells the shader which
+
+
+# gravel, or stones with their courses across dir: the shader lays them (world.gdshader laid) where the alpha is under .75, r is the direction
+static func _loose(e: Array, dir: Vector2) -> Color:
+	return _stones(e[2], dir) if e.size() > 2 and STONES.has(e[2]) else Color("#8a8070")
+
+
+static func _stones(kind: String, along: Vector2) -> Color: return Color(fposmod(along.angle(), PI) / PI, STONES[kind], 0, .5)
+
+
+static func _long_side(p: PackedVector2Array) -> Vector2:
+	var best := Vector2.ZERO
+	for i in p.size(): if p[i].distance_to(p[i - 1]) > best.length(): best = p[i] - p[i - 1]
+	return best
+
+
+func _paved(e: Array) -> bool:  # asphalt: it wears, and carries painted lines
 	var surf: String = e[2] if e.size() > 2 else ""
 	return surf == "paved" or (surf == "" and PAVED.search(e[0]) != null)
 
@@ -3308,7 +3329,7 @@ func _junction(node: Vector2, arms: Array) -> void:
 			var a: Array = roads[arms[i][2]]
 			var b: Array = roads[arms[j][2]]
 			var straight: float = -arms[i][1].dot(arms[j][1])
-			if straight < .9 or _paved(a) != _paved(b) or _street(a) != _street(b) or absf(width(a) - width(b)) > 1.0: continue
+			if straight < .9 or _paved(a) != _paved(b) or (STONES.has(a[2]) or STONES.has(b[2])) and a[2] != b[2] or _street(a) != _street(b) or absf(width(a) - width(b)) > 1.0: continue
 			var score: float = RW[a[0]] + straight + (10.0 if _paved(a) else 0.0)
 			if score > best:
 				best = score
@@ -3353,7 +3374,7 @@ static func _arc_at(p: PackedVector2Array, i: int) -> float: return _length(p.sl
 # a piece of carriageway with way wi's surface but no wheel tracks (as _wear, at a place across it that has none)
 func _plain(poly: PackedVector2Array, wi: int, q: Vector2, dir: Vector2, y: float) -> void:
 	if not _paved(roads[wi]):
-		_drape(poly, GRAVEL, Color("#8a8070"), y)
+		_drape(poly, GRAVEL, _loose(roads[wi], dir), y)
 		return
 	_drape(poly, ROAD, Color(_age(wi, q), fposmod(dir.angle(), PI) / PI, _neglect(roads[wi]), .825), y)
 
