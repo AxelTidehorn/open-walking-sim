@@ -43,6 +43,7 @@ const SWAY := 2.0  # m/s2 sideways in a bend, which sets its speed there
 const COUNTRY_EVEN := 15  # EVEN on a country road, whose bends are mapped as kinks 20-50 m apart: at EVEN each was a sharp corner
 const COUNTRY_SWAY := 3.0
 
+var muffle := 0.0  # dB off the engines (main.gd: deep snow)
 var world: WorldView
 var gen: WorldGenerator
 var nodes := {}  # Vector2i -> {p: Vector2, to: [{k: Vector2i, cls: String, w: float}]}
@@ -706,7 +707,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 		var bus: bool = c.has("wheels")  # or a truck
 		var revs := minf(v, 16.0)  # higher gears from there: the pitch stays
 		c.player.pitch_scale = (.5 + revs * .03) if bus else (.75 + revs * .04)  # a bus: a deeper diesel, louder
-		c.player.volume_db = (-9.0 if bus else -14.0) + 7.0 * clampf(v / 12.0, 0.0, 1.0)
+		c.player.volume_db = (-9.0 if bus else -14.0) + 7.0 * clampf(v / 12.0, 0.0, 1.0) - muffle
 		c.player.stream_paused = mute
 		if c.has("spot"): c.spot.visible = lit
 		if lit and c.pos.distance_to(cam2) < 90.0:

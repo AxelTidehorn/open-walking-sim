@@ -30,7 +30,7 @@ const MusicNode = preload("res://music.gd")
 var audio: SoundScape
 var music: Node
 var music_on := true
-var snd := {kind = "grass", water = 0.0}  # what the ears ask the world, a few times a second
+var snd := {kind = "grass", water = 0.0, house = 0.0}  # what the ears ask the world, a few times a second
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
 var foot := INF  # the walker's feet last frame: over or under a deck (walk_height); INF takes the deck
 var traffic  # Traffic: cars on the roads of Moheda (none on the fjäll: no roads)
@@ -1053,6 +1053,7 @@ func _process(dt: float) -> void:
 		tick += dt
 		if tick > .25: tick = 0.0; apply_tod()  # the light follows the clock four times a second
 	if not (playing and menu.visible): sky.blow(dt)
+	while sky.rumbles.size() and sky.rumbles[0][0] <= 0.0: audio.thunder(sky.rumbles.pop_front()[1])
 	if not playing or menu.visible:
 		f = 0.0; s = 0.0
 		touch.move = -1; touch.look = -1; touch.mx = 0.0; touch.mz = 0.0; touch.far.clear()  # a menu may take a finger's release: never walk on by itself after it
@@ -1091,6 +1092,7 @@ func _process(dt: float) -> void:
 		slope = (world.walk_height(player.x + d1.x, player.z + d1.y, foot) - world.walk_height(player.x, player.z, foot)) / .6
 	if frame_n % 8 == 0:
 		snd.kind = world.ground_kind(player.x, player.z)
+		snd.house = world.house_near(player.x, player.z)
 		var wt: Array = world.near_water(Vector2(player.x, player.z))
 		var near := 0.0 if wt.is_empty() else pow(clampf(1.0 - maxf(wt[0], 0.0) / 70.0, 0.0, 1.0), 2.0)  # the midges keep close to the water
 		snd.water = world.water_sound(Vector2(player.x, player.z))  # by the width of the river or stream; a lake is still
@@ -1101,7 +1103,7 @@ func _process(dt: float) -> void:
 		smoke.set_heat(0.0 if Atmosphere.fjall else float(Atmosphere.season_look(sky.today()).heat) * (1.0 + .5 * sky.bitter()), state.hour, sky.wind)  # the fjäll has no houses with chimneys in it
 	var S := Atmosphere.season_look(sky.today())
 	audio.tick(dt, {rain = minf(sky.rain * (.55 + .55 * sky.drop), 1.0), summer = sky.today() >= 160 and sky.today() <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = Atmosphere.wind_sound(sky.wind.length()), gust = sky.gust,
-		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, hush = sky.bank > .4, snow = S.get("snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
+		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, hush = sky.bank > .4 or sky.thundery() > .5, house = snd.house, drip = sky.dripping(), hoppers = sky.hoppers() if snd.kind == "grass" else .5 * sky.hoppers(), chill = sky.bitter(), snow = S.get("snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})
 	var held := playing and menu.visible  # the pause menu or gallery over a walk: the walker and the cars wait (#38); the start screen lives on
 	var d := Vector2.ZERO if held else walker.step(dt, Vector2(s, f), Input.is_key_pressed(KEY_SHIFT), player.yaw, slope)
 	var nx: float = player.x + d.x
@@ -1119,6 +1121,7 @@ func _process(dt: float) -> void:
 	cam.position = Vector3(player.x, walker.eye + sw.y + foot + float(shot.get("rise", "0")), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing, state.hour)  # dt 0: still mutes the engines
+	if traffic: traffic.muffle = 5.0 * float(S.get("snow", 0.0))  # snow swallows the street
 	camera.streak(cam, traffic.lamps if traffic else {})
 	if traffic:
 		var snowy := float(S.get("snow", 0.0))

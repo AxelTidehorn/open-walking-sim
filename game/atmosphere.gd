@@ -116,6 +116,11 @@ var next := 1800.0  # game seconds until the sky shifts within its phase
 var phase := 0  # where in the weather's course we are (PHASES)
 var kind := 1  # and its rain (RAINS); state.rain_kind is what falls now
 var left := 0.0  # game seconds of the phase
+var flash := 0.0  # sheet lightning in the shower cloud, 0..1; and the thunder after it (build 44, Experiment)
+var flash_at := 0.0  # where along the cloud, radians off its middle
+var bolt := 15.0  # real seconds to the next
+var rumbles: Array = []  # [real seconds until it is heard, how loud 0..1]
+var lrng := RandomNumberGenerator.new()  # its own dice, so the weather's do not move
 var bank := 0.0  # the shower cloud in the distance: 1 towering upwind, on its way .. -1 downwind, drawing off (build 41, Experiment)
 var dry := 1e6  # game seconds since it rained
 # The one wind (#56): metres a second over the place's x (east) and z (south), pointing where it blows to. Clouds, rain, snow, leaves, motes, smoke, crowns,
@@ -142,6 +147,7 @@ var wrng := RandomNumberGenerator.new()
 func _init(state_: Dictionary, post_: ShaderMaterial, sun_: DirectionalLight3D) -> void:
 	state = state_
 	arng.randomize()
+	lrng.randomize()
 	post = post_
 	sun = sun_
 
@@ -304,6 +310,37 @@ func bitter() -> float:  # 0..1: hard dry cold, day and night
 
 func washed() -> float:  # 0..1: the air rain has just rinsed, for an hour or two
 	return (1.0 - smoothstep(1800.0, 7200.0, dry)) * (1.0 - clampf(state.precip * 4.0, 0.0, 1.0)) * (1.0 - state.fog)
+
+
+func dripping() -> float:  # 0..1: water still running off roofs and leaves after rain; full for ten minutes on the game's clock, over after an hour and a half
+	if cold(state.season): return 0.0
+	return clampf(state.get("moist", 0.0) * 1.3, 0.0, 1.0) * (1.0 - smoothstep(600.0, 5400.0, dry)) * clampf(1.0 - state.precip * 1.5, 0.0, 1.0)
+
+
+func hoppers() -> float:  # 0..1: grasshoppers, July to September, on warm dry days until the sun is down
+	var d := today()
+	return smoothstep(180.0, 198.0, d) * (1.0 - smoothstep(255.0, 275.0, d)) * smoothstep(16.0, 23.0, temp()) * smoothstep(-2.0, 8.0, sun_pos(d, state.hour).x) * (1.0 - smoothstep(.05, .3, state.get("moist", 0.0))) * (1.0 - clampf(state.precip * 4.0, 0.0, 1.0)) * (0.0 if fjall else 1.0)
+
+
+func thundery() -> float:  # 0..1: a shower near enough to thunder, in warmth over the ordinary for a summer's day, so that most showers only rain: a rumble far off while it comes, loudest in its rain
+	if cold(state.season) or fjall: return 0.0
+	var here: float = clampf(state.precip * 1.5, 0.0, 1.0) if spell > 0.0 and state.get("rain_kind", 1) >= 2 else 0.0
+	return smoothstep(16.0, 20.0, normal(today(), lat) + state.get("odd", 0.0)) * maxf(here, .6 * smoothstep(.4, .9, absf(bank)))
+
+
+func _lightning(dt: float) -> void:  # dt in real seconds. One soft flash inside the cloud at a time, half a minute or so apart; the sound comes after, by the distance
+	flash = maxf(flash - dt * (1.6 + 3.0 * flash), 0.0)
+	for r in rumbles: r[0] -= dt
+	var k := thundery()
+	if k < .1:
+		bolt = maxf(bolt, 6.0)
+		return
+	bolt -= dt
+	if bolt > 0.0: return
+	bolt = lrng.randf_range(22.0, 60.0)
+	flash = lerpf(.5, 1.0, k)
+	flash_at = lrng.randf_range(-.6, .6)
+	rumbles.append([lerpf(9.0, 2.0, k) + lrng.randf_range(0.0, 2.0), k])
 
 
 func open_cover() -> float: return state.cover * (1.0 - .5 * absf(bank))  # the cloud cover outside the shower cloud
@@ -506,6 +543,8 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 
 func blow(dt: float) -> void:  # what the wind carries near the ground, dt in real seconds (0 while the walk is paused)
 	blown += dt
+	_lightning(dt)
+	if post: post.set_shader_parameter("flash", Vector2(flash * lerpf(1.0, .25, smoothstep(-4.0, 10.0, sun_pos(today(), state.hour).x)), flash_at))  # pale by day
 	gust = clampf(.55 + .35 * sin(blown * .31 + 1.3 * sin(blown * .13)) + .15 * sin(blown * .9), 0.0, 1.0)
 	drift_x = fposmod(drift_x + wind.x * dt, DRIFT_WRAP)
 	drift_z = fposmod(drift_z + wind.y * dt, DRIFT_WRAP)

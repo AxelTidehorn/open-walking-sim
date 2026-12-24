@@ -35,6 +35,7 @@ uniform float steam = 0.;  // off warm wet asphalt in the sun, 0..1 (atmosphere.
 uniform sampler2D steam_map : filter_linear, repeat_disable;  // the ground round the walker: road or not, height over the feet (steam.gd)
 uniform vec4 steam_rect = vec4(0.);  // the map's corner x, z; 1 / its size; the feet's height
 uniform vec3 bank = vec3(1.,0.,0.);  // a shower cloud over the horizon: which way (x, z), and how much of it 0..1 (atmosphere.gd)
+uniform vec2 flash = vec2(0.);  // sheet lightning: how bright 0..1, and where along the bank, radians off its middle
 uniform float bow = 0.;  // sunshine for a rainbow, 0..1; it needs rain to stand in: the bank or rain here
 uniform float aurora = 0.;  // northern lights, 0 none .. 1 a strong display (atmosphere.gd)
 uniform mat3 sky_m = mat3(1.);  // world direction to the celestial frame (atmosphere.gd celestial): the stars turn with the night
@@ -123,6 +124,8 @@ vec3 bank_col(vec3 rd,float sun_up){  // slate blue under, paler where the rain 
   vec3 c=mix(sky_top,vec3(dot(sky_hor,vec3(.33))),.55)*vec3(.5,.55,.62)*(.75+.5*n*smoothstep(.05,.5,y));
   float edge=1.-bank_at(vec3(rd.x,rd.y+.05,rd.z));  // its heads stand in the sun
   c=mix(c,sky_hor*.8+sun_col*sun_i*.22,edge*.55*smoothstep(.03,.2,y));
+  if(flash.x>0.){float da=az-atan(bank.y,bank.x)-flash.y;da-=6.28318*floor(da/6.28318+.5);
+    c*=1.+vec3(1.6,1.6,1.8)*flash.x*exp(-da*da*5.)*exp(-(y-.16)*(y-.16)*16.)*smoothstep(.25,.8,n);}  // a glow from inside, so its billows show; by the cloud's own light, so it is no brighter by night
   float fall=vn(vec2((az+y*.5)*16.,1.))*smoothstep(.16,.02,y);
   return mix(c,sky_hor*vec3(.6,.65,.7),.25*smoothstep(.12,0.,y)+.35*fall);}
 float steam_at(vec3 cam,vec3 rd,float dist,float t,float jit){  // how much steam lies along the view ray: a march through the lowest metre over the road
@@ -316,15 +319,15 @@ void fragment(){
   if(steam>0.&&fx>0.){float sm=steam_at(cam,rd,dist,TIME,b4(p.yx));c=mix(c,mix(fog_col,sky_hor,.5)*.8+sun_col*sun_i*(.14+.45*pow(sun_up,3.)),min(sm,.6));}  // lit like the mist, brightest toward the sun
   if(rays>0.&&sun_i>0.)c+=sun_col*rays*fx*lit*(pow(sun_up,6.)*.5+.08)*(1.-exp(-min(dist,160.)/90.));
   if(sun_i>0.){vec4 sc=VP*vec4(cam+sun_dir*1000.,1.);
-    if(sc.w>0.){vec2 su=sc.xy/sc.w*.5+.5;float vis=0.;
+    if(sc.w>0.){vec2 su=sc.xy/sc.w*.5+.5;float vis=0.,open=1.-bank_at(sun_dir);  // open: the shower cloud hides the sun, its halo and its shafts
       if(srays>0.&&length(su-.5)<1.5&&length((uv-su)*asp0)<1.3){vec2 dl=(uv-su)/36.,q=uv;float acc=0.,w=1.;  // beyond these the shafts have faded to nothing (r0, on)
         vec2 asp=vec2(res.x/res.y,1.);for(int i=0;i<36;i++){q-=dl;float near=1.-smoothstep(.0,.32,length((q-su)*asp));if(near>0.){vec2 qc=clamp(q,0.,1.);  // houses, trees and the cloud deck cut the shafts
           acc+=(sky(texture(dep,qc).x)?1.-cl_sky(cam,normalize(WPOS(qc,.5)-cam)):0.)*w*near;}w*=.97;}
         // long shafts, also with the sun a little off the frame (it shines in past a house or through the trees); thicker in haze and mist
         float r0=length((uv-su)*asp),on=1.-smoothstep(.75,1.5,length(su-.5)),hz=clamp(380./fog_d,1.,2.5);
         float sh=acc/10.*(1.-smoothstep(0.,1.3,r0))*srays*1.6*hz*on*fx;  // smooth (they were five clean bands); x1.6 stands in for the missing volumetric part
-        c+=sun_col*sh*.5;}
-      for(int i=0;i<5;i++)vis+=sky(texture(dep,clamp(su+vec2(float(i-2)*.006,0.),0.,1.)).x)?1.:0.;vis*=(1.-cl_sky(cam,sun_dir))/5.;  // a cloud over the sun dims its halo and ghosts
+        c+=sun_col*sh*.5*open;}
+      for(int i=0;i<5;i++)vis+=sky(texture(dep,clamp(su+vec2(float(i-2)*.006,0.),0.,1.)).x)?1.:0.;vis*=(1.-cl_sky(cam,sun_dir))*open/5.;  // a cloud over the sun dims its halo and ghosts
       float r=length(p-su*res)/res.y;c+=sun_col*halo*fx*vis*(pow(max(0.,1.-r/.2),2.4)*.5+smoothstep(.05,.02,r)*.8);  // the disc has a soft edge
       if(cam_on>.5&&flare>0.){vec2 asp=vec2(res.x/res.y,1.);float on2=1.-smoothstep(.45,.9,length(su-.5));  // ghosts mirrored through the centre
         for(int g=0;g<4;g++){vec2 gp=su+(vec2(.5)-su)*GK[g];float gl=length((uv-gp)*asp),gr=GR[g];
