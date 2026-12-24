@@ -443,15 +443,41 @@ void vertex(){
 float hide(vec2 q,vec2 n,float y,float out_k){float o=0.;
   for(int l=1;l<5;l++){float s=exp2(float(l));o+=clamp((textureLod(ao_map,(q+n*(s*out_k+.4)-ao_rect.xy)*ao_rect.zw,float(l)).r*25.5-y)/s,0.,1.);}
   return o*.25;}
+float over_base(vec3 P,vec2 n){  // how high up its house's wall P is; under -1: not on a house in the map
+  vec2 u=(P.xz-ao_rect.xy)*ao_rect.zw;
+  if(ao_rect.z<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.)return -9.;
+  vec2 sz=vec2(textureSize(ao_map,0))*ao_rect.zw;
+  vec4 t=texelFetch(ao_map,ivec2((P.xz-n*.3-ao_rect.xy)*sz),0);
+  if(t.r<=0.||t.g>.995)t=texelFetch(ao_map,ivec2((P.xz-n*1.2-ao_rect.xy)*sz),0);  // a downpipe or pilaster stands out from its wall
+  if(t.r<=0.||t.g>.995)return -9.;
+  return mod(P.y-t.g/.99*25.6+.5,25.6)-.5;}
+// A house wall nobody has seen to, worn 0..1. Paint flakes off to grey wood, most at the foot and on the sides in the sun; falu red never flakes, it wears thin and
+// darkens. Render and brick run with soot, render comes off in a few pieces low down. Algae climb from the ground and take the north side
+vec3 shabby_wall(vec3 a,int m,vec4 c,vec3 P,vec3 N,float worn,float px){
+  vec2 n=normalize(N.xz);
+  float s=abs(n.y)>abs(n.x)*1.05?P.x:P.z,  // along the map's axis, not the wall: N is a derivative and trembles, which far from the origin would tear the pattern
+    y=over_base(P,n);if(y<-1.)y=9.;
+  float north=clamp(.5-n.y*.9,0.,1.),big=vn(vec2(s*.45,P.y*.6)+7.),foot=smoothstep(1.3,.2,y);  // north is -z
+  if(m==6){
+    vec2 q=c.a>.75?vec2(s*23.,P.y*4.+vn(vec2(s*5.,1.))*4.):vec2(s*2.6+h1(vec2(floor(P.y/.16),4.))*9.,P.y*15.);  // along the boards, each on its own
+    float f=vn(q)*.4+vn(q*2.7+3.)*.25*fd(.06,px)+big*.6;
+    if(c.a<.75)f+=.1*step(fract(P.y/.16),.4)*fd(.16,px)-.05;  // lying boards let go at their lower edge
+    if(c.r>c.g*1.9)a=mix(a,mix(a*.72,vec3(.40,.33,.30),.35),smoothstep(.35,.95,f)*worn*.8);
+    else a=mix(a,vec3(.45,.42,.38)*(.75+.5*vn(q*3.1)),smoothstep(0.,.06,f-(1.13-.3*worn-.14*foot*worn+.1*north))*.9);}
+  else{
+    float run=vn(vec2(s*2.3,P.y*.25))*.6+vn(vec2(s*8.,P.y*.7+5.))*.4*fd(.12,px);
+    a*=1.-worn*.3*smoothstep(.5,.8,run);
+    if(m==8){float f=vn(vec2(s*1.6,P.y*1.9)+11.)*.7+vn(vec2(s*5.,P.y*5.))*.2+vn(vec2(s*17.,P.y*17.))*.1*fd(.06,px),t=.94-.15*worn-.13*foot*worn;
+      a=mix(a,vec3(.47,.44,.40)*(.85+.3*vn(vec2(s*30.,P.y*30.))),smoothstep(0.,.015,f-t));
+      a*=1.-.3*smoothstep(.03,.0,abs(f-t-.01))*fd(.04,px);}}  // the edge of the render that is left
+  float al=worn*clamp(.9*smoothstep(1.1,.05,y+(vn(vec2(s*3.,P.y*1.5))-.5)*.9)+.55*north*smoothstep(.35,.7,big),0.,1.);
+  return mix(a,a*vec3(.60,.70,.46),al*.8);}
 float occl(vec3 P,vec3 N){
   vec2 u=(P.xz-ao_rect.xy)*ao_rect.zw;
   if(ao_rect.z<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 0.;
   if(abs(N.y)>=.7)return hide(P.xz,N.xz,0.,0.);  // the ground
-  vec2 n=normalize(N.xz),sz=vec2(textureSize(ao_map,0))*ao_rect.zw;
-  vec4 t=texelFetch(ao_map,ivec2((P.xz-n*.3-ao_rect.xy)*sz),0);
-  if(t.r<=0.||t.g>.995)t=texelFetch(ao_map,ivec2((P.xz-n*1.2-ao_rect.xy)*sz),0);  // a downpipe or pilaster stands out from its wall
-  if(t.r<=0.||t.g>.995)return 0.;  // a wall of no house
-  float y=mod(P.y-t.g/.99*25.6+.5,25.6)-.5;  // over its house's base
+  vec2 n=normalize(N.xz);float y=over_base(P,n);
+  if(y<-1.)return 0.;  // a wall of no house
   return max(hide(P.xz,n,y,.5),hide(P.xz,n,0.,0.)*(1.-smoothstep(0.,1.5,y)));}
 
 float folds(vec3 P,vec3 N,float dist){  // soft, uneven vertical folds in fabric, faded out where they would shimmer
@@ -497,7 +523,8 @@ void fragment(){
   vec3 P=wp;float dist=length(P-CAMERA_POSITION_WORLD);
   vec3 a=col.rgb;
   glint=vec3(0.);bool tilled=false;
-  if(m>5&&m<9&&!FRONT_FACING&&(abs(col.a-.98)<.015||abs(col.a-.48)<.015)){m=18;a=vec3(.902,.886,.847);}  // a façade's back face (alpha 2 % down, generator.gd _wall) is the room's wall
+  float wall=!instanced&&m>5&&m<9?((col.a>.75?1.:.5)-col.a)*25.+.25:0.;  // generator.gd _weathered: whole steps of neglect, and half a step on a façade
+  if(!FRONT_FACING&&fract(wall)>.5){m=18;a=vec3(.902,.886,.847);}  // a façade's back face (alpha 2 % down, generator.gd _wall) is the room's wall
 #ifdef CUTOUT  // only the fence's own shader variant (main.gd) carries a discard
   if(m==14){  // panel fence: vertical wires every 20 cm and paired horizontals; where finer than a pixel, an ordered dither of their coverage
     vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
@@ -519,6 +546,7 @@ void fragment(){
   if(m==17)a=col.a>.5&&g_tail_on>.5?vec3(1.,.98,.9):vec3(.84,.83,.78);  // headlamps
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
   a=detail(a,m,P,N,dist*g_pxk,col.a);
+  if(m!=18&&wall>=1.&&abs(N.y)<.5)a=shabby_wall(a,m,col,P,N,floor(wall)/5.,dist*g_pxk);
   if(m==2&&col.a<.95)a=road_surface(col,P.xz,dist*g_pxk);
   vec3 flat_n=N;
   if(m==11&&col.a<.75)a=laid(col,P,normalize(CAMERA_POSITION_WORLD-P),dist*g_pxk,N)*(1.-.35*g_wet);
