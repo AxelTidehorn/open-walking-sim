@@ -4819,26 +4819,102 @@ func _merge(parts: Array) -> PackedVector3Array:
 	return o
 
 
-func _coarse(parts: Array, mesh: PackedVector3Array) -> PackedVector3Array:  # the same parts, each a cheaper mesh: a tree's far stand-in (inst's lod)
-	return _merge(parts.map(func(p: Array) -> Array: return [mesh, p[1]]))
+# What a corner of a tree is, in its colour's alpha (world.gdshader reads it): CLUMP a leafy crown's clump, its rgb the clump's middle (CLUMP_BOX), so it
+# can shrink to nothing as the leaves fall; the others wood with its colour in rgb: twigs and boughs without a pattern, or a trunk with that kind of bark
+enum { CLUMP = 24, WOOD_PLAIN = 8, BARK_BIRCH, BARK_FURROWED, BARK_PINE, BARK_SPRUCE, BARK_SMOOTH }
+const TREE_NEAR := 130.0  # m: drawn in full to here, then the coarse one
+const CLUMP_BOX := Vector3(14, 20, 14)  # m, round the tree's foot
 
 
-# A tree's trunk, drawn with its crown in one call: group.stem and stem_lod in the crown's own space (stretch: the crown's scale at size 1, its
-# origin is the tree's foot), kept apart from verts, which others read as the crown. parts: [top radius, foot radius, length, middle height, colour]. The corners'
-# colours tell the shader what is trunk: alpha .5 and the bark's colour, the crown is white
-func _stem(crown: Dictionary, stretch: Vector3, parts: Array, sides: int) -> void:
-	if not crown.has("xforms"): return  # no such trees here
-	var to := Transform3D(Basis.from_scale(stretch), Vector3.ZERO).affine_inverse()
-	for v in [["stem", "vertex_colors", crown.verts, sides], ["stem_lod", "lod_colors", crown.lod, 3]]:
-		var stem := PackedVector3Array()
-		var cols := PackedColorArray()
-		cols.resize(v[2].size())
-		cols.fill(Color.WHITE)
-		for p in parts:
-			stem.append_array(MeshKit.xf(MeshKit.cylinder(p[0], p[1], p[2], v[3]), to * Transform3D(Basis(), Vector3(0, p[3], 0))))
-			while cols.size() < v[2].size() + stem.size(): cols.append(Color(Color(p[4]), .5))
-		crown[v[0]] = stem
-		crown[v[1]] = cols
+# A tree of size 1 in metres, trunk, boughs and crown in one mesh: the crown in group.verts (others read it as the crown), the wood in stem, and coarse ones for
+# far off in lod and stem_lod. t: h height, r trunk radius at the foot, from the crown's lowest boughs, crown its radius, wide where up the crown it is widest (0..1),
+# n clumps of k m, flat their height against their width, rise how steeply the boughs climb, fork where the trunk ends (share of h), twigs a clump, droop how they hang
+func _tree(list: Array, seed_: int, t: Dictionary, cls: int) -> Array:  # its group ({}: none of them here), and the far-off mesh as [crown, colours, wood, colours]
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_
+	var bark := Color(Color(t.bark), t.kind / 32.0)
+	var wood := Color(Color(t.wood), WOOD_PLAIN / 32.0)
+	var h: float = t.h
+	var bend: Vector3 = Vector3(r.randf() - .5, 0, r.randf() - .5) * .05 * h * t.get("crooked", 1.0)
+	var top: float = t.fork * h
+	var axis := func(y: float) -> Vector3: return Vector3(0, y, 0) + bend * sin(clampf(y / top, 0, 1) * 3.6)
+	var girth := func(y: float) -> float: return lerpf(t.r, t.r * t.get("thin", .3), clampf(y / top, 0, 1)) + t.r * .45 * maxf(0.0, 1.0 - y / (.07 * h))  # swells at the root
+	var full := [PackedVector3Array(), PackedColorArray(), PackedVector3Array(), PackedColorArray()]  # crown, its colours, wood, its colours
+	var far := [PackedVector3Array(), PackedColorArray(), PackedVector3Array(), PackedColorArray()]
+	var put := func(to: Array, k: int, tris: PackedVector3Array, c: Color) -> void:
+		to[k].append_array(tris)
+		var cs := PackedColorArray()
+		cs.resize(tris.size())
+		cs.fill(c)
+		to[k + 1].append_array(cs)
+	var ys := [0.0, .05 * h, .3 * top, .65 * top, top]
+	for i in 4: put.call(full, 2, _tube(axis.call(ys[i]), axis.call(ys[i + 1]), girth.call(ys[i]), girth.call(ys[i + 1]), 8), bark)
+	for y in [[0.0, .5 * top], [.5 * top, top]]: put.call(far, 2, _tube(axis.call(y[0]), axis.call(y[1]), girth.call(y[0] + .03 * h), girth.call(y[1]), 3), bark)
+	for i in int(t.n):
+		var a := i * 2.4 + r.randf() * .7
+		var u: float = (i + r.randf()) / t.n
+		var w: float = t.wide
+		var rad: float = t.crown * sqrt(maxf(0.0, 1.0 - pow((u - w) / (w + .12 if u < w else 1.12 - w), 2.0))) * (.45 + .55 * r.randf())
+		var size: float = t.k * (.75 + .5 * r.randf()) * (1.0 - .3 * u)
+		rad = maxf(0.0, rad - size * .6)
+		var y: float = lerpf(t.from, h - size * t.flat, u)
+		var c: Vector3 = axis.call(minf(y, top)) * Vector3(1, 0, 1) + Vector3(cos(a) * rad, y, sin(a) * rad)
+		var ball := Transform3D(Basis.from_euler(Vector3(r.randf(), r.randf() * 6, r.randf()) * (.3 if t.flat < .6 else 1.0)).scaled(Vector3(size, size * t.flat, size)), c)
+		var mark := Color(c.x / CLUMP_BOX.x + .5, c.y / CLUMP_BOX.y, c.z / CLUMP_BOX.z + .5, CLUMP / 32.0) if cls == LEAF else Color.WHITE
+		var lump := MeshKit.icosphere(true).duplicate()  # its own: the kit shares one
+		var dents := {}  # the same for every triangle that meets in a corner
+		for j in lump.size():
+			if not dents.has(lump[j]): dents[lump[j]] = .78 + .4 * r.randf()
+			lump[j] *= dents[lump[j]]
+		put.call(full, 0, MeshKit.xf(lump, ball), mark)
+		for j in int(t.get("sprigs", 18)):  # loose sprays of leaves lying on the clump and out past it: they break its outline
+			var d := Vector3(r.randf() * 2 - 1, r.randf() * 2 - .8, r.randf() * 2 - 1).normalized()
+			var u1 := d.cross(Vector3(r.randf() - .5, r.randf() - .5, r.randf() - .5)).normalized()
+			var u2 := d.cross(u1)
+			var l := (.17 + .17 * r.randf()) / size
+			put.call(full, 0, MeshKit.xf(PackedVector3Array([d * .8 - u1 * l, d * .84 + u1 * l, d * (.95 + .25 * r.randf()) + u2 * l * 1.5]), ball), mark)
+		if i % 3 < 2: put.call(far, 0, MeshKit.xf(MeshKit.octahedron(), ball.scaled_local(Vector3.ONE * 1.22)), mark)  # two of three, larger: the same mass for less
+		var y0 := clampf(y - rad * t.rise - .2, t.from * .7, top)  # the bough: up and out of the trunk, then flatter to the clump
+		var s: Vector3 = axis.call(y0)
+		var thick: float = maxf(girth.call(y0) * .45, .025)
+		var mid := s.lerp(c, .5) + Vector3(0, (c.y - s.y) * .12 + rad * .05, 0)
+		put.call(full, 2, _tube(s, mid, thick, thick * .7, 4), wood)
+		put.call(full, 2, _tube(mid, c, thick * .7, thick * .3, 3), wood)
+		var across := Vector3(-sin(a), 0, cos(a)) * thick
+		put.call(far, 2, PackedVector3Array([s - across, s + across, c]), wood)
+		for j in int(t.get("twigs", 0)):  # one long triangle each: within the clump in summer, the tree's outline when it is bare
+			var d := Vector3(r.randf() * 2 - 1, r.randf() * 1.6 - .5, r.randf() * 2 - 1).normalized()
+			d = (d + Vector3(cos(a), .3, sin(a)) * .5).normalized()
+			var tip := c + d * size * Vector3(1.05, t.flat, 1.05) - Vector3(0, t.get("droop", 0.0) * size, 0)
+			var from := s.lerp(c, .45 + .55 * r.randf())
+			var side := (tip - from).cross(Vector3(r.randf() - .5, r.randf() - .5, r.randf() - .5)).normalized()
+			put.call(full, 2, PackedVector3Array([from - side * .018, from + side * .018, tip]), wood)
+			if j % 4 == 0 and i % 3 < 2: put.call(far, 2, PackedVector3Array([from - side * .06, from + side * .06, tip]), wood)
+	var crown := inst(full[0], list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
+		func(_it) -> Color:
+			var c := vary(t.leaf, .12)
+			c.a = t.get("autumn", .98)
+			return c, cls)
+	if crown.is_empty(): return [crown, far]
+	crown.lod = far[0]
+	crown.lod_near = TREE_NEAR
+	crown.stem = full[2]
+	crown.stem_lod = far[2]
+	crown.vertex_colors = full[1] + full[3]
+	crown.lod_colors = far[1] + far[3]
+	return [crown, far]
+
+
+static func _tube(a: Vector3, b: Vector3, ra: float, rb: float, n: int) -> PackedVector3Array:  # an open, tapering tube; a standing one's rings lie level, so the next fits on
+	var o := PackedVector3Array()
+	var d := (b - a).normalized()
+	var x := Vector3.RIGHT if absf(d.y) > .8 else d.cross(Vector3.UP).normalized()
+	var z := Vector3.BACK if absf(d.y) > .8 else x.cross(d)
+	for i in n:
+		var u := x * cos(TAU * i / n) + z * sin(TAU * i / n)
+		var v := x * cos(TAU * (i + 1) / n) + z * sin(TAU * (i + 1) / n)
+		o.append_array([a + u * ra, b + u * rb, b + v * rb, a + u * ra, b + v * rb, a + v * ra])
+	return o
 
 
 func _m4(x: float, y: float, z: float, sx: float, sy: float, sz: float, r := 0.0) -> Transform3D:
@@ -4847,9 +4923,11 @@ func _m4(x: float, y: float, z: float, sx: float, sy: float, sz: float, r := 0.0
 
 # a tree shrinks until its crown keeps out of the houses (10 % may reach in) and its trunk stands outside the inner half of
 # every crown near it; too small for that and it is not planted. Crown radius per unit of size: CROWN_R (measured from the meshes)
-enum { SPRUCE, LEAFY, BIRCH, PINE }
-const CROWN_R := [2.4, 4.1, 2.25, 2.6]  # per kind, measured from the meshes
+enum { SPRUCE, LEAFY, BIRCH, PINE, OAK, MAPLE, ASPEN, ROWAN }  # LEAFY: lind, the town's and the avenue's tree
+const CROWN_R := [2.6, 3.7, 2.5, 2.5, 5.0, 3.6, 2.7, 2.5]  # per kind, measured from the meshes (tests/test_trees.gd)
+const TRUNK_R := [.7, .2, .15, .2, .32, .2, .16, .12]  # what one walks into; the spruce's is its low branches
 const MIN_TREE := .55
+var trees := []  # per kind: [x, z, size] of each tree
 var tree_grid := {}  # 8 m cell -> [position, crown radius] of the trees planted so far
 # birch and pine are picked by place (_hash), not by the random stream: the draws, and so everything placed after the
 # trees, stay as they were before there were birches and pines. Shares per NMD forest class: the leafy part of a stand
@@ -4871,7 +4949,20 @@ func _pine_stand(x: float, z: float, share: float) -> bool:
 
 func _kind(conifer: bool, x: float, z: float, forest := 0) -> int:
 	if conifer: return PINE if _pine_stand(x, z, float(PINE_OF.get(forest, .3))) else SPRUCE
-	return BIRCH if _hash(x, z, 7) < float(BIRCH_OF.get(forest, .6)) else LEAFY
+	if _hash(x, z, 7) < float(BIRCH_OF.get(forest, .6)): return BIRCH
+	var mix: Array = BROADLEAF.fine if forest in [116, 126] else BROADLEAF.wood if forest else BROADLEAF.town
+	var h := _hash(x, z, 9)
+	for m in mix:
+		h -= m[1]
+		if h < 0.0: return m[0] if lat < float(NORTH_OF.get(m[0], 90.0)) else ASPEN if forest else ROWAN
+	return LEAFY
+
+
+# what a broadleaf that is no birch is, and its share: in ädellövskog, in other forest, and among the houses. Set by eye, not from an inventory. Oak grows wild
+# up to about Dalälven and maple to Ångermanland; aspen and rowan all the way up, and take the others' places there
+const BROADLEAF := {fine = [[OAK, .6], [MAPLE, .15], [LEAFY, .25]], wood = [[ASPEN, .5], [ROWAN, .25], [OAK, .15], [LEAFY, .1]], town = [[MAPLE, .25], [ROWAN, .25], [OAK, .15], [LEAFY, .35]]}
+const NORTH_OF := {OAK: 60.6, MAPLE: 63.0, LEAFY: 63.0}
+var lat := 57.0
 
 
 func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
@@ -5141,50 +5232,61 @@ func _stone_row(a: Vector2, b: Vector2, stones: Array) -> void:
 	stone_wall_m += l
 
 
-# birch: a slim white trunk with dark bands and a dark foot, a tall, open crown of small clumps, lighter green. LEAF, so it
-# turns with the seasons and stands bare in winter. The shape comes from its own generator, the instances draw from rnd()
-# once each for place and colour, like the broadleaf trees they were split from
-func _birches(list: Array) -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 71
-	var clumps := []
-	for i in 14:  # many small 20-face clumps: an open, uneven crown, and fewer vertices than a broadleaf crown
-		var a := r.randf() * 6.283
-		var h := (i + r.randf()) / 14.0
-		var rad := (.15 + .45 * sin((h * .8 + .1) * 3.14)) * (.5 + .5 * r.randf())
-		var k := .2 + r.randf() * .14
-		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5 - rad * .25 + 6.4 / 4.4, sin(a) * rad, k, k * 1.1, k, r.randf())])  # outer clumps hang lower
-	var crown := inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.4, 3.2) * it[2]), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return vary("#66843c", .12), LEAF)
-	crown.lod = _coarse(clumps, MeshKit.octahedron())
-	_stem(crown, Vector3(3.2, 4.4, 3.2), [[.07, .14, 7.2, 3.6, "#d8d4c8"]], 6)
-	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis().scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1]))
-	var marks := [[MeshKit.cylinder(.15, .17, 1.0, 6), Transform3D(Basis(), Vector3(0, .5, 0))]]  # the rough black foot
-	for i in 6:
-		var y := 1.4 + r.randf() * 4.5
-		var w := 1.0 - y / 7.2 * .5
-		marks.append([MeshKit.cylinder(.145 * w, .145 * w, .06 + r.randf() * .1, 6), Transform3D(Basis(Vector3.UP, r.randf() * 6), Vector3(0, y, 0))])
-	var bark := inst(_merge(marks), list, at, func(_it) -> Color: return Color("#2c2a26"))
-	bark.far = 150.0  # 252 triangles a tree, under a pixel this far off
-	bark.flat = true
+# every tree planted, one group a kind; sizes in metres for a tree of size 1
+func _draw_trees() -> void:
+	_spruces(trees[SPRUCE])
+	_tree(trees[PINE], 113, {h = 10.6, r = .21, from = 5.4, crown = 2.25, wide = .35, n = 13, k = 1.25, flat = .42, rise = .15, fork = .93, thin = .35, crooked = .7,
+		kind = BARK_PINE, bark = "#a8683e", wood = "#8a5a3c", leaf = "#33473a"}, VEG)
+	_tree(trees[BIRCH], 71, {h = 9.4, r = .13, from = 2.9, crown = 2.25, wide = .3, n = 18, k = .95, flat = 1.15, rise = 1.1, fork = .94, thin = .2, twigs = 9, droop = .75,
+		kind = BARK_BIRCH, bark = "#dcd8cc", wood = "#4a3830", leaf = "#66843c"}, LEAF)
+	var lind := _tree(trees[LEAFY], 23, {h = 8.6, r = .2, from = 2.9, crown = 3.3, wide = .4, n = 20, k = 1.45, flat = .85, rise = .7, fork = .8, twigs = 8,
+		kind = BARK_FURROWED, bark = "#6a6054", wood = "#4c4238", leaf = "#4e6634"}, LEAF)
+	var oak := _tree(trees[OAK], 41, {h = 9.0, r = .34, from = 2.7, crown = 4.7, wide = .4, n = 24, k = 1.6, flat = .72, rise = .35, fork = .6, thin = .5, crooked = 1.6, twigs = 7,
+		kind = BARK_FURROWED, bark = "#6e675a", wood = "#50483c", leaf = "#4a5e2c", autumn = .99}, LEAF)
+	var maple := _tree(trees[MAPLE], 57, {h = 8.4, r = .19, from = 2.9, crown = 3.2, wide = .35, n = 20, k = 1.4, flat = .9, rise = .9, fork = .75, twigs = 7,
+		kind = BARK_FURROWED, bark = "#7a7266", wood = "#584c40", leaf = "#56743a", autumn = .97}, LEAF)
+	var aspen := _tree(trees[ASPEN], 87, {h = 10.8, r = .16, from = 4.2, crown = 2.4, wide = .35, n = 17, k = 1.1, flat = .9, rise = .6, fork = .93, thin = .25, twigs = 7,
+		kind = BARK_SMOOTH, bark = "#8c9078", wood = "#605e4e", leaf = "#64804a"}, LEAF)
+	var rowan := _tree(trees[ROWAN], 29, {h = 5.6, r = .11, from = 1.9, crown = 2.5, wide = .4, n = 14, k = .9, flat = .8, rise = 1.0, fork = .7, twigs = 7,
+		kind = BARK_SMOOTH, bark = "#84807a", wood = "#5c5148", leaf = "#567238", autumn = .96}, LEAF)
+	for k in [[lind, LEAFY, 8.6], [oak, OAK, 9.0], [maple, MAPLE, 8.4], [aspen, ASPEN, 10.8], [rowan, ROWAN, 5.6]]:  # far off they share the lime's shape, stretched to each one's height and width: one draw call a tile instead of five
+		var group: Dictionary = k[0][0]
+		if group.is_empty(): continue
+		group.lod = lind[1][0]
+		group.stem_lod = lind[1][2]
+		group.lod_colors = lind[1][1] + lind[1][3]
+		var w: float = CROWN_R[k[1]] / CROWN_R[LEAFY]
+		group.far_fit = Vector3(w, k[2] / 8.6, w)
 
 
-# pine: a long bare trunk, grey-brown at the foot and orange where the bark thins, a flat dark crown high up. VEG with
-# the spruce (no season tint)
-func _pines(list: Array) -> void:
+# spruce: skirts of branches that hang over each other with ragged tips, on a short trunk
+func _spruces(list: Array) -> void:
 	var r := RandomNumberGenerator.new()
-	r.seed = 113
-	var clumps := []
-	for i in 11:  # flat cushions on the branches of the top half, uneven, the widest low down
-		var a := i * 2.4 + r.randf() * .6
-		var h := (i + r.randf()) / 11.0
-		var rad := (.1 + .55 * r.randf()) * (1.0 - h * .55)
-		var k := (.3 + r.randf() * .16) * (1.0 - h * .35)
-		clumps.append([MeshKit.icosphere(true), _m4(cos(a) * rad, h - .5 + 7.4 / 4.6, sin(a) * rad, k, k * .4, k, r.randf() * .3)])
-	var crown := inst(_merge(clumps), list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.2, 4.6, 3.2) * it[2]), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return vary("#33473a", .1), VEG)
-	crown.lod = _coarse(clumps, MeshKit.octahedron())
-	_stem(crown, Vector3(3.2, 4.6, 3.2), [[.15, .22, 3.5, 1.75, "#4a3e34"], [.08, .15, 6.0, 6.5, "#9a6440"]], 6)
+	r.seed = 19
+	var verts := PackedVector3Array()
+	var tiers := []
+	for i in 9:
+		var u := i / 9.0
+		var w := 2.3 * pow(1.0 - u, .85) * (.9 + .2 * r.randf())
+		var y := .9 + u * 8.4
+		var tip := Vector3(0, y + 1.9 - u * .5, 0)
+		var under := Vector3(0, y + .5, 0)
+		var rim := []
+		for j in 14: rim.append(Vector3(0, y + (.35 if j % 2 else 0.0) + r.randf() * .2, 0) + Vector3(cos(TAU * j / 14 + i), 0, sin(TAU * j / 14 + i)) * w * (.62 if j % 2 else .9 + .2 * r.randf()))
+		for j in 14: verts.append_array([tip, rim[j], rim[(j + 1) % 14], under, rim[(j + 1) % 14], rim[j]])
+		if i % 2 == 0: tiers.append([_tube(Vector3(0, -.5, 0), Vector3(0, .5, 0), 1, .001, 6), _m4(0, y + 1.3, 0, w * .9, 2.9, w * .9)])
+	var fir := inst(verts, list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
+		func(_it) -> Color: return vary("#2e4430", .1), VEG)
+	if fir.is_empty(): return
+	fir.lod = _merge(tiers)
+	fir.lod_near = TREE_NEAR
+	for v in [["stem", "vertex_colors", fir.verts, 8], ["stem_lod", "lod_colors", fir.lod, 3]]:
+		fir[v[0]] = _tube(Vector3.ZERO, Vector3(0, .4, 0), .27, .19, v[3]) + _tube(Vector3(0, .4, 0), Vector3(0, 2.2, 0), .19, .16, v[3])
+		var cols := PackedColorArray()
+		cols.resize(v[2].size())
+		cols.fill(Color.WHITE)
+		while cols.size() < v[2].size() + fir[v[0]].size(): cols.append(Color(Color("#5a4a40"), BARK_SPRUCE / 32.0))
+		fir[v[1]] = cols
 
 
 func _house_dist(q: Vector2, far: float) -> float:  # to the nearest building wall (0 inside one), up to far
@@ -5201,7 +5303,8 @@ func _house_dist(q: Vector2, far: float) -> float:  # to the nearest building wa
 
 
 func _vegetation(D: Dictionary) -> void:
-	var trees := [[], [], [], []]  # SPRUCE, LEAFY, BIRCH, PINE
+	trees = CROWN_R.map(func(_r) -> Array: return [])
+	lat = D.get("area", {}).get("lat", 57.0)
 	for t in street_trees: _plant(trees, t[0], t[1], t[2], t[3])
 	for p in out.solids:
 		if area(p) > 300: continue
@@ -5276,33 +5379,12 @@ func _vegetation(D: Dictionary) -> void:
 			if d < 7.0 or d >= 30.0 or in_street(o, 3.0) or _wet(o.x, o.y) or cover_at(o.x, o.y) in [3, 4, 61, 62] or CONIFER.has(cover_at(o.x, o.y)): continue
 			_plant(trees, o.x, o.y, .8 + _hash(i, j, 34) * .6, _kind(_hash(i, j, 35) < TOWN_CONIFER, o.x, o.y))
 	var spruce: Array = trees[SPRUCE]
-	var leafy: Array = trees[LEAFY]
-	for t in leafy + trees[BIRCH]: if t[2] > 0.0: leafy_at.append(Vector2(t[0], t[1]))
-	for t in leafy: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .2 * t[2])
-	for t in trees[BIRCH]: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .14 * t[2])
-	for t in trees[PINE]: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .18 * t[2])
-	for t in spruce: if t[2] > 0.0: block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), .7 * t[2])  # the low branches, not just the trunk
-	here(0, 0, 11)  # the shapes of the spruce, the birch and the bush: the same in every town
-	var cone := MeshKit.cylinder(0, 1, 1, 8)
-	var tiers := []  # every crown's origin is the tree's foot, as the wind in world.gdshader leans it by the height above that
-	for i in 5: tiers.append([cone, _m4((rnd() - .5) * .08, .26 + i * .17, (rnd() - .5) * .08, 1 - i * .18, .34, 1 - i * .18, rnd() * .3)])
-	var fir := inst(_merge(tiers), spruce, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(2.3, 10, 2.3) * it[2]), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return vary("#2e4430", .1), VEG)
-	fir.lod = _coarse(tiers, MeshKit.cylinder(0, 1, 1, 5))
-	_stem(fir, Vector3(2.3, 10, 2.3), [[.18, .22, 1.4, .7, "#3a2e26"]], 5)
-	here(0, 0, 12)
-	var clumps := []
-	for i in 7:
-		var a := rnd() * 6.283
-		var r := rnd() * .55
-		var k := .45 + rnd() * .3
-		clumps.append([MeshKit.icosphere(), _m4(cos(a) * r, (rnd() - .4) * .6 + 4.6 / 3.0, sin(a) * r, k, k * .85, k, rnd())])
-	var crown := inst(_merge(clumps), leafy, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3(3.4, 3, 3.4) * it[2]), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return vary("#4e6634", .12), LEAF)
-	crown.lod = _coarse(clumps, MeshKit.icosphere(true))
-	# the trunk reaches 4.2 m, well into the crown (centred at 4.6 m): the crown's clumps are random, and with a 3 m trunk
-	# some draws left a gap between them
-	_stem(crown, Vector3(3.4, 3, 3.4), [[.13, .22, 4.2, 2.1, "#3a2e26"]], 5)
+	for kind in trees.size():
+		for t in trees[kind]:
+			if t[2] <= 0.0: continue
+			if kind != SPRUCE and kind != PINE: leafy_at.append(Vector2(t[0], t[1]))
+			block(Vector2(t[0], t[1]), Vector2(t[0], t[1]), TRUNK_R[kind] * t[2])
+	_draw_trees()
 	var bushes := []
 	bushes.append_array(island_bushes)
 	for b in plot_bushes: if not in_street(Vector2(b[0], b[1]), .4) and not _near_car(Vector2(b[0], b[1]), .7 * b[2]): bushes.append(b)
@@ -5314,8 +5396,6 @@ func _vegetation(D: Dictionary) -> void:
 	for i in 4: bparts.append([MeshKit.icosphere(true), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])  # 20-face blobs: there are ~14,000 bushes
 	inst(_merge(bparts), bushes, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
 		func(_it) -> Color: return vary(pick(["#46602e", "#3a5232", "#56683a"]), .1), LEAF).far = 220.0
-	_birches(trees[BIRCH])
-	_pines(trees[PINE])
 	# weeds where a mower doesn't reach: in clumps along the road edge, never on a carriageway or out on the lawn
 	var tuft := PackedVector3Array()
 	for k in 3:
