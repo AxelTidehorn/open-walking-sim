@@ -343,3 +343,11 @@ Do not rewrite history to make an old decision look inevitable.
 - Why strokes: an average alone makes a passing lamp a hundredth of a spot's exposure, so it vanishes. Keeping whatever is bright (tried first) burnt in the whole lit road.
 - Works on 8-bit layers, so Compatibility needs nothing of its own.
 - Not included: trails from the train, from street lamps in a moving hand, or from the player's own movement; these are averaged as before.
+
+## D-025 — The air has a temperature, and the look follows it
+
+- Date: 2026-12-24
+- Status: Experiment. The owner asked to play with the feeling of weather through light temperature and saturation: a warm dusty day, a really cold and biting winter day. Strengths are set by eye in pictures from Moheda and unplayed.
+- Decision: heat and hard cold come from the weather's own course (a high that lasts), not from a filter the player picks. Only the ends of the scale change the picture; ordinary days look as before.
+- Rejected by the owner: visible breath. Tried and dropped: a strong yellow tint for heat; it looked like sepia, and hot Swedish light is rather bleached and hard.
+- Open: how often the extremes should come, sound for them, dust behind cars on dry gravel, grass that yellows in a long heat, normals per place.

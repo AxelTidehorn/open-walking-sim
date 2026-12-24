@@ -249,8 +249,8 @@ const RAINS := [
 ]
 # the weathers, as the U key steps through them: cloud cover, rain or snow, fog, kind of rain (RAINS; -1: none, or the plain one)
 const WEATHERS := [[.05, 0.0, 0.0, -1], [.35, 0.0, 0.0, -1], [.6, 0.0, 0.0, -1], [.9, 0.0, 0.0, -1], [.9, .45, 0.0, 0], [.95, .8, 0.0, 1], [.7, 1.0, 0.0, 2],
-	[1.0, 1.0, 0.0, 3], [.05, 1.0, 0.0, 1], [.35, 1.0, 0.0, 1], [.5, 0.0, 1.0, -1]]
-const WEATHER_NAMES := ["Klart", "Halvklart", "Molnigt", "Mulet", "%s", "%s", "%s", "%s", "%s, klart", "%s, halvklart", "Dimma"]  # %s: the kind of rain or snow
+	[1.0, 1.0, 0.0, 3], [.05, 1.0, 0.0, 1], [.35, 1.0, 0.0, 1], [.5, 0.0, 1.0, -1], [.05, 0.0, 0.0, -1]]  # last: a high that has lasted, hot or bitter
+const WEATHER_NAMES := ["Klart", "Halvklart", "Molnigt", "Mulet", "%s", "%s", "%s", "%s", "%s, klart", "%s, halvklart", "Dimma", "Klart"]  # %s: the kind of rain or snow
 
 
 static func cold(season: int) -> bool: return SEASONS[season].has("fall")  # seasons whose precipitation falls as snow
@@ -263,13 +263,46 @@ func weather_index() -> int:  # the entry of WEATHERS nearest to the sky now
 		var w: Array = WEATHERS[i]
 		var d := absf(state.cover - w[0]) + 2.0 * absf(state.precip - w[1]) + 2.0 * absf(state.fog - w[2])
 		if w[3] >= 0 and spell > 0.0 and w[3] != state.get("rain_kind", 1): d += 1.0
+		if i == LONG_HIGH: d += -.01 if absf(state.get("odd", 0.0)) > .9 * absf(high_odd()) and absf(high_odd()) > 6.0 else 9.0
 		if d < bd:
 			bd = d
 			best = i
 	return best
 
 
+# The air's temperature (build 40, Experiment): the date's own by latitude, warmer by day and under a clear sky, and `odd`, the degrees a high has added
+# (state.odd: it builds over a day or two, up in summer and down in winter, and goes with the clouds). shortcut: rough normals, not a climate table
+const LONG_HIGH := 11  # in WEATHERS
+static func normal(day: int, latitude: float, high := fjall) -> float:  # the day and night mean: about -2..17 in Smaland, -15..15 in Jokkmokk
+	var north := clampf((latitude - 57.0) / 9.6, 0.0, 1.0)
+	return lerpf(7.0, 0.0, north) - (2.0 if high else 0.0) + (9.5 if not high else 6.0) * (1.0 + (.5 if not high else .8) * north) * cos(TAU * (day - 205) / 365.0)
+
+
+func high_odd() -> float:  # what a lasting high adds on this date: about +9 at midsummer, -14 in midwinter, little between
+	var y := cos(TAU * (today() - 200) / 365.0)
+	return 9.0 * smoothstep(.2, .8, y) - 14.0 * smoothstep(.35, .85, -y)
+
+
+func temp() -> float:
+	var clear: float = 1.0 - .75 * state.cover
+	var y := cos(TAU * (today() - 172) / 365.0)
+	var t: float = normal(today(), lat) + state.get("odd", 0.0) + clear * lerpf(1.5, 5.5, .5 + .5 * y) * cos(TAU * (state.hour - 15.0) / 24.0)
+	if state.precip > .1: t = minf(t, 1.0) if cold(state.season) else maxf(t, 2.0)  # it has to agree with what falls
+	return t
+
+
+func dusty() -> float:  # 0..1: a hot dry day, white light, the air full of dust and pollen
+	return smoothstep(22.0, 29.0, temp()) * smoothstep(-2.0, 8.0, sun_pos(today(), state.hour).x) * smoothstep(0.0, 86400.0, dry) * (1.0 - smoothstep(.4, .8, state.cover)) * (1.0 - state.fog) * (1.0 - clampf(state.precip * 4.0, 0.0, 1.0))
+
+
+func bitter() -> float:  # 0..1: hard dry cold, day and night
+	return smoothstep(-7.0, -17.0, temp()) * (1.0 - .5 * smoothstep(.5, .9, state.cover)) * (1.0 - state.fog)
+
+
 func weather_name() -> String:
+	if state.precip < .1 and state.fog < .3 and state.cover < .5:
+		if dusty() > .6: return "Hett och dammigt"
+		if bitter() > .6: return "Bitande kallt"
 	var n: String = WEATHER_NAMES[weather_index()]
 	return n % RAINS[state.get("rain_kind", 1)]["snow" if cold(state.season) else "name"] if "%s" in n else n
 
@@ -289,7 +322,7 @@ static func date_text(d: int) -> String:  # day of the year, 1..365: "5 juli"
 static func moment_text(day: int, hour: float) -> String: return "%s %02d:%02d" % [date_text(day), int(hour), int(fmod(hour, 1.0) * 60)]
 
 
-func clock_text() -> String: return "%s · %s" % [moment_text(today(), state.hour), weather_name()]  # "5 juli 22:41 · Halvklart"
+func clock_text() -> String: return "%s · %s · %d°" % [moment_text(today(), state.hour), weather_name(), roundi(temp())]  # "5 juli 22:41 · Halvklart · 14°"
 
 
 func coming() -> Dictionary:  # what the sky is on its way to and the wind, for the save: `state` has only the sky now
@@ -325,6 +358,7 @@ func settle(saved = null) -> void:  # a walk begins or is taken up again: the we
 	wind_to = Vector2(w.wtx, w.wtz)
 	_phase_of_sky()
 	dry = 1e6
+	if saved == null: state.odd = high_odd() * wrng.randf() if phase == 0 else 0.0  # a walk begins somewhere in the high
 	if saved is Dictionary and saved.get("phase") is float and saved.get("kind") is float and saved.get("left") is float and saved.get("dry") is float:  # not in saves from before build 24
 		phase = clampi(int(saved.phase), 0, PHASES.size() - 1)
 		kind = clampi(int(saved.kind), 0, RAINS.size() - 1)
@@ -375,7 +409,11 @@ func _phase_of_sky() -> void:  # the sky was set by hand, or a walk begins: some
 
 
 func set_weather_now() -> void:  # the next weather in WEATHERS, at once
-	var w: Array = WEATHERS[(weather_index() + 1) % WEATHERS.size()]
+	var i := (weather_index() + 1) % WEATHERS.size()
+	if i == LONG_HIGH and absf(high_odd()) <= 6.0: i = 0  # spring and autumn have none
+	state.odd = high_odd() if i == LONG_HIGH else 0.0
+	if i == LONG_HIGH: dry = 1e6; state.moist = 0.0
+	var w: Array = WEATHERS[i]
 	target = w[0]; precip_to = w[1]; fog_to = w[2]; spell = w[1]
 	if w[3] >= 0: state.rain_kind = w[3]
 	burst = 600.0  # a shower starts at once
@@ -414,6 +452,7 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 		if burst < 0:
 			burst = wrng.randf_range(300, 1200)
 			precip_to = spell if precip_to == 0.0 else 0.0
+	state.odd = lerpf(state.get("odd", 0.0), high_odd() if phase == 0 else 0.0, 1.0 - exp(-dt / (100000.0 if phase == 0 else 40000.0)))
 	wind = wind.lerp(wind_to, 1.0 - exp(-dt / 400.0))  # it turns and rises over some ten minutes, never in a jump
 	state.cover = move_toward(state.cover, target, dt / 2400.0)
 	state.precip = move_toward(state.precip, precip_to, dt / (240.0 if showers else 1200.0))  # a shower sets in within minutes
@@ -474,6 +513,28 @@ func _ibl(T: Dictionary, ld: Vector3, sun_rgb: Vector3) -> void:
 	for ch in 3: RenderingServer.global_shader_parameter_set("g_ibl_" + "rgb"[ch], Vector4(mean[0][ch], 2.0 * mean[1][ch], 2.0 * mean[2][ch], 2.0 * mean[3][ch]))
 
 
+# The day's mood on the look: heat bleaches (a milky sky, cream haze close by, a yellow-white sun, pale colours), hard cold clears and sharpens
+# (a deep sky, blue shade, far sight, a thin sun). day: 0 night .. 1 full day; the sun's own colours at dusk are kept
+func _mood(T: Dictionary, hot_k: float, cold_k: float, day: float) -> void:
+	var toward := func(k: String, to: String, w: float) -> void: T[k] = Color(T[k]).lerp(Color(to), w).to_html()
+	toward.call("top", "#7cb0e4", .6 * hot_k * day)
+	toward.call("hor", "#fdf0d2", .75 * hot_k * day)
+	toward.call("fog", "#f2e2ba", .65 * hot_k * day)
+	toward.call("top", "#1f4fae" if day > .5 else "#0c1530", .45 * cold_k)
+	toward.call("hor", "#d6e2f2", .5 * cold_k * day)
+	toward.call("fog", "#a9c2e2", .6 * cold_k * day)
+	T.fog_d *= (1.0 - .55 * hot_k) * (1.0 + .9 * cold_k)
+	T.rays += .25 * hot_k * day
+	for m in [["sun", [1.72, 1.48, 1.16], .75 * hot_k], ["amb", [.74, .72, .7], .6 * hot_k * day], ["sun", [1.16, 1.08, 1.0], .55 * cold_k * day], ["amb", [.6, .7, .86], .6 * cold_k * day]]:
+		var v := _a(T[m[0]]).lerp(_a(m[1]), m[2])
+		T[m[0]] = [v.x, v.y, v.z]
+	post.set_shader_parameter("sat", 1.0 - .12 * hot_k - .3 * cold_k * day)
+	post.set_shader_parameter("contrast", 1.0 + .16 * cold_k * day)  # by day only: it would crush a night
+	post.set_shader_parameter("shade_tint", Vector3.ONE.lerp(Vector3(1.06, 1.0, .94), hot_k).lerp(Vector3(.92, .99, 1.07).lerp(Vector3(.8, .96, 1.2), 1.0 - day), cold_k))
+	post.set_shader_parameter("light_tint", Vector3.ONE.lerp(Vector3(1.09, 1.02, .97), hot_k).lerp(Vector3(1.0, 1.02, 1.04), cold_k))
+	RenderingServer.global_shader_parameter_set("g_rime", cold_k * (1.0 - smoothstep(4.0, 9.0, wind.length())))
+
+
 func apply() -> void:
 	var S := season_look(today())
 	var sp := sun_pos(today(), state.hour)
@@ -483,6 +544,9 @@ func apply() -> void:
 		var fc := Color(T.fog).lightened(.12)
 		T.fog = Color(T.fog).lerp(fc, state.fog).to_html()
 		for k in ["top", "hor"]: T[k] = Color(T[k]).lerp(fc, .9 * state.fog).to_html()
+	var hot_k := dusty()
+	var cold_k := bitter()
+	_mood(T, hot_k, cold_k, smoothstep(-6.0, 12.0, sp.x))
 	scene_ev = T.ev
 	lamp_i = T.lamp_i
 	win = T.win
@@ -535,7 +599,7 @@ func apply() -> void:
 	var moist: float = state.get("moist", 0.0)
 	RenderingServer.global_shader_parameter_set("g_wet", minf(1.0, S.get("wet", 0.0) + .9 * maxf(rain, moist)))  # dry roads do not shine: only rain and snowmelt wet them
 	var frost: float = clampf((float(S.get("heat", 0.0)) - .5) * 2.0, 0.0, 1.0)  # winter and its edges
-	RenderingServer.global_shader_parameter_set("g_frost", 0.0 if fjall else frost * maxf(1.0 - smoothstep(8.5, 11.0, state.hour), smoothstep(18.0, 21.0, state.hour)))  # forms in the evening, gone by late morning
+	RenderingServer.global_shader_parameter_set("g_frost", 0.0 if fjall else frost * maxf(cold_k, maxf(1.0 - smoothstep(8.5, 11.0, state.hour), smoothstep(18.0, 21.0, state.hour))))  # hard cold keeps it all day; else it forms in the evening, gone by late morning
 	RenderingServer.global_shader_parameter_set("g_wind", wind)
 	RenderingServer.global_shader_parameter_set("g_dew", (1.0 - S.get("snow", 0.0)) * smoothstep(2.0, 4.5, state.hour) * (1.0 - smoothstep(7.5, 10.0, state.hour)) * (1.0 - smoothstep(.5, .85, state.cover)) * (1.0 - clampf(state.precip * 3.0, 0.0, 1.0)))  # clear, mild mornings, not in snow or rain
 	var hot: float = 0.0 if fjall else S.hot
