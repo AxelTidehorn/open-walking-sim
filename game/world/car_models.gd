@@ -1,5 +1,6 @@
 # The parked and driving cars: Meshy models split into parts by tools/bake_car.py (docs/MESHY_CARS.md), one assets/<type>.car each.
 # Each model is a dict of triangle lists by part: B body, Gl glass, K black, C chrome, Pl plates, T tail lamps, H headlamps. W and R are one tyre and rim centred on the axle.
+# normals: one per corner of B and Gl, evened out by tools/car_smooth.py; without them every dent in a door shows as triangles.
 class_name CarModels
 
 # Volvo 240-like sedan, Passat-like estate, Golf-like hatch, E46-like coupe, V70-like estate, Mondeo-like sedan, 2000s SUV (shapes only, no badges).
@@ -38,6 +39,12 @@ static func model(type: String, moving := false) -> Dictionary:
 					var at := Transform3D(Basis.IDENTITY, hub)
 					o.K.append_array(at * o.W)
 					o.C.append_array(at * o.R)
+	o.normals = {}
+	for part in ["B", "Gl"]:
+		var xyz := f.get_buffer(o[part].size() * 12).to_float32_array()
+		var n := PackedVector3Array()
+		for i in xyz.size() / 3: n.append(Vector3(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]))
+		o.normals[part] = n
 	o.tl = 0.0  # z of the tail: tail lamp lights sit just behind it (generator.gd)
 	for v in o.B: o.tl = minf(o.tl, v.z)
 	return o

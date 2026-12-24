@@ -243,6 +243,9 @@ func _init() -> void:
 	assert(W.meshes.size() > 5 and inst > 1000, "world looks empty")
 	var lods: Array = W.inst.filter(func(g: Dictionary) -> bool: return g.has("lod"))  # the trees' far stand-ins: cheaper, and whole triangles
 	ok = _check("trees and hedges with a coarse stand-in", lods.size(), 11) and ok
+	var kept := {}  # world.gdshader: evergreen, half its leaves withered, bare in winter
+	for g in W.inst: if g.get("holed", false): for c: Color in g.cols: kept[roundi(c.a * 100)] = kept.get(roundi(c.a * 100), 0) + 1
+	ok = _check("hedges bare in winter %s: more than hold their leaves, some of each" % kept, int(kept.size() == 3 and kept.get(94, 0) > kept.get(93, 0) and kept.get(92, 0) > 0), 1) and ok
 	ok = _check("stand-ins not cheaper than their tree", lods.filter(func(g: Dictionary) -> bool: return g.lod.size() >= g.verts.size() or g.lod.size() % 3 != 0).size(), 0) and ok
 	var stems: Array = lods.filter(func(g: Dictionary) -> bool: return g.has("stem"))
 	ok = _check("trees and bushes whose leaves carry their wood", stems.size(), 9) and ok

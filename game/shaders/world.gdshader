@@ -367,6 +367,7 @@ vec2 duck_at(vec2 o,float R,float t,vec2 u,float k){  // a duck's place about it
 
 #include "res://shaders/birds.gdshaderinc"
 
+varying vec3 car_n;  // a car's paint and glass: the evened-out normal (tools/car_smooth.py)
 varying vec3 glint;  // fragment() to light(): sun mirrored in dew and ears, there so that it goes out in shadow
 void vertex(){
   if(cls==21&&instanced){
@@ -414,6 +415,7 @@ void vertex(){
       VERTEX+=vec3(dot(mx.xz,b)/dot(mx,mx),(cos(lean)-1.)*h*up,dot(mz.xz,b)/dot(mz,mz));
       col.g=ear>.5?1.:lean*.4;}}}  // g: 1 a top piece, under .5 a stalk and how far it leans
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+  if(cls==23||cls==15)car_n=mat3(MODEL_MATRIX)*NORMAL;
   if(cls==23)lp=VERTEX;  // a car's paint: its own space, so the dirt rides with it
   if(cls==15)car_h=h1(MODEL_MATRIX[3].xz);
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
@@ -517,6 +519,7 @@ void fragment(){
   int m=(cls==5||cls==12)&&col.a>1.5?4:cls;  // a trunk is SOLID, whatever its crown is
   vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));  // flat facets, like 04's depth normals
   if(dot(N,CAMERA_POSITION_WORLD-wp)<0.)N=-N;
+  if(cls==23||cls==15)N=normalize(dot(car_n,N)<0.?-car_n:car_n);
   if(is_line)N=vec3(0.,1.,0.);
   if(cls==12&&instanced&&abs(col.a-.8)<.02)N=normalize(N*.3+vec3(0.,1.,0.));  // uncut grass is lit as the lawn it stands in
   if(cls==12&&instanced&&col.a>.955&&col.a<.995)N=normalize(N*.35+normalize(lp+vec3(0.,.001,0.)));  // a broadleaf crown: light rounds a clump instead of breaking at its facets
@@ -533,6 +536,15 @@ void fragment(){
     float open=.3,cell=.2;
     if(abs(N.y)>.7){wire=fract((P.x+2.*P.z)/.14)<.24||fract((P.x-2.*P.z)/.14)<.24;open=.42;cell=.07;}  // lying flat: expanded metal, the floor of a suspension bridge
     if(fd(cell,dist*g_pxk)>.5?!wire:(float(BAYER[f.y*4+f.x])+.5)/16.>open)discard;}
+#endif
+  float held=0.;  // 1: a leaf still on its hedge
+#ifdef CUTOUT
+  if(m==12&&g_bare>.3&&abs(col.a-.92)>.005){  // a hedge losing its leaves (generator.gd _hedge_style): cell by cell, down to the twigs with the garden showing between them
+    float px=dist*g_pxk,on=1.-smoothstep(.3,.95,g_bare)*(abs(col.a-.93)<.005?.6:1.),n=1.-step(on,h3(floor(P*13.)));
+    float tw=min(abs(vn3(P*vec3(17.,2.6,17.)+vec3(P.y*5.,0.,0.))-.5),abs(vn3(P*vec3(14.,2.,14.)+vec3(7.-P.y*7.,3.,P.y*3.))-.5));
+    ivec2 f=ivec2(FRAGCOORD.xy)%4;
+    if(n<.5&&(fd(.09,px)>.5?tw>.045:(float(BAYER[f.y*4+f.x])+.5)/16.>.5))discard;
+    held=n;}
 #endif
   float wv=0.;  // water: slow drifting patches and fine ripple lines, so the river reads as moving peat-brown water, not a flat sheet
   if(m==3){float t=TIME*.25;vec2 fl=flow(P.xz);
@@ -596,7 +608,8 @@ void fragment(){
     if(tree){float au=smoothstep(0.,.2,g_leaf_a.r-g_leaf_a.g);  // autumn: maple orange, rowan red with its berries, oak brown, birch and aspen yellow
       a*=mix(vec3(1.),abs(col.a-.97)<.004?vec3(.66,.42,.28):abs(col.a-.96)<.004?vec3(.72,.36,.3):abs(col.a-.99)<.004?vec3(.55,.5,.4):vec3(.7,.78,.42),au);
       if(abs(col.a-.96)<.004)a=mix(a,vec3(.78,.09,.04),smoothstep(0.,.05,au)*step(.91,h3(floor(P*11.)))*fd(.09,dist*g_pxk));}  // dwarf birch (alpha .9) turns red, not yellow; evergreen hedges (alpha .92) stay as they are
-    if(!tree)a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
+    if(!tree)a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare*(1.-held));
+    if(held*g_bare>.6&&abs(col.a-.93)<.005)a=vec3(.47,.31,.18)*(.7+.6*h3(floor(P*13.)+3.));}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
   if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;tilled=fm>.62;if(fm>.5)a=field(a,P,fm,dist*g_pxk,1.-smoothstep(SWARD_R*.7,SWARD_R,distance(P.xz,CAMERA_POSITION_WORLD.xz)));}}
   if(m==22&&!instanced){vec4 c0=texelFetch(g_crops,ivec2(int(col.r*16.),0),0),c1=texelFetch(g_crops,ivec2(int(col.r*16.),1),0);  // a crop's side: stalks, darker down among them

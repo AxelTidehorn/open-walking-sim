@@ -8,6 +8,7 @@ import numpy as np
 
 GAME = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GAME / "tools"))
+from car_smooth import normals
 from car_wheels import INNER_LIGHTS, PILLAR_ROWS, TAIL_LIGHTS, partition
 
 
@@ -24,6 +25,25 @@ class CarGeometry(unittest.TestCase):
         outside, inside = partition(tri, [([1, 0, 0], 0)])
         self.assertAlmostEqual(projected_area(outside), .5)
         self.assertAlmostEqual(projected_area(inside), .5)
+
+    def test_smoothing_keeps_real_edges(self):
+        # A roof with a 3 cm dent beside an upright side: the dent evens out, the edge stays.
+        roof = lambda x, z: [x, .03 if (x, z) == (1, 1) else 0., z]
+        quads = [[roof(x, z), roof(x, z+1), roof(x+1, z+1), roof(x+1, z)] for x in (0, 1) for z in (0, 1)]
+        quads += [[[0, 0, z], [0, -1, z], [0, -1, z+1], [0, 0, z+1]] for z in (0, 1)]
+        out = normals(np.array([[q[0], q[i], q[i+1]] for q in quads for i in (1, 2)], float))
+        self.assertGreater(out[:8, :, 1].min(), np.cos(np.radians(1.5)))
+        self.assertGreater(np.abs(out[8:, :, 0]).min(), .999)
+
+    def test_every_corner_has_a_normal(self):
+        for path in sorted((GAME / "assets").glob("*.car")):
+            data, at, sizes = path.read_bytes(), 0, []
+            for _ in range(9):
+                sizes.append(struct.unpack_from("<I", data, at)[0])
+                at += 4 + sizes[-1]*12
+            n = np.frombuffer(data, "<f4", offset=at+16).reshape(-1, 3)
+            self.assertEqual(len(n), sizes[0] + sizes[1], path.stem)
+            np.testing.assert_allclose(np.linalg.norm(n, axis=1), 1, atol=1e-5)
 
     def rear_parts(self, model, limit=-1.89):
         with (GAME / "assets" / (model + ".car")).open("rb") as f:

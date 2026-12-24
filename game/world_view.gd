@@ -89,10 +89,10 @@ func glb(path: String) -> Node3D:  # a glTF model (trains, buses) in the world's
 	return node
 
 
-func material(cls: int, instanced: bool, line: bool) -> ShaderMaterial:
+func material(cls: int, instanced: bool, line: bool, holed := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/world.gdshader")
-	if cls == WorldGenerator.MESH:  # only the cutout fence may discard: discard anywhere costs Apple GPUs their hidden-surface removal
+	if holed or cls == WorldGenerator.MESH:  # only the cutout fence and the hedges may discard: discard anywhere costs Apple GPUs their hidden-surface removal
 		if not cutout:
 			cutout = Shader.new()
 			cutout.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define CUTOUT")
@@ -356,14 +356,14 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 	var shared_mesh: ArrayMesh = null
 	var shared_mat: ShaderMaterial = null
 	for g in W.inst:  # one MultiMesh per tile and kind; a kind with a lod is drawn twice per tile, full near and coarse from LOD_NEAR out
-		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts + g.get("stem", PackedVector3Array()), g.get("vertex_colors", PackedColorArray()))
+		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts + g.get("stem", PackedVector3Array()), g.get("vertex_colors", PackedColorArray()), PackedInt32Array(), {}, g.get("normals", PackedVector3Array()))
 		var coarse: ArrayMesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, g.lod + g.get("stem_lod", PackedVector3Array()), g.get("lod_colors", PackedColorArray())) if g.has("lod") and (g.far == 0 or g.far > LOD_NEAR) else null
 		var near: float = g.get("lod_near", LOD_NEAR)
 		var shares: bool = coarse != null and g.has("far_fit")
 		if shares:
 			shared_mesh = coarse  # the same for all of them (generator _draw_trees)
 			coarse = null
-		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
+		var mat := material(g.cls, true, false, g.get("holed", false))  # shared by every tile: world_mats gets L and WN each frame
 		if shares: shared_mat = mat
 		var tiles := {}
 		var ts: float = g.get("tile", TILE)  # short-range kinds (the fjäll's ground plants, flowers) in smaller tiles: the range is measured to a tile's middle, 90 m from a 128 m tile's corner
@@ -743,8 +743,8 @@ static func _flow_image(segs: Array) -> Array:
 func _multimesh(mesh: ArrayMesh, g: Dictionary, idx: Array) -> MultiMesh:  # the instances idx of group g
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var tinted := g.has("vertex_colors")
-	mm.use_colors = tinted  # Compatibility multiplies vertex colours by the instance tint
+	var tinted: bool = g.has("vertex_colors") or g.cls in [WorldGenerator.LEAF, WorldGenerator.VEG]  # plants: world.gdshader reads which part a corner is from its colour
+	mm.use_colors = tinted  # Compatibility multiplies vertex colours by the instance tint, which is 0 when left out: hedges and long grass were drawn black, as trunks
 	mm.use_custom_data = true  # instance colour travels as custom data (see world.gdshader)
 	mm.mesh = mesh
 	mm.instance_count = idx.size()
@@ -834,11 +834,12 @@ func near_windows(me: Vector3) -> Array:  # the lit windows within 60 m of me on
 	return out
 
 
-func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray, idx := PackedInt32Array(), lods := {}) -> ArrayMesh:
+func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray, idx := PackedInt32Array(), lods := {}, normals := PackedVector3Array()) -> ArrayMesh:  # normals: only the cars have them (world.gdshader)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
 	if c.size(): a[Mesh.ARRAY_COLOR] = c
+	if normals.size(): a[Mesh.ARRAY_NORMAL] = normals
 	if idx.size(): a[Mesh.ARRAY_INDEX] = idx
 	elif prim == Mesh.PRIMITIVE_TRIANGLES and v.size() < SHARED:
 		var st := SurfaceTool.new()

@@ -2151,7 +2151,7 @@ func _plots() -> void:
 		if hand.has("fence") and not none: kind = ["picket", "hedge", "low_hedge", "panel"].find(hand.fence)
 		var col := vary(pick(["#e4e0d6", "#e4e0d6", "#8a3a30", "#8a8478"]), .05) if kind == 0 else vary("#3e5a2e", .1)
 		var H := _hedge_style(i, kind == 2)
-		if kind == 1 or kind == 2: col = Color(_offset_l(Color(H.leaf), col.get_luminance() - Color("#3e5a2e").get_luminance()), .92 if H.evergreen else .94)  # alpha: world.gdshader draws small leaves, and .92 keeps them in winter
+		if kind == 1 or kind == 2: col = Color(_offset_l(Color(H.leaf), col.get_luminance() - Color("#3e5a2e").get_luminance()), .92 if H.evergreen else .93 if H.beech else .94)  # alpha: world.gdshader draws small leaves; .92 keeps them in winter, .93 half of them, withered
 		var runs := [[]]  # sections [a, b] in unbroken stretches round the plot; a stretch the neighbour has drawn counts as [] (it carries on)
 		for k in plot.size():
 			var a: Vector2 = plot[k]
@@ -2206,6 +2206,7 @@ func _plots() -> void:
 			b.x.y = it[7] / 2
 			return Transform3D(b, Vector3(it[0], 0, it[1])), colour, LEAF)
 		if g.is_empty(): continue
+		g.holed = true  # one sees through it when its leaves are down (world.gdshader)
 		g.far = 320.0
 		g.lod = MeshKit.box(0, 2.0, 0, 1.0, -.38, .38)
 		g.lod_near = 130.0
@@ -2243,7 +2244,7 @@ func _hedge_style(i: int, low: bool) -> Dictionary:
 	var wild := _hash(c.x, c.y, 116) < .35
 	var evergreen := not low and _hash(c.x, c.y, 117) < .3
 	var leaf: String = "#3a5a3a" if evergreen else ["#3e5a2e", "#4a6430", "#36502c"][int(_hash(c.x, c.y, 118) * 3)]
-	return {wild = wild, evergreen = evergreen, leaf = leaf, height = lerpf(.45, .8, h) if low else lerpf(.95, 1.45, h) * (1.1 if wild else 1.0), width = lerpf(.75, 1.05, _hash(c.x, c.y, 119)) * (1.1 if wild else 1.0)}
+	return {wild = wild, evergreen = evergreen, beech = _hash(c.x, c.y, 159) < .25, leaf = leaf, height = lerpf(.45, .8, h) if low else lerpf(.95, 1.45, h) * (1.1 if wild else 1.0), width = lerpf(.75, 1.05, _hash(c.x, c.y, 119)) * (1.1 if wild else 1.0)}
 
 
 # a 2 m piece of hedge, 1 m high: six points round it at each of six stations along x. The two end stations are the same and
@@ -4427,8 +4428,8 @@ func _draw_cars() -> void:
 		var list: Array = cars[type]
 		if list.is_empty(): continue
 		var T: Dictionary = CarModels.model(type)
-		inst(T.B, list, place, func(it) -> Color: return Color(Color(it[3]), car_dirt(fposmod(sin(it[0] * 12.9898 + it[1] * 78.233) * 43758.5453, 1.0))), CARBODY)  # by position, so the random stream is untouched
-		inst(T.Gl, list, place, func(it) -> Color: return _seat(it, type), CARGLASS)  # the seat colour is picked by position, so the random stream is untouched
+		inst(T.B, list, place, func(it) -> Color: return Color(Color(it[3]), car_dirt(fposmod(sin(it[0] * 12.9898 + it[1] * 78.233) * 43758.5453, 1.0))), CARBODY).normals = T.normals.B  # by position, so the random stream is untouched
+		inst(T.Gl, list, place, func(it) -> Color: return _seat(it, type), CARGLASS).normals = T.normals.Gl  # the seat colour is picked by position, so the random stream is untouched
 		inst(T.K, list, place, func(_it) -> Color: return Color("#101114"))
 		inst(T.C, list, place, func(_it) -> Color: return Color("#c4c8cc"))
 		inst(T.Pl, list, place, func(_it) -> Color: return Color("#e4e2d8"))

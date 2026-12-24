@@ -105,7 +105,7 @@ func _init(world_: WorldView) -> void:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_custom_data = true
-			mm.mesh = world._mesh(Mesh.PRIMITIVE_TRIANGLES, model[part[0]], PackedColorArray())
+			mm.mesh = world._mesh(Mesh.PRIMITIVE_TRIANGLES, model[part[0]], PackedColorArray(), PackedInt32Array(), {}, model.normals.get(part[0], PackedVector3Array()))
 			mm.instance_count = N * (4 if part[0] in WHEEL_PARTS else 1)
 			mm.visible_instance_count = 0
 			var mi := MultiMeshInstance3D.new()
