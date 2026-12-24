@@ -242,10 +242,10 @@ func _init() -> void:
 	assert(relief > 5, "terrain is flat: height data missing?")
 	assert(W.meshes.size() > 5 and inst > 1000, "world looks empty")
 	var lods: Array = W.inst.filter(func(g: Dictionary) -> bool: return g.has("lod"))  # the trees' far stand-ins: cheaper, and whole triangles
-	ok = _check("trees and hedges with a coarse stand-in", lods.size(), 6) and ok
+	ok = _check("trees and hedges with a coarse stand-in", lods.size(), 10) and ok
 	ok = _check("stand-ins not cheaper than their tree", lods.filter(func(g: Dictionary) -> bool: return g.lod.size() >= g.verts.size() or g.lod.size() % 3 != 0).size(), 0) and ok
 	var stems: Array = lods.filter(func(g: Dictionary) -> bool: return g.has("stem"))
-	ok = _check("trees whose crown carries its trunk", stems.size(), 4) and ok
+	ok = _check("trees whose crown carries its trunk", stems.size(), 8) and ok
 	ok = _check("trunks off the ground, or without a colour per corner", stems.filter(func(g: Dictionary) -> bool:
 		var x: Transform3D = g.xforms[0]
 		var foot := INF

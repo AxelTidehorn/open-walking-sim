@@ -352,11 +352,19 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 		if closed: return
 		var mat := material(m.cls, false, true)
 		for piece in m.pieces: add_mesh(_mesh(Mesh.PRIMITIVE_LINES, piece[0], piece[1]), mat)
+	var shared := {}  # tile -> the kinds with far_fit there, drawn as one group beyond their near range: {near: their nodes, xforms, cols}
+	var shared_mesh: ArrayMesh = null
+	var shared_mat: ShaderMaterial = null
 	for g in W.inst:  # one MultiMesh per tile and kind; a kind with a lod is drawn twice per tile, full near and coarse from LOD_NEAR out
 		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts + g.get("stem", PackedVector3Array()), g.get("vertex_colors", PackedColorArray()))
 		var coarse: ArrayMesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, g.lod + g.get("stem_lod", PackedVector3Array()), g.get("lod_colors", PackedColorArray())) if g.has("lod") and (g.far == 0 or g.far > LOD_NEAR) else null
 		var near: float = g.get("lod_near", LOD_NEAR)
+		var shares: bool = coarse != null and g.has("far_fit")
+		if shares:
+			shared_mesh = coarse  # the same for all of them (generator _draw_trees)
+			coarse = null
 		var mat := material(g.cls, true, false)  # shared by every tile: world_mats gets L and WN each frame
+		if shares: shared_mat = mat
 		var tiles := {}
 		var ts: float = g.get("tile", TILE)  # short-range kinds (the fjäll's ground plants, flowers) in smaller tiles: the range is measured to a tile's middle, 90 m from a 128 m tile's corner
 		await _pace()
@@ -371,7 +379,13 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 			if closed: return
 			var idx: Array = tiles[k]
 			var mm := _multimesh(mesh, g, idx)
-			var mi := _tile(mm, mat, 0.0, near, 0.0) if coarse else _tile(mm, mat, 0.0, g.far, 20.0)
+			var mi := _tile(mm, mat, 0.0, near, 0.0) if coarse or shares else _tile(mm, mat, 0.0, g.far, 20.0)
+			if shares:
+				if not shared.has(k): shared[k] = {near = [], from = near, vertex_colors = true, xforms = [] as Array[Transform3D], cols = PackedColorArray()}
+				shared[k].near.append(mi)
+				for i: int in idx:
+					shared[k].xforms.append(g.xforms[i].scaled_local(g.far_fit))
+					shared[k].cols.append(g.cols[i])
 			if g.has("flat"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if g.cls == WorldGenerator.BIRD:
 				# Shader movement can carry the bill outside the rest mesh, especially when swimming.
@@ -380,6 +394,13 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 					mi.add_to_group("domherrar")
 					mi.visible = finches
 			if coarse: _tile(_multimesh(coarse, g, idx), mat, near, g.far, 20.0).custom_aabb = mi.custom_aabb  # the same box, so both measure the same distance and swap at once
+	for k in shared:
+		await _pace()
+		if closed: return
+		var s: Dictionary = shared[k]
+		var mi := _tile(_multimesh(shared_mesh, s, range(s.xforms.size())), shared_mat, s.from, 0.0, 0.0)
+		for n: MultiMeshInstance3D in s.near: mi.custom_aabb = mi.custom_aabb.merge(n.custom_aabb)
+		for n: MultiMeshInstance3D in s.near: n.custom_aabb = mi.custom_aabb  # one box for all, so they measure the same distance and swap at once
 	for p in W.lamps:
 		heads.append(p + o3)
 		if shader_lamps: continue

@@ -71,9 +71,9 @@ const float LAMP_H=5.95,TAIL_H=.72;  // lamp and tail-lamp height above their gr
 
 varying vec3 wp;
 varying vec4 col;
-varying vec3 lp;  // car glass (cls 15): the vertex and the camera in car space, for the cabin seen through the pane
+varying vec3 lp;  // a trunk: the place on it in metres from the tree's foot (bark). Car glass (cls 15): the vertex and the camera in car space, for the cabin seen through the pane
 varying vec3 lc;
-varying float car_h;  // a car's own number from where it stands (glass frost)
+varying float car_h;  // a car's or tree's own number from where it stands (glass frost, bark)
 varying vec3 ls;  // the sun's direction in the same (stretched) car space
 
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -218,7 +218,53 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     a*=l>.6?1.28:l<.4?.6:1.;a*=.75+.4*clamp(N.y,0.,1.);}
   else if(m==5||m==12){  // foliage in clumps: lit tops, dark pockets
     float l=vn3(P*1.1)*.6+vn3(P*3.)*.4*fd(.35,px);
-    a*=l>.6?1.32:l<.4?.68:1.;a*=.85+.3*clamp(N.y*.5+.5,0.,1.);}
+    l+=(h3(floor(P*13.))-.5)*.5*fd(.077,px);
+    a*=l>.6?1.28:l<.4?.68:1.;a*=.85+.3*clamp(N.y*.5+.5,0.,1.);}
+  return a;}
+
+// Bark at p, metres from the tree's foot (generator.gd _tree says which kind): drawn round the trunk by noise in its direction, so there is no seam.
+float ridge(vec3 q){return 1.-abs(vn3(q)*2.-1.);}  // 1 along winding lines
+float plates(vec2 uv,float n){  // scales n round the trunk: 0 at the edge between two, 1 inside
+  vec2 c=floor(uv);float d1=9.,d2=9.;
+  for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 o=c+vec2(float(i),float(j)),k=vec2(mod(o.x,n),o.y);vec2 v=o+.15+.7*vec2(h1(k),h1(k+31.))-uv;float d=length(v);
+    if(d<d1){d2=d1;d1=d;}else d2=min(d2,d);}
+  return smoothstep(.02,.28,d2-d1);}
+vec3 bark(int kind,vec3 a,vec3 p,float id,float px){
+  float r=max(length(p.xz),.02),ang=atan(p.x,p.z)/6.2832+.5;vec3 d=vec3(p.x/r,0.,p.z/r);float s=id*37.;
+  if(kind==9){  // birch: white with a tan or pink breath, fine lying dashes, dark brows where boughs sat, and a black, split foot
+    a*=mix(vec3(1.),vec3(.93,.83,.74),smoothstep(.5,.8,vn3(d*1.3+vec3(s,p.y*1.6,0.)))*.8);
+    a*=.93+.1*vn3(vec3(d.x*2.,p.y*14.+s,d.z*2.));  // thin curls of the outer skin, lying round it
+    float row=floor(p.y/.03);float dash=step(.66,vn3(vec3(d.x*3.5,row*5.3+s,d.z*3.5)))*step(abs(fract(p.y/.03)-.5),.22);
+    a*=1.-.5*dash*fd(.03,px);
+    for(int i=0;i<2;i++){  // the brows, in two sets so they do not line up
+      float n=3.,hh=.62,x=ang*n+float(i)*.5,y=p.y/hh+float(i)*.37+id*9.;vec2 c=vec2(mod(floor(x),n),floor(y));float k=h1(c+float(i)*17.+floor(id*99.));
+      if(k>.6){vec2 q=vec2((fract(x)-.5)*6.2832*r/n,(fract(y)-.35-.3*fract(k*31.))*hh);float wd=r*(.45+.5*fract(k*57.)),u=abs(q.x)/wd;
+        float e=q.y+u*u*wd*.55+(vn3(p*40.+s)-.5)*.03;
+        a=mix(a,vec3(.13,.115,.1),step(u,1.)*max(step(abs(e),.02*(1.3-u)),step(u,.45)*step(e,0.)*step(-.07*(1.-u*1.5),e)));}}
+    float f=ridge(vec3(d.x*2.6,p.y*2.2+s,d.z*2.6)),up=p.y-(.35+.9*id*id)-(vn3(d*2.+s)-.5)*.7;  // how far over the foot's edge, higher on some
+    float foot=1.-smoothstep(-.03,.03,up-(f-.6)*1.2+(vn3(p*22.)-.5)*.2);
+    vec3 rough=mix(vec3(.12,.105,.095),vec3(.42,.39,.35),smoothstep(.45,.52,vn3(vec3(d.x*6.,p.y*9.+s,d.z*6.)))*fd(.1,px)*.8);
+    a=mix(a,rough,foot);
+    a=mix(a,vec3(.16,.14,.125),(1.-foot)*step(.95+.05*smoothstep(.1,.9,up),ridge(vec3(d.x*4.,p.y*.9+s,d.z*4.))));}  // cracks running up into the white
+  else if(kind==10){  // oak, lime, maple: long furrows between ridges that part and meet, the deeper the thicker the trunk
+    float k=1.5+18.*r,w=vn3(vec3(d.x*3.,p.y*4.+s,d.z*3.))*1.2;
+    float f=ridge(vec3(d.x*k+w,p.y*2.2+s,d.z*k+w)),g=vn3(vec3(d.x*k*2.5,p.y*14.+s,d.z*k*2.5));
+    a*=mix(1.22,.42,smoothstep(.62,.84,f)*fd(.05,px))*(.82+.34*g);}
+  else if(kind==11){  // pine: thick grey-brown plates low down, thin orange flakes above
+    float n=max(4.,floor(r*42.)),lo=1.-smoothstep(2.2,4.6,p.y+(vn3(d*2.+vec3(0.,p.y*1.5+s,0.))-.5)*1.8);
+    float q=plates(vec2(ang*n,p.y*4.2+s),n),t=vn3(vec3(d.x*4.,p.y*6.+s,d.z*4.));
+    vec3 low=vec3(.44,.36,.31)*(.8+.4*t)*mix(1.,.32+.68*q,fd(.09,px));
+    vec3 high=a*(.8+.42*t)*(1.-.28*step(.6,vn3(vec3(d.x*7.,p.y*17.+s,d.z*7.)))*fd(.06,px));
+    a=mix(high,low,lo);}
+  else if(kind==12){  // spruce: small round scales
+    float n=max(6.,floor(r*70.));a*=(.75+.5*vn3(vec3(d.x*3.,p.y*5.+s,d.z*3.)))*mix(1.,.5+.6*plates(vec2(ang*n,p.y*11.+s),n),fd(.05,px));}
+  else{  // aspen, rowan: smooth and greenish grey, dark diamonds in lying rows, rougher at the foot
+    a*=.86+.26*vn3(vec3(d.x*1.7,p.y*2.3+s,d.z*1.7));
+    float n=6.,y=p.y/.17;vec2 c=vec2(mod(floor(ang*n),n),floor(y));float k=h1(c+floor(id*99.));
+    vec2 q=abs(vec2((fract(ang*n)-.3-.4*fract(k*13.))*6.2832*r/n,(fract(y)-.5)*.17));
+    a*=1.-.62*step(.55,k)*step(q.x/.022+q.y/.03,1.)*fd(.05,px);
+    float f=ridge(vec3(d.x*2.4,p.y*1.8+s,d.z*2.4));a*=1.-.5*smoothstep(.7,.92,f)*(1.-smoothstep(.3,1.5,p.y+(id-.5)));}
+  if(kind!=9&&kind!=11)a=mix(a,vec3(.33,.4,.2)*(.7+.6*vn3(p*9.)),smoothstep(.5,.75,vn3(p*2.3+s)+.25*(1.-p.y*.5)-.15)*.55);  // algae and moss, most near the ground
   return a;}
 
 // The cabin behind car glass: a ray from the camera through the pane in car space (x across, y up, z nose) against a few boxes, a wheel ring and the
@@ -269,7 +315,12 @@ void vertex(){
     if(g_snow>.6)VERTEX=vec3(0.);}
   if(cls==25&&g_stakes<.5)VERTEX=vec3(0.);  // snow stakes: out October to May
   if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*16.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
-  bool stem=instanced&&(cls==5||cls==12)&&abs(COLOR.a-.5)<.1;  // a tree's trunk, in one mesh with its crown (generator.gd _stem)
+  int part=instanced&&(cls==5||cls==12)?int(COLOR.a*32.+.5):32;  // what this corner of a tree is (generator.gd _tree); 32: not one
+  bool stem=part<16;  // its wood, in one mesh with its crown
+  if(part==24&&g_bare>0.){  // the leaves fall: clump by clump shrinks into its bough, so the bare tree is its boughs and twigs
+    vec3 c=(COLOR.rgb-vec3(.5,0.,.5))*vec3(14.,20.,14.);float k=h3(floor(COLOR.rgb*255.+.5))*.45;
+    VERTEX=c+(VERTEX-c)*(1.-smoothstep(k,k+.5,g_bare));}
+  if(part==24)lp=mat3(MODEL_MATRIX)*(VERTEX-(COLOR.rgb-vec3(.5,0.,.5))*vec3(14.,20.,14.));  // out from the clump's middle: which way its leaves face
   if(instanced&&(cls==5||cls==12)&&!stem){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
     vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),s=wind_k(),g=gusts(MODEL_MATRIX[3].xz);
     float ph=h1(MODEL_MATRIX[3].xz)*6.283;
@@ -305,7 +356,8 @@ void vertex(){
     lp=VERTEX;lc=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;
     lp=vec3(lp.x,(lp.y-k.z)*k.w+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-k.z)*k.w+.86,-1.45+(lc.z-k.x)*k.y);
     ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.w,ls.z*k.y));}
-  if(cls!=24)col=stem?vec4(COLOR.rgb,2.):instanced&&cls!=21?INSTANCE_CUSTOM:COLOR;  // the standing crop set its own above
+  if(stem){lp=vec3(VERTEX.x,VERTEX.y,VERTEX.z)*length(MODEL_MATRIX[0].xyz);car_h=h1(MODEL_MATRIX[3].xz);}
+  if(cls!=24)col=stem?vec4(COLOR.rgb,2.+float(part)):instanced&&cls!=21?INSTANCE_CUSTOM:COLOR;  // the standing crop set its own above
   if(instanced && cls==6 && col.a<.95){ // picket_colour: board centres at .185 + .2*i, rails sit behind them
     float centre=.185+.2*(round(col.a*10.)-1.);
     if(VERTEX.z>0. && abs(VERTEX.x-centre)<.045)
@@ -370,6 +422,7 @@ void fragment(){
   vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));  // flat facets, like 04's depth normals
   if(dot(N,CAMERA_POSITION_WORLD-wp)<0.)N=-N;
   if(is_line)N=vec3(0.,1.,0.);
+  if(cls==12&&instanced&&col.a>.955&&col.a<.995)N=normalize(N*.35+normalize(lp+vec3(0.,.001,0.)));  // a broadleaf crown: light rounds a clump instead of breaking at its facets
   vec3 P=wp;float dist=length(P-CAMERA_POSITION_WORLD);
   vec3 a=col.rgb;
   glint=vec3(0.);bool tilled=false;
@@ -435,8 +488,13 @@ void fragment(){
   if(m==15){a=cabin(lp,normalize(lp-lc),ls,col.rgb,cgl,csun);
     float fr=g_frost*step(.3,car_h)*step(.4,fract(col.a*6.+.5));  // parked cars only (traffic.gd marks a moving car's alpha), most of them
     a=mix(a,vec3(.92,.95,.98),clamp(fr*(.8+1.4*vn(lp.zy*5.+lp.x*3.)-.5),0.,.95));}  // frost: patchy, thickest in the corners
-  if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);  // dwarf birch (alpha .9) turns red, not yellow; evergreen hedges (alpha .92) stay as they are
-    a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
+  bool tree=m==12&&col.a>.955&&col.a<.995;  // a broadleaf tree's crown: its leaves fall (vertex()), it does not turn into brown twigs
+  if(m==4&&col.a>2.5){int k=int(col.a-1.5);if(k>8)a=bark(k,col.rgb,lp,car_h,dist*g_pxk);else a=col.rgb*(.8+.4*vn3(P*6.));}
+  if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);
+    if(tree){float au=smoothstep(0.,.2,g_leaf_a.r-g_leaf_a.g);  // autumn: maple orange, rowan red with its berries, oak brown, birch and aspen yellow
+      a*=mix(vec3(1.),abs(col.a-.97)<.004?vec3(.8,.5,.32):abs(col.a-.96)<.004?vec3(.72,.36,.3):abs(col.a-.99)<.004?vec3(.55,.5,.4):vec3(.7,.78,.42),au);
+      if(abs(col.a-.96)<.004)a=mix(a,vec3(.78,.09,.04),smoothstep(0.,.05,au)*step(.91,h3(floor(P*11.)))*fd(.09,dist*g_pxk));}  // dwarf birch (alpha .9) turns red, not yellow; evergreen hedges (alpha .92) stay as they are
+    if(!tree)a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
   if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;tilled=fm>.62;if(fm>.5)a=field(a,P,fm,dist*g_pxk,1.-smoothstep(SWARD_R*.7,SWARD_R,distance(P.xz,CAMERA_POSITION_WORLD.xz)));}}
   if(m==22&&!instanced){vec4 c0=texelFetch(g_crops,ivec2(int(col.r*16.),0),0),c1=texelFetch(g_crops,ivec2(int(col.r*16.),1),0);  // a crop's side: stalks, darker down among them

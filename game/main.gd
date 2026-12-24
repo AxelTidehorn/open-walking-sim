@@ -282,6 +282,24 @@ func _ready() -> void:
 				player.x = o.pos.x + cos(o.yaw) * float(by_car[0]) + sin(o.yaw) * float(by_car[1])
 				player.z = o.pos.y - sin(o.yaw) * float(by_car[0]) + cos(o.yaw) * float(by_car[1])
 				player.yaw = atan2(cos(o.yaw), -sin(o.yaw)) + .5
+		if shot.has("tree"):  # --tree=kind,m[,nth]: stand m metres from the nth (0: nearest) large tree of that kind (WorldGenerator.SPRUCE...), looking at it
+			var tr: PackedStringArray = shot.tree.split(",")
+			var gen: WorldGenerator = world.tiles[0].gen
+			var me := Vector2(player.x, player.z)
+			var big: Array = gen.trees[int(tr[0])].filter(func(o: Array) -> bool: return o[2] > .85)
+			big.sort_custom(func(p: Array, q: Array) -> bool: return me.distance_squared_to(Vector2(p[0], p[1])) < me.distance_squared_to(Vector2(q[0], q[1])))
+			var o: Array = big[int(tr[2]) if tr.size() > 2 else 0]
+			var from := Vector2(o[0], o[1])
+			for i in 16:  # from the south if one can stand there, else the nearest way round
+				var a := (i + 1) / 2 * TAU / 16 * (1 if i % 2 else -1)
+				var q := Vector2(o[0], o[1]) + Vector2(sin(a), cos(a)) * float(tr[1])
+				if i == 0: from = q
+				if [q, q.lerp(Vector2(o[0], o[1]), .35), q.lerp(Vector2(o[0], o[1]), .7)].any(func(m: Vector2) -> bool: return gen._house_dist(m, 1.5) < 1.5) or gen._wet(q.x, q.y): continue
+				from = q
+				break
+			player.x = from.x
+			player.z = from.y
+			player.yaw = atan2(from.x - o[0], from.y - o[1])
 		if fixture: start_route(fixture)
 	apply_tod()
 	menu = Menu.new()
