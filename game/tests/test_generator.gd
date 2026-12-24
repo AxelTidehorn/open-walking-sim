@@ -408,6 +408,7 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 	for r in G.cleared: if not is_equal_approx(r, .06): across += G.cleared[r].size()
 	ok = _check(place + ": fences, plants and posts drawn on a way", across, 0) and ok
 	ok = _check(place + ": plot fences and hedges that cross, or stand alone", _fence_faults(G), 0) and ok
+	ok = _check("long grass in a street or before a door", G.weeds.filter(func(w: Array) -> bool: return G.in_street(Vector2(w[0], w[1]), 0.0) or G._door_front(Vector2(w[0], w[1]), 0.0)).size(), 0) and ok
 	var wgrid := {}  # every wall, fence, hedge, post and plant the finished place has, on a 4 m grid
 	for w in W.walls:
 		var r := Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2])
