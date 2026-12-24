@@ -56,9 +56,10 @@ var mist_at := Vector2.INF  # where the mist's floor was last measured (mist_flo
 var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO, far = {}}  # far: finger index -> has moved beyond TAP
 const BUSY_KEYS := [KEY_O, KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_TAB, KEY_F, KEY_N, KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_C, KEY_P]
 const TAP := 12.0  # px a finger may wander and still be a tap
-var photo := {body = 0, on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, t0 = 0, expo = 1.0, slow = false, tripod = false}
+var photo := {body = 0, on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, expo = 1.0, slow = false, tripod = false}
 var acc: SubViewport  # the photo: frames of the exposure averaged here, lens effects included
 var acc_rect: TextureRect
+var film := {}  # the rest of the photo's layers (photo_camera.gd expose())
 var vf: Viewfinder  # viewfinder marks
 var review: TextureRect  # the last photo, shown a moment after the shutter
 var photo_bar: Control  # touch: shutter, focus, aperture and shutter time down the right edge in photo mode
@@ -138,17 +139,23 @@ func _ready() -> void:
 	gm.shader = load("res://shaders/grain.gdshader")
 	view.material = gm
 	add_child(view)
-	acc = SubViewport.new()
-	acc.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	acc.render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER
-	add_child(acc)
-	acc_rect = TextureRect.new()
-	acc_rect.texture = vp.get_texture()
-	acc_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	acc_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	acc_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	acc_rect.material = gm.duplicate()
-	acc.add_child(acc_rect)
+	var fm := ShaderMaterial.new()
+	fm.shader = load("res://shaders/film.gdshader")
+	var out := film_layer(self, fm)  # a viewport is drawn after those in it, so each layer finds the one it reads ready in the same frame
+	var mean := film_layer(out[0], fm.duplicate())
+	var tm := ShaderMaterial.new()
+	tm.shader = load("res://shaders/trail.gdshader")
+	var trail := film_layer(out[0], tm)
+	trail[0].transparent_bg = true  # cleared to black, not to the project's grey
+	var frames := film_layer(mean[0], gm.duplicate())
+	acc = frames[0]
+	acc_rect = frames[1]
+	for r in [acc_rect, trail[1]]: r.texture = vp.get_texture()
+	mean[1].texture = acc.get_texture()
+	out[1].texture = mean[0].get_texture()
+	fm.set_shader_parameter("burnt", 1.0)
+	fm.set_shader_parameter("trail", trail[0].get_texture())
+	film = {out = out[0], mean = mean[0], mean_rect = mean[1], trail = trail[0], trail_rect = trail[1]}
 	vf = Viewfinder.new(photo, state)
 	add_child(vf)
 	review = TextureRect.new()
@@ -235,6 +242,7 @@ func _ready() -> void:
 	prints = Footprints.new()
 	vp.add_child(prints)
 	camera = PhotoCamera.new(photo, post, view.material, acc, acc_rect)
+	camera.film = film
 
 	post.set_shader_parameter("gl_depth", RenderingServer.get_current_rendering_method() == "gl_compatibility")
 	discoveries = Discoveries.new()
@@ -265,6 +273,15 @@ func _ready() -> void:
 				player.x = c.pos.x + left.x * float(tk[2]) + sin(c.yaw) * ahead
 				player.z = c.pos.y + left.y * float(tk[2]) + cos(c.yaw) * ahead
 				player.yaw = atan2(player.x - c.pos.x, player.z - c.pos.y)
+		if traffic and shot.has("car"):  # --car=side,ahead: stand side m to the left of a driving car and ahead m in front of it, looking across its road
+			var by_car: PackedStringArray = shot.car.split(",")
+			for i in 60: traffic.tick(.1, Vector3(player.x, 0, player.z), false, true, 12.0)
+			var driving: Array = traffic.cars.filter(func(o: Dictionary) -> bool: return o.speed > 6.0 and absf(o.curvature) < .01)
+			if driving:
+				var o: Dictionary = driving[0]
+				player.x = o.pos.x + cos(o.yaw) * float(by_car[0]) + sin(o.yaw) * float(by_car[1])
+				player.z = o.pos.y - sin(o.yaw) * float(by_car[0]) + cos(o.yaw) * float(by_car[1])
+				player.yaw = atan2(cos(o.yaw), -sin(o.yaw)) + .5
 		if fixture: start_route(fixture)
 	apply_tod()
 	menu = Menu.new()
@@ -532,6 +549,20 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 	apply_tod()
 
 
+func film_layer(parent: Node, mat: ShaderMaterial) -> Array:  # [viewport, the rect that fills it with a texture through mat], drawn only when asked
+	var v := SubViewport.new()
+	v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	v.render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER
+	parent.add_child(v)
+	var r := TextureRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.material = mat
+	v.add_child(r)
+	return [v, r]
+
+
 func shot_tod(i: int) -> void:  # screenshots: the old preset index as a moment of the season's day
 	state.cover = .95 if i == 2 else .3
 	var want: float = [4.5, 0.0, 0.0, -4.5, -99.0][i]
@@ -770,7 +801,7 @@ func resize() -> void:
 		for i in 4: touch_ui.add_theme_constant_override(["margin_left", "margin_top", "margin_right", "margin_bottom"][i], 16 + maxi(0, int(inset[i])))
 		photo_bar.get_child(-1).custom_minimum_size.y = ceilf(maxf(0.0, ws.y - vf.frame_rect(1.0).end.y - 16 - maxf(0.0, inset[3]) - 6))  # whole pixels: 4.5 rounds the buttons above onto the picture's last row
 	eye_to(photo.eye)
-	acc.size = vp.size
+	for v: SubViewport in [acc, film.out, film.mean, film.trail]: v.size = vp.size
 	lens_fov()
 
 
@@ -1052,6 +1083,7 @@ func _process(dt: float) -> void:
 	cam.position = Vector3(player.x, walker.eye + sw.y + foot + float(shot.get("rise", "0")), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing, state.hour)  # dt 0: still mutes the engines
+	camera.streak(cam, traffic.lamps if traffic else {})
 	if traffic:
 		var snowy := float(S.get("snow", 0.0))
 		spray.update(traffic.cars, cam.position, 0.0 if snowy > .3 else clampf(maxf(sky.rain * 2.0, state.moist), 0.0, 1.0), snowy, float(S.heat), traffic.hubs)
