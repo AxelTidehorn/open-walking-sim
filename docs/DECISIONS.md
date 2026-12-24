@@ -357,5 +357,6 @@ Do not rewrite history to make an old decision look inevitable.
 - Date: 2026-12-24
 - Status: Experiment. The owner asked to go on heightening the atmosphere after D-025; what to add and how strong is ours, set by eye in pictures from Moheda and unplayed.
 - Decision: the drama comes at the edges of the weather, not in more grading of every day: a dark cloud over sunlit ground before a shower, clear washed air and a rainbow after it, patches of dry grass in a long heat. Nothing announces them.
+- Build 42 adds steam off warm wet asphalt when the sun comes out (the owner liked the idea). Morning mist was already there and is left as it is.
 - The rainbow follows geometry: only opposite the sun, only with sun and rain at once. It is kept faint; the first version looked like a sticker.
-- Open: thunder and lightning (needs a recording), steam off warm wet asphalt, how often it happens in ordinary play.
+- Open: thunder and lightning (needs a recording), how often it happens in ordinary play.

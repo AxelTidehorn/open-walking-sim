@@ -306,6 +306,14 @@ func washed() -> float:  # 0..1: the air rain has just rinsed, for an hour or tw
 	return (1.0 - smoothstep(1800.0, 7200.0, dry)) * (1.0 - clampf(state.precip * 4.0, 0.0, 1.0)) * (1.0 - state.fog)
 
 
+func open_cover() -> float: return state.cover * (1.0 - .5 * absf(bank))  # the cloud cover outside the shower cloud
+
+
+func steam() -> float:  # 0..1: sun on a warm road that is wet after rain
+	var sunny: float = smoothstep(6.0, 22.0, sun_pos(today(), state.hour).x) * (1.0 - smoothstep(.35, .7, open_cover())) * (1.0 - state.fog)
+	return sunny * smoothstep(10.0, 18.0, temp()) * smoothstep(.1, .5, state.get("moist", 0.0)) * (1.0 - clampf(state.precip * 3.0, 0.0, 1.0))
+
+
 func weather_name() -> String:
 	if bank > .5 and state.precip < .1: return "Åskluft" if temp() > 15.0 else "Skur på väg"
 	if state.precip < .1 and state.fog < .3 and state.cover < .5:
@@ -562,7 +570,7 @@ func apply() -> void:
 	var S := season_look(today())
 	var sp := sun_pos(today(), state.hour)
 	haze = .6 * smoothstep(3.5, 5.0, state.hour) * (1 - smoothstep(7.0, 9.5, state.hour)) * (1 - state.cover)  # morning mist on clear days (here, not in step(), so screenshots have it too)
-	var cover: float = state.cover * (1.0 - .5 * absf(bank))  # the clouds have gathered into the bank: the rest of the sky opens and lets the sun through
+	var cover := open_cover()  # the clouds have gathered into the bank: the rest of the sky opens and lets the sun through
 	var to_bank := -wind.normalized() * signf(bank) if wind.length() > .1 else Vector2.LEFT * signf(bank)  # upwind while it comes, downwind when it leaves
 	var T := look(sp.x, cover)
 	if state.fog > 0.0:  # fog: the sky goes to the look's own haze colour, a little lighter, and the view closes in
