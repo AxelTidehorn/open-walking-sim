@@ -7,10 +7,20 @@ const DIR := "res://assets/audio/"
 const STEP_DB := {grass = -7.0, road = -3.0, rock = 3.0, boards = 12.0}  # per surface, on top of the speed curve
 const COUNTS := {grass = 6, gravel = 10, boards = 12, snow = 10, rock = 12, road = 14, leaves = 2, kick = 2}  # recorded steps per surface
 const BIRDS := 11
+const DRIPS := 6
 
 var rng := RandomNumberGenerator.new()
 var steps := {}  # surface -> [AudioStream]
 var birds: Array[AudioStream] = []
+var drips: Array[AudioStream] = []  # off eaves and trees after rain
+var hoppers: Array[AudioStream] = []  # grasshoppers in the warm grass
+var thunders: Array[AudioStream] = []
+var gutter: AudioStreamPlayer  # the downpipe of a house close by, in rain and for a while after
+var small: Array[AudioStreamPlayer] = []  # voices for drips and grasshoppers
+var sky_p: AudioStreamPlayer  # thunder: a long clip, on a voice of its own
+var g_gutter := 0.0
+var drip_t := 0.0
+var hop := [1.0, 3.0, 5.0, 8.0]  # seconds to each grasshopper's next song
 var wind_low: AudioStreamPlayer
 var wind_air: AudioStreamPlayer
 var river: AudioStreamPlayer
@@ -46,6 +56,13 @@ func _ready() -> void:
 		steps[k] = []
 		for i in COUNTS[k]: steps[k].append(load("%ssteps/%s_%d.ogg" % [DIR, k, i + 1]))
 	for i in BIRDS: birds.append(load("%sbird_%d.ogg" % [DIR, i + 1]))
+	for i in DRIPS: drips.append(load("%sdrip_%d.ogg" % [DIR, i + 1]))
+	for i in 2:
+		hoppers.append(load("%shopper_%d.ogg" % [DIR, i + 1]))
+		thunders.append(load("%sthunder_%d.ogg" % [DIR, i + 1]))
+	for i in 6: small.append(_player(-20.0))
+	sky_p = _player(-10.0)
+	gutter = _loop("gutter.ogg")
 	wind_low = _loop("wind_low.ogg")
 	wind_air = _loop("wind_air.ogg")
 	river = _loop("river.ogg")
@@ -78,7 +95,9 @@ func _player(db: float) -> AudioStreamPlayer:
 
 
 func _play(pl: Array, s: AudioStream, db: float, pitch := 1.0) -> void:
-	pool_i = (pool_i + 1) % pl.size()
+	for k in pl.size():  # the next voice that is free, or the oldest
+		pool_i = (pool_i + 1) % pl.size()
+		if not pl[pool_i].playing: break
 	var p: AudioStreamPlayer = pl[pool_i]
 	p.stream = s
 	p.volume_db = db
@@ -86,7 +105,8 @@ func _play(pl: Array, s: AudioStream, db: float, pitch := 1.0) -> void:
 	p.play()
 
 
-# p: rain 0..1, phase (the walker's step cycle), speed (m/s), stance, kind (surface), wind 0..1, gust 0..1, water 0..1, day, snow, midge 0..1, ring (focus ring), hush (no birds: thunder in the air), mute
+# p: rain 0..1, phase (the walker's step cycle), speed (m/s), stance, kind (surface), wind 0..1, gust 0..1, water 0..1, day, snow, midge 0..1, ring (focus ring), hush (no birds: thunder in the air), mute,
+# house 0..1 (a house close by), drip 0..1 (water still running off after rain), hoppers 0..1 (warm sunny grass), chill 0..1 (hard cold)
 func tick(dt: float, p: Dictionary) -> void:
 	t += dt
 	master = lerpf(master, .25 if p.mute else 1.0, 1.0 - exp(-3.0 * dt))
@@ -103,6 +123,18 @@ func tick(dt: float, p: Dictionary) -> void:
 	river.volume_db = linear_to_db(maxf(g_river, .0001))
 	g_rain = lerpf(g_rain, p.rain * master, k)
 	rain.volume_db = linear_to_db(maxf(g_rain, .0001)) - 3.0
+	g_gutter = lerpf(g_gutter, maxf(p.rain * .8, p.drip * .35) * p.house * master, k)
+	gutter.volume_db = linear_to_db(maxf(g_gutter, .0001)) - 9.0
+	drip_t -= dt
+	if drip_t <= 0.0:  # drips: thick just after the rain, then one now and then
+		drip_t = lerpf(3.0, .22, p.drip) * rng.randf_range(.3, 1.7)
+		if p.drip > .04 and not p.mute: _play(small, drips[rng.randi() % DRIPS], rng.randf_range(-36.0, -24.0) + 5.0 * p.house, rng.randf_range(.8, 1.25))
+	for i in hop.size():  # each grasshopper sings a few phrases with its own voice and distance, then rests
+		hop[i] -= dt
+		if hop[i] > 0.0: continue
+		var sings := fmod(t * .05 + i * .37, 1.0) < .55
+		hop[i] = rng.randf_range(1.1, 2.6) if sings else rng.randf_range(3.0, 7.0)
+		if sings and p.hoppers > .05 and not p.mute: _play(small, hoppers[i % 2], [-27.0, -31.0, -34.0, -37.0][i] + linear_to_db(p.hoppers), [1.0, .9, 1.08, .95][i] + rng.randf_range(-.01, .01))
 	var near := clampf(sin(t * .7) * .6 + sin(t * 1.9 + 1.0) * .5, 0.0, 1.0)  # it comes close, then drifts off
 	g_whine = lerpf(g_whine, clampf((p.midge - .3) / .5, 0.0, 1.0) * near * master, 1.0 - exp(-4.0 * dt))
 	whine.volume_db = linear_to_db(maxf(g_whine, .0001)) - 26.0
@@ -128,6 +160,7 @@ func _footstep(p: Dictionary) -> void:
 	var db: float = -18.0 + 6.0 * log(v) / log(2.0) + STEP_DB.get(kind, 0.0)  # grass, asphalt and loose stuff are quiet: they were distracting
 	db += rng.randf_range(-1.5, 1.5)
 	var pitch := 1.0 + rng.randf_range(-.03, .03)  # a fixed clip at a fixed pitch is what made it sound like a game
+	if kind == "snow": pitch *= 1.0 + .14 * p.chill; db += 3.0 * p.chill  # hard cold makes the snow creak
 	if p.stance == 1: db -= 5.0; pitch *= .95
 	elif p.stance == 2: db -= 14.0; pitch *= .85  # crawling: slow and soft
 	var list: Array = steps[kind]
@@ -137,6 +170,10 @@ func _footstep(p: Dictionary) -> void:
 	get_tree().create_timer(rng.randf() * .03).timeout.connect(func(): _play(pool, list[i], db, pitch))  # feet do not land on the beat
 	if p.fjall and kind in ["gravel", "grass"] and rng.randf() < .09:  # heavy boots now and then kick a stone aside
 		get_tree().create_timer(.07 + rng.randf() * .08).timeout.connect(func(): _play(one_shots, steps.kick[rng.randi() % 2], db + 3.0, .9 + rng.randf() * .3))
+
+
+func thunder(k: float) -> void:  # k 0..1: far off and dull .. over the next street
+	_play([sky_p], thunders[0 if k > .7 or rng.randf() < .5 else 1], lerpf(-24.0, -7.0, k) + (linear_to_db(maxf(master, .01))), rng.randf_range(.8, 1.0))
 
 
 func shutter(secs: float) -> void:

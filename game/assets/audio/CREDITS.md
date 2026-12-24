@@ -20,5 +20,10 @@ All recordings are CC0 (public domain), from OpenGameArt.org and freesound.org. 
 | `train_night.ogg` | "Train, medium speed, heavy, passing by.wav" by golovlev.sound, freesound.org/s/631590 (CC0): 30 s of the pass from 0:22, mono, its end crossfaded into its start (the night train) |
 | `train_x2000.ogg` | "High Speed train" by achats57, freesound.org/s/616103 (CC0): 6.5 s of the pass from 0:03, mono, crossfaded into a loop |
 | `train_regional.ogg` | "Commuter train passing.mp3" by PirateScottie, freesound.org/s/608267 (CC0): 7 s of the pass from 0:02.5, mono, crossfaded into a loop |
+| `thunder_1.ogg` | "Rain + Long Thunder", opengameart.org/content/rain-long-thunder (CC0): the thunder from 0:20, low-passed so that the rain goes |
+| `thunder_2.ogg` | "100 CC0 SFX #2", opengameart.org/content/100-cc0-sfx-2 (CC0): thunder_01, low-passed |
+| `hopper_*.ogg` | "Grasshopper", recorded by straget, opengameart.org/content/grasshopper (CC0), cut into its two phrases |
+| `drip_*.ogg` | "Water Drops", opengameart.org/content/water-drops (CC0), six single drops |
+| `gutter.ogg` | "Rain in the Gutter Loop", opengameart.org/content/rain-gutter-loop (CC0): 24 s, mono, its end crossfaded into its start |
 
 car.ogg: engine from "Car Sound Effects Pack" by GGBotNet (https://opengameart.org/content/car-sound-effects-pack-low-quality), CC0, low-passed and mixed with synthesised road noise, looped.

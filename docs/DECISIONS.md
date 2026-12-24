@@ -359,7 +359,7 @@ Do not rewrite history to make an old decision look inevitable.
 - Decision: the drama comes at the edges of the weather, not in more grading of every day: a dark cloud over sunlit ground before a shower, clear washed air and a rainbow after it, patches of dry grass in a long heat. Nothing announces them.
 - Build 42 adds steam off warm wet asphalt when the sun comes out (the owner liked the idea). Morning mist was already there and is left as it is.
 - The rainbow follows geometry: only opposite the sun, only with sun and rain at once. It is kept faint; the first version looked like a sticker.
-- Open: thunder and lightning (needs a recording), how often it happens in ordinary play.
+- Open: how often it happens in ordinary play. (Thunder: D-028.)
 
 ## D-027 — The weather is weighted for the light
 
@@ -369,3 +369,11 @@ Do not rewrite history to make an old decision look inevitable.
 - Measured in simulation, not in play: only grey daylight from 29 % to about 8 %; the longest stretch from 18 to about 7 hours of daylight.
 - Alternatives considered: steering the weather by what the player does or photographs (rejected: it would feel arranged); removing overcast altogether (rejected: nothing would stand out).
 - Open: whether it is now too eventful.
+
+## D-028 — The weather is heard
+
+- Date: 2026-12-24
+- Status: Experiment. The owner said yes to sound as the next step in heightening the atmosphere; which sounds, how loud and how often is ours, unheard and unplayed.
+- Decision: each weather gets a sound of its own rather than more light effects: distant thunder with sheet lightning in the cloud, drips and a running downpipe after rain, grasshoppers in the warm grass, creaking snow in hard cold, traffic muffled by deep snow. Recordings are CC0, as before.
+- Thunder stays in the distance: a glow in the cloud and a rumble after it, never a bolt or a crack that startles. It needs a day warmer than usual, so most showers only rain.
+- Not done: bumblebees and crickets by night (no good CC0 recording found where we can reach), lightning while the rain is overhead.

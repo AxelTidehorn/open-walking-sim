@@ -51,7 +51,7 @@ func _init() -> void:
 	print("midges: fjäll %.2f, Moheda %.2f, by water %.2f" % [fj, mo, mw])
 	ok = ok and fj > .9 and mo < .3 and mw > mo and Swarm.amount(20, 21.0, 1.0, 0.0, 68.0, 0.0) == 0.0
 	ok = ok and Swarm.amount(195, 21.0, 9.0, 0.0, 68.0, 0.0) == 0.0 and Swarm.amount(195, 21.0, 1.0, 1.0, 68.0, 0.0) == 0.0
-	ok = _temperature() and _showers() and _steam() and _light() and _calendar() and _phases() and _wind() and _aurora() and ok
+	ok = _temperature() and _showers() and _steam() and _light() and _thunder() and _calendar() and _phases() and _wind() and _aurora() and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 
@@ -198,6 +198,31 @@ func _light() -> bool:  # build 43: of the daylight little is only grey, never f
 		print("light on day %d: %d %% only grey, at most %.1f h on end, %d %% hot or bitter" % [d, 100 * flat / light, longest / 4.0, 100 * extreme / light])
 		ok = _check(100 * flat / light < 16 and longest / 4.0 < 10.0, "too much grey on day %d" % d) and ok
 		ok = _check(100 * extreme / light < 25 and (extreme > 0 or d in [105, 285]), "heat or cold on day %d" % d) and ok
+	return ok
+
+
+func _thunder() -> bool:  # build 44: lightning only by a warm shower, one flash at a time with time between, the sound after it and later the farther off
+	var A = load("res://atmosphere.gd")
+	var ok := true
+	for c in [[200, 0, 1.0, true, 5.0], [200, 0, 1.0, false, -3.0], [200, 0, 0.0, false, 5.0], [25, 5, 1.0, false, 5.0]]:  # day, season, bank, thunder, degrees over normal
+		var a = A.new({hour = 15.0, cover = .5, precip = 0.0, fog = 0.0, moist = 0.0, odd = c[4], rain_kind = 2, day = c[0], season = c[1]}, null, null)
+		a.lrng.seed = 2
+		a.bank = c[2]
+		var last := -99.0
+		var least := 99.0
+		var heard := 0
+		var was := 0.0
+		for i in 6000:  # ten minutes
+			a.blow(.1)
+			if a.flash > was + .1:
+				least = minf(least, i * .1 - last)
+				last = i * .1
+			was = a.flash
+			while a.rumbles.size() and a.rumbles[0][0] <= 0.0:
+				a.rumbles.pop_front()
+				heard += 1
+				ok = _check(i * .1 - last > 1.9, "thunder %.1f s after the flash" % (i * .1 - last)) and ok
+		ok = _check((heard > 8) == c[3] and (heard == 0 or least > 20.0), "day %d, bank %.0f: %d claps, %.0f s between" % [c[0], c[2], heard, least]) and ok
 	return ok
 
 

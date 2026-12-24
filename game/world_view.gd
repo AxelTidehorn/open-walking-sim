@@ -539,6 +539,12 @@ func ground_kind(x: float, z: float) -> String:
 	return t.gen.ground_kind(x - t.o.x, z - t.o.y)
 
 
+func house_near(x: float, z: float) -> float:  # 0..1 for the ear: within a few metres of a house. shortcut: by its chimney, so a house without one is silent
+	var best := 30.0
+	for c in chimneys: best = minf(best, Vector2(c.x - x, c.z - z).length())
+	return 1.0 - smoothstep(6.0, 18.0, best)
+
+
 func near_water(q: Vector2) -> Array:  # [distance to the water's edge (< 0 in it), its surface height], or [] if none near
 	var t := _at(q.x, q.y)
 	return t.gen.terrain.near_water(q - t.o)
