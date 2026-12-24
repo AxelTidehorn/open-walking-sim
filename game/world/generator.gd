@@ -214,9 +214,10 @@ func tri(cls: int, col: Color, vs: Array) -> void:
 			near_geo[c][1].append(col)
 		return
 	if not geo.has(cls): geo[cls] = [PackedVector3Array(), PackedColorArray()]
+	var to: Array = geo[cls]
 	for v in vs:
-		geo[cls][0].append(v)
-		geo[cls][1].append(col)
+		to[0].append(v)
+		to[1].append(col)
 
 
 func quad(cls: int, col: Color, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void: tri(cls, col, [a, b, c, a, c, d])
@@ -644,10 +645,18 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 				parts = [null]
 			else: continue
 			for part in parts:
+				var pr := Rect2()
+				if part != null:
+					pr.position = part[0]
+					for q in part: pr = pr.expand(q)
 				for t in tris:
+					if part != null and (t[0].x > pr.end.x + .01 or t[1].x < pr.position.x - .01 or t[0].y > pr.end.y + .01 or t[2].y < pr.position.y - .01): continue  # beside it: nothing to cut
 					for piece in ([t] if part == null else Geometry2D.intersect_polygons(part, t)):
 						var ix := Geometry2D.triangulate_polygon(Transform2D(0, -piece[0]) * piece)  # near its own corner: a kilometre from the origin 32-bit floats made pieces under 0.06 m² flat, and they were dropped (thin lines of grass)
-						for k in range(0, ix.size(), 3): tri(cls, col, [at.call(piece[ix[k]]), at.call(piece[ix[k + 1]]), at.call(piece[ix[k + 2]])])
+						if ix.is_empty(): continue
+						var v := []  # each corner once
+						for q in piece: v.append(at.call(q))
+						for k in range(0, ix.size(), 3): tri(cls, col, [v[ix[k]], v[ix[k + 1]], v[ix[k + 2]]])
 
 
 var bell_nodes := []  # D.towers
@@ -2577,10 +2586,19 @@ func _water_colour(from: int) -> void:  # the lakes' vertices (from this one on)
 	var v: PackedVector3Array = geo[WATER][0]
 	var c: PackedColorArray = geo[WATER][1]
 	for i in range(from, v.size()):
-		var w := terrain.near_water(Vector2(v[i].x, v[i].z))
+		var w := _water_at(Vector2(v[i].x, v[i].z))
 		var d: float = w[0] if w.size() else 0.0
 		c[i] = water_edge if d >= 0 else water_edge.lerp(water_shallow, -d / .6) if d > -.6 else water_shallow.lerp(water_col, smoothstep(-.6, -6.0, d))
 	geo[WATER][1] = c
+	water_seen.clear()
+
+
+var water_seen := {}  # point -> near_water there, while the water is drawn: its triangles share their corners, and the colour asks once more
+
+
+func _water_at(q: Vector2) -> Array:
+	if not water_seen.has(q): water_seen[q] = terrain.near_water(q)
+	return water_seen[q]
 
 
 # ---------- asphalt ----------
@@ -2661,7 +2679,7 @@ func _roads(D: Dictionary) -> void:
 	_railway()
 	_lap("roads: railway")
 	var surface := func(q: Vector2) -> float:
-		var w := terrain.near_water(q)
+		var w := _water_at(q)
 		return w[1] if w.size() else height(q.x, q.y)
 	for raw in D.river: _course(pts(raw), Terrain.RIVER_HW, surface)
 	for raw in D.stream: _course(pts(raw), Terrain.STREAM_HW, surface)
@@ -3476,32 +3494,65 @@ func _bend(node: Vector2, A: Array, B: Array) -> void:  # a round of carriageway
 
 # whether the ground rises more than 1 cm above the quad q laid flat on it (as quad() splits it), sampled every ~1/6 of it
 func _bulges(q: PackedVector2Array) -> bool:  # would the ground show through the flat quad q (drawn as triangles 0-1-2 and 0-2-3)?
-	var ys := [height(q[0].x, q[0].y), height(q[1].x, q[1].y), height(q[2].x, q[2].y), height(q[3].x, q[3].y)]
-	var over := func(p: Vector2) -> bool:
-		for t in [[0, 1, 2], [0, 2, 3]]:
-			var a: Vector2 = q[t[0]]
-			var b: Vector2 = q[t[1]] - a
-			var c: Vector2 = q[t[2]] - a
-			var den := b.x * c.y - c.x * b.y
-			if absf(den) < 1e-9: continue
-			var d := p - a
-			var u := (d.x * c.y - c.x * d.y) / den
-			var v := (b.x * d.y - d.x * b.y) / den
-			if u >= -1e-4 and v >= -1e-4 and u + v <= 1 + 1e-4:
-				return height(p.x, p.y) > ys[t[0]] + (ys[t[1]] - ys[t[0]]) * u + (ys[t[2]] - ys[t[0]]) * v + .01
-		return false
-	# the ground is flat between its own vertices, so it stands highest over the quad at one of them or where one of its edges
-	# crosses the quad's outline (until 2026-12-18 a 7 x 7 sample, which missed a fold between samples: thin lines of grass across roads)
-	var r := Rect2(q[0], Vector2.ZERO)
+	var a := q[0]
+	var b := q[1] - a
+	var c := q[2] - a
+	var e := q[3] - a
+	var ya := height(a.x, a.y)
+	var yb := height(q[1].x, q[1].y) - ya
+	var yc := height(q[2].x, q[2].y) - ya
+	var ye := height(q[3].x, q[3].y) - ya
+	var den1 := b.x * c.y - c.x * b.y
+	var den2 := c.x * e.y - e.x * c.y
+	var flat1 := absf(den1) < 1e-9
+	var flat2 := absf(den2) < 1e-9
+	var r := Rect2(a, Vector2.ZERO)
 	for p in q: r = r.expand(p)
 	var g := terrain.step / terrain.F  # the fine grid; the coarse one's vertices are on it
-	for i in range(ceili((r.position.x - terrain.x0) / g), floori((r.end.x - terrain.x0) / g) + 1):
-		for j in range(ceili((r.position.y - terrain.x0) / g), floori((r.end.y - terrain.x0) / g) + 1):
-			if over.call(Vector2(terrain.x0 + i * g, terrain.x0 + j * g)): return true
+	var x0 := terrain.x0
+	# most ground is plain enough: it is flat between its own vertices, so where none of those round the quad stands over either triangle's
+	# plane, nothing between them does (an underpass's walls cut the ground finer, there the points below are asked)
+	if not (flat1 or flat2):
+		var clear := true
+		if not terrain.split.is_empty():
+			for i in range(floori((r.position.x - x0) / terrain.step), floori((r.end.x - x0) / terrain.step) + 1):
+				for j in range(floori((r.position.y - x0) / terrain.step), floori((r.end.y - x0) / terrain.step) + 1): clear = clear and not terrain.split.has(Vector2i(i, j))
+		var i1 := ceili((r.end.x - x0) / g)
+		var j0 := floori((r.position.y - x0) / g)
+		var j1 := ceili((r.end.y - x0) / g)
+		var i := floori((r.position.x - x0) / g)
+		while clear and i <= i1:
+			for j in range(j0, j1 + 1):
+				var px := x0 + i * g
+				var pz := x0 + j * g
+				var dx := px - a.x
+				var dy := pz - a.y
+				var over := height(px, pz) - ya - .0099
+				if over > (dx * c.y - c.x * dy) / den1 * yb + (b.x * dy - dx * b.y) / den1 * yc or over > (dx * e.y - e.x * dy) / den2 * yc + (c.x * dy - dx * c.y) / den2 * ye:
+					clear = false
+					break
+			i += 1
+		if clear: return false
+	# the ground stands highest over the quad at one of its vertices or where one of its edges
+	# crosses the quad's outline (until 2026-12-18 a 7 x 7 sample, which missed a fold between samples: thin lines of grass across roads)
+	var at := PackedVector2Array()
+	for i in range(ceili((r.position.x - x0) / g), floori((r.end.x - x0) / g) + 1):
+		for j in range(ceili((r.position.y - x0) / g), floori((r.end.y - x0) / g) + 1): at.append(Vector2(x0 + i * g, x0 + j * g))
 	for k in 4:
 		var l := q[k].distance_to(q[(k + 1) % 4])
-		for m in ceili(l / .25) + 1:
-			if over.call(q[k].lerp(q[(k + 1) % 4], m / maxf(ceilf(l / .25), 1.0))): return true
+		for m in ceili(l / .25) + 1: at.append(q[k].lerp(q[(k + 1) % 4], m / maxf(ceilf(l / .25), 1.0)))
+	for p in at:
+		var d := p - a
+		if not flat1:
+			var u := (d.x * c.y - c.x * d.y) / den1
+			var v := (b.x * d.y - d.x * b.y) / den1
+			if u >= -1e-4 and v >= -1e-4 and u + v <= 1 + 1e-4:
+				if height(p.x, p.y) > ya + yb * u + yc * v + .01: return true
+				continue
+		if flat2: continue
+		var u := (d.x * e.y - e.x * d.y) / den2
+		var v := (c.x * d.y - d.x * c.y) / den2
+		if u >= -1e-4 and v >= -1e-4 and u + v <= 1 + 1e-4 and height(p.x, p.y) > ya + yc * u + ye * v + .01: return true
 	return false
 
 

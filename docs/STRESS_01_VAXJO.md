@@ -21,7 +21,7 @@ The whole game in the 2.6 km square, against Moheda: 2,861 draws (1,699), 4.46 M
 
 1. **Generation time**, long before the frame. A whole place is made in one go before one can walk.
 2. **Lakes.** From 2.6 to 4 km the area grows 2.4 times, but `roads: areas` 34 times (2.3 to 78 s) and `roads: water colour` 25 times (1.4 to 34 s): the lakes' surface is cut on the ground's 5 m grid even far from the shore. The ground's shaping grows 6 times (13 to 73 s); that the lakes cause that too is assumed, not checked.
-3. **Roads.** The largest phase in the city: 56 s in the 2.6 km square, 161 s at 4 km, faster growth than the number of roads (2.9 against 1.8 times). Cause not found.
+3. **Roads.** (Build 34: 69 -> 38 s in the 2.6 km square, the whole generation 177 -> 134 s, both versions run at the same time; the world unchanged. 4 km not measured again.) The largest phase in the city: 56 s in the 2.6 km square, 161 s at 4 km, faster growth than the number of roads (2.9 against 1.8 times). Cause not found.
 4. **The data step's road widths.** One request to Trafikverket per 25 m of road is fine for a village, not for a city; the step was left out here, so the roads have their class's width.
    OpenStreetMap's API also stops at 50,000 nodes per call: the 8 km square had to be fetched in 16 pieces.
 

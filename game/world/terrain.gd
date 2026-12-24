@@ -38,6 +38,7 @@ var step: float
 var n: int
 var h: PackedFloat32Array  # measured heights
 var split := {}  # fine cells an underpass wall line may cross: their triangles are cut along it (split_tri)
+var split_pieces := {}  # [cell, triangle] -> its pieces, for height(): cutting one takes 0.1 ms, and the roads through an underpass ask thousands of times
 var fine := {}  # Vector2i cell -> PackedFloat32Array((F+1)^2) shaped heights
 var water := {}  # Vector2i lookup cell -> Array of [a, b, half_width, surface_a, surface_b]
 var org := Vector2.ZERO  # the tile's centre in the world: noise that shapes the water is asked at world positions, so tiles agree
@@ -89,7 +90,11 @@ func height(x: float, z: float) -> float:
 	var c := Vector2i(i, j)
 	if not fine.has(c):
 		var k := j * n + i
-		return _tri(h[k], h[k + 1], h[k + n], h[k + n + 1], gx - i, gz - j)
+		var fx := gx - i
+		var fz := gz - j
+		var c00 := h[k]  # _tri, written out: this is asked millions of times
+		if fx >= fz: return c00 + fx * (h[k + 1] - c00) + fz * (h[k + n + 1] - h[k + 1])
+		return c00 + fz * (h[k + n] - c00) + fx * (h[k + n + 1] - h[k + n])
 	var f: PackedFloat32Array = fine[c]
 	var sx := minf((gx - i) * F, F - .001)
 	var sz := minf((gz - j) * F, F - .001)
@@ -97,17 +102,20 @@ func height(x: float, z: float) -> float:
 	var b := int(sz)
 	var k := b * (F + 1) + a
 	if split.has(c):  # the triangle as cut along an underpass wall: the piece the point is in
-		var s := step / F
-		var o := Vector2(x0 + i * step + a * s, x0 + j * step + b * s)
-		var tri := [[0, 0], [1, 0], [1, 1]] if sx - a >= sz - b else [[0, 0], [1, 1], [0, 1]]
-		var P := []
-		var H := []
-		for t in tri:
-			P.append(o + Vector2(t[0], t[1]) * s)
-			H.append(f[(b + t[1]) * (F + 1) + a + t[0]])
+		var key := Vector4i(i, j, k, int(sx - a >= sz - b))
+		if not split_pieces.has(key):
+			var s := step / F
+			var o := Vector2(x0 + i * step + a * s, x0 + j * step + b * s)
+			var tri := [[0, 0], [1, 0], [1, 1]] if sx - a >= sz - b else [[0, 0], [1, 1], [0, 1]]
+			var P := []
+			var H := []
+			for t in tri:
+				P.append(o + Vector2(t[0], t[1]) * s)
+				H.append(f[(b + t[1]) * (F + 1) + a + t[0]])
+			split_pieces[key] = split_tri(P, H).pieces
 		var p := Vector2(x, z)
 		var best := [-INF, NAN]  # the piece the point lies deepest in: next to a thin sliver along the wall, the first piece's tolerance used to win
-		for piece in split_tri(P, H).pieces:
+		for piece in split_pieces[key]:
 			var r := _in_piece(piece, p)
 			if r[0] > best[0]: best = r
 		if not is_nan(best[1]): return best[1]
@@ -188,6 +196,7 @@ func shape(D: Dictionary) -> void:
 	edge = D.height.get("half", -x0)
 	var oa: Array = D.get("area", {}).get("origin", [0, 0])
 	org = Vector2(oa[0], oa[1])
+	split_pieces.clear()
 	joints = {}  # where a waterway starts or ends: the one it meets there keeps that node (rounded off, the two stood up to 16 m apart)
 	for raw in D.river + D.stream: for q in [raw[0], raw[-1]]: joints[Vector2(q[0], q[1])] = true
 	D.river = D.river.map(func(raw): return meander(raw, 6.0, edge, org, joints))  # everything after (water, banks, reeds, the drawn water) follows these lines
@@ -775,15 +784,19 @@ func _in_wpoly(p: Vector2, wp: Array) -> bool:
 func near_water(p: Vector2) -> Array:
 	var best := INF
 	var surf := 0.0
-	for s in water.get(_gc(p), []):
+	var cell := _gc(p)
+	for s in water.get(cell, []):
 		var c := Geometry2D.get_closest_point_to_segment(p, s[0], s[1])
-		var d: float = p.distance_to(c) - (water_hw(c, s[2]) * wobble(c + org, signf((s[1] - s[0]).cross(p - c))) if s[2] > 0 else 0.0)
+		var d: float = p.distance_to(c)
+		if s[2] > 0:
+			if d - s[2] * 1.31 >= best: continue  # too far off to win at its widest (wobble), so spare working out how wide it is
+			d -= water_hw(c, s[2]) * wobble(c + org, signf((s[1] - s[0]).cross(p - c)))
 		if d < best:
 			best = d
 			surf = lerpf(s[3], s[4], c.distance_to(s[0]) / maxf(s[0].distance_to(s[1]), .01))
 	if best == INF: return []
 	for wp in wpolys:
-		if _in_wpoly(p, wp): best = -absf(best)
+		if wp[2].has(cell) and _in_wpoly(p, wp): best = -absf(best)
 	return [best, surf]
 
 
@@ -874,8 +887,9 @@ func near_road(p: Vector2) -> Array:
 	var cnt := 0
 	for s in road_segs.get(_gc(p), []):
 		var c := Geometry2D.get_closest_point_to_segment(p, s[0], s[1])
-		var lv := lerpf(s[2], s[3], c.distance_to(s[0]) / maxf(s[0].distance_to(s[1]), .01))
 		var d: float = p.distance_to(c) - s[4]
+		if d > 0 and d >= best: continue
+		var lv := lerpf(s[2], s[3], c.distance_to(s[0]) / maxf(s[0].distance_to(s[1]), .01))
 		if d <= 0: sum += lv; cnt += 1
 		if d < best:
 			best = d
