@@ -86,7 +86,7 @@ func _play(pl: Array, s: AudioStream, db: float, pitch := 1.0) -> void:
 	p.play()
 
 
-# p: rain 0..1, phase (the walker's step cycle), speed (m/s), stance, kind (surface), wind 0..1, gust 0..1, water 0..1, day, snow, midge 0..1, ring (focus ring), mute
+# p: rain 0..1, phase (the walker's step cycle), speed (m/s), stance, kind (surface), wind 0..1, gust 0..1, water 0..1, day, snow, midge 0..1, ring (focus ring), hush (no birds: thunder in the air), mute
 func tick(dt: float, p: Dictionary) -> void:
 	t += dt
 	master = lerpf(master, .25 if p.mute else 1.0, 1.0 - exp(-3.0 * dt))
@@ -114,7 +114,7 @@ func tick(dt: float, p: Dictionary) -> void:
 	bird_t -= dt
 	if bird_t <= 0.0:
 		bird_t = 8.0 + rng.randf() * 22.0
-		if (p.day or p.summer) and p.wind < .55 and p.snow < .6 and not p.mute: _play(one_shots, birds[rng.randi() % BIRDS], -20.0 + rng.randf() * 5.0, .95 + rng.randf() * .1)
+		if (p.day or p.summer) and p.wind < .55 and p.snow < .6 and not p.hush and not p.mute: _play(one_shots, birds[rng.randi() % BIRDS], -20.0 + rng.randf() * 5.0, .95 + rng.randf() * .1)
 	ring_t -= dt
 	if absf(p.ring) > 0.0 and ring_t <= 0.0:
 		ring_t = .05

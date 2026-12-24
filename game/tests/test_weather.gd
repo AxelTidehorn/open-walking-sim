@@ -51,7 +51,7 @@ func _init() -> void:
 	print("midges: fjäll %.2f, Moheda %.2f, by water %.2f" % [fj, mo, mw])
 	ok = ok and fj > .9 and mo < .3 and mw > mo and Swarm.amount(20, 21.0, 1.0, 0.0, 68.0, 0.0) == 0.0
 	ok = ok and Swarm.amount(195, 21.0, 9.0, 0.0, 68.0, 0.0) == 0.0 and Swarm.amount(195, 21.0, 1.0, 1.0, 68.0, 0.0) == 0.0
-	ok = _temperature() and _calendar() and _phases() and _wind() and _aurora() and ok
+	ok = _temperature() and _showers() and _calendar() and _phases() and _wind() and _aurora() and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 
@@ -129,6 +129,35 @@ func _temperature() -> bool:  # build 40: ordinary days are ordinary, a lasting 
 	ok = _check(a.dusty() == 0.0, "no dust in the rain") and ok
 	A.lat = lat
 	return _check(ok, "temperature")
+
+
+func _showers() -> bool:  # build 41: a shower towers up before it falls, draws off after it, and the cloud never jumps from one side to the other
+	var A = load("res://atmosphere.gd")
+	var st := {hour = 12.0, cover = .05, precip = 0.0, fog = 0.0, moist = 0.0, season = 0, day = 200}
+	var a = A.new(st, null, null)
+	a.wrng.seed = 3
+	st.cover = .05; a.settle(); st.odd = 0.0
+	var names := []
+	for i in 13:
+		a.set_weather_now()
+		names.append(a.weather_name())
+		if names[-1] == "Åskluft": break
+	var ok := _check(names[-1] == "Åskluft" and a.bank == 1.0 and st.precip == 0.0, "U does not come to a shower on its way: %s" % [names])
+	a.next = 1e9
+	var wet_at := -1
+	var gone_at := -1
+	var was: float = a.bank
+	var leap := 0.0
+	for k in 1200:  # ten hours in half minutes
+		a.step(30.0)
+		if k * 30 == 1800: a.spell = 0.0; a.precip_to = 0.0  # one shower is enough
+		if wet_at < 0 and st.precip > .5: wet_at = k * 30
+		if gone_at < 0 and a.bank < -.5: gone_at = k * 30
+		leap = maxf(leap, absf(a.bank - was))
+		was = a.bank
+	print("a shower: rain after %d s, drawn off after %d s, largest step %.2f" % [wet_at, gone_at, leap])
+	ok = _check(wet_at > 600 and gone_at > wet_at and leap < .4 and absf(a.bank) < .01, "the shower's course") and ok
+	return _check(a.washed() == 0.0, "the air is still washed ten hours later") and ok
 
 
 func _phases() -> bool:  # D-017: the weather comes in a course over days: rain out of gathered cloud, fog in the morning only, and it is taken up again where it was
