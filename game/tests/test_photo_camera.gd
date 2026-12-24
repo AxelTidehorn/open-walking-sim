@@ -40,6 +40,7 @@ func _init() -> void:
 	ok = _test_automatic_exposure() and ok
 	ok = _test_manual_exposure_triangle() and ok
 	ok = _test_camera_bodies_and_focus() and ok
+	ok = _test_compensation() and ok
 	ok = _test_saved_settings() and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
@@ -98,6 +99,40 @@ func _test_automatic_exposure() -> bool:
 	rig.camera.apply(ev)
 	ok = _check("stopping down to f/5.6 selects 1/30 s", rig.photo.sh == 7) and ok
 	ok = _check("aperture change stays within 0.1 stop of the meter target", absf(log(rig.photo.expo) / log(2.0)) < 0.1) and ok
+	_dispose_rig(rig)
+	return ok
+
+
+func _test_compensation() -> bool:  # #42
+	var ok := true
+	var rig := _make_rig()
+	rig.photo.lens = 0
+	rig.photo.iso = 0
+	var ev := log(2.8 * 2.8 * 125.0) / log(2.0) + .3  # between two whole stops
+	rig.camera.apply(ev)
+	var plain: float = rig.photo.expo
+	var sh := -1
+	for c in range(-PhotoCameraScript.COMP, PhotoCameraScript.COMP + 1):
+		rig.photo.comp = c
+		rig.camera.apply(ev)
+		ok = _check("compensation %d: every third shows, a longer time the lighter" % c, is_equal_approx(rig.photo.expo, plain * pow(2.0, c / 3.0)) and rig.photo.sh >= sh) and ok
+		sh = rig.photo.sh
+	rig.photo.busy = true
+	rig.camera.apply(ev)
+	ok = _check("it holds while the shutter is open", is_equal_approx(rig.photo.expo, plain * 4.0)) and ok
+	rig.photo.busy = false
+	rig.camera.apply(-3.0)
+	var dark: float = rig.photo.expo
+	rig.photo.comp = 0
+	rig.camera.apply(-3.0)
+	ok = _check("no more light than the longest time gives", rig.photo.sh == PhotoCameraScript.SHUTTERS.size() - 1 and is_equal_approx(rig.photo.expo, dark)) and ok
+	rig.photo.auto = false
+	rig.photo.sh = 5
+	rig.camera.apply(ev)
+	var manual: float = rig.photo.expo
+	rig.photo.comp = 3
+	rig.camera.apply(ev)
+	ok = _check("manual exposure ignores it", rig.photo.expo == manual and rig.photo.sh == 5) and ok
 	_dispose_rig(rig)
 	return ok
 
@@ -188,6 +223,7 @@ func _make_rig() -> Dictionary:
 		"sh": 6,
 		"iso": 1,
 		"auto": true,
+		"comp": 0,
 		"af": true,
 		"focus": 5.0,
 		"afp": 7,
@@ -224,12 +260,12 @@ func _make_rig() -> Dictionary:
 
 func _test_saved_settings() -> bool:  # #36: a save from an older or damaged game cannot index past a table
 	var ok := true
-	var bad := {body = 7, lens = -3, ap = 99, sh = 40.0, iso = -1, afp = 15, auto = 1.0, af = true, focus = 0.0}
+	var bad := {body = 7, lens = -3, ap = 99, sh = 40.0, iso = -1, afp = 15, auto = 1.0, comp = -9, af = true, focus = 0.0}
 	PhotoCameraScript.sane(bad)
 	ok = _check("indices clamped into their tables", bad.body == PhotoCameraScript.BODIES.size() - 1 and bad.lens == 0 and bad.ap == PhotoCameraScript.APERTURES.size() - 1
 		and bad.sh == PhotoCameraScript.SHUTTERS.size() - 1 and bad.iso == 0 and bad.afp == PhotoCameraScript.AF_POINTS.size() - 1) and ok
-	ok = _check("MF-7 loads without autofocus, focus within the ring", bad.af == false and bad.focus == .4 and bad.auto == true) and ok
-	var good := {body = 0, lens = 2, ap = 4, sh = 6, iso = 1, afp = 3, auto = false, af = true, focus = 12.0}
+	ok = _check("MF-7 loads without autofocus, focus within the ring", bad.af == false and bad.focus == .4 and bad.auto == true and bad.comp == -PhotoCameraScript.COMP) and ok
+	var good := {body = 0, lens = 2, ap = 4, sh = 6, iso = 1, afp = 3, auto = false, comp = 2, af = true, focus = 12.0}
 	var copy := good.duplicate()
 	PhotoCameraScript.sane(copy)
 	ok = _check("valid settings unchanged", copy == good) and ok
