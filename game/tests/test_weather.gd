@@ -51,7 +51,7 @@ func _init() -> void:
 	print("midges: fjäll %.2f, Moheda %.2f, by water %.2f" % [fj, mo, mw])
 	ok = ok and fj > .9 and mo < .3 and mw > mo and Swarm.amount(20, 21.0, 1.0, 0.0, 68.0, 0.0) == 0.0
 	ok = ok and Swarm.amount(195, 21.0, 9.0, 0.0, 68.0, 0.0) == 0.0 and Swarm.amount(195, 21.0, 1.0, 1.0, 68.0, 0.0) == 0.0
-	ok = _temperature() and _showers() and _calendar() and _phases() and _wind() and _aurora() and ok
+	ok = _temperature() and _showers() and _steam() and _light() and _calendar() and _phases() and _wind() and _aurora() and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 
@@ -158,6 +158,47 @@ func _showers() -> bool:  # build 41: a shower towers up before it falls, draws 
 	print("a shower: rain after %d s, drawn off after %d s, largest step %.2f" % [wet_at, gone_at, leap])
 	ok = _check(wet_at > 600 and gone_at > wet_at and leap < .4 and absf(a.bank) < .01, "the shower's course") and ok
 	return _check(a.washed() == 0.0, "the air is still washed ten hours later") and ok
+
+
+func _steam() -> bool:  # build 42: only sun on a warm road still wet, and only near the walker does the map say road
+	var A = load("res://atmosphere.gd")
+	var at := func(change: Dictionary) -> float:
+		var st := {hour = 14.0, cover = .2, precip = 0.0, fog = 0.0, moist = .7, season = 0, day = 200}
+		st.merge(change, true)
+		return A.new(st, null, null).steam()
+	var ok := _check(at.call({}) > .8, "no steam after a summer shower: %.2f" % at.call({}))
+	for no in [{moist = 0.0}, {precip = .8}, {cover = .95}, {hour = 23.5}, {day = 25, season = 5}, {day = 300, season = 3}]:
+		ok = _check(at.call(no) < .05, "steam %s" % no) and ok
+	return ok
+
+
+func _light() -> bool:  # build 43: of the daylight little is only grey, never for long at a time, and a real cold or heat comes by itself but seldom
+	var A = load("res://atmosphere.gd")
+	var ok := true
+	for d in [15, 105, 200, 285]:  # January, April, July, October
+		var st := {hour = 12.0, cover = .3, precip = 0.0, fog = 0.0, moist = 0.0, odd = 0.0, parch = 0.0, rain_kind = 1, day = d, season = A.season_on(d)}
+		var a = A.new(st, null, null)
+		a.wrng.seed = 5
+		a.settle()
+		var light := 0
+		var flat := 0
+		var run := 0
+		var longest := 0
+		var extreme := 0
+		for q in 4 * 24 * 90:  # ninety days in quarters of an hour
+			for k in 6: a.step(150.0)
+			if q % 96 == 0: st.day = d; st.season = A.season_on(d)
+			if A.sun_pos(d, st.hour).x < -4.0: continue
+			light += 1
+			var grey: bool = a.open_cover() > .65 and st.precip < .2 and st.fog < .4 and absf(a.bank) < .4
+			flat += int(grey)
+			run = run + 1 if grey else 0
+			longest = maxi(longest, run)
+			extreme += int(a.dusty() > .5 or a.bitter() > .5)
+		print("light on day %d: %d %% only grey, at most %.1f h on end, %d %% hot or bitter" % [d, 100 * flat / light, longest / 4.0, 100 * extreme / light])
+		ok = _check(100 * flat / light < 16 and longest / 4.0 < 10.0, "too much grey on day %d" % d) and ok
+		ok = _check(100 * extreme / light < 25 and (extreme > 0 or d in [105, 285]), "heat or cold on day %d" % d) and ok
+	return ok
 
 
 func _phases() -> bool:  # D-017: the weather comes in a course over days: rain out of gathered cloud, fog in the morning only, and it is taken up again where it was

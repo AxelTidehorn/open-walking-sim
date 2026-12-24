@@ -17,6 +17,7 @@ var midge := 0.0  # how thick the swarms are, 0..1 (Swarm.amount)
 var leaves: Leaves
 var sward := preload("res://world/sward.gd").new()
 var smoke: Smoke
+var steam := Steam.new()
 var spray: Spray
 var motes: Motes
 var prints: Footprints
@@ -1139,6 +1140,7 @@ func _process(dt: float) -> void:
 	if frame_n % 15 == 0 and map.open: map.ink(Trails.path_walked(area))
 	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: smoke.update(world.chimneys, cam.position)
+	if frame_n % 2 == 0: steam.update(world, post, player.x, player.z, foot, sky.steam() if state.light else 0.0)
 	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, Atmosphere.wind_sound(sky.wind.length()))
 	end_frame()
 

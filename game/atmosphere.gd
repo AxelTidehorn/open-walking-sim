@@ -306,6 +306,14 @@ func washed() -> float:  # 0..1: the air rain has just rinsed, for an hour or tw
 	return (1.0 - smoothstep(1800.0, 7200.0, dry)) * (1.0 - clampf(state.precip * 4.0, 0.0, 1.0)) * (1.0 - state.fog)
 
 
+func open_cover() -> float: return state.cover * (1.0 - .5 * absf(bank))  # the cloud cover outside the shower cloud
+
+
+func steam() -> float:  # 0..1: sun on a warm road that is wet after rain
+	var sunny: float = smoothstep(6.0, 22.0, sun_pos(today(), state.hour).x) * (1.0 - smoothstep(.35, .7, open_cover())) * (1.0 - state.fog)
+	return sunny * smoothstep(10.0, 18.0, temp()) * smoothstep(.1, .5, state.get("moist", 0.0)) * (1.0 - clampf(state.precip * 3.0, 0.0, 1.0))
+
+
 func weather_name() -> String:
 	if bank > .5 and state.precip < .1: return "Åskluft" if temp() > 15.0 else "Skur på väg"
 	if state.precip < .1 and state.fog < .3 and state.cover < .5:
@@ -380,14 +388,14 @@ func settle(saved = null) -> void:  # a walk begins or is taken up again: the we
 
 
 # The weather comes in phases that follow each other over days (#72, D-017, Experiment): hours they last, cloud cover, the chance of rain at each shift, wind in m/s,
-# and what comes after with its share. A high, clouds moving in, the front's rain, showers behind it, clearing; or grey and still. shortcut: one chain for the whole country; give a place its own when one feels wrong
+# and what comes after with its share. Weighted for the light (build 43): the stretches that are only grey are short, showers and highs long. A high, clouds moving in, the front's rain, showers behind it, clearing; or grey and still. shortcut: one chain for the whole country; give a place its own when one feels wrong
 const PHASES := [
-	{hours = [16, 60], cover = [.05, .5], wet = 0.0, wind = [1, 5], then = [[1, .85], [5, .15]]},
-	{hours = [5, 10], cover = [.4, .92], wet = 0.0, wind = [4, 8], then = [[2, .85], [4, .15]]},  # now and then the front misses
-	{hours = [4, 12], cover = [.9, 1.0], wet = .85, wind = [5, 11], then = [[3, .75], [5, .25]]},
-	{hours = [4, 12], cover = [.5, .8], wet = .5, wind = [5, 10], then = [[4, .8], [1, .2]]},
+	{hours = [16, 60], cover = [.05, .5], wet = 0.0, wind = [1, 5], then = [[1, .92], [5, .08]]},
+	{hours = [3, 6], cover = [.4, .92], wet = 0.0, wind = [4, 8], then = [[2, .65], [3, .25], [4, .1]]},  # now and then the front misses
+	{hours = [3, 8], cover = [.85, 1.0], wet = .95, wind = [5, 11], then = [[3, .9], [5, .1]]},
+	{hours = [6, 14], cover = [.4, .75], wet = .55, wind = [5, 10], then = [[4, .8], [1, .2]]},
 	{hours = [6, 14], cover = [.1, .4], wet = 0.0, wind = [1, 4], then = [[0, .5], [1, .5]]},
-	{hours = [10, 36], cover = [.8, .95], wet = .2, wind = [1, 4], then = [[4, .6], [1, .4]]},
+	{hours = [4, 10], cover = [.6, .95], wet = .35, wind = [1, 4], then = [[4, .6], [1, .4]]},
 ]
 const KINDS := [2, 3, 5]  # the phases with rain of their own
 
@@ -403,7 +411,7 @@ func _next_phase() -> void:
 
 func _enter() -> void:  # how long the phase lasts, its kind of rain (RAINS), and the wind's turn as the front passes
 	var warm := today() > 120 and today() < 250
-	left = wrng.randf_range(PHASES[phase].hours[0], PHASES[phase].hours[1]) * 3600.0 * ((1.2 if warm else .6) if phase == 0 else 1.0)
+	left = wrng.randf_range(PHASES[phase].hours[0], PHASES[phase].hours[1]) * 3600.0 * ((1.2 if warm else 1.0) if phase == 0 else 1.0)
 	var k := wrng.randf()
 	if phase == 2: kind = (3 if k < .2 else 1 if k < .85 else 0) if warm else (0 if k < .35 else 1)
 	elif phase == 3: kind = 2; wind_to = wind_to.rotated(1.2)
@@ -453,6 +461,9 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 		if left <= 0.0: _next_phase()
 		var P: Dictionary = PHASES[phase]
 		target = minf(maxf(state.cover, .4) + wrng.randf_range(.1, .2), .92) if phase == 1 else wrng.randf_range(P.cover[0], P.cover[1])  # clouds move in step by step
+		var soon := sun_pos(today(), fmod(state.hour + .7, 24.0)).x
+		if phase != 2 and soon > -5.0 and soon < 10.0 and wrng.randf() < .65: target = minf(target, wrng.randf_range(.15, .5))  # the clouds tend to break when the sun is low, morning and evening
+		elif phase in [0, 4] and soon > 32.0 and state.get("odd", 0.0) < 5.0: target = maxf(target, wrng.randf_range(.2, .55))  # fair weather clouds at noon, but not in a real heat
 		wind_to = Vector2.from_angle(wind_to.angle() + wrng.randf_range(-.4, .4)) * wrng.randf_range(P.wind[0], P.wind[1])
 		var wet: bool = wrng.randf() < P.wet
 		if not wet and cold(state.season) and phase != 1 and wrng.randf() < .08: wet = true; state.rain_kind = 0  # light snow now and then, from a clear sky too
@@ -461,7 +472,7 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 		precip_to = spell
 		var damp := dry < 72000.0 or today() > 230  # rain within 20 hours, or the season's own
 		if state.hour >= 8.5 or state.hour < 1.0 or wind_to.length() >= 4.0: fog_to = 0.0  # morning fog: it forms in a still, damp, open night and is gone by mid-morning
-		elif damp and target < .6 and wrng.randf() < .15: fog_to = 1.0
+		elif damp and target < .6 and wrng.randf() < .25: fog_to = 1.0
 	var showers: bool = spell > 0.0 and RAINS[state.get("rain_kind", 1)].has("shower")
 	if showers:  # within a showery spell the rain comes and goes
 		burst -= dt
@@ -473,7 +484,7 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 	bank = lerpf(bank, near if near > away else -away, 1.0 - exp(-dt / 150.0))
 	var baked := smoothstep(4.0, 9.0, state.get("odd", 0.0)) * smoothstep(0.0, 172800.0, dry)
 	state.parch = lerpf(state.get("parch", 0.0), baked, 1.0 - exp(-dt / 150000.0))  # the grass yellows, and greens again, over days
-	state.odd = lerpf(state.get("odd", 0.0), high_odd() if phase == 0 else 0.0, 1.0 - exp(-dt / (100000.0 if phase == 0 else 40000.0)))
+	state.odd = lerpf(state.get("odd", 0.0), high_odd() if phase == 0 else 0.0, 1.0 - exp(-dt / (75000.0 if phase == 0 else 40000.0)))
 	wind = wind.lerp(wind_to * (1.0 + .7 * maxf(bank, 0.0)), 1.0 - exp(-dt / 400.0))  # it turns and rises over some ten minutes, never in a jump
 	state.cover = move_toward(state.cover, target, dt / 2400.0)
 	state.precip = move_toward(state.precip, precip_to, dt / (240.0 if showers else 1200.0))  # a shower sets in within minutes
@@ -562,7 +573,7 @@ func apply() -> void:
 	var S := season_look(today())
 	var sp := sun_pos(today(), state.hour)
 	haze = .6 * smoothstep(3.5, 5.0, state.hour) * (1 - smoothstep(7.0, 9.5, state.hour)) * (1 - state.cover)  # morning mist on clear days (here, not in step(), so screenshots have it too)
-	var cover: float = state.cover * (1.0 - .5 * absf(bank))  # the clouds have gathered into the bank: the rest of the sky opens and lets the sun through
+	var cover := open_cover()  # the clouds have gathered into the bank: the rest of the sky opens and lets the sun through
 	var to_bank := -wind.normalized() * signf(bank) if wind.length() > .1 else Vector2.LEFT * signf(bank)  # upwind while it comes, downwind when it leaves
 	var T := look(sp.x, cover)
 	if state.fog > 0.0:  # fog: the sky goes to the look's own haze colour, a little lighter, and the view closes in

@@ -11,6 +11,7 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 #define NP 88
 
 global uniform float g_cover;
+global uniform vec2 g_wind;
 global uniform vec2 g_cloud_off;  // metres the deck has drifted with the wind
 uniform sampler2D scr : hint_screen_texture, filter_nearest;
 uniform sampler2D dep : hint_depth_texture, filter_nearest;
@@ -30,6 +31,9 @@ uniform float mist = 0.;  // ground mist (atmosphere.gd): 0 none, 1 thick
 uniform vec2 mist_y = vec2(0., 6.);  // its floor, an absolute height: the low ground around the walker (main.gd), and how fast it thins upward (m)
 uniform float lamp_i;
 uniform float stars;
+uniform float steam = 0.;  // off warm wet asphalt in the sun, 0..1 (atmosphere.gd steam)
+uniform sampler2D steam_map : filter_linear, repeat_disable;  // the ground round the walker: road or not, height over the feet (steam.gd)
+uniform vec4 steam_rect = vec4(0.);  // the map's corner x, z; 1 / its size; the feet's height
 uniform vec3 bank = vec3(1.,0.,0.);  // a shower cloud over the horizon: which way (x, z), and how much of it 0..1 (atmosphere.gd)
 uniform float bow = 0.;  // sunshine for a rainbow, 0..1; it needs rain to stand in: the bank or rain here
 uniform float aurora = 0.;  // northern lights, 0 none .. 1 a strong display (atmosphere.gd)
@@ -121,6 +125,18 @@ vec3 bank_col(vec3 rd,float sun_up){  // slate blue under, paler where the rain 
   c=mix(c,sky_hor*.8+sun_col*sun_i*.22,edge*.55*smoothstep(.03,.2,y));
   float fall=vn(vec2((az+y*.5)*16.,1.))*smoothstep(.16,.02,y);
   return mix(c,sky_hor*vec3(.6,.65,.7),.25*smoothstep(.12,0.,y)+.35*fall);}
+float steam_at(vec3 cam,vec3 rd,float dist,float t,float jit){  // how much steam lies along the view ray: a march through the lowest metre over the road
+  float top=steam_rect.w+1.6,t0=0.,t1=min(dist,36.);
+  if(cam.y>top){if(rd.y>=0.)return 0.;t0=(cam.y-top)/-rd.y;}
+  if(t0>=t1)return 0.;
+  float st=(t1-t0)/10.,sum=0.;
+  for(int i=0;i<10;i++){float a=t0+st*(float(i)+jit);vec3 p=cam+rd*a;vec2 u=(p.xz-steam_rect.xy)*steam_rect.z;
+    if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)continue;
+    vec2 m=textureLod(steam_map,u,0.).rg;float h=p.y-steam_rect.w-m.y;if(h<-.3||h>1.1||m.x<.02)continue;
+    vec2 q=p.xz-g_wind*t*.12;q+=(vec2(vn(q*.9+t*.25),vn(q*.9+40.-t*.2))-.5)*1.6*max(h,0.);  // it drifts and curls more the higher it gets
+    float n=vn(q*.45+9.)*.5+vn(q*1.5+vec2(0.,h*2.-t*.5))*.33+vn(q*4.-vec2(t*.4,h*4.))*.17;  // patches of road, and wisps in them
+    sum+=m.x*smoothstep(.44,.72,n-max(h,0.)*.16)*(1.-smoothstep(.1,1.1,h))*smoothstep(36.,26.,a);}
+  return 1.-exp(-sum*st*.55*steam);}
 vec3 rainbow(vec3 rd){  // round the point opposite the sun: red outside at 42.4 degrees, violet at 40.5; the weaker second one the other way round at 50 to 53
   float a=degrees(acos(clamp(-dot(rd,sun_dir),-1.,1.))),u=(a-40.3)/2.3,v=(53.3-a)/3.4;
   #define ARC(x) (vec3(smoothstep(.45,.85,x)*smoothstep(1.15,.9,x)+.35*smoothstep(-.15,.05,x)*smoothstep(.3,.1,x),smoothstep(.2,.5,x)*smoothstep(.95,.65,x),smoothstep(-.15,.15,x)*smoothstep(.6,.3,x)))
@@ -297,6 +313,7 @@ void fragment(){
       float cs_=COC(Ds);if(Ds>dist)cs_=min(cs_,cc);  // what lies behind may not blur over what is in front
       float w=clamp(cs_-r+1.,0.,1.)*mix(1.,.3+1.6*r/cc,bubble);acc+=cs*w;wsum+=w;}
     c=acc/wsum;}
+  if(steam>0.&&fx>0.){float sm=steam_at(cam,rd,dist,TIME,b4(p.yx));c=mix(c,mix(fog_col,sky_hor,.5)*.8+sun_col*sun_i*(.14+.45*pow(sun_up,3.)),min(sm,.6));}  // lit like the mist, brightest toward the sun
   if(rays>0.&&sun_i>0.)c+=sun_col*rays*fx*lit*(pow(sun_up,6.)*.5+.08)*(1.-exp(-min(dist,160.)/90.));
   if(sun_i>0.){vec4 sc=VP*vec4(cam+sun_dir*1000.,1.);
     if(sc.w>0.){vec2 su=sc.xy/sc.w*.5+.5;float vis=0.;
