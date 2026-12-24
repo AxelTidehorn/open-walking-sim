@@ -890,6 +890,11 @@ static func _shabby(x: float, z: float) -> float:
 	return pow(clampf((_hash(roundf(x), roundf(z), 33) - .4) / .6, 0.0, 1.0), 1.3)
 
 
+# the same upkeep on a wall, but only the worse half shows: about three houses in four look sound. In its colour's alpha: .04 for each of five
+# steps off 1 (standing boards, brick, plaster) or .5 (lying boards). The .02 that marks a façade (_wall) fits between; world.gdshader takes them apart
+static func _weathered(col: Color, much: float) -> Color: return Color(col, col.a - .04 * roundf(maxf(much * 2.0 - 1.0, 0.0) * 5.0))
+
+
 func _box(cls: int, col: Color, t: Transform3D, b: Array) -> void:  # b: x0, x1, y0, y1, z0, z1 in the transform's space
 	tri(cls, col, Array(MeshKit.xf(MeshKit.box(b[0], b[1], b[2], b[3], b[4], b[5]), t)))
 
@@ -1777,7 +1782,9 @@ func _buildings(D: Dictionary) -> void:
 				elif rk < .85:  # sheet metal (alpha .5, world.gdshader): black, red or grey
 					roof = _offset_l(Color(["#2a2d32", "#7a2e28", "#70757a"][int(_hash(cx, cz, 32) * 3)]), rl)
 					roof.a = .5
-			if not church: roof.a -= .2 * _shabby(cx, cz)  # world.gdshader reads it off: tile 1 .. .8, sheet metal .5 .. .3
+			if not church:
+				roof.a -= .2 * _shabby(cx, cz)  # world.gdshader reads it off: tile 1 .. .8, sheet metal .5 .. .3
+				if arche == "": fc.col = _weathered(fc.col, _shabby(cx, cz))  # a chain keeps its shop painted
 			var o := .45
 			var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(cx + u.x * s + v.x * t, y + by, cz + u.y * s + v.y * t)
 			var G2 := func(s: float, t: float) -> Vector2: return Vector2(cx + u.x * s + v.x * t, cz + u.y * s + v.y * t)
@@ -1913,6 +1920,7 @@ func _buildings(D: Dictionary) -> void:
 				fc.plinth = .6 if works else .5
 				if not works: fc.found = fc.col.lerp(Color("#5e5c58"), .9 if barn else .6)  # concrete; a hall's sheet metal already stands on a dark band
 			# a house of any other shape has a door too, on the wall by the street; halls, shops and large blocks get theirs in _facade_doors
+			if not church and arche == "": fc.col = _weathered(fc.col, _shabby(cx, cz))
 			var fw := -1 if church or works or barn or shed or fk != "" or arche in SHOPFRONT or A < 30 else _front(poly, hand, false)
 			for i in poly.size():  # sheet-metal halls: blank walls; a shop's street-facing walls get a shop front, a fire station's and car wash's big doors
 				var mid := poly[i].lerp(poly[(i + 1) % poly.size()], .5)

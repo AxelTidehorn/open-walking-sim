@@ -74,12 +74,21 @@ func check_details(wear: Wear, flat: Callable, clean: Callable, cab: Dictionary)
 		check(roundi(tint.a * 10) == i + 1, "Replacement board index")
 	check(Wear.picket_colour(paint, .025) == paint, "Normal fence")
 	var kept := 0
+	var sound := 0
 	for i in 500:  # upkeep: many houses kept well, some let go, and a fence's board survives beside it in the alpha (world.gdshader takes them apart)
 		var much := WorldGenerator._shabby(i * 37.0, i * -53.0)
 		check(much >= 0.0 and much <= 1.0, "Upkeep within 0..1")
 		kept += int(much == 0.0)
+		sound += int(WorldGenerator._weathered(paint, much) == paint)
 		var both := Wear.neglected(Color(paint, .4), much).a
 		check(absf(both - 2.0 * floorf(both * .5) - .4) < .001 and absf(floorf(both * .5) / 8.0 - much) < .07, "Board and upkeep read back")
+	for k in 24:  # a wall's: steps of neglect and the façade's mark read back as world.gdshader does, from 8 bits
+		var step := k % 6
+		var mark := .02 if k % 12 > 5 else 0.0
+		var a := WorldGenerator._weathered(Color(paint, 1.0 if k < 12 else .5), .5 + step / 10.0).a - mark
+		var back := ((1.0 if a > .75 else .5) - roundf(a * 255) / 255) * 25 + .25
+		check(int(floorf(back)) == step and (fposmod(back, 1.0) > .5) == (mark > 0.0), "Wall: upkeep and façade read back")
+	check(sound > 340 and sound < 430, "Sound walls: %d of 500" % sound)
 	check(kept > 125 and kept < 275, "Kept well: %d of 500" % kept)
 	var sign := Color("#244474")
 	check(Wear.faded_board(sign, Color.WHITE, .2) != sign, "Faded background")
