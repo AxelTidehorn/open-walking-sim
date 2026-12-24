@@ -304,6 +304,23 @@ func _init() -> void:
 	m.act(KEY_I)
 	_check(m.photo.iso != before.iso, "keys still blocked after the exposure")
 
+	# the arrow keys take small steps with the camera up, and + lightens the automatic's picture
+	var steps := []
+	for key: Key in [KEY_UP, KEY_W]:
+		m.walker.vel = Vector2.ZERO
+		_hold(key, true)
+		for i in 20: await process_frame
+		steps.append(m.walker.vel.length())
+		_hold(key, false)
+	_check(steps[0] < .3 and steps[1] > steps[0] * 2.0, "fine steps: %s" % [steps])
+	m.photo.auto = true
+	m.act(KEY_PLUS); m.act(KEY_PLUS); m.act(KEY_MINUS)
+	_check(m.photo.comp == 1, "compensation: %d" % m.photo.comp)
+	m.photo.auto = false
+	m.act(KEY_PLUS)
+	_check(m.photo.comp == 1, "manual exposure took the compensation")
+	m.photo.comp = 0
+
 	# the tripod: the feet stay while the head turns, and with the shutter open nothing of the camera moves; it comes up with the camera
 	m.walker.vel = Vector2(2, 0)
 	m.act(KEY_P)
@@ -387,3 +404,11 @@ func _init() -> void:
 
 	print("PASS" if fail == 0 else "FAILED: %d" % fail)
 	quit(1 if fail else 0)
+
+
+func _hold(key: Key, down: bool) -> void:
+	var e := InputEventKey.new()
+	e.keycode = key
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()

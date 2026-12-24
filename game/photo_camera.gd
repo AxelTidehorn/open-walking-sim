@@ -31,7 +31,9 @@ const APERTURES := [1.4, 1.8, 2.0, 2.8, 4.0, 5.6, 8.0, 11.0, 16.0, 22.0]
 const SHUTTERS := [1 / 4000.0, 1 / 2000.0, 1 / 1000.0, 1 / 500.0, 1 / 250.0, 1 / 125.0, 1 / 60.0, 1 / 30.0, 1 / 15.0, 1 / 8.0, 1 / 4.0, 1 / 2.0, 1.0, 2.0, 4.0]
 const ISOS := [100, 200, 400, 800, 1600, 3200]
 
-const SAVED := ["body", "lens", "ap", "sh", "iso", "auto", "af", "focus", "afp"]  # what a save keeps; the rest is the moment's state
+const COMP := 6  # exposure compensation goes this far either way, in thirds of a stop
+
+const SAVED := ["body", "lens", "ap", "sh", "iso", "auto", "comp", "af", "focus", "afp"]  # what a save keeps; the rest is the moment's state
 
 var photo: Dictionary
 var post: ShaderMaterial
@@ -46,6 +48,7 @@ const LAMP := .06  # radius, m
 var burning := 0.0  # how much of it this frame, 0 when no picture is taken of it
 var was := {}  # lamp -> where it was in the last frame taken
 var open_for := 0.0  # how long the shutter has been open, s
+var t_auto := 1 / 60.0  # the time the automatic really gives, between SHUTTERS' whole stops when compensated
 var t_exp := 0.0  # the open exposure's length, fixed when the shutter opens
 
 
@@ -65,8 +68,15 @@ static func sane(p: Dictionary) -> void:  # settings from an old or damaged save
 	p.iso = clampi(int(p.iso), 0, ISOS.size() - 1)
 	p.afp = clampi(int(p.afp), 0, AF_POINTS.size() - 1)
 	p.auto = bool(p.auto)
+	p.comp = clampi(int(p.comp), -COMP, COMP)
 	p.af = bool(p.af) and p.body == 0
 	p.focus = clampf(float(p.focus), .4, 1000.0) if is_finite(float(p.focus)) else 5.0
+
+
+static func _nearest(t: float) -> int:
+	var best := 0
+	for i in SHUTTERS.size(): if absf(log(SHUTTERS[i] / t)) < absf(log(SHUTTERS[best] / t)): best = i
+	return best
 
 
 # exposure: the scene is graded as correctly exposed at the look's EV `ev` (ISO 100); settings away from it brighten or darken the photo
@@ -78,11 +88,10 @@ func apply(ev: float) -> void:
 	var iso: float = ISOS[photo.iso]
 	if photo.auto and not photo.busy:  # aperture priority: the shutter follows the meter, and holds once it is open
 		var t := N * N / pow(2.0, ev) * 100.0 / iso
-		var best := 0
-		for i in SHUTTERS.size(): if absf(log(SHUTTERS[i] / t)) < absf(log(SHUTTERS[best] / t)): best = i
-		photo.sh = best
+		t_auto = clampf(SHUTTERS[_nearest(t)] * pow(2.0, photo.comp / 3.0), SHUTTERS[0], SHUTTERS[-1])  # compensated steplessly from the whole stop, so every third shows
+		photo.sh = _nearest(t_auto)
 	photo.sh = clampi(photo.sh, 0, SHUTTERS.size() - 1)
-	var ev_set := log(N * N / SHUTTERS[photo.sh]) / log(2.0) - log(iso / 100.0) / log(2.0)
+	var ev_set := log(N * N / (t_auto if photo.auto else SHUTTERS[photo.sh])) / log(2.0) - log(iso / 100.0) / log(2.0)
 	photo.expo = pow(2.0, ev - ev_set)
 	var on := 1.0 if photo.on else 0.0
 	var rf: bool = photo.body == 2 and photo.on and not photo.busy  # looking through the rangefinder window, not the lens
@@ -128,7 +137,7 @@ func expose() -> Image:
 	var me := gen
 	post.set_shader_parameter("prism", 0.0)  # the prism is in the finder, not in the picture
 	var tree := Engine.get_main_loop() as SceneTree
-	t_exp = SHUTTERS[photo.sh]
+	t_exp = t_auto if photo.auto else SHUTTERS[photo.sh]
 	open_for = 0.0
 	var am: ShaderMaterial = acc_rect.material
 	was = {}

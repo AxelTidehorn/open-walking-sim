@@ -54,9 +54,10 @@ var shot := {}  # screenshot mode for verification: --shot=path [--tod=n --seaso
 var frame_n := 0
 var mist_at := Vector2.INF  # where the mist's floor was last measured (mist_floor)
 var touch := {move = -1, look = -1, mx = 0.0, mz = 0.0, mo = Vector2.ZERO, lo = Vector2.ZERO, far = {}}  # far: finger index -> has moved beyond TAP
-const BUSY_KEYS := [KEY_O, KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_TAB, KEY_F, KEY_N, KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_C, KEY_P]
+const BUSY_KEYS := [KEY_O, KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_TAB, KEY_F, KEY_N, KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_C, KEY_P, KEY_PLUS, KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT]
+const FINE := .07  # the arrow keys' share of the walking pace with the camera up: about 15 cm a second, to set the picture (#43)
 const TAP := 12.0  # px a finger may wander and still be a tap
-var photo := {body = 0, on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, expo = 1.0, slow = false, tripod = false}
+var photo := {body = 0, on = false, lens = 1, ap = 3, sh = 6, iso = 1, auto = true, comp = 0, af = true, focus = 5.0, afp = 7, af_uv = Vector2(.5, .5), eye = 0.0, busy = false, expo = 1.0, slow = false, tripod = false}
 var acc: SubViewport  # the photo: frames of the exposure averaged here, lens effects included
 var acc_rect: TextureRect
 var film := {}  # the rest of the photo's layers (photo_camera.gd expose())
@@ -118,7 +119,7 @@ func _ready() -> void:
 	if shot.has("nohud"): state.hud = false  # --nohud: no text on the picture (posters, trailer)
 	if shot.has("photo"):  # --photo [--lens=i --ap=i --iso=i --sh=i --mf=metres --tripod]: photo mode for verification (--body=2: the rangefinder); --shoot takes the picture into --shot
 		photo.on = true
-		for k in ["lens", "ap", "iso"]: if shot.has(k): photo[k] = int(shot[k])
+		for k in ["lens", "ap", "iso", "comp"]: if shot.has(k): photo[k] = int(shot[k])
 		if shot.has("sh"): photo.sh = int(shot.sh); photo.auto = false
 		photo.tripod = shot.has("tripod")
 		if shot.has("body"): photo.body = int(shot.body); photo.af = photo.body == 0  # --body=1: the manual camera
@@ -688,7 +689,7 @@ func draw_hud() -> void:  # quiet by default: what changed for a moment, the hel
 	var lines := PackedStringArray()
 	if state.hud:  # H or --nohud: a clean picture
 		if Time.get_ticks_msec() < info_until: lines.append("%s · %s · %s%s" % [Areas.ALL[area].name, clock_text(), Atmosphere.SEASONS[state.season].name, "" if help else "   Hjälp: Mer" if touch_ui else "   F1 hjälp"])
-		if help and photo.on: lines.append("C sänk kameran · mellanslag/klick ta bild · O objektiv · Tab kamerahus · Q/E bländare · Z/X slutartid · I ISO\nM auto/manuell exponering · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus · P stativ · J sakta tid · Esc meny · F1 dölj hjälpen")
+		if help and photo.on: lines.append("C sänk kameran · mellanslag/klick ta bild · O objektiv · Tab kamerahus · Q/E bländare · Z/X slutartid · I ISO · piltangenter små steg\nM auto/manuell exponering · +/− ljusare/mörkare · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus · P stativ · J sakta tid · Esc meny · F1 dölj hjälpen")
 		elif help: lines.append("WASD gå · Shift spring · Ctrl huka · Alt ligg · M karta · C kamera · Esc meny · . musik\nH ren bild · F1 dölj hjälpen · F3 diagnostik")
 		if help and touch_ui: lines.append("Pekskärm: vänster halva går, höger halva tittar; i sökaren väljer ett tryck AF-punkt")
 		var rid := vp.get_viewport_rid()
@@ -734,9 +735,9 @@ func build_touch() -> void:  # compact: a few controls at hand, the rest behind 
 	photo_bar.add_child(end)
 	more = box.call(GridContainer.new(), Control.SIZE_SHRINK_BEGIN)
 	more.columns = 3
-	# mode: p photo only, "" both, d walking with the diagnostics on (instant time, weather and season are the developer's, D-009)
+	# mode: p photo only, w walking only (the panel has room for five rows over the shutter button), "" both, d walking with the diagnostics on (instant time, weather and season are the developer's, D-009)
 	for b in [["Objektiv", KEY_O, "p"], ["ISO", KEY_I, "p"], ["Auto / Man.", KEY_M, "p"], ["Kamerahus", KEY_TAB, "p"], ["AF / MF", KEY_F, "p"], ["AF-punkt", KEY_N, "p"], ["Sakta tid", KEY_J, "p"], ["Meny", KEY_ESCAPE, "p"],
-			["Huka", KEY_CTRL, ""], ["Ligg", KEY_ALT, ""], ["Musik", KEY_PERIOD, ""], ["Hjälp", KEY_F1, ""], ["Diagnostik", KEY_F3, ""], ["Ren bild", KEY_H, ""], ["Stativ", KEY_P, "p"],
+			["Huka", KEY_CTRL, ""], ["Ligg", KEY_ALT, ""], ["Musik", KEY_PERIOD, "w"], ["Hjälp", KEY_F1, ""], ["Diagnostik", KEY_F3, "w"], ["Ren bild", KEY_H, ""], ["Stativ", KEY_P, "p"], ["Mörkare", KEY_MINUS, "p"], ["Ljusare", KEY_PLUS, "p"],
 			["+1 h", KEY_T, "d"], ["Väder", KEY_U, "d"], ["Årstid", KEY_Y, "d"], ["Ljus", KEY_L, "d"], ["Palett", KEY_K, "d"], ["Dither", KEY_B, "d"], ["Grain", KEY_G, "d"], ["Upplösn.", KEY_P, "d"]]:
 		var btn := touch_button(b[0], b[1], Vector2(84, 52))
 		btn.add_theme_font_size_override("font_size", 14)
@@ -891,7 +892,7 @@ func focus_tap(p: Vector2) -> void:  # the A1's focus point nearest a tap inside
 
 func act(key: int) -> void:
 	if photo.busy and (key in BUSY_KEYS or (photo.tripod and key in [KEY_CTRL, KEY_ALT])): return  # the shutter is open: one picture, one camera setting
-	if photo.on and key in [KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_O, KEY_TAB, KEY_F]: audio.click()
+	if photo.on and key in [KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_O, KEY_TAB, KEY_F, KEY_PLUS, KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT]: audio.click()
 	if key in [KEY_T, KEY_U, KEY_Y] and not free_mode: flash("Tid, väder och årstid ändras bara i fritt läge"); return
 	match key:
 		KEY_T: state.hour = fposmod(state.hour + 1, 24); announce()
@@ -926,7 +927,7 @@ func act(key: int) -> void:
 			KEY_SPACE: shoot()
 			KEY_J: photo.slow = not photo.slow
 			KEY_P: photo.tripod = not photo.tripod; walker.stop()  # planted: the view turns, the feet stay (_process), nothing shakes (hand_drift)
-			KEY_W, KEY_A, KEY_S, KEY_D: if photo.tripod: flash("Kameran står på stativ. P tar upp det")
+			KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT: if photo.tripod: flash("Kameran står på stativ. P tar upp det")
 			KEY_O: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu.show_lenses(photo.lens)
 			KEY_Q: photo.ap -= 1
 			KEY_E: photo.ap += 1
@@ -934,6 +935,8 @@ func act(key: int) -> void:
 			KEY_X: photo.sh -= 1; photo.auto = false
 			KEY_I: photo.iso = (photo.iso + 1) % PhotoCamera.ISOS.size()
 			KEY_M: photo.auto = not photo.auto
+			KEY_PLUS, KEY_EQUAL, KEY_KP_ADD: compensate(1)
+			KEY_MINUS, KEY_KP_SUBTRACT: compensate(-1)
 			KEY_TAB:  # the other camera body: autofocus, or manual focus only with a split-prism screen
 				photo.body = (photo.body + 1) % PhotoCamera.BODIES.size()
 				photo.af = photo.body == 0
@@ -944,6 +947,11 @@ func act(key: int) -> void:
 			KEY_R: photo.af = false; photo.focus = maxf(photo.focus / 1.25, .4)
 			KEY_V: photo.af = false; photo.focus = minf(photo.focus * 1.25, 1000.0)
 	apply_tod()
+
+
+func compensate(d: int) -> void:  # lighter or darker than the meter says, in thirds of a stop (#42)
+	if not photo.auto: flash("Kompensationen gäller i autoläge. M byter"); return
+	photo.comp = clampi(photo.comp + d, -PhotoCamera.COMP, PhotoCamera.COMP)
 
 
 func play() -> void:
@@ -1014,12 +1022,14 @@ func _process(dt: float) -> void:
 	var frame_ms := dt * 1000.0  # before clipping: what a replay's timing reports
 	dt = minf(dt, .05)
 	if route and not route.realtime: dt = 1.0 / 60.0  # the same walk every run, however fast the frames come
-	var f := (1.0 if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) else 0.0) - (1.0 if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) else 0.0)
-	var s := (1.0 if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) else 0.0)
-	f -= touch.mz
+	var axis := func(plus: Key, minus: Key) -> float: return float(Input.is_key_pressed(plus)) - float(Input.is_key_pressed(minus))
+	var arrows := FINE if photo.on else 1.0
+	var f: float = axis.call(KEY_W, KEY_S) + axis.call(KEY_UP, KEY_DOWN) * arrows
+	var s: float = axis.call(KEY_D, KEY_A) + axis.call(KEY_RIGHT, KEY_LEFT) * arrows
+	f -= touch.mz * (absf(touch.mz) if photo.on else 1.0)  # with the camera up a short pull of the finger is a slow step
 	if shot.has("go"): f += float(shot.go)  # --go=1: walk forward by itself (--write-movie), --spin=deg/s turns
 	if shot.has("spin"): player.yaw += deg_to_rad(float(shot.spin)) * dt
-	s += touch.mx
+	s += touch.mx * (absf(touch.mx) if photo.on else 1.0)
 	if route:  # held keys, as a player would: through the same slope, step and collision below
 		var ri: Dictionary = route.step(dt)
 		f = ri.f
