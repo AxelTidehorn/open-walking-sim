@@ -106,7 +106,7 @@ var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keepin
 var poi := []  # OSM's named places, [kind, name, x, z]: _archetype reads them before the buildings are drawn
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = "", solid_h = {}, chimneys = []}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], posts = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = "", solid_h = {}, chimneys = []}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
@@ -1036,7 +1036,7 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			_sill(Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), at.call(s, 0, 0)), hk, lit)
 			to_near = false
 			open_wins.append(Vector3(at.call(s, 0, 0).x, at.call(s, 0, 0).z, lit))  # where, and its lit share: the room's lamps go on with it
-		if h[0] == 0: out.windows.append([at.call(s, 0, y0 + .6), atan2(nrm.y, nrm.x), roundf(lit * 255) / 255])  # ground floor: lit ones light the ground (world.gdshader); 8-bit like the glass alpha
+		if h[0] == 0: out.windows.append([at.call(s, 0, y0 + .6), atan2(nrm.y, nrm.x), roundf(lit * 255) / 255, h[5] and hk >= .6])  # and whether you see in over an empty sill (_sill). Ground floor: lit ones light the ground (world.gdshader); 8-bit like the glass alpha
 		panel.call(SOLID, trim, s, .035, y0, y1, .07)  # cross bars
 		panel.call(SOLID, trim, s, .5, y0 + .72, y0 + .78, .07)
 		quad(SOLID, trim, at.call(s - .62, .03, y0 - .08), at.call(s + .62, .03, y0 - .08), at.call(s + .62, .16, y0 - .12), at.call(s - .62, .16, y0 - .12))  # sill
@@ -2199,6 +2199,7 @@ func _plots() -> void:
 	var place := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, 1, 1)), Vector3(it[0], 0, it[1]))
 	var colour := func(it: Array) -> Color: return it[4]
 	inst(picket, fences, place, colour, WOOD).far = 220.0
+	for it in fences: out.posts.append(Vector3(it[0], height(it[0], it[1]) + 1.0, it[1]))  # the tops of the fence posts (oddities.gd)
 	_perch(fences, 1.0, .009, ["talgoxe", "blames", "domherre", "koltrast"])
 	for k in 2:  # leaning with the ground, so the top runs on down a slope
 		var g := inst(_hedge(k == 1), hedges[k], func(it: Array, _i: int) -> Transform3D:

@@ -377,3 +377,10 @@ Do not rewrite history to make an old decision look inevitable.
 - Decision: each weather gets a sound of its own rather than more light effects: distant thunder with sheet lightning in the cloud, drips and a running downpipe after rain, grasshoppers in the warm grass, creaking snow in hard cold, traffic muffled by deep snow. Recordings are CC0, as before.
 - Thunder stays in the distance: a glow in the cloud and a rumble after it, never a bolt or a crack that startles. It needs a day warmer than usual, so most showers only rain.
 - Not done: bumblebees and crickets by night (no good CC0 recording found where we can reach), lightning while the rain is overhead.
+
+## D-029 — Secrets are never counted
+
+- Date: 2026-12-24
+- Status: Experiment. The owner asked for easter eggs and chose the first three: the cat in the window, the lost mitten, the gnome that moves.
+- Decision: they reward looking closely and are plausible enough to be doubted. The game never mentions them: no field journal, bingo, message or map mark. Once they can be ticked off they are no longer secrets.
+- Talked about, not decided: a figure that only shows in a photograph, a moose in the dawn mist, the green flash, things tied to dates (Christmas Eve, Lucia, Midsummer).
