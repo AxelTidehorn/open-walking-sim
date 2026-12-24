@@ -69,6 +69,7 @@ var water_col := Color("#3a3430")  # open water: peat-brown in Moheda; FjallGene
 var water_shallow := Color("#4a4236")  # the shallows, out to ~6 m from the shore
 var water_edge := Color("#6e6650")  # the line where the ground meets the water
 var water_mirror := .72  # how much still water mirrors looking straight down (post.gdshader): dark peat-brown water nearly all
+var cobbles := []  # ground laid with stones (STONES): squares and yards, as polygons
 var park_polys := []  # OSM parking areas as polygons (amenity=parking)
 var drive_ways := []  # [class, polyline, width, its row in the data] of the roads cars can use (traffic.gd)
 var leafy_at := PackedVector2Array()  # where the broadleaf trees stand: falling leaves follow them (leaves.gd)
@@ -214,9 +215,10 @@ func tri(cls: int, col: Color, vs: Array) -> void:
 			near_geo[c][1].append(col)
 		return
 	if not geo.has(cls): geo[cls] = [PackedVector3Array(), PackedColorArray()]
+	var to: Array = geo[cls]
 	for v in vs:
-		geo[cls][0].append(v)
-		geo[cls][1].append(col)
+		to[0].append(v)
+		to[1].append(col)
 
 
 func quad(cls: int, col: Color, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void: tri(cls, col, [a, b, c, a, c, d])
@@ -308,7 +310,7 @@ func ground_kind(x: float, z: float) -> String:  # what the feet meet, for the s
 	var q := Vector2(x, z)  # the whole carriageway and the sidewalk (s[4]) sound alike
 	for s in seg_grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), []):
 		if seg_dist(q, s[0], s[1]) < maxf(1.5, seg_w(s) / 2) + s[4]: return "road"
-	return "grass"
+	return "road" if cobbles.any(func(p: PackedVector2Array) -> bool: return in_poly(q, p)) else "grass"
 
 
 # on a carriageway, a sidewalk (where its road may have one), a path or a junction corner, or within m of the ways' edges:
@@ -644,10 +646,18 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 				parts = [null]
 			else: continue
 			for part in parts:
+				var pr := Rect2()
+				if part != null:
+					pr.position = part[0]
+					for q in part: pr = pr.expand(q)
 				for t in tris:
+					if part != null and (t[0].x > pr.end.x + .01 or t[1].x < pr.position.x - .01 or t[0].y > pr.end.y + .01 or t[2].y < pr.position.y - .01): continue  # beside it: nothing to cut
 					for piece in ([t] if part == null else Geometry2D.intersect_polygons(part, t)):
 						var ix := Geometry2D.triangulate_polygon(Transform2D(0, -piece[0]) * piece)  # near its own corner: a kilometre from the origin 32-bit floats made pieces under 0.06 m² flat, and they were dropped (thin lines of grass)
-						for k in range(0, ix.size(), 3): tri(cls, col, [at.call(piece[ix[k]]), at.call(piece[ix[k + 1]]), at.call(piece[ix[k + 2]])])
+						if ix.is_empty(): continue
+						var v := []  # each corner once
+						for q in piece: v.append(at.call(q))
+						for k in range(0, ix.size(), 3): tri(cls, col, [v[ix[k]], v[ix[k + 1]], v[ix[k + 2]]])
 
 
 var bell_nodes := []  # D.towers
@@ -717,7 +727,8 @@ func build(D: Dictionary) -> Dictionary:
 	for e in D.r:
 		if CARS.has(e[0]): drive_ways.append([e[0], pts(e[1]), width(e), e])
 	for e in D.areas: if e[0] == "parking": park_polys.append(pts(e[1]).slice(0, -1))
-	for e in D.areas: if e.size() > 2: street_area.append(pts(e[1]).slice(0, -1))  # a car park drawn by hand is street: nothing grows or stands on it
+	for e in D.areas: if STONES.has(e[0]): cobbles.append(pts(e[1]).slice(0, -1))
+	for e in D.areas: if e.size() > 2 or STONES.has(e[0]): street_area.append(pts(e[1]).slice(0, -1))  # a car park drawn by hand is street: nothing grows or stands on it
 	_index_roads(D.r)
 	for e in D.areas:
 		if e[0] == "grave_yard": graveyards.append(pts(e[1]))
@@ -2577,10 +2588,19 @@ func _water_colour(from: int) -> void:  # the lakes' vertices (from this one on)
 	var v: PackedVector3Array = geo[WATER][0]
 	var c: PackedColorArray = geo[WATER][1]
 	for i in range(from, v.size()):
-		var w := terrain.near_water(Vector2(v[i].x, v[i].z))
+		var w := _water_at(Vector2(v[i].x, v[i].z))
 		var d: float = w[0] if w.size() else 0.0
 		c[i] = water_edge if d >= 0 else water_edge.lerp(water_shallow, -d / .6) if d > -.6 else water_shallow.lerp(water_col, smoothstep(-.6, -6.0, d))
 	geo[WATER][1] = c
+	water_seen.clear()
+
+
+var water_seen := {}  # point -> near_water there, while the water is drawn: its triangles share their corners, and the colour asks once more
+
+
+func _water_at(q: Vector2) -> Array:
+	if not water_seen.has(q): water_seen[q] = terrain.near_water(q)
+	return water_seen[q]
 
 
 # ---------- asphalt ----------
@@ -2652,7 +2672,7 @@ func _roads(D: Dictionary) -> void:
 		var deck := _deck(p) if _is_bridge(e) else Callable()
 		var walk: bool = flank(e, 0)[2] + flank(e, 1)[2] > 0.0
 		var later: bool = walk and not deck.is_valid()  # sidewalks wait for the driveways (_walks)
-		var c: Array = [ROAD, _asphalt(_age(wi, p[0]) if CARS.has(cls) else .45)] if _paved(e) else [GRAVEL, Color("#8a8070")]
+		var c: Array = [ROAD, _asphalt(_age(wi, p[0]) if CARS.has(cls) else .45)] if _paved(e) else [GRAVEL, _loose(e, Vector2.RIGHT)]
 		_road(wi, p, w, c[0], c[1], deck, walk, 1 if later else 0)
 		if later: walk_later.append([wi, p, w, c[0], c[1]])
 		if deck.is_valid(): _bridge(p, w + (2 * WALK if walk else 0.0), deck)
@@ -2661,7 +2681,7 @@ func _roads(D: Dictionary) -> void:
 	_railway()
 	_lap("roads: railway")
 	var surface := func(q: Vector2) -> float:
-		var w := terrain.near_water(q)
+		var w := _water_at(q)
 		return w[1] if w.size() else height(q.x, q.y)
 	for raw in D.river: _course(pts(raw), Terrain.RIVER_HW, surface)
 	for raw in D.stream: _course(pts(raw), Terrain.STREAM_HW, surface)
@@ -2671,6 +2691,7 @@ func _roads(D: Dictionary) -> void:
 	for raw in D.water: polys.append([raw, WATER, water_col, 0.0])
 	var lakes_from: int = geo[WATER][0].size() if geo.has(WATER) else 0
 	for e in D.areas: if flat.has(e[0]): polys.append([e[1], flat[e[0]][0], Color(flat[e[0]][1]), flat[e[0]][2]])
+	for e in D.areas: if STONES.has(e[0]): polys.append([e[1], GRAVEL, _stones(e[0], _long_side(pts(e[1]))), .018])
 	for q in polys:
 		var poly := pts(q[0])
 		poly.remove_at(poly.size() - 1)
@@ -2752,6 +2773,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 		if l < .01: continue
 		var u := (b - a) / l
 		var n := Vector2(-u.y, u.x)
+		if cls == GRAVEL and wi < roads.size(): col = _loose(roads[wi], u)
 		var dip := func(q: Vector2) -> float: return 0.0 if deck.is_valid() or wi >= roads.size() else _dip(q, y, wi, u)
 		var e := u * w * .25  # overlap at joints
 		# a sidewalk ends on the bisector at each bend of its way (the mitre): run on past it, the inside of the bend would stick
@@ -2943,7 +2965,7 @@ func _street_sides(wi: int) -> void:
 	var hw := width(e) / 2
 	var total: float = st[-1][2]
 	var lawn := Color("#5a7238")
-	var tar := [ROAD, _asphalt(_age(wi, st[0][0]))] if _paved(e) else [GRAVEL, Color("#8a8070")]
+	var tar := [ROAD, _asphalt(_age(wi, st[0][0]))] if _paved(e) else [GRAVEL, _loose(e, st[0][0].direction_to(st[-1][0]))]
 	for j in 2:
 		var sd := 1.0 if j == 0 else -1.0
 		var by := flank(e, j)
@@ -3106,7 +3128,24 @@ func _stops_at(wi: int, q: Vector2) -> bool:  # q is by a junction way wi stops 
 func _lift(e: Array) -> float: return (.04 if CARS.has(e[0]) else .025) - (0.0 if _paved(e) else .005)
 
 
-func _paved(e: Array) -> bool:
+const STONES := {cobble = 0.0, sett = 1.0, sett_square = .5}  # a way's surface (e[2]) and an area's kind: rounded cobbles, or sawn setts, oblong or square. The green that tells the shader which
+
+
+# gravel, or stones with their courses across dir: the shader lays them (world.gdshader laid) where the alpha is under .75, r is the direction
+static func _loose(e: Array, dir: Vector2) -> Color:
+	return _stones(e[2], dir) if e.size() > 2 and STONES.has(e[2]) else Color("#8a8070")
+
+
+static func _stones(kind: String, along: Vector2) -> Color: return Color(fposmod(along.angle(), PI) / PI, STONES[kind], 0, .5)
+
+
+static func _long_side(p: PackedVector2Array) -> Vector2:
+	var best := Vector2.ZERO
+	for i in p.size(): if p[i].distance_to(p[i - 1]) > best.length(): best = p[i] - p[i - 1]
+	return best
+
+
+func _paved(e: Array) -> bool:  # asphalt: it wears, and carries painted lines
 	var surf: String = e[2] if e.size() > 2 else ""
 	return surf == "paved" or (surf == "" and PAVED.search(e[0]) != null)
 
@@ -3290,7 +3329,7 @@ func _junction(node: Vector2, arms: Array) -> void:
 			var a: Array = roads[arms[i][2]]
 			var b: Array = roads[arms[j][2]]
 			var straight: float = -arms[i][1].dot(arms[j][1])
-			if straight < .9 or _paved(a) != _paved(b) or _street(a) != _street(b) or absf(width(a) - width(b)) > 1.0: continue
+			if straight < .9 or _paved(a) != _paved(b) or (STONES.has(a[2]) or STONES.has(b[2])) and a[2] != b[2] or _street(a) != _street(b) or absf(width(a) - width(b)) > 1.0: continue
 			var score: float = RW[a[0]] + straight + (10.0 if _paved(a) else 0.0)
 			if score > best:
 				best = score
@@ -3335,7 +3374,7 @@ static func _arc_at(p: PackedVector2Array, i: int) -> float: return _length(p.sl
 # a piece of carriageway with way wi's surface but no wheel tracks (as _wear, at a place across it that has none)
 func _plain(poly: PackedVector2Array, wi: int, q: Vector2, dir: Vector2, y: float) -> void:
 	if not _paved(roads[wi]):
-		_drape(poly, GRAVEL, Color("#8a8070"), y)
+		_drape(poly, GRAVEL, _loose(roads[wi], dir), y)
 		return
 	_drape(poly, ROAD, Color(_age(wi, q), fposmod(dir.angle(), PI) / PI, _neglect(roads[wi]), .825), y)
 
@@ -3476,32 +3515,65 @@ func _bend(node: Vector2, A: Array, B: Array) -> void:  # a round of carriageway
 
 # whether the ground rises more than 1 cm above the quad q laid flat on it (as quad() splits it), sampled every ~1/6 of it
 func _bulges(q: PackedVector2Array) -> bool:  # would the ground show through the flat quad q (drawn as triangles 0-1-2 and 0-2-3)?
-	var ys := [height(q[0].x, q[0].y), height(q[1].x, q[1].y), height(q[2].x, q[2].y), height(q[3].x, q[3].y)]
-	var over := func(p: Vector2) -> bool:
-		for t in [[0, 1, 2], [0, 2, 3]]:
-			var a: Vector2 = q[t[0]]
-			var b: Vector2 = q[t[1]] - a
-			var c: Vector2 = q[t[2]] - a
-			var den := b.x * c.y - c.x * b.y
-			if absf(den) < 1e-9: continue
-			var d := p - a
-			var u := (d.x * c.y - c.x * d.y) / den
-			var v := (b.x * d.y - d.x * b.y) / den
-			if u >= -1e-4 and v >= -1e-4 and u + v <= 1 + 1e-4:
-				return height(p.x, p.y) > ys[t[0]] + (ys[t[1]] - ys[t[0]]) * u + (ys[t[2]] - ys[t[0]]) * v + .01
-		return false
-	# the ground is flat between its own vertices, so it stands highest over the quad at one of them or where one of its edges
-	# crosses the quad's outline (until 2026-12-18 a 7 x 7 sample, which missed a fold between samples: thin lines of grass across roads)
-	var r := Rect2(q[0], Vector2.ZERO)
+	var a := q[0]
+	var b := q[1] - a
+	var c := q[2] - a
+	var e := q[3] - a
+	var ya := height(a.x, a.y)
+	var yb := height(q[1].x, q[1].y) - ya
+	var yc := height(q[2].x, q[2].y) - ya
+	var ye := height(q[3].x, q[3].y) - ya
+	var den1 := b.x * c.y - c.x * b.y
+	var den2 := c.x * e.y - e.x * c.y
+	var flat1 := absf(den1) < 1e-9
+	var flat2 := absf(den2) < 1e-9
+	var r := Rect2(a, Vector2.ZERO)
 	for p in q: r = r.expand(p)
 	var g := terrain.step / terrain.F  # the fine grid; the coarse one's vertices are on it
-	for i in range(ceili((r.position.x - terrain.x0) / g), floori((r.end.x - terrain.x0) / g) + 1):
-		for j in range(ceili((r.position.y - terrain.x0) / g), floori((r.end.y - terrain.x0) / g) + 1):
-			if over.call(Vector2(terrain.x0 + i * g, terrain.x0 + j * g)): return true
+	var x0 := terrain.x0
+	# most ground is plain enough: it is flat between its own vertices, so where none of those round the quad stands over either triangle's
+	# plane, nothing between them does (an underpass's walls cut the ground finer, there the points below are asked)
+	if not (flat1 or flat2):
+		var clear := true
+		if not terrain.split.is_empty():
+			for i in range(floori((r.position.x - x0) / terrain.step), floori((r.end.x - x0) / terrain.step) + 1):
+				for j in range(floori((r.position.y - x0) / terrain.step), floori((r.end.y - x0) / terrain.step) + 1): clear = clear and not terrain.split.has(Vector2i(i, j))
+		var i1 := ceili((r.end.x - x0) / g)
+		var j0 := floori((r.position.y - x0) / g)
+		var j1 := ceili((r.end.y - x0) / g)
+		var i := floori((r.position.x - x0) / g)
+		while clear and i <= i1:
+			for j in range(j0, j1 + 1):
+				var px := x0 + i * g
+				var pz := x0 + j * g
+				var dx := px - a.x
+				var dy := pz - a.y
+				var over := height(px, pz) - ya - .0099
+				if over > (dx * c.y - c.x * dy) / den1 * yb + (b.x * dy - dx * b.y) / den1 * yc or over > (dx * e.y - e.x * dy) / den2 * yc + (c.x * dy - dx * c.y) / den2 * ye:
+					clear = false
+					break
+			i += 1
+		if clear: return false
+	# the ground stands highest over the quad at one of its vertices or where one of its edges
+	# crosses the quad's outline (until 2026-12-18 a 7 x 7 sample, which missed a fold between samples: thin lines of grass across roads)
+	var at := PackedVector2Array()
+	for i in range(ceili((r.position.x - x0) / g), floori((r.end.x - x0) / g) + 1):
+		for j in range(ceili((r.position.y - x0) / g), floori((r.end.y - x0) / g) + 1): at.append(Vector2(x0 + i * g, x0 + j * g))
 	for k in 4:
 		var l := q[k].distance_to(q[(k + 1) % 4])
-		for m in ceili(l / .25) + 1:
-			if over.call(q[k].lerp(q[(k + 1) % 4], m / maxf(ceilf(l / .25), 1.0))): return true
+		for m in ceili(l / .25) + 1: at.append(q[k].lerp(q[(k + 1) % 4], m / maxf(ceilf(l / .25), 1.0)))
+	for p in at:
+		var d := p - a
+		if not flat1:
+			var u := (d.x * c.y - c.x * d.y) / den1
+			var v := (b.x * d.y - d.x * b.y) / den1
+			if u >= -1e-4 and v >= -1e-4 and u + v <= 1 + 1e-4:
+				if height(p.x, p.y) > ya + yb * u + yc * v + .01: return true
+				continue
+		if flat2: continue
+		var u := (d.x * e.y - e.x * d.y) / den2
+		var v := (c.x * d.y - d.x * c.y) / den2
+		if u >= -1e-4 and v >= -1e-4 and u + v <= 1 + 1e-4 and height(p.x, p.y) > ya + yc * u + ye * v + .01: return true
 	return false
 
 

@@ -49,6 +49,7 @@ var house_box: VBoxContainer
 var road_box: VBoxContainer
 var draw_box: VBoxContainer
 var pen_box: HBoxContainer
+var stone_box: HBoxContainer
 var road_choices := []
 var road_remove: Button
 var road_reset: Button
@@ -155,12 +156,13 @@ func _layout() -> void:
 	v = _box(panel)
 	road_box = v
 	road_choices = [_choice(v, "Vägtyp", "kind", Edits.ROADS.keys(), Edits.ROADS.values().map(func(k: Array) -> String: return k[0])),
+		_choice(v, "Yta", "surface", Edits.SURFACES.keys(), Edits.SURFACES.values()),
 		_choice(v, "Bredd", "width", range(3, 10), range(3, 10).map(func(n: int) -> String: return "%d m" % n)),
 		_choice(v, "Trottoar", "walk", Edits.SIDES.keys(), Edits.SIDES.values()),
 		_choice(v, "Trädrad", "trees", Edits.SIDES.keys().slice(1), Edits.SIDES.values().slice(1)),
 		_choice(v, "P-fickor", "parking", Edits.SIDES.keys().slice(1), Edits.SIDES.values().slice(1)),
 		_choice(v, "Slalom", "islands", Edits.ISLANDS.keys(), Edits.ISLANDS.values())]
-	for i in range(3, 6): road_choices[i].set_item_text(0, "Inga")
+	for i in range(4, 7): road_choices[i].set_item_text(0, "Inga")
 	road_remove = _button(v, "Ta bort vägen", func() -> void: change("remove", null if of_sel().get("remove", false) else true))
 	road_reset = _button(v, "Återställ vägen", func() -> void: change("", null))
 	v = _box(panel)
@@ -169,7 +171,9 @@ func _layout() -> void:
 	shape_reset = _button(v, "Återställ", func() -> void: change("", null))
 	v = panel
 	pen_box = _row(v, "Rita")
-	for k: String in Edits.DRAWN: _button(pen_box, {parking = "P-yta", footway = "Gång", cycleway = "Cykel"}[k], func() -> void: draw_new(k)).size_flags_horizontal = SIZE_EXPAND_FILL
+	stone_box = _row(v, "Sten")
+	var short := {parking = "P-yta", footway = "Gång", cycleway = "Cykel", cobble = "Kuller", sett = "Gatsten", sett_square = "Kvadrat"}
+	for k: String in Edits.DRAWN: _button(stone_box if WorldGenerator.STONES.has(k) else pen_box, short[k], func() -> void: draw_new(k)).size_flags_horizontal = SIZE_EXPAND_FILL
 	var pen_end := HBoxContainer.new()
 	pen_end.name = "end"
 	v.add_child(pen_end)
@@ -334,7 +338,7 @@ func draw_new(kind_: String) -> void:  # taps on the map now set its points; "" 
 
 func finish() -> void:
 	var e := {kind = pen, shape = ink.duplicate()}
-	if not Edits.valid_drawn(e): say.text = "Ytan behöver minst tre hörn och får inte korsa sig själv." if pen == "parking" else "Vägen behöver minst två punkter."; return
+	if not Edits.valid_drawn(e): say.text = "Ytan behöver minst tre hörn och får inte korsa sig själv." if pen in Edits.RINGS else "Vägen behöver minst två punkter."; return
 	var before := all.duplicate(true)
 	all.drawn.append(e)
 	pen = ""
@@ -350,7 +354,7 @@ func held() -> PackedVector2Array:  # the outline of the picked car park, or the
 	return WorldGenerator.pts(e.shape) if e.has("shape") else lots[sel]
 
 
-func _is_open() -> bool: return what == "drawn" and sel >= 0 and all.drawn[sel].kind != "parking"  # a line, not a ring
+func _is_open() -> bool: return what == "drawn" and sel >= 0 and not all.drawn[sel].kind in Edits.RINGS  # a line, not a ring
 
 
 func step_back() -> void:
@@ -403,7 +407,7 @@ func _pick_other(at: Vector2) -> void:
 	var bd := reach
 	for i in all.drawn.size():
 		var p := WorldGenerator.pts(all.drawn[i].shape)
-		if all.drawn[i].kind == "parking":
+		if all.drawn[i].kind in Edits.RINGS:
 			if WorldGenerator.in_poly(at, p): what = "drawn"; sel = i; return
 			continue
 		for k in p.size() - 1: if WorldGenerator.seg_dist(at, p[k], p[k + 1]) < bd: what = "drawn"; sel = i; bd = WorldGenerator.seg_dist(at, p[k], p[k + 1])
@@ -424,8 +428,9 @@ func _refresh() -> void:
 	road_box.visible = what == "roads" and sel >= 0
 	draw_box.visible = what in ["lots", "drawn"] and sel >= 0
 	pen_box.visible = pen == ""
+	stone_box.visible = pen == ""
 	pen_box.get_meta("end").visible = pen != ""
-	for b in pen_box.get_children(): if b is Button: b.disabled = locked
+	for b in pen_box.get_children() + stone_box.get_children(): if b is Button: b.disabled = locked
 	if picked < 0:
 		_refresh_other()
 		undo.disabled = past.is_empty() or locked
@@ -531,7 +536,7 @@ func _clear_notes() -> void: for n in notes.get_children(): notes.remove_child(n
 func _refresh_other() -> void:
 	near = null
 	solid = -1
-	if pen != "": info.text = "Rita %s: tryck ut %s på kartan och välj Klar." % [Edits.DRAWN[pen].to_lower(), "hörnen" if pen == "parking" else "punkterna"]
+	if pen != "": info.text = "Rita %s: tryck ut %s på kartan och välj Klar." % [Edits.DRAWN[pen].to_lower(), "hörnen" if pen in Edits.RINGS else "punkterna"]
 	elif sel < 0: info.text = "Tryck på ett hus, en väg eller en parkering på kartan, eller rita något nytt."
 	if sel < 0: return
 	var e := of_sel()
@@ -703,10 +708,10 @@ func _draw_road(i: int, e: Dictionary) -> void:  # an edited road as it will be:
 
 func _draw_shape(p: PackedVector2Array, kind_: String, picked_: bool) -> void:
 	var px := 1.0 / zoom
-	if kind_ != "parking":
+	if not kind_ in Edits.RINGS:
 		if p.size() > 1: marks.draw_polyline(p, Color("#c8785a") if kind_ == "cycleway" else Color("#c8a878"), maxf(WorldGenerator.RW[kind_], 2 * px))
 		return
-	if p.size() > 2 and Geometry2D.triangulate_polygon(p).size(): marks.draw_colored_polygon(p, Color("#b8bccc"))
+	if p.size() > 2 and Geometry2D.triangulate_polygon(p).size(): marks.draw_colored_polygon(p, Color("#b8bccc") if kind_ == "parking" else Color("#c9b9a4"))
 	if p.size() > 1: _ring(p, Color("#1a5cc0") if picked_ else Color("#8088a0"), (3 if picked_ else 1.5) * px)
 
 
