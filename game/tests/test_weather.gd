@@ -1,16 +1,16 @@
 extends SceneTree
-# The weather and the midges: U steps through all eleven weathers (four kinds of rain or snow), and a long winter has both snowfall and dry spells. godot --headless --path game -s tests/test_weather.gd
+# The weather and the midges: U steps through all twelve weathers (four kinds of rain or snow, and a hot or bitter high), and a long winter has both snowfall and dry spells. godot --headless --path game -s tests/test_weather.gd
 
 func _init() -> void:
 	var st := {hour = 12.0, cover = .3, precip = 0.0, fog = 0.0, season = 5}
 	var at = load("res://atmosphere.gd").new(st, null, null)
 	var ok := true
 	var names := []
-	for i in 11:
+	for i in 12:
 		at.set_weather_now()
 		names.append(at.weather_name())
 	print("U steps: ", names)
-	ok = ok and names == ["Molnigt", "Mulet", "Lätt snöfall", "Snöfall", "Snöbyar", "Yrsnö", "Snöfall, klart", "Snöfall, halvklart", "Dimma", "Klart", "Halvklart"]
+	ok = ok and names == ["Molnigt", "Mulet", "Lätt snöfall", "Snöfall", "Snöbyar", "Yrsnö", "Snöfall, klart", "Snöfall, halvklart", "Dimma", "Bitande kallt", "Klart", "Halvklart"]
 	st.season = 0
 	at.set_weather_now(); at.set_weather_now()  # Halvklart -> Molnigt -> Mulet, then summer's four rains
 	var rains := []
@@ -51,7 +51,7 @@ func _init() -> void:
 	print("midges: fjäll %.2f, Moheda %.2f, by water %.2f" % [fj, mo, mw])
 	ok = ok and fj > .9 and mo < .3 and mw > mo and Swarm.amount(20, 21.0, 1.0, 0.0, 68.0, 0.0) == 0.0
 	ok = ok and Swarm.amount(195, 21.0, 9.0, 0.0, 68.0, 0.0) == 0.0 and Swarm.amount(195, 21.0, 1.0, 1.0, 68.0, 0.0) == 0.0
-	ok = _calendar() and _phases() and _wind() and _aurora() and ok
+	ok = _temperature() and _calendar() and _phases() and _wind() and _aurora() and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 
@@ -101,6 +101,34 @@ func _calendar() -> bool:  # #80: midnight is the next day, the look follows the
 	ok = _check(is_nan(A.sun_at(172, -4.5, true)) and is_nan(A.sun_at(172, -4.5, false)), "a blue hour under the midnight sun") and ok
 	A.lat = lat
 	return ok
+
+
+func _temperature() -> bool:  # build 40: ordinary days are ordinary, a lasting high is not, and it goes with the clouds
+	var A = load("res://atmosphere.gd")
+	var lat: float = A.lat
+	A.lat = 57.0
+	var st := {hour = 14.0, cover = .05, precip = 0.0, fog = 0.0, moist = 0.0, odd = 0.0, season = 0, day = 200}
+	var a = A.new(st, null, null)
+	var got := []
+	for d in [[200, 0], [25, 5], [115, 7]]:  # July, January, April
+		st.day = d[0]; st.season = d[1]
+		for odd in [0.0, a.high_odd()]:
+			st.odd = odd
+			got.append([roundi(a.temp()), snappedf(a.dusty(), .01), snappedf(a.bitter(), .01)])
+	print("degrees, dusty, bitter; July, January and April, ordinary and in a long high: ", got)
+	var ok: bool = got[0][1] < .2 and got[1][1] > .8 and got[2][2] < .2 and got[3][2] > .6 and got[4] == got[5] and got.all(func(g: Array) -> bool: return g[1] * g[2] == 0.0)
+	st.day = 25; st.season = 5; st.odd = 0.0; a.phase = 0; a.left = 1e9
+	for k in 48: st.day = 25; a.step(3600.0)
+	ok = _check(st.odd < -9.0, "two days of winter high bring the cold (%.1f)" % st.odd) and ok
+	a.phase = 2; a.left = 1e9
+	for k in 48: st.day = 25; a.step(3600.0)
+	ok = _check(st.odd > -2.0, "the front takes it away (%.1f)" % st.odd) and ok
+	st.precip = .8
+	ok = _check(a.temp() <= 1.0, "snow falls in the cold") and ok
+	st.day = 200; st.season = 0; st.odd = 9.0; st.cover = .9
+	ok = _check(a.dusty() == 0.0, "no dust in the rain") and ok
+	A.lat = lat
+	return _check(ok, "temperature")
 
 
 func _phases() -> bool:  # D-017: the weather comes in a course over days: rain out of gathered cloud, fog in the morning only, and it is taken up again where it was

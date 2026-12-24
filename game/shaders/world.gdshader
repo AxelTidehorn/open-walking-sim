@@ -34,6 +34,7 @@ global uniform float g_lamp_i;
 global uniform float g_wet;
 global uniform float g_fx;
 global uniform float g_shader_lamps;
+global uniform float g_rime;  // hoarfrost on twigs, leaves and grass in hard cold (atmosphere.gd)
 global uniform float g_frost;  // frost on parked cars' glass (atmosphere.gd): cold seasons, nights and mornings
 global uniform vec4 g_ibl_r;  // the sky as light, first order per colour channel: mean, then direction (atmosphere.gd _ibl)
 global uniform vec4 g_ibl_g;
@@ -644,6 +645,7 @@ void fragment(){
     a=mix(a,mix(vec3(.5,.45,.38),vec3(.56,.57,.58),smoothstep(.1,.5,g_snow)),d);  // beige dust, grey road salt where there is snow
     a*=mix(.55,1.,smoothstep(.12,.6,lp.y));  // the underside sits in its own shade: sills and wheel arches are dark where the body meets the ground
     m=4;}  // then it takes snow on the roof and bonnet like any solid
+  if(g_rime>0.&&(m==12||m==5||(m==4&&col.a>9.5&&col.a<10.5)))a=mix(a,vec3(.84,.89,.97),g_rime*(.35+.45*vn3(P*7.)));
   if(g_snow>0.&&m!=21&&m!=1&&m!=18&&m!=13&&m!=15&&m!=16&&m!=17&&m!=19&&m!=20){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
     float cov=smoothstep(th-.05,th+.05,n)*(m==4||(m>5&&m<9)?smoothstep(.75,.92,N.y):smoothstep(.3,.7,N.y));
     if(m==5||m==12)cov*=step(.42,vn3(P*2.2));

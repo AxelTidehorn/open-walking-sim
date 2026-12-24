@@ -7,7 +7,7 @@ const ROWS := [270, 360, 480]
 const GRAIN := [0.0, .15, .3]
 const GRAIN_N := ["av", "lätt", "medel"]
 
-var state := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, fog = 0.0, season = 0, day = 0, rows = 2, lens = 3, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline: blue hour (D-002), the sun at about -5° on the summer day
+var state := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, fog = 0.0, odd = 0.0, season = 0, day = 0, rows = 2, lens = 3, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline: blue hour (D-002), the sun at about -5° on the summer day
 var vp: SubViewport
 var cam: Camera3D
 var post: ShaderMaterial
@@ -79,7 +79,7 @@ var playing := false  # false on the start screen: the camera turns slowly at th
 const Journeys := preload("res://journeys.gd")
 const Discoveries := preload("res://discoveries.gd")
 const Trails := preload("res://trails.gd")
-const FRESH := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, fog = 0.0, season = 0, day = 0}  # the conditions in `state` a walk starts from; the rest of it is how the game looks
+const FRESH := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, fog = 0.0, odd = 0.0, season = 0, day = 0}  # the conditions in `state` a walk starts from; the rest of it is how the game looks
 var save_path := Journeys.session  # the walk being walked, or the one Fortsätt opens (journeys.gd)
 var walk_id := ""  # the walk's own, from its first step and for good; its photos carry it
 var free_mode := false  # free mode: time, weather and season at will, never a journey (D-009)
@@ -114,6 +114,7 @@ func _ready() -> void:
 	if shot.has("precip"): state.precip = float(shot.precip)  # --precip=1: rain, or snow in a cold season
 	if shot.has("rain"): state.rain_kind = clampi(int(shot.rain), 0, Atmosphere.RAINS.size() - 1)  # --rain=0..3: drizzle, rain, showers, cloudburst
 	state.moist = float(shot.get("moist", state.precip)) if shot.size() else state.moist  # --moist=n: the ground's wetness after rain (Atmosphere.step); a rain shot is wet
+	if shot.has("odd"): state.odd = float(shot.odd)  # --odd=n: degrees over or under the date's normal (Atmosphere.temp)
 	if shot.has("fog"): state.fog = float(shot.fog)
 	if shot.has("grain"): state.grain = int(shot.grain)
 	if shot.has("nohud"): state.hud = false  # --nohud: no text on the picture (posters, trailer)
@@ -997,6 +998,7 @@ func load_game(d: Dictionary) -> String:  # stand where the save says; returns w
 	state.lens = clampi(state.lens, 0, LENS.size() - 1)
 	state.rain_kind = clampi(state.rain_kind, 0, Atmosphere.RAINS.size() - 1)
 	state.moist = clampf(state.moist, 0.0, 1.0)
+	state.odd = clampf(state.odd, -20.0, 15.0)
 	sky.settle(d.get("weather"))
 	resize()
 	player.pitch = clampf(player.pitch, -1.4, 1.4)
@@ -1091,7 +1093,8 @@ func _process(dt: float) -> void:
 		midge = Swarm.amount(sky.today(), state.hour, sky.wind.length(), sky.rain, Atmosphere.lat, near)
 		swarm.set_amount(midge)
 		swarm.set_ground(world.walk_height(player.x, player.z, foot), near)
-		smoke.set_heat(0.0 if Atmosphere.fjall else float(Atmosphere.season_look(sky.today()).heat), state.hour, sky.wind)  # the fjäll has no houses with chimneys in it
+		motes.set_air(sky.dusty(), sky.bitter())
+		smoke.set_heat(0.0 if Atmosphere.fjall else float(Atmosphere.season_look(sky.today()).heat) * (1.0 + .5 * sky.bitter()), state.hour, sky.wind)  # the fjäll has no houses with chimneys in it
 	var S := Atmosphere.season_look(sky.today())
 	audio.tick(dt, {rain = minf(sky.rain * (.55 + .55 * sky.drop), 1.0), summer = sky.today() >= 160 and sky.today() <= 215, litter = S.get("litter", 0.0) * (.3 if Atmosphere.fjall else 1.0), fjall = Atmosphere.fjall, phase = walker.phase, speed = walker.vel.length(), stance = walker.stance, kind = snd.kind, wind = Atmosphere.wind_sound(sky.wind.length()), gust = sky.gust,
 		water = snd.water, day = state.hour > 5.0 and state.hour < 21.5, snow = S.get("snow", 0.0), midge = midge, ring = 1.0 if photo.on and (Input.is_key_pressed(KEY_R) or Input.is_key_pressed(KEY_V)) else 0.0, mute = menu.visible or not playing})

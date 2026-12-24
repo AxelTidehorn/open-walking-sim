@@ -70,6 +70,11 @@ uniform float swirl = 0.;   // bokeh squeezed along the radius toward the edges:
 uniform float bubble = 0.;  // bokeh with a bright rim
 uniform float veil = 0.;    // contrast lost to stray light when the sun is near the frame
 uniform vec3 tint = vec3(1.);
+// the day's temperature (atmosphere.gd _mood): colour strength, contrast, and the tints of shade and light
+uniform float sat = 1.;
+uniform float contrast = 1.;
+uniform vec3 shade_tint = vec3(1.);
+uniform vec3 light_tint = vec3(1.);
 
 const float TANA = .62;
 const float LAMP_H = 5.95;  // lamp head above its ground (generator.gd LAMP_H); the ground under a lamp is L.y - LAMP_H
@@ -318,6 +323,8 @@ void fragment(){
     c+=led_col*halo*fx*vis*pow(max(0.,1.-r/s),2.)*.85;}
   if(cam_on>.5&&veil>0.&&sun_i>0.){vec4 sv=VP*vec4(cam+sun_dir*1000.,1.);  // stray light: the nearer the sun to the frame, the paler the shadows
     if(sv.w>0.){float ds2=length((sv.xy/sv.w)*vec2(res.x/res.y,1.));c=mix(c,sun_col*.85+fog_col*.3,veil*.45*sun_i*smoothstep(2.2,.6,ds2));}}
+  float lu=dot(c,vec3(.3,.59,.11));
+  c=mix(vec3(lu),c,sat)*mix(shade_tint,light_tint,smoothstep(.15,.7,lu));c=max((c-.45)*contrast+.45,0.);
   if(cam_on>.5){c*=tint;c=pow(pow(max(c,0.),vec3(2.2))*expo,vec3(1./2.2));  // exposure in light, not in sRGB numbers
     c+=(h1(p+fract(TIME*13.)*vec2(57.,91.))-.5)*iso_n*(.5+.5*(1.-dot(clamp(c,0.,1.),vec3(.3,.59,.11))));}  // sensor noise, stronger in the shadows
   if(prism>0.&&cam_on>.5){if(abs(prq-.1)<.0035||abs(prq-.2)<.003||(prq<.1&&abs(pq.y)<.0016))c*=.35;else if(prq<.2)c*=1.06;}  // the rings and the split line, and the screen's slightly brighter centre
