@@ -452,7 +452,8 @@ func _walls() -> void:
 # ---------- graves ----------
 # OSM has only the churchyard's edge, so where the rows run is our guess: quarters of four rows with a walk round each, rows across the nearest church's
 # long axis (graves lie east-west), some quarters still lawn, some with kerbed gravel plots. No inscriptions. Clear of ways, walls, trees and the
-# line from each gate to the church.
+# line from each gate to the church. The nearer the church the older: there stand taller stones, crosses and kerbed plots; further out, what the last
+# fifty years put up, low plain stones and small ones lying in the grass. Graves given back leave gaps.
 const GRAVE := 1.9  # metres between stones in a row
 const ROW := 3.4
 const QUARTER := Vector2(16.4, 17.6)  # along the axis (four rows and a walk), along the rows (eight stones and a walk)
@@ -472,25 +473,27 @@ func _graves() -> void:
 			for qj in range(floori(r.position.y / QUARTER.y), ceili(r.end.y / QUARTER.y)):
 				var o := mid + u * (qi * QUARTER.x) + v * (qj * QUARTER.y)
 				var kind := WorldGenerator._hash(roundf(o.x), roundf(o.y), 140)
-				if kind < .25: continue  # lawn
+				if kind < .35: continue  # lawn
+				var old := (o + u * QUARTER.x / 2 + v * QUARTER.y / 2).distance_to(mid) < 22.0 + 30.0 * WorldGenerator._hash(roundf(o.x), roundf(o.y), 147)
 				for row in 4:
 					for n in 8:
 						var q := o + u * (2.0 + row * ROW) + v * (2.0 + n * GRAVE)
-						if WorldGenerator._hash(q.x, q.y, 141) < .18 or not _grave_fits(q, poly): continue
+						if WorldGenerator._hash(q.x, q.y, 141) < (.5 if old else .4) or not _grave_fits(q, poly): continue
 						var k := WorldGenerator._hash(q.x, q.y, 142)
-						graves.append([q, atan2(u.x, u.y), v, 0 if k < .45 else 1 if k < .75 else 2 if k < .94 else 3, kind > .8])
+						var shape := (0 if k < .4 else 1 if k < .75 else 2 if k < .92 else 3) if old else (0 if k < .65 else 1 if k < .78 else 4)
+						graves.append([q, atan2(u.x, u.y), v, shape, old and kind > .8])
 	var place := func(it: Array, _i: int) -> Transform3D:
 		var k := .85 + .3 * WorldGenerator._hash(it[0].x, it[0].y, 143)
 		return Transform3D((Basis(Vector3.UP, it[1]) * Basis(Vector3.RIGHT, (WorldGenerator._hash(it[0].x, it[0].y, 144) - .5) * .07)).scaled(Vector3(k, k, k)), Vector3(it[0].x, 0, it[0].y))
 	var stone := func(it: Array) -> Color: return WorldGenerator._offset_l(Color(["#7d7c78", "#94918a", "#4a4a4c", "#2e2f32", "#7c5a52"][int(WorldGenerator._hash(it[0].x, it[0].y, 145) * 5)]), (WorldGenerator._hash(it[0].x, it[0].y, 146) - .5) * .08)  # grey, black and red granite
-	for shape in 4: _far(g.inst(_stone(shape), graves.filter(func(it: Array) -> bool: return it[3] == shape), place, stone))
+	for shape in 5: _far(g.inst(_stone(shape), graves.filter(func(it: Array) -> bool: return it[3] == shape), place, stone))
 	var plots := graves.filter(func(it: Array) -> bool: return it[4])
 	var kerb := PackedVector3Array()  # the plot lies before the stone, 2.1 m long
 	for b in [[-.8, .8, -.12, 0.0], [-.8, .8, 2.0, 2.12], [-.8, -.68, 0.0, 2.0], [.68, .8, 0.0, 2.0]]: kerb.append_array(MeshKit.box(b[0], b[1], -.1, .13, b[2], b[3]))
 	var flat := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[1]), Vector3(it[0].x, 0, it[0].y))
 	_far(g.inst(kerb, plots, flat, func(_it) -> Color: return Color("#8b8982")))
 	_far(g.inst(MeshKit.box(-.68, .68, -.1, .07, 0, 2.0), plots, flat, func(_it) -> Color: return Color("#a39b8c"), WorldGenerator.GRAVEL))
-	for it in graves: g.block(it[0] - it[2] * .3, it[0] + it[2] * .3, .15)
+	for it in graves: if it[3] != 4: g.block(it[0] - it[2] * .3, it[0] + it[2] * .3, .15)
 
 
 static func _far(group: Dictionary) -> void:
@@ -516,16 +519,17 @@ func _grave_fits(q: Vector2, poly: PackedVector2Array) -> bool:
 	return true
 
 
-# A headstone standing across z, its face towards +z: 0 a low wide slab, 1 a round top, 2 a tall one with a point, 3 a cross
+# A headstone standing across z, its face towards +z: 0 a low wide slab, 1 a round top, 2 a tall one with a point, 3 a cross, 4 a small one lying in the grass
 static func _stone(shape: int) -> PackedVector3Array:
+	if shape == 4: return MeshKit.box(-.27, .27, -.1, .07, -.2, .2)
 	if shape == 3:
-		var c := MeshKit.box(-.3, .3, -.1, .22, -.16, .16)
-		c.append_array(MeshKit.box(-.07, .07, .22, 1.15, -.06, .06))
-		c.append_array(MeshKit.box(-.3, .3, .78, .91, -.06, .06))
+		var c := MeshKit.box(-.3, .3, -.1, .18, -.14, .14)
+		c.append_array(MeshKit.box(-.05, .05, .18, .95, -.05, .05))
+		c.append_array(MeshKit.box(-.24, .24, .64, .74, -.05, .05))
 		return c
-	var p: Array = [[Vector2(.45, .5), Vector2(.4, .58), Vector2(-.4, .58), Vector2(-.45, .5)],
-		[Vector2(.32, .72), Vector2(.25, .88), Vector2(0, .96), Vector2(-.25, .88), Vector2(-.32, .72)],
-		[Vector2(.27, 1.1), Vector2(0, 1.32), Vector2(-.27, 1.1)]][shape]
+	var p: Array = [[Vector2(.33, .47), Vector2(.3, .52), Vector2(-.3, .52), Vector2(-.33, .47)],
+		[Vector2(.27, .54), Vector2(.2, .66), Vector2(0, .72), Vector2(-.2, .66), Vector2(-.27, .54)],
+		[Vector2(.22, .92), Vector2(0, 1.08), Vector2(-.22, .92)]][shape]
 	var w: float = p[0].x
 	p.push_front(Vector2(w, .08))
 	p.push_back(Vector2(-w, .08))
