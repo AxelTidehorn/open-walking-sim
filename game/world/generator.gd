@@ -549,6 +549,61 @@ func _clear_ways() -> void:
 		return true)
 
 
+var weeds := []  # [x, z, height]: along the roads (_vegetation) and what the mower leaves (_rough_grass)
+
+
+# Longer grass where a mower does not reach: along fences, hedges and house walls by how well that house is kept (_shabby, as its roof and paint), and
+# round posts, signs and trunks by who mows there, the same over a stretch of 90 m. By place, no draws from the random stream
+func _rough_grass() -> void:
+	var lots := {}  # cell -> parking areas there
+	for pp in park_polys:
+		var r := Rect2(pp[0], Vector2.ZERO)
+		for q in pp: r = r.expand(q)
+		for c in _cells(r): lots.get_or_add(c, []).append(pp)
+	var put := func(q: Vector2, much: float) -> void:
+		for pp in lots.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []): if in_poly(q, pp): return
+		if in_street(q, .08) or _door_front(q, .1) or _wet(q.x, q.y) or on_deck(q, .3): return
+		weeds.append([q.x, q.y, (.16 + .4 * much) * (.6 + .8 * _hash(q.x, q.y, 122))])
+	var along := func(a: Vector2, b: Vector2, n: Vector2, off: float, much: float) -> void:  # tufts on the side n of a-b, thick in some places and gone in others
+		var steps := ceili(a.distance_to(b) / .5)
+		for k in steps:
+			var q := a.lerp(b, (k + _hash(a.x + k, a.y, 120)) / steps)
+			if _hash(roundf(q.x / 1.5), roundf(q.y / 1.5), 121) < .05 + much * .75: put.call(q + n * (off + .2 * _hash(q.x, q.y, 123)), much)
+	var kept := {}
+	for i in plots:
+		var c := _centre(out.solids[i])
+		kept[i] = _shabby(c.x, c.y)
+		var poly: PackedVector2Array = out.solids[i]
+		if kept[i] > .25: for k in poly.size(): along.call(poly[k], poly[(k + 1) % poly.size()], _out(poly, k), .12, kept[i] * .8)
+	var fenced := {}
+	for f in plot_fence:
+		fenced[f[0]] = true
+		if kept.get(f[2], 0.0) < .25: continue
+		var n: Vector2 = (f[1] - f[0]).orthogonal().normalized()
+		for sd in [-1.0, 1.0]: along.call(f[0], f[1], n * sd, f[3], kept[f[2]])
+	for w in out.walls:
+		if w.size() > 3 or w[2] > .35 or fenced.has(w[0]): continue  # a bridge's railing, a bush or a statue, a plot's fence
+		var mid: Vector2 = (w[0] + w[1]) / 2
+		var much := _shabby(roundf(mid.x / 90) + .5, roundf(mid.y / 90) - 7)
+		if much < .15: continue
+		if w[0] != w[1]:
+			var n: Vector2 = (w[1] - w[0]).orthogonal().normalized()
+			for sd in [-1.0, 1.0]: along.call(w[0], w[1], n * sd, w[2], much)
+		elif _built_up(mid) or near_road(mid.x, mid.y, 5.0):  # not every trunk in the wood
+			for k in 2 + int(much * 3): put.call(mid + Vector2.from_angle(k * 2.4 + _hash(mid.x, mid.y, 124) * 6) * (w[2] + .03 + .14 * _hash(mid.x + k, mid.y, 125)), much)
+	weeds = weeds.filter(func(w: Array) -> bool: return not _door_front(Vector2(w[0], w[1]), .1))  # the roadside ones came before anything asked
+	var tuft := PackedVector3Array()
+	for k in 7:
+		var a := k * 2.4
+		var foot := Vector3(cos(a), 0, sin(a)) * (.05 + .05 * k)
+		var side := Vector3(-sin(a * 1.7), 0, cos(a * 1.7)) * .055
+		tuft.append_array([foot - side, foot + side, foot * 1.9 + Vector3(0, .65 + .35 * absf(sin(k * 1.9)), 0)])
+	inst(tuft, weeds, func(it: Array, _i: int) -> Transform3D:
+		var rot := rnd() * 6
+		return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(maxf(it[2], .55), it[2], maxf(it[2], .55))), Vector3(it[0], 0, it[1])),
+		func(_it) -> Color: return Color(vary(pick(["#66783c", "#7a8646", "#8e8a52"]), .1), .8), LEAF).far = 160.0  # alpha .8, world.gdshader: grass, which withers and is laid down by snow
+
+
 func cover_at(x: float, z: float) -> int:  # the NMD class at a point, 0 without data
 	if cover.is_empty(): return 0
 	var i := roundi((x - cover.x0) / cover.step)
@@ -719,6 +774,7 @@ func build(D: Dictionary) -> Dictionary:
 	_draw_cars()
 	_lap("snow, props, signs")
 	_clear_ways()
+	_rough_grass()
 	_ducks()
 	for species in perches:
 		_bird_group(species, perches[species])
@@ -816,6 +872,11 @@ static func _vn(x: float, z: float, k: int) -> float:  # value noise on a 1-unit
 
 
 static func _hash(x: float, z: float, k: int) -> float: return fposmod(sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453, 1.0)  # a repeatable 0..1 per place, so house variants do not touch the random stream
+
+
+# how long since the house at x, z had its roof scrubbed and its fence painted, 0..1, the same for both: most are kept well, some let go. By place, so nothing else moves
+static func _shabby(x: float, z: float) -> float:
+	return pow(clampf((_hash(roundf(x), roundf(z), 33) - .4) / .6, 0.0, 1.0), 1.3)
 
 
 func _box(cls: int, col: Color, t: Transform3D, b: Array) -> void:  # b: x0, x1, y0, y1, z0, z1 in the transform's space
@@ -1705,6 +1766,7 @@ func _buildings(D: Dictionary) -> void:
 				elif rk < .85:  # sheet metal (alpha .5, world.gdshader): black, red or grey
 					roof = _offset_l(Color(["#2a2d32", "#7a2e28", "#70757a"][int(_hash(cx, cz, 32) * 3)]), rl)
 					roof.a = .5
+			if not church: roof.a -= .2 * _shabby(cx, cz)  # world.gdshader reads it off: tile 1 .. .8, sheet metal .5 .. .3
 			var o := .45
 			var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(cx + u.x * s + v.x * t, y + by, cz + u.y * s + v.y * t)
 			var G2 := func(s: float, t: float) -> Vector2: return Vector2(cx + u.x * s + v.x * t, cz + u.y * s + v.y * t)
@@ -1854,6 +1916,7 @@ func _buildings(D: Dictionary) -> void:
 				if facade_on and arche in SHOPFRONT and street_side: facades[-1].front = true  # its glazed door is the way in
 			facade_on = false
 			if not (big and works) and not barn and not shed: _rooms(poly, by, cx, cz)
+			roof.a -= .2 * _shabby(cx, cz)
 			if pitched:
 				HouseRoof.draw(self, poly, h, fc, look, roof, Halls.STEEP[hall.kind] if works else .8 if barn else .72 if look.is_empty() else Region.RISE[look.age])
 			else:
@@ -2100,11 +2163,11 @@ func _plots() -> void:
 				var e1: Vector2 = e[1]
 				for cell in _cells(Rect2(e0, Vector2.ZERO).expand(e1).grow(1)): fence_grid.get_or_add(cell, []).append(e)
 				if none: continue  # open here, and the neighbour puts nothing on the line either
-				plot_fence.append([e0, e1, i])
+				plot_fence.append([e0, e1, i, H.width / 2 if kind in [1, 2] else .05])
 				var ang := atan2(-(e1 - e0).y, (e1 - e0).x)
 				match kind:
 					0:
-						fences.append([e0.x, e0.y, ang, e0.distance_to(e1), StreetWear.picket_colour(col, _hash(e0.x, e0.y, 112))])
+						fences.append([e0.x, e0.y, ang, e0.distance_to(e1), StreetWear.neglected(StreetWear.picket_colour(col, _hash(e0.x, e0.y, 112)), _shabby(c.x, c.y))])
 						block(e0, e1, .08)
 					1, 2:
 						var h: float = H.height * (1.0 + (_hash(e0.x, e0.y, 114) - .5) * .25 if H.wild else 1.0)
@@ -2204,7 +2267,7 @@ func _drawn_along(a: Vector2, b: Vector2) -> Array:
 
 var plots := {}  # solid -> its plot
 var fence_grid := {}  # cell -> the plot fence sections [a, b] there, so that a shared line is drawn once and no tree stands in one
-var plot_fence := []  # every section of plot fence and hedge drawn: [a, b, building]
+var plot_fence := []  # every section of plot fence and hedge drawn: [a, b, building, half its thickness]
 var sheds := {}  # house -> the outbuildings on its plot: each belongs to the nearest house within 15 m
 func _own_sheds() -> void:
 	for j in out.solids.size():
@@ -5259,6 +5322,59 @@ func _draw_trees() -> void:
 		group.far_fit = Vector3(w, k[2] / 8.6, w)
 
 
+# bushes: shoots straight from the ground into four clumps of leaves, which shrink into them as the leaves fall (as _tree's). ~14,000 in Moheda, so
+# few triangles, and coarse from BUSH_NEAR
+const BUSH_NEAR := 70.0
+
+
+func _draw_bushes(list: Array) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 31
+	var leaves := PackedVector3Array()
+	var far := PackedVector3Array()
+	var stem := PackedVector3Array()
+	var stem_far := PackedVector3Array()
+	var marks := PackedColorArray()
+	var marks_far := PackedColorArray()
+	for i in 4:
+		var a := i * 1.57 + r.randf() * .8
+		var c := Vector3(cos(a) * .42, .55 + r.randf() * .3, sin(a) * .42)
+		var ball := Transform3D(Basis.from_euler(Vector3(r.randf(), r.randf() * 6, r.randf()) * .5).scaled(Vector3(.62, .56, .62) * (.9 + .25 * r.randf())), c)
+		var mark := Color(c.x / CLUMP_BOX.x + .5, c.y / CLUMP_BOX.y, c.z / CLUMP_BOX.z + .5, CLUMP / 32.0)
+		leaves.append_array(MeshKit.xf(MeshKit.icosphere(true), ball))
+		for j in 7:  # sprays that break the outline
+			var d := Vector3(r.randf() * 2 - 1, r.randf() * 1.5 - .3, r.randf() * 2 - 1).normalized()
+			var u := d.cross(Vector3(r.randf() - .5, r.randf() - .5, r.randf() - .5)).normalized() * .22
+			leaves.append_array(MeshKit.xf(PackedVector3Array([d * .8 - u, d * .8 + u, d * (1.15 + .2 * r.randf()) + d.cross(u)]), ball))
+		far.append_array(MeshKit.xf(MeshKit.octahedron(), ball.scaled_local(Vector3.ONE * 1.18)))
+		while marks.size() < leaves.size(): marks.append(mark)
+		while marks_far.size() < far.size(): marks_far.append(mark)
+		for j in 9:  # shoots, one long triangle each, fanning out and up
+			var foot := Vector3(r.randf() - .5, 0, r.randf() - .5) * .3
+			var tip := c + Vector3(r.randf() * 2 - 1, r.randf() * 1.3 - .3, r.randf() * 2 - 1).normalized() * Vector3(.55, .6, .55)
+			if j > 3: foot = foot.lerp(tip, .3 + .3 * r.randf()) + Vector3(0, .08, 0)  # twigs, off the shoots
+			var side := (tip - foot).cross(Vector3(r.randf() - .5, .2, r.randf() - .5)).normalized() * (.016 if j < 4 else .01)
+			stem.append_array([foot - side, foot + side, tip])
+			if j < 4: stem_far.append_array([foot - side * 2.5, foot + side * 2.5, tip])
+	var wood := Color(Color("#5e4a3e"), WOOD_PLAIN / 32.0)
+	while marks.size() < leaves.size() + stem.size(): marks.append(wood)
+	while marks_far.size() < far.size() + stem_far.size(): marks_far.append(wood)
+	var group := inst(leaves, list, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
+		func(_it) -> Color:
+			var kind: String = pick(["#46602e", "#3a5232", "#56683a"])
+			var c := vary(kind, .1)
+			c.a = .97 if kind == "#56683a" else .98  # a third turn orange in autumn, the others yellow
+			return c, LEAF)
+	if group.is_empty(): return
+	group.far = 220.0
+	group.lod = far
+	group.lod_near = BUSH_NEAR
+	group.stem = stem
+	group.stem_lod = stem_far
+	group.vertex_colors = marks
+	group.lod_colors = marks_far
+
+
 # spruce: skirts of branches that hang over each other with ragged tips, on a short trunk
 func _spruces(list: Array) -> void:
 	var r := RandomNumberGenerator.new()
@@ -5391,17 +5507,8 @@ func _vegetation(D: Dictionary) -> void:
 	bushes = bushes.filter(func(b: Array) -> bool: return not _on_way(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2]))
 	for b in bushes: if _door_front(Vector2(b[0], b[1]), .7 * b[2]): b[2] = 0.0  # not before a door (#70): size 0 rather than out of the list, so the random stream is as before
 	for b in bushes: if b[2] > 0.0: block(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2])
-	here(0, 0, 13)
-	var bparts := []
-	for i in 4: bparts.append([MeshKit.icosphere(true), _m4((rnd() - .5) * 1.2, .5 + rnd() * .3, (rnd() - .5) * 1.2, .7, .6, .7, rnd())])  # 20-face blobs: there are ~14,000 bushes
-	inst(_merge(bparts), bushes, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, rnd() * 6).scaled(Vector3.ONE * it[2]), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return vary(pick(["#46602e", "#3a5232", "#56683a"]), .1), LEAF).far = 220.0
+	_draw_bushes(bushes)
 	# weeds where a mower doesn't reach: in clumps along the road edge, never on a carriageway or out on the lawn
-	var tuft := PackedVector3Array()
-	for k in 3:
-		var a := k * 2.1
-		tuft.append_array([Vector3(-.05, 0, 0), Vector3(.05, 0, 0), Vector3(cos(a) * .25, 1, sin(a) * .25)])
-	var weeds := []
 	for e in D.r:
 		if _is_bridge(e): continue
 		var p := pts(e[1])
@@ -5419,12 +5526,8 @@ func _vegetation(D: Dictionary) -> void:
 				var c := a + (b - a) * s / l + n * (w + .25) * side
 				for k in 3 + int(rnd() * 6):
 					var q := c + (b - a) / l * (rnd() - .5) * 1.6 + n * side * rnd() * .5
-					if not in_street(q, .1) and not _on_drive(q, .3) and not on_deck(q, .3): weeds.append([q.x, q.y])  # in_street: not on another road's carriageway or corner either
+					if not in_street(q, .1) and not _on_drive(q, .3) and not on_deck(q, .3): weeds.append([q.x, q.y, .25 + rnd() * .5])  # in_street: not on another road's carriageway or corner either
 				s += 6 + rnd() * 12
-	inst(tuft, weeds, func(it: Array, _i: int) -> Transform3D:
-		var rot := rnd() * 6
-		return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * (.25 + rnd() * .5)), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return vary(pick(["#3e5030", "#55603a", "#6a6440"]), .1), LEAF).far = 160.0
 	# reeds in stands along the river and stream edges, half in the water
 	var blade := PackedVector3Array()
 	for k in 5:

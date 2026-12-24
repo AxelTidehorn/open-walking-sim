@@ -104,6 +104,7 @@ func _ready() -> void:
 	if shot.size(): clock_rate = float(shot.get("rate", "0"))  # --rate=n: let the clock run in a screenshot
 	if shot.has("area") and Areas.ALL.has(shot.area): use_area(shot.area)  # first of all: the sun's place decides what --tod finds
 	if shot.has("stance"): walker.stance = int(shot.stance); walker.eye = Walker.EYE[walker.stance]  # --stance=0..2
+	if shot.has("eye"): walker.eye = float(shot.eye)  # --eye=m: look from that height, over the roofs
 	if shot.has("day"): state.day = int(shot.day); state.season = Atmosphere.season_on(state.day)  # --day=1..365: any day of the year
 	if shot.has("season"): state.season = int(shot.season)  # first: --tod finds its moment on this season's day
 	if shot.has("tod"): shot_tod(int(shot.tod))

@@ -169,6 +169,31 @@ vec3 road_surface(vec4 c,vec2 p,float px){
     a*=1.-(1.-smoothstep(.005,.017+px,k))*step(.7-.2*old,vn(p*.3+3.))*.3*old*fd(.05,px);}
   return a*(1.+grain(p,px)*(.1+.16*old));}
 
+// A roof nobody has seen to, worn 0..1: soot and algae in streaks down the slope, then lichen and cushions of moss, most on the side away from the sun.
+// Sheet metal grows little: its paint fades and flakes, and rusts there and along the seams
+vec3 shabby_roof(vec3 a,vec3 P,vec3 N,float s,bool metal,float worn,float px){
+  float shade=clamp(.5-N.z*1.1,0.,1.),big=vn3(P*.55),streak=vn(vec2(s*2.7,P.y*.35))*.6+vn(vec2(s*9.,P.y*.8+5.))*.4*fd(.11,px);  // north is -z
+  a*=1.-worn*(.18+.5*smoothstep(.45,.75,streak));
+  if(metal){
+    a=mix(a,vec3(dot(a,vec3(.33)))*1.25+.05,worn*.4*big);
+    float f=vn(vec2(s*5.,P.y*3.))*.6+vn(vec2(s*17.,P.y*11.))*.4*fd(.08,px)+.22*step(fract(s/.55),.16);
+    a=mix(a,vec3(.40,.22,.13)*(.7+.6*vn(vec2(s*13.,P.y*9.))),smoothstep(.0,.05,f-(1.02-.5*worn)));
+    return a;}
+  a=mix(a,vec3(.27,.31,.2),worn*shade*.45*smoothstep(.3,.7,big));  // a green film
+  float c=vn3(P*2.1)*.5+vn3(P*6.5)*.32*fd(.15,px)+h3(floor(P*15.))*.18*fd(.066,px)+(big-.5)*.5;
+  c+=.09*step(fract(P.y/.2),.35)*fd(.2,px);  // it sits in the laps between the rows
+  float mo=smoothstep(0.,.03,c-(.98-worn*(.2+.24*shade)));
+  a=mix(a,mix(vec3(.24,.29,.11),vec3(.42,.44,.17),vn3(P*8.))*(.8+.4*h3(floor(P*15.+3.))),mo*.95);
+  float li=step(.955-.03*worn,h3(floor(P*9.+7.)))*step(.45,big)*worn*fd(.11,px)*(1.-mo);
+  return mix(a,vec3(.62,.62,.5),li*.75);}
+// A wooden fence nobody has painted, y above its foot: the paint flakes off to grey wood, first at the boards' ends, and algae climb from the grass
+vec3 shabby_fence(vec3 a,vec3 P,vec3 N,float s,float y,float worn,float px){
+  float ends=max(smoothstep(.3,0.,y),smoothstep(.7,.95,y)),n=vn(vec2(s*31.,P.y*7.))*.55+vn(vec2(s*67.+3.,P.y*23.))*.45*fd(.04,px)+(vn(P.xz*.8)-.5)*.3;
+  vec3 wood=vec3(.46,.43,.38)*(.75+.5*vn(vec2(s*90.,P.y*4.)));
+  a=mix(a,wood,smoothstep(0.,.05,n-(1.02-.55*worn-.2*ends*worn))*fd(.12,px*.6));
+  float al=clamp(worn*(.25+.75*smoothstep(.75,.05,y+(vn(vec2(s*6.,P.y*3.))-.5)*.5)+.25*step(N.z,0.)),0.,1.);
+  return mix(a,a*vec3(.55,.66,.4),al*.85);}
+
 vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
   bool wallS=abs(N.y)<.35;vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
   if(m==6&&al<.75){  // horizontal boards (vertex alpha .5, generator.gd): each board's lower edge laps over the next and shades it
@@ -178,6 +203,7 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
   else if(m==6){  // vertical board cladding
     float bd=floor(s/.2);a*=1.+(h1(vec2(bd,1.))-.5)*.12*fd(.2,px);
     a*=1.-step(fract(s/.2),.18)*.22*fd(.2,px);
+    if(al>1.01)a=shabby_fence(a,P,N,s,lp.y,al-1.,px);
   }
   else if(m==7){  // brick courses
     float row=floor(P.y/.16),u=s/.5+mod(row,2.)*.5,k=fd(.16,px);
@@ -185,9 +211,11 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     a=mix(a,vec3(.62,.6,.56),max(step(fract(u),.08),step(fract(P.y/.16),.16))*.55*k);}
   else if(m==8){a*=1.+(vn3(P*.7)-.5)*.18+(vn3(P*3.)-.5)*.1*fd(.35,px);}  // plinths are geometry now (generator.gd): the ground is no longer at y = 0
   else if(m==9){  // roof rows; flat roofs get speckle
+    bool metal=al<.75;float worn=clamp(((metal?.5:1.)-al)*5.,0.,1.);  // generator.gd _shabby
     if(N.y>.97)a*=1.+(h1(floor(P.xz*4.))-.5)*.2*fd(.25,px);
-    else if(al<.75){a*=1.-step(fract(s/.55),.1)*.45*fd(.55,px);a*=.95+.1*fract(s/.55);}  // sheet metal (alpha .5): standing seams down the slope
-    else{a*=1.-step(fract(P.y/.2),.3)*.25*fd(.2,px);a*=1.+(h1(vec2(floor(s/.3),floor(P.y/.2)))-.5)*.1*fd(.3,px);}}
+    else if(metal){a*=1.-step(fract(s/.55),.1)*.45*fd(.55,px);a*=.95+.1*fract(s/.55);}  // sheet metal (alpha .5): standing seams down the slope
+    else{a*=1.-step(fract(P.y/.2),.3)*.25*fd(.2,px);a*=1.+(h1(vec2(floor(s/.3),floor(P.y/.2)))-.5)*.1*fd(.3,px);}
+    if(worn>.02)a=shabby_roof(a,P,N,s,metal,worn,px);}
   else if(m==10&&al<.99){  // ground with its own colour (alpha < 1, Sälka): scree, rock and gravel instead of grass tufts
     float rk=1.-clamp(al*1.4-.2,0.,1.);
     float c=vn(P.xz*.9)*.5+vn(P.xz*3.3)*.3+(.5+grain(P.xz,px))*.2*fd(.2,px);
@@ -213,6 +241,7 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     }
     a*=1.+grain(P.xz,px)*.16;}
   else if(m==11)a*=(1.+grain(P.xz,px)*.2)*(.94+.12*vn(P.xz*.7))*stones(P.xz,px);
+  else if(m==12&&abs(al-.8)<.02)a*=.85+.3*h1(floor(P.xz*9.));  // uncut grass
   else if(m==12&&al<.95){  // a scrub carpet or a hedge (alpha .9, fjall_generator.gd _scrub; .92-.94, generator.gd _plots): twigs and leaves at a hand's scale, not the crowns' big clumps
     float l=vn3(P*2.8)*.45+vn3(P*7.)*.35*fd(.2,px)+h3(floor(P*14.))*.2*fd(.08,px);
     a*=l>.6?1.28:l<.4?.6:1.;a*=.75+.4*clamp(N.y,0.,1.);}
@@ -316,10 +345,11 @@ void vertex(){
   if(cls==25&&g_stakes<.5)VERTEX=vec3(0.);  // snow stakes: out October to May
   if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*16.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
   int part=instanced&&(cls==5||cls==12)?int(COLOR.a*32.+.5):32;  // what this corner of a tree is (generator.gd _tree); 32: not one
+  if(instanced&&cls==12&&abs(INSTANCE_CUSTOM.a-.8)<.02)VERTEX.y*=1.-.7*smoothstep(.1,.8,g_snow);  // grass the mower left (generator.gd _rough_grass): the snow lays most of it down
   bool stem=part<16;  // its wood, in one mesh with its crown
-  if(part==24&&g_bare>0.){  // the leaves fall: clump by clump shrinks into its bough, so the bare tree is its boughs and twigs
-    vec3 c=(COLOR.rgb-vec3(.5,0.,.5))*vec3(14.,20.,14.);float k=h3(floor(COLOR.rgb*255.+.5))*.45;
-    VERTEX=c+(VERTEX-c)*(1.-smoothstep(k,k+.5,g_bare));}
+  if(part==24&&g_bare>0.){  // the leaves fall: corner by corner a clump is drawn into its bough, some clumps before others, so what hangs on is ragged, and the bare tree is its boughs and twigs
+    vec3 c=(COLOR.rgb-vec3(.5,0.,.5))*vec3(14.,20.,14.);float k=h3(floor(COLOR.rgb*255.+.5))*.4+h3(floor(VERTEX*64.+.5))*.25;
+    VERTEX=c+(VERTEX-c)*(1.-smoothstep(k,k+.12,g_bare))*(1.-.5*g_bare);}
   if(part==24)lp=mat3(MODEL_MATRIX)*(VERTEX-(COLOR.rgb-vec3(.5,0.,.5))*vec3(14.,20.,14.));  // out from the clump's middle: which way its leaves face
   if(instanced&&(cls==5||cls==12)&&!stem){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
     vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),s=wind_k(),g=gusts(MODEL_MATRIX[3].xz);
@@ -358,12 +388,15 @@ void vertex(){
     ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.w,ls.z*k.y));}
   if(stem){lp=vec3(VERTEX.x,VERTEX.y,VERTEX.z)*length(MODEL_MATRIX[0].xyz);car_h=h1(MODEL_MATRIX[3].xz);}
   if(cls!=24)col=stem?vec4(COLOR.rgb,2.+float(part)):instanced&&cls!=21?INSTANCE_CUSTOM:COLOR;  // the standing crop set its own above
+  float shabby=0.;
+  if(instanced&&cls==6){float q=floor(col.a*.5);col.a-=2.*q;shabby=q/8.;lp=VERTEX;}  // street_wear.gd neglected()
   if(instanced && cls==6 && col.a<.95){ // picket_colour: board centres at .185 + .2*i, rails sit behind them
     float centre=.185+.2*(round(col.a*10.)-1.);
     if(VERTEX.z>0. && abs(VERTEX.x-centre)<.045)
       col.rgb=mix(col.rgb,vec3(.80,.64,.42),.72);
     col.a=1.; // restore vertical wood detail
   }
+  if(instanced&&cls==6)col.a=1.+shabby;  // fragment(): over 1 is a fence that has been let go
   if(cls==22&&!instanced){float near=smoothstep(SWARD_R*.7,SWARD_R,distance(wp.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz));float dy=-COLOR.a*(3.-near*texelFetch(g_crops,ivec2(int(COLOR.r*16.),0),0).a*3.*(.85+.3*h1(floor(wp.xz*2.+.5))));wp.y+=dy;VERTEX.y+=dy;}  // a crop's side: built 3 m tall (generator.gd CROP_TOP), its top lowered to the crop
   if(cls==16){float k=smoothstep(.1,.8,g_snow);float dy=-(COLOR.a+.6)*(1.-k);wp.y+=dy;VERTEX.y+=dy;}  // plough ridges (alpha: height) sink under the ground until there is snow, deep enough for a 6 m piece over a hollow
 }
@@ -422,6 +455,7 @@ void fragment(){
   vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));  // flat facets, like 04's depth normals
   if(dot(N,CAMERA_POSITION_WORLD-wp)<0.)N=-N;
   if(is_line)N=vec3(0.,1.,0.);
+  if(cls==12&&instanced&&abs(col.a-.8)<.02)N=normalize(N*.3+vec3(0.,1.,0.));  // uncut grass is lit as the lawn it stands in
   if(cls==12&&instanced&&col.a>.955&&col.a<.995)N=normalize(N*.35+normalize(lp+vec3(0.,.001,0.)));  // a broadleaf crown: light rounds a clump instead of breaking at its facets
   vec3 P=wp;float dist=length(P-CAMERA_POSITION_WORLD);
   vec3 a=col.rgb;
@@ -490,9 +524,10 @@ void fragment(){
     a=mix(a,vec3(.92,.95,.98),clamp(fr*(.8+1.4*vn(lp.zy*5.+lp.x*3.)-.5),0.,.95));}  // frost: patchy, thickest in the corners
   bool tree=m==12&&col.a>.955&&col.a<.995;  // a broadleaf tree's crown: its leaves fall (vertex()), it does not turn into brown twigs
   if(m==4&&col.a>2.5){int k=int(col.a-1.5);if(k>8)a=bark(k,col.rgb,lp,car_h,dist*g_pxk);else a=col.rgb*(.8+.4*vn3(P*6.));}
-  if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);
+  if(m==12&&instanced&&abs(col.a-.8)<.02)a=mix(a,vec3(.6,.51,.32)*(.75+.5*h1(floor(P.xz*7.))),g_bare*.85);  // uncut grass withers to straw
+  else if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);
     if(tree){float au=smoothstep(0.,.2,g_leaf_a.r-g_leaf_a.g);  // autumn: maple orange, rowan red with its berries, oak brown, birch and aspen yellow
-      a*=mix(vec3(1.),abs(col.a-.97)<.004?vec3(.8,.5,.32):abs(col.a-.96)<.004?vec3(.72,.36,.3):abs(col.a-.99)<.004?vec3(.55,.5,.4):vec3(.7,.78,.42),au);
+      a*=mix(vec3(1.),abs(col.a-.97)<.004?vec3(.66,.42,.28):abs(col.a-.96)<.004?vec3(.72,.36,.3):abs(col.a-.99)<.004?vec3(.55,.5,.4):vec3(.7,.78,.42),au);
       if(abs(col.a-.96)<.004)a=mix(a,vec3(.78,.09,.04),smoothstep(0.,.05,au)*step(.91,h3(floor(P*11.)))*fd(.09,dist*g_pxk));}  // dwarf birch (alpha .9) turns red, not yellow; evergreen hedges (alpha .92) stay as they are
     if(!tree)a=mix(a,vec3(.26,.23,.2)*(.65+.7*step(.5,vn3(P*5.))),g_bare);}
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)

@@ -242,10 +242,10 @@ func _init() -> void:
 	assert(relief > 5, "terrain is flat: height data missing?")
 	assert(W.meshes.size() > 5 and inst > 1000, "world looks empty")
 	var lods: Array = W.inst.filter(func(g: Dictionary) -> bool: return g.has("lod"))  # the trees' far stand-ins: cheaper, and whole triangles
-	ok = _check("trees and hedges with a coarse stand-in", lods.size(), 10) and ok
+	ok = _check("trees and hedges with a coarse stand-in", lods.size(), 11) and ok
 	ok = _check("stand-ins not cheaper than their tree", lods.filter(func(g: Dictionary) -> bool: return g.lod.size() >= g.verts.size() or g.lod.size() % 3 != 0).size(), 0) and ok
 	var stems: Array = lods.filter(func(g: Dictionary) -> bool: return g.has("stem"))
-	ok = _check("trees whose crown carries its trunk", stems.size(), 8) and ok
+	ok = _check("trees and bushes whose leaves carry their wood", stems.size(), 9) and ok
 	ok = _check("trunks off the ground, or without a colour per corner", stems.filter(func(g: Dictionary) -> bool:
 		var x: Transform3D = g.xforms[0]
 		var foot := INF
@@ -408,6 +408,7 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 	for r in G.cleared: if not is_equal_approx(r, .06): across += G.cleared[r].size()
 	ok = _check(place + ": fences, plants and posts drawn on a way", across, 0) and ok
 	ok = _check(place + ": plot fences and hedges that cross, or stand alone", _fence_faults(G), 0) and ok
+	ok = _check("long grass in a street or before a door", G.weeds.filter(func(w: Array) -> bool: return G.in_street(Vector2(w[0], w[1]), 0.0) or G._door_front(Vector2(w[0], w[1]), 0.0)).size(), 0) and ok
 	var wgrid := {}  # every wall, fence, hedge, post and plant the finished place has, on a 4 m grid
 	for w in W.walls:
 		var r := Rect2(w[0], Vector2.ZERO).expand(w[1]).grow(w[2])
