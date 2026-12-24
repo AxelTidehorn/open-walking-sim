@@ -383,4 +383,5 @@ Do not rewrite history to make an old decision look inevitable.
 - Date: 2026-12-24
 - Status: Experiment. The owner asked for easter eggs and chose the first three: the cat in the window, the lost mitten, the gnome that moves.
 - Decision: they reward looking closely and are plausible enough to be doubted. The game never mentions them: no field journal, bingo, message or map mark. Once they can be ticked off they are no longer secrets.
-- Talked about, not decided: a figure that only shows in a photograph, a moose in the dawn mist, the green flash, things tied to dates (Christmas Eve, Lucia, Midsummer).
+- Build 46 adds the moose in the dawn mist, asked for by the owner. It is met by standing still and lost by coming closer; the long lens is the way to it.
+- Talked about, not decided: a figure that only shows in a photograph, the green flash, things tied to dates (Christmas Eve, Lucia, Midsummer).
