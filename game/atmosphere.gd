@@ -317,6 +317,12 @@ func dripping() -> float:  # 0..1: water still running off roofs and leaves afte
 	return clampf(state.get("moist", 0.0) * 1.3, 0.0, 1.0) * (1.0 - smoothstep(600.0, 5400.0, dry)) * clampf(1.0 - state.precip * 1.5, 0.0, 1.0)
 
 
+func dawn_mist() -> float:  # 0..1: the morning's mist (haze) or a fog, from first light until the sun is well up
+	var sun := sun_pos(today(), state.hour).x
+	if state.hour > 11.0 or state.precip > .1: return 0.0
+	return clampf(maxf(haze / .45, state.fog * 1.4), 0.0, 1.0) * smoothstep(-7.0, -4.0, sun) * (1.0 - smoothstep(12.0, 18.0, sun))
+
+
 func hoppers() -> float:  # 0..1: grasshoppers, July to September, on warm dry days until the sun is down
 	var d := today()
 	return smoothstep(180.0, 198.0, d) * (1.0 - smoothstep(255.0, 275.0, d)) * smoothstep(16.0, 23.0, temp()) * smoothstep(-2.0, 8.0, sun_pos(d, state.hour).x) * (1.0 - smoothstep(.05, .3, state.get("moist", 0.0))) * (1.0 - clampf(state.precip * 4.0, 0.0, 1.0)) * (0.0 if fjall else 1.0)
