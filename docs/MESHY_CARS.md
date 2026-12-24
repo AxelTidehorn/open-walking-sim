@@ -30,6 +30,10 @@ The final pass in `game/tools/car_wheels.py` fits blank plates to the existing f
 
 The finishing pass aligns door skins and trim along the measured profiles in `DOORS`. The bumper strips extend to the wheel openings. For the estate00 and suv00, `PILLAR_EDGES` locates the original vertices shared with the rear glass, tailgate and quarter panels. `PILLAR_ROWS` sets the new height, inner and outer distances from the centreline and depth in metres. The new corner has a narrow bevel around a recessed lens. The estate90 and coupe use separate outer and inner lenses across the tailgate or boot seam. The sedan240 uses a flat rear panel with two rows of three lenses per side and a straight bumper lip. All five models use the silver trim material for clear lenses so only the red sections light up. Run `python3 game/tests/test_car_wheels.py` to check the cuts and the coverage of both lamps after baking.
 
+## Even panels (build 39)
+
+Meshy's doors and bonnets are not quite flat, and `world.gdshader` lights the world triangle by triangle, so every dent showed as facets. `game/tools/car_smooth.py` moves no point: it works out a normal for each corner of the paint and the glass (parts B and Gl) and appends them to the `.car` file after the wheel floats, one f32 xyz per corner. Neighbouring triangles within about 14 degrees of each other are averaged into one panel, larger ones counting more; an edge sharper than 32 degrees stays sharp. `world.gdshader` uses them for classes 23 and 15 only. `bake_car.py` runs it on a fresh bake; by hand: `python3 tools/car_smooth.py assets/*.car` (a second run changes nothing). `STRAYS` takes away paint in the wrong place: on the coupe what was left of a badge on the bonnet (D-019) and flecks on the wipers. Trim, tyres and lamps are still lit flat, and the outline is as angular as before.
+
 ## Wheels
 
 ![Coupe wheel rig with a fixed camera, rolling and steering both ways](car-wheels.gif)

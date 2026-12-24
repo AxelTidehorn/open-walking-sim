@@ -356,7 +356,7 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 	var shared_mesh: ArrayMesh = null
 	var shared_mat: ShaderMaterial = null
 	for g in W.inst:  # one MultiMesh per tile and kind; a kind with a lod is drawn twice per tile, full near and coarse from LOD_NEAR out
-		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts + g.get("stem", PackedVector3Array()), g.get("vertex_colors", PackedColorArray()))
+		var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, g.verts + g.get("stem", PackedVector3Array()), g.get("vertex_colors", PackedColorArray()), PackedInt32Array(), {}, g.get("normals", PackedVector3Array()))
 		var coarse: ArrayMesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, g.lod + g.get("stem_lod", PackedVector3Array()), g.get("lod_colors", PackedColorArray())) if g.has("lod") and (g.far == 0 or g.far > LOD_NEAR) else null
 		var near: float = g.get("lod_near", LOD_NEAR)
 		var shares: bool = coarse != null and g.has("far_fit")
@@ -834,11 +834,12 @@ func near_windows(me: Vector3) -> Array:  # the lit windows within 60 m of me on
 	return out
 
 
-func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray, idx := PackedInt32Array(), lods := {}) -> ArrayMesh:
+func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray, idx := PackedInt32Array(), lods := {}, normals := PackedVector3Array()) -> ArrayMesh:  # normals: only the cars have them (world.gdshader)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
 	if c.size(): a[Mesh.ARRAY_COLOR] = c
+	if normals.size(): a[Mesh.ARRAY_NORMAL] = normals
 	if idx.size(): a[Mesh.ARRAY_INDEX] = idx
 	elif prim == Mesh.PRIMITIVE_TRIANGLES and v.size() < SHARED:
 		var st := SurfaceTool.new()

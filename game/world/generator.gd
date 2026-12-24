@@ -4428,8 +4428,8 @@ func _draw_cars() -> void:
 		var list: Array = cars[type]
 		if list.is_empty(): continue
 		var T: Dictionary = CarModels.model(type)
-		inst(T.B, list, place, func(it) -> Color: return Color(Color(it[3]), car_dirt(fposmod(sin(it[0] * 12.9898 + it[1] * 78.233) * 43758.5453, 1.0))), CARBODY)  # by position, so the random stream is untouched
-		inst(T.Gl, list, place, func(it) -> Color: return _seat(it, type), CARGLASS)  # the seat colour is picked by position, so the random stream is untouched
+		inst(T.B, list, place, func(it) -> Color: return Color(Color(it[3]), car_dirt(fposmod(sin(it[0] * 12.9898 + it[1] * 78.233) * 43758.5453, 1.0))), CARBODY).normals = T.normals.B  # by position, so the random stream is untouched
+		inst(T.Gl, list, place, func(it) -> Color: return _seat(it, type), CARGLASS).normals = T.normals.Gl  # the seat colour is picked by position, so the random stream is untouched
 		inst(T.K, list, place, func(_it) -> Color: return Color("#101114"))
 		inst(T.C, list, place, func(_it) -> Color: return Color("#c4c8cc"))
 		inst(T.Pl, list, place, func(_it) -> Color: return Color("#e4e2d8"))

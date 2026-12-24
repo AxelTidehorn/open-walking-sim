@@ -10,6 +10,7 @@ func _check_wheels() -> int:
 		if hubs.size() != 4 or model.W.is_empty() or model.R.is_empty(): return 1
 		if parked.K.size() != model.K.size() + 4 * model.W.size(): return 1
 		if parked.C.size() != model.C.size() + 4 * model.R.size(): return 1
+		for part in ["B", "Gl"]: if model.normals[part].size() != model[part].size(): return 1  # tools/car_smooth.py
 		var radius := hubs[0].y
 		var low := INF
 		for v in model.W: low = minf(low, v.y + radius)

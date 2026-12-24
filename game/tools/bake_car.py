@@ -6,6 +6,7 @@
 import io, json, struct, sys
 import numpy as np
 from PIL import Image
+from car_smooth import smooth
 from car_wheels import finish
 
 src, dst, length = sys.argv[1], sys.argv[2], float(sys.argv[3])
@@ -231,3 +232,4 @@ with open(dst, "wb") as f:
 print("length", g[:, 2].max() - g[:, 2].min(), "width", g[:, 0].max() - g[:, 0].min(), "height", g[:, 1].max())
 
 finish(dst)
+smooth(dst)
