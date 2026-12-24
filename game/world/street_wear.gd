@@ -123,6 +123,11 @@ static func picket_colour(paint: Color, roll: float) -> Color:
 	return Color(paint, (1.0 + floorf(roll * 360.0)) / 10.0)
 
 
+# How let go the fence is (generator.gd _shabby), in the same alpha: twice a whole number 0-8 on top of the board's.
+static func neglected(paint: Color, much: float) -> Color:
+	return Color(paint, paint.a + 2.0 * roundf(much * 8.0))
+
+
 func _tri(a: Vector3, b: Vector3, c: Vector3, colour: Color) -> void:
 	for point in [a, b, c]:
 		verts.append(frame * point)

@@ -818,6 +818,11 @@ static func _vn(x: float, z: float, k: int) -> float:  # value noise on a 1-unit
 static func _hash(x: float, z: float, k: int) -> float: return fposmod(sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453, 1.0)  # a repeatable 0..1 per place, so house variants do not touch the random stream
 
 
+# how long since the house at x, z had its roof scrubbed and its fence painted, 0..1, the same for both: most are kept well, some let go. By place, so nothing else moves
+static func _shabby(x: float, z: float) -> float:
+	return pow(clampf((_hash(roundf(x), roundf(z), 33) - .4) / .6, 0.0, 1.0), 1.3)
+
+
 func _box(cls: int, col: Color, t: Transform3D, b: Array) -> void:  # b: x0, x1, y0, y1, z0, z1 in the transform's space
 	tri(cls, col, Array(MeshKit.xf(MeshKit.box(b[0], b[1], b[2], b[3], b[4], b[5]), t)))
 
@@ -1705,6 +1710,7 @@ func _buildings(D: Dictionary) -> void:
 				elif rk < .85:  # sheet metal (alpha .5, world.gdshader): black, red or grey
 					roof = _offset_l(Color(["#2a2d32", "#7a2e28", "#70757a"][int(_hash(cx, cz, 32) * 3)]), rl)
 					roof.a = .5
+			if not church: roof.a -= .2 * _shabby(cx, cz)  # world.gdshader reads it off: tile 1 .. .8, sheet metal .5 .. .3
 			var o := .45
 			var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(cx + u.x * s + v.x * t, y + by, cz + u.y * s + v.y * t)
 			var G2 := func(s: float, t: float) -> Vector2: return Vector2(cx + u.x * s + v.x * t, cz + u.y * s + v.y * t)
@@ -1854,6 +1860,7 @@ func _buildings(D: Dictionary) -> void:
 				if facade_on and arche in SHOPFRONT and street_side: facades[-1].front = true  # its glazed door is the way in
 			facade_on = false
 			if not (big and works) and not barn and not shed: _rooms(poly, by, cx, cz)
+			roof.a -= .2 * _shabby(cx, cz)
 			if pitched:
 				HouseRoof.draw(self, poly, h, fc, look, roof, Halls.STEEP[hall.kind] if works else .8 if barn else .72 if look.is_empty() else Region.RISE[look.age])
 			else:
@@ -2104,7 +2111,7 @@ func _plots() -> void:
 				var ang := atan2(-(e1 - e0).y, (e1 - e0).x)
 				match kind:
 					0:
-						fences.append([e0.x, e0.y, ang, e0.distance_to(e1), StreetWear.picket_colour(col, _hash(e0.x, e0.y, 112))])
+						fences.append([e0.x, e0.y, ang, e0.distance_to(e1), StreetWear.neglected(StreetWear.picket_colour(col, _hash(e0.x, e0.y, 112)), _shabby(c.x, c.y))])
 						block(e0, e1, .08)
 					1, 2:
 						var h: float = H.height * (1.0 + (_hash(e0.x, e0.y, 114) - .5) * .25 if H.wild else 1.0)
