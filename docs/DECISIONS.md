@@ -409,3 +409,13 @@ Do not rewrite history to make an old decision look inevitable.
 - Decision: signs are drawn from strokes in our own lettering. A mapped name is written out and a chain may keep its colour, but no logotype or emblem is drawn (the spirit of D-019).
 - Our guesses: which decade a shop has, the light's colour at each station, and the prices (11-12 kronor a litre, as in the 00s).
 - Not included: closing times (signs burn as long as the street lamps), and shadows from the signs' light, which passes through walls.
+
+## D-033 — No real shops or chains on the signs
+
+- Date: 2026-12-25
+- Status: Accepted by the owner (names by type, a red, a green and a blue chain that always replace the same real one, the same for filling stations). The lettering and the invented names are an Experiment (build 51).
+- Decision: a chain has one stand-in with its own name, colour and make of sign in every place (`Signs.CHAINS`). Any other shop is named after what it sells, or by a surname: one that is called after its owner always gets another owner's name, and some of the rest too, so that not everything looks like a chain. Replaces D-032's "a mapped name is written out". Places, railway stations, churches and schools keep their names.
+- Real names stay in the map data, where they decide the kind of building, and are written only to the log.
+- Neon is as in the municipality's inventory "Neonskyltar i Östersund" (2012): free-standing written letters, mostly red and green; the owner asked for a slanting hand on a curve and the two colours mixed. No sign is copied.
+- The typefaces are free (SIL Open Font License, `game/assets/fonts/CREDITS.md`).
+- Not checked: whether any invented name is a registered trademark. They are common words; check before a public release.
