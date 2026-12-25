@@ -9,6 +9,7 @@ class_name Edits
 #   "lots": [{"at": [x, z], "area": m2, "remove": true, "shape": [[x, z], ...]}]   the map's own car parks
 #   "drawn": [{"kind": "parking", "shape": [[x, z], ...]}]   new ones, ground laid with asphalt, gravel or stones ("asphalt", "gravel", "cobble", "sett", "sett_square"), and new foot and cycle ways (with a "surface" as a road's, asphalt if left out)
 #     and new streets: one of ROADS, with a "name" and all that "roads" can say of one. They are joined to the ways they end on and cross (_knit)
+#   "trees": [{"at": [x, z], "kind": "birch", "size": 1.0}, {"at": [x, z], "remove": true}]   planted, and taken away of those the generator has put there
 # Left and right are along the way as the map has it drawn; the editor shows which is which. Points are in the map's metres. front is a point on the wall the door is on, as the house stands before it is turned or moved.
 # "to" is where the middle of a moved house stands now. "new" is the footprint of a house the map has not: at and area are its own.
 
@@ -30,7 +31,10 @@ const BESIDE := ["walk", "walk_surface", "trees", "parking", "islands"]  # what 
 const SURFACES := {paved = "Asfalt", unpaved = "Grus", cobble = "Kullersten", sett = "Gatsten", sett_square = "Kvadratisk gatsten"}  # the map data's own words
 const RINGS := ["parking", "asphalt", "gravel", "cobble", "sett", "sett_square"]  # drawn as an outline, not a line
 const DRAWN := {parking = "Parkering", asphalt = "Asfaltsyta", gravel = "Grusyta", cobble = "Kullersten", sett = "Gatsten", sett_square = "Kvadratisk gatsten", footway = "Gångväg", cycleway = "Cykelväg"}
-const LISTS := ["houses", "roads", "lots", "drawn"]
+const TREES := {birch = ["Björk", WorldGenerator.BIRCH], maple = ["Lönn", WorldGenerator.MAPLE], lime = ["Lind", WorldGenerator.LEAFY], oak = ["Ek", WorldGenerator.OAK], aspen = ["Asp", WorldGenerator.ASPEN],
+	rowan = ["Rönn", WorldGenerator.ROWAN], spruce = ["Gran", WorldGenerator.SPRUCE], pine = ["Tall", WorldGenerator.PINE]}
+const SIZES := {.7: "Litet", 1.0: "Mellan", 1.35: "Stort"}
+const LISTS := ["houses", "roads", "lots", "drawn", "trees"]
 const JOIN := 4.0  # metres: a drawn street that ends this near another ends on it
 const NAME := 40  # letters
 const MOST := 1 << 20  # bytes in a file: thousands of edits. One from somebody else could be anything
@@ -45,7 +49,7 @@ static var shipped := "res://data/edits"
 static func path(place: String) -> String: return "%s/%s.json" % [folder, place]
 
 
-static func none() -> Dictionary: return {houses = [], roads = [], lots = [], drawn = []}
+static func none() -> Dictionary: return {houses = [], roads = [], lots = [], drawn = [], trees = []}
 
 
 static func read(place: String) -> Dictionary:  # none() filled in, and error: one's own file is there but cannot be read, and must not be written over
@@ -65,7 +69,7 @@ static func _file(file: String) -> Dictionary:  # its lists, base (what shipped 
 		o.place = json.data.get("place", "")
 		for to in [[o, json.data], [o.base, json.data.get("base", {})]]:
 			for l in LISTS: to[0][l] = to[1].get(l, [])
-			ok = ok and LISTS.all(func(l: String) -> bool: return to[0][l] is Array) and to[0].houses.all(valid) and to[0].roads.all(valid_road) and to[0].lots.all(valid_lot) and to[0].drawn.all(valid_drawn)
+			ok = ok and LISTS.all(func(l: String) -> bool: return to[0][l] is Array) and to[0].houses.all(valid) and to[0].roads.all(valid_road) and to[0].lots.all(valid_lot) and to[0].drawn.all(valid_drawn) and to[0].trees.all(valid_tree)
 	if ok: return o
 	push_warning("edits: cannot read " + file)
 	return none().merged({base = none(), place = "", there = true, error = true})
@@ -109,6 +113,10 @@ static func valid_road(e: Variant) -> bool:
 static func _valid_way(e: Dictionary) -> bool:  # what can be said of any street, the map's or a drawn one
 	return _is_number(e.get("width", 5)) and e.get("width", 5) >= 2.5 and e.get("width", 5) <= 9 and e.get("islands", "left") in ISLANDS and e.get("surface", "paved") in SURFACES and e.get("walk_surface", "cobble") in WorldGenerator.STONES \
 		and ["walk", "trees", "parking"].all(func(f: String) -> bool: return e.get(f, "none") in SIDES)
+
+
+static func valid_tree(e: Variant) -> bool:
+	return e is Dictionary and _is_point(e.get("at")) and (e.get("remove") is bool and e.remove or e.get("kind") in TREES and _is_number(e.get("size")) and e.size >= .4 and e.size <= 1.6)
 
 
 static func valid_lot(e: Variant) -> bool:
@@ -185,7 +193,9 @@ static func save(place: String, all: Dictionary) -> bool:  # never leaves half a
 	if not DirAccess.dir_exists_absolute(folder) and DirAccess.make_dir_recursive_absolute(folder) != OK: return false
 	var ship := _file("%s/%s.json" % [shipped, place])
 	var out := {}
-	if ship.there and not ship.error: out.base = {houses = ship.houses, roads = ship.roads, lots = ship.lots, drawn = ship.drawn}  # to tell one's own from the place's later (_merged)
+	if ship.there and not ship.error: 
+		out.base = {}
+		for l in LISTS: out.base[l] = ship[l]  # to tell one's own from the place's later (_merged)
 	var text := text_of(all, out)
 	var part := path(place) + ".part"
 	var f := FileAccess.open(part, FileAccess.WRITE)
@@ -233,6 +243,7 @@ static func lay(D: Dictionary, all: Dictionary, part := false) -> Array:  # chan
 			D.r.append(row_of(e))
 			if e.kind in ROADS: streets.append(D.r[-1])
 	_knit(D.r, streets)
+	D.trees = all.get("trees", [])
 	if lost.size() and not part: push_warning("edits: %d found nothing on the map" % lost.size())
 	return lost
 
