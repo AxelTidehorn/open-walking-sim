@@ -49,6 +49,7 @@ var house_box: VBoxContainer
 var road_box: VBoxContainer
 var draw_box: VBoxContainer
 var pen_box: HBoxContainer
+var ground_box: Container
 var stone_box: HBoxContainer
 var road_choices := []
 var road_remove: Button
@@ -176,9 +177,10 @@ func _layout() -> void:
 	shape_reset = _button(v, "Återställ", func() -> void: change("", null))
 	v = panel
 	pen_box = _row(v, "Rita")
+	ground_box = _row(v, "Mark")
 	stone_box = _row(v, "Sten")
-	var short := {parking = "P-yta", footway = "Gång", cycleway = "Cykel", cobble = "Kuller", sett = "Gatsten", sett_square = "Kvadrat"}
-	for k: String in Edits.DRAWN: _button(stone_box if WorldGenerator.STONES.has(k) else pen_box, short[k], func() -> void: draw_new(k)).size_flags_horizontal = SIZE_EXPAND_FILL
+	var short := {parking = "P-yta", asphalt = "Asfalt", gravel = "Grus", footway = "Gång", cycleway = "Cykel", cobble = "Kuller", sett = "Gatsten", sett_square = "Kvadrat"}
+	for k: String in Edits.DRAWN: _button(stone_box if WorldGenerator.STONES.has(k) else ground_box if WorldGenerator.YARDS.has(k) else pen_box, short[k], func() -> void: draw_new(k)).size_flags_horizontal = SIZE_EXPAND_FILL
 	var pen_end := HBoxContainer.new()
 	pen_end.name = "end"
 	v.add_child(pen_end)
@@ -434,9 +436,10 @@ func _refresh() -> void:
 	road_box.visible = what == "roads" and sel >= 0
 	draw_box.visible = what in ["lots", "drawn"] and sel >= 0
 	pen_box.visible = pen == ""
+	ground_box.visible = pen == ""
 	stone_box.visible = pen == ""
 	pen_box.get_meta("end").visible = pen != ""
-	for b in pen_box.get_children() + stone_box.get_children(): if b is Button: b.disabled = locked
+	for b in pen_box.get_children() + ground_box.get_children() + stone_box.get_children(): if b is Button: b.disabled = locked
 	if picked < 0:
 		_refresh_other()
 		undo.disabled = past.is_empty() or locked
@@ -720,7 +723,7 @@ func _draw_shape(p: PackedVector2Array, kind_: String, picked_: bool) -> void:
 	if not kind_ in Edits.RINGS:
 		if p.size() > 1: marks.draw_polyline(p, Color("#c8785a") if kind_ == "cycleway" else Color("#c8a878"), maxf(WorldGenerator.RW[kind_], 2 * px))
 		return
-	if p.size() > 2 and Geometry2D.triangulate_polygon(p).size(): marks.draw_colored_polygon(p, Color("#b8bccc") if kind_ == "parking" else Color("#c9b9a4"))
+	if p.size() > 2 and Geometry2D.triangulate_polygon(p).size(): marks.draw_colored_polygon(p, {parking = Color("#b8bccc"), asphalt = Color("#a4a6ac"), gravel = Color("#dccfae")}.get(kind_, Color("#c9b9a4")))
 	if p.size() > 1: _ring(p, Color("#1a5cc0") if picked_ else Color("#8088a0"), (3 if picked_ else 1.5) * px)
 
 

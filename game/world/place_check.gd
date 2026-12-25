@@ -146,13 +146,14 @@ static func _roads(D: Dictionary, roads: Array, o: Array) -> void:
 
 static func _shape(E: Dictionary, kind: String, p: PackedVector2Array, streets: Array, o: Array) -> void:
 	var lot := kind in Edits.RINGS
-	var what: String = Edits.DRAWN[kind] + "en"
+	var what: String = Edits.DRAWN[kind] + ("n" if Edits.DRAWN[kind].ends_with("a") else "en")
 	var lim: float = -E.height.x0 - 5.0
 	for q in p: if maxf(absf(q.x), absf(q.y)) > lim: o.append([STOP, "%s går utanför kartan." % what, p[0]]); return
 	var meets := func(raw: Array) -> bool:
 		var ring := _ring(raw)
 		return ring.size() > 2 and not (Geometry2D.intersect_polygons(p, ring) if lot else Geometry2D.intersect_polyline_with_polygon(p, ring)).is_empty()
-	for b in E.b: if meets.call(b[1]): o.append([WARN, "%s går genom ett hus." % what, WorldGenerator._centre(_ring(b[1]))])
+	if not WorldGenerator.YARDS.has(kind):  # laid ground reaches up to the walls and in under them
+		for b in E.b: if meets.call(b[1]): o.append([WARN, "%s går genom ett hus." % what, WorldGenerator._centre(_ring(b[1]))])
 	for w in E.water: if meets.call(w): o.append([WARN, "%s ligger i vatten." % what, p[0]])
 	if kind != "parking": return
 	var on := _crossed(p, streets)
