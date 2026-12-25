@@ -26,7 +26,7 @@ const HOURS := [["Morgon 08:00", 8.0], ["Middag 12:00", 12.0], ["Eftermiddag 16:
 
 var screen := ""  # "", "start", "places", "journeys", "end", "rest", "resting", "editor", "loading", "pause", "gallery", "viewer", "lenses", "journal", "bingo"
 var has_save := false
-const VERSION := "49"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "50"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []

@@ -58,6 +58,9 @@ uniform vec3 HP[4];  // headlights of moving cars (traffic.gd): where they are, 
 uniform vec3 HD[4];
 uniform sampler2D ao_map : filter_linear_mipmap, repeat_disable;  // this tile's sky-light map (world_view.gd _ao_image): R what stands there over the ground /25.5 m; G a house's base mod 25.6 m (1: a crown)
 uniform vec4 ao_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: none
+uniform int SN=0;  // lit signs and filling stations near the camera (signs.gd): place and height over the ground; colour and reach
+uniform vec4 SG[12];
+uniform vec4 SH[12];
 uniform vec4 WN[32];  // nearest lit ground-floor windows: centre, outward angle (main.gd); an angle of 10 or 11 is a string of Christmas lights, warm or cold, that shines all round
 uniform sampler2D field_map : filter_linear, repeat_disable;  // this tile's arable land (generator.gd _fields): 1 on the land cover's arable points
 uniform vec4 field_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no fields
@@ -659,14 +662,20 @@ void fragment(){
     a*=mix(.55,1.,smoothstep(.12,.6,lp.y));  // the underside sits in its own shade: sills and wheel arches are dark where the body meets the ground
     m=4;}  // then it takes snow on the roof and bonnet like any solid
   if(g_rime>0.&&(m==12||m==5||(m==4&&col.a>9.5&&col.a<10.5)))a=mix(a,vec3(.84,.89,.97),g_rime*(.35+.45*vn3(P*7.)));
-  if(g_snow>0.&&m!=21&&m!=1&&m!=18&&m!=13&&m!=15&&m!=16&&m!=17&&m!=19&&m!=20){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
+  if(g_snow>0.&&m!=21&&m!=1&&m!=18&&m!=13&&m!=15&&m!=16&&m!=17&&m!=19&&m!=20&&(m!=27||col.a<.1)){float n=vn(P.xz*.3)*.55+vn(P.xz*1.3)*.3+h1(floor(P.xz*6.))*.15,th=1.-g_snow;
     float cov=smoothstep(th-.05,th+.05,n)*(m==4||(m>5&&m<9)?smoothstep(.75,.92,N.y):smoothstep(.3,.7,N.y));
     if(m==5||m==12)cov*=step(.42,vn3(P*2.2));
     if(m==2)cov*=.8+.15*vn(P.xz*.15);  // packed snow on the road, a little greyer in soft patches; a hard-edged pattern showed the road polygons as lilac planes
     if(m==3)cov=step(.6,g_snow)*.8;
     a=mix(a,vec3(.92,.94,.98)*(.95+.05*h1(floor(P.xz*9.))),cov);}
   if(m==26)a=col.a>.75?col.rgb*(col.a>.9?2.2:1.6):col.rgb*(col.a>.25?.7:1.);  // no snow on them
-  bool emis=m==26?col.a>.75:m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
+  bool neon=false;
+  if(m==27&&col.a>.1){neon=g_lamp_i>.05;  // a lit sign: by day its plastic, and glass tubes gone pale
+    float k=col.a,t=TIME;bool tube=k>.9||k<.5;
+    if(k>.3&&k<.5&&(fract(t*.13)<.12?h1(vec2(floor(t*17.),3.))<.55:h1(vec2(floor(t*3.),5.))<.06))neon=false;  // one that will not quite start
+    if(k<.3&&fract((P.x+P.z)*1.1+floor(t*6.)/3.)<.34)neon=false;  // bulbs that run
+    a=neon?(tube?col.rgb*2.+.22:col.rgb*1.25):k<.7&&k>.5?vec3(.86):tube?mix(col.rgb,vec3(.62),.5)*.8:col.rgb*.92;}
+  bool emis=m==27?neon:m==26?col.a>.75:m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
   vec3 li=g_amb*(.62+.38*N.y)+g_gnd*(.5-.5*N.y);  // sky/ground ambient, as in 04
   vec3 ib=max(vec3(g_ibl_r.x+dot(g_ibl_r.yzw,N),g_ibl_g.x+dot(g_ibl_g.yzw,N),g_ibl_b.x+dot(g_ibl_b.yzw,N)),vec3(.02));
   vec3 ib0=vec3(g_ibl_r.x,g_ibl_g.x,g_ibl_b.x);
@@ -690,6 +699,10 @@ void fragment(){
     vec2 n=vec2(cos(WN[i].w),sin(WN[i].w));float d=-dot(v.xz,n),lat=abs(dot(v.xz,vec2(-n.y,n.x)));
     if(d<-.05||d>6.)continue;float dl=length(v);
     ex+=a*win_col*g_lamp_i*g_fx*1.5*smoothstep(.1,.45,d)*exp(-d*.55)*smoothstep(.75+d*.5,.25+d*.3,lat)*(.35+.65*max(0.,dot(N,v/dl)))*step(-.3,v.y);}  // only what lies below the window
+  if(g_lamp_i>.05&&!emis&&m!=1&&m!=18&&SN>0){vec3 e=vec3(0.);for(int i=0;i<SN;i++){vec3 v=SG[i].xyz-P;float l=length(v);if(l>SH[i].w)continue;  // the signs' own colours on the ground and the walls round them
+    float c=v.y/l,aim=SH[i].w>20.?.04+.96*smoothstep(.34,.56,c):.2+.8*smoothstep(-.15,.5,c);  // a station's lamps sit in the ceiling and shine down: a pool with an edge
+    e+=a*SH[i].rgb*g_fx*aim*(.1+.9*max(0.,dot(N,v/l)))/(1.+l*l*.045)*smoothstep(SH[i].w,SH[i].w*.45,l);}
+    ex+=e/(1.+max(e.r,max(e.g,e.b))*.9);}  // snow and white walls keep the colour instead of burning out
   float keep=1.;
   if(m==18)li*=1.25;  // indoors a little brighter than the sky light alone, so rooms read from the street, not the sky blue, so paints read; a room gets no sun but where it falls through a window; this stands in for daylight bounced round it; the sun comes in through the engine's shadow map
   float alpha=1.;
@@ -720,6 +733,11 @@ void fragment(){
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
       float w=clamp(80./M.w,1.,7.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
       ex+=g_lamp_col*g_lamp_i*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*step(.35,h1(vec2(p.y,float(i))))*.9;}
+    if(g_lamp_i>.05)for(int i=0;i<SN;i++){  // and drawn out in the wet
+      vec4 M=VP*vec4(SG[i].x,SG[i].y-2.*SG[i].w,SG[i].z,1.),B=VP*vec4(SG[i].x,SG[i].y-SG[i].w,SG[i].z,1.);if(M.w<.5)continue;
+      vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
+      float w=clamp(SH[i].w*9./M.w,1.,12.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
+      ex+=SH[i].rgb*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*step(.35,h1(vec2(p.y,float(i)+80.)))*.7;}
     for(int i=0;i<4;i++){if(TL[i].y<0.)continue;
       vec4 M=VP*vec4(TL[i].x,TL[i].y-2.*TAIL_H,TL[i].z,1.),B=VP*vec4(TL[i].x,TL[i].y-TAIL_H,TL[i].z,1.);if(M.w<.5)continue;
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;

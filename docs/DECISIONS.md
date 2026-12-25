@@ -401,3 +401,11 @@ Do not rewrite history to make an old decision look inevitable.
 - Decision: some things happen only on their own date, in the living calendar, and are there to come across and photograph. Nothing announces them, counts them or rewards them.
 - They stand on open ground the generator finds, the same in every place, not on the town's real spot. Midsummer Eve moves in reality; here it has a fixed date, since the calendar has no weekdays.
 - Not included: people round the fire and the pole (the game has no people yet), light from the fireworks on the snow, Lucia, Easter fires, crayfish parties.
+
+## D-032 — Shops and filling stations are lit at night
+
+- Date: 2026-12-25
+- Status: Experiment (build 50). The owner asked for lit shop signs with 70s to 00s design, some neon, throwing much and clearly directed coloured light, and for filling stations with lamps, signs, a roof and fuel prices, in different colour temperatures. Film photographs of stations at night, sent by the owner, set the mood; no picture is copied.
+- Decision: signs are drawn from strokes in our own lettering. A mapped name is written out and a chain may keep its colour, but no logotype or emblem is drawn (the spirit of D-019).
+- Our guesses: which decade a shop has, the light's colour at each station, and the prices (11-12 kronor a litre, as in the 00s).
+- Not included: closing times (signs burn as long as the street lamps), and shadows from the signs' light, which passes through walls.
