@@ -131,6 +131,7 @@ const TREE_W := 2.0  # the strip of grass with a row of trees
 const KERB_H := .16  # sidewalk top above the ground
 const KERB_LOW := .06  # a lowered kerb: 2 cm above the carriageway (.04)
 const RAMP := 1.2  # metres from a lowered kerb up to full height
+const BEND_CUT := 12.0  # metres from the map's point a road's turn begins at most (_round_bends): the road moves up to a third of it inwards
 const CORNER_R := {service = 2.0, living_street = 3.0, residential = 4.0, unclassified = 4.0, tertiary = 6.0, secondary = 7.0, storgata = 6.0}  # kerb radius at a junction corner; the smaller arm's wins
 const CROSS := {"service": true, "footway": true, "path": true, "cycleway": true, "track": true, "bridleway": true}  # ways a sidewalk runs on across, its kerb lowered
 const WALK_A := .36  # a sidewalk is its street's asphalt, at a place across it with no wheel tracks (_wear)
@@ -385,6 +386,36 @@ static func _main_street(R: Array) -> Array:  # the wide stretch of Storgatan be
 		if k > 0: o.append([e[0], e[1].slice(0, k + 1)] + e.slice(2))
 		o.append(["storgata", e[1].slice(k)] + e.slice(2))
 	return o
+
+
+# The map has one point where a road turns, and drawn straight between the points it broke in an angle. Here each such corner of a car road becomes an
+# arc, before anything is laid out by the road. Not where another way joins or near the tile's edge, where the neighbour has its own copy.
+# shortcut: a bend just where one way ends and the next begins stays sharp; round it over both when one is seen
+static func _round_bends(R: Array, half: float) -> Array:
+	var used := {}
+	for e in R: for q in e[1]: used[Vector2(q[0], q[1])] = used.get(Vector2(q[0], q[1]), 0) + 1
+	return R.map(func(e: Array) -> Array:
+		if e[0] == "service" or not CARS.has(e[0]) or not _level(e): return e
+		var p := pts(e[1])
+		var o := [e[1][0]]
+		for i in range(1, p.size() - 1):
+			var u := p[i - 1].direction_to(p[i])
+			var v := p[i].direction_to(p[i + 1])
+			var turn := absf(u.angle_to(v))
+			var t := BEND_CUT
+			for q: Vector2 in [p[i - 1], p[i + 1]]:
+				var l := q.distance_to(p[i])
+				t = minf(t, minf(.48 * l, maxf(l - 14.0, .25 * l)) if used[q] > 1 or q == p[0] or q == p[-1] else .48 * l)  # straight up to a junction: its crossings and signs need the room, as does a car turning at a dead end  # as gentle as there is room for: nearly half way to the next point
+			if turn < .05 or t < .5 or used[p[i]] > 1 or maxf(absf(p[i].x), absf(p[i].y)) > half - 60.0:
+				o.append(e[1][i])
+				continue
+			var n := ceili(turn / .14)
+			for k in n + 1:
+				var f := float(k) / n
+				var q := (p[i] - u * t).lerp(p[i], f).lerp(p[i].lerp(p[i] + v * t, f), f)
+				if q.distance_to(Vector2(o[-1][0], o[-1][1])) >= 1.0: o.append([q.x, q.y])  # no stumps between two bends: a car hopped over them
+		o.append(e[1][-1])
+		return [e[0], o] + e.slice(2))
 
 
 # a road's width: the national road database's where build data carries it (tools/road_widths.py, the eighth field), else its class's
@@ -736,9 +767,11 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("")
 	for e in D.r: e[0] = CLASS_AS.get(e[0], e[0])
 	terrain = Terrain.new(D.height)
+	D.r = _round_bends(D.r, float(D.height.get("half", INF)))
+	cover = D.get("cover", {})
+	_parcels(D)
 	terrain.shape(D)
 	_lap("shape terrain")
-	cover = D.get("cover", {})
 	local_draws = true
 	bell_nodes = D.towers
 	D.r = _main_street(D.r)
@@ -2939,6 +2972,11 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 				quad(cls, col, at.call(q[0], y + minf(d0, dip.call(q[0]))), at.call(q[1], y + minf(d1, dip.call(q[1]))), at.call(q[2], y + minf(d1, dip.call(q[2]))), at.call(q[3], y + minf(d0, dip.call(q[3]))))
 			if worn and part != 2 and geo.has(ROAD): _wear(from, wi, a, u, w, (c0 + c) / 2)
 			if loose and part != 2 and geo.has(GRAVEL): _wear_gravel(from, a, u, w)
+			if loose and part != 2 and not deck.is_valid() and geo.has(GRAVEL) and geo[GRAVEL][0].size() > from:  # its grassy edge runs down into the ground: by a ditch it stood out as a ledge
+				for sg in [[q[0], q[1]], [q[3], q[2]]]:
+					if (sg[1] - sg[0]).dot(u) < .05: continue
+					var out: Vector2 = u.orthogonal() * signf((sg[0] - a).dot(u.orthogonal())) * .15
+					quad(GRAVEL, Color(1, 1, 1, .97), _on(sg[0], y), _on(sg[1], y), _on(sg[1] + out, -.02), _on(sg[0] + out, -.02))
 			if worn and part != 2 and not deck.is_valid() and geo[ROAD][0].size() > from:
 				for j in 2:
 					if x0[2 + j] > 0 or x[2 + j] > 0 or (walk and flank(roads[wi], j)[0] + flank(roads[wi], j)[1] > 0.0): continue  # a kerb, bays or trees
@@ -4136,20 +4174,19 @@ func _culverts() -> void:
 				var across := absf(v.cross(u))
 				if across < .5 or p[i].distance_to(p[j]) < 3.0: continue
 				var mid: Vector2 = p[i] + v * (by[0][0] + Terrain.DITCH_AT) / across
-				var half: float = (width(e) / 2 + (verge(e) + 2.4 if own else 1.1)) / across
+				var half: float = (width(e) / 2 + (verge(e) + 2.0 if own else 1.25)) / across  # just out of the bank: the mouth shows, not the pipe
 				var ends := [mid - u * half, mid + u * half]
 				if ends.any(func(q: Vector2) -> bool: return terrain.ditch(q) < Terrain.DITCH * .4): continue
 				var foot := ends.map(func(q: Vector2) -> Vector3:  # level with the ditch's bottom a little further on
 					var f: Vector2 = q + mid.direction_to(q) * .8
-					q += mid.direction_to(q) * .2
-					return Vector3(q.x, height(f.x, f.y) + .12, q.y))
+					return Vector3(q.x, height(f.x, f.y) + .06, q.y))
 				var a: Vector3 = foot[0]
 				var b: Vector3 = foot[1]
 				var along := (b - a).normalized()
 				var t := Transform3D(Basis(along.cross(Vector3.UP).normalized(), along, Vector3.UP).orthonormalized(), (a + b) / 2)
 				tri(SOLID, Color("#8f8d86"), Array(MeshKit.xf(MeshKit.cylinder(.2, .2, a.distance_to(b), 10), t)))
 				tri(SOLID, Color("#0c0c0a"), Array(MeshKit.xf(MeshKit.cylinder(.15, .15, a.distance_to(b) + .02, 10), t)))
-				culverts.append(mid)
+				culverts.append([mid, a, b])
 
 
 var ditch_rows := {}  # Vector2i cell of 4 m -> [[point in the middle of a ditch, water level in a wet spring, how readily it fills 0..1]]
@@ -4159,6 +4196,16 @@ var ditch_rows := {}  # Vector2i cell of 4 m -> [[point in the middle of a ditch
 # lower as the ditch dries, with a wet bank above it (world.gdshader, g_ditch). Some stretches stay dry, and where it slopes the water runs off
 func _ditch_water() -> void:
 	if terrain.ditched.is_empty(): return
+	var row := func(q: Vector2, u: Vector2) -> void:  # q in the middle of a ditch running along u
+		if terrain.ditch(q) < Terrain.DITCH * .5: return
+		var n := u.orthogonal()
+		var low := height(q.x, q.y)
+		var top := minf(low + .13, minf(height(q.x + n.x, q.y + n.y), height(q.x - n.x, q.y - n.y)) - .05)
+		if top < low + .03: return  # a bank, not a ditch
+		var w := q + terrain.org
+		var fills := clampf(.2 + .95 * _vn(w.x / 11.0, w.y / 11.0, 91) - 1.2 * absf(height(q.x + u.x * 2.5, q.y + u.y * 2.5) - height(q.x - u.x * 2.5, q.y - u.y * 2.5)), 0.0, 1.0)
+		ditch_rows.get_or_add(Vector2i((q / 4.0).floor()), []).append([q, top, fills])
+	for l in terrain.field_lines: for s in ceili(l[0].distance_to(l[1]) / 1.5) + 1: row.call(l[0].move_toward(l[1], s * 1.5), l[0].direction_to(l[1]))
 	for e in roads:
 		if e[0] not in Terrain.DITCH_ROADS or not _level(e): continue
 		var p := pts(e[1])
@@ -4166,17 +4213,8 @@ func _ditch_water() -> void:
 			var l := p[i].distance_to(p[i + 1])
 			if l < .3: continue
 			var u := p[i].direction_to(p[i + 1])
-			var n := u.orthogonal()
 			for sd in [-1.0, 1.0]:
-				for s in ceili(l / 1.5) + 1:
-					var q: Vector2 = p[i].move_toward(p[i + 1], s * 1.5) + n * sd * (width(e) / 2 + verge(e) + Terrain.DITCH_AT)
-					if terrain.ditch(q) < Terrain.DITCH * .5: continue
-					var low := height(q.x, q.y)
-					var top := minf(low + .13, minf(height(q.x + n.x, q.y + n.y), height(q.x - n.x, q.y - n.y)) - .05)
-					if top < low + .03: continue  # a bank, not a ditch
-					var w := q + terrain.org
-					var fills := clampf(.2 + .95 * _vn(w.x / 11.0, w.y / 11.0, 91) - 1.2 * absf(height(q.x + u.x * 2.5, q.y + u.y * 2.5) - height(q.x - u.x * 2.5, q.y - u.y * 2.5)), 0.0, 1.0)
-					ditch_rows.get_or_add(Vector2i((q / 4.0).floor()), []).append([q, top, fills])
+				for s in ceili(l / 1.5) + 1: row.call(p[i].move_toward(p[i + 1], s * 1.5) + u.orthogonal() * sd * (width(e) / 2 + verge(e) + Terrain.DITCH_AT), u)
 
 
 func _ditch_depth(q: Vector3) -> Vector2:  # [how deep under a wet spring's water the ground is at q, how readily it fills]; no ditch: (0, 0)
@@ -4199,7 +4237,7 @@ func _ditch_depth(q: Vector3) -> Vector2:  # [how deep under a wet spring's wate
 	return Vector2(deep if deep < 0.0 or terrain.ditch(at) > .02 else 0.0, fills / sum)  # none on a way that crosses lower down
 
 
-var culverts := []  # the middle of each, for the test
+var culverts := []  # [middle, end, end] of each, for the test
 const LUSH := Color("#46552c")  # the bottom of a ditch: damp, so greener and darker than the field beside it
 
 
@@ -5474,6 +5512,10 @@ const CH_CROP := 16
 const CH_ROWS := 17
 const CH_WRAP := 18  # and 19
 const HEADLAND := .62  # the field mask where the crop starts; between .5 and this a strip of grass (world.gdshader the same)
+const STRIP := 1.8  # half the width of the grass between two parcels (world.gdshader the same)
+const LEVEL := .04  # a field sloping less than this on average has its ditches
+var seeds := PackedVector4Array()  # the parcels (field_seeds)
+var borders := []  # [parcel, parcel, a, b, the direction from the first to the second]
 const CROP_TOP := 3.0  # a crop edge is built this tall; the shader lowers its top to the crop's height
 
 
@@ -5505,7 +5547,7 @@ func parcel_at(q: Vector2) -> int:  # the nearest seed's index in out.fields.see
 
 
 func crop_at(q: Vector2) -> int:  # what grows here (Crops.NAMES), -1 off the fields and on their grass headland
-	if field_mask(q.x, q.y) < HEADLAND: return -1
+	if field_mask(q.x, q.y) < HEADLAND or on_strip(q): return -1
 	var i := parcel_at(q)
 	return -1 if i < 0 else int(out.fields.seeds[i].z)
 
@@ -5530,6 +5572,94 @@ func field_seeds(pk: int, o: Vector2, lat: float) -> PackedVector4Array:  # the 
 	return seeds
 
 
+# The parcels and where two of them meet inside a field; on level ground, which drains badly, a ditch runs along the strip between them. Before the
+# ground is shaped
+func _parcels(D: Dictionary) -> void:
+	if cover.is_empty(): return
+	var oa: Array = D.get("area", {}).get("origin", [0, 0])
+	seeds = field_seeds(Pick.key(String(D.get("area", {}).get("name", "")), "fields"), Vector2(oa[0], oa[1]), float(D.get("area", {}).get("lat", Atmosphere.lat)))
+	var lo: float = cover.x0
+	var hi: float = cover.x0 + (cover.n - 1) * cover.step
+	for i in seeds.size():
+		var si := Vector2(seeds[i].x, seeds[i].y)
+		for j in range(i + 1, seeds.size()):
+			var sj := Vector2(seeds[j].x, seeds[j].y)
+			var mid := (si + sj) / 2
+			var d := (sj - si).orthogonal().normalized()
+			var t0 := -4000.0
+			var t1 := 4000.0
+			for k in seeds.size():  # the bisector, clipped to where i and j are the nearest seeds
+				if k == i or k == j: continue
+				var e := Vector2(seeds[k].x, seeds[k].y) - si
+				var off := (mid - (si + e / 2)).dot(e)
+				var rate := d.dot(e)
+				if absf(rate) < 1e-6:
+					if off > 0: t1 = t0 - 1
+				elif rate > 0: t1 = minf(t1, -off / rate)
+				else: t0 = maxf(t0, -off / rate)
+				if t0 >= t1: break
+			if t0 >= t1: continue
+			for ax in 2:  # and to the tile
+				if absf(d[ax]) < 1e-6: continue
+				var ta := (lo - mid[ax]) / d[ax]
+				var tb := (hi - mid[ax]) / d[ax]
+				t0 = maxf(t0, minf(ta, tb))
+				t1 = minf(t1, maxf(ta, tb))
+			var run := -1.0
+			var on := false
+			var t := t0
+			while t <= t1 + 2.0:  # the runs of it inside the fields
+				var q := mid + d * minf(t, t1)
+				var inside := t <= t1 and field_mask(q.x, q.y) > HEADLAND
+				if inside and not on: run = t
+				if not inside and on:
+					borders.append([i, j, mid + d * run, mid + d * minf(t, t1), si.direction_to(sj)])
+					_field_ditch(borders[-1][2], borders[-1][3])
+				on = inside
+				t += 2.0
+
+
+func _field_ditch(a: Vector2, b: Vector2) -> void:
+	var l := a.distance_to(b)
+	if l < 30.0: return
+	var u := a.direction_to(b)
+	var steep := 0.0
+	var n := ceili(l / 10.0)
+	for i in n:
+		var q := a.lerp(b, (i + .5) / n)
+		steep += Vector2(terrain.h0(q.x + 8, q.y) - terrain.h0(q.x - 8, q.y), terrain.h0(q.x, q.y + 8) - terrain.h0(q.x, q.y - 8)).length() / 16.0 / n
+	if steep > LEVEL: return
+	var ends := []
+	for e in [[a, -u], [b, u]]:  # out over the grass at the field's edge, to the road's ditch where there is one
+		var q: Vector2 = e[0]
+		for k in 8:
+			var to: Vector2 = q + e[1]
+			var fm := field_mask(to.x, to.y)
+			if fm < .15 or (fm > HEADLAND and not on_strip(to)): break  # the forest; a third parcel's crop
+			q = to
+		ends.append(q)
+	terrain.field_lines.append(ends)
+
+
+func on_strip(q: Vector2) -> bool:  # on the grass between two parcels (world.gdshader field() the same)
+	var a := INF
+	var b := INF
+	var sa := Vector2.ZERO
+	var sb := Vector2.ZERO
+	for s in seeds:
+		var p := Vector2(s.x, s.y)
+		var d := q.distance_squared_to(p)
+		if d < a:
+			b = a
+			sb = sa
+			a = d
+			sa = p
+		elif d < b:
+			b = d
+			sb = p
+	return b < INF and b - a < 2.0 * STRIP * sa.distance_to(sb)
+
+
 func _fields(D: Dictionary) -> void:
 	if cover.is_empty(): return
 	var st: float = cover.step
@@ -5543,19 +5673,19 @@ func _fields(D: Dictionary) -> void:
 				img.set_pixel(i, j, Color.WHITE)
 				any = true
 	if not any: return
+	if seeds.is_empty(): return
+	var pk := Pick.key(String(D.get("area", {}).get("name", "")), "fields")
 	var oa: Array = D.get("area", {}).get("origin", [0, 0])
 	var o := Vector2(oa[0], oa[1])
-	var pk := Pick.key(String(D.get("area", {}).get("name", "")), "fields")
-	var seeds := field_seeds(pk, o, float(D.get("area", {}).get("lat", Atmosphere.lat)))
-	if seeds.is_empty(): return
 	out.fields = {img = img, rect = Vector4(lo - st / 2, lo - st / 2, 1.0 / (cover.n * st), 1.0 / (cover.n * st)), seeds = seeds}
 	var v := PackedVector3Array()
 	var c := PackedColorArray()
-	var edge := func(a: Vector2, b: Vector2, k: int) -> void:  # a crop's side from a to b, in pieces that follow the ground
+	var edge := func(a: Vector2, b: Vector2, k: int, inn: Vector2) -> void:  # a crop's side from a to b, in pieces that follow the ground; inn: into the crop
 		var n := maxi(1, ceili(a.distance_to(b) / 1.5))  # short pieces: the shader gives each top corner its own height, a ragged edge
 		for s in n:
 			var p := a.lerp(b, float(s) / n)
 			var q := a.lerp(b, float(s + 1) / n)
+			if on_strip((p + q) / 2 + inn): continue
 			var pb := Vector3(p.x, height(p.x, p.y) - .1, p.y)
 			var qb := Vector3(q.x, height(q.x, q.y) - .1, q.y)
 			var lo_c := Color((k + .5) / 16.0, 0, 0, 0)
@@ -5581,49 +5711,11 @@ func _fields(D: Dictionary) -> void:
 				a += nrm * 1.2
 				b += nrm * 1.2
 				var pi := parcel_at((a + b) / 2)
-				edge.call(a, b, int(seeds[pi].z))
+				edge.call(a, b, int(seeds[pi].z), Vector2.ZERO)
 				if not rims.has(pi): rims[pi] = []
 				rims[pi].append([a, b, nrm])
-	for i in seeds.size():  # inside a field, where two parcels with different crops meet: each crop's side, back to back
-		var si := Vector2(seeds[i].x, seeds[i].y)
-		for j in range(i + 1, seeds.size()):
-			if seeds[i].z == seeds[j].z: continue
-			var sj := Vector2(seeds[j].x, seeds[j].y)
-			var mid := (si + sj) / 2
-			var d := (sj - si).orthogonal().normalized()
-			var t0 := -4000.0
-			var t1 := 4000.0
-			for k in seeds.size():  # the bisector, clipped to where i and j are the nearest seeds
-				if k == i or k == j: continue
-				var e := Vector2(seeds[k].x, seeds[k].y) - si
-				var off := (mid - (si + e / 2)).dot(e)
-				var rate := d.dot(e)
-				if absf(rate) < 1e-6:
-					if off > 0: t1 = t0 - 1
-				elif rate > 0: t1 = minf(t1, -off / rate)
-				else: t0 = maxf(t0, -off / rate)
-				if t0 >= t1: break
-			if t0 >= t1: continue
-			for ax in 2:  # and to the tile
-				if absf(d[ax]) < 1e-6: continue
-				var ta := (lo - mid[ax]) / d[ax]
-				var tb := (hi - mid[ax]) / d[ax]
-				t0 = maxf(t0, minf(ta, tb))
-				t1 = minf(t1, maxf(ta, tb))
-			var w := (sj - si).normalized() * .03
-			var run := -1.0
-			var t := t0
-			while t <= t1 + 2.0:  # the runs of it inside the fields
-				var q := mid + d * minf(t, t1)
-				var inside := t <= t1 and field_mask(q.x, q.y) > HEADLAND
-				if inside and run < 0: run = t
-				if not inside and run >= 0:
-					var a := mid + d * run
-					var b := mid + d * minf(t, t1)
-					edge.call(a - w, b - w, int(seeds[i].z))
-					edge.call(a + w, b + w, int(seeds[j].z))
-					run = -1.0
-				t += 2.0
+	for m in borders:  # inside a field, where two parcels meet: each crop's side along the strip of grass between them
+		for sd in [-1.0, 1.0]: edge.call(m[2] + m[4] * sd * STRIP, m[3] + m[4] * sd * STRIP, int(seeds[m[0 if sd < 0 else 1]].z), m[4] * sd * .2)
 	if not v.is_empty(): out.meshes.append({cls = CROP, verts = v, cols = c})
 	var bales := []
 	for pi in rims:  # ley parcels: a row of wrapped bales along the longest stretch of their edge, away from roads and houses
@@ -5644,7 +5736,7 @@ func _fields(D: Dictionary) -> void:
 		var colour := Color("#e6e6de") if Pick.at(pk, a + o, 1.0, CH_WRAP) < .7 else Color("#a8c09a") if Pick.at(pk, a + o, 1.0, CH_WRAP + 1) < .6 else Color("#2c2e2c")
 		for s in int(l / 1.25):
 			var q: Vector2 = a + u * (.6 + s * 1.25) + best[2] * -.6
-			if in_street(q, 1.5) or _house_dist(q, 5.0) < 5.0: continue
+			if in_street(q, 1.5) or _house_dist(q, 5.0) < 5.0 or terrain.ditch(q) > .05: continue
 			bales.append([q.x, q.y, atan2(u.x, u.y), Color(colour.r, colour.g, colour.b, (k + .5) / 16.0)])
 	var bale := MeshKit.xf(MeshKit.cylinder(.62, .62, 1.2, 12), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, .62, 0)))  # lying, its axis along z
 	inst(bale, bales, func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, it[2]), Vector3(it[0], 0, it[1])),
@@ -5654,7 +5746,7 @@ func _fields(D: Dictionary) -> void:
 func _stone_row(a: Vector2, b: Vector2, stones: Array) -> void:
 	var m := (a + b) / 2
 	if _hash(floorf(m.x / 60), floorf(m.y / 60), 15) > .75 or _hash(m.x, m.y, 16) < .12: return  # whole fields without, and gaps
-	if _house_dist(m, 25.0) < 25.0 or _wet(m.x, m.y) or in_street(m, 2.0) or _on_way(a, b, .45): return
+	if _house_dist(m, 25.0) < 25.0 or _wet(m.x, m.y) or in_street(m, 2.0) or _on_way(a, b, .45) or [a, m, b].any(func(q: Vector2) -> bool: return terrain.ditch(q) > .05): return
 	var l := a.distance_to(b)
 	var u := (b - a) / l
 	var yaw := atan2(-u.y, u.x)

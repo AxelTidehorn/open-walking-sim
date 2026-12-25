@@ -29,6 +29,30 @@ func _initialize() -> void:
 					shallow += int(G.height(q.x, q.y) > G.height(c.x, c.y) - .1 and T.h0(q.x, q.y) < G.height(c.x, c.y) + .1)
 	print("ditches %d m, %d fine cells of %d, %d culverts; level with the road %d" % [dug, T.ditched.size(), T.fine.size(), G.culverts.size(), shallow])
 	ok = dug > 3000 and on_way == 0 and G.culverts.size() > 3 and shallow * 5 < dug / 20 and ok
+	var bare := 0  # between the fields: on the strip of grass, never in the crop
+	var field := 0
+	for l in T.field_lines:
+		for k in int(l[0].distance_to(l[1])):
+			var q: Vector2 = l[0].move_toward(l[1], k)
+			if T.ditch(q) < .25: continue
+			field += 1
+			bare += int(G.crop_at(q) >= 0)
+	print("ditches between fields %d m, in a crop %d" % [field, bare])
+	ok = field > 1000 and bare == 0 and ok
+	# no road turns in an angle where the map has a single point (WorldGenerator._round_bends)
+	var used := {}
+	for e in G.roads: for q in WorldGenerator.pts(e[1]): used[q] = used.get(q, 0) + 1
+	var sharp := 0
+	for e in G.roads:
+		if e[0] == "service" or not WorldGenerator.CARS.has(e[0]) or not WorldGenerator._level(e): continue
+		var p := WorldGenerator.pts(e[1])
+		for i in range(1, p.size() - 1):
+			if minf(p[i].distance_to(p[0]), p[i].distance_to(p[-1])) < 6.0: continue  # a hook of a few metres at a dead end: no room for a bend
+			if used[p[i]] > 1 or minf(p[i - 1].distance_to(p[i]), p[i].distance_to(p[i + 1])) < .8 or maxf(absf(p[i].x), absf(p[i].y)) > 1200: continue
+			if absf(p[i - 1].direction_to(p[i]).angle_to(p[i].direction_to(p[i + 1]))) > .6:
+				sharp += 1
+				print("a sharp bend at ", p[i], " ", e[0])
+	ok = sharp == 0 and ok
 	var by_house := 0
 	for b in D.b: for q in WorldGenerator.pts(b[1]): by_house += int(T.ditch(q + Vector2(20, 0)) > 0.0)
 	var by_walk := 0

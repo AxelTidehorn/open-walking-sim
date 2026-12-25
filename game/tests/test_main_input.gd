@@ -142,9 +142,8 @@ func _init() -> void:
 	_check(m.playing and m.world != null and m.area == "moheda" and not m.menu.visible and not m.menu.has_node("StartSlides"), "new walk did not start in Moheda")
 	_check(Vector2(m.player.x, m.player.z) == Vector2(m.world.spawn.x, m.world.spawn.y), "not at the spawn")
 	# #38: a paused walk stands still: cars, their spawn timer, the walker and the clock
-	for i in 600:
-		if m.traffic.cars.size() > 0: break
-		await process_frame
+	var until := Time.get_ticks_msec() + 20000  # not in frames: four in ten tries find no street for a car, and the next comes 3 s later
+	while m.traffic.cars.is_empty() and Time.get_ticks_msec() < until: await process_frame
 	m.walker.vel = Vector2(1.2, 0.0)
 	m.act(KEY_ESCAPE)
 	_check(m.menu.screen == "pause" and m.walker.vel == Vector2.ZERO, "pause did not stop the walker")

@@ -185,7 +185,7 @@ func _build(k: Vector2i, tile: Dictionary) -> Array:  # what grows in a cell: [g
 	var lm: Vector2 = local + Vector2(.5, .5) * CELL
 	var near := INF
 	for sd in seeds: near = minf(near, lm.distance_to(Vector2(sd.x, sd.y)))
-	var here := range(seeds.size()).filter(func(i: int) -> bool: return lm.distance_to(Vector2(seeds[i].x, seeds[i].y)) <= near + CELL * 1.5)  # the others are nearest to no point of this square
+	var here := range(seeds.size()).filter(func(i: int) -> bool: return lm.distance_to(Vector2(seeds[i].x, seeds[i].y)) <= near + CELL * 2.0)  # the others are nearest to no point of this square
 	for pi: int in here:
 		var sd := seeds[pi]
 		var crop := int(sd.z)
@@ -193,7 +193,7 @@ func _build(k: Vector2i, tile: Dictionary) -> Array:  # what grows in a cell: [g
 		var across := Vector2(-sin(sd.w), cos(sd.w))
 		var along := Vector2(cos(sd.w), sin(sd.w))
 		for q in lattice(local, sd):
-			if g.field_mask(q.x, q.y) < WorldGenerator.HEADLAND or here.any(func(i: int) -> bool: return q.distance_squared_to(Vector2(seeds[i].x, seeds[i].y)) < q.distance_squared_to(Vector2(sd.x, sd.y))) or g.in_street(q, .3): continue
+			if g.field_mask(q.x, q.y) < WorldGenerator.HEADLAND or here.any(func(i: int) -> bool: return i != pi and q.distance_squared_to(Vector2(seeds[i].x, seeds[i].y)) - q.distance_squared_to(Vector2(sd.x, sd.y)) < 2.0 * WorldGenerator.STRIP * Vector2(sd.x, sd.y).distance_to(Vector2(seeds[i].x, seeds[i].y))) or g.in_street(q, .3): continue
 			var r := fposmod(sin((q.x + tile.o.x) * 127.1 + (q.y + tile.o.y) * 311.7) * 43758.5453, 1.0)
 			if ley: q += Vector2(r - .5, fposmod(r * 57.0, 1.0) - .5) * SPACING
 			else: q += along * (r - .5) * .15
@@ -222,7 +222,7 @@ func _wild(g: WorldGenerator, to: Vector2, o: Vector2, xs: Array[Transform3D], c
 			var r2 := fposmod(r * 57.0, 1.0)
 			var q: Vector2 = o + (Vector2(i, j) + Vector2(r, r2)) * (CELL / side) - to
 			var fm := g.field_mask(q.x, q.y)
-			if fm >= WorldGenerator.HEADLAND: continue  # the crop's
+			if fm >= WorldGenerator.HEADLAND and not g.on_strip(q): continue  # the crop's
 			var w := q + to
 			var u := clampf(patch.get_noise_2d(w.x * 9.0, w.y * 9.0) + .5, 0.0, 1.0)
 			var kind := -1

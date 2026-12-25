@@ -519,8 +519,9 @@ float folds(vec3 P,vec3 N,float dist){  // soft, uneven vertical folds in fabric
 // a field (generator.gd _fields): the parcel's crop on the day, as soil, rows, tramlines, stubble, swaths and flowers; px the pixel's size in metres
 vec3 field(vec3 a,vec3 P,float fm,float px,float near){  // near: 1 where the blades stand round the walker
   if(fm+(vn(P.xz*.4)-.5)*.08<.62)return a;  // the headland: the ground's own grass
-  float bd=1e12;int bi=0;
-  for(int i=0;i<128;i++){if(i>=FPN)break;vec2 d=P.xz-FP[i].xy;float dd=dot(d,d);if(dd<bd){bd=dd;bi=i;}}
+  float bd=1e12,b2=1e12;int bi=0,bj=0;
+  for(int i=0;i<128;i++){if(i>=FPN)break;vec2 d=P.xz-FP[i].xy;float dd=dot(d,d);if(dd<bd){b2=bd;bj=bi;bd=dd;bi=i;}else if(dd<b2){b2=dd;bj=i;}}
+  if(FPN>1&&(b2-bd)*.5/max(distance(FP[bi].xy,FP[bj].xy),1.)<1.75+(vn(P.xz*.7)-.5)*.5+(vn(P.xz*3.1)-.5)*.45+(vn(P.xz*13.)-.5)*.35*fd(.08,px))return a;  // the strip between two parcels (generator.gd STRIP)
   vec4 fp=FP[bi];int k=int(fp.z+.5);
   vec4 c0=texelFetch(g_crops,ivec2(k,0),0),c1=texelFetch(g_crops,ivec2(k,1),0);
   vec2 rd=vec2(cos(fp.w),sin(fp.w)),q=P.xz-fp.xy,u=vec2(dot(q,vec2(-rd.y,rd.x)),dot(q,rd));  // u.x across the rows, u.y along them
