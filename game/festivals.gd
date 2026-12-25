@@ -42,7 +42,7 @@ func _init(view: WorldView) -> void:
 	for i in 14: a.bar("2a2523", Vector3(sin(i * 2.4), .08, cos(i * 2.4)) * Vector3(i * .16, 1, i * .16), Vector3(sin(i * 2.4 + 1.0), .1, cos(i * 2.4 + 1.0)) * Vector3(i * .16, 1, i * .16), .09)
 	_show(a, ash)
 	_show(_pole(), pole)
-	fire = _cloud(load("res://shaders/bonfire.gdshader"), _quad(), 190, func(i: int) -> Color: return Color(_u(i, 1), _u(i, 2), 0.0 if i < 110 else 1.0 if i < 160 else 2.0, _u(i, 3)))
+	fire = _cloud(load("res://shaders/bonfire.gdshader"), _quad(), 560, func(i: int) -> Color: return Color(_u(i, 1), _u(i, 2), 0.0 if i < 150 else 1.0 if i < 390 else 2.0 if i < 430 else 3.0 if i < 490 else 4.0, _u(i, 3)))
 	fire.position = pile.position
 	fire.visible = false
 	var strip := _strip()
@@ -72,13 +72,14 @@ static func burning(day: int, hour: float) -> float:  # 0..1, the bonfire
 # shutter: a picture is being taken; returns the bangs heard this frame, [0..1 how near]
 func tick(dt: float, eye: Vector3, day: int, hour: float, shutter: bool, wind: Vector2) -> Array:
 	var burn := burning(day, hour) if meadow != null else 0.0
-	pile.visible = meadow != null and day >= PILE[0] and day <= PILE[1] and hour + 24.0 * (day - PILE[1]) < FIRE_FROM + 1.5
+	pile.visible = meadow != null and day >= PILE[0] and day <= PILE[1] and hour + 24.0 * (day - PILE[1]) < 23.0
 	ash.visible = meadow != null and not pile.visible and day >= PILE[1] and day < PILE[1] + 25
 	pole.visible = meadow != null and day >= POLE[0] and day <= POLE[1]
 	fire.visible = burn > .02
 	fire.material_override.set_shader_parameter("burn", burn)
 	fire.material_override.set_shader_parameter("wind", wind)
 	world.fire = Vector4(fire.position.x, fire.position.y + 1.8, fire.position.z, 12.0 + .9 * burn) if fire.visible else Vector4(0, -1000, 0, 0)
+	world.post.set_shader_parameter("fire", Vector4(fire.position.x, fire.position.y, fire.position.z, burn if fire.visible else 0.0))
 	if meadow != null:
 		_stand("pile", meadow, 2.3, pile.visible or fire.visible)
 		_stand("pole", meadow, .25, pole.visible)
