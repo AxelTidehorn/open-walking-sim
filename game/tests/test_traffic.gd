@@ -88,6 +88,38 @@ func _check_buses(w: WorldView) -> int:  # Moheda's two lines run map edge to ma
 	return bad
 
 
+func _check_fuel(w: WorldView) -> int:  # cars stand at the pumps, clear of posts and pumps, in the walker's way, and change only while one is far away
+	var bad := 0
+	var t = TR.new(w)
+	if t.fuel.size() != 4: print("FAIL lanes at Moheda's two stations: ", t.fuel.size()); return 1
+	var here := Vector2(t.fuel[0].at.x, t.fuel[0].at.z)
+	for f in t.fuel:
+		var u := Vector2(sin(f.yaw), cos(f.yaw))
+		for k in range(-3, 4): if w.blocked(f.at.x + u.x * k, f.at.z + u.y * k): bad += 1; print("FAIL something stands in a lane at the pumps, ", k); break
+	var stood := 0
+	var changes := 0
+	for i in 60:
+		var was: Array = t.fuel.map(func(f): return f.car.get("node"))
+		t._refuel(400.0, here + Vector2(900, 0), 12.0)
+		if t.fuel.map(func(f): return f.car.get("node")) != was: changes += 1
+		for f in t.fuel:
+			if f.car.is_empty(): continue
+			stood += 1
+			if not w.blocked(f.car.pos.x, f.car.pos.y): bad += 1; print("FAIL one walks through a car at the pumps"); break
+	if stood < 60 or stood > 180 or changes < 30: bad += 1; print("FAIL cars at the pumps: ", stood, " of 240, changes ", changes)
+	var still: Array = t.fuel.map(func(f): return f.car.get("node"))
+	for i in 20: t._refuel(400.0, here, 12.0)
+	if t.fuel.slice(0, 2).map(func(f): return f.car.get("node")) != still.slice(0, 2): bad += 1; print("FAIL a car at the pumps comes or goes before one's eyes")
+	t._refuel(400.0, here + Vector2(900, 0), 12.0)
+	t.tick(0.0, Vector3(here.x, 0, here.y), true, true, 21.0)
+	var parked: int = t.fuel.filter(func(f): return not f.car.is_empty()).size()
+	if w.dyn_tails.size() != 2 * parked or not w.dyn_beams.is_empty(): bad += 1; print("FAIL no lamps on at the pumps")
+	for f in t.fuel: if not f.car.is_empty(): w.unblock(f.car.box)
+	print("at the pumps: ", stood, " of 240, changes ", changes)
+	t.free()
+	return bad
+
+
 func _check_trucks(w: WorldView) -> int:  # each truck drives its roads with turning wheels; the timber trailer follows on the road; the refuse truck stops on its round
 	var bad := 0
 	for kind in TR.TRUCKS:
@@ -245,6 +277,7 @@ func _initialize() -> void:
 	if foot.size.z < 5.0 or foot.size.x > 2.5 or TR.CONTACT_UP.S < 0.0: bad += 1; print("FAIL the dark under a car lies across it or in the road ", foot.size)
 	if _check_ride(): bad += 1; print("FAIL suspension response")
 	bad += _check_turns(t)
+	bad += _check_fuel(w)  # first: the others leave their cars standing at the pumps
 	bad += _check_buses(w)
 	bad += _check_trucks(w)
 	bad += _check_country(w)
@@ -267,7 +300,7 @@ func _initialize() -> void:
 		t.tick(.05, cam, i > 900, false)
 		for q in w.dyn_tails:  # lit (the last 45 s): each car's tail-lamp lights sit behind it, for world.gdshader's TL
 			tails += 1
-			for c in t.cars:
+			for c in t.cars + t.fuel.map(func(f: Dictionary) -> Dictionary: return f.car).filter(func(o: Dictionary) -> bool: return not o.is_empty()):
 				var rel := Vector2(q.x - c.pos.x, q.z - c.pos.y)
 				if rel.length() < 12.0 and rel.dot(Vector2(sin(c.yaw), cos(c.yaw))) < -1.5: behind += 1; break
 		for c in t.cars:

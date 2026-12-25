@@ -31,6 +31,7 @@ global uniform vec3 g_sky_hor;
 global uniform vec3 g_sky_top;
 global uniform vec3 g_lamp_col;
 global uniform float g_lamp_i;
+global uniform float g_shut;  // how many of the closing hours have gone (signs.gd SHUTS)
 global uniform float g_wet;
 global uniform float g_fx;
 global uniform float g_shader_lamps;
@@ -670,7 +671,7 @@ void fragment(){
     a=mix(a,vec3(.92,.94,.98)*(.95+.05*h1(floor(P.xz*9.))),cov);}
   if(m==26)a=col.a>.75?col.rgb*(col.a>.9?2.2:1.6):col.rgb*(col.a>.25?.7:1.);  // no snow on them
   bool neon=false;
-  if(m==27&&col.a>.1){neon=g_lamp_i>.05;  // a lit sign: by day its plastic, and glass tubes gone pale
+  if(m==27&&col.a>.1){float late=floor((ceil(col.a*5.-.03)/5.-col.a)/.02+.5);neon=g_lamp_i>.05&&(late<.5||late+g_shut<3.5);  // a lit sign: by day its plastic, and glass tubes gone pale
     float k=col.a,t=TIME;bool tube=k>.9||k<.5;
     if(k>.3&&k<.5&&(fract(t*.13)<.12?h1(vec2(floor(t*17.),3.))<.55:h1(vec2(floor(t*3.),5.))<.06))neon=false;  // one that will not quite start
     if(k<.3&&fract((P.x+P.z)*1.1+floor(t*6.)/3.)<.34)neon=false;  // bulbs that run

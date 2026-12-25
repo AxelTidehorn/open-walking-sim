@@ -366,6 +366,7 @@ func weather_name() -> String:
 	return n % RAINS[state.get("rain_kind", 1)]["snow" if cold(state.season) else "name"] if "%s" in n else n
 
 
+var signs_shut := 0  # Signs.shut
 var yule_now := Vector2.ZERO  # yule() as last applied
 
 
@@ -673,6 +674,8 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_stakes", float(today() >= 274 or today() <= 151))  # 1 October to 31 May
 	yule_now = yule(today(), state.hour, lit)
 	RenderingServer.global_shader_parameter_set("g_yule", yule_now)
+	signs_shut = Signs.shut(state.hour)
+	RenderingServer.global_shader_parameter_set("g_shut", float(signs_shut))
 	for k in ["gm", "lm", "bare", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, S.get(k, 0.0))
 	post.set_shader_parameter("sun_dir", sd)
 	post.set_shader_parameter("bank", Vector3(to_bank.x, to_bank.y, absf(bank)))
