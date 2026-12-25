@@ -232,6 +232,7 @@ func _wild(g: WorldGenerator, to: Vector2, o: Vector2, xs: Array[Transform3D], c
 			elif fm >= .5: kind = Crops.MEADOW  # the field's grass headland
 			else:  # ragged borders between the covers
 				kind = wild(g.cover_at(q.x + (r2 - .5) * 8.0, q.y + (fposmod(r * 131.0, 1.0) - .5) * 8.0), u)
+			if fm < .5 and g.terrain.ditch(q) > .2: kind = Crops.MEADOW  # nobody mows a ditch's bottom
 			if kind < 0 or mown.any(func(p: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(q, p)) or g.in_street(q, .5) or g.near_building(q.x, q.y, 1.5): continue
 			var s := .8 + .4 * fposmod(r * 131.0, 1.0)
 			var at := Transform3D(Basis(Vector3.UP, r * TAU).scaled(Vector3(s, 1, s)), Vector3(w.x, g.height(q.x, q.y), w.y))

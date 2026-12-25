@@ -374,7 +374,7 @@ func near_road(x: float, z: float, d: float) -> bool:
 	return false
 
 
-func _main_street(R: Array) -> Array:  # the wide stretch of Storgatan becomes a road class of its own
+static func _main_street(R: Array) -> Array:  # the wide stretch of Storgatan becomes a road class of its own
 	var o := []
 	for e in R:
 		var k := -1
@@ -796,6 +796,7 @@ func build(D: Dictionary) -> Dictionary:
 	_props(D, lamps[0])  # last, and from prng: nothing the main random stream placed moves
 	_traffic_signs(D)
 	_road_posts()
+	_culverts()
 	_name_signs(D)
 	_school_yards()
 	_free_cars()
@@ -2918,7 +2919,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 			var from: int = geo[cls][0].size() if geo.has(cls) else 0
 			var mid: float = from_start + (cs[s - 1][1] + cs[s][1]) / 2
 			if part == 2 or gone.any(func(g: Array) -> bool: return mid > g[0] and mid < g[1]) or ((q[1] - q[0]).dot(u) < .01 and (q[2] - q[3]).dot(u) < .01): pass
-			elif not deck.is_valid() and (loose and (_sags(q[0], q[3]) or _sags(q[1], q[2])) or _bulges(q)): _drape(q, cls, col, y, Callable(), dip)  # the ground would show through a flat quad (as grass)
+			elif not deck.is_valid() and (_sags(q[0], q[3]) or _sags(q[1], q[2]) or _bulges(q)): _drape(q, cls, col, y, Callable(), dip)  # the ground would show through a flat quad (as grass)
 			elif deck.is_valid():  # ~1 m pieces, so a deck end follows the bank it rests on
 				var g := ceili(q[0].distance_to(q[3]))
 				var h := ceili(q[0].distance_to(q[1]))
@@ -3604,6 +3605,7 @@ func _bend(node: Vector2, A: Array, B: Array) -> void:  # a round of carriageway
 
 # whether the ground dips under a road between its two edges: a piece laid flat over that ends higher than the next one that follows it, and the grass shows in the slit
 func _sags(a: Vector2, b: Vector2) -> bool:
+	for q in [a, b]: if terrain.split.has(Vector2i(((q - Vector2.ONE * terrain.x0) / terrain.step).floor())): return false  # in an underpass the ground is cut finer than a drape can follow
 	var ya := height(a.x, a.y)
 	var yb := height(b.x, b.y)
 	for k in [.25, .5, .75]:
@@ -3629,6 +3631,9 @@ func _bulges(q: PackedVector2Array) -> bool:  # would the ground show through th
 	var r := Rect2(a, Vector2.ZERO)
 	for p in q: r = r.expand(p)
 	var g := terrain.step / terrain.F  # the fine grid; the coarse one's vertices are on it
+	if not terrain.ditched.is_empty():
+		for p in q:
+			if terrain.ditched.has(Vector2i(((p - Vector2.ONE * terrain.x0) / terrain.step).floor())): g = terrain.step / terrain.F / 2; break
 	var x0 := terrain.x0
 	# most ground is plain enough: it is flat between its own vertices, so where none of those round the quad stands over either triangle's
 	# plane, nothing between them does (an underpass's walls cut the ground finer, there the points below are asked)
@@ -4027,6 +4032,45 @@ func _railway() -> void:
 
 
 # ground: one big grid with mottled colour; the stroke pass turns the mottling into paint
+# a concrete pipe under each way that crosses a ditch (terrain.gd ditch), its two mouths in the ditch's bottom
+func _culverts() -> void:
+	var nodes := {}  # the points of roads with ditches -> [half width incl. verge, along]
+	for e in roads:
+		if e[0] not in Terrain.DITCH_ROADS or not _level(e): continue
+		var p := pts(e[1])
+		for i in p.size(): nodes[p[i]] = [width(e) / 2 + shoulder(e), p[maxi(i - 1, 0)].direction_to(p[mini(i + 1, p.size() - 1)])]
+	for e in roads:
+		if e[0] in Terrain.DITCH_ROADS or not _level(e): continue
+		var p := pts(e[1])
+		for i in p.size():
+			if not nodes.has(p[i]): continue
+			var u: Vector2 = nodes[p[i]][1]
+			for j in [i - 1, i + 1]:
+				if j < 0 or j >= p.size(): continue
+				var v := p[i].direction_to(p[j])
+				var across := absf(v.cross(u))
+				if across < .5 or p[i].distance_to(p[j]) < 3.0: continue
+				var mid: Vector2 = p[i] + v * (nodes[p[i]][0] + 1.5) / across
+				var half: float = (width(e) / 2 + 1.1) / across
+				var ends := [mid - u * half, mid + u * half]
+				if ends.any(func(q: Vector2) -> bool: return terrain.ditch(q) < Terrain.DITCH * .4): continue
+				var foot := ends.map(func(q: Vector2) -> Vector3:  # level with the ditch's bottom a little further on
+					var f: Vector2 = q + mid.direction_to(q) * .8
+					q += mid.direction_to(q) * .2
+					return Vector3(q.x, height(f.x, f.y) + .12, q.y))
+				var a: Vector3 = foot[0]
+				var b: Vector3 = foot[1]
+				var along := (b - a).normalized()
+				var t := Transform3D(Basis(along.cross(Vector3.UP).normalized(), along, Vector3.UP).orthonormalized(), (a + b) / 2)
+				tri(SOLID, Color("#8f8d86"), Array(MeshKit.xf(MeshKit.cylinder(.2, .2, a.distance_to(b), 10), t)))
+				tri(SOLID, Color("#0c0c0a"), Array(MeshKit.xf(MeshKit.cylinder(.15, .15, a.distance_to(b) + .02, 10), t)))
+				culverts.append(mid)
+
+
+var culverts := []  # the middle of each, for the test
+const LUSH := Color("#46552c")  # the bottom of a ditch: damp, so greener and darker than the field beside it
+
+
 func _ground(D: Dictionary) -> void:
 	var tint := []  # [polygon, colour, bounds]: forest floor, and grassy land use that OSM maps
 	if cover.is_empty(): for f in D.forest: tint.append([pts(f), "#3a4a30"])  # with land cover, the forest floor comes from it
@@ -4050,12 +4094,9 @@ func _ground(D: Dictionary) -> void:
 	for idx in (N + 1) * (N + 1): gp.append(Vector3(-S / 2 + S * (idx % (N + 1)) / N, terrain.h[idx], -S / 2 + S * (idx / (N + 1)) / N))
 	var v := PackedVector3Array()
 	var c := PackedColorArray()
-	var F := terrain.F
 	var mud := Color("#3a3a2c")
 	var fp := PackedVector3Array()  # a shaped cell's fine points and their colours, each once
 	var fc := PackedColorArray()
-	fp.resize((F + 1) * (F + 1))
-	fc.resize((F + 1) * (F + 1))
 	for j in N:
 		for i in N:
 			var k := j * (N + 1) + i
@@ -4063,6 +4104,9 @@ func _ground(D: Dictionary) -> void:
 				v.append(gp[k]); v.append(gp[k + 1]); v.append(gp[k + N + 2]); v.append(gp[k]); v.append(gp[k + N + 2]); v.append(gp[k + N + 1])
 				c.append(gc[k]); c.append(gc[k + 1]); c.append(gc[k + N + 2]); c.append(gc[k]); c.append(gc[k + N + 2]); c.append(gc[k + N + 1])
 				continue
+			var F := terrain.cell_f(Vector2i(i, j))
+			fp.resize((F + 1) * (F + 1))
+			fc.resize((F + 1) * (F + 1))
 			var f: PackedFloat32Array = terrain.fine[Vector2i(i, j)]  # a shaped cell on its fine grid; colour blends the coarse corners, mud below the water line
 			var shade := func(q: Vector3) -> Color:
 				var fx := clampf((q.x + S / 2) / terrain.step - i, 0, 1)
@@ -4098,7 +4142,10 @@ func _ground(D: Dictionary) -> void:
 					var fz := float(b) / F
 					var y := f[b * (F + 1) + a]
 					var cc: Color = (col[k] as Color).lerp(col[k + 1], fx).lerp((col[k + N + 1] as Color).lerp(col[k + N + 2], fx), fz)
-					if y < terrain.h0(-S / 2 + (i + fx) * terrain.step, -S / 2 + (j + fz) * terrain.step) - .45: cc = cc.lerp(mud, .6)
+					var at := Vector2(-S / 2 + (i + fx) * terrain.step, -S / 2 + (j + fz) * terrain.step)
+					var dug := terrain.ditch(at) if F > terrain.F else 0.0
+					if dug > 0.0: cc = cc.lerp(LUSH, dug / Terrain.DITCH * .6)
+					elif y < terrain.h0(at.x, at.y) - .45: cc = cc.lerp(mud, .6)
 					fp[b * (F + 1) + a] = Vector3(-S / 2 + (i + fx) * terrain.step, y, -S / 2 + (j + fz) * terrain.step)
 					fc[b * (F + 1) + a] = cc
 			for b in F:
@@ -5213,7 +5260,7 @@ func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
 			for t in tree_grid.get(g + Vector2i(dx, dz), []): size = minf(size, (2.0 * q.distance_to(t[0]) - t[1]) / ru)
 	if size < MIN_TREE: return
 	if kind == SPRUCE and _on_way(q, q, .7 * size): return  # its low branches over a path would be walked through (_clear_ways takes the wall off)
-	if _door_front(q, .7 * size): size = 0.0  # not before a door (#70): kept at size 0, undrawn and no wall, so its turn and colour are still drawn and the random stream is as before
+	if _door_front(q, .7 * size) or terrain.ditch(q) > .1: size = 0.0  # not before a door (#70) nor in a ditch: kept at size 0, undrawn and no wall, so its turn and colour are still drawn and the random stream is as before
 	trees[kind].append([x, z, size])
 	if not tree_grid.has(g): tree_grid[g] = []
 	tree_grid[g].append([q, ru * size])

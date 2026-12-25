@@ -423,3 +423,11 @@ Do not rewrite history to make an old decision look inevitable.
 - Neon is as in the municipality's inventory "Neonskyltar i Östersund" (2012): free-standing written letters, mostly red and green; the owner asked for a slanting hand on a curve and the two colours mixed. No sign is copied.
 - The typefaces are free (SIL Open Font License, `game/assets/fonts/CREDITS.md`).
 - Not checked: whether any invented name is a registered trademark. They are common words; check before a public release.
+
+## D-034 — Ditches are cut into the ground, in a finer grid where they run
+
+- Date: 2026-12-25
+- Status: Experiment (build 56). The owner asked for ditches; their size and where they stop are set by eye in pictures from Moheda.
+- Decision: a ditch is part of the ground's one surface, not a mesh laid on it, so that walkers, plants and posts stand in it with no rules of their own. Only the cells it runs through are split finer.
+- Rejected: twice as fine a grid along every road and stream (over 3 million more triangles in Moheda), and a separate ribbon over lowered ground (two answers to how high the ground is).
+- Open: ditches near houses need the drives to be known before the ground is shaped.
