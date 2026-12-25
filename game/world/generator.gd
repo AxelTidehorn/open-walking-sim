@@ -389,32 +389,52 @@ static func _main_street(R: Array) -> Array:  # the wide stretch of Storgatan be
 
 
 # The map has one point where a road turns, and drawn straight between the points it broke in an angle. Here each such corner of a car road becomes an
-# arc, before anything is laid out by the road. Not where another way joins or near the tile's edge, where the neighbour has its own copy.
-# shortcut: a bend just where one way ends and the next begins stays sharp; round it over both when one is seen
+# arc, before anything is laid out by the road, also where one way ends and the next begins: each takes its half of the arc. Not where another way
+# joins or near the tile's edge, where the neighbour has its own copy.
 static func _round_bends(R: Array, half: float) -> Array:
 	var used := {}
-	for e in R: for q in e[1]: used[Vector2(q[0], q[1])] = used.get(Vector2(q[0], q[1]), 0) + 1
-	return R.map(func(e: Array) -> Array:
-		if e[0] == "service" or not CARS.has(e[0]) or not _level(e): return e
+	var on := {}  # an end of a car road -> the next point along each that ends there
+	var bends := func(e: Array) -> bool: return e[0] != "service" and CARS.has(e[0]) and _level(e)
+	for e in R:
 		var p := pts(e[1])
-		var o := [e[1][0]]
-		for i in range(1, p.size() - 1):
-			var u := p[i - 1].direction_to(p[i])
-			var v := p[i].direction_to(p[i + 1])
+		for q in p: used[q] = used.get(q, 0) + 1
+		if bends.call(e) and p.size() > 1:
+			on.get_or_add(p[0], []).append(p[1])
+			on.get_or_add(p[-1], []).append(p[-2])
+	var joint := func(q: Vector2) -> bool: return used[q] == 2 and on.get(q, []).size() == 2
+	var ends := {}
+	for q in on: if not joint.call(q): ends[q] = true  # a dead end too: a car turns there
+	return R.map(func(e: Array) -> Array:
+		if not bends.call(e) or e[1].size() < 2: return e
+		var p := pts(e[1])
+		var o := []
+		for i in p.size():
+			var tied: bool = joint.call(p[i])
+			var u := Vector2.ZERO
+			var v := Vector2.ZERO
+			var legs := []
+			if i > 0: legs.append(p[i - 1])
+			elif tied: legs.append(on[p[i]][int(on[p[i]][0] == p[1])])
+			if i < p.size() - 1: legs.append(p[i + 1])
+			elif tied: legs.append(on[p[i]][int(on[p[i]][0] == p[-2])])
+			var t := BEND_CUT if legs.size() == 2 and (used[p[i]] == 1 or tied) and maxf(absf(p[i].x), absf(p[i].y)) <= half - 60.0 else 0.0
+			if t > 0.0:
+				u = legs[0].direction_to(p[i])
+				v = p[i].direction_to(legs[1])
+				for q: Vector2 in legs:  # as gentle as there is room for: nearly half way to the next point
+					var l := q.distance_to(p[i])
+					t = minf(t, minf(.48 * l, maxf(l - 14.0, .25 * l)) if ends.has(q) or (used[q] > 1 and not joint.call(q)) else .48 * l)  # straight up to a junction: its crossings and signs need the room, as does a car turning at a dead end
 			var turn := absf(u.angle_to(v))
-			var t := BEND_CUT
-			for q: Vector2 in [p[i - 1], p[i + 1]]:
-				var l := q.distance_to(p[i])
-				t = minf(t, minf(.48 * l, maxf(l - 14.0, .25 * l)) if used[q] > 1 or q == p[0] or q == p[-1] else .48 * l)  # straight up to a junction: its crossings and signs need the room, as does a car turning at a dead end  # as gentle as there is room for: nearly half way to the next point
-			if turn < .05 or t < .5 or used[p[i]] > 1 or maxf(absf(p[i].x), absf(p[i].y)) > half - 60.0:
+			if turn < .05 or t < .5:
 				o.append(e[1][i])
 				continue
-			var n := ceili(turn / .14)
-			for k in n + 1:
+			var n := ceili(turn / .28) * 2  # even: the middle of the arc is a point, where two ways meet
+			for k in range(n / 2 if i == 0 else 0, n / 2 + 1 if i == p.size() - 1 else n + 1):
 				var f := float(k) / n
-				var q := (p[i] - u * t).lerp(p[i], f).lerp(p[i].lerp(p[i] + v * t, f), f)
-				if q.distance_to(Vector2(o[-1][0], o[-1][1])) >= 1.0: o.append([q.x, q.y])  # no stumps between two bends: a car hopped over them
-		o.append(e[1][-1])
+				var q := p[i] + (v - u) * t * .25 if k * 2 == n else (p[i] - u * t).lerp(p[i], f).lerp(p[i].lerp(p[i] + v * t, f), f)
+				if i == p.size() - 1 and k * 2 == n:
+					while o.size() > 1 and q.distance_to(Vector2(o[-1][0], o[-1][1])) < 1.0: o.pop_back()
+				if o.is_empty() or q.distance_to(Vector2(o[-1][0], o[-1][1])) >= 1.0: o.append([q.x, q.y])  # no stumps between two bends: a car hopped over them
 		return [e[0], o] + e.slice(2))
 
 
@@ -3426,7 +3446,12 @@ func _junctions(R: Array) -> void:
 			for nb in [h[1] - 1, h[1] + 1]:
 				if nb < 0 or nb >= p.size(): continue
 				var d := p[nb] - p[h[1]]
-				if d.length() > .5: arms.append([d.angle(), d.normalized(), h[0], d.length(), h[1], nb - h[1]])  # ..., its node's index, the step along the way
+				var far := d.length()  # how far the arm runs straight on, over the points of a gentle bend
+				var k: int = 2 * nb - h[1]
+				while d.length() > .5 and k >= 0 and k < p.size() and absf((p[k] - p[h[1]]).cross(d.normalized())) < .3:
+					far = p[h[1]].distance_to(p[k])
+					k += nb - h[1]
+				if d.length() > .5: arms.append([d.angle(), d.normalized(), h[0], d.length(), h[1], nb - h[1], far])  # ..., its node's index, the step along the way, how far it runs almost straight
 		if arms.size() >= 2: junction_arms.append([node, arms])
 		if arms.size() == 1 and used[key] == 1 and arms[0][4] in [0, roads[arms[0][2]][1].size() - 1]: _turning_circle(node, arms[0])  # a road's end, not two points of it close together
 		if arms.size() == 2: _bend(node, arms[0], arms[1])
@@ -3591,7 +3616,7 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 	if ea[0] != "service" and eb[0] != "service": sight.append(PackedVector2Array([X, X + dA * SIGHT, X + dB * SIGHT]))
 	var r: float = minf(CORNER_R.get(ea[0], 3.0), CORNER_R.get(eb[0], 3.0))
 	var L := r / tan(gap / 2)
-	L = minf(L, minf(A[3] * .9 - (X - node).dot(dA), B[3] * .9 - (X - node).dot(dB)))  # the fillet stays on the arms' first segments
+	L = minf(L, minf(A[6] * .9 - (X - node).dot(dA), B[6] * .9 - (X - node).dot(dB)))  # the fillet stays where the arms are as good as straight
 	if L < .3: return []
 	r = L * tan(gap / 2)
 	var TA: Vector2 = X + dA * L
@@ -4177,16 +4202,30 @@ func _culverts() -> void:
 				var half: float = (width(e) / 2 + (verge(e) + 2.0 if own else 1.25)) / across  # just out of the bank: the mouth shows, not the pipe
 				var ends := [mid - u * half, mid + u * half]
 				if ends.any(func(q: Vector2) -> bool: return terrain.ditch(q) < Terrain.DITCH * .4): continue
-				var foot := ends.map(func(q: Vector2) -> Vector3:  # level with the ditch's bottom a little further on
-					var f: Vector2 = q + mid.direction_to(q) * .8
-					return Vector3(q.x, height(f.x, f.y) + .06, q.y))
-				var a: Vector3 = foot[0]
-				var b: Vector3 = foot[1]
-				var along := (b - a).normalized()
-				var t := Transform3D(Basis(along.cross(Vector3.UP).normalized(), along, Vector3.UP).orthonormalized(), (a + b) / 2)
-				tri(SOLID, Color("#8f8d86"), Array(MeshKit.xf(MeshKit.cylinder(.2, .2, a.distance_to(b), 10), t)))
-				tri(SOLID, Color("#0c0c0a"), Array(MeshKit.xf(MeshKit.cylinder(.15, .15, a.distance_to(b) + .02, 10), t)))
-				culverts.append([mid, a, b])
+				_pipe(mid, ends)
+	for l in terrain.field_lines:  # and under the tractor's way over a ditch between two fields
+		var u: Vector2 = l[0].direction_to(l[1]) * (Terrain.FIELD_WAY + .45)
+		if terrain.ditch(l[2] - u * 1.4) < Terrain.DITCH * .4 or terrain.ditch(l[2] + u * 1.4) < Terrain.DITCH * .4: continue
+		_pipe(l[2], [l[2] - u, l[2] + u])
+		for sd in [-.9, .9]:  # where its wheels go
+			var n: Vector2 = u.orthogonal().normalized()
+			var c: Vector2 = l[2] + u.normalized() * sd
+			for k in 9:  # worn, not drawn: each bit its own width, a little to the side of the last
+				var q := c + n * (k - 4) * .5 + u.normalized() * (_hash(c.x, c.y, 50 + k) - .5) * .16
+				_ribbon(PackedVector2Array([q - n * .22, q + n * .22]), lerpf(.3, .55, _hash(c.x, c.y, 60 + k)), .03, GRAVEL, Color("#5a4632").lightened(.12 * _hash(c.x, c.y, 70 + k)))
+
+
+func _pipe(mid: Vector2, ends: Array) -> void:
+	var foot := ends.map(func(q: Vector2) -> Vector3:  # level with the ditch's bottom a little further on
+		var f: Vector2 = q + mid.direction_to(q) * .8
+		return Vector3(q.x, height(f.x, f.y) + .06, q.y))
+	var a: Vector3 = foot[0]
+	var b: Vector3 = foot[1]
+	var along := (b - a).normalized()
+	var t := Transform3D(Basis(along.cross(Vector3.UP).normalized(), along, Vector3.UP).orthonormalized(), (a + b) / 2)
+	tri(SOLID, Color("#8f8d86"), Array(MeshKit.xf(MeshKit.cylinder(.2, .2, a.distance_to(b), 10), t)))
+	tri(SOLID, Color("#0c0c0a"), Array(MeshKit.xf(MeshKit.cylinder(.15, .15, a.distance_to(b) + .02, 10), t)))
+	culverts.append([mid, a, b])
 
 
 var ditch_rows := {}  # Vector2i cell of 4 m -> [[point in the middle of a ditch, water level in a wet spring, how readily it fills 0..1]]
@@ -5638,7 +5677,8 @@ func _field_ditch(a: Vector2, b: Vector2) -> void:
 			if fm < .15 or (fm > HEADLAND and not on_strip(to)): break  # the forest; a third parcel's crop
 			q = to
 		ends.append(q)
-	terrain.field_lines.append(ends)
+	var way := _hash(a.x, a.y, 41) < .5  # over it with the tractor: a filled gap with a pipe in it, a machine's turn from one end of the field
+	terrain.field_lines.append([ends[0], ends[1], a + u * 14.0 if way else b - u * 14.0])
 
 
 func on_strip(q: Vector2) -> bool:  # on the grass between two parcels (world.gdshader field() the same)

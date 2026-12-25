@@ -41,7 +41,12 @@ func _initialize() -> void:
 	ok = field > 1000 and bare == 0 and ok
 	# no road turns in an angle where the map has a single point (WorldGenerator._round_bends)
 	var used := {}
+	var meet := {}  # where one road ends and the next begins -> the way each leaves it
+	var roads: Array = G.roads.filter(func(e: Array) -> bool: return e[0] != "service" and WorldGenerator.CARS.has(e[0]) and WorldGenerator._level(e))
 	for e in G.roads: for q in WorldGenerator.pts(e[1]): used[q] = used.get(q, 0) + 1
+	for e in roads:
+		var p := WorldGenerator.pts(e[1])
+		for ab in [[p[0], p[1]], [p[-1], p[-2]]]: meet.get_or_add(ab[0], []).append(ab[0].direction_to(ab[1]))
 	var sharp := 0
 	for e in G.roads:
 		if e[0] == "service" or not WorldGenerator.CARS.has(e[0]) or not WorldGenerator._level(e): continue
@@ -52,7 +57,16 @@ func _initialize() -> void:
 			if absf(p[i - 1].direction_to(p[i]).angle_to(p[i].direction_to(p[i + 1]))) > .6:
 				sharp += 1
 				print("a sharp bend at ", p[i], " ", e[0])
-	ok = sharp == 0 and ok
+	var joints := 0
+	for q: Vector2 in meet:
+		if used[q] != 2 or meet[q].size() != 2 or maxf(absf(q.x), absf(q.y)) > 1200: continue
+		joints += 1
+		if absf(meet[q][0].angle_to(-meet[q][1])) > .6: sharp += 1; print("a sharp bend where two ways meet at ", q)
+	ok = sharp == 0 and joints > 10 and ok
+	var over := 0  # one can drive from field to field, with a pipe under
+	for l in T.field_lines: over += int(T.ditch(l[2]) < .01 and G.culverts.any(func(c: Array) -> bool: return c[0] == l[2]))
+	print("joints %d, ways over field ditches %d of %d" % [joints, over, T.field_lines.size()])
+	ok = over > 5 and ok
 	var by_house := 0
 	for b in D.b: for q in WorldGenerator.pts(b[1]): by_house += int(T.ditch(q + Vector2(20, 0)) > 0.0)
 	var by_walk := 0
