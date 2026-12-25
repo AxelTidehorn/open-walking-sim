@@ -100,6 +100,7 @@ var yard := {}  # house -> [its plot, the nearest point on a road], for what sta
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
 var perches := {}  # species -> positions on actual fence posts and street furniture
 var pole_src := []  # [x, z, yaw] per power pole
+var town_tree: Variant = null  # where the town's Christmas spruce stands in winter (YuleTown): nothing else is put there
 var lamp_src := []  # [x, z, yaw] per street lamp, and the instance groups and head positions built from it (moved by _nudge_lamps once the hedges exist)
 var lamp_groups := []
 var lamp_heads := []

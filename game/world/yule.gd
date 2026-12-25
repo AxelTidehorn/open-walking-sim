@@ -19,12 +19,16 @@ static func draw(g: WorldGenerator) -> void:
 	var strings := []  # [transform of a string 1 m long along z, colour]
 	var arches := []
 	var stars := []
+	var flares := []
 	var mid := {}
 	var taken := {}  # 1 m cells with a trunk, a pole or a garden thing in them
 	for w in g.out.walls: if w[0] == w[1]: taken[Vector2i(w[0].floor())] = true
+	YuleTown.draw(g, strings, taken)
 	var homes := {}  # house -> its eaves
 	for e in g.eaves:
 		if g.solid_kind[e.si] == "house": homes.get_or_add(e.si, []).append(e)
+	for si in g.yard: if g.solid_kind[si] == "house": homes.get_or_add(si, [])  # one without gutters has its lights elsewhere
+	var flare_at := {}  # house -> its number: a pair of flares by its first door
 	var fences := {}
 	for f in g.plot_fence: if f[4] > 0.0: fences.get_or_add(f[2], []).append(f)
 	for si: int in homes:
@@ -44,16 +48,26 @@ static func draw(g: WorldGenerator) -> void:
 		for e in front if how >= MORE else front.slice(0, 1) if pick < .5 or (pick >= .8 and not fences.has(si)) else []: _eave(g, strings, e, col, how == ALL_IN)
 		if how == ALL_IN or (how == MORE and pick < .4) or (how == LITTLE and pick >= .8):
 			for f in fences.get(si, []): _run(strings, _over(g, f[0], f[4] + .03), _over(g, f[1], f[4] + .03), col)
-		if how == ALL_IN or (how == MORE and pick >= .4) or (how == LITTLE and pick >= .5 and pick < .8):
+		if how == ALL_IN or (how == MORE and pick >= .4) or (how == LITTLE and pick < .8 and (pick >= .5 or homes[si].is_empty())):
 			var spot: Variant = _spot(g, si, c, road, 0, taken)
 			if spot != null:
 				_tree(strings, _over(g, spot, 0.0), 1.8 + 1.2 * a, col)
 				_glow(g, _over(g, spot, 1.0), col)
+		if how == ALL_IN or (how == MORE and pick > .7) or (how == LITTLE and pick > .72 and pick < .8): YuleTown.garden_tree(g, strings, si, col)
+		if how >= MORE and _h(c, 821) < .5: flare_at[si] = a * .99
 		if how == ALL_IN:
 			var spot: Variant = _spot(g, si, c, road, 3, taken)
 			if spot != null:
 				_reindeer(strings, Transform3D(Basis(Vector3.UP, TAU * _h(spot, 804)), _over(g, spot, 0.0)), Color(WARM, a * .99))
 				_glow(g, _over(g, spot, .8), Color(WARM, a * .99))
+	for si: int in flare_at:
+		if not g.fronts.has(si): continue
+		var door: Array = g.fronts[si]
+		for s in [-1, 1]:
+			var q: Vector2 = door[0] + door[1] * 2.4 + door[1].orthogonal() * s * .95  # where the path ends, clear of the steps
+			if g.near_building(q.x, q.y, .25) or g._near_car(q, .4) or taken.has(Vector2i(q.floor())): continue
+			flares.append([Transform3D(Basis(), _over(g, q, 0.0)), Color(1, 1, 1, flare_at[si])])
+			_glow(g, _over(g, q, .3), Color(WARM, flare_at[si]))
 	for w in g.panes:  # [the middle of its sill, outward, whether one sees in, the floor above the ground]
 		if g.solid_kind[w[4]] == "industrial": continue
 		if not mid.has(w[4]): mid[w[4]] = _middle(g.out.solids[w[4]])
@@ -71,6 +85,7 @@ static func draw(g: WorldGenerator) -> void:
 		else: stars.append([Transform3D(b if w[2] else b.scaled_local(Vector3(1, 1, .15)), w[0] + Vector3.UP * .92 + n * (-.12 if w[2] else .065)), Color([Color(1, .5, .2), Color(1, .3, .16), Color(1, .82, .55)][int(k * 41.0) % 3], a)])
 	_put(g, _string(), strings, FAR, 128.0)
 	_put(g, _arch(), arches, WINDOW_FAR, 64.0)
+	_put(g, YuleTown.flare(), flares, WINDOW_FAR, 64.0)
 	_put(g, _star(), stars, WINDOW_FAR, 64.0)
 
 

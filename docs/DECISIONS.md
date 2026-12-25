@@ -391,4 +391,5 @@ Do not rewrite history to make an old decision look inevitable.
 - Date: 2026-12-25
 - Status: Experiment (build 47). The owner asked for Christmas lights in winter, indoors and out: some houses with a little, others nothing, and one here and there that has gone all in. Shares, dates and colours are ours, set by eye in pictures from Moheda and unplayed.
 - Decision: a household is one choice, so its lights belong together and come up and go down on its own day. Up from late November; the last go at the end of February, longer than tradition (Knut, 13 January), so that the game's own winter day (20 January) still has most of them.
-- Not included: lights in public places (a town spruce, garlands over the main street), strings in living trees and hedges, lights on churches, shops and industry.
+- Build 48 adds the town: a spruce, garlands and stars over the streets with shops, and at home strings in living trees and flares by the door. A garland hangs from a real house where one is tall enough, else from a mast that is there only in the season. Where the centre is comes from how close the shops lie, not from a list of squares.
+- Not included: strings in hedges, lights on churches, shops and industry, anything on Christmas Eve itself.

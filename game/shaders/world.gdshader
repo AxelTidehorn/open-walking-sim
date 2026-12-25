@@ -388,7 +388,7 @@ void vertex(){
     if(k>=g_yule.x)VERTEX=vec3(0.);
     else if(COLOR.a>.1){lamp=fract(k*7.13+.31)<g_yule.y;
       if(COLOR.a>.9){float i=floor(VERTEX.z*5.);vec3 c=vec3(0.,0.,(i+.5)*.2);  // a bulb on a string: drawn at least a pixel wide, or it would flicker far off
-        float r=max(.034,.8*g_pxk*distance((MODEL_MATRIX*vec4(c,1.)).xyz,MAIN_CAM_INV_VIEW_MATRIX[3].xyz));
+        float r=max(min(.034,.07*length(MODEL_MATRIX[2].xyz)),.8*g_pxk*distance((MODEL_MATRIX*vec4(c,1.)).xyz,MAIN_CAM_INV_VIEW_MATRIX[3].xyz));
         VERTEX=c+inverse(mat3(MODEL_MATRIX))*((VERTEX-c)*20.*r);
         if(INSTANCE_CUSTOM.a>=1.){float n=mod(i+floor(h1(MODEL_MATRIX[3].xz)*4.),4.);lamp_c=n<1.?vec3(1.,.2,.12):n<2.?vec3(.25,.9,.3):n<3.?vec3(.3,.5,1.):vec3(1.,.75,.2);}}}}
   if(cls==25&&g_stakes<.5)VERTEX=vec3(0.);  // snow stakes: out October to May
