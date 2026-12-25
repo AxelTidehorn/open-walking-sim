@@ -748,8 +748,8 @@ const CLASS_AS := {primary = "secondary", trunk = "secondary", pedestrian = "foo
 
 # The buildings, plots, fences and ways in around a point, by the same rules as the town itself, for the map editor: a second or less.
 # edits: as Edits.read gives them. solid_edit[i].id is the building's index in D.b, .new where a drawn one was drawn
-static func outline(D: Dictionary, edits: Dictionary, at: Vector2) -> WorldGenerator:
-	var box := Rect2(at, Vector2.ZERO).grow(120)
+static func outline(D: Dictionary, edits: Dictionary, at: Vector2, wet := false) -> WorldGenerator:
+	var box := Rect2(at, Vector2.ZERO).grow(120)  # shortcut: what depends on more of the town than this (islands along a street that goes on, a tree in 175) can differ, a wider box if it bothers anyone
 	var near := func(raw: Array) -> bool:
 		var p := pts(raw)
 		for k in p.size() - 1: if Rect2(p[k], Vector2.ZERO).expand(p[k + 1]).grow(.1).intersects(box.grow(20)): return true
@@ -767,12 +767,19 @@ static func outline(D: Dictionary, edits: Dictionary, at: Vector2) -> WorldGener
 	C.r = D.r.filter(func(e: Array) -> bool: return near.call(e[1])).duplicate(true)
 	C.areas = D.areas.filter(func(e: Array) -> bool: return near.call(e[1])).duplicate(true)
 	C.poi = D.poi.filter(func(q: Array) -> bool: return box.has_point(Vector2(q[2], q[3])))
-	for f in ["water", "river", "stream", "forest"]: C[f] = []  # slow to shape, and no plot follows them
+	for f in ["water", "river", "stream"]: C[f] = D[f].filter(near) if wet else []  # slow to shape, and only the trees follow them
+	C.forest = []
 	Edits.lay(C, edits.merged({houses = edits.houses.filter(func(e: Dictionary) -> bool: return box.grow(-20).has_point(Vector2(e.at[0], e.at[1])) or e.has("to") and box.grow(-20).has_point(Vector2(e.to[0], e.to[1])))}, true), true)
 	var g := WorldGenerator.new()
 	g.sketch = true
+	g.within = box
 	g.build(C)
 	return g
+
+
+func replant(list: Array) -> void:  # a sketch's trees anew, a few hundredths of a second instead of all of it
+	tree_grid.clear()
+	_place_trees({trees = list, forest = [], area = {lat = lat}})
 
 
 func release_build_buffers() -> void:  # once WorldView has made its meshes and instances: the arrays they came from, about half a town's memory (#60)
@@ -793,6 +800,7 @@ func build(D: Dictionary) -> Dictionary:
 	D.r = _round_bends(D.r, float(D.height.get("half", INF)))
 	cover = D.get("cover", {})
 	_parcels(D)
+	if sketch: terrain.only = within.grow(40)
 	terrain.shape(D)
 	_lap("shape terrain")
 	local_draws = true
@@ -840,7 +848,9 @@ func build(D: Dictionary) -> Dictionary:
 	_industrial_fences()
 	_rail_fences()
 	_facade_doors(D)  # before the plants, which keep out of the doors' fronts
-	if sketch: return out
+	if sketch:
+		_place_trees(D)
+		return out
 	halls.windows()
 	_vegetation(D)
 	_lap("fences, vegetation")
@@ -5488,6 +5498,20 @@ const NORTH_OF := {OAK: 60.6, MAPLE: 63.0, LEAFY: 63.0}
 var lat := 57.0
 
 
+const FELL := 1.0  # metres between a tree and the edit that takes it away
+var felled := []  # Vector2, by hand (edits.gd)
+var within := Rect2()  # what a sketch is of
+
+
+func _plant_by_hand(e: Dictionary) -> void:  # as one asked, if there is ground to stand on; its crown still keeps out of the houses
+	var q := Vector2(e.at[0], e.at[1])
+	var kind: int = Edits.TREES[e.kind][1]
+	var size := minf(e.size, _house_dist(q, CROWN_R[kind] * e.size) / .9 / CROWN_R[kind])
+	if size < .3 or in_street(q, .2, false, false) or _wet(q.x, q.y) or _near_car(q, .4): return
+	trees[kind].append([q.x, q.y, size])
+	tree_grid.get_or_add(Vector2i((q / 8).floor()), []).append([q, CROWN_R[kind] * size])
+
+
 func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
 	var q := Vector2(x, z)
 	if kind == SPRUCE and _in_sight(q): return  # low branches hide the traffic
@@ -5502,7 +5526,8 @@ func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
 	if size < MIN_TREE: return
 	if kind == SPRUCE and _on_way(q, q, .7 * size): return  # its low branches over a path would be walked through (_clear_ways takes the wall off)
 	if _door_front(q, .7 * size) or terrain.ditch(q) > .1: size = 0.0  # not before a door (#70) nor in a ditch: kept at size 0, undrawn and no wall, so its turn and colour are still drawn and the random stream is as before
-	trees[kind].append([x, z, size])
+	if felled.any(func(f: Vector2) -> bool: return f.distance_to(q) < FELL): trees[kind].append([x, z, 0.0])  # its room is kept, or the next in line would grow there instead
+	else: trees[kind].append([x, z, size])
 	if not tree_grid.has(g): tree_grid[g] = []
 	tree_grid[g].append([q, ru * size])
 
@@ -5933,9 +5958,11 @@ func _house_dist(q: Vector2, far: float) -> float:  # to the nearest building wa
 	return best
 
 
-func _vegetation(D: Dictionary) -> void:
+func _place_trees(D: Dictionary) -> void:  # where they stand, by place alone: a piece of a town (sketch) has the same ones as the town
 	trees = CROWN_R.map(func(_r) -> Array: return [])
 	lat = D.get("area", {}).get("lat", 57.0)
+	felled = D.get("trees", []).filter(func(e: Dictionary) -> bool: return e.get("remove", false)).map(func(e: Dictionary) -> Vector2: return Vector2(e.at[0], e.at[1]))
+	for e in D.get("trees", []): if not e.get("remove", false): _plant_by_hand(e)  # first: the others give way
 	for t in street_trees: _plant(trees, t[0], t[1], t[2], t[3])
 	for p in out.solids:
 		if area(p) > 300: continue
@@ -5950,8 +5977,9 @@ func _vegetation(D: Dictionary) -> void:
 				var kind := _kind(rnd() < TOWN_CONIFER, x, z)  # kind first, then size: the order 04 draws them in
 				_plant(trees, x, z, .75 + rnd() * .6, kind)
 	if not cover.is_empty():  # trees where the land cover has forest, the mix of its class
-		for j in cover.n:
-			for i in cover.n:
+		var part := _cells_of(cover.x0, cover.step, 0, cover.n)
+		for j in range(part.position.y, part.end.y):
+			for i in range(part.position.x, part.end.x):
 				var k: int = cover.c[j * cover.n + i]
 				if not CONIFER.has(k): continue
 				here(i, j, 8)
@@ -5975,7 +6003,7 @@ func _vegetation(D: Dictionary) -> void:
 				var kind := _kind(rnd() < .75, x, z)
 				_plant(trees, x, z, .8 + rnd() * .7, kind)
 	here(0, 0, 10)
-	for i in 1800:  # a ring of forest on the horizon, just inside the edge of the data
+	for i in 0 if sketch else 1800:  # a ring of forest on the horizon, just inside the edge of the data
 		var a := rnd() * 6.283
 		var r: float = -terrain.x0 - 150 + rnd() * 140
 		var sz := 1.2 + rnd() * 1.1
@@ -6001,14 +6029,26 @@ func _vegetation(D: Dictionary) -> void:
 				if h < .2: _plant(trees, o.x, o.y, .8 + _hash(q.x, q.y, 23) * .6, _kind(_hash(q.x, q.y, 24) < TOWN_CONIFER, o.x, o.y))
 				else: plot_bushes.append([o.x, o.y, .7 + _hash(q.x, q.y, 25) * .6])
 	var lim := int(-terrain.x0 / 14.0) - 8  # open ground between the buildings: a tree on a tenth of the 14 m cells within 7-30 m of a wall (by place, not the stream)
-	for j in range(-lim, lim):
-		for i in range(-lim, lim):
+	var part_ := _cells_of(0.0, 14.0, -lim, lim)
+	for j in range(part_.position.y, part_.end.y):
+		for i in range(part_.position.x, part_.end.x):
 			var h := _hash(i * 14.0, j * 14.0, 31)
 			if h > .1: continue
 			var o := Vector2(i * 14.0 + _hash(i, j, 32) * 14.0, j * 14.0 + _hash(i, j, 33) * 14.0)
 			var d := _house_dist(o, 30.0)
 			if d < 7.0 or d >= 30.0 or in_street(o, 3.0) or _wet(o.x, o.y) or cover_at(o.x, o.y) in [3, 4, 61, 62] or CONIFER.has(cover_at(o.x, o.y)): continue
 			_plant(trees, o.x, o.y, .8 + _hash(i, j, 34) * .6, _kind(_hash(i, j, 35) < TOWN_CONIFER, o.x, o.y))
+
+
+func _cells_of(x0: float, step: float, from: int, to: int) -> Rect2i:  # of a grid over the town, those a sketch has to go through; all for the town
+	var all := Rect2i(from, from, to - from, to - from)
+	if not sketch: return all
+	var a := Vector2i(((within.position - Vector2(x0, x0)) / step).floor())
+	return all.intersection(Rect2i(a, Vector2i((within.size / step).ceil()) + Vector2i(2, 2)))
+
+
+func _vegetation(D: Dictionary) -> void:
+	_place_trees(D)
 	var spruce: Array = trees[SPRUCE]
 	for kind in trees.size():
 		for t in trees[kind]:

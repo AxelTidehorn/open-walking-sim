@@ -34,6 +34,7 @@ func _initialize() -> void:
 		lots = [Edits.key(D.areas[lot]).merged({remove = true})], drawn = [{kind = "cycleway", surface = "sett", shape = [[700, 700], [740, 720]]}, {kind = "parking", shape = [[700, 730], [740, 730], [740, 760], [700, 760]]}, {kind = "sett", shape = [[760, 730], [780, 730], [780, 760], [760, 760]]}, {kind = "asphalt", shape = [[800, 730], [820, 730], [820, 760], [800, 760]]}, {kind = "gravel", shape = [[830, 730], [850, 730], [850, 760], [830, 760]]}]}
 	var new_street := {kind = "street", name = "Provgatan", walk = "both", shape = [[53.3, 142.0], [74.4, 66.0]]}  # from Garvaregatan to Växjövägen, its ends a metre off
 	edits.drawn.append(new_street)
+	edits.trees = [{at = [100, 120], kind = "oak", size = 1.0}, {at = [53.3, 141], kind = "birch", size = 1.0}]  # the second on the new street
 	check("saved and read back", Edits.save(AREA, edits) and Edits.read(AREA).roads.size() == 4 and Edits.read(AREA).drawn.size() == 6 and not Edits.read(AREA).error)
 	for bad: Dictionary in [{drawn = [new_street.merged({name = "x".repeat(60)}, true)]}, {drawn = [new_street.merged({width = 40})]}, {drawn = [{kind = "street", shape = [[0, 0], [0, 0]]}]}, {roads = [keys[0].merged({walk = "up"})]}, {roads = [keys[0].merged({width = 40})]}, {roads = [keys[0].merged({surface = "ice"})]}, {drawn = [{kind = "cobble", shape = [[0, 0], [1, 1]]}]}, {roads = [keys[0].merged({walk_surface = "paved"})]}, {drawn = [{kind = "footway", surface = "ice", shape = [[0, 0], [9, 1]]}]}, {drawn = [{kind = "parking", shape = [[0, 0], [1, 1]]}]}, {drawn = [{kind = "cycleway", shape = "x"}]}, {lots = [3]}]:
 		Edits.save(AREA, {houses = []}.merged(bad))
@@ -52,6 +53,23 @@ func _initialize() -> void:
 			if d < best[0]: best = [d, (p[k + 1] - p[k]).cross(q - p[k]) > 0]
 		return best
 	check("a drawn street has a junction at each end", ends.all(func(q: Vector2) -> bool: return g.junction_arms.any(func(a: Array) -> bool: return a[0].distance_to(q) < .1 and a[1].size() == 3)) and new_street.shape[0] == [53.3, 142.0])
+	check("the oak stands, the birch on the street does not", g.trees[WorldGenerator.OAK].any(func(a: Array) -> bool: return a[0] == 100 and a[1] == 120) and not g.trees[WorldGenerator.BIRCH].any(func(a: Array) -> bool: return a[1] == 141))
+	# the editor's piece of the town has the town's trees
+	var near_ := WorldGenerator.outline(D, edits, Vector2(53, 100), true)
+	var in_it := func(w: WorldGenerator) -> Dictionary:
+		var o := {}
+		for k in w.trees.size(): for a in w.trees[k]: if a[2] > 0.0 and Vector2(a[0], a[1]).distance_to(Vector2(53, 100)) < 90.0: o[[k, snappedf(a[0], .1), snappedf(a[1], .1)]] = true
+		return o
+	var town: Dictionary = in_it.call(g)
+	var piece: Dictionary = in_it.call(near_)
+	near_.replant(edits.trees)
+	check("and again when only trees have changed", in_it.call(near_) == piece)
+	var both := town.keys().filter(func(a: Array) -> bool: return piece.has(a)).size()
+	check("the same trees in the editor as in the town: %d of %d, %d there" % [both, town.size(), piece.size()], both > town.size() * .93 and both > piece.size() * .93 and both > 20)
+	var brook := Vector2(D.stream[0][0][0], D.stream[0][0][1])
+	var bank := WorldGenerator.outline(D, edits, brook, true)
+	var there: Array = bank.trees.reduce(func(a: Array, l: Array) -> Array: return a + l, []).filter(func(a: Array) -> bool: return a[2] > 0.0 and Vector2(a[0], a[1]).distance_to(brook) < 60.0 and not bank.in_street(Vector2(a[0], a[1]), 1.0))  # not those on islands: laid out by the whole street, of which this has a part
+	check("by the brook too, and none in it: %d" % there.size(), there.size() > 3 and there.all(func(a: Array) -> bool: return not bank._wet(a[0], a[1]) and g.tree_grid.get(Vector2i((Vector2(a[0], a[1]) / 8).floor()), []).any(func(q: Array) -> bool: return q[0].distance_to(Vector2(a[0], a[1])) < .1)))
 	check("and its sidewalks", g.pedestrian_edges.filter(func(e: Array) -> bool: return WorldGenerator.seg_dist((e[0] + e[1]) / 2, ends[0], ends[1]) < 5.0).size() > 20)
 	# joined: across two ways, one of them at its own corner, and a later one onto the first
 	var R := [["residential", [[0, -50], [0, 50]], "", "", ""], ["footway", [[30, -50], [31, 1], [30, 50]], "", "", ""], ["residential", [[50, -9], [50, 9]], "", "bridge", ""]]

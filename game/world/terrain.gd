@@ -201,6 +201,9 @@ func cell_tris(i: int, j: int, coarse := false) -> Array:
 	return o
 
 
+var only := Rect2()  # the editor's piece of a town: a road through it is not shaped to its far end
+
+
 func shape(D: Dictionary) -> void:
 	edge = D.height.get("half", -x0)
 	var oa: Array = D.get("area", {}).get("origin", [0, 0])
@@ -297,6 +300,7 @@ func shape(D: Dictionary) -> void:
 	_ditch_cells(cells)
 	var done := {}  # neighbouring cells share their edge points
 	for c in cells:
+		if only.has_area() and not only.has_point(Vector2(x0 + (c.x + .5) * step, x0 + (c.y + .5) * step)): continue
 		var f := PackedFloat32Array()
 		var K := cell_f(c)
 		var m := 2 * F / K

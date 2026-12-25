@@ -26,6 +26,10 @@ var sel := -1
 var pen := ""  # what is being drawn (Edits.DRAWN), "" for nothing
 var ink := []  # its points so far
 var tapped := Vector2.ZERO
+var grove := Vector2.ZERO  # with the trees' pen: the middle of the piece whose trees are shown
+var woods: WorldGenerator  # the piece they stand in, kept while only trees change
+var woods_of := []
+var tree := Vector2.INF  # where the picked one stands
 var locked := false  # the file is there but cannot be read: nothing is written over it
 var data := {}
 var picked := -1
@@ -33,7 +37,8 @@ var near: WorldGenerator  # the picked house's surroundings as they will be buil
 var solid := -1  # the picked house there
 var drag := {}  # what a finger holds: {what: "front", "opening", "corner" or "house", i, at, from, plot}
 
-const HOUSE := "house"  # the pen that is none of Edits.DRAWN
+const HOUSE := "house"  # the pens that are none of Edits.DRAWN
+const TREE := "tree"  # not for one tree but until one is done: a tap on a tree picks it, anywhere else plants one
 const GRAB := 24.0  # pixels round a handle
 const DOOR_OUT := 2.2  # metres from the wall to the door's handle
 
@@ -49,8 +54,13 @@ var info: Label
 var house_box: VBoxContainer
 var road_box: VBoxContainer
 var draw_box: VBoxContainer
+var tree_box: VBoxContainer
+var tree_kind: OptionButton
+var tree_size: OptionButton
+var tree_remove: Button
 var pens := []  # rows of buttons
 var pen_end: HBoxContainer
+var pen_off: Button
 var road_choices := []
 var street_name: LineEdit  # of a drawn street
 var road_remove: Button
@@ -190,15 +200,29 @@ func _layout() -> void:
 	shape_remove = _button(v, "Ta bort", func() -> void: change("remove", null if of_sel().get("remove", false) else true))
 	shape_reset = _button(v, "Återställ", func() -> void: change("", null))
 	v = panel
+	tree_box = _box(panel)
+	tree_kind = OptionButton.new()
+	for k in Edits.TREES.values(): tree_kind.add_item(k[0])
+	tree_size = OptionButton.new()
+	for k in Edits.SIZES.values(): tree_size.add_item(k)
+	tree_size.select(1)
+	for o: Array in [["Slag", tree_kind], ["Storlek", tree_size]]:
+		o[1].size_flags_horizontal = SIZE_EXPAND_FILL
+		o[1].custom_minimum_size.y = 40
+		o[1].item_selected.connect(func(_i: int) -> void: if tree.is_finite(): _set_tree({at = _point(tree), kind = Edits.TREES.keys()[tree_kind.selected], size = Edits.SIZES.keys()[tree_size.selected]}))
+		_row(tree_box, o[0]).add_child(o[1])
+	tree_remove = _button(tree_box, "Ta bort trädet", func() -> void: _set_tree({}))
 	pens = ["Rita", "Väg", "Mark", "Sten"].map(func(text: String) -> HBoxContainer: return _row(v, text))
 	_button(pens[0], "Hus", func() -> void: draw_new(HOUSE)).size_flags_horizontal = SIZE_EXPAND_FILL
+	_button(pens[0], "Träd", func() -> void: draw_new(TREE)).size_flags_horizontal = SIZE_EXPAND_FILL
 	_button(pens[1], "Gata", func() -> void: draw_new("street")).size_flags_horizontal = SIZE_EXPAND_FILL
 	var short := {parking = "P-yta", asphalt = "Asfalt", gravel = "Grus", footway = "Gång", cycleway = "Cykel", cobble = "Kuller", sett = "Gatsten", sett_square = "Kvadrat"}
 	for k: String in Edits.DRAWN: _button(pens[3 if WorldGenerator.STONES.has(k) else 2 if WorldGenerator.YARDS.has(k) else 0 if k in Edits.RINGS else 1], short[k], func() -> void: draw_new(k)).size_flags_horizontal = SIZE_EXPAND_FILL
 	pen_end = HBoxContainer.new()
 	v.add_child(pen_end)
 	_button(pen_end, "Klar", finish).size_flags_horizontal = SIZE_EXPAND_FILL
-	_button(pen_end, "Avbryt", func() -> void: draw_new("")).size_flags_horizontal = SIZE_EXPAND_FILL
+	pen_off = _button(pen_end, "Avbryt", func() -> void: draw_new(""))
+	pen_off.size_flags_horizontal = SIZE_EXPAND_FILL
 	undo = _button(v, "Ångra", step_back)
 	var row_c := HBoxContainer.new()
 	v.add_child(row_c)
@@ -408,6 +432,10 @@ func _on_way(q: Vector2) -> Vector2:  # a point of a street goes to the middle o
 func draw_new(kind_: String) -> void:  # taps on the map now set its points; "" gives up
 	if locked: return
 	pen = kind_
+	tree = Vector2.INF
+	if pen == TREE:
+		if zoom < 5.0: _zoom(6.0 / zoom, canvas.size / 2)
+		grove = _view()
 	ink = []
 	picked = -1
 	sel = -1
@@ -415,7 +443,51 @@ func draw_new(kind_: String) -> void:  # taps on the map now set its points; "" 
 	_refresh()
 
 
+func _view() -> Vector2: return (canvas.size / 2 - base.position) / zoom
+
+
+func _trees() -> Array:  # those shown: [where, size, kind]
+	var o := []
+	if pen != TREE or near == null: return o
+	for k in near.trees.size(): for t in near.trees[k]: if t[2] > 0.0 and Vector2(t[0], t[1]).distance_to(grove) < 100.0: o.append([Vector2(t[0], t[1]), t[2], k])
+	return o
+
+
+func _pick_tree(at: Vector2) -> void:
+	tree = Vector2.INF
+	var bd := maxf(1.5, GRAB * .5 / zoom)
+	for t in _trees():
+		if t[0].distance_to(at) >= bd: continue
+		bd = t[0].distance_to(at)
+		tree = t[0]
+		tree_kind.select(Edits.TREES.values().find_custom(func(k: Array) -> bool: return k[1] == t[2]))
+		var sizes := Edits.SIZES.keys()
+		tree_size.select(range(sizes.size()).reduce(func(a: int, b: int) -> int: return b if absf(sizes[b] - t[1]) < absf(sizes[a] - t[1]) else a))
+	if tree.is_finite(): _refresh()
+	else: _set_tree({at = _point(at), kind = Edits.TREES.keys()[tree_kind.selected], size = Edits.SIZES.keys()[tree_size.selected]})
+
+
+func _set_tree(e: Dictionary) -> void:  # e in the picked one's place, wherever it stands now; {}: none. With none picked, a new one
+	if locked: return
+	var before := all.duplicate(true)
+	if tree.is_finite():
+		var i: int = all.trees.find_custom(func(x: Dictionary) -> bool: return not x.get("remove", false) and Vector2(x.at[0], x.at[1]).distance_to(tree) < .1)
+		if i >= 0: all.trees.remove_at(i)
+		elif e.is_empty() or Vector2(e.at[0], e.at[1]).distance_to(tree) >= .1: all.trees.append({at = _point(tree), remove = true})  # else the new one crowds it out
+	if e.size(): all.trees.append(e)
+	tree = Vector2(e.at[0], e.at[1]) if e.size() else Vector2.INF
+	_store(before)
+	if all == before: tree = Vector2.INF; return  # could not be saved
+	if e.size() and not _trees().any(func(t: Array) -> bool: return t[0].distance_to(tree) < .1):
+		say.text = "Trädet får inte plats där, för nära ett hus, en gata, en bil eller vatten."
+		all = past.pop_back()
+		tree = Vector2.INF
+		Edits.save(place, all)
+		_refresh()
+
+
 func finish() -> void:
+	if pen == TREE: draw_new(""); return
 	if pen == HOUSE:
 		var ring: Array = Array(Edits.squared(WorldGenerator.pts(ink))).map(_point)
 		var h: Dictionary = Edits.key([0, ring]).merged({new = ring}) if ring.size() > 2 else {}
@@ -452,6 +524,7 @@ func step_back() -> void:
 	if past.is_empty() or locked: return
 	var now := all
 	all = past.pop_back()
+	tree = Vector2.INF
 	if picked >= houses.size(): picked = -1  # another drawn one may have its number now
 	if what == "drawn": sel = -1
 	if not Edits.save(place, all): past.append(all); all = now; say.text = "Kunde inte spara."
@@ -473,6 +546,7 @@ func _store(before: Dictionary) -> void:
 
 
 func pick(at: Vector2) -> void:  # a point in metres: the smallest house there, else what is drawn, a car park or the nearest road
+	if pen == TREE: say.text = ""; _pick_tree(at); return
 	if pen != "":
 		ink.append(_point(_on_way(at) if pen in Edits.ROADS else at))
 		say.text = ""
@@ -523,6 +597,9 @@ func _refresh() -> void:
 	draw_box.visible = what in ["lots", "drawn"] and sel >= 0 and not _is_street()
 	for b in pens: b.visible = pen == "" and trial.is_empty()
 	pen_end.visible = pen != ""
+	pen_off.visible = pen != TREE
+	tree_box.visible = pen == TREE
+	tree_remove.visible = tree.is_finite()
 	undo.visible = trial.is_empty()
 	share.get_parent().visible = trial.is_empty()
 	for r: Control in pens: for b in r.get_children(): if b is Button: b.disabled = locked
@@ -692,6 +769,7 @@ func _end_trial(take: bool) -> void:
 
 
 static func _told(list: String, e: Dictionary) -> String:  # an edit in words
+	if list == "trees": return "Träd: borttaget" if e.get("remove", false) else "Träd: " + Edits.TREES[e.kind][0].to_lower()
 	if list == "drawn": return "Ny: " + Edits.name_of(e.kind).to_lower() + (" " + e.name if e.has("name") else "")
 	var o: String = {houses = "Hus", roads = "Väg", lots = "Parkering"}[list] + ": "
 	if e.has("new"): return "Nytt hus"
@@ -715,9 +793,16 @@ func _clear_notes() -> void: for n in notes.get_children(): notes.remove_child(n
 func _refresh_other() -> void:
 	near = null
 	solid = -1
-	if pen != "": info.text = "Rita %s: tryck ut %s på kartan och välj Klar." % ["hus" if pen == HOUSE else "gata" if pen == "street" else Edits.DRAWN[pen].to_lower(), "hörnen (de rätas upp)" if pen == HOUSE else "hörnen" if pen in Edits.RINGS else "punkterna"]
+	if pen == TREE:
+		var of := [place, grove, all.merged({trees = []}, true).hash()]
+		if woods == null or of != woods_of: woods = WorldGenerator.outline(data, all, grove, true)
+		else: woods.replant(all.trees)
+		woods_of = of
+		near = woods
+		info.text = "Tryck på ett träd för att välja det, eller där ett nytt ska stå. Det valda går att dra."
+	elif pen != "": info.text = "Rita %s: tryck ut %s på kartan och välj Klar." % ["hus" if pen == HOUSE else "gata" if pen == "street" else Edits.DRAWN[pen].to_lower(), "hörnen (de rätas upp)" if pen == HOUSE else "hörnen" if pen in Edits.RINGS else "punkterna"]
 	if pen == "street": info.text += " Börja och sluta på en annan gata, så blir det en korsning."
-	elif sel < 0: info.text = ("Tryck på ett hus, en väg eller en parkering på kartan, eller rita något nytt." if trial.is_empty() else "Någon annans ändringar, för att titta på. Inget är sparat än.")
+	elif pen == "" and sel < 0: info.text = ("Tryck på ett hus, en väg eller en parkering på kartan, eller rita något nytt." if trial.is_empty() else "Någon annans ändringar, för att titta på. Inget är sparat än.")
 	if sel < 0: return
 	var e := of_sel()
 	var gone: bool = e.get("remove", false)
@@ -762,6 +847,9 @@ func _on_map(ev: InputEvent) -> void:
 				drag = _handle((ev.position - base.position) / zoom)
 			else:
 				if drag.size() and dragged: _drop()
+				elif dragged and pen == TREE and _view().distance_to(grove) > 40.0:  # the trees there
+					grove = _view()
+					_refresh()
 				elif press.is_finite() and not dragged and drag.get("what", HOUSE) == HOUSE: pick((ev.position - base.position) / zoom)
 				press = Vector2.INF
 				drag = {}
@@ -780,6 +868,7 @@ func _on_map(ev: InputEvent) -> void:
 func _handles() -> Array:  # [what, index, where], the ones to take first first; "side" makes a new corner
 	if locked: return []
 	var o := []
+	if pen == TREE and tree.is_finite(): return [[TREE, 0, tree]]
 	if held().size() and not of_sel().get("remove", false):
 		var p := held()
 		for k in p.size(): o.append(["corner", k, p[k]])
@@ -803,6 +892,7 @@ func _handle(at: Vector2) -> Dictionary:  # what is under the finger, {} for the
 		if d < bd:
 			bd = d
 			best = {what = h[0], i = h[1], at = h[2]}
+	if best.get("what") == TREE: return best
 	if best.size() and picked < 0: best.plot = held()
 	elif best.is_empty() and picked >= 0 and not locked and not of(picked).get("remove", false) and WorldGenerator.in_poly(at, shape(picked)): return {what = HOUSE, i = 0, at = at, from = at}
 	elif best.size() and near.plots.has(solid): best.plot = near.plots[solid].duplicate()
@@ -830,6 +920,9 @@ func _pull(at: Vector2) -> void:
 func _drop() -> void:
 	match drag.what:
 		"front": change("front", _point(_unplaced(drag.at)))
+		TREE:
+			var t: Array = _trees().filter(func(x: Array) -> bool: return x[0].distance_to(tree) < .1)[0]
+			_set_tree({at = _point(drag.at), kind = Edits.TREES.keys()[tree_kind.selected], size = clampf(snappedf(t[1], .05), .4, 1.6)})
 		HOUSE:
 			var to: Vector2 = _middle(picked) + drag.at - drag.from
 			if maxf(absf(to.x), absf(to.y)) > -float(data.height.x0): say.text = "Huset måste stå på kartan."
@@ -954,7 +1047,17 @@ func _draw_marks() -> void:
 			if (e.has("turn") or e.has("to")) and i < houses.size(): _house(marks, polys[i], Map.PAPER)
 			_house(marks, shape(i), Color(Edits.COLOURS[e.colour][1]) if e.has("colour") else Color("#d08a2a"))
 		_ring(shape(i), Color("#c0201a"), 1.5 * px)
-	if pen != "":
+	for e: Dictionary in all.trees:
+		var q := Vector2(e.at[0], e.at[1])
+		if e.get("remove", false): for w in [Vector2(1, 1), Vector2(1, -1)]: marks.draw_line(q - w, q + w, Color("#c0201a"), maxf(.3, 1.5 * px))
+		elif pen != TREE: marks.draw_circle(q, 1.6, Color("#3c6a2c"))
+	for t in _trees():
+		var ours: bool = all.trees.any(func(e: Dictionary) -> bool: return Vector2(e.at[0], e.at[1]).distance_to(t[0]) < .1)
+		var at: Vector2 = drag.at if drag.get("what") == TREE and dragged and t[0].distance_to(tree) < .1 else t[0]
+		marks.draw_circle(at, WorldGenerator.CROWN_R[t[2]] * t[1], Color("#24483a", .55) if t[2] in [WorldGenerator.SPRUCE, WorldGenerator.PINE] else Color("#6a9a4a", .55))
+		marks.draw_circle(at, .5, Color("#4a3a2a"))
+		if ours or t[0].distance_to(tree) < .1: marks.draw_arc(at, WorldGenerator.CROWN_R[t[2]] * t[1], 0, TAU, 32, Color("#1a5cc0") if t[0].distance_to(tree) < .1 else Color("#c0201a"), (3 if t[0].distance_to(tree) < .1 else 1.5) * px)
+	if pen != "" and pen != TREE:
 		var line := WorldGenerator.pts(ink)
 		if pen in Edits.ROADS and line.size() > 1: _draw_row(line, Edits.row_of({kind = pen, shape = ink}))
 		elif not pen in Edits.ROADS: _draw_shape(line, pen, true)

@@ -21,6 +21,14 @@ static func map(D: Dictionary, all: Dictionary) -> Array:  # what can be told fr
 	for e: Dictionary in all.lots: if e.has("shape"): _shape(E, "parking", WorldGenerator.pts(e.shape), streets, o)
 	_streets(E, all.drawn, o)
 	for e: Dictionary in all.drawn: _shape(E, e.kind, WorldGenerator.pts(e.shape), streets, o)
+	for e: Dictionary in all.trees:
+		if e.get("remove", false): continue
+		var q := _at(e)
+		if maxf(absf(q.x), absf(q.y)) > -E.height.x0: o.append([STOP, "Ett träd står utanför kartan.", q])
+		elif E.b.any(func(b: Array) -> bool: return absf(b[1][0][0] - q.x) < 200.0 and absf(b[1][0][1] - q.y) < 200.0 and WorldGenerator.in_poly(q, _ring(b[1]))): o.append([WARN, "Ett träd står i ett hus och kommer inte med.", q])
+		for r in E.r:
+			var p := WorldGenerator.pts(r[1])
+			if _cars(r) and range(p.size() - 1).any(func(k: int) -> bool: return WorldGenerator.seg_dist(q, p[k], p[k + 1]) < WorldGenerator.width(r) / 2): o.append([WARN, "Ett träd står på %s och kommer inte med." % _name(r), q]); break
 	return o
 
 

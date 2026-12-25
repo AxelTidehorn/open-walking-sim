@@ -117,7 +117,7 @@ func _initialize() -> void:
 	# somebody else's file: looked at first, then taken or not
 	var give := func(more: Dictionary, houses: Array, drawn := []) -> void:
 		var o := FileAccess.open(out, FileAccess.WRITE)
-		o.store_string(Edits.text_of({houses = houses, roads = [], lots = [], drawn = drawn}, more))
+		o.store_string(Edits.text_of({houses = houses, drawn = drawn}, more))
 		o.close()
 	var settle := func() -> void: while ed.check.disabled: await process_frame
 	var had: Dictionary = ed.all.duplicate(true)
@@ -161,7 +161,7 @@ func _initialize() -> void:
 	now = Edits.read("vrigstad")
 	check("theirs first", now.houses.size() == 2 and now.houses.any(func(e: Dictionary) -> bool: return e.colour == "red" and not e.has("floors")))
 	ed.step_back()
-	var ship := {houses = [other], roads = [], lots = [], drawn = []}
+	var ship := Edits.none().merged({houses = [other]}, true)
 	check("what shipped with the place is not theirs", Edits.joined(Edits.none(), ship, ship, true).new.is_empty())
 	DirAccess.remove_absolute(out)
 	ed.pick(spots[1])
@@ -196,6 +196,32 @@ func _initialize() -> void:
 	ed.turn(5.0)
 	ed.turn(-5.0)
 	check("way in, fence, turned and back", ed.edits[0].opening.kind == "gate" and ed.near.openings[ed.solid][1] < 1.0 and not ed.near.plot_fence.any(func(f: Array) -> bool: return f[2] == ed.solid) and not ed.edits[0].has("turn"))
+	# trees: one planted, one of the generator's own taken away and one moved
+	ed.draw_new("tree")
+	var free: Vector2 = range(400).map(func(i: int) -> Vector2: return ed.grove + Vector2.from_angle(i * 2.4) * (3.0 + i * .2)).filter(func(q: Vector2) -> bool: return not ed.near.in_street(q, 2.0) and ed.near._house_dist(q, 9.0) > 8.0 and ed._trees().all(func(t: Array) -> bool: return t[0].distance_to(q) > 5.0))[0]
+	ed.tree_kind.select(3)
+	ed.pick(free)
+	check("an oak planted", Edits.read("vrigstad").trees.size() == 1 and ed._trees().any(func(t: Array) -> bool: return t[0].distance_to(free) < .1 and t[2] == WorldGenerator.OAK and t[1] > .9))
+	ed.finish()
+	ed.draw_new("tree")
+	var wild: Array = ed._trees().filter(func(t: Array) -> bool: return t[0].distance_to(free) > 25.0 and t[0].distance_to(ed.grove) < 80.0)
+	var many: int = ed._trees().size()
+	ed.pick(wild[0][0])
+	ed._set_tree({})
+	check("one taken away, none in its place", ed._trees().size() == many - 1 and ed._trees().all(func(t: Array) -> bool: return t[0].distance_to(wild[0][0]) > 1.0))
+	ed.pick(wild[0][0] + Vector2(60, 0) if wild.size() < 2 else wild[1][0])
+	ed.change("remove", true)  # nothing else is picked: the house stays
+	pull.call(ed.tree, ed.tree + Vector2(1.0, .5))
+	check("one moved: %s" % [ed.all.trees], ed.all.trees.size() == 4 and ed.all.trees[2].remove and ed._trees().size() == many - 1)
+	var street_at := Vector2(ed.roads[0][0].x, ed.roads[0][0].y)
+	ed.tree = Vector2.INF
+	ed.grove = street_at
+	ed._refresh()
+	ed.pick(street_at)
+	check("none on the street: %s" % ed.say.text, ed.all.trees.size() == 4 or not ed.tree.is_equal_approx(street_at))
+	ed.finish()
+	while ed.all.trees.size(): ed.step_back()
+	ed.pick(spots[1])
 	# moved, with what one has set round it; and a new one, tapped out crooked
 	var from: Vector2 = ed._middle(ed.picked)
 	var door: Vector2 = ed.near.fronts[ed.solid][0]
