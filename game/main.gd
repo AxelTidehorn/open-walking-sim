@@ -19,6 +19,7 @@ var sward := preload("res://world/sward.gd").new()
 var smoke: Smoke
 var steam := Steam.new()
 var spray: Spray
+var dust: Dust
 var motes: Motes
 var prints: Footprints
 var view: TextureRect
@@ -247,6 +248,8 @@ func _ready() -> void:
 	vp.add_child(leaves)
 	spray = Spray.new()
 	vp.add_child(spray)
+	dust = Dust.new()
+	vp.add_child(dust)
 	smoke = Smoke.new()
 	vp.add_child(smoke)
 	motes = Motes.new()
@@ -285,15 +288,22 @@ func _ready() -> void:
 				player.x = c.pos.x + left.x * float(tk[2]) + sin(c.yaw) * ahead
 				player.z = c.pos.y + left.y * float(tk[2]) + cos(c.yaw) * ahead
 				player.yaw = atan2(player.x - c.pos.x, player.z - c.pos.y)
-		if traffic and shot.has("car"):  # --car=side,ahead: stand side m to the left of a driving car and ahead m in front of it, looking across its road
+		if traffic and shot.has("car"):  # --car=side,ahead[,1[,turn]]: stand side m to the left of a driving car and ahead m in front of it, looking across its road
 			var by_car: PackedStringArray = shot.car.split(",")
-			for i in 60: traffic.tick(.1, Vector3(player.x, 0, player.z), false, true, 12.0)
-			var driving: Array = traffic.cars.filter(func(o: Dictionary) -> bool: return o.speed > 6.0 and absf(o.curvature) < .01)
+			if shot.has("at"):
+				player.x = float(shot.at.split(",")[0])
+				player.z = float(shot.at.split(",")[1])
+			var driving := []
+			for i in 1200:  # with a third figure, 1: a car well on its way along a gravel road, and its dust
+				traffic.tick(.1, Vector3(player.x, 0, player.z), false, true, 12.0)
+				dust.tick(.1, traffic.cars, Vector3(player.x, 0, player.z), sky.road_dust(Atmosphere.season_look(sky.today())), traffic.gen, traffic.hubs)
+				driving = traffic.cars.filter(func(o: Dictionary) -> bool: return o.speed > 6.0 and absf(o.curvature) < .01 and (by_car.size() < 3 or (traffic.gen.on_gravel(o.pos) and traffic.gen.on_gravel(o.pos - Vector2(sin(o.yaw), cos(o.yaw)) * 40.0))))
+				if i >= 59 and driving: break
 			if driving:
 				var o: Dictionary = driving[0]
 				player.x = o.pos.x + cos(o.yaw) * float(by_car[0]) + sin(o.yaw) * float(by_car[1])
 				player.z = o.pos.y - sin(o.yaw) * float(by_car[0]) + cos(o.yaw) * float(by_car[1])
-				player.yaw = atan2(cos(o.yaw), -sin(o.yaw)) + .5
+				player.yaw = atan2(cos(o.yaw), -sin(o.yaw)) + (float(by_car[3]) if by_car.size() > 3 else .5)
 		if shot.has("tree"):  # --tree=kind,m[,nth]: stand m metres from the nth (0: nearest) large tree of that kind (WorldGenerator.SPRUCE...), looking at it
 			var tr: PackedStringArray = shot.tree.split(",")
 			var gen: WorldGenerator = world.tiles[0].gen
@@ -1073,7 +1083,7 @@ func _process(dt: float) -> void:
 		touch.move = -1; touch.look = -1; touch.mx = 0.0; touch.mz = 0.0; touch.far.clear()  # a menu may take a finger's release: never walk on by itself after it
 		if not playing: player.yaw += dt * .04  # start screen: a slow look round
 	if photo.tripod: f = 0.0; s = 0.0
-	if frame_n == 0 and shot.has("at"):  # --at=x,z,heading_deg (heading 0 looks north, 90 east)
+	if frame_n == 0 and shot.has("at") and not shot.has("car"):  # --at=x,z,heading_deg (heading 0 looks north, 90 east)
 		var a: PackedStringArray = shot.at.split(",")
 		player.x = float(a[0])
 		foot = INF  # a new place or start: the level comes afresh
@@ -1140,7 +1150,10 @@ func _process(dt: float) -> void:
 	if traffic:
 		var snowy := float(S.get("snow", 0.0))
 		spray.update(traffic.cars, cam.position, 0.0 if snowy > .3 else clampf(maxf(sky.rain * 2.0, state.moist), 0.0, 1.0), snowy, float(S.heat), traffic.hubs)
-	else: spray.visible = false
+		dust.tick(0.0 if held else dt, traffic.cars, cam.position, sky.road_dust(S), traffic.gen, traffic.hubs)
+	else:
+		spray.visible = false
+		dust.visible = false
 	if train: train.tick(0.0 if held else dt, cam.position, state.hour, menu.visible or not playing)
 	if ducks: ducks.tick(0.0 if held else dt, cam.position, float(S.get("snow", 0.0)) > .6)  # frozen water: none
 	if town_life: town_life.tick(0.0 if held else dt, cam.position, state.season, traffic.cars)

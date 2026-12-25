@@ -40,6 +40,7 @@ var h: PackedFloat32Array  # measured heights
 var split := {}  # fine cells an underpass wall line may cross: their triangles are cut along it (split_tri)
 var split_pieces := {}  # [cell, triangle] -> its pieces, for height(): cutting one takes 0.1 ms, and the roads through an underpass ask thousands of times
 var fine := {}  # Vector2i cell -> PackedFloat32Array((F+1)^2) shaped heights
+var ditched := {}  # the shaped cells a ditch runs through: their grid is twice as fine, 2F x 2F (a ditch is hardly wider than a plain fine cell)
 var water := {}  # Vector2i lookup cell -> Array of [a, b, half_width, surface_a, surface_b]
 var org := Vector2.ZERO  # the tile's centre in the world: noise that shapes the water is asked at world positions, so tiles agree
 var edge := 0.0  # the tile's half width: water does not bend near it, so neighbouring tiles' clipped copies of a stream meet (meander)
@@ -55,6 +56,8 @@ var bridge_lines := []  # the line of each OSM bridge
 var bridge_spans := []  # [end, end, the widest water half width that passes between its abutments (wobble included)]
 var bridge_ends := {}  # Vector2i lookup cell -> Array of [end, direction away from the bridge, level, half width, level at the far end, abut()]: where a road meets a bridge (_bridges)
 var road_segs := {}  # Vector2i lookup cell -> Array of [a, b, level_a, level_b, half width incl. verge]
+var ditch_segs := {}  # Vector2i lookup cell -> Array of [a, b, half width incl. verge, whether a ditch follows it]: every way, and the edges of car parks and yards (_ditches)
+var house_pts := {}  # Vector2i lookup cell -> corners of houses: no open ditch near one
 var rails := []  # {p: PackedVector2Array every ~4 m, f: PackedFloat32Array formation height}
 
 
@@ -96,6 +99,7 @@ func height(x: float, z: float) -> float:
 		if fx >= fz: return c00 + fx * (h[k + 1] - c00) + fz * (h[k + n + 1] - h[k + 1])
 		return c00 + fz * (h[k + n] - c00) + fx * (h[k + n + 1] - h[k + n])
 	var f: PackedFloat32Array = fine[c]
+	var F := self.F * 2 if ditched.has(c) else self.F
 	var sx := minf((gx - i) * F, F - .001)
 	var sz := minf((gz - j) * F, F - .001)
 	var a := int(sx)
@@ -178,10 +182,13 @@ func _inside(p: Vector2) -> bool:  # within an underpass road's verge (half widt
 	return not u.is_empty()
 
 
+func cell_f(c: Vector2i) -> int: return F * 2 if ditched.has(c) else F  # a shaped cell is split this many times each way
+
+
 # the ground triangles of one coarse cell, in plan (for laying flat things on the ground)
 func cell_tris(i: int, j: int, coarse := false) -> Array:
 	var c := Vector2i(i, j)
-	var k := 1 if coarse or not fine.has(c) else F
+	var k := 1 if coarse or not fine.has(c) else cell_f(c)
 	var s := step / k
 	var o := []
 	for b in k:
@@ -260,6 +267,7 @@ func shape(D: Dictionary) -> void:
 			u.s1 = maxf(u.s1, sq + half)
 		under.append(u)
 	_branches(D)
+	_ditches(D)
 	# split every cell the shaping can reach (one cell of margin), then shape the fine grid
 	var cells := {}
 	var mark := func(a: Vector2, b: Vector2, reach: float) -> void:
@@ -283,14 +291,23 @@ func shape(D: Dictionary) -> void:
 		for i in u.p.size() - 1: mark.call(u.p[i], u.p[i + 1], u.hw + SIDE)
 	for list in bridge_ends.values():  # the whole embankment, not only where the water's banks reach: past them it fell back to the coarse grid in a step
 		for ab in list: mark.call(ab[0] - ab[1] * ab[5][1], ab[0] + ab[1] * ab[5][0], ab[3] + ABUT_SIDE)
+	_ditch_cells(cells)
 	var done := {}  # neighbouring cells share their edge points
 	for c in cells:
 		var f := PackedFloat32Array()
-		for b in F + 1:
-			for a in F + 1:
-				var key := Vector2i(c.x * F + a, c.y * F + b)
-				if not done.has(key): done[key] = shaped(Vector2(x0 + (c.x + float(a) / F) * step, x0 + (c.y + float(b) / F) * step))
+		var K := cell_f(c)
+		var m := 2 * F / K
+		for b in K + 1:
+			for a in K + 1:
+				var key := Vector2i(c.x * 2 * F + a * m, c.y * 2 * F + b * m)
+				if not done.has(key): done[key] = shaped(Vector2(x0 + (c.x + float(a) / K) * step, x0 + (c.y + float(b) / K) * step))
 				f.append(done[key])
+		if K > F:  # beside a plain cell, whose edge runs straight between every second of these points
+			for e in 4:
+				if ditched.has(c + [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)][e]): continue
+				var o: int = [0, K * (K + 1), 0, K][e]
+				var d := 1 if e < 2 else K + 1
+				for i in range(1, K, 2): f[o + i * d] = (f[o + (i - 1) * d] + f[o + (i + 1) * d]) / 2
 		fine[c] = f
 		for u in under:
 			if u.rect.intersects(Rect2(x0 + c.x * step, x0 + c.y * step, step, step)): split[c] = true
@@ -308,6 +325,7 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 	var rd := near_road(p)
 	if rd.size():  # flat across the road, level along it; the verge blends back into the measured ground
 		g = lerpf(rd[1], g, smoothstep(0, clampf(absf(rd[1] - g) * 1.5, 1.5, ROAD_SHOULDER), rd[0]))
+		g -= ditch(p)
 	var r := near_rail(p)
 	if r.size():
 		var span := clampf(absf(r[1] - g) * 1.5, 3, RAIL_REACH - RAIL_HALF)
@@ -591,6 +609,71 @@ func in_underpass(p: Vector2) -> bool: return not under_at(p).is_empty()
 
 
 func _gc(p: Vector2) -> Vector2i: return Vector2i(floori(p.x / GCELL), floori(p.y / GCELL))
+
+
+# ---------- ditches ----------
+# Along both sides of a road out in the country runs a shallow ditch (Experiment, 2026-12-25, build 56). It follows the outside of all such roads
+# taken together, so it goes round a junction's corners; it stops at every other way, which crosses on filled ground, and fades out by houses, whose
+# drives the ground does not know of, by water, the railway, underpasses, bus stops and the tile's edge (a neighbour knows other houses).
+const DITCH := .5  # metres deep
+const DITCH_ROADS := ["unclassified", "residential", "tertiary", "secondary"]
+const DITCH_HOUSE := 32.0  # none this near a house, whole 8 m further off
+
+func _ditches(D: Dictionary) -> void:
+	for e in WorldGenerator._main_street(D.r):  # Storgatan is wider than its class, and has none
+		var p := WorldGenerator.pts(e[1])
+		var plain: bool = e.size() < 4 or e[3] not in ["bridge", "tunnel"]
+		var hw: float = WorldGenerator.width(e) / 2 + (WorldGenerator.shoulder(e) if e[0] in ROAD_CLASSES else .3)
+		for i in p.size() - 1: _add(ditch_segs, p[i], p[i + 1], [p[i], p[i + 1], hw, plain and e[0] in DITCH_ROADS and WorldGenerator.reach(e) < 6.0], hw + ROAD_SHOULDER + 2.0)
+	for e in D.areas:
+		if e[0] != "parking" and not WorldGenerator.YARDS.has(e[0]): continue
+		var p := WorldGenerator.pts(e[1])
+		for i in p.size() - 1: _add(ditch_segs, p[i], p[i + 1], [p[i], p[i + 1], 1.0, false], ROAD_SHOULDER + 3.0)
+	for s in D.get("stops", []): _add(ditch_segs, Vector2(s[2], s[3]), Vector2(s[2], s[3]), [Vector2(s[2], s[3]), Vector2(s[2], s[3]), 9.0, false], 12.0)
+	for b in D.get("b", []):
+		for q in WorldGenerator.pts(b[1]):
+			_add(house_pts, q, q, [q], DITCH_HOUSE + 8.0)
+
+
+func _ditch_cells(cells: Dictionary) -> void:  # the shaped cells a ditch runs through
+	if ditch_segs.is_empty(): return
+	var seen := {}
+	for list in ditch_segs.values():
+		for s in list:
+			if not s[3] or seen.has(s): continue
+			seen[s] = true
+			var l: float = s[0].distance_to(s[1])
+			var out: Vector2 = (s[1] - s[0]).orthogonal() / maxf(l, .01)
+			for i in ceili(l / 2.0) + 1:
+				var q: Vector2 = s[0].move_toward(s[1], i * 2.0)
+				for side in [-1.0, 1.0]:
+					if ditch(q + out * side * (s[2] + 1.5)) < .05: continue
+					for off in [.1, 1.5, 2.9]:
+						var c := Vector2i(((q + out * side * (s[2] + off) - Vector2(x0, x0)) / step).floor())
+						if cells.has(c) and not under.any(func(u: Dictionary) -> bool: return u.rect.intersects(Rect2(x0 + c.x * step, x0 + c.y * step, step, step))): ditched[c] = true
+
+
+func ditch(p: Vector2) -> float:  # how much a ditch lowers the ground at p
+	var d := INF  # to the edge of the nearest road with ditches, and of the nearest way without
+	var other := INF
+	for s in ditch_segs.get(_gc(p), []):
+		var l: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, s[0], s[1])) - s[2]
+		if s[3]: d = minf(d, l)
+		else: other = minf(other, l)
+	if d < .1 or d > ROAD_SHOULDER or other < .3: return 0.0
+	var k := minf(smoothstep(.1, 1.3, d), smoothstep(ROAD_SHOULDER, 1.7, d)) * smoothstep(.3, 1.4, other)
+	for q in house_pts.get(_gc(p), []): k *= smoothstep(DITCH_HOUSE, DITCH_HOUSE + 8.0, p.distance_to(q[0]))
+	if k < .01: return 0.0
+	k *= smoothstep(edge - 40.0, edge - 60.0, maxf(absf(p.x), absf(p.y)))
+	var r := near_rail(p)
+	if r.size(): k *= smoothstep(9.0, 14.0, r[0])
+	var w := near_water(p)
+	if w.size(): k *= smoothstep(1.0, BANK, w[0])
+	for ab in bridge_ends.get(_gc(p), []): k *= smoothstep(ab[5][0], ab[5][0] + 8.0, p.distance_to(ab[0]))
+	if under_at(p, SIDE).size(): return 0.0
+	var rd := near_road(p)
+	if rd.size(): k *= 1.0 - smoothstep(.25, .7, rd[1] - h0(p.x, p.y))  # a road on a bank drains by itself
+	return DITCH * k
 
 
 func _add(grid: Dictionary, a: Vector2, b: Vector2, item: Array, reach: float) -> void:

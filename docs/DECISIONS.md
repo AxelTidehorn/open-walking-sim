@@ -351,7 +351,8 @@ Do not rewrite history to make an old decision look inevitable.
 - Status: Experiment. The owner asked to play with the feeling of weather through light temperature and saturation: a warm dusty day, a really cold and biting winter day. Strengths are set by eye in pictures from Moheda and unplayed.
 - Decision: heat and hard cold come from the weather's own course (a high that lasts), not from a filter the player picks. Only the ends of the scale change the picture; ordinary days look as before.
 - Rejected by the owner: visible breath. Tried and dropped: a strong yellow tint for heat; it looked like sepia, and hot Swedish light is rather bleached and hard.
-- Open: how often the extremes should come, sound for them, dust behind cars on dry gravel, grass that yellows in a long heat, normals per place.
+- Open: how often the extremes should come, sound for them, grass that yellows in a long heat, normals per place.
+- Added 2026-12-25 (Experiment, build 55, the owner's yes): cars raise dust on dry gravel roads. At the owner's request in the same build: gravel roads light brown with coarser stones in the middle and along ragged edges, cars in the middle of them, sidewalks of the street's asphalt behind a kerbstone, and grass that grows out of the ground's colour with dead stalks in it.
 
 ## D-026 — Showers are seen coming and going
 
@@ -422,3 +423,11 @@ Do not rewrite history to make an old decision look inevitable.
 - Neon is as in the municipality's inventory "Neonskyltar i Östersund" (2012): free-standing written letters, mostly red and green; the owner asked for a slanting hand on a curve and the two colours mixed. No sign is copied.
 - The typefaces are free (SIL Open Font License, `game/assets/fonts/CREDITS.md`).
 - Not checked: whether any invented name is a registered trademark. They are common words; check before a public release.
+
+## D-034 — Ditches are cut into the ground, in a finer grid where they run
+
+- Date: 2026-12-25
+- Status: Experiment (build 56). The owner asked for ditches; their size and where they stop are set by eye in pictures from Moheda.
+- Decision: a ditch is part of the ground's one surface, not a mesh laid on it, so that walkers, plants and posts stand in it with no rules of their own. Only the cells it runs through are split finer.
+- Rejected: twice as fine a grid along every road and stream (over 3 million more triangles in Moheda), and a separate ribbon over lowered ground (two answers to how high the ground is).
+- Open: ditches near houses need the drives to be known before the ground is shaped.
