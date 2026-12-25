@@ -46,6 +46,11 @@ func _initialize() -> void:
 	says.call("a car park through a house", PlaceCheck.WARN, "genom ett hus", {drawn = [{kind = "parking", shape = box.call(c, 10.0)}]})
 	check("asphalt up to the walls is no fault", not PlaceCheck.map(D, Edits.none().merged({drawn = [{kind = "asphalt", shape = box.call(c, 10.0)}]}, true)).any(func(n: Array) -> bool: return "genom ett hus" in n[1]))
 	says.call("a path through a house", PlaceCheck.WARN, "genom ett hus", {drawn = [{kind = "footway", shape = [[c.x - 40, c.y], [c.x + 40, c.y]]}]})
+	says.call("a street through a house", PlaceCheck.STOP, "genom ett hus", {drawn = [{kind = "street", shape = [[c.x - 40, c.y], [c.x + 40, c.y]]}]})
+	var brook := WorldGenerator.pts(D.stream[0])
+	var over := (brook[0] + brook[1]) / 2
+	var out := (brook[1] - brook[0]).orthogonal().normalized() * 9.0
+	says.call("a street over a brook, joined to nothing", PlaceCheck.WARN, "korsar ett vattendrag", {drawn = [{kind = "street", shape = [[over.x - out.x, over.y - out.y], [over.x + out.x, over.y + out.y]]}]})
 	says.call("off the map", PlaceCheck.STOP, "utanför kartan", {drawn = [{kind = "cycleway", shape = [[0, 0], [5000, 0]]}]})
 	says.call("over a street", PlaceCheck.WARN, "ligger över", {drawn = [{kind = "parking", shape = box.call(Vector2(keys[street].at[0], keys[street].at[1]), 8.0)}]})
 	var short: int = range(D.r.size()).filter(func(i: int) -> bool: return D.r[i][0] == "residential" and keys[i].length > 12 and keys[i].length < 25)[0]
