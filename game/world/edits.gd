@@ -29,6 +29,8 @@ const SURFACES := {paved = "Asfalt", unpaved = "Grus", cobble = "Kullersten", se
 const RINGS := ["parking", "asphalt", "gravel", "cobble", "sett", "sett_square"]  # drawn as an outline, not a line
 const DRAWN := {parking = "Parkering", asphalt = "Asfaltsyta", gravel = "Grusyta", cobble = "Kullersten", sett = "Gatsten", sett_square = "Kvadratisk gatsten", footway = "Gångväg", cycleway = "Cykelväg"}
 const LISTS := ["houses", "roads", "lots", "drawn"]
+const MOST := 1 << 20  # bytes in a file: thousands of edits. One from somebody else could be anything
+const CORNERS := 500  # in one shape
 
 static var folder := "user://edits"  # variables so the tests keep off the player's own
 static var shipped := "res://data/edits"
@@ -49,17 +51,19 @@ static func read(place: String) -> Dictionary:  # none() filled in, and error: o
 
 
 static func _file(file: String) -> Dictionary:  # its lists, base (what shipped with the place when it was saved), and whether it is there and is damaged
-	var o := none().merged({base = none(), there = FileAccess.file_exists(file), error = false})
+	var o := none().merged({base = none(), place = "", there = FileAccess.file_exists(file), error = false})
 	if not o.there: return o
 	var json := JSON.new()  # parse_string would print an error for a damaged file
-	var ok: bool = json.parse(FileAccess.get_file_as_string(file)) == OK and json.data is Dictionary and json.data.get("version") == 1.0 and json.data.get("houses") is Array and json.data.get("base", {}) is Dictionary
+	var f := FileAccess.open(file, FileAccess.READ)
+	var ok: bool = f != null and f.get_length() <= MOST and json.parse(FileAccess.get_file_as_string(file)) == OK and json.data is Dictionary and json.data.get("version") == 1.0 and json.data.get("houses") is Array and json.data.get("base", {}) is Dictionary and json.data.get("place", "") is String
 	if ok:
+		o.place = json.data.get("place", "")
 		for to in [[o, json.data], [o.base, json.data.get("base", {})]]:
 			for l in LISTS: to[0][l] = to[1].get(l, [])
 			ok = ok and LISTS.all(func(l: String) -> bool: return to[0][l] is Array) and to[0].houses.all(valid) and to[0].roads.all(valid_road) and to[0].lots.all(valid_lot) and to[0].drawn.all(valid_drawn)
 	if ok: return o
 	push_warning("edits: cannot read " + file)
-	return none().merged({base = none(), there = true, error = true})
+	return none().merged({base = none(), place = "", there = true, error = true})
 
 
 # One's own edits over those that ship with the place, which others may have added to since: what one has changed, put back or rubbed out stays so, the rest follows the place
@@ -70,6 +74,22 @@ static func _merged(mine: Dictionary, ship: Dictionary) -> Dictionary:
 		var own: Array = mine[l].filter(func(e: Dictionary) -> bool: return not e in base)
 		var decided: Array = own + base.filter(func(e: Dictionary) -> bool: return not e in mine[l])
 		o[l] = own + ship[l].filter(func(e: Dictionary) -> bool: return not decided.any(func(d: Dictionary) -> bool: return _same(d, e)))
+	return o
+
+
+# Somebody else's file laid over one's own edits. new: [list, edit, it is about something one has changed oneself] of each edit in it that one does not
+# have; all: one's own with them, where both are about one thing theirs or one's own (first). What only shipped with the place is not theirs.
+# shortcut: by whole houses and roads, not field by field; two drawings of one yard both stay
+static func joined(mine: Dictionary, theirs: Dictionary, ship: Dictionary, theirs_first: bool) -> Dictionary:
+	mine = JSON.parse_string(JSON.stringify(mine))  # as read from a file: 3 storeys picked in the editor are not equal to 3.0
+	var o := {all = mine.duplicate(true), new = []}
+	for l in LISTS:
+		for e: Dictionary in theirs[l]:
+			if e in ship[l] or e in mine[l]: continue
+			var clash: bool = mine[l].any(func(m: Dictionary) -> bool: return _same(m, e))
+			o.new.append([l, e, clash])
+			if clash and not theirs_first: continue
+			o.all[l] = o.all[l].filter(func(m: Dictionary) -> bool: return not _same(m, e)) + [e.duplicate(true)]
 	return o
 
 
@@ -91,27 +111,27 @@ static func valid_drawn(e: Variant) -> bool:
 	if not (e is Dictionary and e.get("kind") in DRAWN and e.get("shape") is Array): return false
 	if e.kind in RINGS: return _is_ring(e.shape)
 	if not e.get("surface", "paved") in SURFACES: return false
-	return e.shape.size() >= 2 and e.shape.all(_is_point)
+	return e.shape.size() >= 2 and e.shape.size() <= CORNERS and e.shape.all(_is_point)
 
 
-static func _is_number(v: Variant) -> bool: return v is float or v is int
+static func _is_number(v: Variant) -> bool: return (v is float or v is int) and is_finite(v)
 
 
-static func _is_ring(v: Variant) -> bool: return v is Array and v.size() >= 3 and v.all(_is_point) and not Geometry2D.triangulate_polygon(WorldGenerator.pts(v)).is_empty()
+static func _is_ring(v: Variant) -> bool: return v is Array and v.size() >= 3 and v.size() <= CORNERS and v.all(_is_point) and not Geometry2D.triangulate_polygon(WorldGenerator.pts(v)).is_empty()
 
 
 static func valid(e: Variant) -> bool:
 	if not (e is Dictionary and _is_point(e.get("at")) \
-		and (e.get("area") is float or e.get("area") is int) and e.area > 0 and e.get("remove", false) is bool and e.get("kind", "villa") in KINDS and e.get("colour", "red") in COLOURS \
+		and _is_number(e.get("area")) and e.area > 0 and e.get("remove", false) is bool and e.get("kind", "villa") in KINDS and e.get("colour", "red") in COLOURS \
 		and (e.get("floors", 1) is float or e.get("floors", 1) is int) and e.get("floors", 1) >= 1 and e.get("floors", 1) <= FLOORS): return false
 
 
-	if not (e.get("front", [0, 0]) is Array and _is_point(e.get("front", [0, 0]))) or not (e.get("turn", 0) is float or e.get("turn", 0) is int) or not e.get("fence", "none") in FENCES: return false
+	if not (e.get("front", [0, 0]) is Array and _is_point(e.get("front", [0, 0]))) or not _is_number(e.get("turn", 0)) or not e.get("fence", "none") in FENCES: return false
 	if e.has("opening") and not (e.opening is Dictionary and _is_point(e.opening.get("at")) and e.opening.get("kind") in OPENINGS): return false
 	return not e.has("plot") or _is_ring(e.plot)
 
 
-static func _is_point(v: Variant) -> bool: return v is Array and v.size() == 2 and v.all(func(n: Variant) -> bool: return n is float or n is int)
+static func _is_point(v: Variant) -> bool: return v is Array and v.size() == 2 and v.all(_is_number)
 
 
 static func turned(p: PackedVector2Array, about: Vector2, degrees: float) -> PackedVector2Array:
