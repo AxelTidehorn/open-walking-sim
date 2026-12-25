@@ -31,14 +31,14 @@ func _initialize() -> void:
 	var lot: int = Edits.lots(D)[0]
 	var stone: int = streets[2]
 	var edits := {houses = [], roads = [keys[isle].merged({islands = "left"}), keys[tree].merged({walk = "right", trees = "right", parking = "left"}), keys[stone].merged({surface = "cobble", walk = "both", walk_surface = "sett_square"}), {at = [9000.0, 0.0], length = 50.0, kind = "main"}],
-		lots = [Edits.key(D.areas[lot]).merged({remove = true})], drawn = [{kind = "cycleway", surface = "sett", shape = [[700, 700], [740, 720]]}, {kind = "parking", shape = [[700, 730], [740, 730], [740, 760], [700, 760]]}, {kind = "sett", shape = [[760, 730], [780, 730], [780, 760], [760, 760]]}]}
-	check("saved and read back", Edits.save(AREA, edits) and Edits.read(AREA).roads.size() == 4 and Edits.read(AREA).drawn.size() == 3 and not Edits.read(AREA).error)
+		lots = [Edits.key(D.areas[lot]).merged({remove = true})], drawn = [{kind = "cycleway", surface = "sett", shape = [[700, 700], [740, 720]]}, {kind = "parking", shape = [[700, 730], [740, 730], [740, 760], [700, 760]]}, {kind = "sett", shape = [[760, 730], [780, 730], [780, 760], [760, 760]]}, {kind = "asphalt", shape = [[800, 730], [820, 730], [820, 760], [800, 760]]}, {kind = "gravel", shape = [[830, 730], [850, 730], [850, 760], [830, 760]]}]}
+	check("saved and read back", Edits.save(AREA, edits) and Edits.read(AREA).roads.size() == 4 and Edits.read(AREA).drawn.size() == 5 and not Edits.read(AREA).error)
 	for bad: Dictionary in [{roads = [keys[0].merged({walk = "up"})]}, {roads = [keys[0].merged({width = 40})]}, {roads = [keys[0].merged({surface = "ice"})]}, {drawn = [{kind = "cobble", shape = [[0, 0], [1, 1]]}]}, {roads = [keys[0].merged({walk_surface = "paved"})]}, {drawn = [{kind = "footway", surface = "ice", shape = [[0, 0], [9, 1]]}]}, {drawn = [{kind = "parking", shape = [[0, 0], [1, 1]]}]}, {drawn = [{kind = "cycleway", shape = "x"}]}, {lots = [3]}]:
 		Edits.save(AREA, {houses = []}.merged(bad))
 		check("refused: %s" % bad, Edits.read(AREA).error)
 	var E := data()
 	check("a road that is gone is reported", Edits.lay(E, edits).size() == 1)
-	check("a car park gone and one drawn, and a cycle way", E.areas.size() == D.areas.size() + 1 and E.areas[-1][0] == "sett" and E.areas[-2][1].size() == 5 and E.r.size() == D.r.size() + 1 and E.r[-1][0] == "cycleway")
+	check("a car park gone and one drawn, and a cycle way", E.areas.size() == D.areas.size() + 3 and E.areas[-3][0] == "sett" and E.areas[-4][1].size() == 5 and E.r.size() == D.r.size() + 1 and E.r[-1][0] == "cycleway")
 	var g := WorldGenerator.new()
 	g.build(E)
 	var way := func(i: int) -> PackedVector2Array: return WorldGenerator.pts(D.r[i][1])
@@ -73,6 +73,12 @@ func _initialize() -> void:
 	var tells := WorldGenerator.STONES.keys().all(func(k: String) -> bool: return Edits.SURFACES.has(k) and Edits.DRAWN.has(k) and k in Edits.RINGS)
 	check("every stone can be chosen and drawn", tells)
 	check("a cobbled street and square: %s" % [laid], laid[0] > 100 and laid[1] > 10 and laid[2] > 10 and laid[3] > 100 and g.ground_kind(770, 745) == "road" and g.in_street(Vector2(770, 745), 0.0))
+	for yard: Array in [[WorldGenerator.ROAD, 810.0, "asphalt"], [WorldGenerator.GRAVEL, 840.0, "gravel"]]:
+		var on: int = range(g.geo[yard[0]][0].size()).filter(func(i: int) -> bool: return Rect2(yard[1] - 10.1, 729.9, 20.2, 30.2).has_point(Vector2(g.geo[yard[0]][0][i].x, g.geo[yard[0]][0][i].z)) and (g.geo[yard[0]][1][i].a < .95) == (yard[2] == "asphalt")).size()
+		var green := 0
+		for t in g.tree_grid.values(): for q in t: green += int(Rect2(yard[1] - 10, 730, 20, 30).has_point(q[0]))
+		check("a yard of %s, bare: %d corners, %d plants" % [yard[2], on, green], on > 10 and green == 0 and g.ground_kind(yard[1], 745) == "road" and g.in_street(Vector2(yard[1], 745), 0.0))
+	check("every yard can be drawn", WorldGenerator.YARDS.keys().all(func(k: String) -> bool: return Edits.DRAWN.has(k) and k in Edits.RINGS))
 	var paved_arm := [0.0, Vector2.UP, range(g.roads.size()).filter(func(i: int) -> bool: return not g.hand(g.roads[i]).has("walk_surface"))[0]]
 	var stone_arm := [0.0, Vector2.RIGHT, range(g.roads.size()).filter(func(i: int) -> bool: return g.hand(g.roads[i]).has("walk_surface"))[0]]
 	check("a corner gets the stone whichever street is counted first", g._walk_round(paved_arm, stone_arm) == g._walk_round(stone_arm, paved_arm) and g._walk_round(stone_arm, paved_arm)[0] == WorldGenerator.GRAVEL)

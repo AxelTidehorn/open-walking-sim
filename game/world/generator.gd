@@ -71,7 +71,7 @@ var water_col := Color("#3a3430")  # open water: peat-brown in Moheda; FjallGene
 var water_shallow := Color("#4a4236")  # the shallows, out to ~6 m from the shore
 var water_edge := Color("#6e6650")  # the line where the ground meets the water
 var water_mirror := .72  # how much still water mirrors looking straight down (post.gdshader): dark peat-brown water nearly all
-var cobbles := []  # ground laid with stones (STONES): squares and yards, as polygons
+var yards := []  # ground laid with stones, asphalt or gravel (YARDS), as polygons
 var park_polys := []  # OSM parking areas as polygons (amenity=parking)
 var drive_ways := []  # [class, polyline, width, its row in the data] of the roads cars can use (traffic.gd)
 var leafy_at := PackedVector2Array()  # where the broadleaf trees stand: falling leaves follow them (leaves.gd)
@@ -313,7 +313,7 @@ func ground_kind(x: float, z: float) -> String:  # what the feet meet, for the s
 	var q := Vector2(x, z)  # the whole carriageway and the sidewalk (s[4]) sound alike
 	for s in seg_grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), []):
 		if seg_dist(q, s[0], s[1]) < maxf(1.5, seg_w(s) / 2) + s[4]: return "road"
-	return "road" if cobbles.any(func(p: PackedVector2Array) -> bool: return in_poly(q, p)) else "grass"
+	return "road" if yards.any(func(p: PackedVector2Array) -> bool: return in_poly(q, p)) else "grass"
 
 
 # on a carriageway, a sidewalk (where its road may have one), a path or a junction corner, or within m of the ways' edges:
@@ -733,7 +733,7 @@ func build(D: Dictionary) -> Dictionary:
 	for e in D.r:
 		if CARS.has(e[0]): drive_ways.append([e[0], pts(e[1]), width(e), e])
 	for e in D.areas: if e[0] == "parking": park_polys.append(pts(e[1]).slice(0, -1))
-	for e in D.areas: if STONES.has(e[0]): cobbles.append(pts(e[1]).slice(0, -1))
+	for e in D.areas: if YARDS.has(e[0]): yards.append(pts(e[1]).slice(0, -1))
 	for e in D.areas: if e.size() > 2 or STONES.has(e[0]): street_area.append(pts(e[1]).slice(0, -1))  # a car park drawn by hand is street: nothing grows or stands on it
 	_index_roads(D.r)
 	for e in D.areas:
@@ -2657,6 +2657,11 @@ func _wear(from: int, wi: int, a: Vector2, u: Vector2, w: float, mid: Vector2) -
 	geo[ROAD][1] = c
 
 
+# a yard's asphalt (Edits.DRAWN), less worn than a street and with no wheel tracks: the place across a narrow road that _wear counts as between the tracks and the edge
+func _yard_asphalt(q: Vector2, along: Vector2) -> Color:
+	return Color(lerpf(.12, .5, Pick.at(asphalt_key, q + asphalt_org, RELAID, 5)), fposmod(along.angle(), PI) / PI, neglect * .4, .355)
+
+
 # whether way o lies on top where it crosses way wi: both lie at one level, and two ages of asphalt would flicker through each other. The bigger road, then the
 # first; not where one street simply runs on into its next way
 func _on_top(o: int, wi: int, along: Vector2, dir: Vector2) -> bool:
@@ -2701,12 +2706,17 @@ func _roads(D: Dictionary) -> void:
 	for raw in D.river: _course(pts(raw), Terrain.RIVER_HW, surface)
 	for raw in D.stream: _course(pts(raw), Terrain.STREAM_HW, surface)
 	_lap("roads: rivers")
-	var flat := {"industrial": [GRAVEL, "#7a7468", .008], "parking": [ROAD, "#4a4c50", .015]}  # areas with their own surface; grassy ones tint the ground instead. A car park in a works area lies higher: at one level they flickered (Bräcke)
+	var flat := {"industrial": [GRAVEL, "#7a7468", .008], "parking": [ROAD, "#4a4c50", .011]}  # areas with their own surface; grassy ones tint the ground instead. A car park in a works area lies higher: at one level they flickered (Bräcke)
 	var polys := []
 	for raw in D.water: polys.append([raw, WATER, water_col, 0.0])
 	var lakes_from: int = geo[WATER][0].size() if geo.has(WATER) else 0
 	for e in D.areas: if flat.has(e[0]): polys.append([e[1], flat[e[0]][0], Color(flat[e[0]][1]), flat[e[0]][2]])
-	for e in D.areas: if STONES.has(e[0]): polys.append([e[1], GRAVEL, _stones(e[0], _long_side(pts(e[1]))), .018])
+	for e in D.areas:
+		if not YARDS.has(e[0]): continue
+		var along := _long_side(pts(e[1]))
+		var lies: float = YARDS[e[0]] + polys.size() % 5 * .0003  # two of a kind that overlap do not flicker
+		if e[0] == "asphalt": polys.append([e[1], ROAD, _yard_asphalt(_centre(pts(e[1]).slice(0, -1)), along), lies])
+		else: polys.append([e[1], GRAVEL, _stones(e[0], along) if STONES.has(e[0]) else _loose([], along), lies])
 	for q in polys:
 		var poly := pts(q[0])
 		poly.remove_at(poly.size() - 1)
@@ -3146,6 +3156,8 @@ func _lift(e: Array) -> float: return (.04 if CARS.has(e[0]) else .025) - (0.0 i
 
 
 const STONES := {cobble = 0.0, sett = 1.0, sett_square = .5}  # a way's surface (e[2]) and an area's kind: rounded cobbles, or sawn setts, oblong or square. The green that tells the shader which
+
+const YARDS := {gravel = .0135, asphalt = .016, cobble = .0185, sett = .0185, sett_square = .0185}  # an area's kind that is laid ground, and how high it lies: over a car park, under the ways
 
 
 # gravel, or stones with their courses across dir: the shader lays them (world.gdshader laid) where the alpha is under .75, r is the direction

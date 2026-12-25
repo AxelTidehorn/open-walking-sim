@@ -41,6 +41,7 @@ func _initialize() -> void:
 	says.call("a large shed", PlaceCheck.WARN, "ovanligt för uthus", {houses = [hs[h].merged({kind = "shed"})]})
 	says.call("many gone", PlaceCheck.WARN, "är borttagna", {houses = hs.slice(0, 90).map(func(k: Dictionary) -> Dictionary: return k.merged({remove = true}))})
 	says.call("a car park through a house", PlaceCheck.WARN, "genom ett hus", {drawn = [{kind = "parking", shape = box.call(c, 10.0)}]})
+	check("asphalt up to the walls is no fault", not PlaceCheck.map(D, Edits.none().merged({drawn = [{kind = "asphalt", shape = box.call(c, 10.0)}]}, true)).any(func(n: Array) -> bool: return "genom ett hus" in n[1]))
 	says.call("a path through a house", PlaceCheck.WARN, "genom ett hus", {drawn = [{kind = "footway", shape = [[c.x - 40, c.y], [c.x + 40, c.y]]}]})
 	says.call("off the map", PlaceCheck.STOP, "utanför kartan", {drawn = [{kind = "cycleway", shape = [[0, 0], [5000, 0]]}]})
 	says.call("over a street", PlaceCheck.WARN, "ligger över", {drawn = [{kind = "parking", shape = box.call(Vector2(keys[street].at[0], keys[street].at[1]), 8.0)}]})

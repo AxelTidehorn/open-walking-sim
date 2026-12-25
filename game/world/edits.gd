@@ -7,7 +7,7 @@ class_name Edits
 #   and beside "houses", each left out when empty:
 #   "roads": [{"at": [x, z] halfway along, "length": m, "remove": true, "kind": "main", "surface": "cobble", "width": m, "walk": "both", "walk_surface": "sett", "trees": "left", "parking": "right", "islands": "left"}]
 #   "lots": [{"at": [x, z], "area": m2, "remove": true, "shape": [[x, z], ...]}]   the map's own car parks
-#   "drawn": [{"kind": "parking", "shape": [[x, z], ...]}]   new ones, ground laid with stones ("cobble", "sett", "sett_square"), and new foot and cycle ways (with a "surface" as a road's, asphalt if left out)
+#   "drawn": [{"kind": "parking", "shape": [[x, z], ...]}]   new ones, ground laid with asphalt, gravel or stones ("asphalt", "gravel", "cobble", "sett", "sett_square"), and new foot and cycle ways (with a "surface" as a road's, asphalt if left out)
 # Left and right are along the way as the map has it drawn; the editor shows which is which. Points are in the map's metres. front is a point on the wall the door is on, as the house stands before it is turned.
 
 const NEAR := 4.0  # metres between the edit's point and the house's middle
@@ -26,8 +26,8 @@ const SIDES := {none = "Ingen", right = "Höger", left = "Vänster", both = "Bå
 const ISLANDS := {right = "Först höger", left = "Först vänster"}  # by turns from there
 const BESIDE := ["walk", "walk_surface", "trees", "parking", "islands"]  # what the generator is told of a road apart from the map's own fields
 const SURFACES := {paved = "Asfalt", unpaved = "Grus", cobble = "Kullersten", sett = "Gatsten", sett_square = "Kvadratisk gatsten"}  # the map data's own words
-const RINGS := ["parking", "cobble", "sett", "sett_square"]  # drawn as an outline, not a line
-const DRAWN := {parking = "Parkering", cobble = "Kullersten", sett = "Gatsten", sett_square = "Kvadratisk gatsten", footway = "Gångväg", cycleway = "Cykelväg"}
+const RINGS := ["parking", "asphalt", "gravel", "cobble", "sett", "sett_square"]  # drawn as an outline, not a line
+const DRAWN := {parking = "Parkering", asphalt = "Asfaltsyta", gravel = "Grusyta", cobble = "Kullersten", sett = "Gatsten", sett_square = "Kvadratisk gatsten", footway = "Gångväg", cycleway = "Cykelväg"}
 const LISTS := ["houses", "roads", "lots", "drawn"]
 
 static var folder := "user://edits"  # variables so the tests keep off the player's own
