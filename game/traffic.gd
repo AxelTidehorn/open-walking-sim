@@ -25,12 +25,13 @@ const CONTACT_COL := {"S": "#2c2e34", "Q": "#1c1d21"}
 const CONTACT_UP := {"S": .05, "Q": .06}  # over the tyres' feet, which stand on the road: lower and the asphalt hides it
 const N := 8
 const FAR := 230.0
-const SPEED := {storgata = 12.0, tertiary = 12.0, secondary = 13.0, residential = 8.0, unclassified = 8.0, living_street = 4.5, service = 4.5}
+const SPEED := {storgata = 12.0, tertiary = 12.0, secondary = 13.0, residential = 8.0, unclassified = 8.0, living_street = 4.5, service = 4.5, pump = 3.0}
 const COUNTRY := {storgata = 25.0, tertiary = 25.0, secondary = 28.0, unclassified = 14.0}  # where 60 km/h or more is allowed: up to the limit, on a small road slower
 const NOSE := 1.9  # from the middle of the car to the headlamps
 const BUS_GAP := Vector2(150, 330)  # real seconds between buses
 const DWELL := 25.0
 const FUEL_FAR := 110.0  # a car at a pump comes and goes no nearer you than this
+const PUMP := "pump"  # the class of a lane past the pumps
 const ROUTE_COST := {secondary = 1.0, tertiary = 1.0, storgata = 1.0, unclassified = 1.5, residential = 2.0, living_street = 4.0, service = 6.0}
 
 # The road mesh is raised 4 cm above the terrain (WorldGenerator._road).
@@ -64,7 +65,9 @@ var stops: Array = []  # [x, z, name] where a bus stops, on the road (WorldGener
 var bus_t := 20.0  # the first bus comes soon
 var bus_far := 300.0  # a bus appears no nearer than this (main.gd --bus: 0, one just before the stop now)
 var truck_t := 60.0
-var fuel: Array = []  # a filling station's lanes: {at, yaw, t: seconds until it may change, car: who stands there, {} for nobody}
+var fuel: Array = []  # a filling station's lanes: {at, yaw, t: seconds until it may change, car: who stands there or is on its way in, {} for nobody, way: its nodes from street to street, [] with no way in, legs: the streets between them}
+var gates := {}  # node on the street -> the lane one gets to from it
+var thirst := .5  # how many of those who pass a free pump turn in
 var fuel_rng := RandomNumberGenerator.new()  # its own, so the traffic is as it was
 var truck_near := 120.0  # a truck appears no nearer than this (main.gd --truck: 30)
 var lamps := {}  # the lit cars' lamps, front and back, this frame: [the car's player, the lamp on the car] -> place in the world (light trails, photo_camera.gd)
@@ -77,8 +80,16 @@ func _init(world_: WorldView) -> void:
 	world = world_
 	gen = world.gen
 	rng.seed = 77
+	var mouths := []  # where the ways in to filling stations leave the street: points of it
+	for q in gen.out.pumps: if q[2].size(): mouths.append(q[2][0])
 	for w in gen.drive_ways:
-		var p: PackedVector2Array = w[1]
+		var p := PackedVector2Array()
+		for i in w[1].size():
+			if i > 0:
+				var on := mouths.filter(func(m: Vector2) -> bool: return WorldGenerator.seg_dist(m, w[1][i - 1], w[1][i]) < .02)
+				on.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(w[1][i - 1]) < b.distance_to(w[1][i - 1]))
+				p.append_array(PackedVector2Array(on))
+			p.append(w[1][i])
 		for i in p.size() - 1:
 			var a := _key(p[i])
 			var b := _key(p[i + 1])
@@ -122,8 +133,14 @@ func _init(world_: WorldView) -> void:
 	solid = world.material(WorldGenerator.SOLID, false, false)
 	glass = {head = world.material(17, false, false), tail = world.material(13, false, false)}
 	stops = gen.out.get("stops", [])
-	for q in gen.out.pumps: fuel.append({at = q[0], yaw = q[1], t = -INF, car = {}})
+	for q in gen.out.pumps: fuel.append({at = q[0], yaw = q[1], t = -INF, car = {}, way = q[2].map(_key), legs = []})
 	_lines()
+	for i in fuel.size():  # after the bus lines, and not in keys: nobody else drives there
+		var f: Dictionary = fuel[i]
+		if f.way.is_empty(): continue
+		for j in 4: if not nodes.has(f.way[j]): nodes[f.way[j]] = {p = gen.out.pumps[i][2][j], to = []}
+		f.legs = [{k = f.way[1], cls = "service", w = 5.6, v = 0.0}, {k = f.way[2], cls = PUMP, w = .1, v = 0.0}, {k = f.way[3], cls = "service", w = 5.6, v = 0.0}]
+		gates[f.way[0]] = f
 	world.root.add_child(self)
 
 
@@ -176,6 +193,9 @@ func _plan(c: Dictionary) -> void:  # picks the streets after c.to (a bus's line
 	while far < look:
 		var n: int = c.queue.size()
 		var k: Vector2i = c.queue[-1].k if n > 0 else c.to
+		if _turn_in(c, k):
+			for j in 3: far += nodes[c.queue[n + j - 1].k if n + j > 0 else c.to].p.distance_to(nodes[c.queue[n + j].k].p)
+			continue
 		var i: int = c.pi + 2 + n if c.has("path") else -1
 		var e := _edge(k, c.path[i]) if i >= 0 and i < c.path.size() else _pick(k, c.queue[-2].k if n > 1 else c.to if n > 0 else c.from, c.get("roads", []))
 		c.queue.append(e)
@@ -211,7 +231,7 @@ func _track(c: Dictionary) -> void:
 		var side: Vector2 = Vector2(-dir.y, dir.x) * ways[j][1] / 4.0  # keep right
 		var top := minf(_top(ways[j][0], ways[j][2]), c.get("cap", INF))
 		var country: bool = ways[j][2] > 16.0 and COUNTRY.has(ways[j][0])
-		var wide := COUNTRY_EVEN if country else even
+		var wide := COUNTRY_EVEN if country else 3 if ways[j][0] == PUMP else even  # straight along the pumps, so a tight turn in
 		for m in [j - 1, j]:  # a junction's corner is still cut no wider than in town
 			if m >= 0 and m + 2 < pts.size() and absf(pts[m].direction_to(pts[m + 1]).angle_to(pts[m + 1].direction_to(pts[m + 2]))) > .35: wide = mini(wide, even)
 		for k in n:
@@ -644,35 +664,39 @@ func _spawn(cam: Vector3) -> bool:
 		if stop < INF: c.speed = minf(c.speed, sqrt(2.0 * BRAKE * maxf(stop, 0.0)))
 		spawned += 1  # its own hash, so rng (and the traffic it makes) is untouched
 		c.dirt = WorldGenerator.car_dirt(fposmod(sin(nodes[k].p.x * 12.9898 + nodes[k].p.y * 78.233 + spawned * 4.1) * 43758.5453, 1.0))
-		c.node = Node3D.new()
-		var pl := AudioStreamPlayer3D.new()
-		pl.stream = sound
-		pl.unit_size = 9.0
-		pl.max_distance = 150.0
-		pl.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
-		pl.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
-		c.node.add_child(pl)
-		c.player = pl
-		if not world.shader_lamps:  # Forward+: a real headlight
-			var s := SpotLight3D.new()
-			s.rotation = Vector3(-.1, PI, 0)
-			s.position = Vector3(0, .75, 1.8)
-			s.spot_range = 28.0
-			s.spot_angle = 30.0
-			s.light_energy = 2.5
-			c.node.add_child(s)
-			c.spot = s
-		add_child(c.node)
-		pl.play(rng.randf() * sound.get_length())
-		cars.append(c)
+		_enter(c)
+		c.player.play(rng.randf() * sound.get_length())
 		return true
 	return false
+
+
+func _enter(c: Dictionary) -> void:  # a car's node, engine and headlight, and it is in the traffic
+	c.node = Node3D.new()
+	var pl := AudioStreamPlayer3D.new()
+	pl.stream = sound
+	pl.unit_size = 9.0
+	pl.max_distance = 150.0
+	pl.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
+	pl.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
+	c.node.add_child(pl)
+	c.player = pl
+	if not world.shader_lamps:  # Forward+: a real headlight
+		var s := SpotLight3D.new()
+		s.rotation = Vector3(-.1, PI, 0)
+		s.position = Vector3(0, .75, 1.8)
+		s.spot_range = 28.0
+		s.spot_angle = 30.0
+		s.light_energy = 2.5
+		c.node.add_child(s)
+		c.spot = s
+	add_child(c.node)
+	cars.append(c)
 
 
 func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 	if nodes.is_empty(): return
 	spawn_t -= dt
-	if cars.size() < N and spawn_t <= 0.0 and dt > 0.0:  # dt 0: the walk is paused, nothing new arrives
+	if cars.filter(func(c: Dictionary) -> bool: return not c.has("pump")).size() < N and cars.size() < N + fuel.size() and spawn_t <= 0.0 and dt > 0.0:  # dt 0: the walk is paused, nothing new arrives
 		spawn_t = 1.5 if _spawn(cam) else 3.0
 	bus_t -= dt
 	if not lines.is_empty() and bus_t <= 0.0 and dt > 0.0 and hour >= 5.5 and hour < 23.0:  # no buses in the small hours
@@ -682,10 +706,10 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 		truck_t = rng.randf_range(TRUCK_GAP.x, TRUCK_GAP.y) if _truck(cam, hour) else 15.0
 	var cam2 := Vector2(cam.x, cam.z)
 	for c in cars.duplicate():
-		if c.get("end", false) or (not c.has("path") and c.pos.distance_to(cam2) > FAR):
-			c.node.queue_free()
-			cars.erase(c)
+		if c.get("end", false) or (not c.has("path") and not c.has("box") and c.pos.distance_to(cam2) > FAR):
+			_gone(c)
 			continue
+		if c.has("box") and c.pump.way.is_empty(): continue
 		if dt > 0.0:
 			var speed: float = c.speed
 			var start: Vector2 = c.pos
@@ -705,7 +729,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 	lamps.clear()
 	var boards := []  # [the text's middle, half its length] of each lit LED board facing you, nearest buses first
 	_refuel(dt, cam2, hour)
-	for c in cars + fuel.map(func(f: Dictionary) -> Dictionary: return f.car).filter(func(o: Dictionary) -> bool: return not o.is_empty()):
+	for c in cars:
 		if not by_type.has(c.type): by_type[c.type] = []
 		by_type[c.type].append(c)
 		var v: float = c.speed
@@ -713,8 +737,8 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 		var revs := minf(v, 16.0)  # higher gears from there: the pitch stays
 		c.player.pitch_scale = (.5 + revs * .03) if bus else (.75 + revs * .04)  # a bus: a deeper diesel, louder
 		c.player.volume_db = (-9.0 if bus else -14.0) + 7.0 * clampf(v / 12.0, 0.0, 1.0) - muffle
-		c.player.stream_paused = mute
-		if c.has("spot"): c.spot.visible = lit
+		c.player.stream_paused = mute or c.has("box")
+		if c.has("spot"): c.spot.visible = lit and not c.has("box")
 		if lit and c.has("box"):  # at a pump: its lamps glow, but it lights no road
 			for x: float in [.64, -.64]: tails.append(c.road * Vector3(x, WorldGenerator.TAIL_H, tail_z[c.type] - .12))
 		elif lit and c.pos.distance_to(cam2) < 90.0:
@@ -766,30 +790,70 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 					mm.set_instance_custom_data(4*i+j, _colour(part, c, lit))
 
 
-# Cars at the pumps of the filling stations (Experiment): the same models as in the traffic, standing with their lamps on and the engine off.
-# shortcut: they come and go while you are far away and are never seen driving in, for a station has no way in over the grass; upgrade when it has one.
+# Cars at the pumps of the filling stations (Experiment). Where the station has ways in from the street, a car in the traffic that passes may turn in (_plan), stands at
+# a pump with its engine off, and drives on. Far from you a lane is filled and emptied without the drive, so there may be a car there when you come.
+# shortcut: at a station with no way in they are never seen to come or go; upgrade when it gets one.
 func _refuel(dt: float, cam: Vector2, hour: float) -> void:
 	if not fuel.is_empty() and fuel[0].t == -INF: fuel_rng.seed = 78 + int(hour * 60.0)
+	thirst = .5 if hour >= 6.0 and hour < 22.0 else .25
 	for f in fuel:
 		f.t -= dt
 		if f.t > 0.0 or (f.t != -INF and (dt == 0.0 or cam.distance_to(Vector2(f.at.x, f.at.z)) < FUEL_FAR)): continue
+		if not f.car.is_empty() and not f.car.has("box"): continue  # it is on its way in
 		f.t = fuel_rng.randf_range(90, 300)
-		if not f.car.is_empty():
-			world.unblock(f.car.box)
-			f.car.node.queue_free()
-			f.car = {}
-		if fuel_rng.randf() > (.5 if hour >= 6.0 and hour < 22.0 else .25): continue
-		var at := Transform3D(Basis(Vector3.UP, f.yaw), f.at) * Vector3(0, 0, .9 if fuel_rng.randf() < .5 else -.9)  # at the first or the second pump
-		var T := Transform3D(Basis(Vector3.UP, f.yaw), at)
-		var c := {type = CarModels.pick(fuel_rng.randf()), pos = Vector2(at.x, at.z), yaw = f.yaw, speed = 0.0, curvature = 0.0, spin = PackedFloat32Array([0, 0, 0, 0]),
-			road = T, heights = Vector4(at.y, at.y, at.y, at.y), dirt = WorldGenerator.car_dirt(fuel_rng.randf()), node = Node3D.new(), player = AudioStreamPlayer3D.new()}
+		if not f.car.is_empty(): _gone(f.car)
+		if fuel_rng.randf() > thirst or cars.size() >= N + fuel.size(): continue
+		var off := .9 if fuel_rng.randf() < .5 else -.9  # at the first or the second pump
+		var at := Transform3D(Basis(Vector3.UP, f.yaw), f.at) * Vector3(0, 0, off)
+		var c := {type = CarModels.pick(fuel_rng.randf()), pos = Vector2(at.x, at.z), yaw = f.yaw, speed = 0.0, curvature = 0.0, spin = PackedFloat32Array([0, 0, 0, 0]), dirt = WorldGenerator.car_dirt(fuel_rng.randf()),
+			from = Vector2i.MAX, to = Vector2i.MAX, d = 0.0, cls = PUMP, w = .1, v = 0.0, takes = {}, pump = f}
 		c.paint = WorldGenerator.PAINT[c.type][fuel_rng.randi() % WorldGenerator.PAINT[c.type].size()]
-		c.node.transform = T
-		c.node.add_child(c.player)  # silent
-		add_child(c.node)
-		c.box = {x = at.x, z = at.z, r = f.yaw, hl = 2.2, hw = .9}
-		world.block(c.box)
+		_enter(c)
+		if f.way.is_empty():
+			c.road = Transform3D(Basis(Vector3.UP, f.yaw), at)
+			c.heights = Vector4(at.y, at.y, at.y, at.y)
+			c.ride = Vector3.ZERO
+			c.node.transform = c.road
+		else:
+			c.merge({from = f.way[1], to = f.way[2], next = f.legs[2], queue = [f.legs[2]], past = [[nodes[f.way[0]].p, f.legs[0].cls, f.legs[0].w, 0.0]],
+				d = nodes[f.way[1]].p.distance_to(c.pos) + hubs[c.type][2].z}, true)
+			_start(c)
+			_pose(c, hubs[c.type], 0, 0, 0)
 		f.car = c
+		_stand(c, fuel_rng.randf_range(20, 100))
+
+
+func _stand(c: Dictionary, seconds: float) -> void:  # at the pump, engine off: something to walk round
+	c.fill = seconds
+	c.takes.clear()
+	c.box = {x = c.pos.x, z = c.pos.y, r = c.yaw, hl = 2.2, hw = .9}
+	world.block(c.box)
+
+
+func _leave(c: Dictionary) -> void:  # the lane is free for the next one
+	if c.has("box"): world.unblock(c.box)
+	c.pump.car = {}
+	c.erase("box")
+	c.erase("pump")
+
+
+func _gone(c: Dictionary) -> void:
+	if c.has("pump"): _leave(c)
+	c.node.queue_free()
+	cars.erase(c)
+
+
+func _turn_in(c: Dictionary, k: Vector2i) -> bool:  # does the car, on its way through k, go in to a free pump there?
+	if not gates.has(k) or c.has("path") or c.has("roads") or c.has("pump") or c.get("filled", false): return false
+	var f: Dictionary = gates[k]
+	if not f.car.is_empty(): return false
+	c.filled = true  # asked once
+	if fuel_rng.randf() > thirst: return false
+	c.pump = f
+	f.car = c
+	c.halt_at = nodes[f.way[1]].p.distance_to(Vector2(f.at.x, f.at.z)) + (.9 if fuel_rng.randf() < .5 else -.9) + hubs[c.type][2].z  # c.d is where its front axle is
+	c.queue.append_array(f.legs)
+	return true
 
 
 func _pose(c: Dictionary, wheels: PackedVector3Array, dt: float, acceleration: float, yaw_rate: float) -> void:
@@ -921,7 +985,8 @@ func _wait(c: Dictionary, left: float) -> float:
 		if j > 0:
 			s += nodes[at].p.distance_to(nodes[c.queue[j - 1].k].p)
 			at = c.queue[j - 1].k
-		if nodes[at].to.size() < 3: continue
+		if c.has("pump") and at == c.pump.way[2]: break  # it stops before that
+		if nodes[at].to.size() < 3 and not gates.has(at): continue
 		if s - last > 14.0:
 			if s > 10.0 + c.speed * c.speed / (2.0 * BRAKE): break
 			group = []
@@ -993,6 +1058,15 @@ func _drive(c: Dictionary, dt: float) -> void:
 		want = minf(want, sqrt(2.0 * BRAKE * maxf(stop, 0.0)))
 		brake = maxf(brake, .6 * c.speed ** 2 / maxf(stop, .1))
 	c.waited = c.waited + dt if stop < INF and c.speed < .5 else 0.0 if c.speed > 2.0 else c.waited
+	if c.has("box"):
+		want = 0.0
+		c.fill -= dt
+		if c.fill <= 0.0: _leave(c)
+	elif c.has("pump") and c.cls == PUMP:
+		want = minf(want, sqrt(2.0 * maxf(c.halt_at - c.d, 0.0)))
+		if c.halt_at - c.d < .15 and c.speed < .4:
+			c.speed = 0.0
+			_stand(c, fuel_rng.randf_range(40, 100))
 	if c.has("halt"):  # the refuse truck: stops at the bins out for collection, else now and then on its round
 		if c.halt > 0.0:
 			c.halt -= dt

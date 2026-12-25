@@ -120,6 +120,47 @@ func _check_fuel(w: WorldView) -> int:  # cars stand at the pumps, clear of post
 	return bad
 
 
+func _check_visit(w: WorldView) -> int:  # while one looks on, cars turn in from the street, stand at a pump, and drive out on the street again; they hit nothing on the way
+	var t = TR.new(w)
+	var lanes: Array = t.fuel.filter(func(f): return f.way.size() > 0)
+	if lanes.size() != 2: print("FAIL lanes one can drive in to at Moheda: ", lanes.size()); return 1
+	var here := Vector2(lanes[0].at.x, lanes[0].at.z)
+	var walls: Array = w.gen.out.walls.filter(func(a: Array) -> bool: return WorldGenerator.seg_dist(here, a[0], a[1]) < 18.0)
+	t.near = 20.0
+	t.fuel_rng.seed = 78
+	for f in t.fuel: f.t = 1e9  # none but those who drive in
+	var phase := {}  # car -> 1 turning in, 2 at the pump, 3 off again, 4 on the street
+	var was := {}
+	var hits := 0
+	var jump := 0.0
+	var late := 0
+	for i in 12000:
+		t.thirst = 1.0
+		t.tick(.05, Vector3(here.x, 0, here.y), false, true)
+		for c in t.cars:
+			var id: int = c.node.get_instance_id()
+			if was.has(id): jump = maxf(jump, was[id].distance_to(c.pos) - .05 * maxf(c.speed, 1.0) * 1.6)
+			was[id] = c.pos
+			if c.has("box") and phase.get(id, 0) != 2:
+				phase[id] = 2
+				var f: Dictionary = c.pump
+				if absf((c.pos - Vector2(f.at.x, f.at.z)).dot(Vector2(cos(f.yaw), -sin(f.yaw)))) > .35 or c.pos.distance_to(Vector2(f.at.x, f.at.z)) > 1.6 or absf(angle_difference(c.yaw, f.yaw)) > .1: hits += 1; print("stands askew ", c.pos - Vector2(f.at.x, f.at.z), " ", angle_difference(c.yaw, f.yaw))
+			elif c.has("box"): pass
+			elif c.has("pump"): phase[id] = 1
+			elif phase.get(id, 0) == 2: phase[id] = 3
+			elif phase.get(id, 0) == 3 and not c.cls in [TR.PUMP] and c.pos.distance_to(here) > 25.0: phase[id] = 4
+			if phase.get(id, 0) in [1, 3] and c.pos.distance_to(here) < 14.0:  # its four corners and sides
+				for x: float in [-.8, 0.0, .8]: for z: float in [-2.0, -1.0, 0.0, 1.0, 2.0]:
+					var q: Vector2 = c.pos + Vector2(sin(c.yaw), cos(c.yaw)) * z + Vector2(cos(c.yaw), -sin(c.yaw)) * x
+					if walls.any(func(a: Array) -> bool: return WorldGenerator.seg_dist(q, a[0], a[1]) < a[2]): hits += 1; if hits < 9: print("hits at ", q - here, " ", c.yaw, " phase ", phase[id])
+		if phase.values().count(4) >= 4: late = i; break
+	print("visits: ", phase.values(), " after ", late * .05, " s, hits ", hits, ", jump ", jump)
+	for f in t.fuel: if f.car.has("box"): w.unblock(f.car.box)
+	t.free()
+	if phase.values().count(4) < 4 or hits > 0 or jump > .2: print("FAIL cars at the pumps one sees drive in"); return 1
+	return 0
+
+
 func _check_trucks(w: WorldView) -> int:  # each truck drives its roads with turning wheels; the timber trailer follows on the road; the refuse truck stops on its round
 	var bad := 0
 	for kind in TR.TRUCKS:
@@ -278,6 +319,7 @@ func _initialize() -> void:
 	if _check_ride(): bad += 1; print("FAIL suspension response")
 	bad += _check_turns(t)
 	bad += _check_fuel(w)  # first: the others leave their cars standing at the pumps
+	bad += _check_visit(w)
 	bad += _check_buses(w)
 	bad += _check_trucks(w)
 	bad += _check_country(w)
@@ -300,7 +342,7 @@ func _initialize() -> void:
 		t.tick(.05, cam, i > 900, false)
 		for q in w.dyn_tails:  # lit (the last 45 s): each car's tail-lamp lights sit behind it, for world.gdshader's TL
 			tails += 1
-			for c in t.cars + t.fuel.map(func(f: Dictionary) -> Dictionary: return f.car).filter(func(o: Dictionary) -> bool: return not o.is_empty()):
+			for c in t.cars:
 				var rel := Vector2(q.x - c.pos.x, q.z - c.pos.y)
 				if rel.length() < 12.0 and rel.dot(Vector2(sin(c.yaw), cos(c.yaw))) < -1.5: behind += 1; break
 		for c in t.cars:
@@ -313,7 +355,7 @@ func _initialize() -> void:
 			if absf(c.ride.z) > .01 and absf(c.curvature) > .02: tilted = true
 			if absf(c.curvature) > .05 and absf(c.spin[0]) > .1: turned = true
 			moved = maxf(moved, c.speed)
-			if not w.gen.near_road(c.pos.x, c.pos.y, 6.0): off_road += 1
+			if not c.has("pump") and not w.gen.near_road(c.pos.x, c.pos.y, 6.0): off_road += 1
 			for o in t.cars:
 				if o != c: closest = minf(closest, c.pos.distance_to(o.pos))
 	print("ways ", w.gen.drive_ways.size(), " nodes ", t.nodes.size(), " cars ", t.cars.size(), " max speed ", moved, " off-road samples ", off_road, "/", seen, " closest ", closest)

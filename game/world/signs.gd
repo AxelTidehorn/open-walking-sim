@@ -557,7 +557,7 @@ static func _far(a: Color, b: Color) -> float: return minf(absf(a.h - b.h), 1.0 
 # islands with two pumps each, hoops at their ends and number flags on the pillars. Origin on the forecourt, x along the roof
 const LAMPS := [Vector2(-4.2, -2.1), Vector2(-4.2, 2.1), Vector2(-1.4, 0.0), Vector2(1.4, 0.0), Vector2(4.2, -2.1), Vector2(4.2, 2.1), Vector2(-1.4, -2.5), Vector2(1.4, 2.5)]
 const PUMP_Z := 1.4  # the pump islands, either side of the middle
-const LANE_Z := 3.0  # where a car stands beside one
+const LANE_Z := 3.2  # where a car stands beside one
 static func canopy(name: String, col: Color, h: float) -> Array:
 	var parts := []
 	var add := func(c: Color, burn: float, t: PackedVector3Array) -> void: parts.append([Color(c, burn), t])
@@ -588,11 +588,11 @@ static func canopy(name: String, col: Color, h: float) -> Array:
 		for sz: float in [-1.0, 1.0]:
 			var x := sx * 5.2
 			var z := sz * PUMP_Z  # in line with the pumps, clear of the cars' lanes
-			add.call(white, DULL, MeshKit.box(x - .2, x + .2, 0, 4.63, z - .2, z + .2))
-			add.call(Color("#3a3e42"), DULL, MeshKit.box(x - .22, x + .22, 0, .3, z - .22, z + .22))
+			add.call(white, DULL, MeshKit.box(x - .2, x + .2, -.7, 4.63, z - .2, z + .2))
+			add.call(Color("#3a3e42"), DULL, MeshKit.box(x - .22, x + .22, -.7, .3, z - .22, z + .22))
 	for sz: float in [-1.0, 1.0]:
 		var z := sz * PUMP_Z
-		add.call(Color("#b4b2aa"), DULL, MeshKit.box(-2.1, 2.1, .08, .24, z - .42, z + .42))
+		add.call(Color("#b4b2aa"), DULL, MeshKit.box(-2.1, 2.1, -.5, .24, z - .42, z + .42))
 		for x: float in [-1.95, 1.95]:  # a steel hoop at each end keeps bumpers off the pumps
 			for y: Vector3 in [Vector3(0, 0, -.3), Vector3(0, 0, .3)]: add.call(white, DULL, MeshKit.bar(Vector3(x, .2, z + y.z), Vector3(x, .85, z + y.z), .08))
 			add.call(white, DULL, MeshKit.bar(Vector3(x, .85, z - .3), Vector3(x, 1.0, z - .15), .08))

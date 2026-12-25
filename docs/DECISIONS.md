@@ -411,6 +411,7 @@ Do not rewrite history to make an old decision look inevitable.
 - Our guesses: which decade a shop has, the light's colour at each station, and the prices (11-12 kronor a litre, as in the 00s).
 - Not included: closing times (until build 53, below), and shadows from the signs' light, which passes through walls.
 - Added 2026-12-25 (Experiment, build 53, the owner's yes): the game's own car models stand at the pumps now and then, and some shops' signs go out late in the evening while the filling stations burn on.
+- Added 2026-12-25 (Experiment, build 54, the owner's yes): filling stations get an asphalt yard with two ways in from the street where there is room, and cars in the traffic drive in, fill up and drive out.
 
 ## D-033 — No real shops or chains on the signs
 
