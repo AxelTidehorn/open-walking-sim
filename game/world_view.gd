@@ -188,7 +188,7 @@ func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of th
 		if m.cls == WorldGenerator.WATER:
 			for q in m.verts: t.water.append(q + Vector3(t.o.x, 0, t.o.y))
 		if m.get("ground", false): m.pieces = _patches(m, g.terrain, t.half)
-		elif m.get("near", 0.0) == 0.0: m.pieces = _cut(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols)  # cut here, not in a frame (a ground of a million triangles takes ~0.1 s)
+		elif m.get("near", 0.0) == 0.0: m.pieces = _cut(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols, m.get("normals", PackedVector3Array()), m.get("uvs", PackedVector2Array()))  # cut here, not in a frame (a ground of a million triangles takes ~0.1 s)
 	t.flow = g.terrain.flow_segs(t.o)
 	for m in W.lines:
 		var c := PackedColorArray()
@@ -349,7 +349,7 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 		if m.get("near", 0.0) > 0.0: add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols), mats[m.cls], m.near)  # already a small tile (generator near_geo), drawn only near
 		else:
 			for piece in m.pieces:
-				var mi := add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, piece[0], piece[1], piece[2] if piece.size() > 2 else PackedInt32Array(), piece[3] if piece.size() > 2 else {}), mats[m.cls])
+				var mi := add_mesh(_mesh(Mesh.PRIMITIVE_TRIANGLES, piece[0], piece[1], piece[2] if piece.size() > 2 else PackedInt32Array(), piece[3] if piece.size() > 2 else {}, piece[4] if piece.size() > 4 else PackedVector3Array(), piece[5] if piece.size() > 4 else PackedVector2Array()), mats[m.cls])
 				if m.has("chunk"):  # the far ring over a tile of the place: shown while that tile is not loaded
 					if not chunks.has(m.chunk): chunks[m.chunk] = []
 					chunks[m.chunk].append(mi)
@@ -867,12 +867,13 @@ func near_windows(me: Vector3) -> Array:  # the lit windows within 60 m of me on
 	return out
 
 
-func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray, idx := PackedInt32Array(), lods := {}, normals := PackedVector3Array()) -> ArrayMesh:  # normals: only the cars have them (world.gdshader)
+func _mesh(prim: int, v: PackedVector3Array, c: PackedColorArray, idx := PackedInt32Array(), lods := {}, normals := PackedVector3Array(), uvs := PackedVector2Array()) -> ArrayMesh:  # normals: only the cars have them (world.gdshader)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
 	if c.size(): a[Mesh.ARRAY_COLOR] = c
 	if normals.size(): a[Mesh.ARRAY_NORMAL] = normals
+	if uvs.size(): a[Mesh.ARRAY_TEX_UV] = uvs
 	if idx.size(): a[Mesh.ARRAY_INDEX] = idx
 	elif prim == Mesh.PRIMITIVE_TRIANGLES and v.size() < SHARED:
 		var st := SurfaceTool.new()
@@ -1010,7 +1011,7 @@ func _tiles(prim: int, v: PackedVector3Array, c: PackedColorArray) -> Array[Arra
 	return out
 
 
-static func _cut(prim: int, v: PackedVector3Array, c: PackedColorArray) -> Array:  # [verts, colours] per tile: plain work, also on a thread
+static func _cut(prim: int, v: PackedVector3Array, c: PackedColorArray, nr := PackedVector3Array(), uv := PackedVector2Array()) -> Array:  # [verts, colours] per tile (and [no index, no lods, normals, water] where a ditch gave it some): plain work, also on a thread
 	var n := 3 if prim == Mesh.PRIMITIVE_TRIANGLES else 2
 	var runs := {}  # tile -> [Vector2i(from, to)]: the generator writes ground and houses in place order, so runs are long and slicing is cheap
 	var key := Vector3i(0, 1 << 30, 0)
@@ -1032,10 +1033,18 @@ static func _cut(prim: int, v: PackedVector3Array, c: PackedColorArray) -> Array
 	for t in runs:
 		var tv := PackedVector3Array()
 		var tc := PackedColorArray()
+		var tn := PackedVector3Array()
+		var tu := PackedVector2Array()
 		for r: Vector2i in runs[t]:
 			tv.append_array(v.slice(r.x, r.y))
 			if c.size(): tc.append_array(c.slice(r.x, r.y))
+			if nr.size():
+				tn.append_array(nr.slice(r.x, r.y))
+				tu.append_array(uv.slice(r.x, r.y))
 		out.append([tv, tc])
+		if not tn.is_empty() and tn.count(Vector3.ZERO) < tn.size():
+			for i in tn.size(): if tn[i] == Vector3.ZERO: tn[i] = Vector3.DOWN  # no direction to store; the ground never faces down (world.gdshader)
+			out[-1].append_array([PackedInt32Array(), {}, tn, tu])
 	return out
 
 

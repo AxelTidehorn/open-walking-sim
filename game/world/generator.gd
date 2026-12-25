@@ -329,10 +329,10 @@ func ground_kind(x: float, z: float) -> String:  # what the feet meet, for the s
 
 # on a carriageway, a sidewalk (where its road may have one), a path or a junction corner, or within m of the ways' edges:
 # where nothing may stand that does not belong to the street
-func in_street(q: Vector2, m: float, drives := true) -> bool:  # drives: plot driveways count
+func in_street(q: Vector2, m: float, drives := true, walks := true) -> bool:  # drives: plot driveways count; walks: and the room for sidewalks, built or not
 	var g := Vector2i(floori(q.x / CELL), floori(q.y / CELL))
 	for s in seg_grid.get(g, []):
-		if seg_dist(q, s[0], s[1]) < seg_w(s) / 2 + s[4] + m: return true
+		if seg_dist(q, s[0], s[1]) < seg_w(s) / 2 + (s[4] if walks or s[3] >= roads.size() or not hand(roads[s[3]]).is_empty() else 0.0) + m: return true
 	for poly in corner_grid.get(g, []):
 		if in_poly(q, poly): return true
 	return drives and _on_drive(q, m)
@@ -356,6 +356,7 @@ static func flank(e: Array, j: int) -> Array:
 		WALK if (on.call("walk") if h.has("walk") else SIDEWALK.has(e[0])) else 0.0]
 
 
+static func verge(e: Array) -> float: return .4 if hand(e).is_empty() else shoulder(e)  # the same out in the country, where the road has no sidewalk (built only by houses): a ditch begins there
 static func shoulder(e: Array) -> float: return reach(e) + .2 if reach(e) > 0.0 else .4  # the level ground beside the carriageway (terrain.gd)
 
 
@@ -2670,6 +2671,8 @@ func _wear(from: int, wi: int, a: Vector2, u: Vector2, w: float, mid: Vector2) -
 
 
 # a gravel road's vertices from `from` on carry the place across it in the alpha, .77-.97 from edge to edge (world.gdshader gravel_road)
+const SUPPORT := .55  # the gravel packed against the asphalt's edge, with the ragged part where it gives way to grass
+const BEVEL := .05  # the slope the asphalt ends in
 const FRINGE := .45  # metres a gravel road is drawn past its edge on each side: there the gravel gives way to the grass, raggedly (world.gdshader gravel_road)
 
 
@@ -2840,7 +2843,6 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 		var n := Vector2(-u.y, u.x)
 		if cls == GRAVEL and wi < roads.size(): col = _loose(roads[wi], u)
 		var dip := func(q: Vector2) -> float: return 0.0 if deck.is_valid() or wi >= roads.size() else _dip(q, y, wi, u)
-		var e := u * w * .25  # overlap at joints
 		# a sidewalk ends on the bisector at each bend of its way (the mitre): run on past it, the inside of the bend would stick
 		# out into the next piece's carriageway. The outside's wedge is _bend's fan
 		var ma := Vector2.ZERO
@@ -2856,9 +2858,12 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 			if ma != Vector2.ZERO and (q - a).dot(ma) < 0: q += u * (-(q - a).dot(ma) / u.dot(ma))
 			if mb != Vector2.ZERO and (q - b).dot(mb) > 0: q -= u * ((q - b).dot(mb) / u.dot(mb))
 			return q
-		var k := maxi(1, ceili((l + w * .5) / 2.5))
+		var over := w * .25  # overlap at joints
+		if loose: for m in [ma, mb]: if m != Vector2.ZERO: over = maxf(over, (w / 2 + FRINGE) * absf(m.cross(u)) / m.dot(u) + .05)  # as far as the bisector, on the outside too
+		var e := u * over
+		var k := maxi(1, ceili((l + over * 2.0) / 2.5))
 		var a0 := a - e
-		var le := l + w * .5
+		var le := l + over * 2.0
 		var ts := []
 		for s in k + 1: ts.append(float(s) / k)
 		var low := [[], []]  # per side: [distance along, half width] where a path or driveway crosses the sidewalk
@@ -2875,7 +2880,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 				var m: float = (st[0] + st[1] * st[3] - a0).dot(u)
 				if m > 0 and m < le: ts.append(m / le)
 			ts.sort()
-		var from_start := _arc_at(p, i) - w * .25  # a0's place along the way
+		var from_start := _arc_at(p, i) - over  # a0's place along the way
 		var gone := []  # [from, to] along the way: a junction's own surface lies here (cuts)
 		if part != 2:
 			for ct in cuts.get(wi, []):
@@ -2934,6 +2939,14 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 				quad(cls, col, at.call(q[0], y + minf(d0, dip.call(q[0]))), at.call(q[1], y + minf(d1, dip.call(q[1]))), at.call(q[2], y + minf(d1, dip.call(q[2]))), at.call(q[3], y + minf(d0, dip.call(q[3]))))
 			if worn and part != 2 and geo.has(ROAD): _wear(from, wi, a, u, w, (c0 + c) / 2)
 			if loose and part != 2 and geo.has(GRAVEL): _wear_gravel(from, a, u, w)
+			if worn and part != 2 and not deck.is_valid() and geo[ROAD][0].size() > from:
+				for j in 2:
+					if x0[2 + j] > 0 or x[2 + j] > 0 or (walk and flank(roads[wi], j)[0] + flank(roads[wi], j)[1] > 0.0): continue  # a kerb, bays or trees
+					var out: Vector2 = n * (1.0 if j == 0 else -1.0) * SUPPORT
+					var e0: Vector2 = q[0] if j == 0 else q[3]
+					var e1: Vector2 = q[1] if j == 0 else q[2]
+					if (e1 - e0).dot(u) < .05 or minf(dip.call(e0), dip.call(e1)) < 0.0: continue  # under another street
+					_road_edge(e0, e1, mitre.call(e0 + out), mitre.call(e1 + out), y, _asphalt(_age(wi, e0)))
 			for j in 2:
 				if part == 1 or x0[2 + j] <= 0 or x[2 + j] <= 0: continue
 				var sd := 1.0 if j == 0 else -1.0
@@ -3377,7 +3390,7 @@ func _junctions(R: Array) -> void:
 				var d := p[nb] - p[h[1]]
 				if d.length() > .5: arms.append([d.angle(), d.normalized(), h[0], d.length(), h[1], nb - h[1]])  # ..., its node's index, the step along the way
 		if arms.size() >= 2: junction_arms.append([node, arms])
-		if arms.size() == 1 and used[key] == 1: _turning_circle(node, arms[0])
+		if arms.size() == 1 and used[key] == 1 and arms[0][4] in [0, roads[arms[0][2]][1].size() - 1]: _turning_circle(node, arms[0])  # a road's end, not two points of it close together
 		if arms.size() == 2: _bend(node, arms[0], arms[1])
 		if arms.size() < 3: continue
 		arms.sort_custom(func(a, b): return a[0] < b[0])
@@ -3444,15 +3457,75 @@ func _junction(node: Vector2, arms: Array) -> void:
 			left -= l
 			i += a[5]
 		cuts.get_or_add(a[2], []).append([a[4], a[5], reach, node])
+	var bare: bool = not _paved(roads[lead[2]]) and _loose(roads[lead[2]], lead[1]).a == 1.0  # gravel meeting gravel
 	if main.is_empty() or main[0][1].dot(main[1][1]) > -.999:  # the outside of a slight turn
 		var disc := PackedVector2Array()
 		for k in 16: disc.append(node + Vector2.from_angle(TAU * k / 16) * (width(roads[lead[2]]) / 2))
 		under.append(disc)
 	var y := (.028 if _paved(roads[lead[2]]) else .02) - .004 * (junction_arms.size() % 3)  # two junctions that reach each other lie at different levels, or their asphalts would flicker
+	if bare: _gravel_junction(node, arms, main); return
 	for poly in under: _plain(poly, lead[2], node, lead[1], y)
 
 
+# Where gravel roads meet: one surface over them all in small squares, each point as far in from the nearest edge as the widest place there gives, so
+# the wheel tracks run together and the edge is as ragged as the roads' (world.gdshader gravel_road). Without it one road's grassy edge lay across the other's mouth
+func _gravel_junction(node: Vector2, arms: Array, main: Array) -> void:
+	const CELL_M := .35  # no wider, or the ground shows through in its creases by a ditch
+	var reach := []
+	var far := 0.0
+	for a in arms:
+		var m := width(roads[a[2]]) / 2 + 1.0
+		for f in fillets: for k in [1, 3]: if f[k] == a: m = maxf(m, f[k + 1])
+		if not main.has(a): m = maxf(m, cuts[a[2]][-1][2] + 1.2)  # a few squares onto the road, which looks the same there
+		reach.append(minf(m, a[3]))
+		far = maxf(far, reach[-1])
+	var inside := func(q: Vector2) -> float:  # 0 at the outer edge, 1 along a road's middle; NAN on a road further out
+		var best := -1.0
+		var out := false
+		for n in arms.size():
+			var hw := width(roads[arms[n][2]]) / 2 + FRINGE
+			var along: float = (q - node).dot(arms[n][1])
+			if along > reach[n]:
+				out = out or absf((q - node).cross(arms[n][1])) < hw + CELL_M
+				continue
+			best = maxf(best, 1.0 - (absf((q - node).cross(arms[n][1])) if along > 0.0 else q.distance_to(node)) / hw)
+		for f in fillets: if in_poly(q, f[5]): best = maxf(best, clampf((q.distance_to(f[6]) - f[7]) / 2.0, 0.0, .5))
+		return NAN if out and best < 0.0 else best
+	var at := {}
+	var n := ceili((far + 3.0) / CELL_M)
+	for z in range(-n, n + 1): for x in range(-n, n + 1): at[Vector2i(x, z)] = inside.call(node + Vector2(x, z) * CELL_M)
+	if not geo.has(GRAVEL): geo[GRAVEL] = [PackedVector3Array(), PackedColorArray()]
+	for z in range(-n, n):
+		for x in range(-n, n):
+			var c := Vector2i(x, z)
+			var four := [at[c], at[c + Vector2i(1, 0)], at[c + Vector2i(0, 1)], at[c + Vector2i(1, 1)]]
+			if four.any(is_nan) or four.max() <= 0.0: continue
+			for o in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				geo[GRAVEL][0].append(_on(node + Vector2(c + o) * CELL_M, .046))
+				geo[GRAVEL][1].append(Color(1, 1, 1, .97 - .1 * clampf(at[c + o], 0.0, 1.0)))
+
+
 static func _arc_at(p: PackedVector2Array, i: int) -> float: return _length(p.slice(0, i + 1))
+
+
+# The edge of the asphalt from a to b, as a road is built: the paving is a few centimetres thick and ends in a slope, and gravel is packed against it (stödremsa),
+# out to ao-bo, where it gives way to the grass (as a gravel road's edge does). It lies under every other surface, so a drive or a side street covers it
+func _road_edge(a: Vector2, b: Vector2, ao: Vector2, bo: Vector2, y: float, col: Color) -> void:
+	var af := a.move_toward(ao, BEVEL)
+	var bf := b.move_toward(bo, BEVEL)
+	var k := 1 if not (_sags(a, b) or _bulges(PackedVector2Array([a, b, bf, af]))) else ceili(a.distance_to(b) / .4)  # over uneven ground in short pieces, as the road itself lies draped there
+	for i in k:
+		var f := float(i) / k
+		var g := float(i + 1) / k
+		quad(SOLID, col.darkened(.35), _on(a.lerp(b, f), y), _on(a.lerp(b, g), y), _on(af.lerp(bf, g), -.01), _on(af.lerp(bf, f), -.01))
+	var from: int = geo[GRAVEL][0].size() if geo.has(GRAVEL) else 0
+	_drape(PackedVector2Array([a, b, bo, ao]), GRAVEL, Color.WHITE, .0095)
+	if not geo.has(GRAVEL): return
+	var v: PackedVector3Array = geo[GRAVEL][0]
+	var c: PackedColorArray = geo[GRAVEL][1]
+	var u := a.direction_to(b)
+	for i in range(from, v.size()): c[i].a = .87 + .1 * lerpf(.62, 1.0, clampf(absf((Vector2(v[i].x, v[i].z) - a).cross(u)) / SUPPORT, 0.0, 1.0))
+	geo[GRAVEL][1] = c
 
 
 # a piece of carriageway with way wi's surface but no wheel tracks (as _wear, at a place across it that has none)
@@ -3494,8 +3567,13 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 		for s in nseg + 1: o.append(C + Vector2.from_angle(a0 + da * s / nseg) * rad)
 		return o
 	var fill: PackedVector2Array = PackedVector2Array([X]) + arc.call(r)
-	fillets.append([PackedVector2Array([node]) + arc.call(r), A, (TA - node).dot(dA), B, (TB - node).dot(dB)])
-	if ea[0] == "service" or eb[0] == "service": street_area.append(fill); return []
+	fillets.append([PackedVector2Array([node]) + arc.call(r), A, (TA - node).dot(dA), B, (TB - node).dot(dB), PackedVector2Array([X, TA]) + arc.call(maxf(r - FRINGE, .1)) + PackedVector2Array([TB]), C, r - FRINGE])
+	var edge := func() -> void:  # no kerb round this corner
+		if not (_paved(ea) or _paved(eb)): return
+		var on: PackedVector2Array = arc.call(r)
+		var off: PackedVector2Array = arc.call(maxf(r - SUPPORT, .05))
+		for s in nseg: _road_edge(on[s], on[s + 1], off[s], off[s + 1], .022, _asphalt(_age(A[2] if _paved(ea) else B[2], on[s])))
+	if ea[0] == "service" or eb[0] == "service": edge.call(); street_area.append(fill); return []
 	# the sidewalks: where does each arm have one on this corner's side, and is the corner free of houses?
 	var walkA := _walk_at(A[2], node + dA * (TA - node).dot(dA), nA)
 	var walkB := _walk_at(B[2], node + dB * (TB - node).dot(dB), nB)
@@ -3506,7 +3584,10 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 	for st in [[A, dA, nA, TA], [B, dB, nB, TB]]:
 		if not stops.has(st[0][2]): stops[st[0][2]] = []
 		stops[st[0][2]].append([node, st[1], st[2], (st[3] - node).dot(st[1]), wrap])
-	if not wrap: street_area.append(fill); return []
+	if not wrap:
+		if not (walkA or walkB): edge.call()
+		street_area.append(fill)
+		return []
 	var inner: PackedVector2Array = arc.call(r)
 	var outer: PackedVector2Array = arc.call(r - WALK)
 	var back: PackedVector2Array = arc.call(r - KERB_W)  # of the kerbstone
@@ -3586,7 +3667,7 @@ func _bend(node: Vector2, A: Array, B: Array) -> void:  # a round of carriageway
 	var disc := PackedVector2Array()  # all the way round: a sharp bend's pieces leave a gap inside it too
 	for s in 24: disc.append(node + Vector2.from_angle(TAU * s / 24) * hw)
 	var paved := _paved(ea) and _paved(roads[B[2]])
-	if not _paved(ea) and not _paved(roads[B[2]]) and A[2] == B[2] and _loose(ea, dA).a == 1.0 and dA.dot(dB) < -.7: return  # one gravel road, whose own pieces meet at the bend (_road's mitre)
+	if not _paved(ea) and not _paved(roads[B[2]]) and A[2] == B[2] and _loose(ea, dA).a == 1.0 and dA.dot(dB) < .8: return  # one gravel road, whose own pieces meet at the bend (_road's mitre)
 	_plain(disc, A[2] if paved or not _paved(ea) else B[2], node, dA, .015 if paved else .01)
 	if not (_walk_at(A[2], node, nA) and _walk_at(B[2], node, nB)): return
 	var by := _side_at(A[2], node + dA, nA)
@@ -4034,24 +4115,28 @@ func _railway() -> void:
 # ground: one big grid with mottled colour; the stroke pass turns the mottling into paint
 # a concrete pipe under each way that crosses a ditch (terrain.gd ditch), its two mouths in the ditch's bottom
 func _culverts() -> void:
-	var nodes := {}  # the points of roads with ditches -> [half width incl. verge, along]
+	var nodes := {}  # the points of roads with ditches -> [[half width incl. verge, along, road]]
 	for e in roads:
 		if e[0] not in Terrain.DITCH_ROADS or not _level(e): continue
 		var p := pts(e[1])
-		for i in p.size(): nodes[p[i]] = [width(e) / 2 + shoulder(e), p[maxi(i - 1, 0)].direction_to(p[mini(i + 1, p.size() - 1)])]
+		for i in p.size(): nodes.get_or_add(p[i], []).append([width(e) / 2 + verge(e), p[maxi(i - 1, 0)].direction_to(p[mini(i + 1, p.size() - 1)]), e])
 	for e in roads:
-		if e[0] in Terrain.DITCH_ROADS or not _level(e): continue
+		if not _level(e): continue
 		var p := pts(e[1])
 		for i in p.size():
 			if not nodes.has(p[i]): continue
-			var u: Vector2 = nodes[p[i]][1]
 			for j in [i - 1, i + 1]:
 				if j < 0 or j >= p.size(): continue
 				var v := p[i].direction_to(p[j])
+				var own: bool = e[0] in Terrain.DITCH_ROADS
+				if own and i > 0 and i < p.size() - 1: continue  # the road that runs on through has its ditches beside it
+				var by: Array = nodes[p[i]].filter(func(o: Array) -> bool: return not is_same(o[2], e) and absf(v.cross(o[1])) > .5)
+				if by.is_empty(): continue
+				var u: Vector2 = by[0][1]
 				var across := absf(v.cross(u))
 				if across < .5 or p[i].distance_to(p[j]) < 3.0: continue
-				var mid: Vector2 = p[i] + v * (nodes[p[i]][0] + 1.5) / across
-				var half: float = (width(e) / 2 + 1.1) / across
+				var mid: Vector2 = p[i] + v * (by[0][0] + Terrain.DITCH_AT) / across
+				var half: float = (width(e) / 2 + (verge(e) + 2.4 if own else 1.1)) / across
 				var ends := [mid - u * half, mid + u * half]
 				if ends.any(func(q: Vector2) -> bool: return terrain.ditch(q) < Terrain.DITCH * .4): continue
 				var foot := ends.map(func(q: Vector2) -> Vector3:  # level with the ditch's bottom a little further on
@@ -4067,11 +4152,59 @@ func _culverts() -> void:
 				culverts.append(mid)
 
 
+var ditch_rows := {}  # Vector2i cell of 4 m -> [[point in the middle of a ditch, water level in a wet spring, how readily it fills 0..1]]
+
+
+# How high the water stands along the ditches in a wet spring. No surface of its own: the ground carries the depth and its shader draws the water,
+# lower as the ditch dries, with a wet bank above it (world.gdshader, g_ditch). Some stretches stay dry, and where it slopes the water runs off
+func _ditch_water() -> void:
+	if terrain.ditched.is_empty(): return
+	for e in roads:
+		if e[0] not in Terrain.DITCH_ROADS or not _level(e): continue
+		var p := pts(e[1])
+		for i in p.size() - 1:
+			var l := p[i].distance_to(p[i + 1])
+			if l < .3: continue
+			var u := p[i].direction_to(p[i + 1])
+			var n := u.orthogonal()
+			for sd in [-1.0, 1.0]:
+				for s in ceili(l / 1.5) + 1:
+					var q: Vector2 = p[i].move_toward(p[i + 1], s * 1.5) + n * sd * (width(e) / 2 + verge(e) + Terrain.DITCH_AT)
+					if terrain.ditch(q) < Terrain.DITCH * .5: continue
+					var low := height(q.x, q.y)
+					var top := minf(low + .13, minf(height(q.x + n.x, q.y + n.y), height(q.x - n.x, q.y - n.y)) - .05)
+					if top < low + .03: continue  # a bank, not a ditch
+					var w := q + terrain.org
+					var fills := clampf(.2 + .95 * _vn(w.x / 11.0, w.y / 11.0, 91) - 1.2 * absf(height(q.x + u.x * 2.5, q.y + u.y * 2.5) - height(q.x - u.x * 2.5, q.y - u.y * 2.5)), 0.0, 1.0)
+					ditch_rows.get_or_add(Vector2i((q / 4.0).floor()), []).append([q, top, fills])
+
+
+func _ditch_depth(q: Vector3) -> Vector2:  # [how deep under a wet spring's water the ground is at q, how readily it fills]; no ditch: (0, 0)
+	var sum := 0.0
+	var top := 0.0
+	var fills := 0.0
+	var at := Vector2(q.x, q.z)
+	var c := Vector2i((at / 4.0).floor())
+	for z in range(c.y - 1, c.y + 2):
+		for x in range(c.x - 1, c.x + 2):
+			for r in ditch_rows.get(Vector2i(x, z), []):
+				var d: float = at.distance_squared_to(r[0])
+				if d > 6.8: continue
+				var k := 1.0 / (d + .05)
+				sum += k
+				top += r[1] * k
+				fills += r[2] * k
+	if sum == 0.0: return Vector2.ZERO
+	var deep := minf(top / sum - q.y, .16)  # down a slope the next stretch's water would stand high over this one, dry summer or not
+	return Vector2(deep if deep < 0.0 or terrain.ditch(at) > .02 else 0.0, fills / sum)  # none on a way that crosses lower down
+
+
 var culverts := []  # the middle of each, for the test
 const LUSH := Color("#46552c")  # the bottom of a ditch: damp, so greener and darker than the field beside it
 
 
 func _ground(D: Dictionary) -> void:
+	_ditch_water()
 	var tint := []  # [polygon, colour, bounds]: forest floor, and grassy land use that OSM maps
 	if cover.is_empty(): for f in D.forest: tint.append([pts(f), "#3a4a30"])  # with land cover, the forest floor comes from it
 	var TINT := {"grave_yard": "#4a5c36", "park": "#5e7244"}
@@ -4095,6 +4228,8 @@ func _ground(D: Dictionary) -> void:
 	var v := PackedVector3Array()
 	var c := PackedColorArray()
 	var mud := Color("#3a3a2c")
+	var uvs := PackedVector2Array()  # and there the water (_ditch_depth)
+	var nrm := PackedVector3Array()  # only in the ditches; zero elsewhere, and the shader takes the facet's own
 	var fp := PackedVector3Array()  # a shaped cell's fine points and their colours, each once
 	var fc := PackedColorArray()
 	for j in N:
@@ -4148,6 +4283,27 @@ func _ground(D: Dictionary) -> void:
 					elif y < terrain.h0(at.x, at.y) - .45: cc = cc.lerp(mud, .6)
 					fp[b * (F + 1) + a] = Vector3(-S / 2 + (i + fx) * terrain.step, y, -S / 2 + (j + fz) * terrain.step)
 					fc[b * (F + 1) + a] = cc
+			if F > terrain.F:  # a ditch: evened-out normals, or its sides are flat facets with a hard line along the road
+				var s := terrain.step / F
+				nrm.resize(v.size())
+				uvs.resize(v.size())
+				var fnr := PackedVector3Array()
+				var fuv := PackedVector2Array()
+				for b in F + 1:
+					for a in F + 1:
+						var q := fp[b * (F + 1) + a]
+						var lo_x := f[b * (F + 1) + a - 1] if a > 0 else height(q.x - s, q.z)
+						var hi_x := f[b * (F + 1) + a + 1] if a < F else height(q.x + s, q.z)
+						var lo_z := f[(b - 1) * (F + 1) + a] if b > 0 else height(q.x, q.z - s)
+						var hi_z := f[(b + 1) * (F + 1) + a] if b < F else height(q.x, q.z + s)
+						fuv.append(_ditch_depth(q))
+						fnr.append(Vector3(lo_x - hi_x, 2.0 * s, lo_z - hi_z).normalized())
+				for b in F:
+					for a in F:
+						var q := b * (F + 1) + a
+						for idx in [q, q + 1, q + F + 2, q, q + F + 2, q + F + 1]:
+							nrm.append(fnr[idx])
+							uvs.append(fuv[idx])
 			for b in F:
 				for a in F:
 					var q := b * (F + 1) + a
@@ -4155,6 +4311,10 @@ func _ground(D: Dictionary) -> void:
 						v.append(fp[idx])
 						c.append(fc[idx])
 	out.meshes.append({cls = GRASS, verts = v, cols = c})
+	if nrm.size():
+		nrm.resize(v.size())
+		uvs.resize(v.size())
+		out.meshes[-1].merge({normals = nrm, uvs = uvs})
 
 
 func _ground_colour(x: float, z: float, tint: Array) -> Color:  # one ground-grid point: forest floor and grassy land use, else lawn; FjallGenerator overrides it
