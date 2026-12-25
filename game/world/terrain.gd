@@ -57,6 +57,8 @@ var bridge_spans := []  # [end, end, the widest water half width that passes bet
 var bridge_ends := {}  # Vector2i lookup cell -> Array of [end, direction away from the bridge, level, half width, level at the far end, abut()]: where a road meets a bridge (_bridges)
 var road_segs := {}  # Vector2i lookup cell -> Array of [a, b, level_a, level_b, half width incl. verge]
 var ditch_segs := {}  # Vector2i lookup cell -> Array of [a, b, half width incl. verge, whether a ditch follows it]: every way, and the edges of car parks and yards (_ditches)
+var field_lines := []  # [a, b] of each ditch between two parcels of a field: set by the generator before shape() (generator.gd _parcels)
+var field_segs := {}  # Vector2i lookup cell -> those
 var house_pts := {}  # Vector2i lookup cell -> corners of houses: no open ditch near one
 var rails := []  # {p: PackedVector2Array every ~4 m, f: PackedFloat32Array formation height}
 
@@ -291,6 +293,7 @@ func shape(D: Dictionary) -> void:
 		for i in u.p.size() - 1: mark.call(u.p[i], u.p[i + 1], u.hw + SIDE)
 	for list in bridge_ends.values():  # the whole embankment, not only where the water's banks reach: past them it fell back to the coarse grid in a step
 		for ab in list: mark.call(ab[0] - ab[1] * ab[5][1], ab[0] + ab[1] * ab[5][0], ab[3] + ABUT_SIDE)
+	for l in field_lines: mark.call(l[0], l[1], FIELD_DITCH)
 	_ditch_cells(cells)
 	var done := {}  # neighbouring cells share their edge points
 	for c in cells:
@@ -325,7 +328,7 @@ func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 
 	var rd := near_road(p)
 	if rd.size():  # flat across the road, level along it; the verge blends back into the measured ground
 		g = lerpf(rd[1], g, smoothstep(0, clampf(absf(rd[1] - g) * 1.5, 1.5, ROAD_SHOULDER), rd[0]))
-		g -= ditch(p)
+	g -= ditch(p)
 	var r := near_rail(p)
 	if r.size():
 		var span := clampf(absf(r[1] - g) * 1.5, 3, RAIL_REACH - RAIL_HALF)
@@ -573,11 +576,14 @@ func _branches(D: Dictionary) -> void:
 				var h := _hit(u, q[i])
 				if h[0] > .1 or (h[1] >= u.s0 and h[1] <= u.s1): continue  # not on the road, or under the deck
 				var lv: float = u.level + u.ramp * maxf(0.0, maxf(u.s0 - h[1], h[1] - u.s1))
-				if shaped(q[i], true) - lv < WALL_MIN: continue  # shallow there: the grass bank lets it down
+				var last: bool = h[1] < .1 or h[1] > u.arc[-1] - .1  # where the ramp's own line ends the road has to go on up, however little is left: it broke off in a step
+				if shaped(q[i], true) - lv < (.1 if last else WALL_MIN): continue  # shallow there: the grass bank lets it down
 				for run: PackedVector2Array in [q.slice(i), q.slice(0, i + 1)]:
 					if run.size() < 2: continue
 					if run[0].distance_to(q[i]) > .01: run.reverse()
-					if _hit(u, run[1])[0] < u.hw: continue  # the road's own line, which the dip follows
+					var ahead := run[-1]  # not simply the next point, which is close by in a rounded bend
+					for r in run: if r.distance_to(run[0]) > u.hw * 1.5: ahead = r; break
+					if _hit(u, ahead)[0] < u.hw: continue  # the road's own line, which the dip follows
 					var kind := "walk" if e[0] in ["cycleway", "footway", "path", "track", "bridleway"] else "road"
 					for _guard in 4:  # on along the roads that carry on until the ramp is up, as the road's own dip does: the way ending short of the top left a step (Moheda: 1.2 m where Växjövägen's branch way ends)
 						var got := 0.0
@@ -619,6 +625,7 @@ const DITCH := .6  # metres deep
 const DITCH_AT := 1.15  # its middle, from the edge of the road's verge
 const DITCH_ROADS := ["unclassified", "residential", "tertiary", "secondary"]
 const DITCH_HOUSE := 32.0  # none this near a house, whole 8 m further off
+const FIELD_DITCH := 1.5  # half the width of a ditch between fields
 const DITCH_WALK := 62.0  # the same along a road that has sidewalks by houses (generator.gd _built_up): they reach out this far
 
 func _ditches(D: Dictionary) -> void:
@@ -632,6 +639,7 @@ func _ditches(D: Dictionary) -> void:
 		for q: Vector2 in [p[0], p[-1]]:
 			var turn: float = WorldGenerator.TURN_R.get(e[0], 0.0)
 			if turn > 0.0 and met.get(q, 0) == 1: _add(ditch_segs, q, q, [q, q, turn, false], turn + 3.0)
+	for l in field_lines: _add(field_segs, l[0], l[1], l, FIELD_DITCH)
 	for e in D.areas:
 		if e[0] != "parking" and not WorldGenerator.YARDS.has(e[0]): continue
 		var p := WorldGenerator.pts(e[1])
@@ -643,7 +651,14 @@ func _ditches(D: Dictionary) -> void:
 
 
 func _ditch_cells(cells: Dictionary) -> void:  # the shaped cells a ditch runs through
-	if ditch_segs.is_empty(): return
+	var dig := func(q: Vector2) -> void:
+		var c := Vector2i(((q - Vector2(x0, x0)) / step).floor())
+		if cells.has(c) and not under.any(func(u: Dictionary) -> bool: return u.rect.intersects(Rect2(x0 + c.x * step, x0 + c.y * step, step, step))): ditched[c] = true
+	for l in field_lines:
+		var n: Vector2 = l[0].direction_to(l[1]).orthogonal() * FIELD_DITCH
+		for i in ceili(l[0].distance_to(l[1])) + 1:
+			var q: Vector2 = l[0].move_toward(l[1], i)
+			if ditch(q) > .05: for off in [-1.0, 0.0, 1.0]: dig.call(q + n * off)
 	var seen := {}
 	for list in ditch_segs.values():
 		for s in list:
@@ -655,9 +670,7 @@ func _ditch_cells(cells: Dictionary) -> void:  # the shaped cells a ditch runs t
 				var q: Vector2 = s[0].move_toward(s[1], i * 2.0)
 				for side in [-1.0, 1.0]:
 					if ditch(q + out * side * (s[2] + DITCH_AT)) < .05: continue
-					for off in [.1, 1.5, 2.9]:
-						var c := Vector2i(((q + out * side * (s[2] + off) - Vector2(x0, x0)) / step).floor())
-						if cells.has(c) and not under.any(func(u: Dictionary) -> bool: return u.rect.intersects(Rect2(x0 + c.x * step, x0 + c.y * step, step, step))): ditched[c] = true
+					for off in [.1, 1.5, 2.9]: dig.call(q + out * side * (s[2] + off))
 
 
 func ditch(p: Vector2) -> float:  # how much a ditch lowers the ground at p
@@ -677,9 +690,16 @@ func ditch(p: Vector2) -> float:  # how much a ditch lowers the ground at p
 				near.append([l, u, s[5]])
 			d = minf(d, l)
 		else: other = minf(other, l)
-	if d < .05 or d > ROAD_SHOULDER or other < .3: return 0.0
+	var k := 0.0
+	var mid := INF  # to the middle of the nearest ditch between fields
+	for l in field_segs.get(_gc(p), []): mid = minf(mid, p.distance_to(Geometry2D.get_closest_point_to_segment(p, l[0], l[1])))
+	if other < .3 or ((d < .05 or d > ROAD_SHOULDER) and mid > FIELD_DITCH): return 0.0
 	var wide := wobble(p + org, 1.0) / 1.3  # .54..1: dug by hand and long since grown over, nowhere quite as wide or as deep
-	var k := minf(smoothstep(.05, 1.0, d), smoothstep(lerpf(1.6, 2.6, wide), 1.3, d)) * (.6 + .4 * wide) * smoothstep(.3, 1.4, other)
+	if d > .05 and d < ROAD_SHOULDER: k = minf(smoothstep(.05, 1.0, d), smoothstep(lerpf(1.6, 2.6, wide), 1.3, d))
+	if mid < FIELD_DITCH and d > .05:  # runs out into the road's own ditch
+		k = maxf(k, smoothstep(FIELD_DITCH, .2, mid) * smoothstep(.05, 1.0, d))
+		room = maxf(room, DITCH_HOUSE)
+	k *= (.6 + .4 * wide) * smoothstep(.3, 1.4, other)
 	for q in house_pts.get(_gc(p), []):
 		k *= smoothstep(room, room + 8.0, p.distance_to(q[0]))
 		if k < .01: return 0.0

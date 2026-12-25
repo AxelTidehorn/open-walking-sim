@@ -89,7 +89,7 @@ func _initialize() -> void:
 	for l in g.islands: for q: Vector2 in l[0]: met[0] += int(g._on_drive(q, .3)); met[1] += int(g._in_mouth(q, wi))
 	check("clear of driveways and side streets: %s" % [met], met == [0, 0])
 	# the lane past them: laid as traffic does it, the middle of a car keeps half a car's width from every kerb
-	var p: PackedVector2Array = way.call(isle)
+	var p: PackedVector2Array = WorldGenerator.pts(g.roads[wi][1])  # as built: its bends are rounded off
 	var w := WorldGenerator.width(E.r[isle])
 	var tight := INF
 	for sd in [-1.0, 1.0]:

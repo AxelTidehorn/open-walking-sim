@@ -502,7 +502,7 @@ func _truck(cam: Vector3, hour: float) -> bool:  # whichever truck is out at thi
 		if d < truck_near or d > FAR - 20.0: continue
 		var e := _pick(k, Vector2i(1 << 30, 1 << 30), spec.roads)
 		if not e.cls in spec.roads or cars.any(func(o): return o.pos.distance_to(nodes[k].p) < 30.0): continue
-		if kind == "sopbil" and not gen.bins_out.is_empty() and not Array(gen.bins_out).any(func(b: Vector2) -> bool: return b.distance_to(nodes[k].p) < 60.0): continue  # on collection day's streets
+		if kind == "sopbil" and not gen.bins_out.is_empty() and not Array(gen.bins_out).any(func(b: Vector2) -> bool: return b.distance_to(nodes[k].p) < 60.0 and (b - nodes[k].p).dot(_edge_dir(k, e.k)) > 5.0): continue  # on collection day's streets, driving towards a bin
 		var c := {type = kind, from = k, to = e.k, next = _pick(e.k, k, spec.roads), cls = e.cls, w = e.w, v = e.v, d = 0.0, speed = 0.0, off = e.w / 4.0, roads = spec.roads, cap = spec.cap, corner = spec.corner}
 		c.yaw = atan2(_edge_dir(k, e.k).x, _edge_dir(k, e.k).y)
 		c.pos = nodes[k].p + Vector2(-cos(c.yaw), sin(c.yaw)) * c.off
