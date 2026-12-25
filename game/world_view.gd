@@ -47,7 +47,8 @@ var heads: Array[Vector3] = []
 var tails: Array[Vector3] = []
 var chimneys: Array[Vector3] = []  # the houses' chimney tops (smoke.gd)
 var posts: Array[Vector3] = []  # the tops of the picket fences' posts
-var signs := []  # what lit signs and filling stations throw [place, height over the ground, colour, reach, a station's lamps, under its roof] (Signs)
+var signs := []  # what lit signs and filling stations throw [place, height over the ground, colour, reach, a station's lamps, under its roof, when it goes out] (Signs)
+var shut := 0  # how many of the signs' closing hours have gone (Signs.shut)
 var glows := []  # Christmas lights that shine on the snow round them [place, the house's own number, 10 warm or 11 cold] (Yule)
 var yule_key := Vector2.ZERO  # Atmosphere.yule as last applied
 var windows := []  # ground-floor windows [centre, outward angle, lit value]; lit ones throw light on the ground
@@ -432,7 +433,7 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 	for p in W.chimneys: chimneys.append(p + o3)
 	for p in W.get("posts", []): posts.append(p + o3)
 	for q in W.get("glows", []): glows.append([q[0] + o3, q[1], q[2]])
-	for q in W.get("signs", []): signs.append([q[0] + o3, q[1], q[2], q[3], q[4].map(func(l: Vector3) -> Vector3: return l + o3), q[5] + o3])
+	for q in W.get("signs", []): signs.append([q[0] + o3, q[1], q[2], q[3], q[4].map(func(l: Vector3) -> Vector3: return l + o3), q[5] + o3, q[6] if q.size() > 6 else 0])
 	for w in W.windows: windows.append([w[0] + o3] + w.slice(1))
 	for p in W.tails:
 		tails.append(p + o3)
@@ -1083,6 +1084,9 @@ func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights an
 	for s in lamp_lights:
 		s.visible = atm.lit and fx
 		s.light_energy = atm.lamp_i
+	if atm.signs_shut != shut:
+		shut = atm.signs_shut
+		lamps_sent = []  # what still burns goes to the shaders next frame
 	tails_lit = atm.lit
 	tails_sent = []  # sent afresh by the next update_near
 	var refiltered := false
@@ -1102,7 +1106,7 @@ func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights an
 
 
 func _near_signs(me: Vector3) -> void:  # shortcut: sorts all of a place's signs, some hundred, six times a second; bin them like the windows when a place has thousands
-	var near := signs.filter(func(q: Array) -> bool: return q[0].distance_squared_to(me) < 14400.0)
+	var near := signs.filter(func(q: Array) -> bool: return Signs.burns(q[6], shut) and q[0].distance_squared_to(me) < 14400.0)
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0].distance_squared_to(me) / a[3] < b[0].distance_squared_to(me) / b[3])
 	var at: Array[Vector4] = []
 	var how: Array[Vector4] = []

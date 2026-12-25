@@ -71,7 +71,7 @@ var water_col := Color("#3a3430")  # open water: peat-brown in Moheda; FjallGene
 var water_shallow := Color("#4a4236")  # the shallows, out to ~6 m from the shore
 var water_edge := Color("#6e6650")  # the line where the ground meets the water
 var water_mirror := .72  # how much still water mirrors looking straight down (post.gdshader): dark peat-brown water nearly all
-var yards := []  # ground laid with stones, asphalt or gravel (YARDS), as polygons
+var yards := []  # ground laid with stones, asphalt or gravel (YARDS) and the forecourts of filling stations, as polygons
 var park_polys := []  # OSM parking areas as polygons (amenity=parking)
 var drive_ways := []  # [class, polyline, width, its row in the data] of the roads cars can use (traffic.gd)
 var leafy_at := PackedVector2Array()  # where the broadleaf trees stand: falling leaves follow them (leaves.gd)
@@ -109,7 +109,7 @@ var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keepin
 var poi := []  # OSM's named places, [kind, name, x, z]: _archetype reads them before the buildings are drawn
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], posts = [], glows = [], signs = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = "", solid_h = {}, chimneys = []}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], posts = [], glows = [], signs = [], pumps = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = "", solid_h = {}, chimneys = []}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
@@ -567,7 +567,7 @@ func _rough_grass() -> void:
 		for c in _cells(r): lots.get_or_add(c, []).append(pp)
 	var put := func(q: Vector2, much: float) -> void:
 		for pp in lots.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []): if in_poly(q, pp): return
-		if in_street(q, .08) or _door_front(q, .1) or _wet(q.x, q.y) or on_deck(q, .3): return
+		if in_street(q, .08) or _door_front(q, .1) or _wet(q.x, q.y) or on_deck(q, .3) or yards.any(func(p: PackedVector2Array) -> bool: return in_poly(q, p)): return
 		weeds.append([q.x, q.y, (.16 + .4 * much) * (.6 + .8 * _hash(q.x, q.y, 122))])
 	var along := func(a: Vector2, b: Vector2, n: Vector2, off: float, much: float) -> void:  # tufts on the side n of a-b, thick in some places and gone in others
 		var steps := ceili(a.distance_to(b) / .5)
@@ -785,7 +785,7 @@ func build(D: Dictionary) -> Dictionary:
 	_traffic_signs(D)
 	_road_posts()
 	_name_signs(D)
-	_fuel_canopies()
+	_fuel_canopies(D.platform)
 	_school_yards()
 	_free_cars()
 	_draw_cars()
@@ -5688,8 +5688,8 @@ func _pylon(at: Vector2, along: Vector2, col: Color, h: float, name: String, row
 		block(at + along.orthogonal() * s * 1.15, at + along.orthogonal() * s * 1.15, .15)
 
 
-func _sign(parts: Array, t: Transform3D) -> void:
-	for p in parts: tri(NEON, p[0], Array(MeshKit.xf(p[1], t)))
+func _sign(parts: Array, t: Transform3D, late := 0) -> void:  # late: when it goes out (Signs.SHUTS)
+	for p in parts: tri(NEON, Color(p[0], p[0].a - late * Signs.SHUT_STEP) if p[0].a > .1 else p[0], Array(MeshKit.xf(p[1], t)))
 
 
 # A playground and a bike shed by each school and kindergarten OSM names (Experiment): sand with a swing, a slide and a sandbox, 8-18 m from the building at the
@@ -5769,9 +5769,23 @@ func _playground(spot: Vector2, u: Vector2, v: Vector2) -> void:
 	_box(SOLID, Color("#8a6a44"), T, [-2.0, -1.0, .4, 1.0, 4.35, 4.4])
 
 
+func _fall(c: Vector2, u: Vector2, v: Vector2, platforms: Array) -> float:  # how much the ground falls under a forecourt, much more on a platform, by tracks or by water
+	var low := INF
+	var high := -INF
+	for sx: float in [-1.0, -.5, 0.0, .5, 1.0]: for sz: float in [-1.0, 0.0, 1.0]:
+		var e := c + u * sx * 7.5 + v * sz * 5.0
+		var rail := terrain.near_rail(e)
+		var water := terrain.near_water(e)
+		if (rail.size() > 0 and rail[0] < 4.0) or (water.size() > 0 and water[0] < 3.0) or platforms.any(func(p: Array) -> bool: return in_poly(e, pts(p))): return 1000.0
+		var g := height(e.x, e.y)
+		low = minf(low, g)
+		high = maxf(high, g)
+	return high - low
+
+
 # A filling station's canopy: a flat roof on four posts over a concrete forecourt, beside the building the place's point lies on or in front of, with
-# two pump islands. Placed at the first of eight spots 9 m round the point that is clear of buildings and the street, its long side along the nearest street.
-func _fuel_canopies() -> void:
+# two pump islands. Placed on level ground by the point, clear of buildings, streets, tracks and water, its long side along the nearest street.
+func _fuel_canopies(platforms: Array) -> void:
 	for q in poi:
 		if _archetype_of(q[0], q[1]) != "fuel": continue
 		var at := Vector2(q[2], q[3])
@@ -5784,30 +5798,35 @@ func _fuel_canopies() -> void:
 					if d < best and sg[0] != sg[1]: best = d; u = (sg[1] - sg[0]).normalized()
 		var v := Vector2(-u.y, u.x)
 		var spot := Vector2.INF
-		for k in 48:  # rings of 9, 13, 17 and 22 m, twelve spots each
+		var steep := INF
+		for k in 48:  # rings of 9, 13, 17 and 22 m, twelve spots each: the first level one, else the most level
 			var rings := [9.0, 13.0, 17.0, 22.0]
 			var c: Vector2 = at + Vector2.from_angle((k % 12) * TAU / 12) * float(rings[k / 12])
 			var clear := not _wet(c.x, c.y)
-			for sx in [-1, 1]:
-				for sz in [-1, 1]:
-					var e: Vector2 = c + u * sx * 6.5 + v * sz * 4.0
-					clear = clear and not near_building(e.x, e.y, 1.0) and not in_street(e, .5)
 			for sx in [-1.0, -.5, 0.0, .5, 1.0]:  # and the forecourt between them: a service way through it put the pump islands in its lane (Jokkmokk, Vrigstad)
 				for sz in [-1.0, 0.0, 1.0]:
 					var e: Vector2 = c + u * sx * 6.5 + v * sz * 4.0
-					clear = clear and not in_street(e, .5)
+					clear = clear and not near_building(e.x, e.y, 1.0) and not in_street(e, .5)
 			clear = clear and not doors.any(func(d: Array) -> bool: return (d[1] + d[2] * d[3] / 2).distance_to(c) < 9.0)  # not across a door
-			if clear: spot = c; break
+			if not clear: continue
+			var fall := _fall(c, u, v, platforms)
+			if fall < steep: steep = fall; spot = c
+			if steep < .8: break
 		if spot == Vector2.INF:
 			print("fuel canopy: no clear spot for ", q[1])
 			continue
 		print("fuel canopy: ", q[1], " at ", spot)
 		var y := 0.0
-		for sx in [-1, 1]: for sz in [-1, 1]: y = maxf(y, height(spot.x + u.x * sx * 6 + v.x * sz * 3.5, spot.y + u.y * sx * 6 + v.y * sz * 3.5))
+		var foot := INF
+		for sx in [-1, 1]: for sz in [-1, 1]:
+			var g := height(spot.x + u.x * sx * 6.5 + v.x * sz * 4, spot.y + u.y * sx * 6.5 + v.y * sz * 4)
+			y = maxf(y, g)
+			foot = minf(foot, g)
 		var T := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(spot.x, y, spot.y))
 		var cc := Color(ARCH.fuel[int(_hash(spot.x, spot.y, 40) * ARCH.fuel.size())][3])
 		if _chain_col(q[1]) != "": cc = Color(_chain_col(q[1]))
-		_box(GRAVEL, Color("#8a8a86"), T, [-6.5, 6.5, -1.6, .1, -4.0, 4.0])  # forecourt, down into the ground where that falls away
+		yards.append(PackedVector2Array([spot - u * 6.5 - v * 4.0, spot + u * 6.5 - v * 4.0, spot + u * 6.5 + v * 4.0, spot - u * 6.5 + v * 4.0]))  # steps sound, and no grass comes up through it
+		_box(GRAVEL, Color("#8a8a86"), T, [-6.5, 6.5, foot - y - .5, .1, -4.0, 4.0])  # forecourt, down into the ground where that falls away
 		_sign(Signs.canopy(Signs.name_of("fuel", q[1], _hash(q[2], q[3], 122)), cc, _hash(spot.x, spot.y, 120)), T)
 		var glow := Signs.glow_of(cc, _hash(spot.x, spot.y, 120))
 		var heads := Signs.LAMPS.map(func(l: Vector2) -> Vector3: return T * Vector3(l.x, 4.55, l.y))
@@ -5815,9 +5834,11 @@ func _fuel_canopies() -> void:
 		for sz: float in [-1.0, 1.0]: out.signs.append([T * Vector3(0, 5.0, sz * 4.6), 5.0, glow[0] * .7, 14.0, [], Vector3.ZERO])
 		for sx in [-1, 1]:
 			for sz in [-1, 1]:
-				var pp: Vector2 = spot + u * sx * 5.2 + v * sz * 2.8
+				var pp: Vector2 = spot + u * sx * 5.2 + v * sz * Signs.PUMP_Z
 				block(pp, pp, .25)
-		for sz in [-1, 1]: block(spot + v * sz * 1.4 - u * 1.7, spot + v * sz * 1.4 + u * 1.7, .45)  # a pump island
+		for sz in [-1, 1]:  # a pump island, and the lane outside it, driven on the right
+			block(spot + v * sz * Signs.PUMP_Z - u * 1.7, spot + v * sz * Signs.PUMP_Z + u * 1.7, .45)
+			out.pumps.append([T * Vector3(0, .1, sz * Signs.LANE_Z), atan2(u.x * sz, u.y * sz)])
 		for k in 4:  # a price pylon at the first free corner of the forecourt
 			var pp: Vector2 = spot + u * (7.5 if k % 2 == 0 else -7.5) + v * (4.8 if k < 2 else -4.8)
 			if not near_building(pp.x, pp.y, 1.5) and not in_street(pp, 1.0) and not _wet(pp.x, pp.y): _pylon(pp, u, cc, 7.6, Signs.name_of("fuel", q[1], _hash(q[2], q[3], 122)), Signs.prices(_hash(spot.x, spot.y, 121))); break
@@ -6064,10 +6085,11 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 		var S := Signs.shop(q[1], q[0], a.distance_to(b) - .6, _hash(q[2], q[3], 122))
 		var board: Array = S.parts[0]  # some have bleached in the sun
 		board[0] = Color(StreetWear.faded_board(Color(board[0], 1.0), Color(S.parts[-1][0], 1.0), _hash(m.x, m.y, 114)), board[0].a)
-		_sign(S.parts, t)
+		var late := 0 if q[0] == "fuel" else Signs.late_of(_hash(q[2], q[3], 124))
+		_sign(S.parts, t, late)
 		for k in maxi(1, roundi(S.w / 5.0)):  # what it throws on the pavement: a light for every five metres of it
 			var lp: Vector3 = t * Vector3(((k + .5) / maxi(1, roundi(S.w / 5.0)) - .5) * S.w, S.h / 2, 1.1)
-			out.signs.append([lp, SIGN_Y + S.h / 2, S.light * 2.6, 14.0, [], Vector3.ZERO])
+			out.signs.append([lp, SIGN_Y + S.h / 2, S.light * 2.6, 14.0, [], Vector3.ZERO, late])
 		var ak := _archetype_of(q[0], q[1])
 		if ak != "" and a.distance_to(b) > 5.0:  # a projecting blade sign over the entrance's corner, and a board on the wall's other end: what a shop front has beside its name
 			var bc := Color(ARCH[ak if ak != "grocery" or area(poly) <= 700 else "grocery_big"][0][3])
@@ -6077,8 +6099,8 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 			var corner := m + sg2 * (a.distance_to(b) / 2 - 1.1)
 			var B := Signs.blade(Signs.trade(q[0], q[1]), S.name.get_slice("|", S.name.count("|")).left(1).to_upper(), _hash(m.x, m.y, 123), Color("#2ee070") if q[0] == "pharmacy" else bc if chain != "" else S.light)
 			var X := Vector3(nrm.x, 0, nrm.y)
-			_sign(B.parts, Transform3D(Basis(X, Vector3.UP, X.cross(Vector3.UP)), Vector3(corner.x, floor_y + 3.35, corner.y)))
-			out.signs.append([Vector3(corner.x, floor_y + 3.2, corner.y) + X * 1.2, 3.2, B.light * 1.3, 9.0, [], Vector3.ZERO])
+			_sign(B.parts, Transform3D(Basis(X, Vector3.UP, X.cross(Vector3.UP)), Vector3(corner.x, floor_y + 3.35, corner.y)), late)
+			out.signs.append([Vector3(corner.x, floor_y + 3.2, corner.y) + X * 1.2, 3.2, B.light * 1.3, 9.0, [], Vector3.ZERO, late])
 			if ak == "grocery" and area(poly) > 700:
 				for out_m: float in [7.0, 4.5, 10.0]:  # clear of the street and the house (it stood in Vrigstad's main road and a Jokkmokk service way)
 					var pp: Vector2 = m + nrm * out_m - sg2 * (a.distance_to(b) / 2 - 4.0)

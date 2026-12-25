@@ -30,6 +30,7 @@ const COUNTRY := {storgata = 25.0, tertiary = 25.0, secondary = 28.0, unclassifi
 const NOSE := 1.9  # from the middle of the car to the headlamps
 const BUS_GAP := Vector2(150, 330)  # real seconds between buses
 const DWELL := 25.0
+const FUEL_FAR := 110.0  # a car at a pump comes and goes no nearer you than this
 const ROUTE_COST := {secondary = 1.0, tertiary = 1.0, storgata = 1.0, unclassified = 1.5, residential = 2.0, living_street = 4.0, service = 6.0}
 
 # The road mesh is raised 4 cm above the terrain (WorldGenerator._road).
@@ -63,6 +64,8 @@ var stops: Array = []  # [x, z, name] where a bus stops, on the road (WorldGener
 var bus_t := 20.0  # the first bus comes soon
 var bus_far := 300.0  # a bus appears no nearer than this (main.gd --bus: 0, one just before the stop now)
 var truck_t := 60.0
+var fuel: Array = []  # a filling station's lanes: {at, yaw, t: seconds until it may change, car: who stands there, {} for nobody}
+var fuel_rng := RandomNumberGenerator.new()  # its own, so the traffic is as it was
 var truck_near := 120.0  # a truck appears no nearer than this (main.gd --truck: 30)
 var lamps := {}  # the lit cars' lamps, front and back, this frame: [the car's player, the lamp on the car] -> place in the world (light trails, photo_camera.gd)
 var truck_kind := ""  # main.gd --truck=kind: only that one
@@ -107,7 +110,7 @@ func _init(world_: WorldView) -> void:
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_custom_data = true
 			mm.mesh = world._mesh(Mesh.PRIMITIVE_TRIANGLES, model[part[0]], PackedColorArray(), PackedInt32Array(), {}, model.normals.get(part[0], PackedVector3Array()))
-			mm.instance_count = N * (4 if part[0] in WHEEL_PARTS else 1)
+			mm.instance_count = (N + gen.out.pumps.size()) * (4 if part[0] in WHEEL_PARTS else 1)
 			mm.visible_instance_count = 0
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
@@ -119,6 +122,7 @@ func _init(world_: WorldView) -> void:
 	solid = world.material(WorldGenerator.SOLID, false, false)
 	glass = {head = world.material(17, false, false), tail = world.material(13, false, false)}
 	stops = gen.out.get("stops", [])
+	for q in gen.out.pumps: fuel.append({at = q[0], yaw = q[1], t = -INF, car = {}})
 	_lines()
 	world.root.add_child(self)
 
@@ -700,7 +704,8 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 	var tails: Array[Vector3] = []
 	lamps.clear()
 	var boards := []  # [the text's middle, half its length] of each lit LED board facing you, nearest buses first
-	for c in cars:
+	_refuel(dt, cam2, hour)
+	for c in cars + fuel.map(func(f: Dictionary) -> Dictionary: return f.car).filter(func(o: Dictionary) -> bool: return not o.is_empty()):
 		if not by_type.has(c.type): by_type[c.type] = []
 		by_type[c.type].append(c)
 		var v: float = c.speed
@@ -710,7 +715,9 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 		c.player.volume_db = (-9.0 if bus else -14.0) + 7.0 * clampf(v / 12.0, 0.0, 1.0) - muffle
 		c.player.stream_paused = mute
 		if c.has("spot"): c.spot.visible = lit
-		if lit and c.pos.distance_to(cam2) < 90.0:
+		if lit and c.has("box"):  # at a pump: its lamps glow, but it lights no road
+			for x: float in [.64, -.64]: tails.append(c.road * Vector3(x, WorldGenerator.TAIL_H, tail_z[c.type] - .12))
+		elif lit and c.pos.distance_to(cam2) < 90.0:
 			var body: Transform3D = c.node.transform
 			var beam := body.basis * Vector3(0, -.05, 1).normalized()
 			var at: Array = c.get("beams", [Vector3(.62, .75, NOSE), Vector3(-.62, .75, NOSE)])
@@ -757,6 +764,32 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 					var mm: MultiMesh = groups[t][part]
 					mm.set_instance_transform(4*i+j, at)
 					mm.set_instance_custom_data(4*i+j, _colour(part, c, lit))
+
+
+# Cars at the pumps of the filling stations (Experiment): the same models as in the traffic, standing with their lamps on and the engine off.
+# shortcut: they come and go while you are far away and are never seen driving in, for a station has no way in over the grass; upgrade when it has one.
+func _refuel(dt: float, cam: Vector2, hour: float) -> void:
+	if not fuel.is_empty() and fuel[0].t == -INF: fuel_rng.seed = 78 + int(hour * 60.0)
+	for f in fuel:
+		f.t -= dt
+		if f.t > 0.0 or (f.t != -INF and (dt == 0.0 or cam.distance_to(Vector2(f.at.x, f.at.z)) < FUEL_FAR)): continue
+		f.t = fuel_rng.randf_range(90, 300)
+		if not f.car.is_empty():
+			world.unblock(f.car.box)
+			f.car.node.queue_free()
+			f.car = {}
+		if fuel_rng.randf() > (.5 if hour >= 6.0 and hour < 22.0 else .25): continue
+		var at := Transform3D(Basis(Vector3.UP, f.yaw), f.at) * Vector3(0, 0, .9 if fuel_rng.randf() < .5 else -.9)  # at the first or the second pump
+		var T := Transform3D(Basis(Vector3.UP, f.yaw), at)
+		var c := {type = CarModels.pick(fuel_rng.randf()), pos = Vector2(at.x, at.z), yaw = f.yaw, speed = 0.0, curvature = 0.0, spin = PackedFloat32Array([0, 0, 0, 0]),
+			road = T, heights = Vector4(at.y, at.y, at.y, at.y), dirt = WorldGenerator.car_dirt(fuel_rng.randf()), node = Node3D.new(), player = AudioStreamPlayer3D.new()}
+		c.paint = WorldGenerator.PAINT[c.type][fuel_rng.randi() % WorldGenerator.PAINT[c.type].size()]
+		c.node.transform = T
+		c.node.add_child(c.player)  # silent
+		add_child(c.node)
+		c.box = {x = at.x, z = at.z, r = f.yaw, hl = 2.2, hw = .9}
+		world.block(c.box)
+		f.car = c
 
 
 func _pose(c: Dictionary, wheels: PackedVector3Array, dt: float, acceleration: float, yaw_rate: float) -> void:

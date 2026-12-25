@@ -44,6 +44,7 @@ g_puddle={"type":"float","value":0.0}
 g_dirt={"type":"float","value":0.0}
 g_stakes={"type":"float","value":0.0}
 g_yule={"type":"vec2","value":Vector2(0, 0)}
+g_shut={"type":"float","value":0.0}
 g_dew={"type":"float","value":0.0}
 g_hot={"type":"float","value":0.0}
 g_wind={"type":"vec2","value":Vector2(0, 0)}

@@ -40,6 +40,11 @@ func _initialize() -> void:
 		check(S.name_of("shop", "Estvalls", h) in S.SURNAMES and S.name_of("shop", "Kjellbergs motor", h).begins_with("BIL & MOTOR|"), "a shop with its owner's name gets another's")
 		check(not S.name_of("shop", "Jokkmokks livs", h).get_slice("|", 1) in S.SURNAMES, "a place is no owner")
 	check(S.name_of("shop", "ICA", 0.0) != S.name_of("shop", "Coop", 0.0), "two chains share a stand-in")
+	check([12.0, 22.4, 22.6, 23.6, .5, 1.5, 5.9, 6.0].map(S.shut) == [0, 0, 1, 2, 2, 3, 3, 0], "closing hours")
+	check([0, 1, 2, 3].map(func(l: int) -> bool: return S.burns(l, 1)) == [true, true, true, false] and [0, 1, 2, 3].map(func(l: int) -> bool: return S.burns(l, 3)) == [true, false, false, false], "who goes out when")
+	for burn: float in [S.TUBE, S.BOX, S.CEILING, S.FAULTY, S.CHASE]: for late in 4:  # as world.gdshader reads it, after eight bits
+		var a := roundf((burn - late * S.SHUT_STEP) * 255.0) / 255.0
+		check(int((ceilf(a * 5.0 - .03) / 5.0 - a) / S.SHUT_STEP + .5) == late, "the shader misreads %.2f, %d" % [burn, late])
 	var styles := {}
 	for i in 40:
 		for n: String in ["ICA", "Salong Shirley", "Sportringen Dan's", "Pizzeria Verona", "Rojos"]:
@@ -53,9 +58,12 @@ func _initialize() -> void:
 		var p := S.prices(h)
 		check(p.size() == 3 and p.all(func(r: Array) -> bool: return RegEx.create_from_string("^1\\d,\\d\\d$").search(r[1]) != null), "prices %s" % [p])
 	var g := WorldGenerator.new()
-	var out: Dictionary = g.build(JSON.parse_string(FileAccess.get_file_as_string("res://data/moheda.json")))
+	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/moheda.json"))
+	var out: Dictionary = g.build(D)
 	check(out.meshes.any(func(m: Dictionary) -> bool: return m.cls == WorldGenerator.NEON), "no signs in Moheda")
 	check(out.signs.filter(func(q: Array) -> bool: return not q[4].is_empty()).size() == 2, "Moheda has two stations")
+	for q in out.pumps: for e in D.platform: check(not WorldGenerator.in_poly(Vector2(q[0].x, q[0].z), WorldGenerator.pts(e)), "a station on the railway's platform")
+	for q in out.pumps: check(absf(q[0].y - g.height(q[0].x, q[0].z)) < .9, "a forecourt %.1f m over the ground" % (q[0].y - g.height(q[0].x, q[0].z)))
 	for q in out.signs: check(q[1] > 1.0 and q[1] < 9.0 and q[3] > 5.0 and absf(q[0].y - g.height(q[0].x, q[0].z) - q[1]) < 3.0, "a light %.1f m up at %s" % [q[1], q[0]])
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)

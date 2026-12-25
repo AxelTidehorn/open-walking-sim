@@ -409,7 +409,8 @@ Do not rewrite history to make an old decision look inevitable.
 - Status: Experiment (build 50). The owner asked for lit shop signs with 70s to 00s design, some neon, throwing much and clearly directed coloured light, and for filling stations with lamps, signs, a roof and fuel prices, in different colour temperatures. Film photographs of stations at night, sent by the owner, set the mood; no picture is copied.
 - Decision: signs are drawn from strokes in our own lettering. A mapped name is written out and a chain may keep its colour, but no logotype or emblem is drawn (the spirit of D-019).
 - Our guesses: which decade a shop has, the light's colour at each station, and the prices (11-12 kronor a litre, as in the 00s).
-- Not included: closing times (signs burn as long as the street lamps), and shadows from the signs' light, which passes through walls.
+- Not included: closing times (until build 53, below), and shadows from the signs' light, which passes through walls.
+- Added 2026-12-25 (Experiment, build 53, the owner's yes): the game's own car models stand at the pumps now and then, and some shops' signs go out late in the evening while the filling stations burn on.
 
 ## D-033 — No real shops or chains on the signs
 

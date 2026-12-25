@@ -10,6 +10,21 @@ const CEILING := .6  # a painted ceiling, white by day, that takes the colour of
 const FAULTY := .4  # a tube that flickers
 const CHASE := .2  # bulbs that run round a cinema's board
 const DULL := 0.0  # not lit at all
+# A shop's sign may go out late in the evening. Its hour, 0 (never) to 3 (the first), is taken off the vertex alpha in steps of SHUT_STEP (world.gdshader)
+const SHUT_STEP := .02
+const SHUTS := [22.5, 23.5, 25.0]  # when the first, the second and the third of them go
+const OPENS := 6.0
+
+
+static func shut(hour: float) -> int:  # how many of the hours have gone
+	return SHUTS.filter(func(h: float) -> bool: return (hour if hour >= OPENS else hour + 24.0) >= h).size()
+
+
+static func burns(late: int, shut_now: int) -> bool: return late + shut_now <= 3 or late == 0
+
+
+static func late_of(h: float) -> int: return 0 if h < .4 else 1 + mini(int((h - .4) / .2), 2)
+
 
 # The figures on pumps and price boards. Points on a grid, two characters each: x, then y in hexadecimal; the baseline is y 2, small letters reach 6, capitals 8. "!" keeps the corners sharp.
 const GLYPHS := {
@@ -541,6 +556,8 @@ static func _far(a: Color, b: Color) -> float: return minf(absf(a.h - b.h), 1.0 
 # The roof over the pumps: a band of light round its edge, lamps in a pale ceiling, the station's name on a dark plate that stands up over the edge. Two raised
 # islands with two pumps each, hoops at their ends and number flags on the pillars. Origin on the forecourt, x along the roof
 const LAMPS := [Vector2(-4.2, -2.1), Vector2(-4.2, 2.1), Vector2(-1.4, 0.0), Vector2(1.4, 0.0), Vector2(4.2, -2.1), Vector2(4.2, 2.1), Vector2(-1.4, -2.5), Vector2(1.4, 2.5)]
+const PUMP_Z := 1.4  # the pump islands, either side of the middle
+const LANE_Z := 3.0  # where a car stands beside one
 static func canopy(name: String, col: Color, h: float) -> Array:
 	var parts := []
 	var add := func(c: Color, burn: float, t: PackedVector3Array) -> void: parts.append([Color(c, burn), t])
@@ -570,11 +587,11 @@ static func canopy(name: String, col: Color, h: float) -> Array:
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			var x := sx * 5.2
-			var z := sz * 2.8
+			var z := sz * PUMP_Z  # in line with the pumps, clear of the cars' lanes
 			add.call(white, DULL, MeshKit.box(x - .2, x + .2, 0, 4.63, z - .2, z + .2))
 			add.call(Color("#3a3e42"), DULL, MeshKit.box(x - .22, x + .22, 0, .3, z - .22, z + .22))
 	for sz: float in [-1.0, 1.0]:
-		var z := sz * 1.4
+		var z := sz * PUMP_Z
 		add.call(Color("#b4b2aa"), DULL, MeshKit.box(-2.1, 2.1, .08, .24, z - .42, z + .42))
 		for x: float in [-1.95, 1.95]:  # a steel hoop at each end keeps bumpers off the pumps
 			for y: Vector3 in [Vector3(0, 0, -.3), Vector3(0, 0, .3)]: add.call(white, DULL, MeshKit.bar(Vector3(x, .2, z + y.z), Vector3(x, .85, z + y.z), .08))
@@ -600,7 +617,7 @@ static func canopy(name: String, col: Color, h: float) -> Array:
 				add.call(Color("#1a8a3a") if s > 0 else Color("#c82018"), DULL, MeshKit.xf(MeshKit.box(.38, .48, 1.0, 1.26, .12, .2), F))
 			var sx := signf(x)  # its number again, a flag on the pillar over it
 			for s: float in [-1.0, 1.0]:
-				var F := Transform3D(Basis(Vector3.UP, 0.0 if s > 0 else PI), Vector3(sx * 5.2, 0, sz * 2.8))
+				var F := Transform3D(Basis(Vector3.UP, 0.0 if s > 0 else PI), Vector3(sx * 5.2, 0, sz * PUMP_Z))
 				var side := .42 if s * sz < 0 else -.42
 				add.call(Color("#ffe04a"), BOX, MeshKit.xf(MeshKit.box(side - .2, side + .2, 2.7, 3.06, -.02, .02), F))
 				add.call(dark, DULL, MeshKit.xf(text(str(number), 2.77, .22 / 6.0, .55, .025, 1.2, 0.0, Vector2(side, 0)), F))
