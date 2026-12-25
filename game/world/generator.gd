@@ -71,6 +71,7 @@ var water_col := Color("#3a3430")  # open water: peat-brown in Moheda; FjallGene
 var water_shallow := Color("#4a4236")  # the shallows, out to ~6 m from the shore
 var water_edge := Color("#6e6650")  # the line where the ground meets the water
 var water_mirror := .72  # how much still water mirrors looking straight down (post.gdshader): dark peat-brown water nearly all
+var canopy_posts := {}  # where the posts of the filling stations' roofs stand, on their own yard
 var yards := []  # ground laid with stones, asphalt or gravel (YARDS) and the forecourts of filling stations, as polygons
 var park_polys := []  # OSM parking areas as polygons (amenity=parking)
 var drive_ways := []  # [class, polyline, width, its row in the data] of the roads cars can use (traffic.gd)
@@ -5890,8 +5891,7 @@ func _fuel_canopies(platforms: Array) -> void:
 				pad = Geometry2D.merge_polygons(pad, rect.call((w[1] + w[2]) / 2.0, u * IN_HW, (w[2] - w[1]) / 2.0))[0]
 				for cell in _cells(Rect2(w[2], Vector2.ZERO).expand(w[1]).grow(IN_HW + 1.5)): drive_grid.get_or_add(cell, []).append([w[2], w[1], IN_HW, true])  # the kerb is lowered across it
 			_drape(pad, ROAD, _yard_asphalt(spot, u), YARDS.asphalt)
-			street_area.append(pad)  # street: nothing grows, stands or is fenced there
-			for cell in _cells(Rect2(spot, Vector2.ZERO).grow(45)): corner_grid.get_or_add(cell, []).append(pad)
+			for cell in _cells(Rect2(spot, Vector2.ZERO).grow(45)): corner_grid.get_or_add(cell, []).append(pad)  # street: nothing grows, stands or is fenced there
 		yards.append(pad)  # steps sound, and no grass comes up through it
 		_sign(Signs.canopy(Signs.name_of("fuel", q[1], _hash(q[2], q[3], 122)), cc, _hash(spot.x, spot.y, 120)), T)
 		var glow := Signs.glow_of(cc, _hash(spot.x, spot.y, 120))
@@ -5902,6 +5902,7 @@ func _fuel_canopies(platforms: Array) -> void:
 			for sz in [-1, 1]:
 				var pp: Vector2 = spot + u * sx * 5.2 + v * sz * Signs.PUMP_Z
 				block(pp, pp, .25)
+				canopy_posts[pp] = true
 		for sz in [-1, 1]:  # a pump island, and the lane outside it, driven on the right
 			block(spot + v * sz * Signs.PUMP_Z - u * 1.7, spot + v * sz * Signs.PUMP_Z + u * 1.7, .45)
 			var lane: Vector2 = spot + v * sz * Signs.LANE_Z
