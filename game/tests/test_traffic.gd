@@ -303,6 +303,35 @@ func _check_country(w: WorldView) -> int:  # by road 126 (90 km/h): cars drive a
 	return 0
 
 
+func _check_gravel(w: WorldView) -> int:  # alone on a gravel road a car keeps to the middle, and two that meet pass each other on the right
+	var t = TR.new(w)
+	t.keys = t.nodes.keys().filter(func(k): return t.nodes[k].p.distance_to(Vector2(-1253, 1075)) < 400.0 and w.gen.on_gravel(t.nodes[k].p))
+	var alone := 0
+	var middle := 0
+	var met := {}
+	var tight := INF
+	for i in 3600:  # 3 min
+		t.tick(.05, Vector3(-1253, 0, 1075), false, true)
+		for c in t.cars:
+			if not c.has("track") or c.has("wheels") or not w.gen.on_gravel(c.pos): continue
+			var fwd := Vector2(sin(c.yaw), cos(c.yaw))
+			if c.get("mid", 0.0) == 1.0:
+				alone += 1
+				var front: Vector2 = c.pos + fwd * t.hubs[c.type][2].z
+				var least := INF
+				for s in w.gen.seg_grid.get(Vector2i((front / WorldGenerator.CELL).floor()), []): if WorldGenerator.CARS.has(s[2]): least = minf(least, WorldGenerator.seg_dist(front, s[0], s[1]))
+				middle += int(least < .6)
+			for o in t.cars:
+				if is_same(o, c) or o.has("wheels") or Vector2(sin(o.yaw), cos(o.yaw)).dot(fwd) > -.9 or absf((o.pos - c.pos).dot(fwd)) > 2.0 or o.pos.distance_to(c.pos) > 6.0: continue
+				if absf(c.curvature) > .03 or absf(o.curvature) > .03: continue  # turning round at a dead end
+				met[[mini(c.node.get_instance_id(), o.node.get_instance_id()), maxi(c.node.get_instance_id(), o.node.get_instance_id())]] = true
+				tight = minf(tight, absf((o.pos - c.pos).dot(Vector2(-fwd.y, fwd.x))))
+	print("gravel: in the middle %d of %d, %d meetings, closest abreast %.2f m" % [middle, alone, met.size(), tight])
+	t.free()
+	if alone < 1000 or middle < alone * .95 or met.is_empty() or tight < 1.9: print("FAIL cars on gravel"); return 1
+	return 0
+
+
 func _initialize() -> void:
 	var holder := Node3D.new()
 	root.add_child(holder)
@@ -323,6 +352,7 @@ func _initialize() -> void:
 	bad += _check_buses(w)
 	bad += _check_trucks(w)
 	bad += _check_country(w)
+	bad += _check_gravel(w)
 	var vrigstad := Node3D.new()
 	root.add_child(vrigstad)
 	bad += _check_osm_line(vrigstad)

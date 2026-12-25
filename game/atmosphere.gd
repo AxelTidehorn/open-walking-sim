@@ -304,6 +304,11 @@ func dusty() -> float:  # 0..1: a hot dry day, white light, the air full of dust
 	return smoothstep(22.0, 29.0, temp()) * smoothstep(-2.0, 8.0, sun_pos(today(), state.hour).x) * smoothstep(0.0, 86400.0, dry) * (1.0 - smoothstep(.4, .8, state.cover)) * (1.0 - state.fog) * (1.0 - clampf(state.precip * 4.0, 0.0, 1.0))
 
 
+func road_dust(S: Dictionary) -> float:  # 0..1: how readily a gravel road gives up its dust: none wet, frozen or under snow, most on a hot dry day
+	if float(S.get("snow", 0.0)) > .02: return 0.0
+	return lerpf(.6, 1.0, dusty()) * (1.0 - clampf(state.get("moist", 0.0) * 4.0, 0.0, 1.0)) * (1.0 - clampf(state.precip * 6.0, 0.0, 1.0)) * (1.0 - smoothstep(.5, .8, float(S.get("heat", 0.0))))
+
+
 func bitter() -> float:  # 0..1: hard dry cold, day and night
 	return smoothstep(-7.0, -17.0, temp()) * (1.0 - .5 * smoothstep(.5, .9, state.cover)) * (1.0 - state.fog)
 

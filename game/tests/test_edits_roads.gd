@@ -81,7 +81,7 @@ func _initialize() -> void:
 	check("every yard can be drawn", WorldGenerator.YARDS.keys().all(func(k: String) -> bool: return Edits.DRAWN.has(k) and k in Edits.RINGS))
 	var paved_arm := [0.0, Vector2.UP, range(g.roads.size()).filter(func(i: int) -> bool: return not g.hand(g.roads[i]).has("walk_surface"))[0]]
 	var stone_arm := [0.0, Vector2.RIGHT, range(g.roads.size()).filter(func(i: int) -> bool: return g.hand(g.roads[i]).has("walk_surface"))[0]]
-	check("a corner gets the stone whichever street is counted first", g._walk_round(paved_arm, stone_arm) == g._walk_round(stone_arm, paved_arm) and g._walk_round(stone_arm, paved_arm)[0] == WorldGenerator.GRAVEL)
+	check("a corner gets the stone whichever street is counted first", g._walk_round(paved_arm, stone_arm, Vector2.ZERO) == g._walk_round(stone_arm, paved_arm, Vector2.ZERO) and g._walk_round(stone_arm, paved_arm, Vector2.ZERO)[0] == WorldGenerator.GRAVEL)
 	check("none on a driveway", not g.bays.any(func(b: Array) -> bool: return g._on_drive(b[0], 1.0)) and not g.street_trees.any(func(t: Array) -> bool: return g._on_drive(Vector2(t[0], t[1]), .5)))
 	check("%d islands, by turns" % g.islands.size(), g.islands.size() >= 3)
 	var wi: int = range(g.roads.size()).filter(func(i: int) -> bool: return WorldGenerator.hand(g.roads[i]).has("islands"))[0]  # the generator may have split a road before it

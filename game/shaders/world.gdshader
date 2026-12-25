@@ -157,6 +157,16 @@ float stones(vec2 p,float px){
     if(d<d1){d2=d1;d1=d;shade=h1(o+73.);}else d2=min(d2,d);}
   return 1.+k*((shade-.5)*.26-.17*(1.-smoothstep(.05,.22,sqrt(d2)-sqrt(d1))));}
 
+// A gravel road (generator.gd _wear_gravel; s the place across it, -1..1): two tracks packed smooth and pale by the wheels, coarse loose stones between them and
+// along the edges, where the grass comes in
+vec3 gravel_road(vec3 gd,vec2 p,float s,float px){  // gd: the ground beside it (generator.gd _verge_colours)
+  vec3 a=vec3(.639,.549,.42);
+  float u=abs(s)+(vn(p*.35)-.5)*.07,loose=smoothstep(.12,.25,abs(u-.34)+(vn(p*2.3)-.5)*.1);
+  a*=mix(vec3(1.1,1.08,1.05),vec3(.92,.88,.82),loose)*(1.+grain(p,px)*mix(.16,.42,loose))*(.93+.14*vn(p*.7));
+  a*=mix(mix(1.,stones(p*1.5,px*1.5),.25),stones(p*1.15,px*1.15),loose);
+  float d=u-.8+((vn(p*.55)-.5)*.24+(vn(p*2.3)-.5)*.3+(vn(p*11.)-.5)*.14)*(1.-smoothstep(.88,1.,u));  // the last bit is all grass, so the drawn edge cannot be seen
+  gd=mix(gd,g_grass*(dot(gd,vec3(.3,.59,.11))/.32),g_gm)*clumps(turf(p,px));return mix(a,gd,smoothstep(-.03,.09,d));}
+
 float mend(vec2 q,vec2 size,float chance,float px){  // one patch in some cells of `size` metres along and across: darker and smoother, with a tar edge
   vec2 cell=floor(q/size);if(h1(cell+19.)>chance)return 1.;
   vec2 h=size*(.16+.26*vec2(h1(cell+3.),h1(cell+7.))),o=(fract(q/size)-.5)*size-(size*.5-h)*(2.*vec2(h1(cell+11.),h1(cell+13.))-1.)*.8;
@@ -284,6 +294,7 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
     }
     a*=1.+grain(P.xz,px)*.16;}
   else if(m==11&&al<.75){}  // stones: laid() below
+  else if(m==11&&al<.99)a=gravel_road(a,P.xz,(al-.87)*10.,px);
   else if(m==11)a*=(1.+grain(P.xz,px)*.2)*(.94+.12*vn(P.xz*.7))*stones(P.xz,px);
   else if(m==12&&abs(al-.8)<.02)a*=.85+.3*h1(floor(P.xz*9.));  // uncut grass
   else if(m==12&&al<.95){  // a scrub carpet or a hedge (alpha .9, fjall_generator.gd _scrub; .92-.94, generator.gd _plots): twigs and leaves at a hand's scale, not the crowns' big clumps
@@ -635,7 +646,12 @@ void fragment(){
     float l=vn3(P*vec3(2.2,1.4,2.2))*.6+vn3(P*5.)*.4*fd(.25,dist*g_pxk);
     a=mix(c0.rgb,vec3(.3,.45,.2),c1.a*(1.-smoothstep(.55,.85,col.a)))*(l>.6?1.22:l<.4?.68:1.)*(.45+.55*smoothstep(0.,.9,col.a))*(.9+.2*step(.5,fract(s*7.))*fd(.14,dist*g_pxk));}
   if(m==24){int k=int(col.r*16.);vec4 c0=texelFetch(g_crops,ivec2(k,0),0),c1=texelFetch(g_crops,ivec2(k,1),0);  // a blade, a leaf, an ear, a flower or a berry
-    a=c0.rgb*(.85+.3*fract(col.b*5.3))*mix(.45,1.,col.a);
+    a=c0.rgb*(.85+.3*fract(col.b*5.3))*mix(.45,1.,k>7&&k<12?max(col.a,.5):col.a);
+    if(k>7&&k<12){float t=fract(col.b*23.7),t2=fract(col.b*61.3);  // no two stalks the same green, and last year's dead ones among them, more in some spots
+      a*=mix(vec3(1.16,1.04,.7),vec3(.84,1.,1.08),t2);
+      if(t<.06+.34*smoothstep(.45,.75,vn(P.xz*.45)))a=mix(vec3(.46,.33,.19),vec3(.74,.64,.42),t2)*mix(.6,1.,col.a);}
+    if(k>7&&k<12){vec3 gd=k==8?vec3(.392,.455,.243):k==11?vec3(.369,.353,.227):vec3(.353,.361,.259);  // wild growth comes up out of the ground's own colour (generator.gd _cover_colour)
+      gd=mix(gd,g_grass*(dot(gd,vec3(.3,.59,.11))/.32),g_gm)*clumps(turf(P.xz,dist*g_pxk));a=mix(gd*.88,a,smoothstep(.02,.42,col.a+(h1(floor(P.xz*40.))-.5)*.16));}
     if(col.g<.5)a*=1.+.9*col.g*col.a;  // laid over it shows its paler side, so a gust is seen crossing the field
     if(k==4)a=mix(a,vec3(.3,.45,.2)*mix(.6,1.,col.a),c1.a*(1.-smoothstep(.55,.85,col.a)));  // rape: flowers on top, green stalks below
     if(col.g>.5){float t=fract(col.b*11.7);

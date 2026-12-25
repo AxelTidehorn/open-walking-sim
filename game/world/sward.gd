@@ -32,8 +32,10 @@ static func tuft(stalks: int, width: float) -> ArrayMesh:  # 1 m tall, the shade
 		var foot := dir * (.03 + .22 * i / stalks)
 		var top := foot + dir * (.05 + .03 * (i % 3)) + Vector3.UP * (1.0 - .06 * (i % 4))
 		var id := (i + .5) / stalks
-		v.append_array([foot - side * width, foot + side * width, top])
-		c.append_array([Vector2(id, 0), Vector2(id, 0), Vector2(id, top.y)])
+		var cut := .1 + .05 * (i % 3)  # one side of the foot starts higher: a stalk narrows into the ground instead of ending in a straight edge on it
+		if i % 2: side = -side
+		v.append_array([foot - side * width * .4, foot + side * width + Vector3.UP * cut, top])
+		c.append_array([Vector2(id, 0), Vector2(id, cut), Vector2(id, top.y)])
 		var low := top - Vector3.UP * .12
 		var mid := top - Vector3.UP * .05
 		var tip := top + Vector3.UP * .02

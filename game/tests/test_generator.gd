@@ -170,7 +170,7 @@ func _init() -> void:
 	var rv: PackedVector3Array = G.geo[WorldGenerator.ROAD][0]
 	var rc: PackedColorArray = G.geo[WorldGenerator.ROAD][1]
 	for i in rv.size():
-		if rc[i] != WorldGenerator.PAVE: continue
+		if absf(rc[i].a - WorldGenerator.WALK_A) > .0005: continue
 		var k := Vector2i(floori(rv[i].x), floori(rv[i].z))
 		if not walk_top.has(k): walk_top[k] = []
 		walk_top[k].append(rv[i])

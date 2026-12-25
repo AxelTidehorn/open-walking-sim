@@ -1036,6 +1036,16 @@ func _start(c: Dictionary) -> void:
 	_plan(c)
 
 
+# on gravel one drives in the middle, in the tracks (1), keeps to the lane at a junction and before the asphalt begins (0), and goes out to the very edge to meet somebody (-1)
+func _place(c: Dictionary, along: Vector2, i: int) -> float:
+	if not gen.on_gravel(c.pos): return 0.0
+	for o in cars:
+		var rel: Vector2 = o.pos - c.pos
+		var same := Vector2(sin(o.yaw), cos(o.yaw)).dot(along)
+		if rel.length() < 90.0 and rel.dot(along) > -6.0 and not is_same(o, c) and (same < -.3 or (same < .7 and rel.length() < 30.0)): return -1.0
+	return float(c.takes.is_empty() and gen.on_gravel(c.track[mini(i + 25, c.track.size() - 1)]))
+
+
 func _drive(c: Dictionary, dt: float) -> void:
 	if not c.has("track"): _start(c)
 	var L: float = nodes[c.from].p.distance_to(nodes[c.to].p)
@@ -1043,6 +1053,7 @@ func _drive(c: Dictionary, dt: float) -> void:
 	var right := Vector2(-fwd.y, fwd.x)  # keep right
 	var at := clampf(c.first + c.d / L * c.points - .5, 0.0, c.track.size() - 2.0)
 	var want: float = lerpf(c.limit[int(at)], c.limit[int(at) + 1], at - int(at))
+	if c.get("mid", 0.0) < 0.0 and c.w < 4.5: want = minf(want, 8.0)  # there is barely room for two
 	var brake := 3.0  # m/s2, more only when surprised: what stopping in time then takes, 6 at most
 	for o in cars:  # the car in front: on its way, also round a bend, or right before it on our side of the road
 		if is_same(o, c): continue
@@ -1124,6 +1135,10 @@ func _drive(c: Dictionary, dt: float) -> void:
 	at = clampf(c.first + c.d / L * c.points - .5, 0.0, c.track.size() - 2.0)
 	var i := int(at)
 	var lead: Vector2 = c.track[i].lerp(c.track[i + 1], at - i)
+	var along: Vector2 = c.track[i].direction_to(c.track[i + 1])
+	var place := _place(c, along, i)
+	c.mid = move_toward(c.get("mid", place), place, .8 * dt)
+	lead += Vector2(along.y, -along.x) * (c.w / 4.0 * c.mid if c.mid > 0.0 else maxf(1.15 - c.w / 4.0, 0.0) * c.mid)
 	# The front axle follows the track and draws the rear axle after it, which is what the car turns about. A bus or truck swings out: a point
 	# between its axles follows the track.
 	var rear: float = hubs[c.type][0].z

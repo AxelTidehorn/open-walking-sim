@@ -133,8 +133,9 @@ const KERB_LOW := .06  # a lowered kerb: 2 cm above the carriageway (.04)
 const RAMP := 1.2  # metres from a lowered kerb up to full height
 const CORNER_R := {service = 2.0, living_street = 3.0, residential = 4.0, unclassified = 4.0, tertiary = 6.0, secondary = 7.0, storgata = 6.0}  # kerb radius at a junction corner; the smaller arm's wins
 const CROSS := {"service": true, "footway": true, "path": true, "cycleway": true, "track": true, "bridleway": true}  # ways a sidewalk runs on across, its kerb lowered
-const PAVE := Color("#6a6a66")
-const KERB := Color("#8a8a84")
+const WALK_A := .36  # a sidewalk is its street's asphalt, at a place across it with no wheel tracks (_wear)
+const KERB := Color("#7e7c75")  # granite
+const KERB_W := .15
 const RAIL_PAINT := Color("#5c636a")
 const WALK_MIN := 1.2  # a narrower strip of sidewalk is left out
 var PAVED := RegEx.create_from_string("storgata|tertiary|secondary|residential|unclassified|living_street|service|cycleway")
@@ -308,6 +309,15 @@ static func _is_bridge(e: Array) -> bool: return e.size() > 3 and e[3] == "bridg
 func _wet(x: float, z: float) -> bool:  # in the water or on its bank
 	var w := terrain.near_water(Vector2(x, z))
 	return w.size() > 0 and w[0] < 1.5
+
+
+func on_gravel(q: Vector2) -> bool:  # on the carriageway of a car road that is not paved (and not on a paved one that crosses it)
+	var gravel := false
+	for s in seg_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
+		if not CARS.has(s[2]) or seg_dist(q, s[0], s[1]) > seg_w(s) / 2: continue
+		if _paved(roads[s[3]]): return false
+		gravel = true
+	return gravel
 
 
 func ground_kind(x: float, z: float) -> String:  # what the feet meet, for the sound of the steps
@@ -603,11 +613,11 @@ func _rough_grass() -> void:
 		var a := k * 2.4
 		var foot := Vector3(cos(a), 0, sin(a)) * (.05 + .05 * k)
 		var side := Vector3(-sin(a * 1.7), 0, cos(a * 1.7)) * .055
-		tuft.append_array([foot - side, foot + side, foot * 1.9 + Vector3(0, .65 + .35 * absf(sin(k * 1.9)), 0)])
+		tuft.append_array([foot - side * .4, foot + side + Vector3(0, .1 + .05 * (k % 3), 0), foot * 1.9 + Vector3(0, .65 + .35 * absf(sin(k * 1.9)), 0)])
 	inst(tuft, weeds, func(it: Array, _i: int) -> Transform3D:
 		var rot := rnd() * 6
 		return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(maxf(it[2], .55), it[2], maxf(it[2], .55))), Vector3(it[0], 0, it[1])),
-		func(_it) -> Color: return Color(vary(pick(["#66783c", "#7a8646", "#8e8a52"]), .1), .8), LEAF).far = 160.0  # alpha .8, world.gdshader: grass, which withers and is laid down by snow
+		func(_it) -> Color: return Color(vary(pick(["#66783c", "#7a8646", "#708040", "#8e8a52", "#a08c5c"]), .1), .8), LEAF).far = 160.0  # alpha .8, world.gdshader: grass, which withers and is laid down by snow
 
 
 func cover_at(x: float, z: float) -> int:  # the NMD class at a point, 0 without data
@@ -2658,6 +2668,33 @@ func _wear(from: int, wi: int, a: Vector2, u: Vector2, w: float, mid: Vector2) -
 	geo[ROAD][1] = c
 
 
+# a gravel road's vertices from `from` on carry the place across it in the alpha, .77-.97 from edge to edge (world.gdshader gravel_road)
+const FRINGE := .45  # metres a gravel road is drawn past its edge on each side: there the gravel gives way to the grass, raggedly (world.gdshader gravel_road)
+
+
+func _wear_gravel(from: int, a: Vector2, u: Vector2, w: float) -> void:
+	var v: PackedVector3Array = geo[GRAVEL][0]
+	var c: PackedColorArray = geo[GRAVEL][1]
+	for i in range(from, v.size()): c[i].a = .87 + .1 * clampf((Vector2(v[i].x, v[i].z) - a).cross(u) / (w / 2 + FRINGE), -1.0, 1.0)
+	geo[GRAVEL][1] = c
+
+
+# a gravel road's vertices carry the colour of the ground they lie on (col: _ground's grid of n x n points), which its edges fade into
+func _verge_colours(col: Array, n: int) -> void:
+	if not geo.has(GRAVEL): return
+	var v: PackedVector3Array = geo[GRAVEL][0]
+	var c: PackedColorArray = geo[GRAVEL][1]
+	for i in v.size():
+		if c[i].a < .765 or c[i].a > .975: continue
+		var f := (Vector2(v[i].x, v[i].z) - Vector2(terrain.x0, terrain.x0)) / terrain.step
+		var g := Vector2i(f).clampi(0, n - 2)
+		f = (f - Vector2(g)).clampf(0.0, 1.0)
+		var k := g.y * n + g.x
+		var cc := (col[k] as Color).lerp(col[k + 1], f.x).lerp((col[k + n] as Color).lerp(col[k + n + 1], f.x), f.y)
+		c[i] = Color(cc.r, cc.g, cc.b, c[i].a)
+	geo[GRAVEL][1] = c
+
+
 # a yard's asphalt (Edits.DRAWN), less worn than a street and with no wheel tracks: the place across a narrow road that _wear counts as between the tracks and the edge
 func _yard_asphalt(q: Vector2, along: Vector2) -> Color:
 	return Color(lerpf(.12, .5, Pick.at(asphalt_key, q + asphalt_org, RELAID, 5)), fposmod(along.angle(), PI) / PI, neglect * .4, .355)
@@ -2792,6 +2829,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 	var kerbed := walk and not deck.is_valid()
 	var y := _lift(roads[wi]) if wi < roads.size() else .04  # the fjäll's duckboard bridges keep theirs
 	var worn := cls == ROAD and wi < roads.size() and CARS.has(roads[wi][0])
+	var loose := cls == GRAVEL and wi < roads.size() and CARS.has(roads[wi][0]) and _loose(roads[wi], Vector2.RIGHT).a == 1.0  # a gravel road, not one laid with stones
 	for i in p.size() - 1:
 		var a := p[i]
 		var b := p[i + 1]
@@ -2851,6 +2889,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 			if cs.size() and (t - ts[0]) * le - cs[-1][1] < .05: continue
 			var c: Vector2 = a0.lerp(b + e, t)
 			var x := _extents(c, n, w, walk, wi, deck.is_valid())  # [left road, right road, left walk outer, right walk outer]
+			if loose and not deck.is_valid(): for j in 2: if x[j] == w / 2: x[j] += FRINGE
 			var wr := false
 			if kerbed:
 				for st in stops.get(wi, []):
@@ -2875,11 +2914,11 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 			var x0: Array = xs[s - 1]
 			var x: Array = xs[s]
 			var q := PackedVector2Array([c0 + n * x0[0], c + n * x[0], c - n * x[1], c0 - n * x0[1]])
-			if worn and not deck.is_valid(): for j in 4: q[j] = mitre.call(q[j])  # the pieces meet at a bend, so their wheel tracks do not cross
-			var from: int = geo[ROAD][0].size() if geo.has(ROAD) else 0
+			if (worn or loose) and not deck.is_valid(): for j in 4: q[j] = mitre.call(q[j])  # the pieces meet at a bend, so their wheel tracks do not cross
+			var from: int = geo[cls][0].size() if geo.has(cls) else 0
 			var mid: float = from_start + (cs[s - 1][1] + cs[s][1]) / 2
 			if part == 2 or gone.any(func(g: Array) -> bool: return mid > g[0] and mid < g[1]) or ((q[1] - q[0]).dot(u) < .01 and (q[2] - q[3]).dot(u) < .01): pass
-			elif not deck.is_valid() and _bulges(q): _drape(q, cls, col, y, Callable(), dip)  # the ground would show through a flat quad (as grass)
+			elif not deck.is_valid() and (loose and (_sags(q[0], q[3]) or _sags(q[1], q[2])) or _bulges(q)): _drape(q, cls, col, y, Callable(), dip)  # the ground would show through a flat quad (as grass)
 			elif deck.is_valid():  # ~1 m pieces, so a deck end follows the bank it rests on
 				var g := ceili(q[0].distance_to(q[3]))
 				var h := ceili(q[0].distance_to(q[1]))
@@ -2893,6 +2932,7 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 				var d1: float = dip.call(c) if worn else 0.0
 				quad(cls, col, at.call(q[0], y + minf(d0, dip.call(q[0]))), at.call(q[1], y + minf(d1, dip.call(q[1]))), at.call(q[2], y + minf(d1, dip.call(q[2]))), at.call(q[3], y + minf(d0, dip.call(q[3]))))
 			if worn and part != 2 and geo.has(ROAD): _wear(from, wi, a, u, w, (c0 + c) / 2)
+			if loose and part != 2 and geo.has(GRAVEL): _wear_gravel(from, a, u, w)
 			for j in 2:
 				if part == 1 or x0[2 + j] <= 0 or x[2 + j] <= 0: continue
 				var sd := 1.0 if j == 0 else -1.0
@@ -2905,12 +2945,15 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 				if (i1 - i0).dot(u) < .01 and (o1 - o0).dot(u) < .01: continue  # wholly past the mitre
 				if (i1 - i0).dot(u) < 0: i1 = i0
 				if (o1 - o0).dot(u) < 0: o1 = o0
-				var sw := PackedVector2Array([i0, i1, o1, o0])
 				pedestrian_edges.append([(i0 + o0) * .5, (i1 + o1) * .5, h0, h1, false])
 				var span := maxf(c0.distance_to(c), .01)
-				var on := _walk_on(wi, u)
-				if not deck.is_valid() and _bulges(sw): _drape(sw, on[0], on[1], 0, Callable(), func(q2: Vector2) -> float: return lerpf(h0, h1, clampf((q2 - c0).dot(u) / span, 0, 1)))
-				else: quad(on[0], on[1], at.call(i0, h0), at.call(i1, h1), at.call(o1, h1), at.call(o0, h0))
+				var on := _walk_on(wi, u, (c0 + c) / 2)
+				var k0 := i0 + (o0 - i0).limit_length(KERB_W)
+				var k1 := i1 + (o1 - i1).limit_length(KERB_W)
+				for top in [[PackedVector2Array([i0, i1, k1, k0]), SOLID, KERB], [PackedVector2Array([k0, k1, o1, o0]), on[0], on[1]]]:  # the kerbstone, and the sidewalk behind it
+					var sw: PackedVector2Array = top[0]
+					if not deck.is_valid() and _bulges(sw): _drape(sw, top[1], top[2], 0, Callable(), func(q2: Vector2) -> float: return lerpf(h0, h1, clampf((q2 - c0).dot(u) / span, 0, 1)))
+					else: quad(top[1], top[2], at.call(sw[0], h0), at.call(sw[1], h1), at.call(sw[2], h1), at.call(sw[3], h0))
 				quad(SOLID, KERB, at.call(i0, .02), at.call(i1, .02), at.call(i1, h1), at.call(i0, h0))
 				quad(SOLID, KERB, at.call(o0, -.05), at.call(o1, -.05), at.call(o1, h1), at.call(o0, h0))
 				if not deck.is_valid() and minf(h0, h1) >= KERB_H and o0.distance_to(o1) > .65:
@@ -3008,7 +3051,7 @@ func _street_sides(wi: int) -> void:
 		if by[1] > 0.0:
 			var a: float = hw + by[0]
 			var next := 0.0
-			var on := _walk_on(wi, st[0][0].direction_to(st[-1][0]))
+			var on := _walk_on(wi, st[0][0].direction_to(st[-1][0]), st[0][0])
 			for i in st.size() - 1:
 				var q: Vector2 = at.call(i, a + by[1] / 2)
 				var state := maxi(_beside(q, wi), _beside(at.call(i + 1, a + by[1] / 2), wi))
@@ -3163,17 +3206,17 @@ const YARDS := {gravel = .0135, asphalt = .016, cobble = .0185, sett = .0185, se
 
 # gravel, or stones with their courses across dir: the shader lays them (world.gdshader laid) where the alpha is under .75, r is the direction
 static func _loose(e: Array, dir: Vector2) -> Color:
-	return _stones(e[2], dir) if e.size() > 2 and STONES.has(e[2]) else Color("#8a8070")
+	return _stones(e[2], dir) if e.size() > 2 and STONES.has(e[2]) else Color("#a38c6b")
 
 
-func _walk_on(wi: int, along: Vector2) -> Array:  # [class, colour] of way wi's sidewalks
+func _walk_on(wi: int, along: Vector2, q: Vector2) -> Array:  # [class, colour] of way wi's sidewalks at q
 	var kind: String = hand(roads[wi]).get("walk_surface", "") if wi < roads.size() else ""
-	return [GRAVEL, _stones(kind, along)] if STONES.has(kind) else [ROAD, PAVE]
+	return [GRAVEL, _stones(kind, along)] if STONES.has(kind) else [ROAD, Color(_age(wi, q), fposmod(along.angle(), PI) / PI, _neglect(roads[wi]), WALK_A) if wi < roads.size() else _asphalt(.45)]
 
 
-func _walk_round(A: Array, B: Array) -> Array:  # round a corner or bend between two arms: stone if either has it, laid one way all along
-	var on := _walk_on(A[2], A[1])
-	return on if on[0] == GRAVEL else _walk_on(B[2], B[1])
+func _walk_round(A: Array, B: Array, q: Vector2) -> Array:  # round a corner or bend between two arms: stone if either has it, laid one way all along
+	var on := _walk_on(A[2], A[1], q)
+	return on if on[0] == GRAVEL else _walk_on(B[2], B[1], q)
 
 
 static func _stones(kind: String, along: Vector2) -> Color: return Color(fposmod(along.angle(), PI) / PI, STONES[kind], 0, .5)
@@ -3465,8 +3508,9 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 	if not wrap: street_area.append(fill); return []
 	var inner: PackedVector2Array = arc.call(r)
 	var outer: PackedVector2Array = arc.call(r - WALK)
+	var back: PackedVector2Array = arc.call(r - KERB_W)  # of the kerbstone
 	street_area.append(PackedVector2Array([X]) + outer)
-	var on := _walk_round(A if walkA else B, B if walkB else A)
+	var on := _walk_round(A if walkA else B, B if walkB else A, node)
 	var len := absf(da) * r
 	var top := func(f: float) -> float:  # f: 0 at TA, 1 at TB; an end without a sidewalk to meet is a lowered crossing
 		var h := KERB_H
@@ -3476,9 +3520,10 @@ func _corner(node: Vector2, A: Array, B: Array) -> Array:
 	for s in nseg:
 		var h0: float = top.call(float(s) / nseg)
 		var h1: float = top.call(float(s + 1) / nseg)
-		var sw := PackedVector2Array([inner[s], inner[s + 1], outer[s + 1], outer[s]])
 		pedestrian_edges.append([(inner[s] + outer[s]) * .5, (inner[s+1] + outer[s+1]) * .5, h0, h1, false])
-		_drape(sw, on[0], on[1], 0, Callable(), func(q: Vector2) -> float: return lerpf(h0, h1, clampf(absf(wrapf((q - C).angle() - a0, -PI, PI)) / absf(da) * nseg - s, 0, 1)))
+		var up := func(q: Vector2) -> float: return lerpf(h0, h1, clampf(absf(wrapf((q - C).angle() - a0, -PI, PI)) / absf(da) * nseg - s, 0, 1))
+		_drape(PackedVector2Array([inner[s], inner[s + 1], back[s + 1], back[s]]), SOLID, KERB, 0, Callable(), up)
+		_drape(PackedVector2Array([back[s], back[s + 1], outer[s + 1], outer[s]]), on[0], on[1], 0, Callable(), up)
 		quad(SOLID, KERB, _on(inner[s], .02), _on(inner[s + 1], .02), _on(inner[s + 1], h1), _on(inner[s], h0))
 		quad(SOLID, KERB, _on(outer[s], -.05), _on(outer[s + 1], -.05), _on(outer[s + 1], h1), _on(outer[s], h0))
 	var ends := []
@@ -3540,19 +3585,31 @@ func _bend(node: Vector2, A: Array, B: Array) -> void:  # a round of carriageway
 	var disc := PackedVector2Array()  # all the way round: a sharp bend's pieces leave a gap inside it too
 	for s in 24: disc.append(node + Vector2.from_angle(TAU * s / 24) * hw)
 	var paved := _paved(ea) and _paved(roads[B[2]])
+	if not _paved(ea) and not _paved(roads[B[2]]) and A[2] == B[2] and _loose(ea, dA).a == 1.0 and dA.dot(dB) < -.7: return  # one gravel road, whose own pieces meet at the bend (_road's mitre)
 	_plain(disc, A[2] if paved or not _paved(ea) else B[2], node, dA, .015 if paved else .01)
 	if not (_walk_at(A[2], node, nA) and _walk_at(B[2], node, nB)): return
 	var by := _side_at(A[2], node + dA, nA)
 	hw += by[0] + by[1]
 	var ro := hw + WALK
-	var on := _walk_round(A, B)
+	var on := _walk_round(A, B, node)
 	for s in nseg:
 		var d0 := Vector2.from_angle(a0 + da * s / nseg)
 		var d1 := Vector2.from_angle(a0 + da * (s + 1) / nseg)
 		pedestrian_edges.append([node + d0 * (hw + WALK*.5), node + d1 * (hw + WALK*.5), KERB_H, KERB_H, false])
-		_drape(PackedVector2Array([node + d0 * hw, node + d1 * hw, node + d1 * ro, node + d0 * ro]), on[0], on[1], KERB_H)
+		_drape(PackedVector2Array([node + d0 * hw, node + d1 * hw, node + d1 * (hw + KERB_W), node + d0 * (hw + KERB_W)]), SOLID, KERB, KERB_H)
+		_drape(PackedVector2Array([node + d0 * (hw + KERB_W), node + d1 * (hw + KERB_W), node + d1 * ro, node + d0 * ro]), on[0], on[1], KERB_H)
 		quad(SOLID, KERB, _on(node + d0 * hw, .02), _on(node + d1 * hw, .02), _on(node + d1 * hw, KERB_H), _on(node + d0 * hw, KERB_H))
 		quad(SOLID, KERB, _on(node + d0 * ro, -.05), _on(node + d1 * ro, -.05), _on(node + d1 * ro, KERB_H), _on(node + d0 * ro, KERB_H))
+
+
+# whether the ground dips under a road between its two edges: a piece laid flat over that ends higher than the next one that follows it, and the grass shows in the slit
+func _sags(a: Vector2, b: Vector2) -> bool:
+	var ya := height(a.x, a.y)
+	var yb := height(b.x, b.y)
+	for k in [.25, .5, .75]:
+		var q := a.lerp(b, k)
+		if height(q.x, q.y) < lerpf(ya, yb, k) - .015: return true
+	return false
 
 
 # whether the ground rises more than 1 cm above the quad q laid flat on it (as quad() splits it), sampled every ~1/6 of it
@@ -3987,6 +4044,7 @@ func _ground(D: Dictionary) -> void:
 			var x := -S / 2 + S * i / N
 			var z := -S / 2 + S * j / N
 			col.append(_ground_colour(x, z, tint))
+	_verge_colours(col, N + 1)
 	var gp := PackedVector3Array()  # the coarse grid's points, each once: a point is a corner of six triangles
 	var gc := PackedColorArray(col)
 	for idx in (N + 1) * (N + 1): gp.append(Vector3(-S / 2 + S * (idx % (N + 1)) / N, terrain.h[idx], -S / 2 + S * (idx / (N + 1)) / N))

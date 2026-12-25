@@ -351,7 +351,8 @@ Do not rewrite history to make an old decision look inevitable.
 - Status: Experiment. The owner asked to play with the feeling of weather through light temperature and saturation: a warm dusty day, a really cold and biting winter day. Strengths are set by eye in pictures from Moheda and unplayed.
 - Decision: heat and hard cold come from the weather's own course (a high that lasts), not from a filter the player picks. Only the ends of the scale change the picture; ordinary days look as before.
 - Rejected by the owner: visible breath. Tried and dropped: a strong yellow tint for heat; it looked like sepia, and hot Swedish light is rather bleached and hard.
-- Open: how often the extremes should come, sound for them, dust behind cars on dry gravel, grass that yellows in a long heat, normals per place.
+- Open: how often the extremes should come, sound for them, grass that yellows in a long heat, normals per place.
+- Added 2026-12-25 (Experiment, build 55, the owner's yes): cars raise dust on dry gravel roads. At the owner's request in the same build: gravel roads light brown with coarser stones in the middle and along ragged edges, cars in the middle of them, sidewalks of the street's asphalt behind a kerbstone, and grass that grows out of the ground's colour with dead stalks in it.
 
 ## D-026 — Showers are seen coming and going
 
