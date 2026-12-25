@@ -19,6 +19,7 @@ static func map(D: Dictionary, all: Dictionary) -> Array:  # what can be told fr
 	_houses(D, E, all.houses, streets, o)
 	_roads(D, all.roads, o)
 	for e: Dictionary in all.lots: if e.has("shape"): _shape(E, "parking", WorldGenerator.pts(e.shape), streets, o)
+	_streets(E, all.drawn, o)
 	for e: Dictionary in all.drawn: _shape(E, e.kind, WorldGenerator.pts(e.shape), streets, o)
 	return o
 
@@ -154,17 +155,35 @@ static func _roads(D: Dictionary, roads: Array, o: Array) -> void:
 		elif e.width > 4: o.append([WARN, "%d m är brett för en gång- eller cykelväg." % e.width, _at(e)])
 
 
+static func _streets(E: Dictionary, drawn: Array, o: Array) -> void:  # do the drawn ones lead anywhere, and is what they cross such that a road can
+	var ways := drawn.filter(func(e: Dictionary) -> bool: return not e.kind in Edits.RINGS)
+	for i in ways.size():
+		if not ways[i].kind in Edits.ROADS: continue
+		var r: Array = E.r[E.r.size() - ways.size() + i]  # laid last, in order
+		if not _cars(r): continue
+		var name := _name(r) if _name(r) != NAMELESS else "Den ritade gatan"
+		var p := WorldGenerator.pts(r[1])
+		if not E.r.any(func(x: Array) -> bool: return not is_same(x, r) and _cars(x) and x[1].any(func(q: Array) -> bool: return q in r[1])): o.append([STOP, "%s hänger inte ihop med någon annan gata." % name, p[0]])
+		for over in [["rail", "järnvägen"], ["river", "ett vattendrag"], ["stream", "ett vattendrag"]]:
+			for raw in E[over[0]]:
+				var line := WorldGenerator.pts(raw)
+				var at: Variant = null
+				for a in p.size() - 1: for b in line.size() - 1: if at == null: at = Geometry2D.segment_intersects_segment(p[a], p[a + 1], line[b], line[b + 1])
+				if at != null: o.append([WARN, "%s korsar %s utan bro." % [name, over[1]], at]); break
+
+
 static func _shape(E: Dictionary, kind: String, p: PackedVector2Array, streets: Array, o: Array) -> void:
 	var lot := kind in Edits.RINGS
-	var what: String = Edits.DRAWN[kind] + ("n" if Edits.DRAWN[kind].ends_with("a") else "en")
+	var what: String = Edits.name_of(kind) + ("n" if Edits.name_of(kind).ends_with("a") else "en")
+	var bad := STOP if kind in Edits.ROADS else WARN  # a street takes the house it runs into (WorldGenerator._clear_of_roads)
 	var lim: float = -E.height.x0 - 5.0
 	for q in p: if maxf(absf(q.x), absf(q.y)) > lim: o.append([STOP, "%s går utanför kartan." % what, p[0]]); return
 	var meets := func(raw: Array) -> bool:
 		var ring := _ring(raw)
 		return ring.size() > 2 and not (Geometry2D.intersect_polygons(p, ring) if lot else Geometry2D.intersect_polyline_with_polygon(p, ring)).is_empty()
 	if not WorldGenerator.YARDS.has(kind):  # laid ground reaches up to the walls and in under them
-		for b in E.b: if meets.call(b[1]): o.append([WARN, "%s går genom ett hus." % what, WorldGenerator._centre(_ring(b[1]))])
-	for w in E.water: if meets.call(w): o.append([WARN, "%s ligger i vatten." % what, p[0]])
+		for b in E.b: if meets.call(b[1]): o.append([bad, "%s går genom ett hus." % what, WorldGenerator._centre(_ring(b[1]))])
+	for w in E.water: if meets.call(w): o.append([bad, "%s ligger i vatten." % what, p[0]])
 	if kind != "parking": return
 	var on := _crossed(p, streets)
 	if on != "": o.append([WARN, "Parkeringen ligger över %s." % on, p[0]])

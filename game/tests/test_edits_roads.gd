@@ -32,13 +32,16 @@ func _initialize() -> void:
 	var stone: int = streets[2]
 	var edits := {houses = [], roads = [keys[isle].merged({islands = "left"}), keys[tree].merged({walk = "right", trees = "right", parking = "left"}), keys[stone].merged({surface = "cobble", walk = "both", walk_surface = "sett_square"}), {at = [9000.0, 0.0], length = 50.0, kind = "main"}],
 		lots = [Edits.key(D.areas[lot]).merged({remove = true})], drawn = [{kind = "cycleway", surface = "sett", shape = [[700, 700], [740, 720]]}, {kind = "parking", shape = [[700, 730], [740, 730], [740, 760], [700, 760]]}, {kind = "sett", shape = [[760, 730], [780, 730], [780, 760], [760, 760]]}, {kind = "asphalt", shape = [[800, 730], [820, 730], [820, 760], [800, 760]]}, {kind = "gravel", shape = [[830, 730], [850, 730], [850, 760], [830, 760]]}]}
-	check("saved and read back", Edits.save(AREA, edits) and Edits.read(AREA).roads.size() == 4 and Edits.read(AREA).drawn.size() == 5 and not Edits.read(AREA).error)
-	for bad: Dictionary in [{roads = [keys[0].merged({walk = "up"})]}, {roads = [keys[0].merged({width = 40})]}, {roads = [keys[0].merged({surface = "ice"})]}, {drawn = [{kind = "cobble", shape = [[0, 0], [1, 1]]}]}, {roads = [keys[0].merged({walk_surface = "paved"})]}, {drawn = [{kind = "footway", surface = "ice", shape = [[0, 0], [9, 1]]}]}, {drawn = [{kind = "parking", shape = [[0, 0], [1, 1]]}]}, {drawn = [{kind = "cycleway", shape = "x"}]}, {lots = [3]}]:
+	var new_street := {kind = "street", name = "Provgatan", walk = "both", shape = [[53.3, 142.0], [74.4, 66.0]]}  # from Garvaregatan to Växjövägen, its ends a metre off
+	edits.drawn.append(new_street)
+	check("saved and read back", Edits.save(AREA, edits) and Edits.read(AREA).roads.size() == 4 and Edits.read(AREA).drawn.size() == 6 and not Edits.read(AREA).error)
+	for bad: Dictionary in [{drawn = [new_street.merged({name = "x".repeat(60)}, true)]}, {drawn = [new_street.merged({width = 40})]}, {drawn = [{kind = "street", shape = [[0, 0], [0, 0]]}]}, {roads = [keys[0].merged({walk = "up"})]}, {roads = [keys[0].merged({width = 40})]}, {roads = [keys[0].merged({surface = "ice"})]}, {drawn = [{kind = "cobble", shape = [[0, 0], [1, 1]]}]}, {roads = [keys[0].merged({walk_surface = "paved"})]}, {drawn = [{kind = "footway", surface = "ice", shape = [[0, 0], [9, 1]]}]}, {drawn = [{kind = "parking", shape = [[0, 0], [1, 1]]}]}, {drawn = [{kind = "cycleway", shape = "x"}]}, {lots = [3]}]:
 		Edits.save(AREA, {houses = []}.merged(bad))
 		check("refused: %s" % bad, Edits.read(AREA).error)
 	var E := data()
 	check("a road that is gone is reported", Edits.lay(E, edits).size() == 1)
-	check("a car park gone and one drawn, and a cycle way", E.areas.size() == D.areas.size() + 3 and E.areas[-3][0] == "sett" and E.areas[-4][1].size() == 5 and E.r.size() == D.r.size() + 1 and E.r[-1][0] == "cycleway")
+	check("a car park gone and one drawn, and a cycle way", E.areas.size() == D.areas.size() + 3 and E.areas[-3][0] == "sett" and E.areas[-4][1].size() == 5 and E.r.size() == D.r.size() + 2 and E.r[-2][0] == "cycleway")
+	var ends: Array = [E.r[-1][1][0], E.r[-1][1][-1]].map(func(q: Array) -> Vector2: return Vector2(q[0], q[1]))
 	var g := WorldGenerator.new()
 	g.build(E)
 	var way := func(i: int) -> PackedVector2Array: return WorldGenerator.pts(D.r[i][1])
@@ -48,6 +51,13 @@ func _initialize() -> void:
 			var d := WorldGenerator.seg_dist(q, p[k], p[k + 1])
 			if d < best[0]: best = [d, (p[k + 1] - p[k]).cross(q - p[k]) > 0]
 		return best
+	check("a drawn street has a junction at each end", ends.all(func(q: Vector2) -> bool: return g.junction_arms.any(func(a: Array) -> bool: return a[0].distance_to(q) < .1 and a[1].size() == 3)) and new_street.shape[0] == [53.3, 142.0])
+	check("and its sidewalks", g.pedestrian_edges.filter(func(e: Array) -> bool: return WorldGenerator.seg_dist((e[0] + e[1]) / 2, ends[0], ends[1]) < 5.0).size() > 20)
+	# joined: across two ways, one of them at its own corner, and a later one onto the first
+	var R := [["residential", [[0, -50], [0, 50]], "", "", ""], ["footway", [[30, -50], [31, 1], [30, 50]], "", "", ""], ["residential", [[50, -9], [50, 9]], "", "bridge", ""]]
+	var two := [Edits.row_of({kind = "street", shape = [[-40, 0], [80, 0]]}), Edits.row_of({kind = "street", shape = [[60, 2], [60, 60]]})]
+	Edits._knit(R + two, two)
+	check("knit: %s" % [two[0][1]], two[0][1].size() == 5 and [0.0, 0.0] in R[0][1] and two[0][1][2] == R[1][1][1] and R[1][1].size() == 3 and R[2][1].size() == 2 and two[1][1][0] == two[0][1][3])
 	var walks := [0, 0]
 	for e: Array in g.pedestrian_edges:
 		var o: Array = right_of.call(way.call(tree), ((e[0] + e[1]) / 2))
@@ -120,6 +130,11 @@ func _initialize() -> void:
 	ed.change("remove", true)
 	ed.change("", null)
 	check("the street as on the map", ed.all.roads.is_empty())
+	ed.draw_new("street")
+	ed.zoom = 8.0
+	ed.pick(Vector2(55, 143))
+	check("a tap beside a street lands on it: %s" % [ed.ink], Vector2(ed.ink[0][0], ed.ink[0][1]).distance_to(Vector2(55, 143)) > .3 and range(ed.roads.size()).any(func(i: int) -> bool: return Edits.nearest(ed.roads[i], Vector2(ed.ink[0][0], ed.ink[0][1]))[0].distance_to(Vector2(ed.ink[0][0], ed.ink[0][1])) < .1))
+	ed.draw_new("")
 	var park: int = range(ed.lots.size()).filter(func(i: int) -> bool: return Geometry2D.is_point_in_polygon(WorldGenerator._centre(ed.lots[i]), ed.lots[i]))[0]
 	ed.sel = -1
 	ed.data.r = []  # an aisle through it would be picked first
@@ -138,6 +153,18 @@ func _initialize() -> void:
 	ed.change("surface", null)
 	check("a drawn way in stone and back", stony and not ed.all.drawn[0].has("surface"))
 	ed.change("remove", true)
+	ed.draw_new("street")
+	for q: Vector2 in [Vector2(700, 800), Vector2(740, 800)]: ed.pick(q)
+	ed.finish()
+	check("a street alone leads nowhere", PlaceCheck.map(ed.data, ed.all).any(func(n: Array) -> bool: return n[0] == PlaceCheck.STOP and "hänger inte ihop" in n[1]))
+	ed.street_name.text = " Nygatan "
+	ed._named()
+	ed.change("islands", "left")
+	ed.change("parking", "right")
+	ed.change("kind", null)
+	var st: Dictionary = Edits.read(AREA).drawn[0]
+	check("a street drawn and named: %s" % st, ed.road_box.visible and not ed.draw_box.visible and st.name == "Nygatan" and st.kind == "street" and st.parking == "right" and not st.has("islands"))
+	for i in 4: ed.step_back()
 	ed.draw_new("parking")
 	for q: Vector2 in [Vector2(700, 730), Vector2(740, 730)]: ed.pick(q)
 	ed.pick(Vector2(740, 760))

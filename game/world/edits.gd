@@ -8,6 +8,7 @@ class_name Edits
 #   "roads": [{"at": [x, z] halfway along, "length": m, "remove": true, "kind": "main", "surface": "cobble", "width": m, "walk": "both", "walk_surface": "sett", "trees": "left", "parking": "right", "islands": "left"}]
 #   "lots": [{"at": [x, z], "area": m2, "remove": true, "shape": [[x, z], ...]}]   the map's own car parks
 #   "drawn": [{"kind": "parking", "shape": [[x, z], ...]}]   new ones, ground laid with asphalt, gravel or stones ("asphalt", "gravel", "cobble", "sett", "sett_square"), and new foot and cycle ways (with a "surface" as a road's, asphalt if left out)
+#     and new streets: one of ROADS, with a "name" and all that "roads" can say of one. They are joined to the ways they end on and cross (_knit)
 # Left and right are along the way as the map has it drawn; the editor shows which is which. Points are in the map's metres. front is a point on the wall the door is on, as the house stands before it is turned or moved.
 # "to" is where the middle of a moved house stands now. "new" is the footprint of a house the map has not: at and area are its own.
 
@@ -30,6 +31,8 @@ const SURFACES := {paved = "Asfalt", unpaved = "Grus", cobble = "Kullersten", se
 const RINGS := ["parking", "asphalt", "gravel", "cobble", "sett", "sett_square"]  # drawn as an outline, not a line
 const DRAWN := {parking = "Parkering", asphalt = "Asfaltsyta", gravel = "Grusyta", cobble = "Kullersten", sett = "Gatsten", sett_square = "Kvadratisk gatsten", footway = "Gångväg", cycleway = "Cykelväg"}
 const LISTS := ["houses", "roads", "lots", "drawn"]
+const JOIN := 4.0  # metres: a drawn street that ends this near another ends on it
+const NAME := 40  # letters
 const MOST := 1 << 20  # bytes in a file: thousands of edits. One from somebody else could be anything
 const CORNERS := 500  # in one shape
 const HOUSE := [4.0, 50000.0]  # m2, a drawn one
@@ -100,8 +103,11 @@ static func _same(a: Dictionary, b: Dictionary) -> bool:  # they mean one house,
 
 
 static func valid_road(e: Variant) -> bool:
-	return e is Dictionary and _is_point(e.get("at")) and _is_number(e.get("length")) and e.length > 0 and e.get("remove", false) is bool and e.get("kind", "main") in ROADS \
-		and _is_number(e.get("width", 5)) and e.get("width", 5) >= 2.5 and e.get("width", 5) <= 9 and e.get("islands", "left") in ISLANDS and e.get("surface", "paved") in SURFACES and e.get("walk_surface", "cobble") in WorldGenerator.STONES \
+	return e is Dictionary and _is_point(e.get("at")) and _is_number(e.get("length")) and e.length > 0 and e.get("remove", false) is bool and e.get("kind", "main") in ROADS and _valid_way(e)
+
+
+static func _valid_way(e: Dictionary) -> bool:  # what can be said of any street, the map's or a drawn one
+	return _is_number(e.get("width", 5)) and e.get("width", 5) >= 2.5 and e.get("width", 5) <= 9 and e.get("islands", "left") in ISLANDS and e.get("surface", "paved") in SURFACES and e.get("walk_surface", "cobble") in WorldGenerator.STONES \
 		and ["walk", "trees", "parking"].all(func(f: String) -> bool: return e.get(f, "none") in SIDES)
 
 
@@ -110,10 +116,11 @@ static func valid_lot(e: Variant) -> bool:
 
 
 static func valid_drawn(e: Variant) -> bool:
-	if not (e is Dictionary and e.get("kind") in DRAWN and e.get("shape") is Array): return false
+	if not (e is Dictionary and (e.get("kind") in DRAWN or e.get("kind") in ROADS) and e.get("shape") is Array): return false
 	if e.kind in RINGS: return _is_ring(e.shape)
 	if not e.get("surface", "paved") in SURFACES: return false
-	return e.shape.size() >= 2 and e.shape.size() <= CORNERS and e.shape.all(_is_point)
+	if e.kind in ROADS and not (_valid_way(e) and e.get("name", "") is String and e.get("name", "").length() <= NAME): return false
+	return e.shape.size() >= 2 and e.shape.size() <= CORNERS and e.shape.all(_is_point) and WorldGenerator._length(WorldGenerator.pts(e.shape)) >= 1.0
 
 
 static func _is_number(v: Variant) -> bool: return (v is float or v is int) and is_finite(v)
@@ -219,11 +226,95 @@ static func find(keys: Array, e: Dictionary, size := "area") -> int:  # the hous
 
 static func lay(D: Dictionary, all: Dictionary, part := false) -> Array:  # changes the map data D; returns the edits that found nothing. part: D is a piece of the place, so that is no fault
 	var lost := _houses(D, all.houses) + _ways(D, all.get("roads", [])) + _lots(D, all.get("lots", []))
+	var streets := []
 	for e: Dictionary in all.get("drawn", []):
 		if e.kind in RINGS: D.areas.append([e.kind, e.shape + [e.shape[0]], true])  # true: by hand, so what the land cover grows there gives way
-		else: D.r.append([e.kind, e.shape, e.get("surface", "paved"), "", ""])
+		else:
+			D.r.append(row_of(e))
+			if e.kind in ROADS: streets.append(D.r[-1])
+	_knit(D.r, streets)
 	if lost.size() and not part: push_warning("edits: %d found nothing on the map" % lost.size())
 	return lost
+
+
+static func name_of(kind: String) -> String: return DRAWN[kind] if DRAWN.has(kind) else ROADS[kind][0]
+
+
+static func row_of(e: Dictionary) -> Array:  # a drawn way as the map data would have it
+	var line := []
+	for q in e.shape: if line.is_empty() or line[-1] != q: line.append(q.duplicate())
+	var r := [e.kind, line, e.get("surface", "paved"), "", e.get("name", "")]
+	if e.kind in ROADS: _dress(r, e)
+	return r
+
+
+static func nearest(p: PackedVector2Array, q: Vector2) -> Array:  # where on the line p to join it from q: [the point, the line's own point it is or the one it comes after, it is one of its own]. An own point goes first: no stumps
+	var best := [Vector2.INF, 0, false]
+	for i in p.size() - 1:
+		var c := Geometry2D.get_closest_point_to_segment(q, p[i], p[i + 1])
+		if c.distance_to(q) < best[0].distance_to(q): best = [c, i, false]
+	for i in p.size(): if p[i].distance_to(best[0]) < JOIN and (not best[2] or p[i].distance_to(q) < best[0].distance_to(q)): best = [p[i], i, true]
+	return best
+
+
+# The drawn streets joined to the others: a junction is a point that two ways of the map share, to the last decimal (WorldGenerator._junctions), so where
+# one ends on or crosses a way both get the same one. Not to a bridge or a tunnel. R: every way, its lines are changed
+static func _knit(R: Array, streets: Array) -> void:
+	var level := R.filter(func(r: Array) -> bool: return WorldGenerator._level(r) and r[1].size() > 1)
+	var share := func(r: Array, q: Vector2) -> Array:  # the point of r nearest q, made if need be
+		var n := nearest(WorldGenerator.pts(r[1]), q)
+		if n[2]: return r[1][n[1]]
+		var at := [snappedf(n[0].x, .01), snappedf(n[0].y, .01)]
+		r[1].insert(n[1] + 1, at)
+		return at
+	for s: Array in streets:
+		for i: int in [0, s[1].size() - 1]:
+			var q := Vector2(s[1][i][0], s[1][i][1])
+			var to := []
+			var bd := JOIN
+			for r in level:
+				if is_same(r, s) or not WorldGenerator.CARS.has(WorldGenerator.CLASS_AS.get(r[0], r[0])): continue
+				var d: float = nearest(WorldGenerator.pts(r[1]), q)[0].distance_to(q)
+				if d < bd or to.is_empty() and d <= bd: bd = d; to = r
+			if to.size(): s[1][i] = share.call(to, q).duplicate()
+	for s: Array in streets:
+		for r: Array in level:
+			if is_same(r, s): continue
+			for i in s[1].size():  # a point tapped out on the way it crosses; the ends have theirs
+				if i == 0 or i == s[1].size() - 1: continue
+				var q := Vector2(s[1][i][0], s[1][i][1])
+				if nearest(WorldGenerator.pts(r[1]), q)[0].distance_to(q) < 1.0: s[1][i] = share.call(r, q).duplicate()
+			var k := 0
+			while k < s[1].size() - 1:
+				var a := Vector2(s[1][k][0], s[1][k][1])
+				var b := Vector2(s[1][k + 1][0], s[1][k + 1][1])
+				var p := WorldGenerator.pts(r[1])
+				var first := b
+				for j in p.size() - 1:
+					var x: Variant = Geometry2D.segment_intersects_segment(a, b, p[j], p[j + 1])
+					if x != null and x.distance_to(a) > 1.0 and x.distance_to(b) > 1.0 and x.distance_to(a) < first.distance_to(a): first = x
+				k += 1
+				if first == b: continue
+				var at: Array = share.call(r, first)
+				if at != s[1][k - 1] and at != s[1][k]: s[1].insert(k, at.duplicate())
+		var line := []
+		for q in s[1]: if line.is_empty() or line[-1] != q: line.append(q)
+		if line.size() > 1: s[1] = line
+
+
+static func _dress(r: Array, e: Dictionary) -> void:  # what an edit says of a street, put on its row of the map data
+	while r.size() < 10: r.append("" if r.size() < 5 else 0)
+	if e.has("kind"):
+		r[0] = ROADS[e.kind][1]
+		r[2] = "unpaved" if e.kind == "gravel" else "paved"
+	if e.has("surface"): r[2] = e.surface
+	if r[3] != "tunnel":
+		if e.has("width"): r[7] = e.width
+		elif e.has("islands"): r[7] = 9.0  # room to wind in
+		elif e.has("kind"): r[7] = 0.0  # its class's own
+	var hand := {}
+	for f in BESIDE: if e.has(f): hand[f] = e[f]
+	if hand.size(): r.append(hand)
 
 
 static func _ways(D: Dictionary, roads: Array) -> Array:
@@ -234,19 +325,7 @@ static func _ways(D: Dictionary, roads: Array) -> Array:
 		var i := find(keys, e, "length")
 		if i < 0: lost.append(e); continue
 		if e.get("remove", false): gone[i] = true; continue
-		var r: Array = D.r[i]
-		while r.size() < 10: r.append("" if r.size() < 5 else 0)
-		if e.has("kind"):
-			r[0] = ROADS[e.kind][1]
-			r[2] = "unpaved" if e.kind == "gravel" else "paved"
-		if e.has("surface"): r[2] = e.surface
-		if r[3] != "tunnel":
-			if e.has("width"): r[7] = e.width
-			elif e.has("islands"): r[7] = 9.0  # room to wind in
-			elif e.has("kind"): r[7] = 0.0  # its class's own
-		var hand := {}
-		for f in BESIDE: if e.has(f): hand[f] = e[f]
-		if hand.size(): r.append(hand)
+		_dress(D.r[i], e)
 	if gone.size(): D.r = range(D.r.size()).filter(func(i: int) -> bool: return not gone.has(i)).map(func(i: int) -> Array: return D.r[i])
 	return lost
 
