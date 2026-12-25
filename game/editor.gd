@@ -70,6 +70,10 @@ var reset: Button
 var undo: Button
 var check: Button
 var share: Button
+var fetch: Button
+var offer: VBoxContainer  # while somebody else's file is only looked at: take it or not
+var take_first: CheckButton  # theirs where both have changed one thing
+var trial := {}  # {mine: one's own edits meanwhile, theirs, lost: how many edits found nothing}, {} for none. Nothing is saved until it is taken
 var notes: VBoxContainer  # what the check found
 
 
@@ -190,11 +194,25 @@ func _layout() -> void:
 	undo = _button(v, "Ångra", step_back)
 	var row_c := HBoxContainer.new()
 	v.add_child(row_c)
-	check = _button(row_c, "Kontrollera", look_over)
+	check = _button(v, "Kontrollera", look_over)
 	share = _button(row_c, "Exportera", hand_on)
-	for b in [check, share]: b.size_flags_horizontal = SIZE_EXPAND_FILL
+	fetch = _button(row_c, "Importera", _choose)
+	fetch.tooltip_text = "Eller släpp filen på fönstret."
+	if OS.has_feature("web"): fetch.hide()  # shortcut: the browser has no such dialog; a file can be dropped on the window
+	get_window().files_dropped.connect(func(paths: PackedStringArray) -> void: take_in(paths[0]))
+	for b in [share, fetch]: b.size_flags_horizontal = SIZE_EXPAND_FILL
 	say = _label(v)
 	say.add_theme_color_override("font_color", Color("#e7bd80"))
+	offer = _box(v)
+	take_first = CheckButton.new()
+	take_first.text = "Filens vid krock"
+	take_first.toggled.connect(func(_on: bool) -> void: _try())
+	offer.add_child(take_first)
+	var row_o := HBoxContainer.new()
+	offer.add_child(row_o)
+	_button(row_o, "Lägg in", func() -> void: _end_trial(true)).size_flags_horizontal = SIZE_EXPAND_FILL
+	_button(row_o, "Avbryt", func() -> void: _end_trial(false)).size_flags_horizontal = SIZE_EXPAND_FILL
+	offer.hide()
 	notes = _box(v)
 	var z := HBoxContainer.new()
 	side_col.add_child(z)
@@ -435,15 +453,18 @@ func _refresh() -> void:
 	house_box.visible = picked >= 0
 	road_box.visible = what == "roads" and sel >= 0
 	draw_box.visible = what in ["lots", "drawn"] and sel >= 0
-	pen_box.visible = pen == ""
-	ground_box.visible = pen == ""
-	stone_box.visible = pen == ""
+	pen_box.visible = pen == "" and trial.is_empty()
+	ground_box.visible = pen == "" and trial.is_empty()
+	stone_box.visible = pen == "" and trial.is_empty()
 	pen_box.get_meta("end").visible = pen != ""
+	undo.visible = trial.is_empty()
+	share.get_parent().visible = trial.is_empty()
 	for b in pen_box.get_children() + ground_box.get_children() + stone_box.get_children(): if b is Button: b.disabled = locked
 	if picked < 0:
 		_refresh_other()
 		undo.disabled = past.is_empty() or locked
 		share.disabled = all == Edits.none() or locked
+		fetch.disabled = locked
 		marks.queue_redraw()
 		return
 	var e := of(picked)
@@ -470,6 +491,7 @@ func _refresh() -> void:
 	remove.disabled = none
 	reset.disabled = none or e.is_empty()
 	undo.disabled = past.is_empty() or locked
+	fetch.disabled = locked
 	share.disabled = all == Edits.none() or locked
 	marks.queue_redraw()
 
@@ -482,6 +504,7 @@ func look_over() -> int:  # PlaceCheck: the map at once, then the street as it w
 	var found := PlaceCheck.map(data, all)
 	check.disabled = true
 	share.disabled = true
+	fetch.disabled = true
 	for i in all.roads.size():
 		say.text = "Kontrollerar gata %d av %d …" % [i + 1, all.roads.size()]
 		await get_tree().process_frame
@@ -489,6 +512,7 @@ func look_over() -> int:  # PlaceCheck: the map at once, then the street as it w
 		var at := Vector2(all.roads[i].at[0], all.roads[i].at[1])
 		for n in PlaceCheck.built(WorldGenerator.outline(data, all, at)): if not n in found: found.append(n)
 	check.disabled = false
+	fetch.disabled = locked
 	share.disabled = all == Edits.none() or locked
 	if all != of_all: say.text = "Kartan ändrades under kontrollen. Kör den igen."; return -1
 	_clear_notes()
@@ -506,7 +530,7 @@ func look_over() -> int:  # PlaceCheck: the map at once, then the street as it w
 func hand_on() -> void:  # the place's file off the device, to be sent to somebody or put in data/edits; what the check finds is told, not a hindrance
 	var bad := await look_over()
 	if bad < 0: return
-	var text := Edits.text_of(all)
+	var text := Edits.text_of(all, {place = place})
 	var file := place + ".json"
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(text.to_utf8_buffer(), file, "application/json")
@@ -531,6 +555,83 @@ func _write_out(to: String, text: String, bad: int) -> void:
 func _handed(text: String, bad: int) -> void: say.text = text + ("\nDen har %d fel som behöver rättas innan den kan ingå i spelet." % bad if bad else "")
 
 
+func _choose() -> void:
+	var d := FileDialog.new()
+	d.use_native_dialog = true  # Godot's own where the system has none
+	d.access = FileDialog.ACCESS_FILESYSTEM
+	d.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	d.filters = PackedStringArray(["*.json"])
+	d.title = "Importera till %s" % Areas.ALL[place].name
+	d.file_selected.connect(func(file: String) -> void: d.queue_free(); take_in(file))
+	d.canceled.connect(d.queue_free)
+	add_child(d)
+	d.popup_centered_ratio(.8)
+
+
+func take_in(file: String) -> void:  # somebody else's edits, as "Exportera" writes them: shown on the map first, and only what it finds there
+	if locked: return
+	var got := Edits._file(file)
+	var of_place: String = got.place if got.place != "" else file.get_file().get_basename()  # a file from before build 60 has only its name
+	if not got.there or got.error: say.text = "Filen går inte att läsa som ändringar av en karta."; return
+	if of_place != place and Areas.ALL.has(of_place): say.text = "Filen gäller %s. Öppna den kartan och importera där." % Areas.ALL[of_place].name; return
+	if got.place != "" and of_place != place: say.text = "Filen gäller en ort som inte finns i det här bygget."; return
+	if pen != "": draw_new("")
+	var lost := 0
+	for l in [["houses", keys, "area"], ["roads", road_keys, "length"], ["lots", lot_keys, "area"]]:
+		var had: int = got[l[0]].size()
+		got[l[0]] = got[l[0]].filter(func(e: Dictionary) -> bool: return Edits.find(l[1], e, l[2]) >= 0)
+		lost += had - got[l[0]].size()
+	trial = {mine = all, theirs = got, lost = lost}
+	if Edits.joined(all, got, Edits._file("%s/%s.json" % [Edits.shipped, place]), false).new.is_empty():
+		trial = {}
+		say.text = "Filen har inget nytt." + (" %d ändringar hittar inte det de gäller här." % lost if lost else "")
+		return
+	locked = true  # one looks, and changes nothing meanwhile
+	take_first.set_pressed_no_signal(false)
+	offer.show()
+	_try()
+
+
+func _try() -> void:
+	var j := Edits.joined(trial.mine, trial.theirs, Edits._file("%s/%s.json" % [Edits.shipped, place]), take_first.button_pressed)
+	all = j.all
+	var bad := await look_over()
+	if bad < 0 or trial.is_empty() or all != j.all: return  # answered meanwhile
+	var clash: int = j.new.filter(func(n: Array) -> bool: return n[2]).size()
+	take_first.visible = clash > 0
+	say.text = "Filen har %d ändringar du inte har." % j.new.size()
+	if clash: say.text += " %d gäller sådant du själv har ändrat." % clash
+	if trial.lost: say.text += " %d hittar inte det de gäller och följer inte med." % trial.lost
+	if notes.get_child_count(): say.text += "\nKontrollen hittade %d fel och %d att se över med dem på plats." % [bad, notes.get_child_count() - bad]
+	for n: Array in j.new:
+		var b := _button(notes, _told(n[0], n[1]) + (" (krock)" if n[2] else ""), _go.bind(Vector2(n[1].at[0], n[1].at[1]) if n[1].has("at") else Vector2(n[1].shape[0][0], n[1].shape[0][1])))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+
+func _end_trial(take: bool) -> void:
+	var mine: Dictionary = trial.mine
+	trial = {}
+	locked = false
+	offer.hide()
+	picked = -1
+	sel = -1
+	if take and all != mine: _store(mine); return
+	all = mine
+	_clear_notes()
+	say.text = "Inget ändrat."
+	_refresh()
+
+
+static func _told(list: String, e: Dictionary) -> String:  # an edit in words
+	if list == "drawn": return "Ny: " + Edits.DRAWN[e.kind].to_lower()
+	var o: String = {houses = "Hus", roads = "Väg", lots = "Parkering"}[list] + ": "
+	if e.get("remove", false): return o + "borttagen" if list != "houses" else o + "borttaget"
+	var names := {kind = "typ", floors = "våningar", colour = "färg", turn = "vridning", front = "framsida", plot = "tomt", fence = "gräns", opening = "öppning", surface = "yta", width = "bredd",
+		walk = "trottoar", walk_surface = "gångyta", trees = "träd", parking = "p-fickor", islands = "slalom", shape = "form"}
+	return o + ", ".join(names.keys().filter(func(k: String) -> bool: return e.has(k)).map(func(k: String) -> String: return names[k]))
+
+
 func _go(at: Vector2) -> void:
 	if pen != "": draw_new("")
 	_zoom(maxf(zoom, 4.0) / zoom, canvas.size / 2)
@@ -546,7 +647,7 @@ func _refresh_other() -> void:
 	near = null
 	solid = -1
 	if pen != "": info.text = "Rita %s: tryck ut %s på kartan och välj Klar." % [Edits.DRAWN[pen].to_lower(), "hörnen" if pen in Edits.RINGS else "punkterna"]
-	elif sel < 0: info.text = "Tryck på ett hus, en väg eller en parkering på kartan, eller rita något nytt."
+	elif sel < 0: info.text = ("Tryck på ett hus, en väg eller en parkering på kartan, eller rita något nytt." if trial.is_empty() else "Någon annans ändringar, för att titta på. Inget är sparat än.")
 	if sel < 0: return
 	var e := of_sel()
 	var gone: bool = e.get("remove", false)
