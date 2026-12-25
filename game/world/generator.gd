@@ -71,6 +71,7 @@ var water_col := Color("#3a3430")  # open water: peat-brown in Moheda; FjallGene
 var water_shallow := Color("#4a4236")  # the shallows, out to ~6 m from the shore
 var water_edge := Color("#6e6650")  # the line where the ground meets the water
 var water_mirror := .72  # how much still water mirrors looking straight down (post.gdshader): dark peat-brown water nearly all
+var canopy_posts := {}  # where the posts of the filling stations' roofs stand, on their own yard
 var yards := []  # ground laid with stones, asphalt or gravel (YARDS) and the forecourts of filling stations, as polygons
 var park_polys := []  # OSM parking areas as polygons (amenity=parking)
 var drive_ways := []  # [class, polyline, width, its row in the data] of the roads cars can use (traffic.gd)
@@ -156,7 +157,7 @@ var sight_grid := {}
 var walk_later := []  # [way index, line, width, class, colour]: roads whose sidewalks _walks() builds once the driveways exist
 var cars := {}  # car type -> parked cars [x, z, yaw, paint, lit, its obstacle if it waits for a driveway] (_cars)
 var car_grid := {}  # 8 m cell -> [centre, length axis] of the parked cars standing where they stay (_cars, _to_drives): nothing grows or is fenced there
-var drive_grid := {}  # Vector2i cell -> [a, b, half width] of the plots' driveways (_plots)
+var drive_grid := {}  # Vector2i cell -> [a, b, half width] of the plots' driveways (_plots), and with a fourth entry a filling station's ways in, where nobody parks
 var drive_list := []  # each driveway once: [road end, inner end, gravel]
 const CARS := {"storgata": true, "tertiary": true, "secondary": true, "residential": true, "unclassified": true, "living_street": true, "service": true}
 
@@ -759,6 +760,7 @@ func build(D: Dictionary) -> Dictionary:
 	_landmarks(D)
 	_cars(D.r, lamps[1])
 	_lap("lamps, landmarks, cars")
+	_fuel_canopies(D.platform)
 	_plots()  # after the cars: its random draws would move them
 	_to_drives(D)
 	_drive_wear(D)
@@ -785,7 +787,6 @@ func build(D: Dictionary) -> Dictionary:
 	_traffic_signs(D)
 	_road_posts()
 	_name_signs(D)
-	_fuel_canopies(D.platform)
 	_school_yards()
 	_free_cars()
 	_draw_cars()
@@ -4303,7 +4304,7 @@ func _to_drives(D: Dictionary) -> void:
 			var best := []
 			for cell in _cells(Rect2(q, Vector2.ZERO).grow(16)):
 				for d in drive_grid.get(cell, []):
-					if used.has(d[0]): continue
+					if used.has(d[0]) or d.size() > 3: continue
 					var dist := seg_dist(q, d[0], d[1])
 					if dist < 16 and (best.is_empty() or dist < best[1]): best = [d, dist]
 			out.obstacles.erase(it[5])
@@ -5769,11 +5770,11 @@ func _playground(spot: Vector2, u: Vector2, v: Vector2) -> void:
 	_box(SOLID, Color("#8a6a44"), T, [-2.0, -1.0, .4, 1.0, 4.35, 4.4])
 
 
-func _fall(c: Vector2, u: Vector2, v: Vector2, platforms: Array) -> float:  # how much the ground falls under a forecourt, much more on a platform, by tracks or by water
+func _fall(c: Vector2, u: Vector2, v: Vector2, half: Vector2, platforms: Array) -> float:  # how much the ground falls under a forecourt, much more on a platform, by tracks or by water
 	var low := INF
 	var high := -INF
 	for sx: float in [-1.0, -.5, 0.0, .5, 1.0]: for sz: float in [-1.0, 0.0, 1.0]:
-		var e := c + u * sx * 7.5 + v * sz * 5.0
+		var e := c + u * sx * half.x + v * sz * half.y
 		var rail := terrain.near_rail(e)
 		var water := terrain.near_water(e)
 		if (rail.size() > 0 and rail[0] < 4.0) or (water.size() > 0 and water[0] < 3.0) or platforms.any(func(p: Array) -> bool: return in_poly(e, pts(p))): return 1000.0
@@ -5783,8 +5784,38 @@ func _fall(c: Vector2, u: Vector2, v: Vector2, platforms: Array) -> float:  # ho
 	return high - low
 
 
-# A filling station's canopy: a flat roof on four posts over a concrete forecourt, beside the building the place's point lies on or in front of, with
-# two pump islands. Placed on level ground by the point, clear of buildings, streets, tracks and water, its long side along the nearest street.
+# A way in to a filling station: from the forecourt's lane ends at c + u * x straight across to the street along v. [road end, inner end, road index], or [] where something stands there
+const PAD := Vector2(12.6, 5.4)  # half the asphalt under and round the canopy
+const IN_X := 9.6  # the ways in, either side of its middle
+const IN_HW := 3.0  # half their width: one car in, one out
+func _way_in(c: Vector2, u: Vector2, v: Vector2, x: float, near: Array) -> Array:
+	var a := c + u * x
+	var hit := []  # [metres, seg_grid entry]
+	for cell in _cells(Rect2(a, Vector2.ZERO).expand(a + v * 30.0)):
+		for sg in seg_grid.get(cell, []):
+			if not CARS.has(sg[2]) or (hit.size() and hit[1] == sg): continue
+			var q = Geometry2D.segment_intersects_segment(a, a + v * 30.0, sg[0], sg[1])
+			if q != null and (hit.is_empty() or a.distance_to(q) < hit[0]): hit = [a.distance_to(q), sg]
+	if hit.is_empty(): return []
+	var sg: Array = hit[1]
+	var e: Array = roads[sg[3]]
+	if not _level(e) or not hand(e).is_empty() or absf(sg[0].direction_to(sg[1]).dot(v)) > .5: return []
+	var far: float = hit[0] - seg_w(sg) / 2.0 + .2
+	if far < PAD.y + .5: return []
+	for k in ceili((far - PAD.y) / 1.5) + 1:
+		for side: float in [-IN_HW, 0.0, IN_HW]:
+			var q := a + v * minf(PAD.y + k * 1.5, far - .3) + u * side
+			if near_building(q.x, q.y, .6) or _wet(q.x, q.y) or terrain.in_underpass(q): return []
+			for poly in corner_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []): if in_poly(q, poly): return []
+			for o in seg_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []): if o[3] != sg[3] and CARS.has(o[2]) and seg_dist(q, o[0], o[1]) < seg_w(o) / 2.0: return []
+	var end := a + v * far
+	for w in near: if Geometry2D.get_closest_points_between_segments(a, end, w[0], w[1])[0].distance_to(Geometry2D.get_closest_points_between_segments(a, end, w[0], w[1])[1]) < IN_HW + w[2]: return []
+	return [a + v * hit[0], a + v * (PAD.y - .1), end, sg[3]]
+
+
+# A filling station's canopy: a flat roof on four posts over two pump islands, beside the building the place's point lies on or in front of. It stands on an asphalt
+# yard with two ways in from the street it lies along (out.pumps: a lane's way from the street through to the street, for traffic.gd). Where there is no room for that
+# it stands on a slab in the grass, on level ground clear of buildings, streets, tracks and water. Before the plots, so nothing grows or is fenced over it
 func _fuel_canopies(platforms: Array) -> void:
 	for q in poi:
 		if _archetype_of(q[0], q[1]) != "fuel": continue
@@ -5795,38 +5826,73 @@ func _fuel_canopies(platforms: Array) -> void:
 			for dz in [-1, 0, 1]:
 				for sg in seg_grid.get(Vector2i(floori(at.x / CELL) + dx, floori(at.y / CELL) + dz), []):
 					var d := seg_dist(at, sg[0], sg[1])
-					if d < best and sg[0] != sg[1]: best = d; u = (sg[1] - sg[0]).normalized()
+					if CARS.has(sg[2]) and d < best and sg[0] != sg[1]: best = d; u = (sg[1] - sg[0]).normalized()
 		var v := Vector2(-u.y, u.x)
+		var near: Array = out.walls.filter(func(w: Array) -> bool: return w[0].distance_to(at) < 70.0)  # what stands there already: [a, b, radius]
+		for o in out.obstacles: if at.distance_to(Vector2(o.x, o.z)) < 70.0: near.append([Vector2(o.x, o.z), Vector2(o.x, o.z), 2.4])
+		for l in lamp_src + pole_src: if at.distance_to(Vector2(l[0], l[1])) < 70.0: near.append([Vector2(l[0], l[1]), Vector2(l[0], l[1]), .3])
 		var spot := Vector2.INF
-		var steep := INF
-		for k in 48:  # rings of 9, 13, 17 and 22 m, twelve spots each: the first level one, else the most level
-			var rings := [9.0, 13.0, 17.0, 22.0]
-			var c: Vector2 = at + Vector2.from_angle((k % 12) * TAU / 12) * float(rings[k / 12])
-			var clear := not _wet(c.x, c.y)
-			for sx in [-1.0, -.5, 0.0, .5, 1.0]:  # and the forecourt between them: a service way through it put the pump islands in its lane (Jokkmokk, Vrigstad)
-				for sz in [-1.0, 0.0, 1.0]:
-					var e: Vector2 = c + u * sx * 6.5 + v * sz * 4.0
-					clear = clear and not near_building(e.x, e.y, 1.0) and not in_street(e, .5)
-			clear = clear and not doors.any(func(d: Array) -> bool: return (d[1] + d[2] * d[3] / 2).distance_to(c) < 9.0)  # not across a door
+		var ways := []  # the way in at -u and at +u
+		var tries := []
+		for i in range(-16, 17): for j in range(-16, 17): tries.append(Vector2(i, j) * 1.5)
+		tries.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared() or (a.length_squared() == b.length_squared() and a < b))
+		for t: Vector2 in tries:
+			var c := at + u * t.x + v * t.y
+			var clear := true
+			for i in range(-5, 6):
+				for j in range(-2, 3):
+					var e := c + u * i * PAD.x / 5.0 + v * j * PAD.y / 2.0
+					clear = clear and not near_building(e.x, e.y, .8) and not in_street(e, .3) and not _wet(e.x, e.y)
+				if not clear: break
+			if not clear or _fall(c, u, v, PAD, platforms) > 1.2: continue
+			for w in near:
+				var a: Vector2 = Geometry2D.get_closest_point_to_segment(c, w[0], w[1]) - c
+				if absf(a.dot(u)) < PAD.x + w[2] and absf(a.dot(v)) < PAD.y + w[2]: clear = false; break
 			if not clear: continue
-			var fall := _fall(c, u, v, platforms)
-			if fall < steep: steep = fall; spot = c
-			if steep < .8: break
+			for side: float in [1.0, -1.0]:
+				ways = [_way_in(c, u, v * side, -IN_X, near), _way_in(c, u, v * side, IN_X, near)]
+				if ways[0].size() and ways[1].size(): break
+				ways = []
+			if ways.size(): spot = c; break
+		if ways.is_empty():
+			var steep := INF
+			for k in 48:  # rings of 9, 13, 17 and 22 m, twelve spots each: the first level one, else the most level
+				var rings := [9.0, 13.0, 17.0, 22.0]
+				var c: Vector2 = at + Vector2.from_angle((k % 12) * TAU / 12) * float(rings[k / 12])
+				var clear := not _wet(c.x, c.y)
+				for sx in [-1.0, -.5, 0.0, .5, 1.0]:  # and the forecourt between them: a service way through it put the pump islands in its lane (Jokkmokk, Vrigstad)
+					for sz in [-1.0, 0.0, 1.0]:
+						var e: Vector2 = c + u * sx * 6.5 + v * sz * 4.0
+						clear = clear and not near_building(e.x, e.y, 1.0) and not in_street(e, .5)
+				if not clear: continue
+				var fall := _fall(c, u, v, Vector2(7.5, 5.0), platforms)
+				if fall < steep: steep = fall; spot = c
+				if steep < .8: break
 		if spot == Vector2.INF:
 			print("fuel canopy: no clear spot for ", q[1])
 			continue
-		print("fuel canopy: ", q[1], " at ", spot)
-		var y := 0.0
+		print("fuel canopy: ", q[1], " at ", spot, "" if ways.size() else ", no way in")
+		var y := -INF
 		var foot := INF
 		for sx in [-1, 1]: for sz in [-1, 1]:
-			var g := height(spot.x + u.x * sx * 6.5 + v.x * sz * 4, spot.y + u.y * sx * 6.5 + v.y * sz * 4)
-			y = maxf(y, g)
-			foot = minf(foot, g)
+			var e: Vector2 = spot + u * sx * (2.1 if ways.size() else 6.5) + v * sz * (1.8 if ways.size() else 4.0)
+			y = maxf(y, height(e.x, e.y))
+			foot = minf(foot, height(e.x, e.y))
 		var T := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(spot.x, y, spot.y))
 		var cc := Color(ARCH.fuel[int(_hash(spot.x, spot.y, 40) * ARCH.fuel.size())][3])
 		if _chain_col(q[1]) != "": cc = Color(_chain_col(q[1]))
-		yards.append(PackedVector2Array([spot - u * 6.5 - v * 4.0, spot + u * 6.5 - v * 4.0, spot + u * 6.5 + v * 4.0, spot - u * 6.5 + v * 4.0]))  # steps sound, and no grass comes up through it
-		_box(GRAVEL, Color("#8a8a86"), T, [-6.5, 6.5, foot - y - .5, .1, -4.0, 4.0])  # forecourt, down into the ground where that falls away
+		var rect := func(c: Vector2, a: Vector2, b: Vector2) -> PackedVector2Array: return PackedVector2Array([c - a - b, c + a - b, c + a + b, c - a + b])
+		var pad: PackedVector2Array = rect.call(spot, u * 6.5, v * 4.0)
+		if ways.is_empty(): _box(GRAVEL, Color("#8a8a86"), T, [-6.5, 6.5, foot - y - .5, .1, -4.0, 4.0])  # down into the ground where that falls away
+		else:
+			_drape(pad, GRAVEL, Color("#8a8a86"), .03)  # concrete under the roof, asphalt round it
+			pad = rect.call(spot, u * PAD.x, v * PAD.y)
+			for w in ways:
+				pad = Geometry2D.merge_polygons(pad, rect.call((w[1] + w[2]) / 2.0, u * IN_HW, (w[2] - w[1]) / 2.0))[0]
+				for cell in _cells(Rect2(w[2], Vector2.ZERO).expand(w[1]).grow(IN_HW + 1.5)): drive_grid.get_or_add(cell, []).append([w[2], w[1], IN_HW, true])  # the kerb is lowered across it
+			_drape(pad, ROAD, _yard_asphalt(spot, u), YARDS.asphalt)
+			for cell in _cells(Rect2(spot, Vector2.ZERO).grow(45)): corner_grid.get_or_add(cell, []).append(pad)  # street: nothing grows, stands or is fenced there
+		yards.append(pad)  # steps sound, and no grass comes up through it
 		_sign(Signs.canopy(Signs.name_of("fuel", q[1], _hash(q[2], q[3], 122)), cc, _hash(spot.x, spot.y, 120)), T)
 		var glow := Signs.glow_of(cc, _hash(spot.x, spot.y, 120))
 		var heads := Signs.LAMPS.map(func(l: Vector2) -> Vector3: return T * Vector3(l.x, 4.55, l.y))
@@ -5836,11 +5902,20 @@ func _fuel_canopies(platforms: Array) -> void:
 			for sz in [-1, 1]:
 				var pp: Vector2 = spot + u * sx * 5.2 + v * sz * Signs.PUMP_Z
 				block(pp, pp, .25)
+				canopy_posts[pp] = true
 		for sz in [-1, 1]:  # a pump island, and the lane outside it, driven on the right
 			block(spot + v * sz * Signs.PUMP_Z - u * 1.7, spot + v * sz * Signs.PUMP_Z + u * 1.7, .45)
-			out.pumps.append([T * Vector3(0, .1, sz * Signs.LANE_Z), atan2(u.x * sz, u.y * sz)])
-		for k in 4:  # a price pylon at the first free corner of the forecourt
-			var pp: Vector2 = spot + u * (7.5 if k % 2 == 0 else -7.5) + v * (4.8 if k < 2 else -4.8)
+			var lane: Vector2 = spot + v * sz * Signs.LANE_Z
+			var way := []
+			if ways.size(): way = [ways[(1 - sz) / 2][0], lane - u * sz * IN_X, lane + u * sz * IN_X, ways[(1 + sz) / 2][0]]
+			out.pumps.append([T * Vector3(0, .1, sz * Signs.LANE_Z), atan2(u.x * sz, u.y * sz), way])
+		var stand := [Vector2(7.5, 4.8), Vector2(-7.5, 4.8), Vector2(7.5, -4.8), Vector2(-7.5, -4.8)]  # a price pylon at the first free corner, or on the grass between the ways in
+		if ways.size():
+			var s := signf((ways[0][0] - spot).dot(v))
+			var kerb: float = minf((ways[0][2] - spot).dot(v * s), (ways[1][2] - spot).dot(v * s))
+			stand = [Vector2(0, s * (PAD.y + kerb - 1.8) / 2.0), Vector2(-14.3, s * 6.4), Vector2(14.3, s * 6.4), Vector2(-14.3, -s * 5.0), Vector2(14.3, -s * 5.0)]
+		for k: Vector2 in stand:
+			var pp: Vector2 = spot + u * k.x + v * k.y
 			if not near_building(pp.x, pp.y, 1.5) and not in_street(pp, 1.0) and not _wet(pp.x, pp.y): _pylon(pp, u, cc, 7.6, Signs.name_of("fuel", q[1], _hash(q[2], q[3], 122)), Signs.prices(_hash(spot.x, spot.y, 121))); break
 
 

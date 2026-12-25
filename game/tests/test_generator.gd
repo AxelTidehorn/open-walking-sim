@@ -157,7 +157,7 @@ func _init() -> void:
 	ok = _check("road triangles the ground shows through by over 8 cm", through, 0) and ok
 	# street furniture, trees, bushes and posts stand beside the street, not on its carriageway, sidewalk or junction corners
 	var in_way := 0
-	for w in W.walls: if w[0] == w[1] and G.in_street(w[0], -.3) and not G.road_posts.posts.any(func(it: Array) -> bool: return Vector2(it[0], it[1]) == w[0]): in_way += 1  # in_street keeps room for a sidewalk even where none is built; delineators: test_road_lines.gd
+	for w in W.walls: if w[0] == w[1] and G.in_street(w[0], -.3) and not G.canopy_posts.has(w[0]) and not G.road_posts.posts.any(func(it: Array) -> bool: return Vector2(it[0], it[1]) == w[0]): in_way += 1  # in_street keeps room for a sidewalk even where none is built; delineators: test_road_lines.gd
 	ok = _check("posts, props and plants standing in a street", in_way, 0) and ok
 	ok = _check("rounded junction corners and turning circles", G.street_area.size(), CORNERS) and ok
 	ok = _check("zebra crossings over side streets", G.zebras, 25) and ok
@@ -358,7 +358,7 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 			if G.height(c.x, c.z) > c.y + .08: through += 1
 	ok = _check(place + ": road triangles the ground shows through by over 8 cm", through, 0) and ok
 	var in_way := 0
-	for w in W.walls: if w[0] == w[1] and G.in_street(w[0], -.3) and not G.road_posts.posts.any(func(it: Array) -> bool: return Vector2(it[0], it[1]) == w[0]): in_way += 1  # in_street keeps room for a sidewalk even where none is built; delineators: test_road_lines.gd
+	for w in W.walls: if w[0] == w[1] and G.in_street(w[0], -.3) and not G.canopy_posts.has(w[0]) and not G.road_posts.posts.any(func(it: Array) -> bool: return Vector2(it[0], it[1]) == w[0]): in_way += 1  # in_street keeps room for a sidewalk even where none is built; delineators: test_road_lines.gd
 	ok = _check(place + ": posts, props and plants standing in a street", in_way, 0) and ok
 	var into := 0
 	for cell in G.tree_grid:
