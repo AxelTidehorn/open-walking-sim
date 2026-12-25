@@ -102,6 +102,8 @@ var scene_ev := 9.0  # the look's EV, for the camera's light meter
 var fall := 0.0  # snowfall 0..1 now (the season's strength x precipitation); main.gd hands it to the Snow node
 var rain := 0.0  # rainfall 0..1 now, drawn by the same node as streaks
 const WET_IN := 600.0  # game seconds: the ground soaks in ~10 min of rain (state.moist)
+const SOAK_IN := 14400.0  # the ditches fill over some hours of rain (state.soak)
+const SOAK_OUT := 130000.0  # and empty over a day and a half
 const DRY := 7200.0  # and dries in ~2 h under a grey sky, ~4x faster in sun and wind
 var lit := false  # blended looks give a trace of lamp light long before dusk; lights and windows only from a visible amount
 var lamp_i := 0.0  # lamp light strength in the current look
@@ -304,6 +306,11 @@ func dusty() -> float:  # 0..1: a hot dry day, white light, the air full of dust
 	return smoothstep(22.0, 29.0, temp()) * smoothstep(-2.0, 8.0, sun_pos(today(), state.hour).x) * smoothstep(0.0, 86400.0, dry) * (1.0 - smoothstep(.4, .8, state.cover)) * (1.0 - state.fog) * (1.0 - clampf(state.precip * 4.0, 0.0, 1.0))
 
 
+func ditches(S: Dictionary) -> float:  # water in the ditches, 0..1: the ground's own over the year (high in March, none in late summer), what it has rained, and snowmelt
+	var year := .32 + .32 * cos(TAU * (today() - 70) / 365.0)
+	return clampf(year * (1.0 - state.get("parch", 0.0)) + .75 * float(state.get("soak", 0.0)) + .5 * float(S.get("wet", 0.0)), 0.0, 1.0)
+
+
 func road_dust(S: Dictionary) -> float:  # 0..1: how readily a gravel road gives up its dust: none wet, frozen or under snow, most on a hot dry day
 	if float(S.get("snow", 0.0)) > .02: return 0.0
 	return lerpf(.6, 1.0, dusty()) * (1.0 - clampf(state.get("moist", 0.0) * 4.0, 0.0, 1.0)) * (1.0 - clampf(state.precip * 6.0, 0.0, 1.0)) * (1.0 - smoothstep(.5, .8, float(S.get("heat", 0.0))))
@@ -490,7 +497,7 @@ func set_weather_now() -> void:  # the next weather in WEATHERS, at once
 	var i := (weather_index() + 1) % WEATHERS.size()
 	if i == LONG_HIGH and absf(high_odd()) <= 6.0: i = BREWING  # spring and autumn have none
 	state.odd = high_odd() if i == LONG_HIGH else 0.0
-	if i == LONG_HIGH: dry = 1e6; state.moist = 0.0
+	if i == LONG_HIGH: dry = 1e6; state.moist = 0.0; state.soak = 0.0
 	if i == BREWING and cold(state.season): i = 0
 	state.parch = 1.0 if i == LONG_HIGH and high_odd() > 0.0 else 0.0
 	bank = 1.0 if i == BREWING else 0.0
@@ -553,6 +560,8 @@ func step(dt: float) -> void:  # the game clock and the weather, dt in game seco
 	var sun_k: float = (1.0 - state.cover) * smoothstep(0.0, 25.0, sun_pos(today(), state.hour).x)
 	var tau: float = WET_IN if r > m else DRY / (1.0 + 2.0 * sun_k + .05 * wind.length())
 	state.moist = clampf(lerpf(m, r, 1.0 - exp(-dt / tau)), 0.0, 1.0)  # exponential: the same at any step length
+	var s: float = state.get("soak", 0.0)
+	state.soak = clampf(lerpf(s, r, 1.0 - exp(-dt / (SOAK_IN if r > s else SOAK_OUT))), 0.0, 1.0)
 	aurora_next -= dt
 	if aurora_next < 0:
 		var on := aurora_to == 0.0 and arng.randf() < .25
@@ -712,6 +721,7 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_hot", hot * smoothstep(10.0, 13.0, state.hour) * (1.0 - smoothstep(16.0, 19.0, state.hour)) * (1.0 - smoothstep(.3, .7, state.cover)) * (1.0 - clampf(state.precip * 3.0, 0.0, 1.0)))
 	RenderingServer.global_shader_parameter_set("g_dirt", S.get("dirt", .4))  # cars: dust, mud, road salt
 	RenderingServer.global_shader_parameter_set("g_puddle", moist)  # standing water on roads and gravel (world.gdshader)
+	RenderingServer.global_shader_parameter_set("g_ditch", ditches(S))
 	RenderingServer.global_shader_parameter_set("g_rain", rain)  # drops ringing on the water
 	RenderingServer.global_shader_parameter_set("g_sky_hor", _v(Color(T.hor)))
 	RenderingServer.global_shader_parameter_set("g_sky_top", _v(Color(T.top)))

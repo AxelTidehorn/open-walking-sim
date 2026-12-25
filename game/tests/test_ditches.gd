@@ -23,14 +23,18 @@ func _initialize() -> void:
 					if on_way < 6: print("a ditch across ", e.slice(0, 1) + e.slice(2), " at ", c, " ", w)
 				if e[0] not in Terrain.DITCH_ROADS: continue
 				for sd in [-1.0, 1.0]:
-					var q: Vector2 = c + n * sd * (WorldGenerator.width(e) / 2 + WorldGenerator.shoulder(e) + 1.5)
-					if T.ditch(q) < Terrain.DITCH * .95: continue
+					var q: Vector2 = c + n * sd * (WorldGenerator.width(e) / 2 + WorldGenerator.verge(e) + Terrain.DITCH_AT)
+					if T.ditch(q) < Terrain.DITCH * .7: continue
 					dug += 5
 					shallow += int(G.height(q.x, q.y) > G.height(c.x, c.y) - .1 and T.h0(q.x, q.y) < G.height(c.x, c.y) + .1)
 	print("ditches %d m, %d fine cells of %d, %d culverts; level with the road %d" % [dug, T.ditched.size(), T.fine.size(), G.culverts.size(), shallow])
 	ok = dug > 3000 and on_way == 0 and G.culverts.size() > 3 and shallow * 5 < dug / 20 and ok
 	var by_house := 0
 	for b in D.b: for q in WorldGenerator.pts(b[1]): by_house += int(T.ditch(q + Vector2(20, 0)) > 0.0)
+	var by_walk := 0
+	for e in G.pedestrian_edges: by_walk += int(T.ditch((e[0] + e[1]) / 2) > .02)
+	print("under a sidewalk %d of %d" % [by_walk, G.pedestrian_edges.size()])
+	ok = by_walk == 0 and ok
 	# one surface: across every edge of a twice as fine cell the ground is the same on both sides, and as drawn
 	var step := 0.0
 	for c in T.ditched:
@@ -49,5 +53,23 @@ func _initialize() -> void:
 			if T.ditched.has(Vector2i(((Vector2(c.x, c.z) - Vector2(T.x0, T.x0)) / T.step).floor())): off = maxf(off, absf(c.y - T.height(c.x, c.z)))
 	print("by houses %d, largest step between cells %.3f m, mesh off the ground %.3f m" % [by_house, step, off])
 	ok = by_house == 0 and step < .02 and off < .01 and ok
+	# water: in the ditches a wet spring, hardly any in a dry summer, and never on a road
+	var wet := [0, 0, 0]
+	for m in W.meshes:
+		if not m.has("uvs"): continue
+		for i in m.uvs.size():
+			var w: Vector2 = m.uvs[i]  # deep, fills
+			for k in 2: wet[k] += int(w.x - .26 * (1.0 - [.85, .1][k] * w.y) > 0.0)  # as the shader does
+			wet[2] += int(w.x > 0.0 and G.in_street(Vector2(m.verts[i].x, m.verts[i].z), 0.0, false, false))
+	print("corners under water: a wet spring %d, a dry summer %d, on a road %d" % wet)
+	ok = wet[0] > 1000 and wet[1] * 20 < wet[0] and wet[2] == 0 and ok
+	var sky := Atmosphere.new({hour = 12.0, cover = .1, precip = 0.0, moist = 0.0, soak = 0.0, parch = 0.0, fog = 0.0, season = 0, day = 80}, null, null)
+	var spring: float = sky.ditches({wet = .4})
+	sky.state.day = 215
+	var summer: float = sky.ditches({})
+	sky.state.soak = 1.0
+	var rained: float = sky.ditches({})
+	print("in the ditches: snowmelt %.2f, August %.2f, after days of rain %.2f" % [spring, summer, rained])
+	ok = spring > .7 and summer < .15 and rained > summer + .5 and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)

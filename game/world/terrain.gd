@@ -615,16 +615,23 @@ func _gc(p: Vector2) -> Vector2i: return Vector2i(floori(p.x / GCELL), floori(p.
 # Along both sides of a road out in the country runs a shallow ditch (Experiment, 2026-12-25, build 56). It follows the outside of all such roads
 # taken together, so it goes round a junction's corners; it stops at every other way, which crosses on filled ground, and fades out by houses, whose
 # drives the ground does not know of, by water, the railway, underpasses, bus stops and the tile's edge (a neighbour knows other houses).
-const DITCH := .5  # metres deep
+const DITCH := .6  # metres deep
+const DITCH_AT := 1.15  # its middle, from the edge of the road's verge
 const DITCH_ROADS := ["unclassified", "residential", "tertiary", "secondary"]
 const DITCH_HOUSE := 32.0  # none this near a house, whole 8 m further off
+const DITCH_WALK := 62.0  # the same along a road that has sidewalks by houses (generator.gd _built_up): they reach out this far
 
 func _ditches(D: Dictionary) -> void:
+	var met := {}  # a road's end -> how many ways have a point there: a dead end may get a turning circle (generator.gd _turning_circle)
+	for e in D.r: for q in e[1]: met[Vector2(q[0], q[1])] = met.get(Vector2(q[0], q[1]), 0) + 1
 	for e in WorldGenerator._main_street(D.r):  # Storgatan is wider than its class, and has none
 		var p := WorldGenerator.pts(e[1])
 		var plain: bool = e.size() < 4 or e[3] not in ["bridge", "tunnel"]
-		var hw: float = WorldGenerator.width(e) / 2 + (WorldGenerator.shoulder(e) if e[0] in ROAD_CLASSES else .3)
-		for i in p.size() - 1: _add(ditch_segs, p[i], p[i + 1], [p[i], p[i + 1], hw, plain and e[0] in DITCH_ROADS and WorldGenerator.reach(e) < 6.0], hw + ROAD_SHOULDER + 2.0)
+		var hw: float = WorldGenerator.width(e) / 2 + (WorldGenerator.verge(e) if e[0] in DITCH_ROADS else WorldGenerator.shoulder(e) if e[0] in ROAD_CLASSES else .3)
+		for i in p.size() - 1: _add(ditch_segs, p[i], p[i + 1], [p[i], p[i + 1], hw, plain and e[0] in DITCH_ROADS and WorldGenerator.reach(e) < 6.0, DITCH_WALK if WorldGenerator.reach(e) > 0.0 else DITCH_HOUSE, maxf(WorldGenerator.CORNER_R.get(e[0], 4.0) - .9, ROAD_SHOULDER)], hw + ROAD_SHOULDER + 2.0)
+		for q: Vector2 in [p[0], p[-1]]:
+			var turn: float = WorldGenerator.TURN_R.get(e[0], 0.0)
+			if turn > 0.0 and met.get(q, 0) == 1: _add(ditch_segs, q, q, [q, q, turn, false], turn + 3.0)
 	for e in D.areas:
 		if e[0] != "parking" and not WorldGenerator.YARDS.has(e[0]): continue
 		var p := WorldGenerator.pts(e[1])
@@ -632,7 +639,7 @@ func _ditches(D: Dictionary) -> void:
 	for s in D.get("stops", []): _add(ditch_segs, Vector2(s[2], s[3]), Vector2(s[2], s[3]), [Vector2(s[2], s[3]), Vector2(s[2], s[3]), 9.0, false], 12.0)
 	for b in D.get("b", []):
 		for q in WorldGenerator.pts(b[1]):
-			_add(house_pts, q, q, [q], DITCH_HOUSE + 8.0)
+			_add(house_pts, q, q, [q], DITCH_WALK + 8.0)
 
 
 func _ditch_cells(cells: Dictionary) -> void:  # the shaped cells a ditch runs through
@@ -647,7 +654,7 @@ func _ditch_cells(cells: Dictionary) -> void:  # the shaped cells a ditch runs t
 			for i in ceili(l / 2.0) + 1:
 				var q: Vector2 = s[0].move_toward(s[1], i * 2.0)
 				for side in [-1.0, 1.0]:
-					if ditch(q + out * side * (s[2] + 1.5)) < .05: continue
+					if ditch(q + out * side * (s[2] + DITCH_AT)) < .05: continue
 					for off in [.1, 1.5, 2.9]:
 						var c := Vector2i(((q + out * side * (s[2] + off) - Vector2(x0, x0)) / step).floor())
 						if cells.has(c) and not under.any(func(u: Dictionary) -> bool: return u.rect.intersects(Rect2(x0 + c.x * step, x0 + c.y * step, step, step))): ditched[c] = true
@@ -656,13 +663,26 @@ func _ditch_cells(cells: Dictionary) -> void:  # the shaped cells a ditch runs t
 func ditch(p: Vector2) -> float:  # how much a ditch lowers the ground at p
 	var d := INF  # to the edge of the nearest road with ditches, and of the nearest way without
 	var other := INF
+	var room := 0.0  # to the houses
+	var near := []  # [distance, direction, radius] of the roads close by
 	for s in ditch_segs.get(_gc(p), []):
 		var l: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, s[0], s[1])) - s[2]
-		if s[3]: d = minf(d, l)
+		if s[3]:
+			if l < s[5]: room = maxf(room, s[4])
+			var u: Vector2 = s[0].direction_to(s[1])
+			if l < s[5]:
+				for o in near:  # round the corner where two roads meet, as their asphalt goes
+					var r: float = minf(s[5], o[2])
+					if absf(u.cross(o[1])) > .4 and maxf(l, o[0]) < r: d = minf(d, r - Vector2(r - l, r - o[0]).length())
+				near.append([l, u, s[5]])
+			d = minf(d, l)
 		else: other = minf(other, l)
-	if d < .1 or d > ROAD_SHOULDER or other < .3: return 0.0
-	var k := minf(smoothstep(.1, 1.3, d), smoothstep(ROAD_SHOULDER, 1.7, d)) * smoothstep(.3, 1.4, other)
-	for q in house_pts.get(_gc(p), []): k *= smoothstep(DITCH_HOUSE, DITCH_HOUSE + 8.0, p.distance_to(q[0]))
+	if d < .05 or d > ROAD_SHOULDER or other < .3: return 0.0
+	var wide := wobble(p + org, 1.0) / 1.3  # .54..1: dug by hand and long since grown over, nowhere quite as wide or as deep
+	var k := minf(smoothstep(.05, 1.0, d), smoothstep(lerpf(1.6, 2.6, wide), 1.3, d)) * (.6 + .4 * wide) * smoothstep(.3, 1.4, other)
+	for q in house_pts.get(_gc(p), []):
+		k *= smoothstep(room, room + 8.0, p.distance_to(q[0]))
+		if k < .01: return 0.0
 	if k < .01: return 0.0
 	k *= smoothstep(edge - 40.0, edge - 60.0, maxf(absf(p.x), absf(p.y)))
 	var r := near_rail(p)

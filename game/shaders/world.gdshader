@@ -49,6 +49,7 @@ global uniform vec2 g_yule;  // Christmas lights (yule.gd): the share of the hou
 global uniform float g_dirt;  // how dirty the season leaves the cars (atmosphere.gd SEASONS dirt): dust in summer, mud and road salt in the cold months
 global uniform float g_puddle;  // the ground's wetness after rain (atmosphere.gd moist): puddles on roads and gravel
 global uniform float g_rain;
+global uniform float g_ditch;  // how much water stands in the ditches (atmosphere.gd ditches): 0 none, 1 a wet spring
 global uniform sampler2D g_flow : filter_linear, repeat_disable;  // the rivers' flow / 1.5 m/s around .5 (world_view.gd _flow_image)
 global uniform vec4 g_flow_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no flowing water
 global uniform sampler2D g_shore : filter_linear, repeat_disable;  // the ground's distance from the water / 5 m (world_view.gd _shore_image)
@@ -385,7 +386,8 @@ vec2 duck_at(vec2 o,float R,float t,vec2 u,float k){  // a duck's place about it
 
 #include "res://shaders/birds.gdshaderinc"
 
-varying vec3 car_n;  // a car's paint and glass: the evened-out normal (tools/car_smooth.py)
+varying vec2 ditch_w;  // the ground in a ditch: how deep under a wet spring's water it lies, how readily it fills
+varying vec3 car_n;  // a car's paint and glass, and the ground in a ditch (generator.gd _ground): the evened-out normal (tools/car_smooth.py)
 varying vec3 glint;  // fragment() to light(): sun mirrored in dew and ears, there so that it goes out in shadow
 void vertex(){
   if(cls==21&&instanced){
@@ -441,7 +443,8 @@ void vertex(){
       VERTEX+=vec3(dot(mx.xz,b)/dot(mx,mx),(cos(lean)-1.)*h*up,dot(mz.xz,b)/dot(mz,mz));
       col.g=ear>.5?1.:lean*.4;}}}  // g: 1 a top piece, under .5 a stalk and how far it leans
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-  if(cls==23||cls==15)car_n=mat3(MODEL_MATRIX)*NORMAL;
+  if(cls==23||cls==15||cls==10)car_n=mat3(MODEL_MATRIX)*NORMAL;
+  ditch_w=cls==10&&!instanced?UV:vec2(0.);
   if(cls==23)lp=VERTEX;  // a car's paint: its own space, so the dirt rides with it
   if(cls==15)car_h=h1(MODEL_MATRIX[3].xz);
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
@@ -546,6 +549,7 @@ void fragment(){
   int m=(cls==5||cls==12)&&col.a>1.5?4:cls;  // a trunk is SOLID, whatever its crown is
   vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));  // flat facets, like 04's depth normals
   if(dot(N,CAMERA_POSITION_WORLD-wp)<0.)N=-N;
+  if(cls==10&&!instanced&&car_n.y>.2)N=normalize(car_n);
   if(cls==23||cls==15)N=normalize(dot(car_n,N)<0.?-car_n:car_n);
   if(is_line)N=vec3(0.,1.,0.);
   if(cls==12&&instanced&&abs(col.a-.8)<.02)N=normalize(N*.3+vec3(0.,1.,0.));  // uncut grass is lit as the lawn it stands in
@@ -742,8 +746,18 @@ void fragment(){
   if((m==2||m==10||m==11)&&g_rain>.01&&flat_n.y>.9){  // raindrops striking the ground: small rings in two layers, more the harder it rains
     float hit=max(drops(P.xz*2.,TIME*1.6),drops(P.xz*2.+.37,TIME*1.6+.45)*step(.35,g_rain));
     a=mix(a,a*1.5+.14,hit*min(1.,g_rain*1.6)*fd(.12,dist*g_pxk));}
+  float down=.3;  // how high in the sky the mirrored ray goes
+  float shine=.8;
+  if(m==10&&ditch_w.y>.01&&g_snow<.6){  // water in a ditch (generator.gd _ditch_depth): h metres above it, the shore ragged; bare wet earth along it, drier and grassier up the bank
+    float h=.26*(1.-g_ditch*ditch_w.y)-ditch_w.x+(vn(P.xz*1.7)-.5)*.09+(vn(P.xz*6.)-.5)*.04+(vn(P.xz*19.)-.5)*.015*fd(.05,dist*g_pxk);
+    float mud=1.-smoothstep(.01,.15,h),k=1.-smoothstep(-.012,.0,h);
+    a=mix(a,vec3(.17,.13,.085)*(.8+.4*vn(P.xz*9.)),mud*.9);a*=1.-.35*(1.-smoothstep(.0,.05,h));
+    float vy=normalize(CAMERA_POSITION_WORLD-P).y;  // brown to the bottom straight down, the bright sky at a grazing angle, broken by slow ripples
+    a=mix(a,mix(a,vec3(.05,.042,.028),smoothstep(.0,-.07,h)),k);N=normalize(mix(N,vec3(0.,1.,0.),k));a=mix(a,a*1.5+.04,drops(P.xz,TIME)*g_rain*k*fd(.5,dist*g_pxk));
+    pud=k*(.16+1.15*pow(1.-clamp(vy,0.,1.),2.5))*(.72+.5*mix(.5,vn(P.xz*vec2(2.6,3.4)+TIME*vec2(.12,.09)),fd(.4,dist*g_pxk)));
+    pud=max(pud,.14*(1.-smoothstep(.0,.035,h)));down=clamp(vy*1.5,0.,1.);shine=1.05;}  // the wet edge glistens a little
   float refl=max(m==3?.28+.12*wv:m==2?g_wet:m==11&&col.a<.75?g_wet*.6:0.,pud*.95);
-  if(refl>0.){float r=max(refl*.45,pud*.7);keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,.3)*.8*r;
+  if(refl>0.){float r=min(max(refl*.45,pud*.7),.95);keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,down)*shine*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;
     if(g_lamp_i>0.)for(int i=0;i<24;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks
       vec4 M=VP*vec4(L[i].x,L[i].y-2.*LAMP_H,L[i].z,1.),B=VP*vec4(L[i].x,L[i].y-LAMP_H,L[i].z,1.);if(M.w<.5)continue;
