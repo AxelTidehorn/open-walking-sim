@@ -15,6 +15,7 @@ func _initialize() -> void:
 	var atm = load("res://atmosphere.gd").new({}, null, null)
 	atm.lit = true
 	atm.win = 1.0
+	atm.yule_now = Vector2.ONE  # with the Christmas lights
 	w.apply_lighting(atm, true)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5

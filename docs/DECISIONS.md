@@ -385,3 +385,10 @@ Do not rewrite history to make an old decision look inevitable.
 - Decision: they reward looking closely and are plausible enough to be doubted. The game never mentions them: no field journal, bingo, message or map mark. Once they can be ticked off they are no longer secrets.
 - Build 46 adds the moose in the dawn mist, asked for by the owner. It is met by standing still and lost by coming closer; the long lens is the way to it.
 - Talked about, not decided: a figure that only shows in a photograph, the green flash, things tied to dates (Christmas Eve, Lucia, Midsummer).
+
+## D-030 — Christmas lights in winter, house by house
+
+- Date: 2026-12-25
+- Status: Experiment (build 47). The owner asked for Christmas lights in winter, indoors and out: some houses with a little, others nothing, and one here and there that has gone all in. Shares, dates and colours are ours, set by eye in pictures from Moheda and unplayed.
+- Decision: a household is one choice, so its lights belong together and come up and go down on its own day. Up from late November; the last go at the end of February, longer than tradition (Knut, 13 January), so that the game's own winter day (20 January) still has most of them.
+- Not included: lights in public places (a town spruce, garlands over the main street), strings in living trees and hedges, lights on churches, shops and industry.

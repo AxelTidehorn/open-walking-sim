@@ -366,6 +366,16 @@ func weather_name() -> String:
 	return n % RAINS[state.get("rain_kind", 1)]["snow" if cold(state.season) else "name"] if "%s" in n else n
 
 
+var yule_now := Vector2.ZERO  # yule() as last applied
+
+
+# Christmas lights (world/yule.gd): x the share of the houses that have theirs up on a day of the year, y the share of those switched on.
+# Up between 22 November and mid-December, down between 13 January and the end of February; some go out for the night, a few burn all day.
+static func yule(day: int, hour: float, dark: bool) -> Vector2:
+	var up := clampf((day - 325) / 22.0, 0.0, 1.0) if day > 200 else clampf((60 - day) / 47.0, 0.0, 1.0)
+	return Vector2(up, .2 if not dark else .45 if hour >= 23.5 or hour < 5.5 else 1.0)
+
+
 func today() -> int:  # day of the year; state.day is 0 until the first midnight: the season's own day
 	var d: int = state.get("day", 0)
 	return d if d > 0 else day_of(state.season)
@@ -661,6 +671,8 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_leaf_b", _v(Color(S.get("lb", "#000"))))
 	Crops.apply(today(), lat)
 	RenderingServer.global_shader_parameter_set("g_stakes", float(today() >= 274 or today() <= 151))  # 1 October to 31 May
+	yule_now = yule(today(), state.hour, lit)
+	RenderingServer.global_shader_parameter_set("g_yule", yule_now)
 	for k in ["gm", "lm", "bare", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, S.get(k, 0.0))
 	post.set_shader_parameter("sun_dir", sd)
 	post.set_shader_parameter("bank", Vector3(to_bank.x, to_bank.y, absf(bank)))
