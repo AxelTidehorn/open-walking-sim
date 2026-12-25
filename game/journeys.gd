@@ -3,7 +3,7 @@ extends RefCounted
 #   user://save.json           the session: the walk nobody has decided about yet, or a walk in free mode
 #   user://journeys/<id>.json  a journey: a session the player kept. Keeping moves the file, it never copies it
 # The profile (the photos and their notes in user://photos) is apart from both: nothing here touches it.
-# Format 2: {v, id, free, area, player, state, weather, photo}. Files from before build 22 have no v, id, free or weather and load as an
+# Format 2: {v, id, free, area, player, state, weather, photo, car}; car (car.gd where()) may be missing. Files from before build 22 have no v, id, free or weather and load as an
 # ordinary session; they are rewritten as 2 only when that walk is saved. A file from a newer version is refused and left alone.
 
 const V := 2

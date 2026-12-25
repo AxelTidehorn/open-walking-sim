@@ -57,7 +57,7 @@ global uniform vec4 g_shore_rect;  // the water grid's corner x, z and 1/width, 
 uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms cannot be arrays)
 uniform vec3 TL[4];  // lit tail lamps
 uniform vec3 HP[4];  // headlights of moving cars (traffic.gd): where they are, which way they point
-uniform vec3 HD[4];
+uniform vec3 HD[4];  // twice as long: the car one drives
 uniform sampler2D ao_map : filter_linear_mipmap, repeat_disable;  // this tile's sky-light map (world_view.gd _ao_image): R what stands there over the ground /25.5 m; G a house's base mod 25.6 m (1: a crown)
 uniform vec4 ao_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: none
 uniform int SN=0;  // lit signs and filling stations near the camera (signs.gd): place and height over the ground; colour and reach
@@ -445,6 +445,7 @@ void vertex(){
   wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   if(cls==23||cls==15||cls==10)car_n=mat3(MODEL_MATRIX)*NORMAL;
   ditch_w=cls==10&&!instanced?UV:vec2(0.);
+  if(cls==28)lp=VERTEX;
   if(cls==23)lp=VERTEX;  // a car's paint: its own space, so the dirt rides with it
   if(cls==15)car_h=h1(MODEL_MATRIX[3].xz);
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
@@ -547,11 +548,12 @@ vec3 field(vec3 a,vec3 P,float fm,float px,float near){  // near: 1 where the bl
   return c;}
 
 void fragment(){
-  int m=(cls==5||cls==12)&&col.a>1.5?4:cls;  // a trunk is SOLID, whatever its crown is
+  int m=(cls==5||cls==12)&&col.a>1.5?4:cls==28?18:cls;  // a trunk is SOLID, whatever its crown is; a car's cabin is a room
   vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));  // flat facets, like 04's depth normals
   if(dot(N,CAMERA_POSITION_WORLD-wp)<0.)N=-N;
   if(cls==10&&!instanced&&car_n.y>.2)N=normalize(car_n);
   if(cls==23||cls==15)N=normalize(dot(car_n,N)<0.?-car_n:car_n);
+  if(cls==28){vec3 n=normalize(mat3(MODEL_MATRIX)*cross(dFdx(lp),dFdy(lp)));N=dot(n,CAMERA_POSITION_WORLD-wp)<0.?-n:n;}  // half a metre from the eye wp is too coarse to take it from
   if(is_line)N=vec3(0.,1.,0.);
   if(cls==12&&instanced&&abs(col.a-.8)<.02)N=normalize(N*.3+vec3(0.,1.,0.));  // uncut grass is lit as the lawn it stands in
   if(cls==12&&instanced&&col.a>.955&&col.a<.995)N=normalize(N*.35+normalize(lp+vec3(0.,.001,0.)));  // a broadleaf crown: light rounds a clump instead of breaking at its facets
@@ -691,13 +693,15 @@ void fragment(){
     if(m==3)cov=step(.6,g_snow)*.8;
     a=mix(a,vec3(.92,.94,.98)*(.95+.05*h1(floor(P.xz*9.))),cov);}
   if(m==26)a=col.a>.75?col.rgb*(col.a>.9?2.2:1.6):col.rgb*(col.a>.25?.7:1.);  // no snow on them
+  bool mirror=cls==28&&col.a<.5;  // shortcut: a car's mirrors show the sky and the ground, not the road behind; that takes a second view of the world
+  if(mirror){vec3 R=reflect(normalize(P-CAMERA_POSITION_WORLD),N);a=mix(g_sky_hor,g_sky_top,clamp(R.y*1.5,0.,1.))*.85;a=mix(vec3(dot(g_gnd,vec3(.33)))*.8,a,smoothstep(-.01,.01,R.y));}
   bool neon=false;
   if(m==27&&col.a>.1){float late=floor((ceil(col.a*5.-.03)/5.-col.a)/.02+.5);neon=g_lamp_i>.05&&(late<.5||late+g_shut<3.5);  // a lit sign: by day its plastic, and glass tubes gone pale
     float k=col.a,t=TIME;bool tube=k>.9||k<.5;
     if(k>.3&&k<.5&&(fract(t*.13)<.12?h1(vec2(floor(t*17.),3.))<.55:h1(vec2(floor(t*3.),5.))<.06))neon=false;  // one that will not quite start
     if(k<.3&&fract((P.x+P.z)*1.1+floor(t*6.)/3.)<.34)neon=false;  // bulbs that run
     a=neon?(tube?col.rgb*1.8+.1:col.rgb*1.25):k<.7&&k>.5?vec3(.86):tube?mix(col.rgb,vec3(.62),.5)*.8:col.rgb*.92;}
-  bool emis=m==27?neon:m==26?col.a>.75:m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
+  bool emis=mirror?true:m==27?neon:m==26?col.a>.75:m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
   vec3 li=g_amb*(.62+.38*N.y)+g_gnd*(.5-.5*N.y);  // sky/ground ambient, as in 04
   vec3 ib=max(vec3(g_ibl_r.x+dot(g_ibl_r.yzw,N),g_ibl_g.x+dot(g_ibl_g.yzw,N),g_ibl_b.x+dot(g_ibl_b.yzw,N)),vec3(.02));
   vec3 ib0=vec3(g_ibl_r.x,g_ibl_g.x,g_ibl_b.x);
@@ -712,7 +716,8 @@ void fragment(){
       ex+=am*g_lamp_col*g_lamp_i*g_fx*at*(smoothstep(-.2,.35,k)*max(0.,dot(N,v/dl))*1.7+.12)*smoothstep(26.,16.,dl);}  // range like the engine spots, or 24 faint glows sum to an orange cast
     for(int i=0;i<4;i++){if(TL[i].y<0.)continue;vec3 v=TL[i]-P;float dl=length(v);ex+=a*tail_col*g_fx*(max(0.,dot(N,v/dl))*1.4+.15)/(1.+dl*dl*1.1);}
     if(g_lamp_i>0.)for(int i=0;i<4;i++){if(HP[i].y<0.)continue;vec3 v=P-HP[i];float dl=length(v);vec3 u=v/dl;  // a white cone from the nose: the road in front lights up as a wedge
-      float cone=smoothstep(.9,.985,dot(u,HD[i]));
+      float cone=smoothstep(.9,.985,dot(u,normalize(HD[i])));
+      if(dot(HD[i],HD[i])>2.)cone*=.1+.9*smoothstep(3.,22.,dl);  // from behind the wheel the road by the bonnet blinded
       ex+=(a*2.4+.05)*vec3(1.,.97,.88)*g_lamp_i*g_fx*cone*(.3+.7*clamp(-dot(N,u)*5.,0.,1.))*1.6/(1.+dl*dl*.012)*smoothstep(45.,25.,dl);}}
   if(g_lamp_i>0.&&!emis&&m!=1&&m!=18)for(int i=0;i<32;i++){if(WN[i].y<-999.)continue;  // light from lit windows: a fan on the ground in front, fading over ~4 m
     vec3 v=WN[i].xyz-P;if(WN[i].w>9.){float l=length(v);if(WN[i].w>=12.){  // the bonfire: far round it, and never still

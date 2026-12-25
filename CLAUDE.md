@@ -40,7 +40,7 @@ No general architecture without a concrete need: no managers or abstraction laye
 Still deferred until there is a concrete need and a scoped plan: a full creator editor, a community library of places, accounts/publishing/online infrastructure, full-scale streaming and geographic packaging, general content and modding systems. Existing GitHub issues keep their scope.
 
 ## Quality
-- Car models are the user's own: never model a car or choose one to add. No badges or recognisable makes (D-019).
+- Car models are the user's own: never model a car or choose one to add. No badges or recognisable makes (D-019). The inside of the player's car is code, at the user's request (D-035).
 - Run the relevant tests after changes (`game/tests/`, `game/tests/regression.sh`) and check existing features still work.
 - Rendering must keep working in Godot's Mobile renderer and later in Compatibility (web export). PC is the main platform (D-010); the iPad is only the user's test device, not a target. Watch performance and visual regressions.
 - Keep verified results, assumptions and open questions apart.

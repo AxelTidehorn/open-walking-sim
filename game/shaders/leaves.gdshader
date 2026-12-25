@@ -10,6 +10,7 @@ global uniform vec3 g_sun;
 global uniform vec4 g_drift;  // metres the wind has carried things over x, z; the crowns' swing; the gust now (atmosphere.gd blow)
 uniform float mode = 0.;
 uniform float amount;
+uniform float clear;  // metres round the eyes with none, in a car
 const vec3 BOX = vec3(26., 14., 26.);
 
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -32,7 +33,7 @@ void vertex() {
 		vec3 rel = mod(base - cam, BOX) - BOX * .5;
 		float d = length(rel);
 		float spin = TIME * (1.5 + h.z * 2.) + id;
-		float sz = .11 * step(h.z, clamp(amount, 0., 1.)) * step(.8, d);
+		float sz = .11 * step(h.z, clamp(amount, 0., 1.)) * step(max(.8, clear), d);
 		vec4 vc = VIEW_MATRIX * vec4(cam + rel, 1.);
 		float c = cos(spin * .6), s = sin(spin * .6);
 		vec2 q = VERTEX.xy * vec2(.35 + .65 * abs(sin(spin)), 1.);  // it flips as it tumbles
