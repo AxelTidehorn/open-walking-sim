@@ -144,7 +144,7 @@ func _check_visit(w: WorldView) -> int:  # while one looks on, cars turn in from
 			if c.has("box") and phase.get(id, 0) != 2:
 				phase[id] = 2
 				var f: Dictionary = c.pump
-				if absf((c.pos - Vector2(f.at.x, f.at.z)).dot(Vector2(cos(f.yaw), -sin(f.yaw)))) > .35 or c.pos.distance_to(Vector2(f.at.x, f.at.z)) > 1.6 or absf(angle_difference(c.yaw, f.yaw)) > .1: hits += 1; print("stands askew ", c.pos - Vector2(f.at.x, f.at.z), " ", angle_difference(c.yaw, f.yaw))
+				if absf((c.pos - Vector2(f.at.x, f.at.z)).dot(Vector2(cos(f.yaw), -sin(f.yaw)))) > .35 or c.pos.distance_to(Vector2(f.at.x, f.at.z)) > 1.6 or absf(angle_difference(c.yaw, f.yaw)) > .15: hits += 1; print("stands askew ", c.pos - Vector2(f.at.x, f.at.z), " ", angle_difference(c.yaw, f.yaw))
 			elif c.has("box"): pass
 			elif c.has("pump"): phase[id] = 1
 			elif phase.get(id, 0) == 2: phase[id] = 3

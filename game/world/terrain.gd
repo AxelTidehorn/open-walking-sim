@@ -57,7 +57,7 @@ var bridge_spans := []  # [end, end, the widest water half width that passes bet
 var bridge_ends := {}  # Vector2i lookup cell -> Array of [end, direction away from the bridge, level, half width, level at the far end, abut()]: where a road meets a bridge (_bridges)
 var road_segs := {}  # Vector2i lookup cell -> Array of [a, b, level_a, level_b, half width incl. verge]
 var ditch_segs := {}  # Vector2i lookup cell -> Array of [a, b, half width incl. verge, whether a ditch follows it]: every way, and the edges of car parks and yards (_ditches)
-var field_lines := []  # [a, b] of each ditch between two parcels of a field: set by the generator before shape() (generator.gd _parcels)
+var field_lines := []  # [a, b, where the tractor crosses] of each ditch between two parcels of a field: set by the generator before shape() (generator.gd _parcels)
 var field_segs := {}  # Vector2i lookup cell -> those
 var house_pts := {}  # Vector2i lookup cell -> corners of houses: no open ditch near one
 var rails := []  # {p: PackedVector2Array every ~4 m, f: PackedFloat32Array formation height}
@@ -626,6 +626,7 @@ const DITCH_AT := 1.15  # its middle, from the edge of the road's verge
 const DITCH_ROADS := ["unclassified", "residential", "tertiary", "secondary"]
 const DITCH_HOUSE := 32.0  # none this near a house, whole 8 m further off
 const FIELD_DITCH := 1.5  # half the width of a ditch between fields
+const FIELD_WAY := 2.2  # and of the tractor's way over it
 const DITCH_WALK := 62.0  # the same along a road that has sidewalks by houses (generator.gd _built_up): they reach out this far
 
 func _ditches(D: Dictionary) -> void:
@@ -692,12 +693,15 @@ func ditch(p: Vector2) -> float:  # how much a ditch lowers the ground at p
 		else: other = minf(other, l)
 	var k := 0.0
 	var mid := INF  # to the middle of the nearest ditch between fields
-	for l in field_segs.get(_gc(p), []): mid = minf(mid, p.distance_to(Geometry2D.get_closest_point_to_segment(p, l[0], l[1])))
+	var over := 1.0  # 0 on a tractor's way over it
+	for l in field_segs.get(_gc(p), []):
+		mid = minf(mid, p.distance_to(Geometry2D.get_closest_point_to_segment(p, l[0], l[1])))
+		over = minf(over, smoothstep(FIELD_WAY - .4, FIELD_WAY + .6, p.distance_to(l[2])))
 	if other < .3 or ((d < .05 or d > ROAD_SHOULDER) and mid > FIELD_DITCH): return 0.0
 	var wide := wobble(p + org, 1.0) / 1.3  # .54..1: dug by hand and long since grown over, nowhere quite as wide or as deep
 	if d > .05 and d < ROAD_SHOULDER: k = minf(smoothstep(.05, 1.0, d), smoothstep(lerpf(1.6, 2.6, wide), 1.3, d))
 	if mid < FIELD_DITCH and d > .05:  # runs out into the road's own ditch
-		k = maxf(k, smoothstep(FIELD_DITCH, .2, mid) * smoothstep(.05, 1.0, d))
+		k = maxf(k, smoothstep(FIELD_DITCH, .2, mid) * smoothstep(.05, 1.0, d) * over)
 		room = maxf(room, DITCH_HOUSE)
 	k *= (.6 + .4 * wide) * smoothstep(.3, 1.4, other)
 	for q in house_pts.get(_gc(p), []):
