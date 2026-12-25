@@ -44,6 +44,7 @@ global uniform vec2 g_wind;  // the wind now, m/s on x, z (atmosphere.gd): crown
 global uniform vec4 g_drift;  // metres the wind has carried things over x, z; the crowns' swing; the gust now (atmosphere.gd blow)
 global uniform float g_dew;  // dew on the grass, 0..1 (atmosphere.gd): clear, mild mornings
 global uniform float g_stakes;  // 1 while the snow stakes are out (atmosphere.gd)
+global uniform vec2 g_yule;  // Christmas lights (yule.gd): the share of the houses that have theirs up, and of those the share lit now (atmosphere.gd)
 global uniform float g_dirt;  // how dirty the season leaves the cars (atmosphere.gd SEASONS dirt): dust in summer, mud and road salt in the cold months
 global uniform float g_puddle;  // the ground's wetness after rain (atmosphere.gd moist): puddles on roads and gravel
 global uniform float g_rain;
@@ -57,7 +58,7 @@ uniform vec3 HP[4];  // headlights of moving cars (traffic.gd): where they are, 
 uniform vec3 HD[4];
 uniform sampler2D ao_map : filter_linear_mipmap, repeat_disable;  // this tile's sky-light map (world_view.gd _ao_image): R what stands there over the ground /25.5 m; G a house's base mod 25.6 m (1: a crown)
 uniform vec4 ao_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: none
-uniform vec4 WN[32];  // nearest lit ground-floor windows: centre, outward angle (main.gd)
+uniform vec4 WN[32];  // nearest lit ground-floor windows: centre, outward angle (main.gd); an angle of 10 or 11 is a string of Christmas lights, warm or cold, that shines all round
 uniform sampler2D field_map : filter_linear, repeat_disable;  // this tile's arable land (generator.gd _fields): 1 on the land cover's arable points
 uniform vec4 field_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no fields
 uniform vec4 FP[128];  // the parcels' seeds: x, z, crop (Crops.NAMES), row angle; a point belongs to the nearest
@@ -382,6 +383,14 @@ void vertex(){
     VERTEX.xz=vec2(VERTEX.x*h.y+VERTEX.z*h.x,-VERTEX.x*h.x+VERTEX.z*h.y);NORMAL.xz=vec2(NORMAL.x*h.y+NORMAL.z*h.x,-NORMAL.x*h.x+NORMAL.z*h.y);
     VERTEX.xz+=p/s;VERTEX.y+=.006*sin(TIME*1.7+h1(o)*9.)/s;
     if(g_snow>.6)VERTEX=vec3(0.);}
+  bool lamp=false;vec3 lamp_c=INSTANCE_CUSTOM.rgb;
+  if(cls==26){float k=fract(INSTANCE_CUSTOM.a);  // Christmas lights: k is the house's own
+    if(k>=g_yule.x)VERTEX=vec3(0.);
+    else if(COLOR.a>.1){lamp=fract(k*7.13+.31)<g_yule.y;
+      if(COLOR.a>.9){float i=floor(VERTEX.z*5.);vec3 c=vec3(0.,0.,(i+.5)*.2);  // a bulb on a string: drawn at least a pixel wide, or it would flicker far off
+        float r=max(.034,.8*g_pxk*distance((MODEL_MATRIX*vec4(c,1.)).xyz,MAIN_CAM_INV_VIEW_MATRIX[3].xyz));
+        VERTEX=c+inverse(mat3(MODEL_MATRIX))*((VERTEX-c)*20.*r);
+        if(INSTANCE_CUSTOM.a>=1.){float n=mod(i+floor(h1(MODEL_MATRIX[3].xz)*4.),4.);lamp_c=n<1.?vec3(1.,.2,.12):n<2.?vec3(.25,.9,.3):n<3.?vec3(.3,.5,1.):vec3(1.,.75,.2);}}}}
   if(cls==25&&g_stakes<.5)VERTEX=vec3(0.);  // snow stakes: out October to May
   if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*16.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
   int part=instanced&&(cls==5||cls==12)?int(COLOR.a*32.+.5):32;  // what this corner of a tree is (generator.gd _tree); 32: not one
@@ -429,6 +438,7 @@ void vertex(){
     ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.w,ls.z*k.y));}
   if(stem){lp=vec3(VERTEX.x,VERTEX.y,VERTEX.z)*length(MODEL_MATRIX[0].xyz);car_h=h1(MODEL_MATRIX[3].xz);}
   if(cls!=24)col=stem?vec4(COLOR.rgb,2.+float(part)):instanced&&cls!=21?INSTANCE_CUSTOM:COLOR;  // the standing crop set its own above
+  if(cls==26)col=COLOR.a>.1?vec4(lamp_c*COLOR.rgb,lamp?COLOR.a>.9?1.:.8:.5):vec4(COLOR.rgb,0.);
   float shabby=0.;
   if(instanced&&cls==6){float q=floor(col.a*.5);col.a-=2.*q;shabby=q/8.;lp=VERTEX;}  // street_wear.gd neglected()
   if(instanced && cls==6 && col.a<.95){ // picket_colour: board centres at .185 + .2*i, rails sit behind them
@@ -655,7 +665,8 @@ void fragment(){
     if(m==2)cov*=.8+.15*vn(P.xz*.15);  // packed snow on the road, a little greyer in soft patches; a hard-edged pattern showed the road polygons as lilac planes
     if(m==3)cov=step(.6,g_snow)*.8;
     a=mix(a,vec3(.92,.94,.98)*(.95+.05*h1(floor(P.xz*9.))),cov);}
-  bool emis=m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
+  if(m==26)a=col.a>.75?col.rgb*(col.a>.9?2.2:1.6):col.rgb*(col.a>.25?.7:1.);  // no snow on them
+  bool emis=m==26?col.a>.75:m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
   vec3 li=g_amb*(.62+.38*N.y)+g_gnd*(.5-.5*N.y);  // sky/ground ambient, as in 04
   vec3 ib=max(vec3(g_ibl_r.x+dot(g_ibl_r.yzw,N),g_ibl_g.x+dot(g_ibl_g.yzw,N),g_ibl_b.x+dot(g_ibl_b.yzw,N)),vec3(.02));
   vec3 ib0=vec3(g_ibl_r.x,g_ibl_g.x,g_ibl_b.x);
@@ -673,7 +684,8 @@ void fragment(){
       float cone=smoothstep(.9,.985,dot(u,HD[i]));
       ex+=(a*2.4+.05)*vec3(1.,.97,.88)*g_lamp_i*g_fx*cone*(.3+.7*clamp(-dot(N,u)*5.,0.,1.))*1.6/(1.+dl*dl*.012)*smoothstep(45.,25.,dl);}}
   if(g_lamp_i>0.&&!emis&&m!=1&&m!=18)for(int i=0;i<32;i++){if(WN[i].y<-999.)continue;  // light from lit windows: a fan on the ground in front, fading over ~4 m
-    vec3 v=WN[i].xyz-P;vec2 n=vec2(cos(WN[i].w),sin(WN[i].w));float d=-dot(v.xz,n),lat=abs(dot(v.xz,vec2(-n.y,n.x)));
+    vec3 v=WN[i].xyz-P;if(WN[i].w>9.){float l=length(v);if(l<6.)ex+=a*(WN[i].w>10.5?vec3(.62,.78,1.):vec3(1.,.66,.32))*g_lamp_i*g_fx*.55*exp(-l*.5)*smoothstep(6.,3.,l)*(.3+.7*max(0.,dot(N,v/l)));continue;}
+    vec2 n=vec2(cos(WN[i].w),sin(WN[i].w));float d=-dot(v.xz,n),lat=abs(dot(v.xz,vec2(-n.y,n.x)));
     if(d<-.05||d>6.)continue;float dl=length(v);
     ex+=a*win_col*g_lamp_i*g_fx*1.5*smoothstep(.1,.45,d)*exp(-d*.55)*smoothstep(.75+d*.5,.25+d*.3,lat)*(.35+.65*max(0.,dot(N,v/dl)))*step(-.3,v.y);}  // only what lies below the window
   float keep=1.;

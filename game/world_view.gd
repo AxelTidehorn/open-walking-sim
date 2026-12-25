@@ -13,6 +13,7 @@ var root: Node3D  # everything this world adds: freeing it removes the world (ch
 var post: ShaderMaterial
 var gen: WorldGenerator  # the first tile's generator (Moheda's only one; traffic and leaves read it)
 var snowy := true  # show_snow()
+var festive := true  # show_yule()
 var finches := false  # show_finches()
 var tiles := []  # {k, gen, o: Vector2 its centre, half, sides, map, grids, node, water, mats}: the place's loaded squares, each built in its own metres (Areas tiles); the first is the place's own and stays
 var into: Node3D  # the layer the tile being added draws into: moved to the tile's centre
@@ -45,6 +46,8 @@ var heads: Array[Vector3] = []
 var tails: Array[Vector3] = []
 var chimneys: Array[Vector3] = []  # the houses' chimney tops (smoke.gd)
 var posts: Array[Vector3] = []  # the tops of the picket fences' posts
+var glows := []  # Christmas lights that shine on the snow round them [place, the house's own number, 10 warm or 11 cold] (Yule)
+var yule_key := Vector2.ZERO  # Atmosphere.yule as last applied
 var windows := []  # ground-floor windows [centre, outward angle, lit value]; lit ones throw light on the ground
 var dyn_tails: Array[Vector3] = []  # the lit tail lamps of moving cars and trucks (traffic.gd): with the parked ones, the nearest NT take TL
 var tails_lit := false
@@ -312,6 +315,7 @@ func _drop(t: Dictionary) -> void:  # a tile left behind: its nodes, collision a
 	tails.assign(tails.filter(func(q: Vector3) -> bool: return not mine.call(q)))
 	chimneys.assign(chimneys.filter(func(q: Vector3) -> bool: return not mine.call(q)))
 	posts.assign(posts.filter(func(q: Vector3) -> bool: return not mine.call(q)))
+	glows = glows.filter(func(q: Array) -> bool: return not mine.call(q[0]))
 	windows = windows.filter(func(w: Array) -> bool: return not mine.call(w[0]))
 	obstacles = obstacles.filter(func(b: Dictionary) -> bool: return not mine.call(Vector3(float(b.x), 0, float(b.z))))
 	lamp_lights.assign(lamp_lights.filter(func(l: SpotLight3D) -> bool: return not node.is_ancestor_of(l)))
@@ -388,6 +392,9 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 				for i: int in idx:
 					shared[k].xforms.append(g.xforms[i].scaled_local(g.far_fit))
 					shared[k].cols.append(g.cols[i])
+			if g.cls == WorldGenerator.YULE:
+				mi.add_to_group("yule")
+				mi.visible = festive
 			if g.has("flat"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if g.cls == WorldGenerator.BIRD:
 				# Shader movement can carry the bill outside the rest mesh, especially when swimming.
@@ -421,6 +428,7 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 		lamp_lights.append(s)
 	for p in W.chimneys: chimneys.append(p + o3)
 	for p in W.get("posts", []): posts.append(p + o3)
+	for q in W.get("glows", []): glows.append([q[0] + o3, q[1], q[2]])
 	for w in W.windows: windows.append([w[0] + o3] + w.slice(1))
 	for p in W.tails:
 		tails.append(p + o3)
@@ -1050,6 +1058,12 @@ func show_snow(on: bool) -> void:  # the banks lie under the ground without snow
 	root.get_tree().call_group("snowbanks", "set_visible", on)
 
 
+func show_yule(on: bool) -> void:  # the Christmas lights (Yule): not drawn at all outside their season
+	if on == festive: return
+	festive = on
+	root.get_tree().call_group("yule", "set_visible", on)
+
+
 func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights and lit windows follow the look; true when the lit windows were refiltered
 	for s in lamp_lights:
 		s.visible = atm.lit and fx
@@ -1058,11 +1072,14 @@ func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights an
 	tails_sent = []  # sent afresh by the next update_near
 	var refiltered := false
 	var wk: float = roundf(atm.win * 50) / 50 if atm.lit else -1.0
-	if wk != win_key:  # windows light up as it gets dark: refilter only when the share has moved
+	var yk := atm.yule_now if atm.lit else Vector2.ZERO
+	if wk != win_key or yk != yule_key:  # windows light up as it gets dark: refilter only when the share has moved
 		win_key = wk
+		yule_key = yk
 		lit_windows.clear()
 		lit_cells.clear()
 		for w in windows: if w[2] < atm.win and atm.lit: lit_windows.append(Vector4(w[0].x, w[0].y, w[0].z, w[1]))
+		for q in glows: if q[1] < yk.x and fposmod(q[1] * 7.13 + .31, 1.0) < yk.y: lit_windows.append(Vector4(q[0].x, q[0].y, q[0].z, q[2]))  # the same rule as world.gdshader's bulbs
 		for w in lit_windows: _bin(lit_cells, Rect2(w.x, w.z, 0, 0), LIT_CELL, w)
 		refiltered = true
 	for o in tail_lights: o.visible = atm.lit and fx

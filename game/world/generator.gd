@@ -43,6 +43,7 @@ const Crops := preload("res://world/crops.gd")
 const SWARD := 24  # the standing crop round the walker (sward.gd)
 const CROP := 22  # what grows on a field (_fields): the crop's side at a parcel's edge, its top raised by the crop's height on the day (world.gdshader); wrapped bales (instanced) shown only in their months
 const STAKE := 25  # a snow stake: like SOLID, out from October to May (world.gdshader, g_stakes)
+const YULE := 26  # Christmas lights (yule.gd): shown in winter (world.gdshader, g_yule)
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
 const FH := 2.8  # floor height
@@ -106,7 +107,7 @@ var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keepin
 var poi := []  # OSM's named places, [kind, name, x, z]: _archetype reads them before the buildings are drawn
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], posts = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = "", solid_h = {}, chimneys = []}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], posts = [], glows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = "", solid_h = {}, chimneys = []}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
@@ -661,6 +662,7 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 
 
 var bell_nodes := []  # D.towers
+var panes := []  # every window: [the middle of its sill, outward, whether one sees in, floor, building], for what stands in it (Yule)
 var eaves := []  # where gutters hang (Gutters)
 var halls: Halls
 var churches: RefCounted  # Churches: what each church looks like, and the churchyard walls
@@ -712,6 +714,8 @@ func release_build_buffers() -> void:  # once WorldView has made its meshes and 
 	geo.clear()
 	near_geo.clear()
 	lamp_groups.clear()
+	panes.clear()
+	eaves.clear()
 
 
 func build(D: Dictionary) -> Dictionary:
@@ -783,6 +787,7 @@ func build(D: Dictionary) -> Dictionary:
 	_school_yards()
 	_free_cars()
 	_draw_cars()
+	Yule.draw(self)
 	_lap("snow, props, signs")
 	_clear_ways()
 	_rough_grass()
@@ -1036,6 +1041,7 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			_sill(Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), at.call(s, 0, 0)), hk, lit)
 			to_near = false
 			open_wins.append(Vector3(at.call(s, 0, 0).x, at.call(s, 0, 0).z, lit))  # where, and its lit share: the room's lamps go on with it
+		if not h[5] or hk >= .6: panes.append([at.call(s, 0, y0), nrm, h[5], h[0], si])
 		if h[0] == 0: out.windows.append([at.call(s, 0, y0 + .6), atan2(nrm.y, nrm.x), roundf(lit * 255) / 255, h[5] and hk >= .6])  # and whether you see in over an empty sill (_sill). Ground floor: lit ones light the ground (world.gdshader); 8-bit like the glass alpha
 		panel.call(SOLID, trim, s, .035, y0, y1, .07)  # cross bars
 		panel.call(SOLID, trim, s, .5, y0 + .72, y0 + .78, .07)
@@ -2182,7 +2188,7 @@ func _plots() -> void:
 				var e1: Vector2 = e[1]
 				for cell in _cells(Rect2(e0, Vector2.ZERO).expand(e1).grow(1)): fence_grid.get_or_add(cell, []).append(e)
 				if none: continue  # open here, and the neighbour puts nothing on the line either
-				plot_fence.append([e0, e1, i, H.width / 2 if kind in [1, 2] else .05])
+				plot_fence.append([e0, e1, i, H.width / 2 if kind in [1, 2] else .05, 1.0 if kind == 0 else 0.0])
 				var ang := atan2(-(e1 - e0).y, (e1 - e0).x)
 				match kind:
 					0:
@@ -2288,7 +2294,7 @@ func _drawn_along(a: Vector2, b: Vector2) -> Array:
 
 var plots := {}  # solid -> its plot
 var fence_grid := {}  # cell -> the plot fence sections [a, b] there, so that a shared line is drawn once and no tree stands in one
-var plot_fence := []  # every section of plot fence and hedge drawn: [a, b, building, half its thickness]
+var plot_fence := []  # every section of plot fence and hedge drawn: [a, b, building, half its thickness, a picket fence's height or 0]
 var sheds := {}  # house -> the outbuildings on its plot: each belongs to the nearest house within 15 m
 func _own_sheds() -> void:
 	for j in out.solids.size():

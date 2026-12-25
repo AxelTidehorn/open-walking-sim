@@ -15,7 +15,7 @@ static func add(g: WorldGenerator, c: Vector3, u: Vector2, n: Vector2, o: float,
 	var age: int = look.get("age", Region.MID)
 	if age == Region.OLD and k < look.region.no_gutter: return
 	var col: Color = fc.col if age == Region.OLD else fc.trim if WorldGenerator._hash(fc.x, fc.z, 151) < .6 else Color("#8d9194")  # else bare zinc
-	g.eaves.append({c = c, u = u, n = n, o = o, hl = hl, ends = ends, col = Color(col, 1.0)})
+	g.eaves.append({si = g.out.solids.size() - 1, c = c, u = u, n = n, o = o, hl = hl, ends = ends, col = Color(col, 1.0)})
 
 
 static func draw(g: WorldGenerator) -> void:
