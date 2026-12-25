@@ -26,7 +26,7 @@ Leta efter fem saker som kan göra en gata mer bekant vid nästa promenad.
 
 | Detalj | Placering | Hur den styrs |
 | --- | --- | --- |
-| Blekt butiksskylt | Några namnskyltar på fasader. Text och trafikskyltar behåller färgen. | `faded_board` blandar in en varm, matt ton på bakgrunden och avstår om skillnaden i ljushet mot texten blir för liten. |
+| Blekt butiksskylt | Några namnskyltar på fasader (sedan bygge 50 de lysande i `signs.gd`). Text och trafikskyltar behåller färgen. | `faded_board` blandar in en varm, matt ton på bakgrunden och avstår om skillnaden i ljushet mot texten blir för liten. |
 | Gammalt klistermärke | Ett elskåp med ett litet vikt hörn på märket. | Ungefär 16 procent av skåpen. En lucka får antingen tusch eller klistermärke. |
 | Gräs vid trottoaren | I ytterkanten av upphöjda gångbanor, där de möter marken. | Ungefär 8,5 procent av lämpliga kantsegment. Ramper och brodäck väljs bort. |
 | Rinnmärken | Två avsmalnande stråk under ena änden av ett fönsterbleck. | Ungefär 8 procent av lämpliga bottenvåningsfönster. Stråken tonas ut ovanför sockeln. |

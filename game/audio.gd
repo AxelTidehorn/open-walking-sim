@@ -176,6 +176,14 @@ func thunder(k: float) -> void:  # k 0..1: far off and dull .. over the next str
 	_play([sky_p], thunders[0 if k > .7 or rng.randf() < .5 else 1], lerpf(-24.0, -7.0, k) + (linear_to_db(maxf(master, .01))), rng.randf_range(.8, 1.0))
 
 
+func bang(k: float) -> void:  # a firework, k 0..1 far to near: the sharp clap of the shorter thunder, played fast (Experiment, unheard)
+	var p: AudioStreamPlayer = one_shots[rng.randi() % one_shots.size()]
+	p.stream = thunders[1]
+	p.volume_db = lerpf(-26.0, -10.0, k) + linear_to_db(maxf(master, .01))
+	p.pitch_scale = rng.randf_range(1.7, 2.6)
+	p.play(.62)
+
+
 func shutter(secs: float) -> void:
 	_play(one_shots, shutter_a, -6.0, 1.0)
 	if secs > .05: get_tree().create_timer(secs).timeout.connect(func(): _play(one_shots, shutter_b, -10.0, 1.0))

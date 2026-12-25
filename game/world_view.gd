@@ -21,6 +21,7 @@ var spawn := Vector3.ZERO
 var keep_build := false  # true: the generators keep their mesh arrays after build() (tests that inspect them)
 var solids := {}  # 4 m cell -> [PackedVector2Array, Rect2] of the houses that reach into it, grown by the walker's radius (the first tile's; each tile has its own, t.grids)
 var obstacles: Array = []  # boxes {x, z, r, hl, hw}: parked cars, benches and the like (traffic.gd reads them too)
+var fire := Vector4(0, -1000, 0, 0)  # a big fire (festivals.gd): its place, and 12 + how high it burns
 var obstacle_cells := {}  # 4 m cell -> the obstacles that reach into it
 var walls := {}  # 4 m cell -> [a, b, r] from the generator's walls that reach into it, grown by the walker's radius
 const WALL_CELL := 4.0  # blocked() looks only in the walker's own cell
@@ -46,6 +47,7 @@ var heads: Array[Vector3] = []
 var tails: Array[Vector3] = []
 var chimneys: Array[Vector3] = []  # the houses' chimney tops (smoke.gd)
 var posts: Array[Vector3] = []  # the tops of the picket fences' posts
+var signs := []  # what lit signs and filling stations throw [place, height over the ground, colour, reach, a station's lamps, under its roof] (Signs)
 var glows := []  # Christmas lights that shine on the snow round them [place, the house's own number, 10 warm or 11 cold] (Yule)
 var yule_key := Vector2.ZERO  # Atmosphere.yule as last applied
 var windows := []  # ground-floor windows [centre, outward angle, lit value]; lit ones throw light on the ground
@@ -315,6 +317,7 @@ func _drop(t: Dictionary) -> void:  # a tile left behind: its nodes, collision a
 	tails.assign(tails.filter(func(q: Vector3) -> bool: return not mine.call(q)))
 	chimneys.assign(chimneys.filter(func(q: Vector3) -> bool: return not mine.call(q)))
 	posts.assign(posts.filter(func(q: Vector3) -> bool: return not mine.call(q)))
+	signs = signs.filter(func(q: Array) -> bool: return not mine.call(q[0]))
 	glows = glows.filter(func(q: Array) -> bool: return not mine.call(q[0]))
 	windows = windows.filter(func(w: Array) -> bool: return not mine.call(w[0]))
 	obstacles = obstacles.filter(func(b: Dictionary) -> bool: return not mine.call(Vector3(float(b.x), 0, float(b.z))))
@@ -429,6 +432,7 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 	for p in W.chimneys: chimneys.append(p + o3)
 	for p in W.get("posts", []): posts.append(p + o3)
 	for q in W.get("glows", []): glows.append([q[0] + o3, q[1], q[2]])
+	for q in W.get("signs", []): signs.append([q[0] + o3, q[1], q[2], q[3], q[4].map(func(l: Vector3) -> Vector3: return l + o3), q[5] + o3])
 	for w in W.windows: windows.append([w[0] + o3] + w.slice(1))
 	for p in W.tails:
 		tails.append(p + o3)
@@ -453,8 +457,7 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 		b.x = float(b.x) + o.x
 		b.z = float(b.z) + o.y
 		obstacles.append(b)
-		var rad := Vector2(float(b.hw) + BODY, float(b.hl) + BODY).length()
-		_bin(t.grids.obst, Rect2(float(b.x) - rad, float(b.z) - rad, 2 * rad, 2 * rad), WALL_CELL, b)
+		_bin(t.grids.obst, _reach(b), WALL_CELL, b)
 	for wi in W.walls.size():
 		if wi % 100 == 0:
 			await _pace()
@@ -808,6 +811,18 @@ func blocked(x: float, z: float, foot := INF) -> bool:  # would the walker's bod
 	return false
 
 
+static func _reach(b: Dictionary) -> Rect2:
+	var rad := Vector2(float(b.hw) + BODY, float(b.hl) + BODY).length()
+	return Rect2(float(b.x) - rad, float(b.z) - rad, 2 * rad, 2 * rad)
+
+
+func block(b: Dictionary) -> void: _bin(tiles[0].grids.obst, _reach(b), WALL_CELL, b)  # an obstacle that comes and goes, on the place's first tile
+
+
+func unblock(b: Dictionary) -> void:
+	for c in tiles[0].grids.obst.values(): c.erase(b)
+
+
 func _blocked_in(g: Dictionary, q: Vector2, c: Vector2i, foot: float) -> bool:  # one tile's houses, walls and obstacles; a body at a seam can touch the next tile's
 	var x := q.x
 	var z := q.y
@@ -1086,6 +1101,27 @@ func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights an
 	return refiltered
 
 
+func _near_signs(me: Vector3) -> void:  # shortcut: sorts all of a place's signs, some hundred, six times a second; bin them like the windows when a place has thousands
+	var near := signs.filter(func(q: Array) -> bool: return q[0].distance_squared_to(me) < 14400.0)
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0].distance_squared_to(me) / a[3] < b[0].distance_squared_to(me) / b[3])
+	var at: Array[Vector4] = []
+	var how: Array[Vector4] = []
+	for i in 12:  # world.gdshader SG
+		var q: Array = near[i] if i < near.size() else [Vector3.ZERO, 0.0, Color.BLACK, 0.0]
+		at.append(Vector4(q[0].x, q[0].y, q[0].z, q[1]))
+		how.append(Vector4(q[2].r, q[2].g, q[2].b, q[3]))
+	for m in world_mats:
+		m.set_shader_parameter("SN", mini(near.size(), 12))
+		m.set_shader_parameter("SG", at)
+		m.set_shader_parameter("SH", how)
+	var station := signs.filter(func(q: Array) -> bool: return not q[4].is_empty() and q[0].distance_squared_to(me) < 90000.0)
+	station.sort_custom(func(a: Array, b: Array) -> bool: return a[0].distance_squared_to(me) < b[0].distance_squared_to(me))
+	post.set_shader_parameter("pump", Vector4(station[0][5].x, station[0][5].y, station[0][5].z, 1.0) if station else Vector4.ZERO)
+	if station:
+		post.set_shader_parameter("pump_col", Vector3(station[0][2].r, station[0][2].g, station[0][2].b) / 3.2)
+		post.set_shader_parameter("PL", PackedVector3Array(station[0][4]))
+
+
 func update_near(me: Vector3, frame_n: int) -> void:  # the nearest lamps and lit windows go to the shaders
 	var nl := near_lamps(me)
 	if not is_same(nl, lamps_sent):  # the same lamps as last frame: the shaders have them
@@ -1126,8 +1162,10 @@ func update_near(me: Vector3, frame_n: int) -> void:  # the nearest lamps and li
 			m.set_shader_parameter("HP", hp)
 			m.set_shader_parameter("HD", hd)
 	if frame_n % 10 == 0:  # the nearest lit windows; thousands of them, so pre-filtered and not every frame
+		_near_signs(me)
 		var cand := near_windows(me)
 		cand.sort_custom(func(a: Vector4, b: Vector4) -> bool: return Vector2(a.x - me.x, a.z - me.z).length_squared() < Vector2(b.x - me.x, b.z - me.z).length_squared())
 		var wn: Array[Vector4] = []
+		if fire.y > -999.0: cand.push_front(fire)
 		for i in NW: wn.append(cand[i] if i < cand.size() else Vector4(0, -1000, 0, 0))
 		for m in world_mats: m.set_shader_parameter("WN", wn)

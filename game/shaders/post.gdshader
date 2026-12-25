@@ -47,6 +47,10 @@ uniform float dith = 1.;
 uniform float fx = 1.;
 uniform vec3 L[NL];
 uniform vec3 TL[NT];
+uniform vec4 pump=vec4(0.);  // the nearest filling station: under the middle of its roof, 1 when there is one
+uniform vec3 pump_col;
+uniform vec3 PL[8];  // its lamps
+uniform vec4 fire=vec4(0.,-1000.,0.,0.);  // the bonfire (festivals.gd): the middle of its foot, how high it burns 0..1
 uniform vec3 BD[NB];  // lit LED destination boards facing you (traffic.gd): the middle of the text, y < -999 for none
 uniform vec3 BW[NB];  // half the text's length along the board
 uniform vec3 pal[NP];
@@ -352,6 +356,17 @@ void fragment(){
     float mg=min(ml*exp(-t3/200.)*2./(1.+dp*dp*.5),1.);c+=lamp_col*lamp_i*fx*mg*.4;
     float cw=min(cone*(.2+.3*ml)*lamp_i*fx,.4);c=c*(1.-cw*vec3(0.,.3,.55))+lamp_col*vec3(1.,.8,.5)*cw;  // dusty cone: sodium glow swallows the blue behind it, so it stays orange instead of mixing to khaki
     c+=lamp_col*lamp_i*fx*hl*.55+vec3(.25,.3,.2)*lamp_i*fx*core*.4;}  // the lamp itself burns paler than its light
+  if(pump.w>0.&&lamp_i>.05){  // the nearest filling station: the air under its roof glows, more in mist, and its lamps burn red at the rim as on film
+    vec3 F=pump.xyz-cam,sq=vec3(1.,2.2,1.);float t=clamp(dot(F*sq,rd*sq)/dot(rd*sq,rd*sq),0.,dist),l=length((rd*t-F)*sq);
+    c+=pump_col*fx*(exp(-l*l*.03)*.14+exp(-l*.16)*(.08+.45*mist))*max(1.-c,0.)*smoothstep(0.,14.,t);
+    for(int i=0;i<8;i++){vec4 lc=VP*vec4(PL[i],1.);if(lc.w<=.3)continue;vec2 su=lc.xy/lc.w*.5+.5;if(su.x<0.||su.x>1.||su.y<0.||su.y>1.)continue;
+      float dv=texture(dep,su).x,vis=sky(dv)||length(WPOS(su,dv)-cam)>length(PL[i]-cam)-.7?1.:0.,r=length(p-su*res)/res.y*270.,s=clamp(260./lc.w,2.5,26.);
+      c+=(vec3(1.,.26,.14)*pow(max(0.,1.-r/s),1.6)*.75+vec3(.9,1.,.95)*smoothstep(s*.3,s*.12,r))*fx*vis;}}
+  if(fire.w>0.){  // the air glows close round the flames: by how near the line of sight passes them, a shape taller than wide that narrows upward
+    vec3 F=fire.xyz-cam+vec3(0.,1.9*fire.w+.3,0.),sq=vec3(1.,.55,1.);float t=clamp(dot(F*sq,rd*sq)/dot(rd*sq,rd*sq),0.,dist);
+    vec3 q=(rd*t-F)*sq;q.xz*=1.+.12*clamp(q.y,-1.,4.);float l=length(q),fl=.92+.05*sin(TIME*9.)+.05*sin(TIME*14.3+1.);
+    float g=min((exp(-l*l*.2)*.65+exp(-l*.36)*.45)*fx*fire.w*fl,1.);c*=1.-g*vec3(0.,.25,.6)*(1.-smoothstep(.5,.9,c.r));  // it swallows the blue behind it, as the lamps' cones do
+    c+=vec3(1.,.42,.08)*g*.95*max(1.-c,0.);}
   for(int i=0;i<NT;i++){if(TL[i].y<0.)continue;vec4 lc=VP*vec4(TL[i],1.);if(lc.w<=0.)continue;  // small red halos round lit tail lamps
     vec2 su=lc.xy/lc.w*.5+.5;if(su.x<0.||su.x>1.||su.y<0.||su.y>1.)continue;float dv=texture(dep,su).x;
     float vis=sky(dv)||length(WPOS(su,dv)-cam)>lc.w-.15?1.:0.,r=length(p-su*res)/res.y*270.,s=clamp(170./lc.w,2.,16.);

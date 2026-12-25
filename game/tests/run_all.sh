@@ -63,13 +63,15 @@ tests=(
   test_oddities.gd
   test_moose.gd
   test_yule.gd
+  test_festivals.gd
+  test_signs.gd
 )
 
 # Balanced on CI times of 2026-12-23, about 5 minutes each. A test that builds whole towns costs 30-45 s per town: keep those out of 6.
 shard1="test_generator.gd test_town.gd test_journeys.gd"
 shard2="test_routes.gd test_tile_stream.gd"
 shard3="test_edits.gd test_edits_roads.gd test_release.gd test_traffic.gd test_grids.gd"
-shard4="test_junctions.gd test_gutters.gd test_yule.gd test_moose.gd"
+shard4="test_junctions.gd test_gutters.gd test_yule.gd test_moose.gd test_festivals.gd test_signs.gd"
 shard5="test_road_lines.gd test_churches.gd test_parking.gd test_oddities.gd"
 shard="${SHARD:-}"
 case "$shard" in

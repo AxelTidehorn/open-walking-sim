@@ -43,6 +43,8 @@ func clear(p: Vector2, drive := false, crossing := false) -> bool:
 	if maxf(absf(p.x),absf(p.y))>limit: return false
 	why = "occupied"
 	if world.blocked(p.x,p.y): return false
+	why = "spruce"
+	if g.town_tree != null and p.distance_to(g.town_tree) < 3.2: return false
 	why = "spawn"
 	if p.distance_squared_to(Vector2(world.spawn.x,world.spawn.y))<2.25: return false
 	why = "street"

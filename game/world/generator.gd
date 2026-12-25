@@ -44,6 +44,7 @@ const SWARD := 24  # the standing crop round the walker (sward.gd)
 const CROP := 22  # what grows on a field (_fields): the crop's side at a parcel's edge, its top raised by the crop's height on the day (world.gdshader); wrapped bales (instanced) shown only in their months
 const STAKE := 25  # a snow stake: like SOLID, out from October to May (world.gdshader, g_stakes)
 const YULE := 26  # Christmas lights (yule.gd): shown in winter (world.gdshader, g_yule)
+const NEON := 27  # lit signs (signs.gd): painted plastic by day, burning once the street lamps are; the vertex alpha says how
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
 const FH := 2.8  # floor height
@@ -100,6 +101,7 @@ var yard := {}  # house -> [its plot, the nearest point on a road], for what sta
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
 var perches := {}  # species -> positions on actual fence posts and street furniture
 var pole_src := []  # [x, z, yaw] per power pole
+var town_tree: Variant = null  # where the town's Christmas spruce stands in winter (YuleTown): nothing else is put there
 var lamp_src := []  # [x, z, yaw] per street lamp, and the instance groups and head positions built from it (moved by _nudge_lamps once the hedges exist)
 var lamp_groups := []
 var lamp_heads := []
@@ -107,7 +109,7 @@ var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keepin
 var poi := []  # OSM's named places, [kind, name, x, z]: _archetype reads them before the buildings are drawn
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
-var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], posts = [], glows = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = "", solid_h = {}, chimneys = []}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
+var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], posts = [], glows = [], signs = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = "", solid_h = {}, chimneys = []}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
 var solid_grid := {}  # Vector2i cell -> Array of solid indices, for fast proximity tests
 var seg_grid := {}  # Vector2i cell -> Array of [a, b, cls, way index, sidewalk width]
 var decks := []  # [line, half width, deck] per bridge, for walk_height()
@@ -5669,13 +5671,16 @@ static func _centre(p: PackedVector2Array) -> Vector2:
 
 
 # A tall sign on a post: the board in the chain's colour with a white stripe and a dark price panel (Experiment). Faces along x or z by place.
-func _pylon(at: Vector2, col: Color, h: float) -> void:
-	var T := Transform3D(Basis(Vector3.UP, _hash(at.x, at.y, 50) * PI), Vector3(at.x, height(at.x, at.y), at.y))
-	_box(SOLID, Color("#8a9094"), T, [-.12, .12, 0, h, -.12, .12])
-	_box(SOLID, col, T, [-.9, .9, h - 1.7, h + .1, -.14, .14])
-	_box(SOLID, Color("#ece8dc"), T, [-.75, .75, h - .75, h - .55, -.16, .16])
-	_box(SOLID, Color("#1c1e20"), T, [-.75, .75, h - 1.55, h - .85, -.16, .16])
-	block(at, at, .3)
+func _pylon(at: Vector2, along: Vector2, col: Color, h: float, name: String, rows: Array) -> void:  # its faces look up and down the street
+	_sign(Signs.pylon(name, col, rows, h), Transform3D(Basis(Vector3(-along.y, 0, along.x), Vector3.UP, Vector3(-along.x, 0, -along.y)), Vector3(at.x, height(at.x, at.y), at.y)))
+	for s: float in [-1.0, 1.0]:
+		var p := at + along * s * 1.4
+		out.signs.append([Vector3(p.x, height(p.x, p.y) + h - 1.6, p.y), h - 1.6, col.lerp(Color("#fff0d0"), .5) * .8, 14.0, [], Vector3.ZERO])
+		block(at + along.orthogonal() * s * 1.15, at + along.orthogonal() * s * 1.15, .15)
+
+
+func _sign(parts: Array, t: Transform3D) -> void:
+	for p in parts: tri(NEON, p[0], Array(MeshKit.xf(p[1], t)))
 
 
 # A playground and a bike shed by each school and kindergarten OSM names (Experiment): sand with a swing, a slide and a sandbox, 8-18 m from the building at the
@@ -5793,24 +5798,24 @@ func _fuel_canopies() -> void:
 		var T := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(spot.x, y, spot.y))
 		var cc := Color(ARCH.fuel[int(_hash(spot.x, spot.y, 40) * ARCH.fuel.size())][3])
 		if _chain_col(q[1]) != "": cc = Color(_chain_col(q[1]))
-		_box(GRAVEL, Color("#8a8a86"), T, [-6.5, 6.5, -.02, .1, -4.0, 4.0])  # forecourt
-		_box(SOLID, Color("#e8e4da"), T, [-6.0, 6.0, 4.7, 5.2, -3.5, 3.5])  # canopy roof
-		_box(SOLID, cc, T, [-6.05, 6.05, 4.75, 5.05, -3.55, 3.55])  # coloured fascia
+		_box(GRAVEL, Color("#8a8a86"), T, [-6.5, 6.5, -1.6, .1, -4.0, 4.0])  # forecourt, down into the ground where that falls away
+		_sign(Signs.canopy(q[1], cc, _hash(spot.x, spot.y, 120)), T)
+		var glow := Signs.glow_of(cc, _hash(spot.x, spot.y, 120))
+		var heads := Signs.LAMPS.map(func(l: Vector2) -> Vector3: return T * Vector3(l.x, 4.55, l.y))
+		for sx: float in [-3.0, 3.0]: out.signs.append([T * Vector3(sx, 4.2, 0), 4.2, glow[3] * 3.2, 26.0, heads if sx < 0 else [], T * Vector3(0, 2.4, 0)])
+		for sz: float in [-1.0, 1.0]: out.signs.append([T * Vector3(0, 5.0, sz * 4.6), 5.0, glow[0] * .7, 14.0, [], Vector3.ZERO])
 		for sx in [-1, 1]:
 			for sz in [-1, 1]:
 				var pp: Vector2 = spot + u * sx * 5.2 + v * sz * 2.8
-				_box(SOLID, Color("#b8b8b4"), T, [sx * 5.2 - .15, sx * 5.2 + .15, 0, 4.7, sz * 2.8 - .15, sz * 2.8 + .15])
 				block(pp, pp, .25)
-		for sz in [-1, 1]: _box(SOLID, cc, T, [-1.2, 1.2, .1, 1.6, sz * 1.4 - .3, sz * 1.4 + .3])  # pump islands: a pump each side
-		for sz in [-1, 1]: block(spot + v * sz * 1.4, spot + v * sz * 1.4, .6)
+		for sz in [-1, 1]: block(spot + v * sz * 1.4 - u * 1.7, spot + v * sz * 1.4 + u * 1.7, .45)  # a pump island
 		for k in 4:  # a price pylon at the first free corner of the forecourt
 			var pp: Vector2 = spot + u * (7.5 if k % 2 == 0 else -7.5) + v * (4.8 if k < 2 else -4.8)
-			if not near_building(pp.x, pp.y, 1.5) and not in_street(pp, 1.0) and not _wet(pp.x, pp.y): _pylon(pp, cc, 7.0); break
+			if not near_building(pp.x, pp.y, 1.5) and not in_street(pp, 1.0) and not _wet(pp.x, pp.y): _pylon(pp, u, cc, 7.6, q[1], Signs.prices(_hash(spot.x, spot.y, 121))); break
 
 
 # ---------- name signs: OSM's shops and services get their name on the front that faces the street ----------
-const SIGN_COLS := {shop = ["#2a3a5c", "#e8e4da"], pharmacy = ["#2e5a3e", "#e8e8e0"], cinema = ["#6a2a24", "#e8d8a0"], restaurant = ["#1c1e20", "#d8b870"],
-	fuel = ["#e8e4da", "#8a2a24"], dentist = ["#e8e8e0", "#2a3a5c"], clinic = ["#e8e8e0", "#2a3a5c"], museum = ["#5a3b27", "#e8e4da"], station = ["#e8e8e0", "#1c1e20"]}  # board, letters
+const NAMED := ["shop", "pharmacy", "cinema", "restaurant", "fuel", "dentist", "clinic", "museum", "station"]  # what has its name up
 const SIGN_Y := 2.35  # the board's lower edge above the floor: over the ground-floor windows (they end at 2.23)
 
 
@@ -6004,7 +6009,7 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 	var used := {}  # building index -> walls already carrying a sign
 	var signed := []
 	for q in D.poi:
-		if q[1] == "" or not SIGN_COLS.has(q[0]): continue  # also: parcel lockers, churches
+		if q[1] == "" or not q[0] in NAMED: continue  # also: parcel lockers, churches
 		if q[0] == "station":
 			_station_boards(q[1])
 			signed.append(q[1] + " (platforms)")
@@ -6043,16 +6048,17 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 		var nrm := _out(poly, best)
 		var floor_y := -INF  # as _buildings: the floor sits at the highest ground under the house
 		for p in poly: floor_y = maxf(floor_y, height(p.x, p.y))
-		var S := StreetProps.name_sign(q[1], a.distance_to(b) - .6, .08 if a.distance_to(b) > 20 else .046)  # a supermarket's long front gets half-metre letters
 		var m := (a + b) / 2
 		var t := Transform3D(Basis(Vector3((b - a).normalized().x, 0, (b - a).normalized().y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(m.x, floor_y + SIGN_Y, m.y) + Vector3(nrm.x, 0, nrm.y) * .03)
 		if t.basis.determinant() < 0: t.basis.x = -t.basis.x  # keep the text reading left to right from the street
-		var chc := _chain_col(q[1])  # a chain's board in its colour, its letters light (dark on a yellow board)
-		var bcol := Color(chc) if chc != "" else Color(SIGN_COLS[q[0]][0])
-		var tcol := Color(SIGN_COLS[q[0]][1]) if chc == "" else (Color("#1c1e20") if bcol.get_luminance() > .45 else Color("#f4f0e4"))
-		bcol = StreetWear.faded_board(bcol, tcol, _hash(m.x, m.y, 114))
-		tri(SOLID, bcol, Array(MeshKit.xf(S.Board, t)))
-		tri(SOLID, tcol, Array(MeshKit.xf(S.Text, t)))
+		var chain := _chain_col(q[1])
+		var S := Signs.shop(q[1], q[0], a.distance_to(b) - .6, _hash(m.x, m.y, 122), chain)
+		var board: Array = S.parts[0]  # some have bleached in the sun
+		board[0] = Color(StreetWear.faded_board(Color(board[0], 1.0), Color(S.parts[-1][0], 1.0), _hash(m.x, m.y, 114)), board[0].a)
+		_sign(S.parts, t)
+		for k in maxi(1, roundi(S.w / 5.0)):  # what it throws on the pavement: a light for every five metres of it
+			var lp: Vector3 = t * Vector3(((k + .5) / maxi(1, roundi(S.w / 5.0)) - .5) * S.w, S.h / 2, 1.1)
+			out.signs.append([lp, SIGN_Y + S.h / 2, S.light * 2.6, 14.0, [], Vector3.ZERO])
 		var ak := _archetype_of(q[0], q[1])
 		if ak != "" and a.distance_to(b) > 5.0:  # a projecting blade sign over the entrance's corner, and a board on the wall's other end: what a shop front has beside its name
 			var bc := Color(ARCH[ak if ak != "grocery" or area(poly) <= 700 else "grocery_big"][0][3])
@@ -6060,18 +6066,14 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 			var dir := (b - a).normalized()
 			var sg2 := dir if _hash(m.x, m.y, 42) < .5 else -dir
 			var corner := m + sg2 * (a.distance_to(b) / 2 - 1.1)
-			var tb := Transform3D(Basis(Vector3(sg2.x, 0, sg2.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(corner.x, floor_y + 2.6, corner.y))
-			_box(SOLID, Color("#3a3a3c"), tb, [-.03, .03, 1.15, 1.2, .02, 1.0])  # the bracket
-			_box(SOLID, bc, tb, [-.05, .05, .3, 1.15, .9, 1.0])  # the board: its colour, a white inset (a logo, as on every chain's)
-			_box(SOLID, Color("#ece8dc"), tb, [-.06, .06, .5, .95, .91, .99])
+			var B := Signs.blade(Signs.trade(q[0], q[1]), q[1].left(1).to_upper(), _hash(m.x, m.y, 123), Color("#2ee070") if q[0] == "pharmacy" else bc if chain != "" else S.light)
+			var X := Vector3(nrm.x, 0, nrm.y)
+			_sign(B.parts, Transform3D(Basis(X, Vector3.UP, X.cross(Vector3.UP)), Vector3(corner.x, floor_y + 3.35, corner.y)))
+			out.signs.append([Vector3(corner.x, floor_y + 3.2, corner.y) + X * 1.2, 3.2, B.light * 1.3, 9.0, [], Vector3.ZERO])
 			if ak == "grocery" and area(poly) > 700:
 				for out_m: float in [7.0, 4.5, 10.0]:  # clear of the street and the house (it stood in Vrigstad's main road and a Jokkmokk service way)
 					var pp: Vector2 = m + nrm * out_m - sg2 * (a.distance_to(b) / 2 - 4.0)
-					if not in_street(pp, 1.0) and not near_building(pp.x, pp.y, 1.0): _pylon(pp, bc, 6.0); break
-			var far := m - sg2 * (a.distance_to(b) / 2 - 1.2)  # a flat sign board on the wall, lit-box style
-			var tw := Transform3D(Basis(Vector3(dir.x, 0, dir.y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(far.x, floor_y + 2.9, far.y) + Vector3(nrm.x, 0, nrm.y) * .03)
-			_box(SOLID, bc, tw, [-.7, .7, 0, .5, 0, .08])
-			_box(SOLID, Color("#ece8dc"), tw, [-.6, .6, .08, .42, .08, .1])
+					if not in_street(pp, 1.0) and not near_building(pp.x, pp.y, 1.0): _pylon(pp, dir, bc, 6.0, q[1], []); break
 		signed.append(q[1])
 	print("signs: ", ", ".join(signed))
 
@@ -6088,8 +6090,8 @@ func _station_boards(name: String) -> void:  # the station's name on a board on 
 		for side: float in [1.0, -1.0]:
 			var v := Vector2(-u.y, u.x) * side
 			var t := Transform3D(Basis(Vector3(u.x, 0, u.y) * side, Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(c.x, y, c.y))
-			tri(SOLID, Color(SIGN_COLS.station[0]), Array(MeshKit.xf(S.Board, t)))
-			tri(SOLID, Color(SIGN_COLS.station[1]), Array(MeshKit.xf(S.Text, t)))
+			tri(SOLID, Color("#e8e8e0"), Array(MeshKit.xf(S.Board, t)))
+			tri(SOLID, Color("#1c1e20"), Array(MeshKit.xf(S.Text, t)))
 		for s: float in [-1.0, 1.0]:  # the posts
 			var p: Vector2 = c + u * s * (S.w / 2 - .1)
 			tri(SOLID, Color("#8a9094"), Array(MeshKit.xf(MeshKit.box(-.04, .04, 0, 2.1 + S.h, -.04, .04), Transform3D(Basis(), Vector3(p.x, platform_y(p), p.y)))))
