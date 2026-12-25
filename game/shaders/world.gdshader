@@ -674,7 +674,7 @@ void fragment(){
     float k=col.a,t=TIME;bool tube=k>.9||k<.5;
     if(k>.3&&k<.5&&(fract(t*.13)<.12?h1(vec2(floor(t*17.),3.))<.55:h1(vec2(floor(t*3.),5.))<.06))neon=false;  // one that will not quite start
     if(k<.3&&fract((P.x+P.z)*1.1+floor(t*6.)/3.)<.34)neon=false;  // bulbs that run
-    a=neon?(tube?col.rgb*2.+.22:col.rgb*1.25):k<.7&&k>.5?vec3(.86):tube?mix(col.rgb,vec3(.62),.5)*.8:col.rgb*.92;}
+    a=neon?(tube?col.rgb*1.8+.1:col.rgb*1.25):k<.7&&k>.5?vec3(.86):tube?mix(col.rgb,vec3(.62),.5)*.8:col.rgb*.92;}
   bool emis=m==27?neon:m==26?col.a>.75:m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
   vec3 li=g_amb*(.62+.38*N.y)+g_gnd*(.5-.5*N.y);  // sky/ground ambient, as in 04
   vec3 ib=max(vec3(g_ibl_r.x+dot(g_ibl_r.yzw,N),g_ibl_g.x+dot(g_ibl_g.yzw,N),g_ibl_b.x+dot(g_ibl_b.yzw,N)),vec3(.02));

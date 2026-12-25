@@ -1542,15 +1542,12 @@ const GLASS_KIND := {food = 1, pharmacy = 2, grocery = 3, grocery_big = 3, fuel 
 const ONE_STOREY := ["fuel", "grocery_big", "grocery", "food", "carwash", "sports"]
 const SHOPFRONT := ["fuel", "grocery_big", "grocery", "food", "pharmacy", "library"]
 const SHOPS := ["fuel", "grocery_big", "grocery", "food", "pharmacy"]  # what counts as a shop for doors, plinth and roof edge (#70)
-# a chain's colour by the first letters of a word in its name (the parapet, blade sign and canopy fascia)
-const CHAIN := {ica = "#c8202a", coop = "#1a7a3c", hemk = "#d8222a", willys = "#d8222a", lidl = "#1a4a9a", circle = "#c8202a", okq8 = "#1a4a9a", preem = "#1a8a3a",
-	qstar = "#d8a020", st1 = "#e8c020", shell = "#d8b020", systembolaget = "#1a5a38", pressbyr = "#1a4a9a", kronans = "#1a4a9a", apoteket = "#2e7a5e", apotek = "#c8202a"}
-
-
+# a chain's colour (the parapet, blade sign and canopy)
 func _chain_col(name: String) -> String:
-	var n := " " + name.to_lower() + " "
-	for k in CHAIN: if n.contains(" " + k): return CHAIN[k]
-	return ""
+	var c := Signs.chain_of(name)
+	return "" if c.is_empty() else c[1]
+
+
 const CHAIN_FUEL := "circle k|okq8|preem|shell|st1|qstar|ingo|tanka|oil"
 const CHAIN_FOOD := "ica|coop|hemk|willys|city gross|lidl|netto|maxi|konsum|livs|mataffär|matbutik|supermarket"
 
@@ -5799,7 +5796,7 @@ func _fuel_canopies() -> void:
 		var cc := Color(ARCH.fuel[int(_hash(spot.x, spot.y, 40) * ARCH.fuel.size())][3])
 		if _chain_col(q[1]) != "": cc = Color(_chain_col(q[1]))
 		_box(GRAVEL, Color("#8a8a86"), T, [-6.5, 6.5, -1.6, .1, -4.0, 4.0])  # forecourt, down into the ground where that falls away
-		_sign(Signs.canopy(q[1], cc, _hash(spot.x, spot.y, 120)), T)
+		_sign(Signs.canopy(Signs.name_of("fuel", q[1], _hash(q[2], q[3], 122)), cc, _hash(spot.x, spot.y, 120)), T)
 		var glow := Signs.glow_of(cc, _hash(spot.x, spot.y, 120))
 		var heads := Signs.LAMPS.map(func(l: Vector2) -> Vector3: return T * Vector3(l.x, 4.55, l.y))
 		for sx: float in [-3.0, 3.0]: out.signs.append([T * Vector3(sx, 4.2, 0), 4.2, glow[3] * 3.2, 26.0, heads if sx < 0 else [], T * Vector3(0, 2.4, 0)])
@@ -5811,7 +5808,7 @@ func _fuel_canopies() -> void:
 		for sz in [-1, 1]: block(spot + v * sz * 1.4 - u * 1.7, spot + v * sz * 1.4 + u * 1.7, .45)  # a pump island
 		for k in 4:  # a price pylon at the first free corner of the forecourt
 			var pp: Vector2 = spot + u * (7.5 if k % 2 == 0 else -7.5) + v * (4.8 if k < 2 else -4.8)
-			if not near_building(pp.x, pp.y, 1.5) and not in_street(pp, 1.0) and not _wet(pp.x, pp.y): _pylon(pp, u, cc, 7.6, q[1], Signs.prices(_hash(spot.x, spot.y, 121))); break
+			if not near_building(pp.x, pp.y, 1.5) and not in_street(pp, 1.0) and not _wet(pp.x, pp.y): _pylon(pp, u, cc, 7.6, Signs.name_of("fuel", q[1], _hash(q[2], q[3], 122)), Signs.prices(_hash(spot.x, spot.y, 121))); break
 
 
 # ---------- name signs: OSM's shops and services get their name on the front that faces the street ----------
@@ -6007,7 +6004,7 @@ func _traffic_signs(D: Dictionary) -> void:
 func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else moves
 	var street := RegEx.create_from_string("residential|tertiary|living_street|service|storgata|secondary|unclassified|pedestrian|footway")
 	var used := {}  # building index -> walls already carrying a sign
-	var signed := []
+	var signed := []  # what the log says: the sign, and whose it is on the map
 	for q in D.poi:
 		if q[1] == "" or not q[0] in NAMED: continue  # also: parcel lockers, churches
 		if q[0] == "station":
@@ -6052,7 +6049,7 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 		var t := Transform3D(Basis(Vector3((b - a).normalized().x, 0, (b - a).normalized().y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(m.x, floor_y + SIGN_Y, m.y) + Vector3(nrm.x, 0, nrm.y) * .03)
 		if t.basis.determinant() < 0: t.basis.x = -t.basis.x  # keep the text reading left to right from the street
 		var chain := _chain_col(q[1])
-		var S := Signs.shop(q[1], q[0], a.distance_to(b) - .6, _hash(m.x, m.y, 122), chain)
+		var S := Signs.shop(q[1], q[0], a.distance_to(b) - .6, _hash(q[2], q[3], 122))
 		var board: Array = S.parts[0]  # some have bleached in the sun
 		board[0] = Color(StreetWear.faded_board(Color(board[0], 1.0), Color(S.parts[-1][0], 1.0), _hash(m.x, m.y, 114)), board[0].a)
 		_sign(S.parts, t)
@@ -6066,15 +6063,15 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 			var dir := (b - a).normalized()
 			var sg2 := dir if _hash(m.x, m.y, 42) < .5 else -dir
 			var corner := m + sg2 * (a.distance_to(b) / 2 - 1.1)
-			var B := Signs.blade(Signs.trade(q[0], q[1]), q[1].left(1).to_upper(), _hash(m.x, m.y, 123), Color("#2ee070") if q[0] == "pharmacy" else bc if chain != "" else S.light)
+			var B := Signs.blade(Signs.trade(q[0], q[1]), S.name.get_slice("|", S.name.count("|")).left(1).to_upper(), _hash(m.x, m.y, 123), Color("#2ee070") if q[0] == "pharmacy" else bc if chain != "" else S.light)
 			var X := Vector3(nrm.x, 0, nrm.y)
 			_sign(B.parts, Transform3D(Basis(X, Vector3.UP, X.cross(Vector3.UP)), Vector3(corner.x, floor_y + 3.35, corner.y)))
 			out.signs.append([Vector3(corner.x, floor_y + 3.2, corner.y) + X * 1.2, 3.2, B.light * 1.3, 9.0, [], Vector3.ZERO])
 			if ak == "grocery" and area(poly) > 700:
 				for out_m: float in [7.0, 4.5, 10.0]:  # clear of the street and the house (it stood in Vrigstad's main road and a Jokkmokk service way)
 					var pp: Vector2 = m + nrm * out_m - sg2 * (a.distance_to(b) / 2 - 4.0)
-					if not in_street(pp, 1.0) and not near_building(pp.x, pp.y, 1.0): _pylon(pp, dir, bc, 6.0, q[1], []); break
-		signed.append(q[1])
+					if not in_street(pp, 1.0) and not near_building(pp.x, pp.y, 1.0): _pylon(pp, dir, bc, 6.0, S.name, []); break
+		signed.append("%s (%s)" % [S.name.replace("|", " "), q[1]])
 	print("signs: ", ", ".join(signed))
 
 
