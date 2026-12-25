@@ -1,6 +1,6 @@
 extends Control
-# The map editor (D-013, Experiment): the place from above; a house, a street or a car park picked with a tap, and what to change about it. New car
-# parks, foot and cycle ways are drawn point by point. The picked house's door, the
+# The map editor (D-013, Experiment): the place from above; a house, a street or a car park picked with a tap, and what to change about it. New houses, car
+# parks, foot and cycle ways are drawn point by point. The picked house itself, its door, the
 # way into its plot and the plot's corners are dragged on the map; they and the fences round it are the generator's own (WorldGenerator.outline). It reads the map data and
 # writes only the place's file of edits (world/edits.gd); the place itself is built with them the next time one walks out into it.
 # Authoring, not play: it is reached from the place picker and never during a walk. Every change is saved at once and can be undone.
@@ -11,7 +11,7 @@ const AS_MAP := "Som på kartan"
 
 var place := ""
 var houses := []  # the map data's own buildings
-var polys: Array[PackedVector2Array] = []
+var polys: Array[PackedVector2Array] = []  # their footprints as mapped, and after them those of the houses one has drawn (_with_new)
 var keys := []  # Edits.key() of each
 var all := Edits.none()  # every edit, as Edits.read gives them
 var edits: Array:  # the houses'
@@ -31,8 +31,9 @@ var data := {}
 var picked := -1
 var near: WorldGenerator  # the picked house's surroundings as they will be built
 var solid := -1  # the picked house there
-var drag := {}  # what a finger holds: {what: "front", "opening" or "corner", i, at, plot}
+var drag := {}  # what a finger holds: {what: "front", "opening", "corner" or "house", i, at, from, plot}
 
+const HOUSE := "house"  # the pen that is none of Edits.DRAWN
 const GRAB := 24.0  # pixels round a handle
 const DOOR_OUT := 2.2  # metres from the wall to the door's handle
 
@@ -48,9 +49,8 @@ var info: Label
 var house_box: VBoxContainer
 var road_box: VBoxContainer
 var draw_box: VBoxContainer
-var pen_box: HBoxContainer
-var ground_box: Container
-var stone_box: HBoxContainer
+var pens := []  # rows of buttons
+var pen_end: HBoxContainer
 var road_choices := []
 var road_remove: Button
 var road_reset: Button
@@ -180,17 +180,14 @@ func _layout() -> void:
 	shape_remove = _button(v, "Ta bort", func() -> void: change("remove", null if of_sel().get("remove", false) else true))
 	shape_reset = _button(v, "Återställ", func() -> void: change("", null))
 	v = panel
-	pen_box = _row(v, "Rita")
-	ground_box = _row(v, "Mark")
-	stone_box = _row(v, "Sten")
+	pens = ["Rita", "Väg", "Mark", "Sten"].map(func(text: String) -> HBoxContainer: return _row(v, text))
+	_button(pens[0], "Hus", func() -> void: draw_new(HOUSE)).size_flags_horizontal = SIZE_EXPAND_FILL
 	var short := {parking = "P-yta", asphalt = "Asfalt", gravel = "Grus", footway = "Gång", cycleway = "Cykel", cobble = "Kuller", sett = "Gatsten", sett_square = "Kvadrat"}
-	for k: String in Edits.DRAWN: _button(stone_box if WorldGenerator.STONES.has(k) else ground_box if WorldGenerator.YARDS.has(k) else pen_box, short[k], func() -> void: draw_new(k)).size_flags_horizontal = SIZE_EXPAND_FILL
-	var pen_end := HBoxContainer.new()
-	pen_end.name = "end"
+	for k: String in Edits.DRAWN: _button(pens[3 if WorldGenerator.STONES.has(k) else 2 if WorldGenerator.YARDS.has(k) else 0 if k in Edits.RINGS else 1], short[k], func() -> void: draw_new(k)).size_flags_horizontal = SIZE_EXPAND_FILL
+	pen_end = HBoxContainer.new()
 	v.add_child(pen_end)
 	_button(pen_end, "Klar", finish).size_flags_horizontal = SIZE_EXPAND_FILL
 	_button(pen_end, "Avbryt", func() -> void: draw_new("")).size_flags_horizontal = SIZE_EXPAND_FILL
-	pen_box.set_meta("end", pen_end)
 	undo = _button(v, "Ångra", step_back)
 	var row_c := HBoxContainer.new()
 	v.add_child(row_c)
@@ -280,15 +277,25 @@ func change(field: String, value: Variant) -> void:  # value null: as on the map
 		value = {at = _point(g), kind = value}
 	var before := all.duplicate(true)
 	var e := of(picked)
-	edits.erase(e)
+	var drawn := picked >= houses.size()
+	var row := edits.find(e)
 	var now: Dictionary = keys[picked].duplicate(true)
 	if field != "":
 		now = now.merged(e, true)
+		if field == "to":  # what one has set round it goes along
+			var by := Vector2(value[0], value[1]) - _middle(picked)
+			if now.has("plot"): now.plot = now.plot.map(func(q: Array) -> Array: return _point(Vector2(q[0], q[1]) + by))
+			if now.has("opening"): now.opening = {at = _point(Vector2(now.opening.at[0], now.opening.at[1]) + by), kind = now.opening.kind}
 		if value == null: now.erase(field)
 		else: now[field] = value
 		if field == "plot" and value != null and now.has("opening"):  # stays on the border
 			now.opening = {at = _point(_on_border(Vector2(now.opening.at[0], now.opening.at[1]), WorldGenerator.pts(value))), kind = now.opening.kind}
-	if now.size() > keys[picked].size(): edits.append(now)
+	if drawn and field == "remove":
+		edits.remove_at(row)
+		picked = -1
+	elif row >= 0 and (drawn or now.size() > keys[picked].size()): edits[row] = now  # in its place: the drawn ones are known by their order
+	elif row >= 0: edits.remove_at(row)
+	elif now.size() > keys[picked].size(): edits.append(now)
 	_store(before)
 
 
@@ -313,12 +320,24 @@ static func _on_border(q: Vector2, p: PackedVector2Array) -> Vector2:
 	return best
 
 
-func _middle(i: int) -> Vector2: return WorldGenerator._centre(polys[i])
+func _middle(i: int) -> Vector2:  # where the house will stand
+	var e := of(i)
+	return Vector2(e.to[0], e.to[1]) if e.has("to") else WorldGenerator._centre(polys[i])
 
 
 func shape(i: int) -> PackedVector2Array:  # the house as it will stand
-	var t: float = of(i).get("turn", 0.0)
-	return Edits.turned(polys[i], _middle(i), t) if t != 0.0 else polys[i]
+	var e := of(i)
+	return Edits.placed(polys[i], WorldGenerator._centre(polys[i]), e) if e.has("turn") or e.has("to") else polys[i]
+
+
+func _with_new() -> void:  # the drawn houses after the map's own, as Edits.with_new has them
+	polys.resize(houses.size())
+	keys.resize(houses.size())
+	for e: Dictionary in edits:
+		if not e.has("new"): continue
+		polys.append(WorldGenerator.pts(e.new))
+		keys.append({at = e.at, area = e.area, new = e.new})
+	if picked >= polys.size(): picked = -1
 
 
 func of_sel() -> Dictionary:  # of() for a road or a car park; a drawn thing is its own edit
@@ -363,6 +382,18 @@ func draw_new(kind_: String) -> void:  # taps on the map now set its points; "" 
 
 
 func finish() -> void:
+	if pen == HOUSE:
+		var ring: Array = Array(Edits.squared(WorldGenerator.pts(ink))).map(_point)
+		var h: Dictionary = Edits.key([0, ring]).merged({new = ring}) if ring.size() > 2 else {}
+		if not Edits.valid(h): say.text = "Huset behöver minst tre hörn, vara minst %d m² och får inte korsa sig själv." % Edits.HOUSE[0]; return
+		var was := all.duplicate(true)
+		edits.append(h)
+		pen = ""
+		what = "houses"
+		_with_new()
+		picked = polys.size() - 1
+		_store(was)
+		return
 	var e := {kind = pen, shape = ink.duplicate()}
 	if not Edits.valid_drawn(e): say.text = "Ytan behöver minst tre hörn och får inte korsa sig själv." if pen in Edits.RINGS else "Vägen behöver minst två punkter."; return
 	var before := all.duplicate(true)
@@ -387,6 +418,7 @@ func step_back() -> void:
 	if past.is_empty() or locked: return
 	var now := all
 	all = past.pop_back()
+	if picked >= houses.size(): picked = -1  # another drawn one may have its number now
 	if what == "drawn": sel = -1
 	if not Edits.save(place, all): past.append(all); all = now; say.text = "Kunde inte spara."
 	else: say.text = "Ångrat."; _clear_notes(); changed_place.emit()
@@ -416,8 +448,9 @@ func pick(at: Vector2) -> void:  # a point in metres: the smallest house there, 
 	sel = -1
 	what = "houses"
 	tapped = at
+	var moved: Array = edits.filter(func(e: Dictionary) -> bool: return e.has("to")).map(func(e: Dictionary) -> int: return Edits.find(keys, e))
 	for i in polys.size():
-		if absf(polys[i][0].x - at.x) > 200 or absf(polys[i][0].y - at.y) > 200: continue
+		if (absf(polys[i][0].x - at.x) > 200 or absf(polys[i][0].y - at.y) > 200) and not i in moved: continue
 		if WorldGenerator.in_poly(at, shape(i)) and (picked < 0 or keys[i].area < keys[picked].area): picked = i
 	if picked < 0: _pick_other(at)
 	say.text = ""
@@ -450,16 +483,15 @@ func _pick_other(at: Vector2) -> void:
 
 
 func _refresh() -> void:
+	_with_new()
 	house_box.visible = picked >= 0
 	road_box.visible = what == "roads" and sel >= 0
 	draw_box.visible = what in ["lots", "drawn"] and sel >= 0
-	pen_box.visible = pen == "" and trial.is_empty()
-	ground_box.visible = pen == "" and trial.is_empty()
-	stone_box.visible = pen == "" and trial.is_empty()
-	pen_box.get_meta("end").visible = pen != ""
+	for b in pens: b.visible = pen == "" and trial.is_empty()
+	pen_end.visible = pen != ""
 	undo.visible = trial.is_empty()
 	share.get_parent().visible = trial.is_empty()
-	for b in pen_box.get_children() + ground_box.get_children() + stone_box.get_children(): if b is Button: b.disabled = locked
+	for r: Control in pens: for b in r.get_children(): if b is Button: b.disabled = locked
 	if picked < 0:
 		_refresh_other()
 		undo.disabled = past.is_empty() or locked
@@ -473,11 +505,12 @@ func _refresh() -> void:
 	solid = -1
 	if picked >= 0:  # shortcut: built anew for every change, about half a second; keep it if that is felt
 		near = WorldGenerator.outline(data, all, _middle(picked))
-		for k in near.solid_edit.size(): if near.solid_edit[k].get("id", -1) == picked: solid = k
+		for k in near.solid_edit.size(): if near.solid_edit[k].get("id", -1) == picked or picked >= houses.size() and near.solid_edit[k].get("new") == keys[picked].at: solid = k
 	var has_plot: bool = near != null and near.plots.has(solid)
-	info.text = "Valt hus: %d m²%s" % [roundi(keys[picked].area), ", borttaget" if e.get("remove", false) else ""]
+	info.text = "%s: %d m²%s" % ["Ritat hus" if picked >= houses.size() else "Valt hus", roundi(keys[picked].area), ", borttaget" if e.get("remove", false) else ""]
 	for o: OptionButton in [kind, floors, colour, fence, opening]:
 		o.disabled = none or e.get("remove", false)
+		o.set_item_text(0, "Automatiskt" if picked >= houses.size() else AS_MAP)
 		var v = e.get(o.get_meta("field"))
 		if v is Dictionary: v = v.kind
 		o.select(0 if v == null else o.get_meta("values").find(int(v) if v is float else v) + 1)
@@ -486,10 +519,10 @@ func _refresh() -> void:
 	plot.text = "Återställ tomten" if e.has("plot") else "Lägg till tomt"
 	plot.visible = e.has("plot") or (solid >= 0 and not has_plot)
 	plot.disabled = none
-	if picked >= 0 and not e.get("remove", false): info.text += "\nDra dörren (D), öppningen (Ö) eller tomtens hörn på kartan."
+	if picked >= 0 and not e.get("remove", false): info.text += "\nDra huset, dörren (D), öppningen (Ö) eller tomtens hörn på kartan."
 	remove.text = "Ta tillbaka huset" if e.get("remove", false) else "Ta bort huset"
 	remove.disabled = none
-	reset.disabled = none or e.is_empty()
+	reset.disabled = none or e.size() <= keys[picked].size()
 	undo.disabled = past.is_empty() or locked
 	fetch.disabled = locked
 	share.disabled = all == Edits.none() or locked
@@ -579,7 +612,7 @@ func take_in(file: String) -> void:  # somebody else's edits, as "Exportera" wri
 	var lost := 0
 	for l in [["houses", keys, "area"], ["roads", road_keys, "length"], ["lots", lot_keys, "area"]]:
 		var had: int = got[l[0]].size()
-		got[l[0]] = got[l[0]].filter(func(e: Dictionary) -> bool: return Edits.find(l[1], e, l[2]) >= 0)
+		got[l[0]] = got[l[0]].filter(func(e: Dictionary) -> bool: return e.has("new") or Edits.find(l[1], e, l[2]) >= 0)
 		lost += had - got[l[0]].size()
 	trial = {mine = all, theirs = got, lost = lost}
 	if Edits.joined(all, got, Edits._file("%s/%s.json" % [Edits.shipped, place]), false).new.is_empty():
@@ -626,8 +659,9 @@ func _end_trial(take: bool) -> void:
 static func _told(list: String, e: Dictionary) -> String:  # an edit in words
 	if list == "drawn": return "Ny: " + Edits.DRAWN[e.kind].to_lower()
 	var o: String = {houses = "Hus", roads = "Väg", lots = "Parkering"}[list] + ": "
+	if e.has("new"): return "Nytt hus"
 	if e.get("remove", false): return o + "borttagen" if list != "houses" else o + "borttaget"
-	var names := {kind = "typ", floors = "våningar", colour = "färg", turn = "vridning", front = "framsida", plot = "tomt", fence = "gräns", opening = "öppning", surface = "yta", width = "bredd",
+	var names := {to = "plats", kind = "typ", floors = "våningar", colour = "färg", turn = "vridning", front = "framsida", plot = "tomt", fence = "gräns", opening = "öppning", surface = "yta", width = "bredd",
 		walk = "trottoar", walk_surface = "gångyta", trees = "träd", parking = "p-fickor", islands = "slalom", shape = "form"}
 	return o + ", ".join(names.keys().filter(func(k: String) -> bool: return e.has(k)).map(func(k: String) -> String: return names[k]))
 
@@ -646,7 +680,7 @@ func _clear_notes() -> void: for n in notes.get_children(): notes.remove_child(n
 func _refresh_other() -> void:
 	near = null
 	solid = -1
-	if pen != "": info.text = "Rita %s: tryck ut %s på kartan och välj Klar." % [Edits.DRAWN[pen].to_lower(), "hörnen" if pen in Edits.RINGS else "punkterna"]
+	if pen != "": info.text = "Rita %s: tryck ut %s på kartan och välj Klar." % ["hus" if pen == HOUSE else Edits.DRAWN[pen].to_lower(), "hörnen (de rätas upp)" if pen == HOUSE else "hörnen" if pen in Edits.RINGS else "punkterna"]
 	elif sel < 0: info.text = ("Tryck på ett hus, en väg eller en parkering på kartan, eller rita något nytt." if trial.is_empty() else "Någon annans ändringar, för att titta på. Inget är sparat än.")
 	if sel < 0: return
 	var e := of_sel()
@@ -685,7 +719,7 @@ func _on_map(ev: InputEvent) -> void:
 				drag = _handle((ev.position - base.position) / zoom)
 			else:
 				if drag.size() and dragged: _drop()
-				elif press.is_finite() and not dragged and drag.is_empty(): pick((ev.position - base.position) / zoom)
+				elif press.is_finite() and not dragged and drag.get("what", HOUSE) == HOUSE: pick((ev.position - base.position) / zoom)
 				press = Vector2.INF
 				drag = {}
 				marks.queue_redraw()
@@ -727,12 +761,18 @@ func _handle(at: Vector2) -> Dictionary:  # what is under the finger, {} for the
 			bd = d
 			best = {what = h[0], i = h[1], at = h[2]}
 	if best.size() and picked < 0: best.plot = held()
+	elif best.is_empty() and picked >= 0 and not locked and not of(picked).get("remove", false) and WorldGenerator.in_poly(at, shape(picked)): return {what = HOUSE, i = 0, at = at, from = at}
 	elif best.size() and near.plots.has(solid): best.plot = near.plots[solid].duplicate()
 	if best.get("what") == "side":
 		best.what = "corner"
 		best.i += 1
 		best.plot.insert(best.i, best.at)
 	return best
+
+
+func _unplaced(at: Vector2) -> Vector2:  # back to where a point of the picked house is on the map
+	var mid := WorldGenerator._centre(polys[picked])
+	return Edits.turned([at - _middle(picked) + mid], mid, -of(picked).get("turn", 0.0))[0]
 
 
 func _pull(at: Vector2) -> void:
@@ -746,7 +786,11 @@ func _pull(at: Vector2) -> void:
 
 func _drop() -> void:
 	match drag.what:
-		"front": change("front", _point(Edits.turned([drag.at], _middle(picked), -of(picked).get("turn", 0.0))[0]))
+		"front": change("front", _point(_unplaced(drag.at)))
+		HOUSE:
+			var to: Vector2 = _middle(picked) + drag.at - drag.from
+			if maxf(absf(to.x), absf(to.y)) > -float(data.height.x0): say.text = "Huset måste stå på kartan."
+			else: change("to", _point(to))
 		"opening": change("opening", {at = _point(drag.at), kind = "drive" if near.openings[solid][1] > 1.0 else "gate"})
 		"corner":
 			var p: PackedVector2Array = drag.plot
@@ -786,7 +830,7 @@ func _draw_base() -> void:
 		var foot: bool = e[0] in ["path", "footway", "track", "cycleway", "bridleway"]
 		base.draw_polyline(WorldGenerator.pts(e[1]), Color("#d8ccb0") if foot else Color("#c4bcae"), 1.5 if foot else WorldGenerator.width(e))
 	for raw in data.rail: base.draw_polyline(WorldGenerator.pts(raw), Color("#404040"), 1.6)
-	for p in polys: _house(base, p, Color("#8a7a70"))
+	for p in polys.slice(0, houses.size()): _house(base, p, Color("#8a7a70"))
 
 
 func _house(on: Node2D, p: PackedVector2Array, col: Color) -> void:
@@ -821,7 +865,7 @@ func _draw_road(i: int, e: Dictionary) -> void:  # an edited road as it will be:
 
 func _draw_shape(p: PackedVector2Array, kind_: String, picked_: bool) -> void:
 	var px := 1.0 / zoom
-	if not kind_ in Edits.RINGS:
+	if not kind_ in Edits.RINGS and kind_ != HOUSE:
 		if p.size() > 1: marks.draw_polyline(p, Color("#c8785a") if kind_ == "cycleway" else Color("#c8a878"), maxf(WorldGenerator.RW[kind_], 2 * px))
 		return
 	if p.size() > 2 and Geometry2D.triangulate_polygon(p).size(): marks.draw_colored_polygon(p, {parking = Color("#b8bccc"), asphalt = Color("#a4a6ac"), gravel = Color("#dccfae")}.get(kind_, Color("#c9b9a4")))
@@ -858,7 +902,7 @@ func _draw_marks() -> void:
 			marks.draw_line(r.position, r.end, Color("#c0201a"), 2 * px)
 			marks.draw_line(Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), Color("#c0201a"), 2 * px)
 		else:
-			if e.has("turn"): _house(marks, polys[i], Map.PAPER)
+			if (e.has("turn") or e.has("to")) and i < houses.size(): _house(marks, polys[i], Map.PAPER)
 			_house(marks, shape(i), Color(Edits.COLOURS[e.colour][1]) if e.has("colour") else Color("#d08a2a"))
 		_ring(shape(i), Color("#c0201a"), 1.5 * px)
 	if pen != "":
@@ -870,7 +914,7 @@ func _draw_marks() -> void:
 		return
 	for d in near.drive_list: marks.draw_line(d[0], d[1], Color("#b8a888"), 3.0)
 	for f in near.plot_fence: marks.draw_line(f[0], f[1], Color("#5c7a48"), maxf(.4, 1.5 * px))
-	_ring(shape(picked), Color("#1a5cc0"), 4 * px)
+	_ring(Transform2D(0.0, drag.at - drag.from if drag.get("what") == HOUSE else Vector2.ZERO) * shape(picked), Color("#1a5cc0"), 4 * px)
 	var ring: PackedVector2Array = drag.get("plot", near.plots.get(solid, PackedVector2Array()))
 	if ring.size(): _ring(ring, Color("#1a5cc0"), 2 * px)
 	_draw_handles(px)

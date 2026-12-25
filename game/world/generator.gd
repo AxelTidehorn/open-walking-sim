@@ -747,7 +747,7 @@ const CLASS_AS := {primary = "secondary", trunk = "secondary", pedestrian = "foo
 
 
 # The buildings, plots, fences and ways in around a point, by the same rules as the town itself, for the map editor: a second or less.
-# edits: as Edits.read gives them. solid_edit[i].id is the building's index in D.b
+# edits: as Edits.read gives them. solid_edit[i].id is the building's index in D.b, .new where a drawn one was drawn
 static func outline(D: Dictionary, edits: Dictionary, at: Vector2) -> WorldGenerator:
 	var box := Rect2(at, Vector2.ZERO).grow(120)
 	var near := func(raw: Array) -> bool:
@@ -756,8 +756,11 @@ static func outline(D: Dictionary, edits: Dictionary, at: Vector2) -> WorldGener
 		return false
 	var C := D.duplicate()
 	C.b = []
+	var hither: Array = edits.houses.filter(func(e: Dictionary) -> bool: return e.has("to") and not e.has("new") and box.grow(-20).has_point(Vector2(e.to[0], e.to[1])))  # moved here, perhaps from far off
+	var keys: Array = D.b.map(Edits.key) if hither.size() else []
+	hither = hither.map(func(e: Dictionary) -> int: return Edits.find(keys, e))
 	for i in D.b.size():
-		if not box.has_point(Vector2(D.b[i][1][0][0], D.b[i][1][0][1])): continue
+		if not box.has_point(Vector2(D.b[i][1][0][0], D.b[i][1][0][1])) and not i in hither: continue
 		var b: Array = D.b[i].duplicate(true)
 		while b.size() < 5: b.append("" if b.size() == 3 else 0.0 if b.size() < 4 else {id = i})
 		C.b.append(b)
@@ -765,7 +768,7 @@ static func outline(D: Dictionary, edits: Dictionary, at: Vector2) -> WorldGener
 	C.areas = D.areas.filter(func(e: Array) -> bool: return near.call(e[1])).duplicate(true)
 	C.poi = D.poi.filter(func(q: Array) -> bool: return box.has_point(Vector2(q[2], q[3])))
 	for f in ["water", "river", "stream", "forest"]: C[f] = []  # slow to shape, and no plot follows them
-	Edits.lay(C, edits.merged({houses = edits.houses.filter(func(e: Dictionary) -> bool: return box.grow(-20).has_point(Vector2(e.at[0], e.at[1])))}, true), true)
+	Edits.lay(C, edits.merged({houses = edits.houses.filter(func(e: Dictionary) -> bool: return box.grow(-20).has_point(Vector2(e.at[0], e.at[1])) or e.has("to") and box.grow(-20).has_point(Vector2(e.to[0], e.to[1])))}, true), true)
 	var g := WorldGenerator.new()
 	g.sketch = true
 	g.build(C)
@@ -1745,22 +1748,23 @@ func _buildings(D: Dictionary) -> void:
 		for q in poly:
 			cx += q.x / poly.size()
 			cz += q.y / poly.size()
-		if hand.has("raw"):  # turned: the hashes below need the very same numbers
+		var hx := cx  # what its looks are drawn from: where it stood on the map, for a house turned or moved by hand
+		var hz := cz
+		if hand.has("raw"):
 			var was := pts(mapped).slice(0, -1)
-			if _centre(was).distance_to(Vector2(cx, cz)) < .05:
-				cx = 0.0
-				cz = 0.0
-				for q in was:
-					cx += q.x / was.size()
-					cz += q.y / was.size()
-		fc.x = cx
-		fc.z = cz
+			hx = 0.0
+			hz = 0.0
+			for q in was:
+				hx += q.x / was.size()
+				hz += q.y / was.size()
+		fc.x = hx
+		fc.z = hz
 		var pm: Array = poi_of.get(bi, ["", ""])
 		var arche: String = pm[0] if not church and not works else ""
 		if arche == "grocery" and A > 700: arche = "grocery_big"
 		if arche != "":
-			var av: Array = ARCH[arche][int(_hash(cx, cz, 40) * ARCH[arche].size())]
-			fc.col = _offset_l(Color(av[0]), (_hash(cx, cz, 41) - .5) * .06); fc.cls = av[1]; fc.plinth = .2 if av[1] != "wood" else .45
+			var av: Array = ARCH[arche][int(_hash(hx, hz, 40) * ARCH[arche].size())]
+			fc.col = _offset_l(Color(av[0]), (_hash(hx, hz, 41) - .5) * .06); fc.cls = av[1]; fc.plinth = .2 if av[1] != "wood" else .45
 			var bandc := Color(av[3])
 			var chain := _chain_col(pm[1])
 			if chain != "" and arche in ["fuel", "grocery", "grocery_big", "pharmacy", "food"]: bandc = Color(chain)
@@ -1771,10 +1775,10 @@ func _buildings(D: Dictionary) -> void:
 			if painted: fc.col = Color(fh[0]); fc.cls = fh[1]; fc.found = fc.col * Color(.7, .7, .7)
 		if not look.is_empty() and (barn or shed or flats or not big):
 			var kr := _hash(look.x, look.z, 30)
-			var metal: bool = _hash(cx, cz, 30) < look.region.barn_metal if barn else kr >= look.region.black[look.age]
+			var metal: bool = _hash(hx, hz, 30) < look.region.barn_metal if barn else kr >= look.region.black[look.age]
 			roof = Color("#8a3c2c") if barn or kr < look.region.tile[look.age] else Color("#2e3034")
 			if metal: roof = Color(["#5c6166", "#70757a", "#7a2e28"][int(_hash(look.x, look.z, 32) * 3)])
-			roof = _offset_l(roof, (_hash(cx, cz, 31) - .5) * .08)
+			roof = _offset_l(roof, (_hash(hx, hz, 31) - .5) * .08)
 			if metal: roof.a = .5  # world.gdshader: sheet metal
 			if look.age == Region.MID and plain: fc.plinth = .75  # a raised basement
 		if poly.size() == 4 and not big:  # gabled house on the footprint's long axis
@@ -1803,18 +1807,18 @@ func _buildings(D: Dictionary) -> void:
 			if levels > 0: floors = levels
 			var drawnf := floors
 			var shop1g: bool = arche in ["fuel", "grocery", "food", "carwash"] and levels == 0  # a kiosk or small shop is one storey; _wall still makes the draws of the floors above
-			if not look.is_empty() and not barn and levels == 0 and (shed or (plain and look.age == Region.LATE and L < 2.2 * W and _hash(cx, cz, 47) < .8)):
+			if not look.is_empty() and not barn and levels == 0 and (shed or (plain and look.age == Region.LATE and L < 2.2 * W and _hash(hx, hz, 47) < .8)):
 				floors = 1
 				fc.floors = 1
 			if region_plan.has("storeys") and plain and levels == 0 and A >= 60 and look.get("kind", "") == "house" and look.age == Region.OLD:
-				var s := Region.storeys(region_plan, Vector2(cx, cz))
+				var s := Region.storeys(region_plan, Vector2(hx, hz))
 				floors = int(s)
 				fc.floors = floors
 				if s > floors: fc.knee = .9
 			if shop1g: floors = 1
-			var mexi: bool = not painted and arche == "" and not church and A >= 60 and floors == 1 and plain and _hash(cx, cz, 1) < (.3 if look.is_empty() else look.region.brick[look.age])  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
+			var mexi: bool = not painted and arche == "" and not church and A >= 60 and floors == 1 and plain and _hash(hx, hz, 1) < (.3 if look.is_empty() else look.region.brick[look.age])  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
 			if mexi:
-				var yb := Color("#e2cf8e").lerp(Color("#cdb06a"), _hash(cx, cz, 2))
+				var yb := Color("#e2cf8e").lerp(Color("#cdb06a"), _hash(hx, hz, 2))
 				fc.col = yb
 				fc.cls = "brick"
 				fc.plinth = 0.0
@@ -1828,11 +1832,11 @@ func _buildings(D: Dictionary) -> void:
 			# more Swedish types, all from the position hash: a long terrace of units, the brown 70s box with a mono-pitch roof, a 1.5-storey with a gable dormer
 			var radhus: bool = arche == "" and not mexi and not church and (look.get("kind", "") == "row" or (plain and not look.get("known", false) and A >= 110 and L >= 2.2 * W))
 			if radhus: gable = 0.0
-			var box70: bool = not painted and arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and plain and _hash(cx, cz, 5) < (.25 if look.is_empty() else look.region.box[look.age])
-			var fronte: bool = arche == "" and not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and plain and _hash(cx, cz, 6) < (.2 if look.is_empty() else Region.DORMER[look.age])
+			var box70: bool = not painted and arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and plain and _hash(hx, hz, 5) < (.25 if look.is_empty() else look.region.box[look.age])
+			var fronte: bool = arche == "" and not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and plain and _hash(hx, hz, 6) < (.2 if look.is_empty() else Region.DORMER[look.age])
 			if box70:
 				rise = 1.3
-				fc.col = Color("#6a4a34").lerp(Color("#7e5c40"), _hash(cx, cz, 2))
+				fc.col = Color("#6a4a34").lerp(Color("#7e5c40"), _hash(hx, hz, 2))
 				fc.cls = "wood"
 				fc.plinth = .45
 				fc.found = fc.col.lerp(Color(.36, .36, .36), .75)
@@ -1841,21 +1845,21 @@ func _buildings(D: Dictionary) -> void:
 			# the older wooden house, by place: horizontal boards on some (rarely on the red ones), window frames in green, blue or
 			# brown on some, its roof red tile, black tile or sheet metal, and on some a gabled porch roof (farstukvist) over the door
 			var trad: bool = arche == "" and not mexi and not box70 and not radhus and not church and fh[1] == "wood" and fh[0] != "#78a6dc"
-			var kvist: bool = trad and plain and _hash(cx, cz, 26) < (.45 if look.is_empty() else Region.PORCH[look.age])
+			var kvist: bool = trad and plain and _hash(hx, hz, 26) < (.45 if look.is_empty() else Region.PORCH[look.age])
 			if trad:
-				if _hash(cx, cz, 27) < (.1 if fh[0] == "#8a3a30" else .45): fc.col.a = .5  # world.gdshader: horizontal boards
-				if fh[0] != "#8a3a30" and _hash(cx, cz, 28) < .35: fc.frame = Color(["#3e5a46", "#3a4e66", "#6a3a2a"][int(_hash(cx, cz, 29) * 3)])
-				var rk := _hash(cx, cz, 30)
-				var rl := (_hash(cx, cz, 31) - .5) * .08
+				if _hash(hx, hz, 27) < (.1 if fh[0] == "#8a3a30" else .45): fc.col.a = .5  # world.gdshader: horizontal boards
+				if fh[0] != "#8a3a30" and _hash(hx, hz, 28) < .35: fc.frame = Color(["#3e5a46", "#3a4e66", "#6a3a2a"][int(_hash(hx, hz, 29) * 3)])
+				var rk := _hash(hx, hz, 30)
+				var rl := (_hash(hx, hz, 31) - .5) * .08
 				if not look.is_empty(): pass  # the region's roof, above
 				elif rk < .35: roof = _offset_l(Color("#8a3c2c"), rl)  # red tile
 				elif rk < .6: roof = _offset_l(Color("#2e3034"), rl)  # black tile
 				elif rk < .85:  # sheet metal (alpha .5, world.gdshader): black, red or grey
-					roof = _offset_l(Color(["#2a2d32", "#7a2e28", "#70757a"][int(_hash(cx, cz, 32) * 3)]), rl)
+					roof = _offset_l(Color(["#2a2d32", "#7a2e28", "#70757a"][int(_hash(hx, hz, 32) * 3)]), rl)
 					roof.a = .5
 			if not church:
-				roof.a -= .2 * _shabby(cx, cz)  # world.gdshader reads it off: tile 1 .. .8, sheet metal .5 .. .3
-				if arche == "": fc.col = _weathered(fc.col, _shabby(cx, cz))  # a chain keeps its shop painted
+				roof.a -= .2 * _shabby(hx, hz)  # world.gdshader reads it off: tile 1 .. .8, sheet metal .5 .. .3
+				if arche == "": fc.col = _weathered(fc.col, _shabby(hx, hz))  # a chain keeps its shop painted
 			var o := .45
 			var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(cx + u.x * s + v.x * t, y + by, cz + u.y * s + v.y * t)
 			var G2 := func(s: float, t: float) -> Vector2: return Vector2(cx + u.x * s + v.x * t, cz + u.y * s + v.y * t)
@@ -1908,12 +1912,12 @@ func _buildings(D: Dictionary) -> void:
 				for sg in [-1.0, 1.0]:
 					var x: float = sg * hl
 					quad(SOLID, fc.get("frame", fc.trim), P.call(x + sg * .03, -.6, h - .1), P.call(x + sg * .03, .6, h - .1), P.call(x + sg * .03, .6, h + 1.0), P.call(x + sg * .03, -.6, h + 1.0))
-					quad(WIN, Color(CURTAINS[int(_hash(cx, cz, 37) * CURTAINS.size())], _hash(cx + sg, cz, 8)), P.call(x + sg * .05, -.5, h - .02), P.call(x + sg * .05, .5, h - .02), P.call(x + sg * .05, .5, h + .92), P.call(x + sg * .05, -.5, h + .92))
+					quad(WIN, Color(CURTAINS[int(_hash(hx, hz, 37) * CURTAINS.size())], _hash(hx + sg, hz, 8)), P.call(x + sg * .05, -.5, h - .02), P.call(x + sg * .05, .5, h - .02), P.call(x + sg * .05, .5, h + .92), P.call(x + sg * .05, -.5, h + .92))
 			if A >= 15 and not mexi and not church and not churches.at.has(bi):
 				for sd in [-1.0] if box70 else [-1.0, 1.0]:
 					Gutters.add(self, P.call(0, sd * hw, h - (.05 if box70 else o * .7)), u, v * sd, .5 if box70 else o, hl + (.4 if box70 else .3), [-hl, hl], fc, look)
 			if fronte and win:  # a gable dormer on the door side, flush with the wall
-				var s0 := (_hash(cx, cz, 7) - .5) * L * .3
+				var s0 := (_hash(hx, hz, 7) - .5) * L * .3
 				var fw := 1.25
 				var ya := h + 1.5
 				var kk := (rise + o * .7) / (hw + o)
@@ -1922,7 +1926,7 @@ func _buildings(D: Dictionary) -> void:
 				tri(CLS[fc.cls], fc.col, [P.call(s0 - fw, -hw, h), P.call(s0 + fw, -hw, h), P.call(s0, -hw, ya)])
 				for sg in [-1.0, 1.0]: quad(ROOF, roof, P.call(s0 + sg * fw, -hw - .05, h), P.call(s0, -hw - .05, ya + .04), P.call(s0, -tm, ya + .04), P.call(s0 + sg * fw, -te, h))
 				quad(SOLID, fc.trim, P.call(s0 - .5, -hw - .03, h + .25), P.call(s0 + .5, -hw - .03, h + .25), P.call(s0 + .5, -hw - .03, h + 1.05), P.call(s0 - .5, -hw - .03, h + 1.05))
-				quad(WIN, Color(CURTAINS[int(_hash(cx, cz, 37) * CURTAINS.size())], _hash(cx, cz, 8)), P.call(s0 - .4, -hw - .05, h + .33), P.call(s0 + .4, -hw - .05, h + .33), P.call(s0 + .4, -hw - .05, h + .97), P.call(s0 - .4, -hw - .05, h + .97))
+				quad(WIN, Color(CURTAINS[int(_hash(hx, hz, 37) * CURTAINS.size())], _hash(hx, hz, 8)), P.call(s0 - .4, -hw - .05, h + .33), P.call(s0 + .4, -hw - .05, h + .33), P.call(s0 + .4, -hw - .05, h + .97), P.call(s0 - .4, -hw - .05, h + .97))
 			var doors: Array = []
 			if win and not church:
 				var nb := maxi(1, roundi(L / 3))
@@ -1931,7 +1935,7 @@ func _buildings(D: Dictionary) -> void:
 				var un := clampi(roundi(L / 5.5), 2, 8)
 				var ul := L / un
 				var pal := ["#8a3a30", "#cbb882", "#d6d2c6", "#7c8c98", "#b58a4c"]
-				var rot := int(_hash(cx, cz, 9) * 5)
+				var rot := int(_hash(hx, hz, 9) * 5)
 				doors.clear()
 				for k in un:
 					var sa := -hl + k * ul
@@ -1957,8 +1961,8 @@ func _buildings(D: Dictionary) -> void:
 					_box(SOLID, fc.trim, dt, [-.55, .55, 0, 2.2, 0, .09])
 					_box(SOLID, fc.door, dt, [-.45, .45, 0, 2.1, .09, .12])
 			if win and not church:
-				if _hash(cx, cz, 3) < (.7 if mexi else .2):
-					var sg := -1.0 if _hash(cx, cz, 4) < .5 else 1.0
+				if _hash(hx, hz, 3) < (.7 if mexi else .2):
+					var sg := -1.0 if _hash(hx, hz, 4) < .5 else 1.0
 					if gable != 0.0: sg = -gable
 					var cp := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(cx, by, cz))
 					var ends: Array = [G2.call(sg * (hl + 1.8), 0), G2.call(sg * (hl + 3.2), -hw + .5), G2.call(sg * (hl + 3.2), hw - .5)]
@@ -1991,7 +1995,7 @@ func _buildings(D: Dictionary) -> void:
 				fc.plinth = .6 if works else .5
 				if not works: fc.found = fc.col.lerp(Color("#5e5c58"), .9 if barn else .6)  # concrete; a hall's sheet metal already stands on a dark band
 			# a house of any other shape has a door too, on the wall by the street; halls, shops and large blocks get theirs in _facade_doors
-			if not church and arche == "": fc.col = _weathered(fc.col, _shabby(cx, cz))
+			if not church and arche == "": fc.col = _weathered(fc.col, _shabby(hx, hz))
 			var fw := -1 if church or works or barn or shed or fk != "" or arche in SHOPFRONT or A < 30 else _front(poly, hand, false)
 			for i in poly.size():  # sheet-metal halls: blank walls; a shop's street-facing walls get a shop front, a fire station's and car wash's big doors
 				var mid := poly[i].lerp(poly[(i + 1) % poly.size()], .5)
@@ -2006,7 +2010,7 @@ func _buildings(D: Dictionary) -> void:
 				if facade_on and arche in SHOPFRONT and street_side: facades[-1].front = true  # its glazed door is the way in
 			facade_on = false
 			if not (big and works) and not barn and not shed: _rooms(poly, by, cx, cz)
-			roof.a -= .2 * _shabby(cx, cz)
+			roof.a -= .2 * _shabby(hx, hz)
 			if pitched:
 				HouseRoof.draw(self, poly, h, fc, look, roof, Halls.STEEP[hall.kind] if works else .8 if barn else .72 if look.is_empty() else Region.RISE[look.age])
 			else:

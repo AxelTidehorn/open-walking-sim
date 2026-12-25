@@ -38,6 +38,9 @@ func _initialize() -> void:
 	var box := func(q: Vector2, d: float) -> Array: return [[q.x - d, q.y - d], [q.x + d, q.y - d], [q.x + d, q.y + d], [q.x - d, q.y + d]]
 	says.call("plot over a street", PlaceCheck.STOP, "Tomten går över", {houses = [hs[h].merged({plot = box.call(Vector2(keys[street].at[0], keys[street].at[1]), 8.0)})]})
 	says.call("no way in", PlaceCheck.WARN, "ingen väg in", {houses = [hs[h].merged({opening = {at = [c.x, c.y], kind = "none"}})]})
+	says.call("moved onto a street", PlaceCheck.STOP, "Huset står på", {houses = [hs[h].merged({to = keys[street].at})]})
+	says.call("a new house in another", PlaceCheck.WARN, "i ett annat hus", {houses = [Edits.key([0, box.call(c + Vector2(3, 0), 5.0)]).merged({new = box.call(c + Vector2(3, 0), 5.0)})]})
+	says.call("off the ground", PlaceCheck.STOP, "hittar inte längre", {houses = [hs[h].merged({to = [9000, 0]})]})
 	says.call("a large shed", PlaceCheck.WARN, "ovanligt för uthus", {houses = [hs[h].merged({kind = "shed"})]})
 	says.call("many gone", PlaceCheck.WARN, "är borttagna", {houses = hs.slice(0, 90).map(func(k: Dictionary) -> Dictionary: return k.merged({remove = true}))})
 	says.call("a car park through a house", PlaceCheck.WARN, "genom ett hus", {drawn = [{kind = "parking", shape = box.call(c, 10.0)}]})
