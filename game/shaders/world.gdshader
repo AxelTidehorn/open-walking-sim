@@ -684,7 +684,9 @@ void fragment(){
       float cone=smoothstep(.9,.985,dot(u,HD[i]));
       ex+=(a*2.4+.05)*vec3(1.,.97,.88)*g_lamp_i*g_fx*cone*(.3+.7*clamp(-dot(N,u)*5.,0.,1.))*1.6/(1.+dl*dl*.012)*smoothstep(45.,25.,dl);}}
   if(g_lamp_i>0.&&!emis&&m!=1&&m!=18)for(int i=0;i<32;i++){if(WN[i].y<-999.)continue;  // light from lit windows: a fan on the ground in front, fading over ~4 m
-    vec3 v=WN[i].xyz-P;if(WN[i].w>9.){float l=length(v);if(l<6.)ex+=a*(WN[i].w>10.5?vec3(.62,.78,1.):vec3(1.,.66,.32))*g_lamp_i*g_fx*.55*exp(-l*.5)*smoothstep(6.,3.,l)*(.3+.7*max(0.,dot(N,v/l)));continue;}
+    vec3 v=WN[i].xyz-P;if(WN[i].w>9.){float l=length(v);if(WN[i].w>=12.){  // the bonfire: far round it, and never still
+      ex+=a*vec3(1.,.5,.18)*g_fx*(WN[i].w-12.)*3.2/(1.+l*l*.022)*smoothstep(48.,20.,l)*(.86+.1*sin(TIME*11.)+.08*sin(TIME*17.3+2.))*(.25+.75*max(0.,dot(N,v/l)));continue;}
+      if(l<6.)ex+=a*(WN[i].w>10.5?vec3(.62,.78,1.):vec3(1.,.66,.32))*g_lamp_i*g_fx*.55*exp(-l*.5)*smoothstep(6.,3.,l)*(.3+.7*max(0.,dot(N,v/l)));continue;}
     vec2 n=vec2(cos(WN[i].w),sin(WN[i].w));float d=-dot(v.xz,n),lat=abs(dot(v.xz,vec2(-n.y,n.x)));
     if(d<-.05||d>6.)continue;float dl=length(v);
     ex+=a*win_col*g_lamp_i*g_fx*1.5*smoothstep(.1,.45,d)*exp(-d*.55)*smoothstep(.75+d*.5,.25+d*.3,lat)*(.35+.65*max(0.,dot(N,v/dl)))*step(-.3,v.y);}  // only what lies below the window

@@ -41,6 +41,7 @@ var ducks  # Ducks: the mallards on the towns' rivers and lakes
 var town_life
 var oddities
 var moose
+var festivals
 var world: WorldView  # the generator's data as nodes, lamps and window light
 var area := "moheda"  # which map (areas.gd)
 var camera: PhotoCamera  # exposure, lens effects and the shutter (cam is the 3D camera)
@@ -91,6 +92,7 @@ const Traffic := preload("res://traffic.gd")
 const Train := preload("res://train.gd")
 const Ducks := preload("res://ducks.gd")
 const Moose := preload("res://moose.gd")
+const Festivals := preload("res://festivals.gd")
 const Oddities := preload("res://oddities.gd")
 const TownLife := preload("res://world/town/life.gd")
 var stale := false  # the place was changed in the map editor since it was built: set_area builds it again
@@ -555,6 +557,7 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 	town_life = null
 	oddities = null
 	moose = null
+	festivals = null
 	world = null
 	world = WorldView.new(vp, post)
 	mist_at = Vector2.INF
@@ -575,6 +578,7 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 		town_life = TownLife.new(world)
 		oddities = Oddities.new(world)
 		moose = Moose.new(world)
+		festivals = Festivals.new(world)
 	if a == "moheda":
 		train = Train.new(world)
 		if shot.has("train"): train.start(String(shot.get("trainmodel", "x2000")), float(shot.train), 1.0)  # --train=m: a train now, its front m along the line (--trainmodel=)
@@ -1142,6 +1146,7 @@ func _process(dt: float) -> void:
 	if town_life: town_life.tick(0.0 if held else dt, cam.position, state.season, traffic.cars)
 	if oddities: oddities.tick(0.0 if held else dt, cam, sky.today(), state.hour, sky.win, sky.lit)
 	if moose: moose.tick(0.0 if held else dt, cam.position, player.yaw, sky.today(), sky.dawn_mist(), walker.vel.length())
+	if festivals: for k in festivals.tick(0.0 if held else dt, cam.position, sky.today(), state.hour, photo.busy, sky.wind): audio.bang(k)
 	world.update_near(cam.position, frame_n)
 	sward.update(world, cam.position)
 	if Vector2(player.x, player.z).distance_to(mist_at) > 300.0: mist_floor()

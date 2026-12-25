@@ -393,3 +393,11 @@ Do not rewrite history to make an old decision look inevitable.
 - Decision: a household is one choice, so its lights belong together and come up and go down on its own day. Up from late November; the last go at the end of February, longer than tradition (Knut, 13 January), so that the game's own winter day (20 January) still has most of them.
 - Build 48 adds the town: a spruce, garlands and stars over the streets with shops, and at home strings in living trees and flares by the door. A garland hangs from a real house where one is tall enough, else from a mast that is there only in the season. Where the centre is comes from how close the shops lie, not from a list of squares.
 - Not included: strings in hedges, lights on churches, shops and industry, anything on Christmas Eve itself.
+
+## D-031 — A few evenings belong to the date
+
+- Date: 2026-12-25
+- Status: Experiment (build 49). The owner asked for more after the Christmas lights; choosing New Year's fireworks, the Walpurgis bonfire and the maypole is ours, set by eye in pictures from Moheda, unheard and unplayed.
+- Decision: some things happen only on their own date, in the living calendar, and are there to come across and photograph. Nothing announces them, counts them or rewards them.
+- They stand on open ground the generator finds, the same in every place, not on the town's real spot. Midsummer Eve moves in reality; here it has a fixed date, since the calendar has no weekdays.
+- Not included: people round the fire and the pole (the game has no people yet), light from the fireworks on the snow, Lucia, Easter fires, crayfish parties.

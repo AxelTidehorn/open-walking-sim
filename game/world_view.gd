@@ -21,6 +21,7 @@ var spawn := Vector3.ZERO
 var keep_build := false  # true: the generators keep their mesh arrays after build() (tests that inspect them)
 var solids := {}  # 4 m cell -> [PackedVector2Array, Rect2] of the houses that reach into it, grown by the walker's radius (the first tile's; each tile has its own, t.grids)
 var obstacles: Array = []  # boxes {x, z, r, hl, hw}: parked cars, benches and the like (traffic.gd reads them too)
+var fire := Vector4(0, -1000, 0, 0)  # a big fire (festivals.gd): its place, and 12 + how high it burns
 var obstacle_cells := {}  # 4 m cell -> the obstacles that reach into it
 var walls := {}  # 4 m cell -> [a, b, r] from the generator's walls that reach into it, grown by the walker's radius
 const WALL_CELL := 4.0  # blocked() looks only in the walker's own cell
@@ -453,8 +454,7 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 		b.x = float(b.x) + o.x
 		b.z = float(b.z) + o.y
 		obstacles.append(b)
-		var rad := Vector2(float(b.hw) + BODY, float(b.hl) + BODY).length()
-		_bin(t.grids.obst, Rect2(float(b.x) - rad, float(b.z) - rad, 2 * rad, 2 * rad), WALL_CELL, b)
+		_bin(t.grids.obst, _reach(b), WALL_CELL, b)
 	for wi in W.walls.size():
 		if wi % 100 == 0:
 			await _pace()
@@ -808,6 +808,18 @@ func blocked(x: float, z: float, foot := INF) -> bool:  # would the walker's bod
 	return false
 
 
+static func _reach(b: Dictionary) -> Rect2:
+	var rad := Vector2(float(b.hw) + BODY, float(b.hl) + BODY).length()
+	return Rect2(float(b.x) - rad, float(b.z) - rad, 2 * rad, 2 * rad)
+
+
+func block(b: Dictionary) -> void: _bin(tiles[0].grids.obst, _reach(b), WALL_CELL, b)  # an obstacle that comes and goes, on the place's first tile
+
+
+func unblock(b: Dictionary) -> void:
+	for c in tiles[0].grids.obst.values(): c.erase(b)
+
+
 func _blocked_in(g: Dictionary, q: Vector2, c: Vector2i, foot: float) -> bool:  # one tile's houses, walls and obstacles; a body at a seam can touch the next tile's
 	var x := q.x
 	var z := q.y
@@ -1129,5 +1141,6 @@ func update_near(me: Vector3, frame_n: int) -> void:  # the nearest lamps and li
 		var cand := near_windows(me)
 		cand.sort_custom(func(a: Vector4, b: Vector4) -> bool: return Vector2(a.x - me.x, a.z - me.z).length_squared() < Vector2(b.x - me.x, b.z - me.z).length_squared())
 		var wn: Array[Vector4] = []
+		if fire.y > -999.0: cand.push_front(fire)
 		for i in NW: wn.append(cand[i] if i < cand.size() else Vector4(0, -1000, 0, 0))
 		for m in world_mats: m.set_shader_parameter("WN", wn)

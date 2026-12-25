@@ -53,18 +53,23 @@ static func shops(g: WorldGenerator) -> Array:
 	return g.poi.filter(func(q: Array) -> bool: return q[0] in SHOPPING).map(func(q: Array) -> Vector2: return Vector2(q[2], q[3]))
 
 
-static func square(g: WorldGenerator, at: Array, taken: Dictionary) -> Variant:  # open ground for the town's spruce, as near the thick of the shops as there is
+static func heart(at: Array) -> Vector2:  # the shop with most others close by
 	var best := -INF
-	var heart := Vector2.ZERO
+	var out := Vector2.ZERO
 	for p: Vector2 in at:
 		var near := 0.0
 		for q: Vector2 in at: near += exp(-p.distance_to(q) / 80.0)
-		if near > best: best = near; heart = p
+		if near > best: best = near; out = p
+	return out
+
+
+static func square(g: WorldGenerator, at: Array, taken: Dictionary) -> Variant:  # open ground for the town's spruce, as near the thick of the shops as there is
+	var mid := heart(at)
 	var gardens := []
-	for si in g.yard: if heart.distance_to(Yule._middle(g.yard[si][0])) < 200.0: gardens.append(g.yard[si][0])
+	for si in g.yard: if mid.distance_to(Yule._middle(g.yard[si][0])) < 200.0: gardens.append(g.yard[si][0])
 	for r in range(6, 130, 3):
 		for i in r:
-			var q := heart + Vector2.from_angle(TAU * i / r) * r
+			var q := mid + Vector2.from_angle(TAU * i / r) * r
 			if g.near_building(q.x, q.y, 4.0) or g.in_street(q, 2.6) or g._near_car(q, 3.0) or g._door_front(q, 3.0) or g._wet(q.x, q.y): continue
 			if gardens.any(func(poly: PackedVector2Array) -> bool: return WorldGenerator.in_poly(q, poly)) or _crown(g, q, 3.0): continue
 			var free := true
@@ -162,7 +167,7 @@ static func _spruce() -> Array:  # TALL m to the top, a star on it
 	return [v, c]
 
 
-static func _mast() -> Array:  # shortcut: one walks through it (and the spruce), since what one walks into is the same all year; make it solid if walls ever follow the season
+static func _mast() -> Array:  # shortcut: one walks through it; block it as festivals.gd does the spruce if that shows
 	var v := PackedVector3Array()
 	var c := PackedColorArray()
 	Yule._part(v, c, MeshKit.xf(MeshKit.cylinder(.05, .07, HANG + .1, 6), Transform3D(Basis(), Vector3(0, HANG / 2, 0))), Color(.5, .52, .54, 0))
