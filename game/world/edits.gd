@@ -3,12 +3,13 @@ class_name Edits
 # generator sees it, so they outlive a new download. The map's buildings have no ids: an edit finds its house by where the house stands and how
 # big it is, and one that finds none is reported, never guessed at.
 #   {"version": 1, "houses": [{"at": [x, z], "area": m2, "remove": true, "kind": "shed", "floors": 2, "colour": "red", "turn": degrees,
-#     "front": [x, z], "plot": [[x, z], ...], "fence": "hedge", "opening": {"at": [x, z], "kind": "drive"}}]}  (only what is changed)
+#     "to": [x, z], "new": [[x, z], ...], "front": [x, z], "plot": [[x, z], ...], "fence": "hedge", "opening": {"at": [x, z], "kind": "drive"}}]}  (only what is changed)
 #   and beside "houses", each left out when empty:
 #   "roads": [{"at": [x, z] halfway along, "length": m, "remove": true, "kind": "main", "surface": "cobble", "width": m, "walk": "both", "walk_surface": "sett", "trees": "left", "parking": "right", "islands": "left"}]
 #   "lots": [{"at": [x, z], "area": m2, "remove": true, "shape": [[x, z], ...]}]   the map's own car parks
 #   "drawn": [{"kind": "parking", "shape": [[x, z], ...]}]   new ones, ground laid with asphalt, gravel or stones ("asphalt", "gravel", "cobble", "sett", "sett_square"), and new foot and cycle ways (with a "surface" as a road's, asphalt if left out)
-# Left and right are along the way as the map has it drawn; the editor shows which is which. Points are in the map's metres. front is a point on the wall the door is on, as the house stands before it is turned.
+# Left and right are along the way as the map has it drawn; the editor shows which is which. Points are in the map's metres. front is a point on the wall the door is on, as the house stands before it is turned or moved.
+# "to" is where the middle of a moved house stands now. "new" is the footprint of a house the map has not: at and area are its own.
 
 const NEAR := 4.0  # metres between the edit's point and the house's middle
 const LIKE := .35  # how much smaller or larger it may have become
@@ -31,6 +32,7 @@ const DRAWN := {parking = "Parkering", asphalt = "Asfaltsyta", gravel = "Grusyta
 const LISTS := ["houses", "roads", "lots", "drawn"]
 const MOST := 1 << 20  # bytes in a file: thousands of edits. One from somebody else could be anything
 const CORNERS := 500  # in one shape
+const HOUSE := [4.0, 50000.0]  # m2, a drawn one
 
 static var folder := "user://edits"  # variables so the tests keep off the player's own
 static var shipped := "res://data/edits"
@@ -94,7 +96,7 @@ static func joined(mine: Dictionary, theirs: Dictionary, ship: Dictionary, their
 
 
 static func _same(a: Dictionary, b: Dictionary) -> bool:  # they mean one house, road or car park; a drawn thing is only like itself
-	return a.at == b.at and a.get("area", a.get("length")) == b.get("area", b.get("length")) if a.has("at") else a == b
+	return a.has("new") == b.has("new") and a.at == b.at and a.get("area", a.get("length")) == b.get("area", b.get("length")) if a.has("at") else a == b
 
 
 static func valid_road(e: Variant) -> bool:
@@ -126,6 +128,7 @@ static func valid(e: Variant) -> bool:
 		and (e.get("floors", 1) is float or e.get("floors", 1) is int) and e.get("floors", 1) >= 1 and e.get("floors", 1) <= FLOORS): return false
 
 
+	if not _is_point(e.get("to", [0, 0])) or e.has("new") and not (_is_ring(e.new) and WorldGenerator.area(WorldGenerator.pts(e.new)) >= HOUSE[0] and WorldGenerator.area(WorldGenerator.pts(e.new)) <= HOUSE[1]): return false
 	if not (e.get("front", [0, 0]) is Array and _is_point(e.get("front", [0, 0]))) or not _is_number(e.get("turn", 0)) or not e.get("fence", "none") in FENCES: return false
 	if e.has("opening") and not (e.opening is Dictionary and _is_point(e.opening.get("at")) and e.opening.get("kind") in OPENINGS): return false
 	return not e.has("plot") or _is_ring(e.plot)
@@ -136,6 +139,33 @@ static func _is_point(v: Variant) -> bool: return v is Array and v.size() == 2 a
 
 static func turned(p: PackedVector2Array, about: Vector2, degrees: float) -> PackedVector2Array:
 	return Transform2D(deg_to_rad(degrees), about) * (Transform2D(0.0, -about) * p)
+
+
+static func placed(p: PackedVector2Array, mid: Vector2, e: Dictionary) -> PackedVector2Array:  # points of a house whose middle is mid on the map, where the edit puts them
+	var to: Array = e.get("to", [mid.x, mid.y])
+	return Transform2D(0.0, Vector2(to[0], to[1]) - mid) * turned(p, mid, e.get("turn", 0.0))
+
+
+# A footprint tapped out by hand with the corners it was meant to have: where its sides run two ways across each other within SKEW, exactly so
+const SKEW := 20.0
+static func squared(p: PackedVector2Array) -> PackedVector2Array:
+	var n := p.size()
+	var sum := Vector2.ZERO
+	for i in n: sum += Vector2.from_angle((p[(i + 1) % n] - p[i]).angle() * 4) * p[i].distance_to(p[(i + 1) % n])  # four ways are one
+	var u := Vector2.from_angle(sum.angle() / 4)
+	var q := PackedVector2Array()
+	for a in p: q.append(Vector2(a.dot(u), a.dot(u.orthogonal())))
+	var o := q.duplicate()
+	for i in n:
+		var d := (q[(i + 1) % n] - q[i]).abs()
+		var before := (q[i] - q[i - 1]).abs()
+		if n % 2 or minf(d.x, d.y) > maxf(d.x, d.y) * tan(deg_to_rad(SKEW)) or (d.x > d.y) == (before.x > before.y): return p
+		var k := 1 if d.x > d.y else 0  # a side along u: both its ends lie equally far across
+		var m := (q[i][k] + q[(i + 1) % n][k]) / 2
+		o[i][k] = m
+		o[(i + 1) % n][k] = m
+	for i in n: o[i] = u * o[i].x + u.orthogonal() * o[i].y
+	return o
 
 
 static func text_of(all: Dictionary, more := {}) -> String:  # as a file. Without more it is what ships with a place, and what one hands on
@@ -181,6 +211,7 @@ static func find(keys: Array, e: Dictionary, size := "area") -> int:  # the hous
 	var best := -1
 	var bd := NEAR
 	for i in keys.size():
+		if keys[i].has("new") != e.has("new"): continue
 		var d := Vector2(keys[i].at[0], keys[i].at[1]).distance_to(Vector2(e.at[0], e.at[1]))
 		if d <= bd and absf(keys[i][size] / e[size] - 1.0) <= LIKE and (d < bd or best < 0): bd = d; best = i
 	return best
@@ -237,14 +268,28 @@ static func _lots(D: Dictionary, edits: Array) -> Array:
 	return lost
 
 
+static func with_new(D: Dictionary, houses: Array) -> Array:  # adds the drawn houses to D.b, after the map's own and in the order of the edits; the keys of them all
+	var keys: Array = D.b.map(key)
+	for e: Dictionary in houses:
+		if not e.has("new"): continue
+		D.b.append(["yes", e.new + [e.new[0]], 0.0, "", {new = e.at}])
+		keys.append({at = e.at, area = e.area, new = e.new})
+	return keys
+
+
 static func _houses(D: Dictionary, houses: Array) -> Array:
 	if houses.is_empty(): return []
 	var lost := []
 	var gone := {}
-	var keys: Array = D.b.map(key)
+	var keys := with_new(D, houses)
+	var lim: float = -D.height.x0
 	for e: Dictionary in houses:
 		var i := find(keys, e)
-		if i < 0: lost.append(e); continue
+		var at: Array = e.get("to", e.at)
+		if i < 0 or (e.has("to") or e.has("new")) and maxf(absf(at[0]), absf(at[1])) > lim:  # there is no ground out there
+			lost.append(e)
+			if e.has("new"): gone[i] = true
+			continue
 		if e.get("remove", false): gone[i] = true; continue
 		var b: Array = D.b[i]
 		while b.size() < 5: b.append(0.0 if b.size() == 2 else "" if b.size() == 3 else {})
@@ -255,10 +300,15 @@ static func _houses(D: Dictionary, houses: Array) -> Array:
 		if e.has("floors"): b[2] = float(e.floors)
 		if e.has("colour"): hand.paint = [COLOURS[e.colour][1], COLOURS[e.colour][2]]
 		var mid := WorldGenerator._centre(WorldGenerator.pts(b[1]).slice(0, -1))
-		if e.has("front"): hand.front = turned([Vector2(e.front[0], e.front[1])], mid, e.get("turn", 0))[0]
-		if e.has("turn"):
+		if e.has("front"): hand.front = placed([Vector2(e.front[0], e.front[1])], mid, e)[0]
+		if e.has("turn") or e.has("to"):
+			var ring := WorldGenerator.pts(b[1])
 			hand.raw = b[1]
-			b[1] = Array(turned(WorldGenerator.pts(b[1]), mid, e.turn)).map(func(q: Vector2) -> Array: return [q.x, q.y])
+			b[1] = Array(placed(ring, mid, e)).map(func(q: Vector2) -> Array: return [q.x, q.y])
+			D.poi = D.poi.map(func(q: Array) -> Array:  # its shop goes with it
+				if not WorldGenerator.in_poly(Vector2(q[2], q[3]), ring): return q
+				var p := placed([Vector2(q[2], q[3])], mid, e)[0]
+				return q.slice(0, 2) + [p.x, p.y] + q.slice(4))
 		if e.has("plot"): hand.plot = WorldGenerator.pts(e.plot)
 		for f in ["fence", "opening"]: if e.has(f): hand[f] = e[f]
 	D.b = range(D.b.size()).filter(func(i: int) -> bool: return not gone.has(i)).map(func(i: int) -> Array: return D.b[i])

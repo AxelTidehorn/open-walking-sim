@@ -22,6 +22,11 @@ func _initialize() -> void:
 	Edits.shipped = "user://test_edits_none"
 	DirAccess.remove_absolute(Edits.path("vrigstad"))
 	var D := data()
+	var ell := PackedVector2Array([Vector2(0, 0), Vector2(10, .5), Vector2(9.7, 5), Vector2(5, 5.2), Vector2(5.2, 9), Vector2(.2, 9)])
+	var sq := Edits.squared(ell)
+	check("an L made square", range(6).all(func(i: int) -> bool: return sq[i].distance_to(ell[i]) < .7 and absf((sq[(i + 1) % 6] - sq[i]).dot(sq[i] - sq[i - 1])) < .01))
+	var slant := PackedVector2Array([Vector2(0, 0), Vector2(10, 0), Vector2(6, 6), Vector2(0, 6)])
+	check("a slanted one left as it is", Edits.squared(slant) == slant)
 	var keys: Array = D.b.map(Edits.key)
 	var villas := range(D.b.size()).filter(func(i: int) -> bool: return D.b[i].size() > 3 and D.b[i][3] == "villa" and keys[i].area > 80 and Vector2(keys[i].at[0], keys[i].at[1]).length() < 500)
 	var a: int = villas[3]
@@ -191,7 +196,29 @@ func _initialize() -> void:
 	ed.turn(5.0)
 	ed.turn(-5.0)
 	check("way in, fence, turned and back", ed.edits[0].opening.kind == "gate" and ed.near.openings[ed.solid][1] < 1.0 and not ed.near.plot_fence.any(func(f: Array) -> bool: return f[2] == ed.solid) and not ed.edits[0].has("turn"))
-	for i in 10: ed.step_back()
+	# moved, with what one has set round it; and a new one, tapped out crooked
+	var from: Vector2 = ed._middle(ed.picked)
+	var door: Vector2 = ed.near.fronts[ed.solid][0]
+	var plot0: Vector2 = WorldGenerator.pts(ed.edits[0].plot)[0]
+	pull.call(from, from + Vector2(6, -4))
+	check("moved, its plot and door with it", ed._middle(ed.picked).distance_to(from + Vector2(6, -4)) < .1 and WorldGenerator.pts(ed.edits[0].plot)[0].distance_to(plot0 + Vector2(6, -4)) < .15 and WorldGenerator._centre(ed.near.out.solids[ed.solid]).distance_to(ed._middle(ed.picked)) < .3 and ed.near.fronts[ed.solid][0].distance_to(door + Vector2(6, -4)) < .3)
+	ed.draw_new("house")
+	for q in [Vector2(900, 900), Vector2(912, 900.6), Vector2(911.5, 908), Vector2(900.3, 907.4)]: ed.pick(q)
+	ed.finish()
+	var fresh: Dictionary = ed.edits[-1]
+	var r4 := WorldGenerator.pts(fresh.get("new", [[0, 0], [1, 0], [2, 1], [1, 5]]))
+	check("a new house, its corners square: %s" % [r4], ed.picked == ed.houses.size() and range(4).all(func(i: int) -> bool: return absf((r4[(i + 1) % 4] - r4[i]).normalized().dot((r4[i] - r4[i - 1]).normalized())) < .02) and ed.solid >= 0)
+	ed.change("colour", "red")
+	pull.call(ed._middle(ed.picked), Vector2(950, 950))
+	check("changed and moved as any other", ed.edits.size() == 2 and ed.edits[-1].colour == "red" and ed._middle(ed.picked).distance_to(Vector2(950, 950)) < .1 and ed.solid >= 0)
+	var M := data()
+	var none_lost := Edits.lay(M, Edits.read("vrigstad")).is_empty()
+	check("both on the map as laid", none_lost and M.b.size() == D.b.size() + 1 and WorldGenerator._centre(WorldGenerator.pts(M.b[-1][1]).slice(0, -1)).distance_to(Vector2(950, 950)) < .1 and M.b[-1][4].paint[1] == "wood")
+	ed.change("remove", true)
+	check("rubbed out", ed.edits.size() == 1 and ed.picked == -1)
+	for i in 4: ed.step_back()
+	ed.pick(spots[1])
+	for i in 11: ed.step_back()
 	check("undone to the start", ed.edits.is_empty() and ed.undo.disabled and ed.share.disabled and Edits.read("vrigstad").houses.is_empty())
 	ed.free()
 	DirAccess.remove_absolute(Edits.path("vrigstad"))

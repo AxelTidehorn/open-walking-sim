@@ -16,7 +16,7 @@ static func map(D: Dictionary, all: Dictionary) -> Array:  # what can be told fr
 	o.append_array(_cut_off(D, E))
 	var streets := []  # [polyline, name] of the roads for cars; service roads run up to and under halls
 	for r in E.r: if _cars(r) and r[0] != "service" and WorldGenerator._level(r): streets.append([WorldGenerator.pts(r[1]), _name(r)])
-	_houses(D, all.houses, streets, o)
+	_houses(D, E, all.houses, streets, o)
 	_roads(D, all.roads, o)
 	for e: Dictionary in all.lots: if e.has("shape"): _shape(E, "parking", WorldGenerator.pts(e.shape), streets, o)
 	for e: Dictionary in all.drawn: _shape(E, e.kind, WorldGenerator.pts(e.shape), streets, o)
@@ -103,29 +103,39 @@ static func _crossed(p: PackedVector2Array, streets: Array) -> String:  # the st
 static func _ring(raw: Array) -> PackedVector2Array: return WorldGenerator.pts(raw).slice(0, -1)
 
 
-static func _houses(D: Dictionary, houses: Array, streets: Array, o: Array) -> void:
-	var keys: Array = D.b.map(Edits.key)
+static func _houses(D: Dictionary, E: Dictionary, houses: Array, streets: Array, o: Array) -> void:
+	D = D.duplicate()
+	D.b = D.b.duplicate()
+	var keys := Edits.with_new(D, houses)
 	var gone := 0
 	for e: Dictionary in houses:
 		var i := Edits.find(keys, e)
 		if i < 0: continue
 		if e.get("remove", false): gone += 1; continue
 		var ring := _ring(D.b[i][1])
-		if e.has("turn") and _crossed(ring, streets) == "":
-			var on := _crossed(Edits.turned(ring, WorldGenerator._centre(ring), e.turn), streets)
-			if on != "": o.append([STOP, "Huset står på %s när det är vridet." % on, _at(e)])
+		var stands := Edits.placed(ring, WorldGenerator._centre(ring), e)
+		var here := WorldGenerator._centre(stands)
+		if e.has("turn") or e.has("to") or e.has("new"):
+			var on := _crossed(stands, streets)
+			if on != "" and (e.has("new") or _crossed(ring, streets) == ""): o.append([STOP, "Huset står på %s." % on, here])
+			if E.water.any(func(w: Array) -> bool: return not Geometry2D.intersect_polygons(stands, _ring(w)).is_empty()): o.append([STOP, "Huset står i vatten.", here])
+			for b in E.b:
+				var other := _ring(b[1])
+				if other.size() < 3 or other[0].distance_to(here) > 150.0 or WorldGenerator._centre(other).distance_to(here) < .05: continue  # the last: itself
+				var both := Geometry2D.intersect_polygons(stands, other).reduce(func(m: float, q: PackedVector2Array) -> float: return m + WorldGenerator.area(q), 0.0) as float
+				if both > 2.0: o.append([WARN, "Huset står i ett annat hus.", here]); break
 		if e.has("plot"):
 			var plot := WorldGenerator.pts(e.plot)
 			var on := _crossed(plot, streets)
-			if on != "": o.append([STOP, "Tomten går över %s." % on, _at(e)])
+			if on != "": o.append([STOP, "Tomten går över %s." % on, here])
 			for j in keys.size():
-				if j != i and keys[j].area > 40.0 and _at(keys[j]).distance_to(_at(e)) < 150.0 and WorldGenerator.in_poly(_at(keys[j]), plot) and not houses.any(func(x: Dictionary) -> bool: return x.get("remove", false) and Edits.find([keys[j]], x) == 0):
+				if j != i and keys[j].area > 40.0 and _at(keys[j]).distance_to(here) < 150.0 and WorldGenerator.in_poly(_at(keys[j]), plot) and not houses.any(func(x: Dictionary) -> bool: return x.get("remove", false) and Edits.find([keys[j]], x) == 0):
 					o.append([WARN, "Ett annat hus på %d m² står på tomten." % keys[j].area, _at(keys[j])])
-		if e.has("opening") and e.opening.kind == "none": o.append([WARN, "Tomten har ingen väg in.", _at(e)])
+		if e.has("opening") and e.opening.kind == "none": o.append([WARN, "Tomten har ingen väg in.", here])
 		var kind: String = e.get("kind", "")
 		if kind == "shed" and keys[i].area > 150.0 or kind == "villa" and keys[i].area > 400.0 or kind == "flats" and keys[i].area < 100.0:
-			o.append([WARN, "%d m² är ovanligt för %s." % [keys[i].area, Edits.KINDS[kind][0].to_lower()], _at(e)])
-		if e.has("floors") and (kind == "shed" and e.floors > 1 or kind in ["villa", "row"] and e.floors > 3): o.append([WARN, "%d våningar är ovanligt för %s." % [e.floors, Edits.KINDS[kind][0].to_lower()], _at(e)])
+			o.append([WARN, "%d m² är ovanligt för %s." % [keys[i].area, Edits.KINDS[kind][0].to_lower()], here])
+		if e.has("floors") and (kind == "shed" and e.floors > 1 or kind in ["villa", "row"] and e.floors > 3): o.append([WARN, "%d våningar är ovanligt för %s." % [e.floors, Edits.KINDS[kind][0].to_lower()], here])
 	if gone >= 10 and gone > keys.size() * .05: o.append([WARN, "%d av ortens %d byggnader är borttagna." % [gone, keys.size()], Vector2.INF])
 
 
