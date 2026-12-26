@@ -21,6 +21,16 @@ const ROADS := [
 ]
 
 
+# The pieces of a road that are not places one starts in: the name on the map, and where on the piece it is written.
+const BETWEEN := {hjalmseryd = ["Nya Hjälmseryd", Vector2(193, -638)]}
+
+
+static func title(piece: String) -> String: return BETWEEN[piece][0] if BETWEEN.has(piece) else ALL[piece].name
+
+
+static func middle(piece: String) -> Vector2: return BETWEEN[piece][1] if BETWEEN.has(piece) else Vector2.ZERO
+
+
 static func pieces(place: String) -> Dictionary:  # every square of map one can get to from the place, itself at (0, 0): Vector2i -> {name, half, o: its centre, y: its height}
 	var out := {}
 	for t in ALL[place].get("tiles", [[0, 0]]):

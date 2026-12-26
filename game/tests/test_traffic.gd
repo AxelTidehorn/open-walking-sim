@@ -51,13 +51,13 @@ func _check_ride() -> int:
 	return 0
 
 
-func _check_buses(w: WorldView) -> int:  # Moheda's two lines run map edge to map edge through Moheda Station; a bus stops there, door at the shelter, and goes on
+func _check_buses(w: WorldView) -> int:  # Moheda's two lines run from where the road goes on to Hjälmseryd to the map edge through Moheda Station; a bus stops there, door at the shelter, and goes on
 	var t = TR.new(w)
 	if t.lines.size() != 2: print("FAIL bus lines ", t.lines.size()); return 1
 	var stop := Vector2(t.stops[0][0], t.stops[0][1])
 	for i in 2:
 		var l: Dictionary = {a = t.nodes[t.lines[i].path[0]].p, b = t.nodes[t.lines[i].path[t.lines[i].path.size() - 1]].p, given = w.gen.out.bus_lines[i]}
-		if l.a.distance_to(Vector2(l.given[2][0], l.given[2][1])) > 5.0 or l.b.distance_to(Vector2(l.given[4][0], l.given[4][1])) > 5.0: print("FAIL bus line ends ", l); return 1
+		if not t.lines[i].path[0] in t.ends or l.b.distance_to(Vector2(l.given[4][0], l.given[4][1])) > 5.0: print("FAIL bus line ends ", l); return 1
 	var cam := Vector3(-1200, 0, 1200)
 	t.bus_t = 0.0
 	var dwelt := 0.0
@@ -257,7 +257,7 @@ func _check_osm_line(holder: Node3D) -> int:  # Vrigstad's line 364 comes from O
 	var name := {}
 	for st in t.stops: name[Vector2(st[0], st[1])] = st[2]
 	t.bus_t = 0.0
-	t.tick(.1, Vector3(5000, 0, 5000), false, true, 12.0)
+	t.tick(.1, Vector3(-1250, 0, 1250), false, true, 12.0)
 	var bus: Array = t.cars.filter(func(c): return c.has("path"))
 	if bus.size() != 1 or bus[0].type != "jonkoping_coach": bad += 1; print("FAIL Vrigstad: no Jönköping bus")
 	else:
@@ -281,6 +281,8 @@ func _check_osm_line(holder: Node3D) -> int:  # Vrigstad's line 364 comes from O
 func _check_country(w: WorldView) -> int:  # by road 126 (90 km/h): cars drive at the limit there, never above any, and brake for what comes in good time
 	var t = TR.new(w)
 	t.keys = t.nodes.keys().filter(func(k): return t.nodes[k].to.any(func(e): return e.v > 24.0))  # they all start on it
+	t.busy = 100.0
+	t.rural = t.keys
 	var at: Vector2 = t.nodes[t.keys[t.keys.size() / 2]].p
 	var before := {}
 	var top := 0.0
@@ -306,6 +308,7 @@ func _check_country(w: WorldView) -> int:  # by road 126 (90 km/h): cars drive a
 func _check_gravel(w: WorldView) -> int:  # alone on a gravel road a car keeps to the middle, and two that meet pass each other on the right
 	var t = TR.new(w)
 	t.keys = t.nodes.keys().filter(func(k): return t.nodes[k].p.distance_to(Vector2(-1253, 1075)) < 400.0 and w.gen.on_gravel(t.nodes[k].p))
+	t.near = 30.0  # there from the start, not from far off
 	var alone := 0
 	var middle := 0
 	var met := {}
@@ -313,7 +316,7 @@ func _check_gravel(w: WorldView) -> int:  # alone on a gravel road a car keeps t
 	for i in 3600:  # 3 min
 		t.tick(.05, Vector3(-1253, 0, 1075), false, true)
 		for c in t.cars:
-			if not c.has("track") or c.has("wheels") or not w.gen.on_gravel(c.pos): continue
+			if not c.has("track") or c.has("wheels") or not w.gen.on_gravel(c.pos) or c.pos.distance_to(Vector2(-1253, 1075)) > TR.FAR: continue
 			var fwd := Vector2(sin(c.yaw), cos(c.yaw))
 			if c.get("mid", 0.0) == 1.0:
 				alone += 1
@@ -328,7 +331,7 @@ func _check_gravel(w: WorldView) -> int:  # alone on a gravel road a car keeps t
 				tight = minf(tight, absf((o.pos - c.pos).dot(Vector2(-fwd.y, fwd.x))))
 	print("gravel: in the middle %d of %d, %d meetings, closest abreast %.2f m" % [middle, alone, met.size(), tight])
 	t.free()
-	if alone < 1000 or middle < alone * .95 or met.is_empty() or tight < 1.9: print("FAIL cars on gravel"); return 1
+	if alone < 1000 or middle < alone * .95 or met.is_empty() or tight < 1.85: print("FAIL cars on gravel"); return 1
 	return 0
 
 

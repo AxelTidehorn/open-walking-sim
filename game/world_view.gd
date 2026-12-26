@@ -592,6 +592,11 @@ func _ring(t: Dictionary, x: float, z: float) -> float:  # past every tile the f
 	return far.far_height(Vector2(x, z))
 
 
+func on_gravel(q: Vector2) -> bool:
+	var t := _at(q.x, q.y)
+	return t.gen.on_gravel(q - t.o)
+
+
 func walk_height(x: float, z: float, from := INF) -> float:  # from: the feet's height a moment ago, which picks over or under a deck
 	var t := _at(x, z)
 	var r := _ring(t, x, z)

@@ -36,8 +36,8 @@ func _init() -> void:
 func alive() -> int: return Array(born).filter(func(b: float) -> bool: return b > -INF).size()
 
 
-# dry: 0..1, how easily the road gives up its dust; hubs: traffic.gd's wheels per type, rear pair first
-func tick(dt: float, cars: Array, cam: Vector3, dry: float, gen: WorldGenerator, hubs: Dictionary) -> void:
+# dry: 0..1, how easily the road gives up its dust; ground: what knows on_gravel (WorldView); hubs: traffic.gd's wheels per type, rear pair first
+func tick(dt: float, cars: Array, cam: Vector3, dry: float, ground: Object, hubs: Dictionary) -> void:
 	now += dt
 	var any := false
 	for i in PUFFS:
@@ -47,7 +47,7 @@ func tick(dt: float, cars: Array, cam: Vector3, dry: float, gen: WorldGenerator,
 		any = any or born[i] > -INF
 	if dt > 0.0 and dry > .02:
 		for c in cars:
-			if c.speed < 3.0 or c.pos.distance_to(Vector2(cam.x, cam.z)) > RANGE or not gen.on_gravel(c.pos): continue
+			if c.speed < 3.0 or c.pos.distance_to(Vector2(cam.x, cam.z)) > RANGE or not ground.on_gravel(c.pos): continue
 			c.dust = c.get("dust", 0.0) + c.speed * dt
 			var wheels: PackedVector3Array = hubs.get(c.type, PackedVector3Array())
 			var basis := Basis(Vector3.UP, c.yaw)

@@ -37,12 +37,23 @@ func _initialize() -> void:
 	for i in way.size() - 1: len_ += way[i].distance_to(way[i + 1])
 	var gone := 0.0
 	var i := 0
+	var t = Traffic.new(w)
+	w.tile_added.connect(t.add_tile)
+	var map := Map.new()
+	root.add_child(map)
+	map.setup(w, false)
+	w.tile_added.connect(map.add_tile)
+	t.busy = 4.0  # so that some come by, whatever the dice say
+	check(t.joints.is_empty() and t.ends.size() > 0, "Moheda's streets are cut at the side")
 	var worst := 0.0
 	var last := Time.get_ticks_usec()
 	looking = 0.0
 	var frames := 0
 	var n := 1
 	var waits := 0
+	var met := {}  # cars that came by, by the piece they did it in
+	var near := {}  # car -> how far off it was when it came
+	var off := 0
 	while i < way.size() - 1:
 		var p := way[i].move_toward(way[i + 1], gone)
 		if frames % 30 == 0: w.update_stream(p, WorldView.DRIVE_AT)
@@ -57,13 +68,32 @@ func _initialize() -> void:
 			n = w.tiles.size()
 			print("piece %d in place with %.0f m to go to it" % [n, w._dist(Vector2i(0, 1 - n), p)])
 		if not w.inside(p.x, p.y): waits += 1; continue  # the car stands at the end of the map until there is more
-		gone += V * ms / 1000.0 * (1.0 if w._job or w._adding else 10.0)  # in real time while a piece is on its way
+		var dt := ms / 1000.0 * (1.0 if w._job or w._adding else 10.0)  # in real time while a piece is on its way
+		gone += V * dt
+		map.tick(false, p.x, p.y, 0.0, 0.0, 0.0)
+		t.tick(minf(dt, .2), Vector3(p.x, 0, p.y), false, true)
+		for c in t.cars:
+			var d: float = c.pos.distance_to(p)
+			if not near.has(c.player.get_instance_id()) and t._open(c): near[c.player.get_instance_id()] = d
+			if d < 15.0: met[[w._at(p.x, p.y).o, c.player.get_instance_id()]] = true
+			var at: Dictionary = w._at(c.pos.x, c.pos.y)
+			if d < 300.0 and not c.has("pump") and frames % 20 == 0 and not at.gen.near_road(c.pos.x - at.o.x, c.pos.y - at.o.y, 6.0): off += 1
 		while i < way.size() - 1 and gone >= way[i].distance_to(way[i + 1]):
 			gone -= way[i].distance_to(way[i + 1])
 			i += 1
 	print("%.1f km, worst frame %.1f ms of %d (headless: script time only, no drawing), %d MB" % [len_ / 1000.0, worst, frames, OS.get_static_memory_usage() / 1048576])
 	check(waits == 0, "no waiting for the next piece (%d frames)" % waits)
 	check(worst < 100.0, "no frame stalls")  # 28 ms alone, 58 with two other tests running
+	var by := {}
+	for k in met: by[k[0]] = by.get(k[0], 0) + 1
+	print("cars met: ", by, ", those on open road came %.0f m off at the nearest" % near.values().reduce(func(a, b): return minf(a, b), INF))
+	check(t.joints.size() == 2, "the streets are one net over both seams (%s)" % [t.joints.keys()])
+	check(by.get(a[Vector2i(0, -1)].o, 0) > 1, "one meets cars between the towns")
+	check(off == 0, "the cars keep to the roads (%d)" % off)
+	t.free()
+	check(map.names.map(func(q: Array) -> String: return q[0]) == ["Moheda", "Nya Hjälmseryd", "Vrigstad"], "all three are on the paper map")
+	check(map.rails.all(func(q: PackedVector2Array) -> bool: return q[0].y > -1300.1 and q[-1].y > -1300.1), "Moheda's railway stops at the side on it")
+	map.free()
 	check(w.tiles.size() == 3 or w.tiles.size() == 2, "Vrigstad is there")
 	await w.load_at(a[Vector2i(0, -1)].o)
 	for s in [[a[Vector2i(0, 0)], a[Vector2i(0, -1)]], [a[Vector2i(0, -1)], there]]: _seam(w, s[0], s[1], way)

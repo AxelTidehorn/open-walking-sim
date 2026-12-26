@@ -22,11 +22,12 @@ var covers := []  # [ImageTexture, Rect2]
 var minor := PackedVector2Array()  # contour segments, pairs of points
 var index := PackedVector2Array()  # every fifth contour, heavier
 var lakes := []  # PackedVector2Array
+var shores := []
 var streams := []  # [PackedVector2Array, half width]
 var ways := []  # [class, PackedVector2Array]
 var houses := []  # PackedVector2Array, or an outline where it does not triangulate: [PackedVector2Array]
 var rails := []
-var names := []  # [text, Vector2]
+var names := []  # [text, Vector2, size]
 
 # NMD classes: fjäll paper white with the bare ground grey and the bogs blue; elsewhere the forest green, fields yellow, towns tan
 const FJALL_COVER := {200: "#d9e8e6", 411: "#e3e0d8", 61: "#a8d0e8"}
@@ -60,42 +61,78 @@ func _init() -> void:
 
 func setup(world: WorldView, is_fjall: bool) -> void:
 	fjall = is_fjall
-	for a in [covers, lakes, streams, ways, houses, rails, names]: a.clear()
+	avail = world.avail
+	_exit_tree()
+	for a in [covers, lakes, shores, streams, ways, houses, rails, names]: a.clear()
 	minor = PackedVector2Array()
 	index = PackedVector2Array()
 	drawn.clear()
-	for t in world.tiles: add_tile(t)
+	for t in world.tiles:
+		drawn[t.o] = true
+		_lay(_survey(t))
 	_layout()
 
 
+var avail := {}  # WorldView.avail: the squares of map there are
 var drawn := {}  # the tiles on the paper, by centre: a tile loaded while walking is added, and stays on it when it is dropped
+var jobs := []  # tiles being surveyed: {id: the task, got}
 
 
-func add_tile(t: Dictionary) -> void:
+func add_tile(t: Dictionary) -> void:  # one that came in on the way: surveyed on a thread (100-200 ms) and laid on the paper in tick
 	if drawn.has(t.o): return
 	drawn[t.o] = true
-	var every := 20.0 if fjall else 5.0
+	var job := {id = -1, got = {}}  # both there from the start: the thread writes to it too
+	job.id = WorkerThreadPool.add_task(func() -> void: job.got = _survey(t))
+	jobs.append(job)
+
+
+func _exit_tree() -> void:
+	for job in jobs: WorkerThreadPool.wait_for_task_completion(job.id)
+	jobs.clear()
+
+
+func _survey(t: Dictionary) -> Dictionary:  # what of a tile goes on the paper, in the world's metres; also on a thread
+	var G := {lakes = [], shores = [], streams = [], ways = [], houses = [], rails = [], names = []}
 	var o: Vector2 = t.o
 	var g: WorldGenerator = t.gen
 	var T: Terrain = g.terrain
 	var M: Dictionary = t.map
-	if not g.cover.is_empty(): covers.append(_cover(g.cover, o))
+	if not g.cover.is_empty(): G.cover = _cover(g.cover, o)
+	var every := 20.0 if fjall else 5.0
 	var c := contours(T.h, T.n, T.x0, T.step, M.base, every, t.half)
-	var segs: PackedVector2Array = c[0]
-	var lv: PackedFloat32Array = c[1]
-	for s in lv.size():
-		var into := index if is_zero_approx(fmod(lv[s], every * 5)) else minor
-		into.append(segs[s * 2] + o)
-		into.append(segs[s * 2 + 1] + o)
-	for wp in T.wpolys: lakes.append(_moved(wp[0], o))
-	for L in T.water_lines: streams.append([_moved(L[0], o), L[1]])
-	for e in M.r: ways.append([e[0], _moved(WorldGenerator.pts(e[1]), o)])
+	G.minor = PackedVector2Array()
+	G.index = PackedVector2Array()
+	for n in c[1].size():
+		var into: PackedVector2Array = G.index if is_zero_approx(fmod(c[1][n], every * 5)) else G.minor
+		into.append(c[0][n * 2] + o)
+		into.append(c[0][n * 2 + 1] + o)
+	var box := Rect2(-1e4, -1e4, 2e4, 2e4)  # what lies past a side where the next tile goes on is the next tile's to draw
+	if avail.has(t.k + Vector2i(0, 1)): box.end.y = t.half
+	if avail.has(t.k + Vector2i(0, -1)): box = box.intersection(Rect2(-1e4, -t.half, 2e4, 2e4))
+	var edge := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
+	var inside := func(line: PackedVector2Array) -> Array: return Geometry2D.intersect_polyline_with_polygon(line, edge).map(func(q: PackedVector2Array) -> PackedVector2Array: return _moved(q, o))
+	for wp in T.wpolys:
+		for q in Geometry2D.intersect_polygons(wp[0], edge): G.lakes.append(_moved(q, o))
+		G.shores.append_array(inside.call(wp[0] + PackedVector2Array([wp[0][0]])))
+	for L in T.water_lines: for q in inside.call(L[0]): G.streams.append([q, L[1]])
+	for e in M.r: for q in inside.call(WorldGenerator.pts(e[1])): G.ways.append([e[0], q])
 	for e in M.b:
-		var p := _moved(WorldGenerator.pts(e[1]), o)
+		var p := WorldGenerator.pts(e[1])
+		if p.is_empty() or not box.has_point(p[0]): continue
+		p = _moved(p, o)
 		if p.size() > 1 and p[0] == p[p.size() - 1]: p.remove_at(p.size() - 1)
-		if p.size() >= 3: houses.append(p if Geometry2D.triangulate_polygon(p).size() else [p])
-	for raw in M.rail: rails.append(_moved(WorldGenerator.pts(raw), o))
-	for q in M.poi: if q[0] == "alpine_hut" and q[1] != "": names.append([q[1], Vector2(q[2], q[3]) + o])
+		if p.size() >= 3: G.houses.append(p if Geometry2D.triangulate_polygon(p).size() else [p])
+	for raw in M.rail: G.rails.append_array(inside.call(WorldGenerator.pts(raw)))
+	for q in M.poi: if q[0] == "alpine_hut" and q[1] != "": G.names.append([q[1], Vector2(q[2], q[3]) + o, 13])
+	if not fjall and avail.size() > 1: G.names.append([Areas.title(avail[t.k].name), Areas.middle(avail[t.k].name) + o, 22])  # on a road between places one wants to know which this is
+	return G
+
+
+func _lay(G: Dictionary) -> void:
+	if G.has("cover"): covers.append([ImageTexture.create_from_image(G.cover[0]), G.cover[1]])
+	minor.append_array(G.minor)
+	index.append_array(G.index)
+	for a in [[lakes, G.lakes], [shores, G.shores], [streams, G.streams], [ways, G.ways], [houses, G.houses], [rails, G.rails], [names, G.names]]: a[0].append_array(a[1])
 	sheet.queue_redraw()
 
 
@@ -123,7 +160,7 @@ func _cover(C: Dictionary, o: Vector2) -> Array:  # the NMD grid as a small pict
 			img.set_pixel(i, j, col)
 	img.resize(C.n * 4, C.n * 4, Image.INTERPOLATE_CUBIC)  # rounded patches, not 10 m blocks
 	var s: float = C.step
-	return [ImageTexture.create_from_image(img), Rect2(Vector2(C.x0, C.x0) - Vector2(s, s) / 2 + o, Vector2(C.n, C.n) * s)]
+	return [img, Rect2(Vector2(C.x0, C.x0) - Vector2(s, s) / 2 + o, Vector2(C.n, C.n) * s)]
 
 
 # Contours by marching squares over the measured grid (heights h above base, row j = z), every `every` metres above sea level, within
@@ -174,6 +211,11 @@ func _layout() -> void:
 
 
 func tick(show: bool, x: float, z: float, yaw: float, phase: float, speed: float) -> void:  # show: no camera to the eye, no menu
+	for job in jobs.duplicate():
+		if not WorkerThreadPool.is_task_completed(job.id): continue
+		WorkerThreadPool.wait_for_task_completion(job.id)
+		jobs.erase(job)
+		_lay(job.got)
 	visible = open and show
 	if not visible: return
 	you = Vector3(x, z, yaw)
@@ -192,9 +234,8 @@ func _draw_sheet() -> void:  # in world metres; the node's scale makes them pixe
 	if minor.size(): sheet.draw_multiline(minor, brown)
 	if index.size(): sheet.draw_multiline(index, brown.darkened(.15), 1.6 * px)
 	var blue := Color("#2b7cb8")
-	for p in lakes:
-		if Geometry2D.triangulate_polygon(p).size(): sheet.draw_colored_polygon(p, Color("#a8d0e8"))
-		sheet.draw_polyline(p + PackedVector2Array([p[0]]), blue, 1.0 * px)
+	for p in lakes: if Geometry2D.triangulate_polygon(p).size(): sheet.draw_colored_polygon(p, Color("#a8d0e8"))
+	for p in shores: sheet.draw_polyline(p, blue, 1.0 * px)
 	for s in streams: sheet.draw_polyline(s[0], blue, maxf(s[1] * 2, (2.2 if s[1] > 2 else 1.3) * px), true)
 	for r in rails: _dashed(r, Color("#202020"), 2.0 * px, 0.0)
 	for w in ways:
@@ -212,7 +253,8 @@ func _draw_sheet() -> void:  # in world metres; the node's scale makes them pixe
 	var font := ThemeDB.fallback_font
 	for nm in names:
 		sheet.draw_set_transform(nm[1] + Vector2(8, -6) * px, 0, Vector2(px, px))
-		sheet.draw_string(font, Vector2.ZERO, nm[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#1e1a16"))
+		if nm[2] > 13: sheet.draw_string_outline(font, Vector2.ZERO, nm[0], HORIZONTAL_ALIGNMENT_LEFT, -1, nm[2], 6, PAPER)  # over a town's houses
+		sheet.draw_string(font, Vector2.ZERO, nm[0], HORIZONTAL_ALIGNMENT_LEFT, -1, nm[2], Color("#1e1a16"))
 	sheet.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 
