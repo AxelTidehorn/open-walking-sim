@@ -8,6 +8,7 @@ render_mode unshaded, fog_disabled, cull_disabled, shadows_disabled;
 global uniform vec3 g_sky_hor;
 global uniform float g_pxk;  // metres per pixel per metre of distance (main.gd)
 uniform float fall;
+uniform float clear;  // metres round the eyes with none, in a car
 uniform float rain;  // 1: rain
 uniform float drop = .5;  // the kind's drop size (atmosphere.gd RAINS): 0 drizzle .. 1 cloudburst; for snow the flakes' size
 global uniform vec2 g_wind;  // m/s (atmosphere.gd), slanting the drops
@@ -36,7 +37,7 @@ void vertex() {
 	rel.y += 3.;  // the box reaches 2 m under the eyes and 8 above (it was 9 and 9: seven metres of it under the ground, so the lower half of the picture was nearly empty of flakes)
 	float d = length(rel);
 	float dense = clamp(fall * mix(1.6 * mix(.6, 1.3, drop), mix(.3, 1., drop * drop), rain), 0., 1.);  // drizzle: few faint streaks in its haze; a cloudburst: the most and longest
-	float on = step(h1(id + 41.7), dense) * step(.7, d);  // its own number: h.z is where the drop is, and thinning by it left the rain in one slab of the world
+	float on = step(h1(id + 41.7), dense) * step(max(.7, clear), d);  // its own number: h.z is where the drop is, and thinning by it left the rain in one slab of the world
 	vec3 c = cam + rel;
 	if (rain > .5) {
 		vec3 dir = normalize(vec3(side.x, -v, side.y));
