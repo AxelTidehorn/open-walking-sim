@@ -12,6 +12,7 @@ Markhöjdmodell grid 1+), the median over each grid cell. The far rings and Säl
 """
 import sys, re, json, math, struct, zlib, urllib.request, xml.etree.ElementTree as ET
 import water_fixes
+from urban_surfaces import mapped_paver_square
 
 AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing, source)] or None, source of the near grid)
     "moheda": (57.00436, 14.57281, 1300, 5, None, "lm"),  # as in experiments 02-04
@@ -249,7 +250,13 @@ def osm(path):
         nodes[n.get("id")] = xz(n)
         t = tags(n)
         if t and inside(nodes[n.get("id")]): points.append((t, nodes[n.get("id")]))
-    ways = {w.get("id"): (tags(w), [nodes[nd.get("ref")] for nd in w.findall("nd") if nd.get("ref") in nodes]) for w in root.iter("way")}
+    ways, paver_squares = {}, {}
+    for w in root.iter("way"):
+        t, refs = tags(w), [nd.get("ref") for nd in w.findall("nd")]
+        wid = w.get("id")
+        ways[wid] = (t, [nodes[ref] for ref in refs if ref in nodes])
+        if kind := mapped_paver_square(t, refs, nodes):
+            paver_squares[wid] = kind
 
     if TILE == (0, 0):  # a further tile meets the corrected water only in the first tile's square
         water = {"river": ("river", "canal"), "stream": ("stream", "ditch")}
@@ -279,7 +286,7 @@ def osm(path):
         if t.get("surface") in COBBLE and (t.get("area") == "yes" or t.get("place") == "square") and "building" not in t: return COBBLE[t["surface"]]  # a square or yard
         return KINDS.get(t.get("landuse")) or KINDS.get(t.get("amenity")) or KINDS.get(t.get("leisure"))
 
-    for t, pts in ways.values():
+    for wid, (t, pts) in ways.items():
         if not pts or not any(inside(p) for p in pts): continue
         if t.get("man_made") in ("tower", "chimney"):  # before buildings: a bell tower is often also tagged building=yes
             c = [sum(p[k] for p in pts[:-1]) / (len(pts) - 1) for k in (0, 1)] if len(pts) > 2 and pts[0] == pts[-1] else pts[0]
@@ -287,6 +294,8 @@ def osm(path):
         elif "building" in t:
             lv = t.get("building:levels", "")
             out["b"].append([t["building"], pts, int(lv) if lv.isdigit() else 0])
+        elif wid in paver_squares:
+            add_area("areas", pts, paver_squares[wid])  # explicit paved pedestrian area, not a perimeter road
         elif area_kind(t) in COBBLE.values(): add_area("areas", pts, area_kind(t))  # before the roads: a square is often highway=pedestrian too
         elif "highway" in t and t["highway"] not in ("platform",):
             s = t.get("surface", "")
