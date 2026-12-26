@@ -108,6 +108,7 @@ func one(area: String, w: WorldView, t) -> void:
 		check(car.where() == car.home, "took %s" % [junk])
 	_check_driver_view(car)
 	_check_powertrain(car, t)
+	_check_layered_audio(car, t)
 
 
 func _check_driver_view(car) -> void:
@@ -160,3 +161,19 @@ func _check_powertrain(car, traffic) -> void:
 	check(is_equal_approx(car.c.player.volume_db, car.c.engine_gain_db - traffic.muffle), "traffic uses opt-in motor gain")
 	car.get_out()
 	check(car.c.gear == 0 and car.c.rpm == Car.IDLE and car.c.engine_load == 0.0, "parked drivetrain reset")
+
+
+# Real world/traffic path, not just the pure audio target calculation.
+func _check_layered_audio(car, traffic) -> void:
+	car.enable_layered_audio()
+	var layers = car.c.drive_audio
+	check(layers.players.size() == 4 and not car.c.player.playing, "layered player replaces old composite loop")
+	car.get_in()
+	car.gas = 1.0
+	for i in 12: traffic.tick(DT, car.c.node.position, false, false)
+	check(layers.started and layers.gain.x > 0.01 and not car.c.player.playing, "traffic updates new motor and not old loop")
+	var held: Vector4 = layers.gain
+	traffic.tick(0.0, car.c.node.position, false, true)
+	check(layers.gain == held and layers.players.all(func(p): return p.volume_db <= -80.0), "muted tick freezes and silences layers")
+	car.get_out()
+	check(not layers.started and layers.gain == Vector4.ZERO, "park stops layered sound")
