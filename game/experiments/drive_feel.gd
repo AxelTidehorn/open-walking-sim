@@ -30,7 +30,7 @@ func reset(surface := ROAD) -> void:
 
 # x: signed next speed (m/s), y: steering curvature (1/m). grade is the
 # road's forward-axis vertical component (positive uphill in forward gear).
-func step(dt: float, speed: float, gas: float, turn: float, grade: float, surface: Vector3) -> Vector2:
+func step(dt: float, speed: float, gas: float, turn: float, grade: float, surface: Vector3, engine = null) -> Vector2:
 	if dt <= 0.0: return Vector2(speed, bend(speed))
 	# Keep control integration bounded even when a caller has an uneven frame.
 	var count := maxi(1, ceili(dt * 120.0))
@@ -42,6 +42,7 @@ func step(dt: float, speed: float, gas: float, turn: float, grade: float, surfac
 		limits = limits.lerp(surface, 1.0 - exp(-SURFACE_RESPONSE * h))
 		steer = move_toward(steer, turn, (1.6 if turn != 0.0 else 2.6) * h)
 		var braking := gas * v < 0.0
+		if engine: engine.step(h, v, gas)
 		var goal := 0.0
 		if braking:
 			# Faster response than throttle, so braking passes through
@@ -49,6 +50,8 @@ func step(dt: float, speed: float, gas: float, turn: float, grade: float, surfac
 			goal = gas * limits.y
 		elif gas == 0.0:
 			goal = -signf(v) * (limits.z + .02 * absf(v))
+			if engine and v != 0.0:
+				goal = -signf(v) * (engine.drag(v, limits.z) + engine.engine_brake(v)) - 4.0 * grade
 			if v == 0.0: acceleration = 0.0
 		else:
 			var top := FIELD if surface == GRASS else TOP
@@ -56,6 +59,10 @@ func step(dt: float, speed: float, gas: float, turn: float, grade: float, surfac
 			var pull := 3.4 if gas > 0.0 else 2.0
 			# A held pedal cannot cause an unintended rollback on a slope.
 			goal = signf(gas) * maxf(0.0, absf(gas) * pull * (1.0 - absf(v) / target_speed) - 4.0 * grade * signf(gas))
+			if engine:
+				var limiter := clampf(1.0 - absf(v) / target_speed, 0.0, 1.0) if surface == GRASS or gas < 0.0 else 1.0 - smoothstep(26.0, TOP, absf(v))
+				var net: float = absf(gas) * engine.pull() * limiter - engine.drag(v, limits.z) - 4.0 * grade * signf(gas)
+				goal = signf(gas) * (maxf(0.0, net) if v == 0.0 else net)
 			if surface == GRASS and absf(v) > FIELD:
 				goal = -signf(v) * minf(limits.y, (absf(v) - FIELD) * 2.0)
 		var response := BRAKE_RESPONSE if braking else RELEASE_RESPONSE if gas == 0.0 else RESPONSE
