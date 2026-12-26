@@ -861,6 +861,7 @@ func build(D: Dictionary) -> Dictionary:
 	churches = Churches.new(self, D)
 	halls = Halls.new(self, D)
 	_buildings(D)
+	if not urban_report.get("rows", {}).is_empty(): _urban_ground_links(D)
 	_lap("buildings")
 	_roads(D)
 	_lap("roads")
@@ -1022,7 +1023,7 @@ func _box(cls: int, col: Color, t: Transform3D, b: Array) -> void:  # b: x0, x1,
 	tri(cls, col, Array(MeshKit.xf(MeshKit.box(b[0], b[1], b[2], b[3], b[4], b[5]), t)))
 
 
-func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: float, cz: float, door := false, shop := false, one := false, bigdoors := false) -> void:
+func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: float, cz: float, door := false, shop := false, one := false, bigdoors := false, shared_top := -INF) -> void:
 	var d := b - a
 	var len := d.length()
 	if len < .3: return
@@ -1058,6 +1059,14 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 	elif fc.has("floors"): holes = holes.filter(func(h: Array) -> bool: return h[0] < up)
 	elif one: holes.clear()  # a one-storey shop: one floor of wall, no window rows (the draws above are still made, so the random stream is as before)
 	elif shop or bigdoors: holes = holes.filter(func(h: Array) -> bool: return h[0] > 0)  # a shop front: windows only above the ground floor
+	if shared_top > -INF:
+		# Keep random draws and exposed upper storeys. Only suppress a complete
+		# window (including its trim) covered by the adjoining generated wall.
+		var count := holes.size()
+		holes = holes.filter(func(h: Array) -> bool: return by + float(h[3]) + .08 > shared_top)
+		fc.urban.shared_sides = int(fc.urban.get("shared_sides", 0)) + 1
+		fc.urban.hidden_windows = int(fc.urban.get("hidden_windows", 0)) + count - holes.size()
+		fc.urban.exposed_shared_windows = int(fc.urban.get("exposed_shared_windows", 0)) + holes.size()
 	var inner := Color("#e6e2d8")
 	var fcol: Color = fc.col
 	fcol.a -= .02  # marks the façade: world.gdshader draws its back face as the room's wall
@@ -1728,6 +1737,11 @@ func _out(poly: PackedVector2Array, i: int) -> Vector2:  # the outward normal of
 	return -n if in_poly((a + b) / 2 + n * .05, poly) else n  # a close look: half a metre out can be inside another wing
 
 
+# Same conservative facade eligibility for the prepass and actual draw.
+func _urban_facade_ok(row: Dictionary, source: Array, look: Dictionary, named: bool) -> bool:
+	return not row.is_empty() and not named and not look.get("known", false) and look.get("kind", "") not in ["barn", "shed"] and source[0] in UrbanFrontage.UNKNOWN_FLOOR_KINDS and (source.size() < 4 or source[3] == "") and maxi(int(source[2]) if source.size() > 2 else 0, int(row.get("suggested_levels", 0))) >= 2
+
+
 func _buildings(D: Dictionary) -> void:
 	region_plan = Region.plan(String(D.get("area", {}).get("name", "")).to_lower())
 	var B: Array = D.b
@@ -1741,6 +1755,31 @@ func _buildings(D: Dictionary) -> void:
 		for c in _cells(r): foot_grid.get_or_add(c, []).append(p)
 	var big_re := RegEx.create_from_string("industrial|retail|supermarket|commercial|school")
 	var urban_rows: Dictionary = urban_report.get("rows", {})
+	# Only stable rectangles: _off_road exits unchanged without an overlap,
+	# and _clear_of_roads must likewise leave this exact source polygon alone.
+	# Thus a later neighbour cannot move after we suppress windows against it.
+	var joinable := {}
+	for i in urban_rows:
+		var row: Dictionary = urban_rows[i]
+		if not _urban_facade_ok(row, B[i], looks[i], poi_of.has(i)): continue
+		var p := UrbanFrontage._points(B[i][1])
+		if not UrbanFrontage.rectangle(p): continue
+		var top := -INF
+		for q in p: top = maxf(top, height(q.x, q.y))
+		var observed: int = row.levels
+		var storeys: int = observed if observed > 0 else row.suggested_levels
+		joinable[i] = {poly = p, group = row.group, top = top + storeys * FH}
+	var contacts := UrbanFrontage.shared_walls(joinable)
+	# Only contact candidates need this additional road-intersection check.
+	var stable := {}
+	for i in contacts:
+		var p: PackedVector2Array = joinable[i].poly
+		if _road_overlap(p)[0] < .05 and _clear_of_roads(p) == p: stable[i] = true
+	for i in contacts.keys():
+		if not stable.has(i): contacts.erase(i); continue
+		for edge in contacts[i].keys():
+			if not stable.has(contacts[i][edge]): contacts[i].erase(edge)
+		if contacts[i].is_empty(): contacts.erase(i)
 	for bi in B.size():
 		var e: Array = B[bi]
 		open_wins.clear()
@@ -1791,7 +1830,12 @@ func _buildings(D: Dictionary) -> void:
 			fh = Region.facade(look, _hash(look.x, look.z, 46))
 			if shed and fh[1] != "wood": fh = ["#6a4a34", "wood"]  # a brick house's garage is brown boards
 		# A visual fallback, not an observed facade. Known purposes, edits and named POIs win.
-		var urban_facade: bool = not urban.is_empty() and not poi_of.has(bi) and not look.get("known", false) and not barn and not shed and type in UrbanFrontage.UNKNOWN_FLOOR_KINDS and (e.size() < 4 or e[3] == "") and maxi(int(e[2]) if e.size() > 2 else 0, int(urban.get("suggested_levels", 0))) >= 2
+		var urban_facade := _urban_facade_ok(urban, e, look, poi_of.has(bi))
+		var shared: Dictionary = contacts.get(bi, {}) if urban_facade else {}
+		var joined := not shared.is_empty()
+		if joined:
+			urban.shared_edges = []
+			for edge in shared: urban.shared_edges.append({edge = edge, neighbour = shared[edge], wall_top = joinable[shared[edge]].top})
 		if urban_facade:
 			var palette := [["#b08c75", "brick"], ["#a76f55", "brick"], ["#b9b1a2", "plaster"], ["#c6af87", "plaster"], ["#959b95", "plaster"]]
 			fh = palette[int(_hash(mapped[0][0], mapped[0][1], 811) * palette.size())]
@@ -1856,7 +1900,7 @@ func _buildings(D: Dictionary) -> void:
 			roof = _offset_l(roof, (_hash(hx, hz, 31) - .5) * .08)
 			if metal: roof.a = .5  # world.gdshader: sheet metal
 			if look.age == Region.MID and plain and not urban_facade: fc.plinth = .75  # a raised basement
-		if poly.size() == 4 and not big:  # gabled house on the footprint's long axis
+		if poly.size() == 4 and not big and not joined:  # gabled house on the footprint's long axis
 			var p0 := poly[0]
 			var p1 := poly[1]
 			var p2 := poly[2]
@@ -2063,7 +2107,8 @@ func _buildings(D: Dictionary) -> void:
 			# a house or barn gets gable roofs by its parts (HouseRoof); where the place has no region, by OSM's type
 			var pitched: bool = not church and ((not big or look.kind != "house" or look.known) if not look.is_empty() else no_region and arche == "" and not big and type in Region.HOUSE)
 			if works: pitched = hall.gable
-			var fk := "works" if works or barn else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if arche == "" and not church and type == "yes" and A >= 250 and not shed and not flats else ""
+			if joined: pitched = false  # joined buildings use the exact-boundary roof variant below
+			var fk := "works" if works or barn else "shop" if arche in SHOPS or (arche == "" and type in ["retail", "supermarket"]) else "large" if not joined and arche == "" and not church and type == "yes" and A >= 250 and not shed and not flats else ""
 			facade_on = fk != ""
 			if facade_on:
 				facades.append({i = out.solids.size() - 1, kind = fk, area = A, walls = [], front = false})
@@ -2072,11 +2117,17 @@ func _buildings(D: Dictionary) -> void:
 			# a house of any other shape has a door too, on the wall by the street; halls, shops and large blocks get theirs in _facade_doors
 			if not church and arche == "": fc.col = _weathered(fc.col, _shabby(hx, hz))
 			var fw := -1 if church or works or barn or shed or fk != "" or arche in SHOPFRONT or A < 30 else _front(poly, hand, false)
+			if joined:
+				# Use the actual classified street edge, never a shared side, for the entry.
+				fw = -1
+				for i in poly.size():
+					if not shared.has(i) and UrbanFrontage.edge_key(poly[i], poly[(i + 1) % poly.size()]) == UrbanFrontage.edge_key(urban.a, urban.b): fw = i
 			for i in poly.size():  # sheet-metal halls: blank walls; a shop's street-facing walls get a shop front, a fire station's and car wash's big doors
 				var mid := poly[i].lerp(poly[(i + 1) % poly.size()], .5)
 				var street_side := in_street(mid + _out(poly, i) * 6.0, 14.0)
 				var inside := mid - _out(poly, i)  # not the footprint's middle: from a wall in an L's notch that lies on the outside
-				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), inside.x, inside.y, i == fw, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side)
+				var shared_top: float = joinable[shared[i]].top if shared.has(i) else -INF
+				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), inside.x, inside.y, i == fw, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side, shared_top)
 				if i == fw:
 					var a := poly[i]
 					var b := poly[(i + 1) % poly.size()]
@@ -2086,15 +2137,90 @@ func _buildings(D: Dictionary) -> void:
 			facade_on = false
 			if not (big and works) and not barn and not shed: _rooms(poly, by, cx, cz)
 			roof.a -= .2 * _shabby(hx, hz)
-			if pitched:
+			if joined and fw >= 0 and _hash(hx, hz, 812) < .6:
+				_urban_flush_gable(poly, fw, h, fc, roof)
+				urban.joined_roof = "flush_gable"
+			elif pitched:
 				HouseRoof.draw(self, poly, h, fc, look, roof, Halls.STEEP[hall.kind] if works else .8 if barn else .72 if look.is_empty() else Region.RISE[look.age])
 			else:
+				if joined: urban.joined_roof = "flat"
 				if fc.has("band") and arche != "" and A > 150: _parapet(poly, h - .1, h + .55, {cls = "plaster", col = fc.band})  # a coloured parapet
 				elif fk != "": _coping(poly, h, Color("#45484c"))
 				var ix := Geometry2D.triangulate_polygon(poly)
 				for k in range(0, ix.size(), 3):
 					tri(ROOF, roof, [Vector3(poly[ix[k]].x, h, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, h, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, h, poly[ix[k + 2]].y)])
 		if churches.at.has(bi): churches.replace(bi, poly, by, fc.low)
+
+
+# Add only a <=1 m link from an *existing square-sett yard* to a full,
+# applied facade. Do not extend an ambiguous road, grass courtyard or plot.
+# Use existing yard/clearance lists but leave D.areas and the source unchanged.
+func _urban_ground_links(D: Dictionary) -> void:
+	var green := []
+	for raw in D.forest + D.water: green.append(UrbanFrontage._points(raw))
+	for e in D.areas:
+		if e[0] in ["park", "grave_yard", "parking", "industrial"]: green.append(UrbanFrontage._points(e[1]))
+	var squares := []
+	for e in D.areas:
+		if e[0] == "sett_square": squares.append(UrbanFrontage._points(e[1]))
+	for row in urban_report.rows.values():
+		if not row.get("applied", false) or not row.has("facade_recipe"): continue
+		for square in squares:
+			var strip := UrbanFrontage.narrow_strip(row, square)
+			if strip.is_empty(): continue
+			var r := Rect2(strip[0], Vector2.ZERO)
+			for q in strip: r = r.expand(q)
+			var blocked := false
+			var blockers := green + yards
+			var seen := {}
+			for cell in _cells(r):
+				for i in solid_grid.get(cell, []):
+					if i == row.solid or seen.has(i): continue
+					seen[i] = true; blockers.append(out.solids[i])
+			for poly in blockers:
+				if poly.size() < 3: continue
+				var bounds := Rect2(poly[0], Vector2.ZERO)
+				for q in poly: bounds = bounds.expand(q)
+				if not r.intersects(bounds): continue
+				if Geometry2D.intersect_polygons(strip, poly).any(func(part: PackedVector2Array) -> bool: return area(part) > .001):
+					blocked = true; break
+			if blocked: continue
+			# Dense samples catch waterways, carriageways and known green land
+			# cover between polygon boundaries. No assumption from missing cover.
+			for k in ceili(strip[0].distance_to(strip[1]) / .5) + 1:
+				var t := float(k) / maxf(1.0, ceilf(strip[0].distance_to(strip[1]) / .5))
+				var a := strip[0].lerp(strip[1], t)
+				var b := strip[3].lerp(strip[2], t)
+				for f in [.1, .5, .9]:
+					var q := a.lerp(b, f)
+					var cover_kind := cover_at(q.x, q.y)
+					if _wet(q.x, q.y) or _car_road(q, .05) or _cover_colour(cover_kind, "") != "": blocked = true
+				if blocked: break
+			if blocked: continue
+			yards.append(strip)
+			street_area.append(strip)
+			_drape(strip, GRAVEL, _stones("sett_square", _long_side(square)), YARDS.sett_square)
+			row.ground_link_m2 = area(strip)
+			row.ground_link = strip
+			break
+
+
+# Four actual mapped corners, street-parallel ridge, no projecting eaves or
+# gutters: neighbours may be a different height, but roofs stay in their own
+# footprints. The roof choice is explicitly a visual fallback, not mapped data.
+func _urban_flush_gable(poly: PackedVector2Array, front: int, h: float, fc: Dictionary, roof: Color) -> void:
+	var a := poly[front]
+	var b := poly[(front + 1) % 4]
+	var c := poly[(front + 2) % 4]
+	var d := poly[(front + 3) % 4]
+	var rise := clampf(a.distance_to(d) * .23, 1.0, 3.8)
+	var point := func(q: Vector2, y: float) -> Vector3: return Vector3(q.x, y, q.y)
+	var r0: Vector3 = point.call((a + d) * .5, h + rise)
+	var r1: Vector3 = point.call((b + c) * .5, h + rise)
+	quad(ROOF, roof, point.call(a, h), point.call(b, h), r1, r0)
+	quad(ROOF, roof, point.call(c, h), point.call(d, h), r0, r1)
+	tri(CLS[fc.cls], fc.col, [point.call(d, h), point.call(a, h), r0])
+	tri(CLS[fc.cls], fc.col, [point.call(b, h), point.call(c, h), r1])
 
 
 # The wall a house's door goes on: the one nearest the point chosen by hand, else the one closest to a street (a path counts less), longer ones
