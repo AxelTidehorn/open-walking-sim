@@ -1032,12 +1032,9 @@ func _wheel() -> void:  # in the wheel's own plane: x right, y up, z towards the
 	var horn := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, -.012, -.012))
 	_add(TRIM, MeshKit.xf(_pad(.206, .048, .12, .035), horn), 1., false)
 	_add("#424349", MeshKit.xf(_pad(.193, .036, .107, .031), horn.translated(Vector3(0, 0, .023))), HIDE, false)
-	# A dark enamel inset, a pair of peaks stamped into the metal.
-	var badge := horn.translated(Vector3(0, 0, .043))
-	_add("#858788", MeshKit.xf(_pad(.056, .005, .026, .009), badge), 1., false)
-	_add("#253543", MeshKit.xf(_pad(.052, .005, .022, .007), badge.translated(Vector3(0, 0, .001))), 1., false)
-	var peaks := PackedVector2Array([Vector2(-.017, -.016), Vector2(-.006, -.006), Vector2(.002, -.014), Vector2(.008, -.009), Vector2(.017, -.016)])
-	_add("#b3b7b7", Signs.ribbon(peaks, .0014, .035), 1., false)
+	# Recessed ribs on the horn pad, with no maker's badge (D-019).
+	for y: float in [-.017, -.011]:
+		_add("#2e3035", MeshKit.cbox(.074, .0025, .002, Vector3(0, y, .029)), 1., false)
 	_add(TRIM, MeshKit.xf(MeshKit.cylinder(.03, .048, .2, 12), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0, -.12))), 1.0, false)
 
 

@@ -111,3 +111,25 @@ func one(area: String, w: WorldView, t) -> void:
 	for junk in [[1.0], "x", ["a", 1, 2], [NAN, 0.0, 0.0], [1e9, 0.0, 0.0]]:
 		car.put(junk)
 		check(car.where() == car.home, "took %s" % [junk])
+
+	# Switch at speed, exercise both candidates through Car.drive, then park and switch back.
+	car.get_in()
+	car.c.speed = 80.0 / 3.6
+	car.steer = .2
+	car.set_drive_mode("weighted")
+	check(car.feel.steer == car.steer, "lost steering on switching")
+	car.set_drive_mode("auto")
+	check(car.powertrain.gear == 5, "automatic starts in a low gear at 80")
+	go.call(0., 0., .05)
+	check(car.c.rpm == car.powertrain.rpm and car.c.speed > 0., "automatic did not drive")
+	car.put(null)
+	check(car.powertrain.gear == 1 and car.c.rpm == Car.IDLE, "park did not reset the automatic")
+	car.get_in()
+	car.set_drive_mode("weighted")
+	go.call(-1., 0., .35)
+	check(car.c.speed < 0 and not car.c.has("engine_gain_db"), "weighted reverse")
+	car.set_drive_mode("auto")
+	check(car.powertrain.gear == -1, "wrong gear when reversing")
+	car.set_drive_mode("original")
+	check(not car.feel and not car.powertrain and not car.c.has("engine_gain_db"), "did not restore original")
+	car.get_out()
