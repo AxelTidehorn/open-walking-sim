@@ -6,6 +6,7 @@ extends RefCounted
 
 const Cabin := preload("res://world/cabin.gd")
 const DriveFeel := preload("res://experiments/drive_feel.gd")
+const DriverView := preload("res://experiments/driver_view.gd")
 const TYPE := "estate90"  # another type needs a cabin of its own measures
 const PAINT := "#5a1e22"
 const DOOR := Vector3(1.5, 0, 0)  # where one stands having got out
@@ -32,6 +33,7 @@ var box := {}  # the obstacle it is while parked
 var cabin: Node3D
 # Experiment #203: use the same car/world/traffic; default remains unchanged.
 var feel = DriveFeel.new() if "--drive-feel=weighted" in OS.get_cmdline_user_args() else null
+var gaze = DriverView.new("--drive-view-report" in OS.get_cmdline_user_args()) if "--drive-view=steady" in OS.get_cmdline_user_args() else null
 
 
 func _init(world_: WorldView, traffic_) -> void:
@@ -74,6 +76,7 @@ func driving() -> bool: return not c.parked
 
 
 func get_in() -> void:
+	if gaze: gaze.reset()
 	world.unblock(box)
 	c.parked = false
 	if cabin == null:
@@ -93,6 +96,7 @@ func get_out() -> void:
 
 
 func _park() -> void:
+	if gaze: gaze.reset()
 	c.parked = true
 	c.speed = 0.0
 	gas = 0.0
@@ -152,10 +156,15 @@ static func _revs(v: float, pulling: bool) -> float:  # shortcut: it changes gea
 	return 6000.0 * v / GEARS[-1]
 
 
-func sit(dt: float, cam: Camera3D, player: Dictionary, was: float, hour: float, rain: float, shake: Vector3) -> void:  # the driver's eyes, after the car has moved; was: its yaw before
+func sit(dt: float, cam: Camera3D, player: Dictionary, was: float, hour: float, rain: float, shake: Vector3, held := false) -> void:  # the driver's eyes, after the car has moved; was: its yaw before
 	var ahead: float = c.yaw + PI
 	player.yaw = ahead + clampf(wrapf(player.yaw + c.yaw - was - ahead, -PI, PI), -LOOK, LOOK)
-	cam.transform = c.node.transform * Transform3D(Basis.from_euler(Vector3(player.pitch, player.yaw - c.yaw, 0) + shake), Cabin.EYE)
+	var look := Basis.from_euler(Vector3(player.pitch, player.yaw - c.yaw, 0) + shake)
+	if gaze:
+		# Only the gaze's tilt is filtered; the eye, car heading, cabin and
+		# player's input / camera exposure drift use the original pose path.
+		cam.transform = gaze.pose(0.0 if held else dt, c.yaw, c.road, c.node.transform, look, Cabin.EYE)
+	else: cam.transform = c.node.transform * Transform3D(look, Cabin.EYE)
 	player.x = cam.position.x
 	player.z = cam.position.z
 	var bend: float = feel.bend(c.speed) if feel else steer * minf(LOCK, GRIP / maxf(c.speed * c.speed, .1))
