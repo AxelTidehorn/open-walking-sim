@@ -106,3 +106,36 @@ func one(area: String, w: WorldView, t) -> void:
 	for junk in [[1.0], "x", ["a", 1, 2], [NAN, 0.0, 0.0], [1e9, 0.0, 0.0]]:
 		car.put(junk)
 		check(car.where() == car.home, "took %s" % [junk])
+	_check_driver_view(car)
+
+
+func _check_driver_view(car) -> void:
+	car.get_in()
+	var cam := Camera3D.new()
+	var yaw: float = car.c.yaw
+	var p := {yaw = yaw + PI, pitch = -.08, x = 0.0, z = 0.0}
+	var look := Basis.from_euler(Vector3(p.pitch, PI, 0))
+	var body: Transform3D = car.c.node.transform
+	var road: Transform3D = car.c.road
+	car.gaze = null
+	car.sit(DT, cam, p, yaw, 12.0, 0.0, Vector3.ZERO)
+	var original := cam.transform
+	car.gaze = Car.DriverView.new()
+	car.sit(DT, cam, p, yaw, 12.0, 0.0, Vector3.ZERO)
+	check(cam.transform.is_equal_approx(original), "first steady driving view matches original")
+	var sprung := body * Transform3D(Basis.from_euler(Vector3(.035, 0, -.025)), Vector3(0, .01, 0))
+	car.c.node.transform = sprung
+	car.sit(DT, cam, p, yaw, 12.0, 0.0, Vector3.ZERO)
+	var full := sprung * Transform3D(look, Cabin.EYE)
+	var distance_from := func(a: Basis, b: Basis) -> float:
+		return Car.DriverView.separation(a.get_rotation_quaternion(), b.get_rotation_quaternion())
+	check(cam.position.distance_to(full.origin) < .0001, "steady eye stays on sprung body")
+	check(distance_from.call(cam.basis, original.basis) < distance_from.call(full.basis, original.basis), "steady view dampens extra sprung tilt")
+	var held_pose := cam.transform
+	for i in 30: car.sit(DT, cam, p, yaw, 12.0, 0.0, Vector3.ZERO, true)
+	check(cam.transform.is_equal_approx(held_pose), "held driving view stops settling")
+	car.c.node.transform = body
+	car.c.road = road
+	car.get_out()
+	check(not car.gaze.initialized, "parking clears gaze history")
+	cam.free()
