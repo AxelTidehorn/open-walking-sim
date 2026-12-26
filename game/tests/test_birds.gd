@@ -39,7 +39,7 @@ func _init() -> void:
 	var a := p - Vector2(0, 100)
 	gen.terrain.water_lines = [[PackedVector2Array([a, p]), 10.0]]
 	var cell := gen.terrain._gc(p)
-	gen.terrain.water[cell] = [[a, p, 10.0, 2.0, 2.0]]
+	gen.terrain.water[cell] = [[a, p, 10.0, 2.0, 2.0, false]]
 	gen._ducks()
 	var swan: Dictionary = gen.out.inst.back()
 	check(swan.species == "knolsvan" and swan.cols[0].a * 4 == 1.5, "swan swimming radius")
