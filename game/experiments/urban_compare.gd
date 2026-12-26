@@ -50,6 +50,7 @@ func _init() -> void:
 			exposed_shared_windows = r.get("exposed_shared_windows", 0), ground_link_m2 = r.get("ground_link_m2", 0.0)})
 	var same_footprints: bool = wa.solids == wb.solids
 	var report := {source = "synthetic fixture: " + fixture if source == "" else source,
+		terrain_source = data.height.get("src", "unspecified"), urban_sample = data.get("urban_sample", {}),
 		district = [district.position.x,district.position.y,district.size.x,district.size.y],
 		baseline = _metrics(wa,a,a_ms), candidate = _metrics(wb,b,b_ms),
 		same_footprints = same_footprints, candidates = rows,
