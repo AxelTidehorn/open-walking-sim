@@ -25,6 +25,16 @@ const ROADS := [
 const BETWEEN := {hjalmseryd = ["Nya Hjälmseryd", Vector2(193, -638)]}
 
 
+# Signposts along a road: [kind, x, z a little way out on the arm it points down, text] ("way" blue, "local" white), and "name": the place's own sign where the
+# road comes in. The names are NVDB's (layer Vagvisning, 2026-12-26) for the side roads; along the road itself they say where it goes here, not Växjö and Jönköping.
+const SIGNPOSTS := {
+	moheda = [["way", -14, 254, "Vrigstad"]],
+	hjalmseryd = [["way", 178, -592, "Rörvik"], ["way", 160, -578, "Moheda"], ["way", 162, -604, "Vrigstad"], ["way", -155, 232, "Sandvik"], ["way", -135, 245, "Moheda"],
+		["way", -136, 210, "Vrigstad"], ["local", 172, -668, "Hjälmseryds kyrka"], ["local", 125, -838, "Rastplats"], ["name", 38, -254, "Nya Hjälmseryd"], ["name", 150, -1000, "Nya Hjälmseryd"]],
+	vrigstad = [["way", 97, -50, "Moheda"]],
+}
+
+
 static func title(piece: String) -> String: return BETWEEN[piece][0] if BETWEEN.has(piece) else ALL[piece].name
 
 

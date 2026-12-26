@@ -1,0 +1,67 @@
+extends SceneTree
+# What stands by the road between Moheda and Vrigstad (D-037): lamps only where someone needs them, posts, power line and signposts clear of the road, and the places
+# to stop at (data/edits/hjalmseryd.json).  godot --headless --path game --script res://tests/test_roadside.gd
+var bad := 0
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok: bad += 1; print("FAIL ", what)
+
+
+func _initialize() -> void:
+	await process_frame
+	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/hjalmseryd.json"))
+	var edits := Edits.read("hjalmseryd")
+	check(Edits.lay(D, edits).is_empty(), "every edit finds its place")
+	var g := WorldGenerator.new()
+	g.build(D)
+	var at := func(o: Array) -> Vector2: return Vector2(o[0], o[1])
+	var near := func(list: Array, q: Vector2, r: float) -> int: return list.filter(func(o: Array) -> bool: return at.call(o).distance_to(q) < r).size()
+
+	check(g.lamp_src.size() > 15 and near.call(g.lamp_src, Vector2(161, -591), 60.0) >= 2, "lamps where road 744 meets road 30")
+	for q: Vector2 in [Vector2(800, -800), Vector2(-90, 780), Vector2(-650, 490)]: check(near.call(g.lamp_src, q, 150.0) == 0, "a lamp out in the country at %s" % q)
+	for e in g.roads: if WorldGenerator._speed(e) >= WorldGenerator.OPEN_ROAD: check(WorldGenerator.reach(e) == 0.0, "a sidewalk by a country road")
+
+	var signs := []
+	for k: String in g.traffic_signs: signs.append_array(g.traffic_signs[k])
+	for group: Array in [["lamp", g.lamp_src], ["pole", g.pole_src], ["sign", signs], ["post", g.road_posts.posts]]:
+		for o: Array in group[1]: check(not g._car_road(at.call(o), .1), "a %s in the road at %.0f, %.0f" % [group[0], o[0], o[1]])
+	check(g.road_posts.posts.size() > 60, "%d delineators" % g.road_posts.posts.size())
+	check(near.call(g.pole_src, Vector2(-100, 90), 200.0) >= 3, "a power line by the road through the fields")
+
+	for s: Array in Areas.SIGNPOSTS.hjalmseryd:  # each stands by its junction and points down its arm
+		var here: Array = g.traffic_signs.get(s[0] + " " + s[3], []).filter(func(o: Array) -> bool: return at.call(o).distance_to(Vector2(s[1], s[2])) < 40.0)
+		check(here.size() == 1, "%d signs to %s" % [here.size(), s[3]])
+		if s[0] == "name" or here.is_empty(): continue
+		var dir := Vector2(cos(here[0][2]), -sin(here[0][2]))
+		check(g._arc(g.pts(g.roads[_way(g, Vector2(s[1], s[2]))][1]), at.call(here[0]) + dir * 30.0).y < 12.0, "the sign to %s points along its road" % s[3])
+		if s[3] in ["Moheda", "Vrigstad"]: check((dir.y > 0.0) == (s[3] == "Moheda"), "Moheda is south and Vrigstad north")
+
+	for e: Dictionary in edits.trees:  # also the ones of the forest on the horizon
+		for kind: Array in g.trees: check(not kind.any(func(t: Array) -> bool: return t[2] > 0.0 and Vector2(t[0], t[1]).distance_to(Vector2(e.at[0], e.at[1])) < WorldGenerator.FELL), "a felled tree stands at %s" % [e.at])
+	var paths := 0
+	for e: Dictionary in edits.drawn:  # the paths from the car parks come out by the water, and nobody walks into anything on them
+		if e.kind != "footway": continue
+		paths += 1
+		var p := WorldGenerator.pts(e.shape)
+		var w: Array = g.terrain.near_water(p[-1])
+		check(w.size() > 0 and w[0] < 12.0, "a path ends by the water")
+		for i in p.size() - 1:
+			for f in [0.0, .25, .5, .75]:
+				var q := p[i].lerp(p[i + 1], f)
+				check(not g.out.obstacles.any(func(o: Dictionary) -> bool: return Vector2(o.x, o.z).distance_to(q) < .8), "something stands on the path at %s" % q)
+	check(paths == 2, "two paths")
+	# a place left while the next piece writes its signs: the two threads waited for each other, and the game stood still
+	var w := WorldView.new(root, ShaderMaterial.new())
+	w._job = Thread.new()
+	w._job.start(func() -> Dictionary: OS.delay_msec(200); return StreetProps.town_sign("Rörvik"))
+	w.close()
+	check(w._job == null, "a place can be left while its next piece is built")
+	print("FAILED" if bad else "PASS")
+	quit(1 if bad else 0)
+
+
+func _way(g: WorldGenerator, q: Vector2) -> int:
+	var best := 0
+	for i in g.roads.size(): if WorldGenerator.CARS.has(g.roads[i][0]) and g._arc(g.pts(g.roads[i][1]), q).y < g._arc(g.pts(g.roads[best][1]), q).y: best = i
+	return best

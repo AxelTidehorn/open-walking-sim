@@ -172,6 +172,60 @@ static func priority_sign() -> Dictionary:  # huvudled: a yellow square on its c
 	return {Pole = sign_pole(2.55) + _plate(4, .425, 2.2, .035), White = _plate(4, .42, 2.2, .045), Face = _plate(4, .3, 2.2, .057)}
 
 
+static func town_sign(text: String) -> Dictionary:  # ortnamn: white on blue, on two posts, over the verge
+	var T := Signs.type(text, "arimo", .2, 1.72, .062)
+	var w := _wide(T) / 2 + .16
+	return {Pole = MeshKit.box(-w + .2, -w + .26, 0, 2.05, -.03, .03) + MeshKit.box(w - .26, w - .2, 0, 2.05, -.03, .03) + MeshKit.box(-w, w, 1.58, 2.06, .031, .04),
+		White = MeshKit.box(-w, w, 1.58, 2.06, .04, .05) + T, Blue = MeshKit.box(-w + .025, w - .025, 1.605, 2.035, .045, .056)}
+
+
+static func way_sign(local: bool, text: String) -> Dictionary:  # vägvisare: an arrow of a board pointing along +x, the same on both sides; white on blue, to something local black on white
+	var T := Signs.type(text, "arimo", .15, 1.95, .047)
+	var w := _wide(T) / 2 + .12
+	var back := func(v: PackedVector3Array) -> PackedVector3Array: return MeshKit.xf(v, Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
+	var arrow := func(d: float, z: float, x: float) -> PackedVector3Array:  # d in from the edge; x -1 points the other way
+		var o := PackedVector3Array()
+		var p := [Vector2(-w + d, 1.84 + d), Vector2(w, 1.84 + d), Vector2(w + .2 - d * 1.4, 2.025), Vector2(w, 2.21 - d), Vector2(-w + d, 2.21 - d)].map(func(q: Vector2) -> Vector2: return Vector2(q.x * x, q.y))
+		for i in range(1, 4): Signs._tri(o, p[0], p[i], p[i + 1], z)
+		return o
+	var rim: PackedVector3Array = arrow.call(0.0, .035, 1.0) + back.call(arrow.call(0.0, .035, -1.0))
+	var face: PackedVector3Array = arrow.call(.02, .041, 1.0) + back.call(arrow.call(.02, .041, -1.0))
+	var out := {Pole = sign_pole(2.25)}
+	out[&"Black" if local else &"White"] = rim + T + back.call(T)
+	out[&"White" if local else &"Blue"] = face
+	return out
+
+
+static func _wide(t: PackedVector3Array) -> float:
+	var x0 := INF
+	var x1 := -INF
+	for p in t: x0 = minf(x0, p.x); x1 = maxf(x1, p.x)
+	return x1 - x0
+
+
+# The moose on the warning sign, walking left, -1..1 across; drawn here by eye
+const _MOOSE := [[-.98, .2], [-.8, .36], [-.72, .5], [-.95, .62], [-.98, .86], [-.88, .72], [-.8, .92], [-.72, .7], [-.6, .9], [-.58, .62], [-.5, .5], [-.3, .56], [-.12, .6], [.3, .46], [.62, .44], [.78, .3], [.8, .06],
+	[.7, -.2], [.76, -.5], [.7, -.95], [.58, -.95], [.6, -.5], [.44, -.18], [.4, -.95], [.28, -.95], [.24, -.1], [-.14, -.12], [-.18, -.95], [-.3, -.95], [-.32, -.3], [-.4, -.95], [-.52, -.95], [-.46, 0], [-.56, .22], [-.74, .16], [-.9, .08]]
+
+
+static func moose_sign() -> Dictionary:  # varning för älg: a yellow triangle on its base, red border
+	var line := PackedVector2Array()
+	for q in _MOOSE: line.append(Vector2(q[0], q[1]) * .2 + Vector2(0, 2.17))
+	var black := PackedVector3Array()
+	var t := Geometry2D.triangulate_polygon(line)
+	for i in range(0, t.size(), 3): Signs._tri(black, line[t[i]], line[t[i + 1]], line[t[i + 2]], .072)
+	return {Pole = sign_pole(2.4) + _plate(3, .525, 2.25, .035, PI), Red = _plate(3, .52, 2.25, .045, PI), Face = _plate(3, .4, 2.25, .057, PI), Black = black}
+
+
+static func picnic_table() -> PackedVector3Array:  # the Swedish rest place's: planks, a bench along each side built on to it, x along the table
+	var o := MeshKit.box(-.9, .9, .72, .76, -.37, -.13) + MeshKit.box(-.9, .9, .72, .76, -.12, .12) + MeshKit.box(-.9, .9, .72, .76, .13, .37)
+	for z in [-.72, .72]: o.append_array(MeshKit.box(-.9, .9, .42, .46, z - .13, z + .13))
+	for x in [-.6, .6]:
+		o.append_array(MeshKit.box(x - .035, x + .035, .33, .42, -.82, .82) + MeshKit.box(x - .035, x + .035, .63, .72, -.36, .36))
+		for z in [-1.0, 1.0]: o.append_array(MeshKit.bar(Vector3(x, 0, z * .62), Vector3(x, .72, z * .26), .07))
+	return o
+
+
 static func crossing_sign() -> Dictionary:  # övergångsställe: a blue square, a white triangle and a walker, the same face both ways
 	var face := {Blue = _plate(4, .42, 2.2, .045, PI / 4), White = _plate(3, .22, 2.2, .057, PI),
 		Black = MeshKit.box(-.016, .016, 2.16, 2.26, .064, .07) + MeshKit.box(-.018, .018, 2.28, 2.32, .064, .07)
