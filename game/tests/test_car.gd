@@ -107,6 +107,7 @@ func one(area: String, w: WorldView, t) -> void:
 		car.put(junk)
 		check(car.where() == car.home, "took %s" % [junk])
 	_check_driver_view(car)
+	_check_powertrain(car, t)
 
 
 func _check_driver_view(car) -> void:
@@ -139,3 +140,23 @@ func _check_driver_view(car) -> void:
 	car.get_out()
 	check(not car.gaze.initialized, "parking clears gaze history")
 	cam.free()
+
+
+# Run against the actual player car and current world in CI, after original
+# behavior is checked. The numerical gearbox test needs no generated world.
+func _check_powertrain(car, traffic) -> void:
+	car.powertrain = Car.Powertrain.new()
+	car.feel = Car.DriveFeel.new()
+	car.get_in()
+	car.gas = 1.0
+	for i in 90:
+		var old: float = car.c.speed
+		car.drive(DT)
+		traffic._pose(car.c, traffic.hubs[car.TYPE], DT, (float(car.c.speed) - old) / DT, 0.0)
+	check(car.c.speed > 0.5 and car.c.gear == 1, "powertrain actually drives in first")
+	check(car.c.rpm == car.powertrain.rpm and car.c.rpm > Car.IDLE, "tachometer follows simulated motor")
+	check(car.c.engine_load > 0.5 and is_equal_approx(car.c.engine_gain_db, car.powertrain.gain_db(car.c.speed)), "publishes engine load and mix")
+	traffic.tick(0.0, car.c.node.position, false, false)
+	check(is_equal_approx(car.c.player.volume_db, car.c.engine_gain_db - traffic.muffle), "traffic uses opt-in motor gain")
+	car.get_out()
+	check(car.c.gear == 0 and car.c.rpm == Car.IDLE and car.c.engine_load == 0.0, "parked drivetrain reset")
