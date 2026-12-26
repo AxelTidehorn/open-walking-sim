@@ -57,7 +57,15 @@ The user is the final creative and technical decision-maker. Never turn a hypoth
 - rendering-specialist
 - photography-designer
 
-Use the smallest relevant role. These roles are thinking aids, not autonomous authorities.
+- physics-specialist
+- gis-specialist
+- technical-art-specialist
+- audio-specialist
+- gameplay-ux-specialist
+- performance-specialist
+- verification-specialist
+
+Use the smallest relevant role. See docs/AI_STUDIO_WORKFLOW.md for routing and review. Roles are thinking aids, not autonomous authorities.
 
 ## Status vocabulary
 Hypothesis, Candidate, Experiment, Accepted, Rejected, Deferred. Defined in docs/WORKFLOW.md.
