@@ -8,7 +8,7 @@ import unittest
 import xml.etree.ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from urban_audit import audit_osm, audit_world
-from urban_surfaces import mapped_paver_square
+from urban_surfaces import mapped_pedestrian_yard
 
 
 class UrbanAuditTest(unittest.TestCase):
@@ -30,6 +30,10 @@ class UrbanAuditTest(unittest.TestCase):
             <tag k="place" v="square"/><tag k="surface" v="asphalt"/></way>
           <way id="8"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="1"/>
             <tag k="place" v="square"/><tag k="area" v="no"/><tag k="surface" v="asphalt"/></way>
+          <way id="10"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="1"/>
+            <tag k="place" v="square"/><tag k="surface" v="asphalt"/></way>
+          <way id="11"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="1"/>
+            <tag k="highway" v="pedestrian"/><tag k="area" v="yes"/><tag k="surface" v="gravel"/></way>
           <relation id="9"><member type="way" ref="6" role="outer"/><member type="way" ref="4" role="inner"/>
             <tag k="type" v="multipolygon"/><tag k="place" v="square"/><tag k="surface" v="sett"/></relation>
         </osm>""")
@@ -47,20 +51,28 @@ class UrbanAuditTest(unittest.TestCase):
         self.assertIsNone(squares["way/8"]["candidate_yard"])
         self.assertIsNone(squares["node/20"]["candidate_yard"])
         self.assertEqual(squares["relation/9"]["geometry"], "multipolygon_with_holes")
-        self.assertEqual(r["new_closed_way_yard_candidates"], 1)
+        self.assertEqual(squares["way/10"]["candidate_yard"], "asphalt")
+        self.assertTrue(squares["way/10"]["pedestrian_yard_import_rule_matches"])
+        self.assertEqual(squares["way/11"]["candidate_yard"], "gravel")
+        self.assertTrue(squares["way/11"]["pedestrian_yard_import_rule_matches"])
+        self.assertEqual(r["new_closed_way_yard_candidates"], 3)
 
     def test_paver_way_classifier(self):
         tags = {"surface": "paving_stones", "highway": "pedestrian", "area": "yes"}
         nodes = {"1", "2", "3"}
         refs = ["1", "2", "3", "1"]
-        self.assertEqual(mapped_paver_square(tags, refs, nodes), "sett_square")
+        self.assertEqual(mapped_pedestrian_yard(tags, refs, nodes), "sett_square")
+        for surface in ("asphalt", "gravel"):
+            self.assertEqual(mapped_pedestrian_yard(dict(tags, surface=surface), refs, nodes), surface)
+            self.assertIsNone(mapped_pedestrian_yard(dict(tags, surface=surface, layer="1"), refs, nodes))
+            self.assertIsNone(mapped_pedestrian_yard(dict(tags, surface=surface, area="no"), refs, nodes))
         for extra in ({"area": "no"}, {"bridge": "yes"}, {"tunnel": "yes"},
                       {"layer": "1"}, {"building": "yes"}, {"natural": "water"},
                       {"surface": "unknown"}, {"area": None}):
-            self.assertIsNone(mapped_paver_square(dict(tags, **extra), refs, nodes))
-        self.assertIsNone(mapped_paver_square(tags, refs[:-1], nodes))
-        self.assertIsNone(mapped_paver_square(tags, refs, {"1", "2"}))
-        self.assertIsNone(mapped_paver_square(tags, ["1", "2", "2", "1"], nodes))
+            self.assertIsNone(mapped_pedestrian_yard(dict(tags, **extra), refs, nodes))
+        self.assertIsNone(mapped_pedestrian_yard(tags, refs[:-1], nodes))
+        self.assertIsNone(mapped_pedestrian_yard(tags, refs, {"1", "2"}))
+        self.assertIsNone(mapped_pedestrian_yard(tags, ["1", "2", "2", "1"], nodes))
 
     def test_compact_world(self):
         r = audit_world({"b": [["yes", [], 0], ["apartments", [], 3]],
@@ -92,13 +104,17 @@ class UrbanAuditTest(unittest.TestCase):
                 <tag k="highway" v="pedestrian"/><tag k="surface" v="paving_stones"/></way>
               <way id="3"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="1"/>
                 <tag k="highway" v="pedestrian"/><tag k="area" v="yes"/><tag k="surface" v="sett"/></way>
+              <way id="4"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="1"/>
+                <tag k="place" v="square"/><tag k="surface" v="asphalt"/></way>
+              <way id="5"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="1"/>
+                <tag k="highway" v="pedestrian"/><tag k="area" v="yes"/><tag k="surface" v="gravel"/></way>
             </osm>""")
             result = subprocess.run([sys.executable, "-E", "build_world.py", "moheda",
                                      "sample.osm", "--osm-only"], cwd=d,
                                     text=True, capture_output=True, timeout=10)
             self.assertEqual(result.returncode, 0, result.stderr)
             world = json.loads(result.stdout)
-            self.assertEqual(sorted(a[0] for a in world["areas"]), ["sett", "sett_square"])
+            self.assertEqual(sorted(a[0] for a in world["areas"]), ["asphalt", "gravel", "sett", "sett_square"])
             self.assertEqual(len(world["r"]), 1)
             self.assertEqual(world["r"][0][0], "pedestrian")
             self.assertEqual(world["height"], {"fixture": True})
