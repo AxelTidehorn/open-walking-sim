@@ -1197,7 +1197,7 @@ func _process(dt: float) -> void:
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	var was: float = car.c.yaw if at_wheel else 0.0
 	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing, state.hour)  # dt 0: still mutes the engines
-	if at_wheel: car.sit(dt, cam, player, was, state.hour, sky.rain, camera.hand_drift())  # after the car has moved
+	if at_wheel: car.sit(dt, cam, player, was, state.hour, sky.rain, camera.hand_drift(), held)  # after the car has moved
 	if at_wheel != (cam.near < .2):
 		cam.near = .08 if at_wheel else .3
 		lens_fov()
