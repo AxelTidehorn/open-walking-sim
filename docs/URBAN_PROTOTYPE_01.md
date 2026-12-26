@@ -8,6 +8,11 @@ streaming architecture, shipping map data or place picker. The next step is
 a repeatable urban visual test in the existing game pipeline, not a new
 whole-city build.
 
+**Follow-up:** [Urban prototype 02](URBAN_PROTOTYPE_02.md) implements
+the first opt-in continuous-frontage rule and a synthetic A/B lab using
+the real generator. It adds a bounded temporary sample mode for the next
+real Växjö test; no actual city extract has been processed yet.
+
 ## Starting evidence
 
 The 2026-12-24 central Växjö test already provided a useful control.
