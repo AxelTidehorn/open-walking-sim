@@ -5,7 +5,10 @@ Usage (from game/): python3 tools/build_world.py [moheda|salka] [cached.osm] > d
 A further tile of a place, next to its first (Sälka along Kungsleden): python3 tools/build_world.py salka --tile=0,-1 > data/salka_0_-1.json
 A tile is the same 2 x HALF square in the place's own projection, moved by whole tiles (x east, z south), in its own local metres; it shares the
 first tile's height zero (base_masl, read from data/<area>.json) and has no far rings, so the grids meet point for point at the seams.
-No dependencies. Without a cached file it downloads the OSM API `map` call for the area.
+A temporary Swedish city sample, never a new menu entry:
+    python3 tools/build_world.py --urban-sample=56.8777,14.8091,250 --urban-plan
+    python3 tools/build_world.py --urban-sample=56.8777,14.8091,250 [cached.osm] > /tmp/urban_sample.json
+Without a cached file it downloads the OSM API `map` call for the area.
 Heights: Moheda reads Lantmäteriet's 1 m ground model (tools/lantmateriet.py, needs numpy and a Geotorget login that has ordered
 Markhöjdmodell grid 1+), the median over each grid cell. The far rings and Sälka's calibration use Mapzen/Tilezen Terrarium tiles on AWS
 (zoom 14, ~5 m pixels over a ~30 m surface model).
@@ -25,6 +28,25 @@ AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid
     # times 5 / 3.3 / 2 and carries the mountains on; every ring's half width is a whole number of the next one's steps and of the tile grid's half steps
     "salka": (67.9462, 18.2820, 1200, 6, [(3600, 30, "lm"), (9000, 100, "terrarium"), (18000, 200, "terrarium")], "lm"),
 }
+# Temporary city sample (D-011 still holds): no new place or shipping data.
+# Existing Swedish sources/projection, extent deliberately capped for the experiment.
+urban_args = [a for a in sys.argv[1:] if a.startswith("--urban-sample=")]
+urban_plan = "--urban-plan" in sys.argv
+if urban_args:
+    try:
+        if len(urban_args) != 1: raise ValueError()
+        lat, lon, half = map(float, urban_args[0].split("=", 1)[1].split(","))
+        if not (55 <= lat <= 70 and 10 <= lon <= 25 and 100 <= half <= 325 and half % 5 == 0):
+            raise ValueError()
+        rest = [a for a in sys.argv[1:] if a not in (urban_args[0], "--urban-plan")]
+        if len(rest) > 1 or any(a.startswith("-") or a in AREAS for a in rest): raise ValueError()
+        if urban_plan and rest: raise ValueError()
+    except ValueError:
+        sys.exit("Use --urban-sample=lat,lon,half (Swedish data, half 100..325 m in 5 m steps) [cached.osm OR --urban-plan]; no other build modes.")
+    AREAS["urban_sample"] = (lat, lon, int(half), 5, None, "lm")
+    sys.argv = [sys.argv[0], "urban_sample"] + rest
+elif urban_plan:
+    sys.exit("--urban-plan requires --urban-sample=lat,lon,half")
 AREA = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in AREAS else "moheda"
 LAT0, LON0, HALF, STEP, FAR, NEAR_SRC = AREAS[AREA]
 KX, KY = 111320 * math.cos(math.radians(LAT0)), 110540
@@ -35,6 +57,11 @@ if TILE != (0, 0): FAR = None
 MARGIN = {"salka": 30}.get(AREA, 0)  # height data past the tile's edge: slopes, banks and the ground's colour at the seam see the neighbour's ground
 LL = lambda x, z: (LAT0 - (z + OZ) / KY, LON0 + (x + OX) / KX)  # local metres of this tile -> lat, lon (numpy or float)
 Z = 14
+if urban_plan:
+    (south, west), (north, east) = LL(-HALF, HALF), LL(HALF, -HALF)
+    print(json.dumps({"name": AREA, "centre": [LAT0, LON0], "side_m": 2 * HALF,
+                      "height_step_m": STEP, "osm_bbox_wsen": [west, south, east, north]}))
+    sys.exit()
 
 
 def fetch(url):
