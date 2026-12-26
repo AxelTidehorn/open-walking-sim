@@ -116,8 +116,14 @@ static func garden_tree(g: WorldGenerator, list: Array, si: int, col: Color) -> 
 	if not g.yard.has(si): return
 	var plot: PackedVector2Array = g.yard[si][0]
 	var best := []
-	for kind in g.trees.size():
-		for t in g.trees[kind]:
+	var box := Rect2(plot[0], Vector2.ZERO)
+	for q in plot: box = box.expand(q)
+	box = box.grow(.1)
+	if g.trees_at.is_empty(): for kind in g.trees.size(): for t in g.trees[kind]: g.trees_at.get_or_add(Vector2i((Vector2(t[0], t[1]) / g.CELL).floor()), []).append([kind, t])
+	for cell in g._cells(box):
+		for k in g.trees_at.get(cell, []):
+			var kind: int = k[0]
+			var t: Array = k[1]
 			var q := Vector2(t[0], t[1])
 			if t[2] < WorldGenerator.MIN_TREE or not WorldGenerator.in_poly(q, plot): continue
 			var d: float = q.distance_to(g.yard[si][1]) - (10.0 if kind == WorldGenerator.SPRUCE else 0.0)  # towards the road, a spruce rather than another
