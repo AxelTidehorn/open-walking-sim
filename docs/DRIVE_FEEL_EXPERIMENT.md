@@ -16,8 +16,9 @@ The second command uses the optional candidate for the existing player car.
 The original remains the default. NPC traffic, the driver's cabin, shared
 road-height/collision/suspension/audio path and gear approximation are not
 replaced. The steering wheel indicates the candidate's available curvature.
-The cabin/camera still follows the existing suspension: comfort is not yet
-verified, and no new camera motion is added.
+With only the weighted driving flag, the camera follows the existing
+suspension. The independent steady-gaze experiment below changes only the
+driver view. Comfort remains unverified.
 
 ## Candidate
 
@@ -78,5 +79,74 @@ reverse in tight space, gravel transitions and actual suspension along the
 road. Log speed and yaw at matched inputs and inspect wheel contact, collisions,
 camera motion, and stream seams. Try shorter road braking / less grip loss
 if the candidate feels too cautious. Only make it the default after a
-playtest and owner approval. Investigate cabin stabilization separately; do
-not compensate for the same body motion twice.
+playtest and owner approval. Compare camera stabilization separately before combining it with weighted
+driving; do not compensate for the same body motion twice.
+
+
+## Follow-up — steady gaze, not a floating eye (Experiment)
+
+Four independent combinations, same location and input:
+
+    godot --path game
+    godot --path game -- --drive-feel=weighted
+    godot --path game -- --drive-view=steady
+    godot --path game -- --drive-feel=weighted --drive-view=steady
+
+The existing body model, seat and eye position stay attached to the sprung
+chassis. Only the camera's angular pose is softened relative to that body:
+remove instantaneous car heading, filter the road orientation in local axes
+(0.18 s time constant), blend in 24% of the current sprung-body rotation,
+and limit the correction against that body to 5 degrees. These are candidate
+comfort values, not measured vestibular limits. The steady gaze follows
+sustained hills/banking, not an absolute locked horizon. Never filter heading,
+mouse/touch look or the photo camera's handheld drift. No new camera shake,
+translation smoothing, altered FOV or suspension on top of the existing
+springs. The camera may still move vertically over road bumps; the cabin and
+mirrors retain their original movement. Enter/park clears the filter, and
+the first pose is the exact original view. The pause path stops gaze filtering
+and live report accumulation; existing instrument/mirror behavior is not
+changed. The photo record format and revisit behavior are also unchanged.
+
+### Synthetic measurement (Godot 4.8 headless)
+
+    godot --headless --path game --script tests/test_driver_view.gd
+
+Six seconds after a two-second warmup, a synthetic 2.4-degree pitch and
+1.7-degree roll sinusoid (deliberately above some normal suspension travel).
+No actual road data, camera rendering, vestibular evaluation or player test.
+
+| Orientation workload | Original RMS angle | Steady RMS angle | Original RMS angular rate | Steady RMS angular rate |
+|---|---:|---:|---:|---:|
+| Sprung body only, 3 Hz | 2.080° | 0.499° | 39.04 °/s | 9.37 °/s |
+| Road and body, 3 Hz | 2.080° | 0.801° | 39.04 °/s | 15.04 °/s |
+| Road and body, 0.25 Hz | 2.080° | 2.007° | 3.27 °/s | 3.15 °/s |
+
+Thus the isolated high-frequency body tilt amplitude falls about 76%, fast
+road tilt about 61%, while about 96.5% of slow tilt amplitude remains.
+Eye translation is numerically identical. At 30/60/120 Hz the measured
+body-only RMS angles agree to 0.001°. Tests also verify the maximum correction
+on sudden steep grade changes, steady slopes/banking, heading wrap, immediate
+free-look/drift, pause and reset. The original driving-feel checks still pass.
+The actual Car.sit integration was exercised in a temporary stub world with
+all four flag combinations. The full-world test_car.gd gained an integration
+assertion for CI, but that full scene has not been run locally.
+
+### Real-route measurement
+
+    godot --path game -- --drive-view=steady --drive-view-report
+
+Optionally add the weighted driving flag. Every five *active simulation*
+seconds, locally print `DRIVER_VIEW_LIVE` JSON with time-weighted RMS angular
+rate of the original body tilt and the candidate view tilt, and the peak
+correction. Both use the same actual pose, remove car heading, and exclude
+player look and photo drift. No location, player input, network transmission,
+or automatic logging in normal play. An incomplete interval is discarded
+on parking/exit. This is diagnostic, not FPS, a real-world comfort measure
+or a substitute for actually driving.
+
+Keep the test on the existing Moheda–Vrigstad road. Compare four independent
+configurations on the same road, including crest, washboard/gravel, bend,
+brake, reverse, stationary camera and pause/resume; look to the sides at the
+windows and mirrors. If the scene seems to slide around the dashboard, dial
+back the correction first. Actual cockpit visibility, Mobile rendering,
+performance, visual comfort, full-world tests and Godot 4.5 remain open.
