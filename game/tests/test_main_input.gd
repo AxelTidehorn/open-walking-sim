@@ -235,6 +235,27 @@ func _init() -> void:
 	while car.c.pos.distance_to(stood_at) < .4 and Time.get_ticks_msec() < until: await process_frame
 	m.touch.mz = 0.0
 	_check(car.c.pos.distance_to(stood_at) > .3 and Vector2(m.player.x, m.player.z).distance_to(car.c.pos) < 1.0, "it did not drive off with its driver")
+	# Compare the driving modes in the same car while the pause menu holds it still.
+	m.act(KEY_ESCAPE)
+	var frozen := [car.c.pos, car.c.speed, car.c.yaw, car.steer, car.cabin]
+	var choose := func(label: String) -> void:
+		for b: Button in m.menu.find_children("*", "Button", true, false):
+			if b.text == label:
+				b.pressed.emit()
+				return
+		_check(false, "missing pause option " + label)
+	choose.call("Körmodell · Original")
+	m._unhandled_input(escape)
+	_check(m.menu.screen == "pause" and not car.feel, "cancel changed the drive mode")
+	for choice: Array in [["Original", "Tyngre", "weighted"], ["Tyngre", "Tyngre + automat", "auto"], ["Tyngre + automat", "Original", "original"]]:
+		choose.call("Körmodell · " + choice[0])
+		choose.call(choice[1])
+		await process_frame
+		_check(m.menu.screen == "pause" and m.drive_mode == choice[2], "wrong selected drive mode")
+		_check((car.feel != null) == (choice[2] != "original") and (car.powertrain != null) == (choice[2] == "auto"), "wrong dynamics")
+		_check(car.c.has("engine_gain_db") == (choice[2] == "auto"), "stale engine mix")
+		_check(frozen == [car.c.pos, car.c.speed, car.c.yaw, car.steer, car.cabin], "drive mode moved or rebuilt the car")
+	choose.call("Fortsätt")
 	car.c.speed = 5.0
 	m.act(KEY_E); m.act(KEY_C)
 	_check(car.driving() and not m.photo.on, "out of a moving car, or a camera at the wheel")

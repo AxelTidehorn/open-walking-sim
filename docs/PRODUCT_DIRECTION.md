@@ -85,7 +85,7 @@ Do not invent gameplay systems beyond D-009 merely to make Somewhere look more l
 - a competitive leaderboard;
 - a generic reward loop that is not tied to real exploration or photography.
 
-Missions, collectibles and achievements are no longer excluded, but only in D-009's form: optional assignments, a field journal, and awards for routes actually walked.
+Missions, collectibles and achievements are no longer excluded, but only in D-009's form: optional assignments, a field journal, and awards for routes actually walked. As an experiment, the player can hang a keepsake from the car’s rear-view mirror for a discovery or a trail badge (D-035).
 
 ## Creator tooling
 

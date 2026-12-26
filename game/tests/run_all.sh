@@ -40,6 +40,7 @@ tests=(
   test_pedestrians.gd
   test_photo_camera.gd
   test_photos.gd
+  test_visor.gd
   test_journeys.gd
   test_place_picker.gd
   test_main_input.gd
@@ -57,6 +58,7 @@ tests=(
   test_discoveries.gd
   test_trails.gd
   test_bingo.gd
+  test_charms.gd
   test_trees.gd
   test_walker.gd
   test_weather.gd
@@ -68,6 +70,8 @@ tests=(
   test_roadside.gd
   test_dust.gd
   test_car.gd
+  test_drive_feel.gd
+  test_powertrain.gd
   test_road.gd
   test_ditches.gd
 )
