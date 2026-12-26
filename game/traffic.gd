@@ -736,7 +736,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 		by_type[c.type].append(c)
 		var v: float = c.speed
 		var bus: bool = c.has("wheels")  # or a truck
-		var revs := minf(v, 16.0)  # higher gears from there: the pitch stays
+		var revs: float = (c.rpm - 850.0) / 250.0 if c.has("rpm") else minf(v, 16.0)  # higher gears from there: the pitch stays
 		c.player.pitch_scale = (.5 + revs * .03) if bus else (.75 + revs * .04)  # a bus: a deeper diesel, louder
 		c.player.volume_db = (-9.0 if bus else -14.0) + 7.0 * clampf(v / 12.0, 0.0, 1.0) - muffle
 		var off: bool = c.has("own") and c.parked  # the player's, with nobody in it
@@ -778,7 +778,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 			for i in list.size():
 				var c: Dictionary = list[i]
 				mm.set_instance_transform(i, c.road * Transform3D(Basis(), Vector3(0, CONTACT_UP[part[0]], 0)) if part[0] in CONTACT else c.node.transform)
-				if part[0] == "Gl" and c.has("own") and not c.parked: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -1e4, 0)))  # one looks out through it
+				if part[0] in ["B", "K", "Gl"] and c.has("own") and not c.parked: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -1e4, 0)))  # cabin.gd has them while one sits in it
 				mm.set_instance_custom_data(i, _colour(part[0], c, lit and not (c.has("own") and c.parked)))
 
 		for i in list.size():

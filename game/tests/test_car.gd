@@ -4,6 +4,7 @@ extends SceneTree
 
 const Traffic := preload("res://traffic.gd")
 const Car := preload("res://car.gd")
+const Cabin := preload("res://world/cabin.gd")
 const DT := 1.0 / 60.0
 var bad := 0
 
@@ -52,6 +53,28 @@ func one(area: String, w: WorldView, t) -> void:
 	var f := Vector2(sin(car.c.yaw), cos(car.c.yaw))
 	go.call(1.0, 0.0, 1.5)
 	check((car.c.pos - at).dot(f) > 2.0 and absf((car.c.pos - at).cross(f)) < .01 and car.c.speed > 3.0, "it did not drive straight on: %s" % (car.c.pos - at))
+	check(car.c.rpm > Car.IDLE and car.c.rpm < 6500.0, "the revs: %s" % car.c.rpm)
+	for v in int(Car.TOP): check(Car._revs(v, true) >= Car.IDLE and Car._revs(v, true) < 6000.0 and Car._revs(v, false) <= Car._revs(v, true), "the revs at %d m/s" % v)
+	# the engine's lamp comes on by itself, blinks, and goes out again; the others only when one has just got in
+	var cabin = car.cabin
+	cabin._instruments(.1, 0.0, Car.IDLE)
+	check(cabin.lamps.values().all(func(l) -> bool: return l.visible), "the lamps are not tested")
+	cabin.awake = 9.0
+	cabin.moved = true
+	cabin.fault = 1.0
+	var seen := ""
+	for i in 120:
+		cabin._instruments(.1, 0.0, Car.IDLE)
+		if seen == "" or seen[-1] != str(int(cabin.lamps.engine.visible)): seen += str(int(cabin.lamps.engine.visible))
+	check(seen.begins_with("0101") and seen.ends_with("0") and not cabin.lamps.oil.visible, "the engine lamp: " + seen)
+	# the wipers keep to the windscreen all the way, clear of the posts
+	for i in 2:
+		var wiper: Node3D = cabin.wipers[i]
+		for k in 11:
+			var b: Basis = wiper.get_meta("rest") * Basis(Vector3.BACK, -k / 10.0 * Cabin.ARMS.z)
+			var tip: Vector3 = wiper.position + b * Vector3(-Cabin.REACH[i], Cabin.BESIDE[i], 0)
+			var up: float = (tip.y - Cabin.SCREEN[0].y) / (Cabin.SCREEN[1].y - Cabin.SCREEN[0].y)
+			check(up > -.05 and up < .95 and absf(tip.x) < lerpf(Cabin.SCREEN[0].x, Cabin.SCREEN[1].x, up), "a wiper leaves the glass: %s" % tip)
 	var yaw: float = car.c.yaw
 	go.call(0.0, 1.0, .5)
 	check(car.c.yaw > yaw, "left was not left")

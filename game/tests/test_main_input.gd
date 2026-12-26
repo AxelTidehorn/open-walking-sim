@@ -226,6 +226,9 @@ func _init() -> void:
 	_check(m.car_btn.is_visible_in_tree(), "no button beside the car")
 	press.call("Bilen")
 	_check(car.driving(), "did not get in")
+	var walks_fov: float = m.cam.fov
+	await process_frame
+	_check(m.cam.fov > walks_fov + 5.0, "no wider view at the wheel")
 	var stood_at: Vector2 = car.c.pos
 	m.touch.mz = -1.0
 	until = Time.get_ticks_msec() + 5000  # headless frames are far shorter than real ones
@@ -240,7 +243,7 @@ func _init() -> void:
 	m.act(KEY_E)
 	_check(not car.driving() and not m.world.blocked(m.player.x, m.player.z), "not out on free ground")
 	await process_frame
-	_check(is_equal_approx(m.cam.near, .3), "still the car's lens")
+	_check(is_equal_approx(m.cam.near, .3) and is_equal_approx(m.cam.fov, walks_fov), "still the car's lens")
 	m.car.put(null)
 	m.to_spawn()
 	await process_frame

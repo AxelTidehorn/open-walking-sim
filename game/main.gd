@@ -869,7 +869,7 @@ func resize() -> void:
 func lens_fov() -> void:  # the field of view: the lens's, or the rangefinder's window (wider for long lenses) except while the shutter is open
 	var f: float = PhotoCamera.CAM_LENSES[photo.lens].f
 	if photo.body == 2 and not photo.busy: f = minf(f, PhotoCamera.RF_FINDER_F)
-	cam.fov = rad_to_deg(2 * atan(12.0 / (f if photo.on else LENS[state.lens])))  # 24 mm high frame
+	cam.fov = rad_to_deg(2 * atan(12.0 / (f if photo.on else LENS[mini(state.lens, 2)] if car and car.driving() else LENS[state.lens])))  # 24 mm high frame; at the wheel 24 mm at most: a longer one is cramped, a wider one stretches the mirror and the posts
 	RenderingServer.global_shader_parameter_set("g_pxk", 2 * tan(deg_to_rad(cam.fov) / 2) / vp.size.y)  # metres per pixel per metre of distance
 
 
@@ -1188,8 +1188,10 @@ func _process(dt: float) -> void:
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
 	var was: float = car.c.yaw if at_wheel else 0.0
 	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing, state.hour)  # dt 0: still mutes the engines
-	if at_wheel: car.sit(dt, cam, player, was, state.hour, camera.hand_drift())  # after the car has moved
-	cam.near = .08 if at_wheel else .3
+	if at_wheel: car.sit(dt, cam, player, was, state.hour, sky.rain, camera.hand_drift())  # after the car has moved
+	if at_wheel != (cam.near < .2):
+		cam.near = .08 if at_wheel else .3
+		lens_fov()
 	for n in [snow, leaves.fall]: n.multimesh.mesh.material.set_shader_parameter("clear", 1.5 if at_wheel else 0.0)  # nothing falls inside the car
 	motes.visible = not at_wheel
 	if at_car != (at_wheel or (car != null and car.near(Vector2(player.x, player.z)))):

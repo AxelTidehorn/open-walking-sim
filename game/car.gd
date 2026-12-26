@@ -7,7 +7,6 @@ extends RefCounted
 const Cabin := preload("res://world/cabin.gd")
 const TYPE := "estate90"  # another type needs a cabin of its own measures
 const PAINT := "#5a1e22"
-const EYE := Vector3(.36, 1.18, -.1)  # the driver's, from the middle of the car on the road: x to its left
 const DOOR := Vector3(1.5, 0, 0)  # where one stands having got out
 const REACH := 2.6  # metres from the car's middle within which one can get in
 const TOP := 33.0  # m/s
@@ -16,6 +15,8 @@ const FIELD := 5.0  # and on grass
 const GRIP := 4.5  # m/s2 sideways: how tight it turns at speed
 const LOCK := .19  # the tightest curve, 1/m
 const RATIO := 13.0  # turns of the steering wheel to one of the front wheels
+const IDLE := 850.0  # rpm
+const GEARS := [7.0, 12.0, 18.0, 25.0, 36.0]  # m/s at 6000 rpm in each
 const LOOK := 2.5  # radians one can turn one's head to either side
 const NOWHERE := Vector2i(1 << 30, 1 << 30)
 
@@ -34,7 +35,7 @@ func _init(world_: WorldView, traffic_) -> void:
 	world = world_
 	traffic = traffic_
 	c = {type = TYPE, paint = PAINT, own = drive, parked = true, from = NOWHERE, to = NOWHERE, takes = {}, d = 0.0, speed = 0.0, pos = Vector2.ZERO, yaw = 0.0,
-		curvature = 0.0, spin = PackedFloat32Array([0, 0, 0, 0]), dirt = .3}
+		curvature = 0.0, rpm = IDLE, spin = PackedFloat32Array([0, 0, 0, 0]), dirt = .3}
 	home = _kerb(Vector2(world.spawn.x, world.spawn.y))
 	if home.is_empty(): return
 	traffic.enter(c)
@@ -73,9 +74,13 @@ func get_in() -> void:
 	world.unblock(box)
 	c.parked = false
 	if cabin == null:
-		cabin = Cabin.new(world, TYPE)
+		cabin = Cabin.new(world)
+		var model := CarModels.model(TYPE, true)
+		for part: Array in [["B", WorldGenerator.CARBODY], ["K", WorldGenerator.SOLID]]: cabin.body(model, part[0], part[1], traffic._colour(part[0], c, false))
 		c.node.add_child(cabin)
 	cabin.visible = true
+	cabin.awake = 0.0
+	cabin.moved = false
 
 
 func get_out() -> void:
@@ -123,15 +128,21 @@ func drive(dt: float) -> void:  # one frame, from Traffic.tick
 		c.pos = pos
 		c.yaw = yaw
 	c.speed = v
+	c.rpm = move_toward(c.rpm, _revs(absf(v), gas != 0.0), 5000.0 * dt)
 
 
-func sit(dt: float, cam: Camera3D, player: Dictionary, was: float, hour: float, shake: Vector3) -> void:  # the driver's eyes, after the car has moved; was: its yaw before
+static func _revs(v: float, pulling: bool) -> float:  # shortcut: it changes gear by itself, earlier when it only rolls; give the player the lever if driving is to be more than getting there
+	for g: float in GEARS: if 6000.0 * v / g < (3400.0 if pulling else 2600.0): return maxf(6000.0 * v / g, IDLE)
+	return 6000.0 * v / GEARS[-1]
+
+
+func sit(dt: float, cam: Camera3D, player: Dictionary, was: float, hour: float, rain: float, shake: Vector3) -> void:  # the driver's eyes, after the car has moved; was: its yaw before
 	var ahead: float = c.yaw + PI
 	player.yaw = ahead + clampf(wrapf(player.yaw + c.yaw - was - ahead, -PI, PI), -LOOK, LOOK)
-	cam.transform = c.node.transform * Transform3D(Basis.from_euler(Vector3(player.pitch, player.yaw - c.yaw, 0) + shake), EYE)
+	cam.transform = c.node.transform * Transform3D(Basis.from_euler(Vector3(player.pitch, player.yaw - c.yaw, 0) + shake), Cabin.EYE)
 	player.x = cam.position.x
 	player.z = cam.position.z
-	cabin.tick(atan(steer * minf(LOCK, GRIP / maxf(c.speed * c.speed, .1)) * 2.53) * RATIO, absf(c.speed) * 3.6, hour)
+	cabin.tick(dt, atan(steer * minf(LOCK, GRIP / maxf(c.speed * c.speed, .1)) * 2.53) * RATIO, absf(c.speed) * 3.6, c.rpm, hour, rain)
 
 
 func _hits(p: Vector2, yaw: float, foot: float) -> bool:  # would it stand in something there: a house, a fence, a post, another car, water, or off the map

@@ -693,17 +693,16 @@ void fragment(){
     if(m==3)cov=step(.6,g_snow)*.8;
     a=mix(a,vec3(.92,.94,.98)*(.95+.05*h1(floor(P.xz*9.))),cov);}
   if(m==26)a=col.a>.75?col.rgb*(col.a>.9?2.2:1.6):col.rgb*(col.a>.25?.7:1.);  // no snow on them
-  bool mirror=cls==28&&col.a<.5;  // shortcut: a car's mirrors show the sky and the ground, not the road behind; that takes a second view of the world
-  if(mirror){vec3 R=reflect(normalize(P-CAMERA_POSITION_WORLD),N);a=mix(g_sky_hor,g_sky_top,clamp(R.y*1.5,0.,1.))*.85;a=mix(vec3(dot(g_gnd,vec3(.33)))*.8,a,smoothstep(-.01,.01,R.y));}
   bool neon=false;
   if(m==27&&col.a>.1){float late=floor((ceil(col.a*5.-.03)/5.-col.a)/.02+.5);neon=g_lamp_i>.05&&(late<.5||late+g_shut<3.5);  // a lit sign: by day its plastic, and glass tubes gone pale
     float k=col.a,t=TIME;bool tube=k>.9||k<.5;
     if(k>.3&&k<.5&&(fract(t*.13)<.12?h1(vec2(floor(t*17.),3.))<.55:h1(vec2(floor(t*3.),5.))<.06))neon=false;  // one that will not quite start
     if(k<.3&&fract((P.x+P.z)*1.1+floor(t*6.)/3.)<.34)neon=false;  // bulbs that run
     a=neon?(tube?col.rgb*1.8+.1:col.rgb*1.25):k<.7&&k>.5?vec3(.86):tube?mix(col.rgb,vec3(.62),.5)*.8:col.rgb*.92;}
-  bool emis=mirror?true:m==27?neon:m==26?col.a>.75:m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
-  vec3 li=g_amb*(.62+.38*N.y)+g_gnd*(.5-.5*N.y);  // sky/ground ambient, as in 04
-  vec3 ib=max(vec3(g_ibl_r.x+dot(g_ibl_r.yzw,N),g_ibl_g.x+dot(g_ibl_g.yzw,N),g_ibl_b.x+dot(g_ibl_b.yzw,N)),vec3(.02));
+  bool emis=m==27?neon:m==26?col.a>.75:m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
+  vec3 nb=cls==28?N*.6:N;float up=cls==28?.45+.4*N.y:N.y;  // no lawn lights a car's roof from below
+  vec3 li=g_amb*(.62+.38*up)+g_gnd*(.5-.5*up);  // sky/ground ambient, as in 04
+  vec3 ib=max(vec3(g_ibl_r.x+dot(g_ibl_r.yzw,nb),g_ibl_g.x+dot(g_ibl_g.yzw,nb),g_ibl_b.x+dot(g_ibl_b.yzw,nb)),vec3(.02));
   vec3 ib0=vec3(g_ibl_r.x,g_ibl_g.x,g_ibl_b.x);
   li*=mix(vec3(1.),(ib/dot(ib,vec3(.3,.59,.11)))/(ib0/dot(ib0,vec3(.3,.59,.11))),.6);  // image based: how the sky's colour differs where the surface faces (g_amb is already the sky's mean), at the ambient's own brightness
   if(!instanced&&(m==2||m==10||m==11||m==16||((m==4||(m>5&&m<9))&&abs(N.y)<.7)))li*=1.-AO_K*floor(occl(P,N)*4.+.5)/4.;
@@ -792,6 +791,7 @@ void fragment(){
     ex+=g_sun*gs*gp*cs*(1.-occl(P,N))*3.;}
   if(m==18)keep*=smoothstep(145.,115.,dist);  // past the sun's shadow distance (main.gd) rooms would be sunlit through their walls
   ALBEDO=emis?vec3(0.):a*keep;  // engine lights (sun, Forward+ lamps) land on ALBEDO; keep scales them like 04's mix()
+  if(cls==28&&col.a<.99)ALBEDO=vec3(0.);  // a car's lining: the sun would leak in where it lies close under the roof
   EMISSION=emis?a:a*li*keep+ex;
   if(lmp>1.5){ALBEDO=vec3(0.);EMISSION=a*vec3(1.25,1.05,.8);}else EMISSION+=a*vec3(.62,.48,.32)*lmp;
   NORMAL=normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
