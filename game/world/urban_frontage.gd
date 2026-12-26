@@ -174,3 +174,74 @@ static func inspect(buildings: Array, roads: Array, district: Rect2, width_of: C
 			f.level_basis = "mapped" if f.levels > 0 else basis if f.suggested_levels > 0 else "unchanged"
 			result.rows[f.index] = f
 	return result
+
+
+# A distinct operation from frontage adjacency. Only exact, whole shared
+# edges of rectangular footprints are evidence for the joined-roof experiment.
+# A one-centimetre alley, partial overlap, duplicate footprint or T junction
+# is intentionally NOT a shared wall. Input contains final/stable candidates.
+static func rectangle(p: PackedVector2Array) -> bool:
+	if p.size() != 4: return false
+	for i in 4:
+		var a := p[(i + 1) % 4] - p[i]
+		var b := p[(i + 2) % 4] - p[(i + 1) % 4]
+		if a.length() < 3.0 or absf(a.normalized().dot(b.normalized())) > .001: return false
+	return true
+
+
+static func edge_key(a: Vector2, b: Vector2) -> Vector4:
+	if a.x > b.x or (a.x == b.x and a.y > b.y): return Vector4(b.x, b.y, a.x, a.y)
+	return Vector4(a.x, a.y, b.x, b.y)
+
+
+static func shared_walls(candidates: Dictionary) -> Dictionary:
+	var edges := {}
+	var contacts := {}
+	for id in candidates:
+		var item: Dictionary = candidates[id]
+		var p: PackedVector2Array = item.poly
+		if not rectangle(p): continue
+		for i in 4:
+			var a := p[i]
+			var b := p[(i + 1) % 4]
+			var n := (b - a).normalized().orthogonal()
+			if Geometry2D.is_point_in_polygon((a + b) * .5 + n * .1, p): n = -n
+			var key := edge_key(a, b)
+			edges.get_or_add(key, []).append({id = id, edge = i, normal = n, group = item.group})
+	for key in edges:
+		var pair: Array = edges[key]
+		if pair.size() != 2: continue
+		var a: Dictionary = pair[0]
+		var b: Dictionary = pair[1]
+		if a.id == b.id or a.group != b.group or a.normal.dot(b.normal) > -.999: continue
+		contacts.get_or_add(a.id, {})[a.edge] = b.id
+		contacts.get_or_add(b.id, {})[b.edge] = a.id
+	return contacts
+
+
+# A bounded extension of an existing polygon, not an inferred pavement
+# network. Require one straight yard edge spanning the whole facade and a
+# real 0.10–1.00 m gap. The polygon must lie towards the street.
+static func narrow_strip(front: Dictionary, yard: PackedVector2Array) -> PackedVector2Array:
+	if yard.size() < 3: return PackedVector2Array()
+	var a: Vector2 = front.a
+	var b: Vector2 = front.b
+	var u := a.direction_to(b)
+	var n := u.orthogonal()
+	if n.dot(front.n) > 0.0: n = -n
+	var length := a.distance_to(b)
+	for i in yard.size():
+		var p := yard[i] - a
+		var q := yard[(i + 1) % yard.size()] - a
+		var lo := minf(p.dot(u), q.dot(u))
+		var hi := maxf(p.dot(u), q.dot(u))
+		var d0 := p.dot(n)
+		var d1 := q.dot(n)
+		if lo > .001 or hi < length - .001 or minf(d0, d1) < .099 or maxf(d0, d1) > 1.001 or absf(d0 - d1) > .02: continue
+		var da := lerpf(d0, d1, -p.dot(u) / (q - p).dot(u))
+		var db := lerpf(d0, d1, (length - p.dot(u)) / (q - p).dot(u))
+		var c := b + n * db
+		var d := a + n * da
+		if not Geometry2D.is_point_in_polygon(d.lerp(c, .5) + n * .05, yard): continue
+		return PackedVector2Array([a, b, c, d])
+	return PackedVector2Array()
