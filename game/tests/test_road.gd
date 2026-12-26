@@ -95,6 +95,8 @@ func _initialize() -> void:
 	check(map.rails.all(func(q: PackedVector2Array) -> bool: return q[0].y > -1300.1 and q[-1].y > -1300.1), "Moheda's railway stops at the side on it")
 	map.free()
 	check(w.tiles.size() == 3 or w.tiles.size() == 2, "Vrigstad is there")
+	for tile: Dictionary in w.tiles:
+		for g: Array in Areas.SIGNPOSTS.get(w.avail[tile.k].name, []): check(tile.gen.traffic_signs.has(g[0] + " " + g[3]), "%s has a sign to %s" % [w.avail[tile.k].name, g[3]])
 	await w.load_at(a[Vector2i(0, -1)].o)
 	for s in [[a[Vector2i(0, 0)], a[Vector2i(0, -1)]], [a[Vector2i(0, -1)], there]]: _seam(w, s[0], s[1], way)
 	_car(w, way, [a[Vector2i(0, 0)].o.y - a[Vector2i(0, 0)].half, there.o.y + there.half])

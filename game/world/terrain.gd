@@ -715,17 +715,22 @@ func _ditch(p: Vector2) -> float:
 	var d := INF  # to the edge of the nearest road with ditches, and of the nearest way without
 	var other := INF
 	var room := 0.0  # to the houses
-	var near := []  # [distance, direction, radius] of the roads close by
+	var near := []  # [distance, direction, radius, way out from it] of the roads close by
 	for s in ditch_segs.get(Vector2i((p / NEAR).floor()), []):
-		var l: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, s[0], s[1])) - s[2]
+		var on := Geometry2D.get_closest_point_to_segment(p, s[0], s[1])
+		var l: float = p.distance_to(on) - s[2]
 		if s[3]:
 			if l < s[5]: room = maxf(room, s[4])
 			if l < s[5]:
 				var u: Vector2 = s[0].direction_to(s[1])
 				for o in near:  # round the corner where two roads meet, as their asphalt goes
 					var r: float = minf(s[5], o[2])
-					if absf(u.cross(o[1])) > .4 and maxf(l, o[0]) < r: d = minf(d, r - Vector2(r - l, r - o[0]).length())
-				near.append([l, u, s[5]])
+					if absf(u.cross(o[1])) <= .4 or maxf(l, o[0]) >= r: continue
+					var c: float = on.direction_to(p).dot(o[3])  # 0 where they meet at right angles
+					var a: float = r - l
+					var b: float = r - o[0]
+					if a > b * c and b > a * c and absf(c) < .95: d = minf(d, r - sqrt((a * a + b * b - 2.0 * a * b * c) / (1.0 - c * c)))
+				near.append([l, u, s[5], on.direction_to(p)])
 			d = minf(d, l)
 		else: other = minf(other, l)
 	var k := 0.0

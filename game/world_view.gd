@@ -220,6 +220,7 @@ static func _taper(W: Dictionary, g_: WorldGenerator, side: float, half: float, 
 			var off := q - near
 			if off.length() > hw + 2.5: continue  # its lines, gravel and the snow beside it move along; what stands further out stays
 			off *= (to / 2 - hw) * smoothstep(0.0, 1.0, t) / maxf(off.length(), hw)
+			if absf(off.x) > off.length() * .7: off = Vector2(off.length_squared() / off.x, 0.0)  # along the side, as wide across the road: a corner lying on the side stays on it
 			v[i] += Vector3(off.x, 0, off.y)
 		m.verts = v
 
@@ -407,7 +408,7 @@ func needs_tile(p: Vector2) -> bool:  # p is on a tile of the place that is not 
 func load_at(p: Vector2) -> void:  # the tiles within LOAD_AT of p, at once (a jump there: returning to a photo)
 	while _adding: await root.get_tree().process_frame  # one already going in finishes first
 	if _job:
-		var job: Dictionary = _job.wait_to_finish()
+		var job := _wait()
 		_job = null
 		_finish(job)
 	for k: Vector2i in avail:
@@ -439,8 +440,15 @@ func _drop(t: Dictionary) -> void:  # a tile left behind: its nodes, collision a
 
 func close() -> void:  # before the world is thrown away: a tile still building is waited for
 	closed = true
-	if _job: _job.wait_to_finish()
+	if _job: _wait()
 	_job = null
+
+
+func _wait() -> Dictionary:  # for the tile being built. It asks the renderer for its signs' letters, which the main thread answers: just waiting would lock both
+	while _job.is_alive():
+		RenderingServer.force_sync()
+		OS.delay_msec(1)
+	return _job.wait_to_finish()
 
 
 func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at t.o

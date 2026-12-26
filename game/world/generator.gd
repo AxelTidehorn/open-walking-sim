@@ -125,6 +125,7 @@ const CELL := 24.0
 const LAMP_H := 5.95  # lamp head above its ground; the shaders find the ground under a lamp from this (L.y - LAMP_H)
 const TAIL_H := .72
 const WALK := 1.8  # sidewalk width
+const OPEN_ROAD := 70  # km/h: from here up it is a country road, houses or not: no kerb, and lamps only where _lit says
 const SIDEWALK := {"storgata": true, "tertiary": true, "secondary": true}  # OSM has no sidewalk tags here: through roads get them where there are houses
 const PARK_W := 2.2  # roadside bays, between the carriageway and the rest (by hand: world/edits.gd)
 const PARK_L := 6.0
@@ -357,7 +358,7 @@ static func hand(e: Array) -> Dictionary: return e[10] if e.size() > 10 else {} 
 # what lies beside the carriageway, from its edge out: [parking bays, a strip for trees, the sidewalk], in metres. j 0: on the right along the way, 1: on the left
 static func flank(e: Array, j: int) -> Array:
 	var h := hand(e)
-	if h.is_empty(): return [0.0, 0.0, WALK if SIDEWALK.has(e[0]) else 0.0]
+	if h.is_empty(): return [0.0, 0.0, WALK if SIDEWALK.has(e[0]) and _speed(e) < OPEN_ROAD else 0.0]
 	if not CARS.has(e[0]): return [0.0, 0.0, 0.0]
 	var on := func(f: String) -> bool: return h.get(f, "none") in ["both", ["right", "left"][j]]
 	var level := _level(e)
@@ -848,6 +849,7 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("index ways")
 	poi = D.poi
 	limits = D.get("limits", [])
+	bus_stops = D.get("stops", [])
 	churches = Churches.new(self, D)
 	halls = Halls.new(self, D)
 	_buildings(D)
@@ -4495,7 +4497,7 @@ func _street_furniture(R: Array) -> Array:
 		if _is_bridge(e): continue  # nothing stands on a bridge deck
 		var p := pts(e[1])
 		here(p[0].x + p[-1].x, p[0].y + p[-1].y, 4)
-		var lamp := cls == "tertiary" or cls == "residential" or cls == "living_street" or cls == "storgata"
+		var lamp := cls == "secondary" or cls == "tertiary" or cls == "residential" or cls == "living_street" or cls == "storgata"
 		var power := cls == "unclassified" or cls == "track" or (cls == "residential" and rnd() < .5)
 		if not lamp and not power: continue
 		var step := 30.0 if lamp else 42.0
@@ -4520,7 +4522,7 @@ func _street_furniture(R: Array) -> Array:
 					for sh in [0.0, 3.0, -3.0, 6.0, -6.0]:
 						if s + sh < 0 or s + sh > l: continue
 						var q2: Vector2 = a + (b - a) * (s + sh) / l + n * off * side
-						if not bad.call(q2) and lamp_free.call(q2): q = q2; found = true; break
+						if not bad.call(q2) and lamp_free.call(q2) and (_speed_at(e, q2) < OPEN_ROAD or _lit(q2)): q = q2; found = true; break
 					if not found: s += step; continue
 				elif bad.call(q): prev = null; s += step; continue
 				if lamp:
@@ -4538,6 +4540,7 @@ func _street_furniture(R: Array) -> Array:
 			carry = fmod(carry - l, step)
 			if carry < 0: carry += step
 		if lamp: chain[[cls, e[4] if e.size() > 4 else "", Vector2i(roundi(p[-1].x * 10), roundi(p[-1].y * 10))]] = carry
+	_road_line(R, poles, spans)
 	# the spawn: on the tertiary road nearest the centre, facing the golden-hour sun, an estate in the first view
 	var sp = null
 	for e in R:
@@ -4576,6 +4579,48 @@ func _street_furniture(R: Array) -> Array:
 	for it in lamps: heads.append(Vector3(it[0] + sin(it[2]) * 1.35, LAMP_H + height(it[0], it[1]), it[1] + cos(it[2]) * 1.35))
 	lamp_heads = heads
 	return [heads, {sp = sp}]
+
+
+# Whether a country road has lamps at q: in a village, at a bus stop, and where two of the state's roads meet; dark between them (docs/VARLDSBYGGE.md). Our guess:
+# no open data says where Trafikverket's lamps stand
+func _lit(q: Vector2) -> bool:
+	for s in bus_stops: if Vector2(s[2], s[3]).distance_to(q) < 45.0: return true
+	for j in junction_arms:
+		if j[0].distance_to(q) < 65.0 and j[1].filter(func(a: Array) -> bool: return _adt(roads[a[2]]) > 0).size() > 2: return true
+	var near := {}
+	for c in _cells(Rect2(q, Vector2.ZERO).grow(50)):
+		for i in solid_grid.get(c, []): if area(out.solids[i]) > 60.0 and _centre(out.solids[i]).distance_to(q) < 50.0: near[i] = true
+	return near.size() >= 3
+
+
+# A power line beside the state's country roads, past the ditch, over open ground: in the forest the lines are in the ground or in a cutting of their own. No random numbers.
+# shortcut: always on the left of the way as it is drawn, so it changes sides where two ways of a road are drawn against each other; carry the side over if that shows
+func _road_line(R: Array, poles: Array, spans: Array) -> void:
+	var fits := func(q: Vector2) -> bool:
+		for d in [Vector2.ZERO, Vector2(9, 0), Vector2(-9, 0), Vector2(0, 9), Vector2(0, -9)]: if CONIFER.has(cover_at(q.x + d.x, q.y + d.y)): return false
+		return not near_building(q.x, q.y, 4.0) and not _wet(q.x, q.y) and not terrain.in_underpass(q) and not in_street(q, 1.0) and not poles.any(func(o: Array) -> bool: return Vector2(o[0], o[1]).distance_to(q) < 15.0)
+	for e in R:
+		if _adt(e) == 0 or not _level(e): continue
+		var p := pts(e[1])
+		var run := []
+		var s := 20.0
+		while s < _length(p) + 60.0:  # past the end by more than the shifts below, so the last run is always closed
+			var pole := []
+			for ds in [0.0, 6.0, -6.0, 12.0, -12.0]:
+				var c := _along(p, 0, 1, s + ds)
+				if c.is_empty() or _speed_at(e, c[0]) < OPEN_ROAD: continue
+				var t: Vector2 = c[1]
+				var q: Vector2 = c[0] + Vector2(t.y, -t.x) * _verge(e, 7.0)
+				if fits.call(q): pole = [q.x, q.y, atan2(t.x, t.y)]; break
+			if pole: run.append(pole)
+			else:
+				if run.size() > 2:  # one or two alone lead nowhere
+					for i in run.size():
+						poles.append(run[i])
+						block(Vector2(run[i][0], run[i][1]), Vector2(run[i][0], run[i][1]), .16)
+						if i: spans.append([run[i - 1], run[i]])
+				run = []
+			s += 45.0
 
 
 # ---------- railway signals, bell towers, chimneys: things OSM places as points ----------
@@ -5067,7 +5112,7 @@ func _bank_vertex(v: Array) -> void:
 # one bus stop: OSM's where it has one (D.stops), else Storgatan's, placed by hand. Everything here draws from prng, so the main random stream is untouched
 func _props(D: Dictionary, lamps: Array) -> void:
 	var items := {}
-	for k in ["mail", "bin", "bike", "bench", "shelter", "bus", "park", "flag", "tramp", "wood", "hut", "gset", "cab"]: items[k] = []
+	for k in ["mail", "bin", "bike", "bench", "shelter", "bus", "park", "flag", "tramp", "wood", "hut", "gset", "cab", "table"]: items[k] = []
 	var colours := {mail = ["#1c1e20", "#2e4a3a", "#8a2a24", "#2a3a5c", "#6a7078"], bin = ["#2e4a3a", "#2e4a3a", "#3a3d40", "#2a3a5c"],
 		bike = ["#2a3a5c", "#8a2a24", "#2e4a3a", "#1c1e20", "#c8b48a"]}
 	var street := RegEx.create_from_string("residential|tertiary|living_street|service|storgata|secondary")
@@ -5307,7 +5352,12 @@ func _props(D: Dictionary, lamps: Array) -> void:
 					out.obstacles.append({x = q.x, z = q.y, r = toward.call(-n * side), hl = .3, hw = .6})
 				s += 90 + prng.randf() * 40
 			carry = s - l
-	for poly in park_polys:  # a P sign at the corner nearest a road
+	var rest := []  # a car park, or a yard of gravel drawn by hand, with no house near it is a rest place
+	for e in D.areas:
+		if e[0] == "parking" or e[0] == "gravel" and e.size() > 2:
+			var poly := pts(e[1]).slice(0, -1)
+			if _house_dist(_centre(poly), 60.0) >= 60.0: rest.append(poly)
+	for poly: PackedVector2Array in park_polys + rest.filter(func(r: PackedVector2Array) -> bool: return not park_polys.has(r)):  # a P sign at the corner nearest a road
 		var cn: Vector2 = poly[0]
 		var cd := INF
 		for q in poly:
@@ -5322,6 +5372,30 @@ func _props(D: Dictionary, lamps: Array) -> void:
 			sp = sp.move_toward(ctr, .5)
 		if in_street(sp, .3): continue
 		items.park.append([sp.x, sp.y, toward.call((cn - ctr).normalized()), "#1a4a8a"])
+	for poly: PackedVector2Array in rest:  # two tables and a bin on the grass by it, on the side away from the road
+		var by := []
+		for i in poly.size():
+			for f in [.25, .75]:
+				var q: Vector2 = (poly[i] as Vector2).lerp(poly[(i + 1) % poly.size()], f)
+				q += _out(poly, i) * 2.5
+				if ok.call(q, 1.5) and not near_road(q.x, q.y, 5.0): by.append([float(nearest.call(q, street)[1]), q, toward.call(_out(poly, i))])
+		by.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		for k in mini(by.size(), 3):
+			var it: Array = by[k]
+			if k == 2: items.bin.append([it[1].x, it[1].y, it[2], "#2e4a3a"]); break
+			items.table.append([it[1].x, it[1].y, it[2]])
+			out.obstacles.append({x = it[1].x, z = it[1].y, r = it[2], hl = .75, hw = .9})
+	for e in D.r:  # and a bench where a footpath ends by the water, looking out over it
+		if e[0] != "footway" or not _level(e): continue
+		var p := pts(e[1])
+		for k in [[p[0], p[1]], [p[-1], p[-2]]]:
+			var w := terrain.near_water(k[0])
+			if w.is_empty() or w[0] > 12.0 or _house_dist(k[0], 40.0) < 40.0: continue
+			var u: Vector2 = (k[0] - k[1]).normalized()
+			var q: Vector2 = k[0] + Vector2(-u.y, u.x) * 1.8
+			if ok.call(q, 1.0):
+				items.bench.append([q.x, q.y, toward.call(u), "#8a6a44"])
+				out.obstacles.append({x = q.x, z = q.y, r = toward.call(u), hl = .25, hw = .8})
 	var reach := {mail = .25, bin = .4, bike = .6, bus = .08, flag = .08, gset = 1.0, park = .08}  # the rest are in out.obstacles
 	for k in reach:
 		for it in items[k]: block(Vector2(it[0], it[1]), Vector2(it[0], it[1]), reach[k])
@@ -5377,6 +5451,8 @@ func _props(D: Dictionary, lamps: Array) -> void:
 	put.call(Hu.Wall, "hut", func(_it) -> Color: return Color("#8a2a24"))
 	put.call(Hu.Roof, "hut", func(_it) -> Color: return Color("#3a2e2a"))
 	put.call(Hu.Trim, "hut", white)
+	var Tb := StreetProps.picnic_table()
+	put.call(Tb, "table", wood)
 	var Gs := StreetProps.garden_set()
 	put.call(Gs.Wd, "gset", wood)
 	put.call(Gs.Mt, "gset", steel)
@@ -6059,7 +6135,7 @@ func _place_trees(D: Dictionary) -> void:  # where they stand, by place alone: a
 		var r: float = -terrain.x0 - 150 + rnd() * 140
 		var sz := 1.2 + rnd() * 1.1
 		var q := Vector2(cos(a) * r, sin(a) * r)
-		if not in_street(q, 1.0) and not _on_way(q, q, .7 * sz) and not _door_front(q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
+		if not felled.any(func(f: Vector2) -> bool: return f.distance_to(q) < FELL) and not in_street(q, 1.0) and not _on_way(q, q, .7 * sz) and not _door_front(q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
 	for sp in out.solids:  # flats, schools and halls (over 300 m²) had no garden trees at all: some along each long wall, by place (_hash, not the stream)
 		var p: PackedVector2Array = sp
 		if area(p) <= 300: continue
@@ -6425,6 +6501,7 @@ const SIGN_Y := 2.35  # the board's lower edge above the floor: over the ground-
 # the crossing sign. Not done: the end of a huvudled, town-limit and dead-end signs, signs on bridges.
 const RANK := {secondary = 4, storgata = 3, tertiary = 3, unclassified = 2, residential = 2, living_street = 1, service = 0}
 const SIGNED := {storgata = true, tertiary = true, unclassified = true, residential = true, secondary = true}  # classes that get and cause signs
+var bus_stops := []  # the map's: [kind, name, x, z, ...]
 var limits := []  # [x, z, before, after]: where the limit changes along a road (NVDB)
 var line_m := {}  # road index -> metres painted (centre, edges)
 var road_posts := {}  # posts, stakes: [[x, z, yaw, side]] (_road_posts)
@@ -6494,7 +6571,7 @@ func _traffic_signs(D: Dictionary) -> void:
 				var c := _along(p, arm[4], arm[5], s + ds)
 				if c.is_empty() or s + ds < 1.0: continue
 				var t: Vector2 = c[1]
-				var q: Vector2 = c[0] + Vector2(-t.y, t.x) * side * _verge(e, dv)
+				var q: Vector2 = c[0] + Vector2(-t.y, t.x) * side * _verge(e, dv + (1.4 if kind.begins_with("name ") else 0.0))
 				if not free.call(q): continue
 				traffic_signs.get_or_add(kind, []).append([q.x, q.y, atan2(-t.x * face, -t.y * face)])
 				points.get_or_add(Vector2i(floori(q.x / 4), floori(q.y / 4)), []).append(q)
@@ -6502,6 +6579,9 @@ func _traffic_signs(D: Dictionary) -> void:
 				return true
 		signs_missed[kind] = signs_missed.get(kind, 0) + 1
 		return false
+	var place_name := String(D.get("area", {}).get("name", ""))
+	var name_at := func(arm: Array, s: float) -> void:  # the place's name, where one of the state's roads comes into it
+		if _adt(roads[arm[2]]) > 0 and Areas.ALL.has(place_name): put.call("name " + Areas.title(place_name), arm, s, 1.0, 1.0)
 	var edge := -terrain.x0 - 30
 	var rule := {}  # [junction index, arm index] -> stop or give_way
 	for ji in junction_arms.size():
@@ -6566,6 +6646,7 @@ func _traffic_signs(D: Dictionary) -> void:
 					same = false
 				if r == top and w == v: same = true
 			if top >= 0 and not same: put.call("sp%d" % v, arms[ai], 12.0, 1.0, 1.0)
+			if arms.size() == 2 and v < OPEN_ROAD and out_on.call(arms[1 - ai]) >= OPEN_ROAD: name_at.call(arms[ai], 30.0)
 	for c in limits:  # and where it changes along a road, a sign each way
 		var q := Vector2(c[0], c[1])
 		if absf(q.x) > edge or absf(q.y) > edge: continue
@@ -6574,9 +6655,53 @@ func _traffic_signs(D: Dictionary) -> void:
 			var p := pts(roads[wi][1])
 			var s := _arc(p, q)
 			if s.y > .5 or meets.any(func(j: Array) -> bool: return j[0].distance_to(q) < CLEAR and j[1].any(func(a: Array) -> bool: return a[2] == wi)): continue
-			put.call("sp%d" % c[3], [0.0, Vector2.ZERO, wi, 0.0, 0, 1], s.x + 1.0, 1.0, 1.0)
-			put.call("sp%d" % c[2], [0.0, Vector2.ZERO, wi, 0.0, p.size() - 1, -1], _length(p) - s.x + 1.0, 1.0, 1.0)
+			var on := [0.0, Vector2.ZERO, wi, 0.0, 0, 1]
+			var back := [0.0, Vector2.ZERO, wi, 0.0, p.size() - 1, -1]
+			put.call("sp%d" % c[3], on, s.x + 1.0, 1.0, 1.0)
+			put.call("sp%d" % c[2], back, _length(p) - s.x + 1.0, 1.0, 1.0)
+			if c[3] < OPEN_ROAD and c[2] >= OPEN_ROAD: name_at.call(on, s.x + 20.0)
+			if c[2] < OPEN_ROAD and c[3] >= OPEN_ROAD: name_at.call(back, _length(p) - s.x + 20.0)
 			break
+	for g: Array in Areas.SIGNPOSTS.get(place_name, []):  # which way it is to where
+		var q := Vector2(g[1], g[2])
+		if g[0] == "name":
+			for wi in roads.size():
+				var p := pts(roads[wi][1])
+				var s := _arc(p, q)
+				if s.y > 5.0 or not CARS.has(roads[wi][0]): continue
+				var on: Vector2 = _along(p, 0, 1, minf(s.x, _length(p) - .1))[1]
+				if on.dot(Areas.middle(place_name) - q) > 0.0: put.call("name " + g[3], [0.0, Vector2.ZERO, wi, 0.0, 0, 1], s.x, 1.0, 1.0)
+				else: put.call("name " + g[3], [0.0, Vector2.ZERO, wi, 0.0, p.size() - 1, -1], _length(p) - s.x, 1.0, 1.0)
+				break
+			continue
+		var best := [INF, []]
+		for j in junction_arms:
+			if j[1].size() < 3 or j[0].distance_to(q) > 60.0: continue
+			for a in j[1]:
+				var d: float = seg_dist(q, j[0], j[0] + a[1] * 60.0) + j[0].distance_to(q) * .1
+				if d < best[0]: best = [d, a, j[1]]
+		if best[1].is_empty(): continue
+		var wide := 0.0
+		for a in best[2]: if a != best[1]: wide = maxf(wide, _verge(roads[a[2]], 0.0))
+		var kind: String = g[0] + " " + g[3]
+		for side in [1.0, -1.0]:
+			if not put.call(kind, best[1], wide + 4.0, side, 1.0): continue
+			traffic_signs[kind][-1][2] += PI / 2  # it points along the arm, and is read from the road across
+			break
+	var elks := []
+	for wi in roads.size():  # a moose where the fast road goes into the forest. shortcut: a guess, the real ones are not in the open data we use; one per direction and kilometre
+		var e: Array = roads[wi]
+		if _adt(e) == 0 or not _level(e): continue
+		var p := pts(e[1])
+		for dir in [1, -1]:
+			var s := 40.0
+			while s < _length(p):
+				var c := _along(p, 0 if dir > 0 else p.size() - 1, dir, s)
+				s += 25.0
+				if c.is_empty() or _speed_at(e, c[0]) < 80 or absf(c[0].x) > edge or absf(c[0].y) > edge or _house_dist(c[0], 60.0) < 60.0: continue
+				var n := Vector2(-c[1].y, c[1].x) * 25.0
+				if not CONIFER.has(cover_at(c[0].x + n.x, c[0].y + n.y)) or not CONIFER.has(cover_at(c[0].x - n.x, c[0].y - n.y)) or elks.any(func(o: Array) -> bool: return o[1].dot(c[1]) > 0.0 and o[0].distance_to(c[0]) < 1000.0): continue
+				if put.call("moose", [0.0, Vector2.ZERO, wi, 0.0, 0 if dir > 0 else p.size() - 1, dir], s - 25.0, 1.0, 1.0): elks.append([c[0], c[1]])
 	for z in zebra_at:  # both kerbs of a crossing, just past the stripes on the far side from the junction
 		var cls: String = roads[z[3]][0]
 		for sd in [-1.0, 1.0]:
@@ -6593,6 +6718,8 @@ func _traffic_signs(D: Dictionary) -> void:
 	var col := {Pole = "#8a9094", Red = "#b02a24", White = "#e8e8e0", Face = "#e8bc1c", Black = "#1c1e20", Text = "#e8e8e0", Blue = "#1a4a8a"}
 	for kind in traffic_signs:
 		var S: Dictionary = StreetProps.speed_sign(kind.substr(2).to_int()) if kind.begins_with("sp") else \
+			StreetProps.town_sign(kind.substr(5)) if kind.begins_with("name ") else StreetProps.way_sign(kind.get_slice(" ", 0) == "local", kind.substr(kind.find(" ") + 1)) if " " in kind else \
+			StreetProps.moose_sign() if kind == "moose" else \
 			{give_way = StreetProps.give_way_sign(), stop = StreetProps.stop_sign(), prio = StreetProps.priority_sign(), cross = StreetProps.crossing_sign()}[kind]
 		for part in S:
 			var c := Color(col[part]) if not (kind.begins_with("sp") and part == "White") else Color(col.Face)  # the speed sign's face is yellow too
