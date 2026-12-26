@@ -15,10 +15,12 @@ signal save
 signal to_start
 signal revisit(rec: Dictionary, compose: bool)  # back to where a photo was taken (#41); compose: its aim and camera too
 signal lens_chosen(i: int)  # the lens picker: index into PhotoCamera.CAM_LENSES
+signal visor_changed
 signal charm_chosen(id: String)
 signal changed  # shown or hidden: main hides its HUD and buttons behind a menu
 
-const PHOTOS := "user://photos"
+const Visor := preload("res://visor.gd")
+const PHOTOS := Visor.PHOTOS
 const Journeys := preload("res://journeys.gd")
 const Discoveries := preload("res://discoveries.gd")
 const Trails := preload("res://trails.gd")
@@ -681,6 +683,7 @@ func show_gallery() -> void:
 	scroll.resized.connect(fit_grid)
 	fit_grid.call()
 	if files.is_empty(): say("Inga foton än. Tryck C i spelet för kameran.")
+	var pinned := Visor.selected()
 	for i in files.size():
 		var img := Image.load_from_file(files[i])
 		if img == null: continue
@@ -700,6 +703,7 @@ func show_gallery() -> void:
 		thumb.offset_bottom = -27
 		var number := Label.new()
 		number.text = "%02d  /  %02d" % [files.size() - i, files.size()]
+		if files[i] == pinned: number.text += "  ·  Vid solskyddet"
 		number.add_theme_font_size_override("font_size", 13)
 		b.add_child(number)
 		number.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -735,10 +739,22 @@ func show_viewer(i: int) -> void:
 		_button("Ta om bilden", func() -> void: revisit.emit(rec, true), row)
 	if Journeys.counts(rec): _button("Fotobingo", func() -> void: show_bingo(files[at]), row)
 	_button("Exportera", func() -> void: export_files([files[at]]), row)
+	var pin := _button("Ta ner från solskyddet" if Visor.selected() == files[i] else "Fäst vid solskyddet", Callable(), row)
+	pin.pressed.connect(func() -> void:
+		var take_down := Visor.selected() == files[i]
+		if not Visor.set_photo("" if take_down else files[i]): say("Det gick inte att spara valet."); return
+		visor_changed.emit()
+		pin.text = "Fäst vid solskyddet" if take_down else "Ta ner från solskyddet"
+		say("Fotot är kvar i galleriet." if take_down else "Fotot sitter vid förarens solskydd."))
 	var del := _button("Ta bort", Callable(), row)
 	del.pressed.connect(func() -> void:
 		if del.text != "Säker?": del.text = "Säker?"; return
-		if DirAccess.remove_absolute(files[at]) == OK: DirAccess.remove_absolute(files[at].get_basename() + ".json")  # the note goes only with its photo
+		var pinned := Visor.selected() == files[at]
+		if DirAccess.remove_absolute(files[at]) == OK:
+			DirAccess.remove_absolute(files[at].get_basename() + ".json")  # the note goes only with its photo
+			if pinned:
+				Visor.set_photo("")
+				visor_changed.emit()
 		show_gallery())
 	var gallery := _button("Galleriet", show_gallery, row)
 	_status(root)

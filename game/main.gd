@@ -372,6 +372,8 @@ func _ready() -> void:
 		photo.lens = i
 		resize()
 		apply_tod())
+	menu.visor_changed.connect(func() -> void:
+		if car and car.cabin: car.cabin.refresh_print())
 	menu.charm_chosen.connect(func(id: String) -> void:
 		if car and car.cabin: car.cabin.hang(id))
 	menu.changed.connect(ui_refresh)

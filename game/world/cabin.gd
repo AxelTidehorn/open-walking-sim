@@ -3,6 +3,7 @@
 # Drawn to fit the estate90's body: x to the car's left, y up, z towards the nose. Another type needs its own measures below. No make's interior is copied.
 extends Node3D
 
+const Visor := preload("res://visor.gd")
 const Charms := preload("res://charms.gd")
 const Signs := preload("res://world/signs.gd")
 const EYE := Vector3(.36, 1.18, -.28)  # the driver's, from the middle of the car on the road
@@ -57,6 +58,7 @@ const PAINTED := .8  # vertex alpha of a mark: burns while the street lamps do (
 
 var world: WorldView
 var mats: Array
+var print_photo: MeshInstance3D
 var hook: Vector3
 var charm: Node3D
 var swing_rate := Vector2.ZERO
@@ -100,6 +102,7 @@ func _init(world_: WorldView) -> void:
 	_middle()
 	_doors()
 	_seats()
+	_wear()
 	_things()
 	_print()
 	_dials()
@@ -127,6 +130,7 @@ func _init(world_: WorldView) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		lamps[k] = mi
+	refresh_print()
 	_mirrors()
 	hang(Charms.chosen())
 	_panes()
@@ -524,6 +528,50 @@ func _seats() -> void:
 		_at(CLOTH, MeshKit.prism([.11, -.04, .03, .5], [.1, -.03, .02, .6]), bench * Transform3D(Basis(), Vector3(x, 0, 0)))
 
 
+# A few flat marks in the existing cabin mesh. Keep their pattern the same on every trip.
+func _wear() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1989
+	# Sand and dried mud in the driver's footwell, mostly under the heels and between the raised ribs.
+	for k in 130:
+		var x := rng.randfn(.39 if k % 3 else .51, .044)
+		var z := rng.randfn(.51, .084)
+		if x < .215 or x > .545 or z < .34 or z > .72: continue
+		var rib := fposmod(z - .34, .06)
+		var y := .3316 if rib < .015 else .3266
+		var r := rng.randf_range(.002, .006)
+		if k % 9 == 0 and rib > .018 and rib < .054: r *= 3
+		_stain(["#82735c", "#655b50", "#a69576", "#504d48"][k % 4], Vector3(x, y, z), r, r * .8, rng)
+	# The driver's elbow has rubbed the grain smooth. Short scratches run out from the door pull.
+	for k in 14:
+		var pos := Vector3(rng.randf_range(.705, .725), .6856, rng.randf_range(-.078, .066))
+		_stain("#616063" if k % 3 else "#565559", pos, .009, rng.randf_range(.01, .04), rng)
+	for k in 6:
+		var p := Vector3(rng.randf_range(.704, .738), .6858 + k * .00004, .2 - rng.randf_range(.003, .026))
+		_add("#87827e", MeshKit.bar(p, p + Vector3(.009, 0, rng.randf_range(-.022, -.008)), .0015, .0005))
+	# Broken ring from a cup beside the map, and dust caught along the demister slots.
+	var top := Transform3D(Basis(Vector3.RIGHT, -.1326), Vector3(-.237, .9447, .778))
+	for arc: Vector2 in [Vector2(.1, 1.8), Vector2(2.4, 4.9), Vector2(5.3, 5.9)]:
+		var line := PackedVector2Array()
+		for j in 10: line.append(Vector2.from_angle(lerpf(arc.x, arc.y, j / 9.0)) * rng.randf_range(.036, .037))
+		_at("#786855", Signs.ribbon(line, .002, 0, true), top * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
+	for k in 64:
+		var z := rng.randf_range(.864, .888)
+		var pos := Vector3(rng.randf_range(-.64, .64), .956 + (z - .86) * .094, z)
+		_stain("#817d73" if k % 3 else "#686965", pos, rng.randf_range(.002, .01), .004, rng)
+
+
+func _stain(col: String, p: Vector3, w: float, d: float, rng: RandomNumberGenerator) -> void:
+	p.y += w * .015 + d * .009  # separate overlapping marks
+	var edge := PackedVector3Array()
+	for i in 7:
+		var a := TAU * i / 7.0
+		edge.append(p + Vector3(w * cos(a), 0, d * sin(a)) * rng.randf_range(.58, 1.0))
+	var tris := PackedVector3Array()
+	for i in edge.size(): tris.append_array([p, edge[i - 1], edge[i]])
+	_add(col, tris)
+
+
 func _things() -> void:  # what one has with one on a day out with the camera
 	var bag := Transform3D(Basis(Vector3.UP, .25), Vector3(-.39, .55, -.08))
 	_at(LEATHER, MeshKit.prism([.13, -.075, .075, 0], [.125, -.07, .07, .15]), bag)
@@ -542,6 +590,35 @@ func _things() -> void:  # what one has with one on a day out with the camera
 	for x: float in [-.025, .025]: _at("#c8c2ae", MeshKit.box(x - .001, x + .001, .0088, .0095, -.06, .06), paper)
 	# a blanket on the back seat
 	for k in 5: _add(["#8a2f2a", "#d8cfb8", "#8a2f2a", "#33435a", "#8a2f2a"][k], MeshKit.box(.2, .52, .53, .6, -1.24 + k * .055, -1.186 + k * .055))
+
+
+# Slip the top margin between the visor and its lining. Keep the whole frame, even for a vertical shot.
+func refresh_print() -> void:
+	if print_photo:
+		print_photo.queue_free()
+		print_photo = null
+	var file := Visor.selected()
+	if file == "": return
+	var image := Image.load_from_file(file)
+	if not image or image.is_empty(): return
+	var pixels := Vector2(image.get_size())
+	var scale_px := minf(1.0, 512.0 / maxf(pixels.x, pixels.y))
+	if scale_px < 1.0: image.resize(maxi(1, roundi(pixels.x * scale_px)), maxi(1, roundi(pixels.y * scale_px)), Image.INTERPOLATE_LANCZOS)
+	image.generate_mipmaps()
+	var paper := QuadMesh.new()
+	paper.size = pixels * minf(.119 / pixels.x, .066 / pixels.y) + Vector2(.008, .019)
+	var ink := ShaderMaterial.new()
+	ink.shader = preload("res://shaders/visor.gdshader")
+	ink.set_shader_parameter("photo", ImageTexture.create_from_image(image))
+	ink.set_shader_parameter("size_m", paper.size)
+	paper.material = ink
+	print_photo = MeshInstance3D.new()
+	print_photo.mesh = paper
+	print_photo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var tilt := _face(-.48) * Basis(Vector3.BACK, -.055)
+	var top := _roof(.47, .257) - Vector3.UP * .005
+	print_photo.transform = Transform3D(tilt, top - tilt.y * paper.size.y * .5)
+	add_child(print_photo)
 
 
 # A print taped beside the glove box: last light on the lake, in millimetres.
@@ -702,10 +779,17 @@ func _wheel() -> void:  # in the wheel's own plane: x right, y up, z towards the
 		var a := TAU * i / N
 		var b := TAU * j / M
 		return Vector3(cos(a), sin(a), 0) * (RIM + .0135 * cos(b)) + Vector3(0, 0, .0135 * sin(b))
+	# The dark finish wears thin on the raised grip under the palms, most on the left.
+	var leather := func(i: int, j: int) -> Color:
+		var palm := maxf(0.0, maxf(.74 - absf(i - 2.6) * .32, 1.0 - absf(i - 13.1) * .34))
+		return Color(TRIM).lerp(Color("#68554a"), palm * maxf(0.0, sin(TAU * j / M)))
 	for i in N:
-		var ring := PackedVector3Array()
-		for j in M: ring.append_array([at.call(i, j), at.call(i + 1, j), at.call(i + 1, j + 1), at.call(i, j), at.call(i + 1, j + 1), at.call(i, j + 1)])
-		_add(DARK if i % 16 in [1, 14] else TRIM, ring, 1.0, false)  # thumb rests
+		for j in M:
+			for corner: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.ONE, Vector2i.ZERO, Vector2i.ONE, Vector2i.DOWN]:
+				var u := i + corner.x
+				var v := j + corner.y
+				solid[0].append(at.call(u, v))
+				solid[1].append(leather.call(u, v))
 	for a: float in [.12, PI - .12, -PI / 2 - .35, -PI / 2 + .35]:
 		_add(TRIM, MeshKit.bar(Vector3(0, -.01, -.015), Vector3(cos(a), sin(a), 0) * RIM + Vector3(0, 0, -.004), .03, .014), 1.0, false)
 	_add(TRIM, MeshKit.prism([.085, -.03, .004, -.062], [.1, -.03, .004, .05]), 1.0, false)
