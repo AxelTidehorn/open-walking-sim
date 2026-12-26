@@ -56,7 +56,36 @@ func stopping(dt: float, profile: Vector3, legacy := false) -> Dictionary:
 	return {seconds = t, meters = d, speed = v}
 
 
+func check_steering() -> void:
+	var f := Feel.new()
+	var v := 70.0 / 3.6
+	# A roughly 60 m bend on the 70 road in Hjälmseryd. Test steady speed
+	# separately from the time it takes a held key to reach full lock.
+	f.steer = 1.
+	check(f.bend(v) >= 1. / 60., "cannot hold a 60 m radius at 70 km/h")
+	check(f.bend(v) <= 8. / (v * v), "excessive lateral acceleration")
+	check(is_equal_approx(f.bend(-3.), Feel.LOCK), "reverse lock changed")
+	for speed: float in [3., 6., 12., v, Feel.TOP]:
+		var last := 0.
+		for i in 21:
+			f.steer = i / 20.
+			var turn := f.bend(speed)
+			check(turn >= last and turn <= Feel.LOCK, "steering must increase up to lock")
+			if i <= 5:
+				check(is_equal_approx(turn, f.steer * minf(Feel.LOCK, 4.5 / (speed * speed))), "small correction changed")
+			last = turn
+			f.steer *= -1.
+			check(is_equal_approx(f.bend(speed), -turn), "unequal left and right lock")
+	for hz: int in [30, 60, 120]:
+		f.reset()
+		for i in hz: f.step(1. / hz, v, 0., 1., 0., Feel.ROAD)
+		check(f.bend(v) >= 1. / 60., "held steering at %d Hz" % hz)
+		for i in hz: f.step(1. / hz, v, 0., 0., 0., Feel.ROAD)
+		check(f.bend(v) == 0., "steering did not centre")
+
+
 func _initialize() -> void:
+	check_steering()
 	var old_start := start_run(DT, Feel.ROAD, true)
 	var road := start_run(DT, Feel.ROAD)
 	var at_30 := start_run(1.0/30, Feel.ROAD)

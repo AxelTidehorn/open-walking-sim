@@ -9,9 +9,9 @@ const FIELD := 5.0
 const LOCK := .19
 # [lateral acceleration, braking acceleration, rolling decel] in m/s².
 # Candidate comfort targets, not measurements of the depicted car.
-const ROAD := Vector3(4.5, 6.0, .5)
-const GRAVEL := Vector3(3.0, 4.4, .75)
-const GRASS := Vector3(2.0, 3.2, 1.15)
+const ROAD := Vector3(7.5, 6.0, .5)
+const GRAVEL := Vector3(5.0, 4.4, .75)
+const GRASS := Vector3(3.33, 3.2, 1.15)
 const RESPONSE := 12.0  # m/s³ at throttle onset, 0 to full pull in ~0.3 s
 const BRAKE_RESPONSE := 24.0
 const RELEASE_RESPONSE := 18.0
@@ -84,9 +84,18 @@ func step(dt: float, speed: float, gas: float, turn: float, grade: float, surfac
 	return Vector2(v, bend(v))
 
 
+# All three modes use the same response, including the wheel in the cabin.
+# Keep the old 4.5 m/s² road limit for small corrections, then progressively
+# allow tighter bends. Both curves meet at mechanical lock when parking.
+static func curvature(input: float, speed: float, lateral: float = ROAD.x) -> float:
+	var limit := lateral / maxf(speed * speed, .1)
+	var fine := minf(LOCK, .6 * limit)
+	return input * lerpf(fine, minf(LOCK, limit), smoothstep(.25, 1., absf(input)))
+
+
 func bend(speed: float) -> float:
 	# Leave lateral acceleration in reserve when loading the longitudinal
 	# axis. No lateral-slip state; this limits steering, not tire friction.
 	var load := minf(absf(acceleration) / maxf(limits.y, .01), 1.0)
 	var available := limits.x * sqrt(maxf(0.0, 1.0 - load * load))
-	return steer * minf(LOCK, available / maxf(speed * speed, .1))
+	return curvature(steer, speed, available)

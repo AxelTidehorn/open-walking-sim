@@ -112,6 +112,21 @@ func one(area: String, w: WorldView, t) -> void:
 		car.put(junk)
 		check(car.where() == car.home, "took %s" % [junk])
 
+	# One frame of a 70 km/h bend from the same road position, in all three modes.
+	for mode: String in ["original", "weighted", "auto"]:
+		car.put(null)
+		car.get_in()
+		car.c.speed = 70.0 / 3.6
+		car.steer = 1.
+		car.set_drive_mode(mode)
+		var heading: float = car.c.yaw
+		go.call(0., 1., DT)
+		var yaw_step := angle_difference(heading, car.c.yaw)
+		var distance: float = car.c.speed * DT
+		check(distance > 0. and yaw_step >= distance / 60. and yaw_step <= distance / 50., "turning radius at 70 in " + mode)
+		car.set_drive_mode("original")
+	car.put(null)
+
 	# Switch at speed, exercise both candidates through Car.drive, then park and switch back.
 	car.get_in()
 	car.c.speed = 80.0 / 3.6

@@ -14,8 +14,6 @@ const REACH := 2.6  # metres from the car's middle within which one can get in
 const TOP := 33.0  # m/s
 const BACK := 4.0  # and in reverse
 const FIELD := 5.0  # and on grass
-const GRIP := 4.5  # m/s2 sideways: how tight it turns at speed
-const LOCK := .19  # the tightest curve, 1/m
 const RATIO := 13.0  # turns of the steering wheel to one of the front wheels
 const IDLE := 850.0  # rpm
 const GEARS := [7.0, 12.0, 18.0, 25.0, 36.0]  # m/s at 6000 rpm in each
@@ -159,7 +157,7 @@ func drive(dt: float) -> void:  # one frame, from Traffic.tick
 		var on := v + a * dt
 		v = 0.0 if v * on < 0.0 else on  # it stops before it goes the other way
 		steer = move_toward(steer, turn, (1.6 if turn != 0.0 else 2.6) * dt)
-		bend = steer * minf(LOCK, GRIP / maxf(v * v, .1))
+		bend = DriveFeel.curvature(steer, v)
 	# the rear axle rolls straight on, and the car turns about it
 	var rear: float = traffic.hubs[TYPE][0].z
 	var yaw: float = c.yaw + v * bend * dt
@@ -189,7 +187,7 @@ func sit(dt: float, cam: Camera3D, player: Dictionary, was: float, hour: float, 
 	cam.transform = c.node.transform * Transform3D(Basis.from_euler(Vector3(player.pitch, player.yaw - c.yaw, 0) + shake), Cabin.EYE)
 	player.x = cam.position.x
 	player.z = cam.position.z
-	var bend: float = feel.bend(c.speed) if feel else steer * minf(LOCK, GRIP / maxf(c.speed * c.speed, .1))
+	var bend: float = feel.bend(c.speed) if feel else DriveFeel.curvature(steer, c.speed)
 	cabin.tick(dt, atan(bend * 2.53) * RATIO, absf(c.speed) * 3.6, c.rpm, hour, rain)
 
 
