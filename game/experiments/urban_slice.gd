@@ -12,6 +12,7 @@ const SYNTHETIC_VIEWS := [
 @export_enum("street", "joined", "links") var fixture_mode := "street"
 var views := SYNTHETIC_VIEWS.duplicate(true)
 var local_sample := false
+var flat_preview := false
 var variants: Array[WorldView] = []
 var stats := []
 var camera: Camera3D
@@ -43,6 +44,7 @@ func _ready() -> void:
 		district = loaded.district
 		half = loaded.half
 		local_sample = true
+		flat_preview = base.height.get("src", "") == "synthetic_flat"
 		# Labels match the real, data-derived camera poses set after the build.
 		views[0][2] = "View 1"
 		views[1][2] = "View 2"
@@ -197,7 +199,7 @@ func _ui() -> void:
 	var column := VBoxContainer.new()
 	margin.add_child(column)
 	var title := Label.new()
-	title.text = "Urban slice / local world" if local_sample else "Urban slice / synthetic " + fixture_mode
+	title.text = "OSM preview / FLAT PLACEHOLDER TERRAIN" if flat_preview else "Urban slice / local world" if local_sample else "Urban slice / synthetic " + fixture_mode
 	title.add_theme_font_size_override("font_size",22)
 	column.add_child(title)
 	var ab := HBoxContainer.new()
