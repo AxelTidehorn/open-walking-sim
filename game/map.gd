@@ -1,12 +1,16 @@
 # The map you take out (M, or the Karta button): a sheet of paper held in the hand, drawn once from the place's own data when it is
 # built: land cover (NMD), contours from the measured ground, water, the ways, the buildings and the huts' names. On the fjäll it is
 # drawn like a mountain map (brown 20 m contours, red trail, the bare ground shown); elsewhere like an ordinary town and terrain map.
-# North is up; the dot is you, the paper moves to keep you on it. Status: Experiment.
+# North is up; the dot is you, the paper moves to keep you on it. On the road between Moheda and Vrigstad the country round it is there too, roughly
+# (data/road_map.json), and M once more turns to the sheet that shows how the roads go. Status: Experiment.
 class_name Map
 extends Control
 
 const SPAN := 1600.0  # metres across the paper (about 1:50 000 on a tablet held at arm's length)
+const WIDE := 8  # times as far across, on the road's own sheet
 var open := false
+var wide := false  # that sheet
+var far := {}  # what is on it, and under the squares on the other: {cover: [texture, Rect2], ways: [class, points], refs}
 var fjall := false
 var centre := Vector2.ZERO  # the world point at the paper's middle; it moves when you near the edge
 var you := Vector3.ZERO  # x, z, yaw
@@ -28,11 +32,13 @@ var ways := []  # [class, PackedVector2Array]
 var houses := []  # PackedVector2Array, or an outline where it does not triangulate: [PackedVector2Array]
 var rails := []
 var names := []  # [text, Vector2, size]
+var refs := []  # [a road's number, Vector2]
 
 # NMD classes: fjäll paper white with the bare ground grey and the bogs blue; elsewhere the forest green, fields yellow, towns tan
 const FJALL_COVER := {200: "#d9e8e6", 411: "#e3e0d8", 61: "#a8d0e8"}
 const TOWN_COVER := {3: "#f3e6a6", 51: "#e7d8c8", 52: "#e7d8c8", 53: "#e7d8c8", 61: "#a8d0e8", 200: "#d4e6e2"}
 const PAPER := Color("#f6f3ea")
+const RANK := ["rail", "unclassified", "tertiary", "secondary", "primary", "trunk"]
 
 
 func _init() -> void:
@@ -63,10 +69,17 @@ func setup(world: WorldView, is_fjall: bool) -> void:
 	fjall = is_fjall
 	avail = world.avail
 	_exit_tree()
-	for a in [covers, lakes, shores, streams, ways, houses, rails, names]: a.clear()
+	for a in [covers, lakes, shores, streams, ways, houses, rails, names, refs]: a.clear()
 	minor = PackedVector2Array()
 	index = PackedVector2Array()
 	drawn.clear()
+	far = {}
+	wide = false
+	var along := Areas.names(world.place)
+	for n: String in along: names.append([n, along[n], 22])
+	if along:
+		var o: Vector2 = along.Moheda
+		_job(func() -> Dictionary: return {far = _country(o)})
 	for t in world.tiles:
 		drawn[t.o] = true
 		_lay(_survey(t))
@@ -81,9 +94,34 @@ var jobs := []  # tiles being surveyed: {id: the task, got}
 func add_tile(t: Dictionary) -> void:  # one that came in on the way: surveyed on a thread (100-200 ms) and laid on the paper in tick
 	if drawn.has(t.o): return
 	drawn[t.o] = true
+	_job(_survey.bind(t))
+
+
+func _job(what: Callable) -> void:
 	var job := {id = -1, got = {}}  # both there from the start: the thread writes to it too
-	job.id = WorkerThreadPool.add_task(func() -> void: job.got = _survey(t))
+	job.id = WorkerThreadPool.add_task(func() -> void: job.got = what.call())
 	jobs.append(job)
+
+
+func turn() -> void:  # M: take it out, turn to the road's sheet if there is one, put it away
+	wide = open and not wide and not far.is_empty()
+	open = not open or wide
+	centre = Vector2(you.x, you.y)
+	_layout()
+
+
+func _country(o: Vector2) -> Dictionary:  # the country round the road, whose metres have their zero at o; on a thread
+	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/road_map.json"))
+	var raw := Marshalls.base64_to_raw(D.cover.z)
+	D.cover.c = raw.decompress_dynamic(1 << 20, FileAccess.COMPRESSION_DEFLATE)
+	var G := {cover = _cover(D.cover, o), ways = [], refs = []}
+	for w in D.ways:
+		var p := _moved(WorldGenerator.pts(w[2]), o)
+		G.ways.append([w[0], p])
+		var mid := p[p.size() / 2]
+		if w[1] != "" and G.refs.all(func(q: Array) -> bool: return q[0] != w[1] or q[1].distance_to(mid) > 4000.0): G.refs.append([w[1], mid])
+	G.ways.sort_custom(func(a: Array, b: Array) -> bool: return RANK.find(a[0]) < RANK.find(b[0]))  # the big roads on top
+	return G
 
 
 func _exit_tree() -> void:
@@ -92,7 +130,7 @@ func _exit_tree() -> void:
 
 
 func _survey(t: Dictionary) -> Dictionary:  # what of a tile goes on the paper, in the world's metres; also on a thread
-	var G := {lakes = [], shores = [], streams = [], ways = [], houses = [], rails = [], names = []}
+	var G := {lakes = [], shores = [], streams = [], ways = [], houses = [], rails = [], names = [], refs = []}
 	var o: Vector2 = t.o
 	var g: WorldGenerator = t.gen
 	var T: Terrain = g.terrain
@@ -107,8 +145,7 @@ func _survey(t: Dictionary) -> Dictionary:  # what of a tile goes on the paper, 
 		into.append(c[0][n * 2] + o)
 		into.append(c[0][n * 2 + 1] + o)
 	var box := Rect2(-1e4, -1e4, 2e4, 2e4)  # what lies past a side where the next tile goes on is the next tile's to draw
-	if avail.has(t.k + Vector2i(0, 1)): box.end.y = t.half
-	if avail.has(t.k + Vector2i(0, -1)): box = box.intersection(Rect2(-1e4, -t.half, 2e4, 2e4))
+	if avail.size() > 1: box = Rect2(-t.half, -t.half, t.half * 2.0, t.half * 2.0)
 	var edge := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
 	var inside := func(line: PackedVector2Array) -> Array: return Geometry2D.intersect_polyline_with_polygon(line, edge).map(func(q: PackedVector2Array) -> PackedVector2Array: return _moved(q, o))
 	for wp in T.wpolys:
@@ -122,17 +159,22 @@ func _survey(t: Dictionary) -> Dictionary:  # what of a tile goes on the paper, 
 		p = _moved(p, o)
 		if p.size() > 1 and p[0] == p[p.size() - 1]: p.remove_at(p.size() - 1)
 		if p.size() >= 3: G.houses.append(p if Geometry2D.triangulate_polygon(p).size() else [p])
+	for q in M.refs: G.refs.append([q[0], Vector2(q[1], q[2]) + o])
 	for raw in M.rail: G.rails.append_array(inside.call(WorldGenerator.pts(raw)))
 	for q in M.poi: if q[0] == "alpine_hut" and q[1] != "": G.names.append([q[1], Vector2(q[2], q[3]) + o, 13])
-	if not fjall and avail.size() > 1: G.names.append([Areas.title(avail[t.k].name), Areas.middle(avail[t.k].name) + o, 22])  # on a road between places one wants to know which this is
 	return G
 
 
 func _lay(G: Dictionary) -> void:
+	if G.has("far"):
+		far = G.far
+		far.cover[0] = ImageTexture.create_from_image(far.cover[0])
+		sheet.queue_redraw()
+		return
 	if G.has("cover"): covers.append([ImageTexture.create_from_image(G.cover[0]), G.cover[1]])
 	minor.append_array(G.minor)
 	index.append_array(G.index)
-	for a in [[lakes, G.lakes], [shores, G.shores], [streams, G.streams], [ways, G.ways], [houses, G.houses], [rails, G.rails], [names, G.names]]: a[0].append_array(a[1])
+	for a in [[lakes, G.lakes], [shores, G.shores], [streams, G.streams], [ways, G.ways], [houses, G.houses], [rails, G.rails], [names, G.names], [refs, G.refs]]: a[0].append_array(a[1])
 	sheet.queue_redraw()
 
 
@@ -150,17 +192,19 @@ static func _moved(p: PackedVector2Array, o: Vector2) -> PackedVector2Array:
 
 func _cover(C: Dictionary, o: Vector2) -> Array:  # the NMD grid as a small picture, smoothed when drawn large
 	var cols := FJALL_COVER if fjall else TOWN_COVER
-	var img := Image.create(C.n, C.n, false, Image.FORMAT_RGBA8)
-	for j in C.n:
+	var rows: int = C.c.size() / int(C.n)
+	var img := Image.create(C.n, rows, false, Image.FORMAT_RGBA8)
+	for j in rows:
 		for i in C.n:
 			var v: int = C.c[j * C.n + i]
 			var col := Color(PAPER, 0)  # see-through, but paper-coloured so the smoothing below leaves no dark fringe
 			if cols.has(v): col = Color(cols[v])
 			elif not fjall and v >= 111 and v < 130: col = Color("#d3e5bc") if v < 120 else Color("#cde0c8")  # forest; on wet ground a little bluer
 			img.set_pixel(i, j, col)
-	img.resize(C.n * 4, C.n * 4, Image.INTERPOLATE_CUBIC)  # rounded patches, not 10 m blocks
+	var by := 2 if C.has("z0") else 4
+	img.resize(C.n * by, rows * by, Image.INTERPOLATE_CUBIC)  # rounded patches, not 10 m blocks
 	var s: float = C.step
-	return [img, Rect2(Vector2(C.x0, C.x0) - Vector2(s, s) / 2 + o, Vector2(C.n, C.n) * s)]
+	return [img, Rect2(Vector2(C.x0, C.get("z0", C.x0)) - Vector2(s, s) / 2 + o, Vector2(C.n, rows) * s)]
 
 
 # Contours by marching squares over the measured grid (heights h above base, row j = z), every `every` metres above sea level, within
@@ -204,7 +248,7 @@ func _layout() -> void:
 	paper.size = Vector2(s * .8, s)
 	paper.pivot_offset = paper.size / 2
 	paper.rotation = deg_to_rad(-2.5)
-	k = paper.size.x / SPAN
+	k = paper.size.x / SPAN / (WIDE if wide else 1)
 	sheet.scale = Vector2(k, k)
 	sheet.queue_redraw()
 	pen.queue_redraw()
@@ -229,7 +273,15 @@ func tick(show: bool, x: float, z: float, yaw: float, phase: float, speed: float
 
 func _draw_sheet() -> void:  # in world metres; the node's scale makes them pixels. Widths under a pixel are given in pixels / k
 	var px := 1.0 / k
-	for c in covers: sheet.draw_texture_rect(c[0], c[1], false)
+	if far:
+		sheet.draw_texture_rect(far.cover[0], far.cover[1], false)
+		for w in far.ways: _way(w[0], w[1], px)
+	if wide:
+		_labels(far.refs, px)
+		return
+	for c in covers:
+		if far: sheet.draw_rect(c[1], PAPER)
+		sheet.draw_texture_rect(c[0], c[1], false)
 	var brown := Color("#b8794a") if fjall else Color("#c89a6a")
 	if minor.size(): sheet.draw_multiline(minor, brown)
 	if index.size(): sheet.draw_multiline(index, brown.darkened(.15), 1.6 * px)
@@ -243,14 +295,28 @@ func _draw_sheet() -> void:  # in world metres; the node's scale makes them pixe
 		var p: PackedVector2Array = w[1]
 		if fjall: _dashed(p, Color("#d0322a"), 1.8 * px, 6.0 * px)  # the marked trail
 		elif cls in ["path", "footway", "track", "cycleway", "bridleway"]: _dashed(p, Color("#3a3a3a"), 1.0 * px, 4.0 * px)
-		else:
-			var wide := (4.0 if cls in ["secondary", "tertiary"] else 3.0) * px
-			sheet.draw_polyline(p, Color("#6a6a6a"), wide + 1.4 * px, true)
-			sheet.draw_polyline(p, Color("#f0a23a") if cls == "secondary" else Color("#f7e07a") if cls == "tertiary" else Color.WHITE, wide, true)
+		else: _way(cls, p, px)
 	for hp in houses:
 		if hp is PackedVector2Array: sheet.draw_colored_polygon(hp, Color("#2a2622") if fjall else Color("#8a7a70"))
 		else: sheet.draw_polyline(hp[0] + PackedVector2Array([hp[0][0]]), Color("#8a7a70"), 1.0 * px)
+	_labels(refs, px)
+
+
+func _way(cls: String, p: PackedVector2Array, px: float) -> void:
+	if cls == "rail": _dashed(p, Color("#202020"), (1.2 if wide else 2.0) * px, 0.0); return
+	var w := (4.0 if cls in ["trunk", "primary", "secondary", "tertiary"] else 1.2 if wide else 3.0) * px
+	sheet.draw_polyline(p, Color("#6a6a6a"), w + 1.4 * px, true)
+	sheet.draw_polyline(p, Color("#e2664a") if cls in ["trunk", "primary"] else Color("#f0a23a") if cls == "secondary" else Color("#f7e07a") if cls == "tertiary" else Color.WHITE, w, true)
+
+
+func _labels(numbers: Array, px: float) -> void:
 	var font := ThemeDB.fallback_font
+	for q in numbers:  # the number in a box on the road
+		var w := font.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		sheet.draw_set_transform(q[1], 0, Vector2(px, px))
+		sheet.draw_rect(Rect2(-w / 2 - 4, -8, w + 8, 16), Color("#6a6a6a"))
+		sheet.draw_rect(Rect2(-w / 2 - 3, -7, w + 6, 14), Color.WHITE)
+		sheet.draw_string(font, Vector2(-w / 2, 4), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#1e1a16"))
 	for nm in names:
 		sheet.draw_set_transform(nm[1] + Vector2(8, -6) * px, 0, Vector2(px, px))
 		if nm[2] > 13: sheet.draw_string_outline(font, Vector2.ZERO, nm[0], HORIZONTAL_ALIGNMENT_LEFT, -1, nm[2], 6, PAPER)  # over a town's houses
@@ -272,10 +338,10 @@ func _draw_top() -> void:  # the folds, the paper's darker edge and the dot that
 	for i in 6: top.draw_rect(Rect2(Vector2(i, i), S - Vector2(i, i) * 2), Color(.35, .3, .2, .05), false, 1.0)
 	# A printed scale on the map margin follows the actual pixels per metre.
 	var origin := Vector2(12, S.y - 14)
-	var bar := 250.0 * k
+	var bar := (2000.0 if wide else 250.0) * k
 	var ink := Color("#34382f")
 	top.draw_rect(Rect2(origin - Vector2(5, 23), Vector2(maxf(bar, 42) + 10, 31)), PAPER)
-	top.draw_string(ThemeDB.fallback_font, origin - Vector2(0, 5), "250 m", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
+	top.draw_string(ThemeDB.fallback_font, origin - Vector2(0, 5), "2 km" if wide else "250 m", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
 	top.draw_rect(Rect2(origin, Vector2(bar, 4)), ink, false, 1)
 	top.draw_rect(Rect2(origin, Vector2(bar * .5, 4)), ink)
 	if car.is_finite():  # a square; at the paper's edge towards it when it is off the sheet

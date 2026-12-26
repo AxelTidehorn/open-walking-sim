@@ -73,6 +73,7 @@ const int BAYER[16]=int[](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
 const vec3 win_col=vec3(.949,.831,.580);
 const vec3 tail_col=vec3(1.,.2,.14);
 const float TANA=.62;
+uniform float sward_far=36.;  // further ahead at the wheel (sward.gd)
 const float SWARD_R=36.;  // the standing crop is drawn as blades this far (sward.gd R)
 const float AO_K=.8;  // how dark the sky light gets where the houses and crowns hide all of the sky
 const float LAMP_H=5.95,TAIL_H=.72;  // lamp and tail-lamp height above their ground (generator.gd); the ground under one is y minus this
@@ -429,7 +430,7 @@ void vertex(){
     float id=fract(UV.x),ear=step(1.,UV.x),up=UV.y;
     bool sprig=k>=12;
     vec3 o=MODEL_MATRIX[3].xyz;
-    float far=sprig?SWARD_R*.65:SWARD_R;
+    float far=sprig?SWARD_R*.65:sward_far;
     float h=c0.a*3.*(.8+.4*fract(id*7.3+INSTANCE_CUSTOM.g*5.))*(1.-smoothstep(far*.7,far,distance(o.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz)));
     // the small top pieces: a cereal's ears, a reed's panicle, flowers on some stalks of some tufts, berries
     bool top=(k>=1&&k<=3)?c0.a*3.>.45:k==10?true:c1.a>.5&&(sprig?fract(id*5.7+INSTANCE_CUSTOM.b*3.)>.35:(k==8||k==11)&&fract(id*3.1+INSTANCE_CUSTOM.b*7.)>.8);

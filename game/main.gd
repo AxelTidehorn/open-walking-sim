@@ -723,8 +723,10 @@ func announce() -> void:  # place, time and weather on the HUD for a few seconds
 	draw_hud()
 
 
-func here() -> String:  # the place one is in: on a road between places, the piece of it
-	return Areas.ALL[area].name if Atmosphere.fjall else Areas.title(world.avail[world._at(player.x, player.z).k].name)
+func here() -> String:  # the place one is in: on a road between places, the town or village one is by, else the start's name with the road's
+	var along := Areas.names(area)
+	for n: String in along: if along[n].distance_to(Vector2(player.x, player.z)) < (1300.0 if n in ["Moheda", "Vrigstad"] else 700.0): return n
+	return Areas.ALL[area].name if along.is_empty() else "Moheda–Vrigstad"
 
 
 func draw_hud() -> void:  # quiet by default: what changed for a moment, the help (F1) and the diagnostics (F3) on demand, save messages always
@@ -960,7 +962,7 @@ func act(key: int) -> void:
 		KEY_F1: help = not help
 		KEY_F3: diag = not diag
 		KEY_M:  # in photo mode M is the camera's A / M
-			if not photo.on: map.open = not map.open
+			if not photo.on: map.turn()
 		KEY_E: if not photo.on: use_car()
 		KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

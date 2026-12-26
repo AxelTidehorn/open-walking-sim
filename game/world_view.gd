@@ -172,14 +172,16 @@ func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of th
 	var t0 := Time.get_ticks_msec()
 	var P: Dictionary = avail[k]
 	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % P.name))
-	if not fjall_place: Edits.lay(D, Edits.read(P.name))
+	if not fjall_place:
+		Edits.lay(D, Edits.read(P.name))
+		D.beside = Areas.beside(avail, k)
 	var g: WorldGenerator = FjallGenerator.new() if fjall_place else WorldGenerator.new()
 	var key := "" if built_dir == "" else Kept.key(D, place, avail.keys()) if fjall_place else Kept.key(D, P.name, [])
 	var path := "%s/%s.tile" % [built_dir, P.name]
 	var had := {} if key == "" else Kept.read(path, key, g, D)
 	var W: Dictionary = g.build(D) if had.is_empty() else g.out
-	var t := {k = k, gen = g, o = P.o, y = P.y, half = float(D.height.get("half", -float(D.height.x0))), sides = [], ends = D.get("ends", []), water = PackedVector3Array(), mats = [],
-		grids = {solids = {}, walls = {}, obst = {}}, map = {r = D.r, b = D.b, poi = D.poi, rail = D.rail, base = float(D.height.get("base_masl", 0.0))}}  # map: what the paper map draws (map.gd)
+	var t := {k = k, gen = g, o = P.o, y = P.y, half = float(D.height.get("half", -float(D.height.x0))), sides = [], water = PackedVector3Array(), mats = [],
+		grids = {solids = {}, walls = {}, obst = {}}, map = {r = D.r, b = D.b, poi = D.poi, rail = D.rail, refs = D.get("refs", []), base = float(D.height.get("base_masl", 0.0))}}  # map: what the paper map draws (map.gd)
 	if k == Vector2i.ZERO and fjall_place and not (g as FjallGenerator).rings.is_empty(): far = g
 	if had: t.merge(had, true)
 	else: _fit(W, t, g)
@@ -197,36 +199,11 @@ func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of th
 	return out
 
 
-const TAPER := 60.0
-static func _taper(W: Dictionary, g_: WorldGenerator, side: float, half: float, to: float) -> void:  # the main road narrows or widens over TAPER metres to what it is on the other side of that seam
-	var road := PackedVector2Array()
-	var hw := 0.0
-	for e in g_.roads:
-		var p := WorldGenerator.pts(e[1])
-		if WorldGenerator.CARS.has(e[0]) and WorldGenerator.width(e) / 2 > hw and minf(p[0].y * side, p[-1].y * side) < half and maxf(p[0].y * side, p[-1].y * side) >= half:
-			road = p
-			hw = WorldGenerator.width(e) / 2
-	for m in W.meshes:
-		if m.cls == WorldGenerator.GRASS or m.cls == WorldGenerator.WATER: continue
-		var v: PackedVector3Array = m.verts
-		for i in v.size():
-			var t := (v[i].z * side - half) / TAPER + 1.0
-			if t <= 0.0 or t > 2.0: continue
-			var q := Vector2(v[i].x, v[i].z)
-			var near := Vector2.INF
-			for k in road.size() - 1:
-				var c := Geometry2D.get_closest_point_to_segment(q, road[k], road[k + 1])
-				if q.distance_to(c) < q.distance_to(near): near = c
-			var off := q - near
-			if off.length() > hw + 2.5: continue  # its lines, gravel and the snow beside it move along; what stands further out stays
-			off *= (to / 2 - hw) * smoothstep(0.0, 1.0, t) / maxf(off.length(), hw)
-			if absf(off.x) > off.length() * .7: off = Vector2(off.length_squared() / off.x, 0.0)  # along the side, as wide across the road: a corner lying on the side stays on it
-			v[i] += Vector3(off.x, 0, off.y)
-		m.verts = v
-
-
-func _trim(W: Dictionary, g_: WorldGenerator, s: Vector2, half: float) -> void:  # a road's piece draws nothing over the next one, on its side s: a town's roads, wires and trees reach up to a kilometre past its square
-	var past := func(q: Vector3) -> float: return q.x * s.x + q.z * s.y - half
+func _trim(W: Dictionary, g_: WorldGenerator, side: Array, half: float) -> void:  # a road's piece draws nothing over the next one, on that side (Areas.beside): a town's roads, wires and trees reach up to a kilometre past its square
+	var s: Vector2 = side[0]
+	var u := Vector2(absf(s.y), absf(s.x))
+	var walls := [[s, half], [u, side[1]], [-u, -side[2]]]  # over the next one is past all three
+	var over := func(q: Vector3) -> bool: return q.x * s.x + q.z * s.y > half and q.x * u.x + q.z * u.y > side[1] and q.x * u.x + q.z * u.y < side[2]
 	for m in W.meshes + W.lines:
 		var n := 2 if m in W.lines else 3
 		var v: PackedVector3Array = m.verts
@@ -235,28 +212,26 @@ func _trim(W: Dictionary, g_: WorldGenerator, s: Vector2, half: float) -> void: 
 		var oc := PackedColorArray()
 		var from := 0
 		for i in range(0, v.size(), n):
-			var a: float = past.call(v[i])
-			if a < -300.0: continue  # none is that long
-			var d := [a, past.call(v[i + 1]), past.call(v[i + n - 1])]
-			if d.max() <= 0.0 or g_._house_dist(Vector2(v[i].x, v[i].z), 2.0) < 2.0: continue  # a house on the line stays whole
+			var d := maxf(maxf(v[i].x * s.x + v[i].z * s.y, v[i + 1].x * s.x + v[i + 1].z * s.y), v[i + n - 1].x * s.x + v[i + n - 1].z * s.y)
+			if d <= half or g_._house_dist(Vector2(v[i].x, v[i].z), 2.0) < 2.0: continue  # a house on the line stays whole
+			var p := PackedVector3Array([v[i], v[i + 1], v[i + n - 1]])
+			var pc := PackedColorArray([c[i], c[i + 1], c[i + n - 1]]) if c else PackedColorArray()
+			var kept := []  # what of it lies this side of each wall in turn
+			for w: Array in walls:
+				var past := _halves(p, pc, w[0], w[1])
+				if past[0].size() > 2: kept.append([past[0], past[1]])
+				p = past[2]
+				pc = past[3]
+				if p.size() < 3: break
+			if p.size() < 3: continue  # nothing of it is over there
 			ov.append_array(v.slice(from, i))
 			oc.append_array(c.slice(from, i))
 			from = i + n
-			if d.min() >= 0.0 or n == 2: continue
-			var p := PackedVector3Array()  # the part of the triangle on this side
-			var pc := PackedColorArray()
-			for j in 3:
-				var k := (j + 1) % 3
-				if d[j] <= 0.0:
-					p.append(v[i + j])
-					if c: pc.append(c[i + j])
-				if (d[j] <= 0.0) != (d[k] <= 0.0):
-					var f: float = d[j] / (d[j] - d[k])
-					p.append(v[i + j].lerp(v[i + k], f))
-					if c: pc.append(c[i + j].lerp(c[i + k], f))
-			for j in range(1, p.size() - 1):
-				ov.append_array([p[0], p[j], p[j + 1]])
-				if c: oc.append_array([pc[0], pc[j], pc[j + 1]])
+			if n == 2: continue
+			for q: Array in kept:
+				for j in range(1, q[0].size() - 1):
+					ov.append_array([q[0][0], q[0][j], q[0][j + 1]])
+					if c: oc.append_array([q[1][0], q[1][j], q[1][j + 1]])
 		if from == 0: continue
 		ov.append_array(v.slice(from))
 		m.verts = ov
@@ -264,7 +239,7 @@ func _trim(W: Dictionary, g_: WorldGenerator, s: Vector2, half: float) -> void: 
 			oc.append_array(c.slice(from))
 			m.cols = oc
 	for g in W.inst:
-		var on := range(g.xforms.size()).filter(func(i: int) -> bool: return past.call(g.xforms[i].origin) <= 0.0)
+		var on := range(g.xforms.size()).filter(func(i: int) -> bool: return not over.call(g.xforms[i].origin))
 		if on.size() == g.xforms.size(): continue
 		var xs: Array[Transform3D] = []
 		var cs := PackedColorArray()
@@ -277,8 +252,8 @@ func _trim(W: Dictionary, g_: WorldGenerator, s: Vector2, half: float) -> void: 
 	var v := PackedVector3Array()  # a low curtain along the side: the two grounds meet within centimetres, and the sky showed through
 	var c := PackedColorArray()
 	var a := Vector3.INF
-	for i in int(half * 2.0) + 1:
-		var q := s * half + Vector2(s.y, -s.x) * (i - half)
+	for i in range(int(maxf(side[1], -half)), int(minf(side[2], half)) + 1):
+		var q := s * half + u * i
 		var b := Vector3(q.x, g_.height(q.x - s.x * .01, q.y - s.y * .01), q.y)
 		var rd := g_.terrain.near_road(q)
 		var col := Color("#5e5c58") if rd and rd[0] <= 0.0 else Color("#4a5530")
@@ -288,13 +263,29 @@ func _trim(W: Dictionary, g_: WorldGenerator, s: Vector2, half: float) -> void: 
 				c.append(col)
 		a = b
 	W.meshes.append({cls = WorldGenerator.GRAVEL, verts = v, cols = c})
-	for l in ["lamps", "tails"]: W[l] = W[l].filter(func(q: Vector3) -> bool: return past.call(q) <= 0.0)
+	for l in ["lamps", "tails"]: W[l] = W[l].filter(func(q: Vector3) -> bool: return not over.call(q))
+
+
+static func _halves(p: PackedVector3Array, c: PackedColorArray, n: Vector2, d: float) -> Array:  # a polygon cut by a wall: [this side of it, its colours, past it, its colours]
+	var out := [PackedVector3Array(), PackedColorArray(), PackedVector3Array(), PackedColorArray()]
+	for j in p.size():
+		var k := (j + 1) % p.size()
+		var a := p[j].x * n.x + p[j].z * n.y - d
+		var b := p[k].x * n.x + p[k].z * n.y - d
+		var side := 0 if a <= 0.0 else 2
+		out[side].append(p[j])
+		if c: out[side + 1].append(c[j])
+		if (a <= 0.0) == (b <= 0.0): continue
+		var f := a / (a - b)
+		for i in [0, 2]:
+			out[i].append(p[j].lerp(p[k], f))
+			if c: out[i + 1].append(c[j].lerp(c[k], f))
+	return out
 
 
 func _fit(W: Dictionary, t: Dictionary, g: WorldGenerator) -> void:  # a built tile fitted to the ring and cut for drawing
 	if not fjall_place:
-		for i in t.ends.size(): _taper(W, g, 1.0 if i == 0 else -1.0, t.half, t.ends[i])
-		for s in [Vector2i(0, 1), Vector2i(0, -1)]: if avail.has(t.k + s): _trim(W, g, Vector2(s), t.half)
+		for side: Array in Areas.beside(avail, t.k): _trim(W, g, side, t.half)
 	if far:
 		for s in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: if not avail.has(t.k + s): t.sides.append(Vector2(s))
 		_meet_far(W, t)
