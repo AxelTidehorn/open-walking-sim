@@ -8,12 +8,16 @@ first tile's height zero (base_masl, read from data/<area>.json) and has no far 
 A temporary Swedish city sample, never a new menu entry:
     python3 tools/build_world.py --urban-sample=56.8777,14.8091,250 --urban-plan
     python3 tools/build_world.py --urban-sample=56.8777,14.8091,250 [cached.osm] > /tmp/urban_sample.json
+    python3 tools/build_world.py --urban-sample=56.8777,14.8091,250 --urban-preview cached.osm > /tmp/urban_preview.json
+Preview is cached OSM only, deliberately flat placeholder terrain, no enrichment/network.
 Without a cached file it downloads the OSM API `map` call for the area.
 Heights: Moheda reads Lantmäteriet's 1 m ground model (tools/lantmateriet.py, needs numpy and a Geotorget login that has ordered
 Markhöjdmodell grid 1+), the median over each grid cell. The far rings and Sälka's calibration use Mapzen/Tilezen Terrarium tiles on AWS
 (zoom 14, ~5 m pixels over a ~30 m surface model).
 """
 import sys, re, json, math, struct, zlib, urllib.request, xml.etree.ElementTree as ET
+import hashlib
+from pathlib import Path
 import water_fixes
 from urban_surfaces import mapped_pedestrian_yard
 
@@ -32,21 +36,23 @@ AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid
 # Existing Swedish sources/projection, extent deliberately capped for the experiment.
 urban_args = [a for a in sys.argv[1:] if a.startswith("--urban-sample=")]
 urban_plan = "--urban-plan" in sys.argv
+urban_preview = "--urban-preview" in sys.argv
 if urban_args:
     try:
         if len(urban_args) != 1: raise ValueError()
         lat, lon, half = map(float, urban_args[0].split("=", 1)[1].split(","))
         if not (55 <= lat <= 70 and 10 <= lon <= 25 and 100 <= half <= 325 and half % 5 == 0):
             raise ValueError()
-        rest = [a for a in sys.argv[1:] if a not in (urban_args[0], "--urban-plan")]
+        rest = [a for a in sys.argv[1:] if a not in (urban_args[0], "--urban-plan", "--urban-preview")]
         if len(rest) > 1 or any(a.startswith("-") or a in AREAS for a in rest): raise ValueError()
-        if urban_plan and rest: raise ValueError()
+        if urban_plan and (rest or urban_preview): raise ValueError()
+        if urban_preview and (len(rest) != 1 or not Path(rest[0]).is_file()): raise ValueError()
     except ValueError:
-        sys.exit("Use --urban-sample=lat,lon,half (Swedish data, half 100..325 m in 5 m steps) [cached.osm OR --urban-plan]; no other build modes.")
-    AREAS["urban_sample"] = (lat, lon, int(half), 5, None, "lm")
+        sys.exit("Use --urban-sample=lat,lon,half (Swedish data, half 100..325 m in 5 m steps) [cached.osm OR --urban-plan OR --urban-preview cached.osm]; no other build modes.")
+    AREAS["urban_sample"] = (lat, lon, int(half), 5, None, "preview_flat" if urban_preview else "lm")
     sys.argv = [sys.argv[0], "urban_sample"] + rest
-elif urban_plan:
-    sys.exit("--urban-plan requires --urban-sample=lat,lon,half")
+elif urban_plan or urban_preview:
+    sys.exit("--urban-plan/--urban-preview require --urban-sample=lat,lon,half")
 AREA = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in AREAS else "moheda"
 LAT0, LON0, HALF, STEP, FAR, NEAR_SRC = AREAS[AREA]
 KX, KY = 111320 * math.cos(math.radians(LAT0)), 110540
@@ -60,7 +66,8 @@ Z = 14
 if urban_plan:
     (south, west), (north, east) = LL(-HALF, HALF), LL(HALF, -HALF)
     print(json.dumps({"name": AREA, "centre": [LAT0, LON0], "side_m": 2 * HALF,
-                      "height_step_m": STEP, "osm_bbox_wsen": [west, south, east, north]}))
+                      "height_step_m": STEP, "osm_bbox_wsen": [west, south, east, north],
+                      "osm_download_url": "https://api.openstreetmap.org/api/0.6/map?bbox=" + ",".join(f"{v:.7f}" for v in (west,south,east,north))}))
     sys.exit()
 
 
@@ -264,7 +271,42 @@ def bus_lines(root, ways, nodes, inside):  # OSM's bus route relations through t
 
 
 def osm(path):
-    if path: root = ET.parse(path).getroot()
+    # Only the temporary urban pipeline adds strict source/provenance checks.
+    urban = AREA == "urban_sample"
+    meta = None
+    if urban:
+        from urban_topology import Report, ring_error, outer_ring
+        report = Report()
+        if path:
+            if Path(path).stat().st_size > 32*1024*1024: sys.exit("Urban OSM input exceeds 32 MiB; use a bounded extract.")
+            raw = Path(path).read_bytes()
+        else:
+            (la0, lo0), (la1, lo1) = LL(-HALF, HALF), LL(HALF, -HALF)
+            bb = f"{lo0:.7f},{la0:.7f},{lo1:.7f},{la1:.7f}"
+            raw = fetch(f"https://api.openstreetmap.org/api/0.6/map?bbox={bb}")
+        if len(raw) > 32*1024*1024: sys.exit("Urban OSM input exceeds 32 MiB; use a bounded extract.")
+        # Reject DTDs/entities in untrusted cached exports (normal OSM is plain XML).
+        if b"\x00" in raw or b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper(): sys.exit("Expected a plain OSM XML extract without DTD/entities.")
+        try: raw.decode("utf-8-sig")
+        except UnicodeDecodeError: sys.exit("Expected UTF-8 OSM XML.")
+        try: root = ET.fromstring(raw)
+        except ET.ParseError as exc: sys.exit(f"Invalid OSM XML: {exc}")
+        if root.tag != "osm": sys.exit("Expected an OSM XML extract, not an HTML page or other format.")
+        (south, west), (north, east) = LL(-HALF, HALF), LL(HALF, -HALF)
+        bounds = root.find("bounds")
+        declared = None
+        if bounds is not None:
+            try: declared = [float(bounds.get(k)) for k in ("minlon","minlat","maxlon","maxlat")]
+            except (TypeError,ValueError): sys.exit("Invalid declared OSM bounds.")
+            if not all(math.isfinite(v) for v in declared) or declared[0]>=declared[2] or declared[1]>=declared[3]: sys.exit("Invalid declared OSM bounds.")
+            # Old API requests rounded to 5 decimals, so allow about a metre.
+            if declared[0] > west+.000015 or declared[1] > south+.000015 or declared[2] < east-.000015 or declared[3] < north-.000015:
+                sys.exit("Declared OSM bounds do not cover the selected urban extent. Export the requested rectangle.")
+        meta = {"mode": "osm_preview_flat" if urban_preview else "enriched", "source": "cached_osm" if path else "osm_api",
+                "osm_sha256": hashlib.sha256(raw).hexdigest(), "requested_bbox_wsen": [west,south,east,north],
+                "declared_bbox_wsen": declared, "coverage": "declared_bounds_cover_extent" if declared else "unverified_no_bounds"}
+        if declared is None: print("WARNING: OSM extract has no bounds; completeness is unverified.",file=sys.stderr)
+    elif path: root = ET.parse(path).getroot()
     else:
         (la0, lo0), (la1, lo1) = LL(-HALF, HALF), LL(HALF, -HALF)
         bb = f"{lo0:.5f},{la0:.5f},{lo1:.5f},{la1:.5f}"
@@ -274,13 +316,22 @@ def osm(path):
     inside = lambda p, m=0: abs(p[0]) <= HALF + m and abs(p[1]) <= HALF + m
     nodes, points = {}, []
     for n in root.iter("node"):
+        if urban:
+            try:
+                coords = [float(n.get(k)) for k in ("lat","lon")]
+                if not all(math.isfinite(v) for v in coords) or not (-90<=coords[0]<=90 and -180<=coords[1]<=180): raise ValueError()
+            except (ValueError,TypeError):
+                report.skip("node", "node/"+str(n.get("id")), "invalid_coordinates"); continue
         nodes[n.get("id")] = xz(n)
         t = tags(n)
         if t and inside(nodes[n.get("id")]): points.append((t, nodes[n.get("id")]))
-    ways, pedestrian_yards = {}, {}
+    ways, pedestrian_yards, refs_by_way = {}, {}, {}
     for w in root.iter("way"):
         t, refs = tags(w), [nd.get("ref") for nd in w.findall("nd")]
         wid = w.get("id")
+        refs_by_way[wid] = refs
+        if urban and (len(refs)<2 or not all(ref in nodes for ref in refs)):
+            report.skip("way", "way/"+str(wid), "missing_nodes_or_short_way"); continue
         ways[wid] = (t, [nodes[ref] for ref in refs if ref in nodes])
         if kind := mapped_pedestrian_yard(t, refs, nodes):
             pedestrian_yards[wid] = kind
@@ -313,17 +364,71 @@ def osm(path):
         if t.get("surface") in COBBLE and (t.get("area") == "yes" or t.get("place") == "square") and "building" not in t: return COBBLE[t["surface"]]  # a square or yard
         return KINDS.get(t.get("landuse")) or KINDS.get(t.get("amenity")) or KINDS.get(t.get("leisure"))
 
+    # In the preview/full city sample, a tagged multipolygon is one feature.
+    # Never independently turn its member outline into a filled building or yard.
+    def relation_kind(t):
+        if t.get("building") not in (None,"no"): return ("b", t["building"])
+        if t.get("natural") == "water": return ("water",None)
+        if t.get("landuse") == "forest" or t.get("natural") == "wood": return ("forest",None)
+        kind = None
+        if t.get("place") == "square" or (t.get("highway") == "pedestrian" and t.get("area") == "yes"):
+            kind = {"paving_stones":"sett_square","asphalt":"asphalt","gravel":"gravel"}.get(t.get("surface"))
+        kind = kind or area_kind(t)
+        return ("areas",kind) if kind else (None,None)
+
+    consumed = set()
+    relation_rows = []
+    if urban:
+        for rel in root.iter("relation"):
+            t = tags(rel)
+            if t.get("type") != "multipolygon": continue
+            key, kind = relation_kind(t)
+            if key is None: continue
+            rid = "relation/"+str(rel.get("id"))
+            for m in rel.findall("member"):
+                if m.get("type") != "way" or m.get("role") not in ("outer",""): continue
+                wid = m.get("ref")
+                if wid in ways:
+                    own_key, _ = relation_kind(ways[wid][0])
+                    # Matching feature only: don't swallow a separately tagged road or other use.
+                    if own_key == key: consumed.add(wid)
+            refs, reason = outer_ring(rel, refs_by_way, nodes)
+            if reason:
+                report.skip("building_relation" if key=="b" else "area_relation",rid,reason); continue
+            if key=="areas" and kind in ("sett_square","asphalt","gravel") and not mapped_pedestrian_yard(t,refs,nodes):
+                report.skip("area_relation",rid,"unsafe_pedestrian_surface"); continue
+            if key=="areas" and kind in COBBLE.values() and (t.get("area") == "no" or t.get("bridge") not in (None,"no") or t.get("tunnel") not in (None,"no") or t.get("layer","0") != "0"):
+                report.skip("area_relation",rid,"unsafe_stone_surface"); continue
+            ring = [nodes[ref] for ref in refs]
+            if any(map(inside,ring)):
+                relation_rows.append((key,kind,t,ring))
+                report.count("building_relation_imported" if key=="b" else "area_relation_imported")
+
     for wid, (t, pts) in ways.items():
         if not pts or not any(inside(p) for p in pts): continue
+        if urban and wid in consumed:
+            report.skip("way", "way/"+str(wid), "owned_by_tagged_relation"); continue
         if t.get("man_made") in ("tower", "chimney"):  # before buildings: a bell tower is often also tagged building=yes
             c = [sum(p[k] for p in pts[:-1]) / (len(pts) - 1) for k in (0, 1)] if len(pts) > 2 and pts[0] == pts[-1] else pts[0]
             out["towers"].append([t.get("tower:type", t["man_made"]), round(c[0], 1), round(c[1], 1), metres(t.get("height"))])
         elif "building" in t:
+            if urban:
+                reason = "not_a_building" if t["building"] == "no" else ring_error(refs_by_way.get(wid,[]),nodes)
+                if reason:
+                    report.skip("building_way", "way/"+str(wid), reason); continue
+                report.count("building_way_imported")
             lv = t.get("building:levels", "")
             out["b"].append([t["building"], pts, int(lv) if lv.isdigit() else 0])
         elif wid in pedestrian_yards:
+            reason = ring_error(refs_by_way.get(wid,[]),nodes) if urban else None
+            if reason: report.skip("area_way", "way/"+str(wid),reason); continue
             add_area("areas", pts, pedestrian_yards[wid])  # explicit paved pedestrian area, not a perimeter road
-        elif area_kind(t) in COBBLE.values(): add_area("areas", pts, area_kind(t))  # before the roads: a square is often highway=pedestrian too
+        elif area_kind(t) in COBBLE.values():
+            if urban:
+                reason = ring_error(refs_by_way.get(wid,[]),nodes)
+                if reason or t.get("area") == "no" or t.get("bridge") not in (None,"no") or t.get("tunnel") not in (None,"no") or t.get("layer","0") != "0":
+                    report.skip("area_way", "way/"+str(wid),reason or "unsafe_stone_surface"); continue
+            add_area("areas", pts, area_kind(t))  # before roads: a square is often highway=pedestrian too
         elif "highway" in t and t["highway"] not in ("platform",):
             s = t.get("surface", "")
             s = COBBLE[s] if s in COBBLE else "paved" if s in ("asphalt", "paved", "concrete", "paving_stones") else "unpaved" if s in ("gravel", "unpaved", "dirt", "ground", "fine_gravel", "compacted", "grass") else ""
@@ -362,8 +467,15 @@ def osm(path):
             if ring[0] == ring[-1]: done.append(ring)
         return done
     assert rings([[(0, 0), (1, 0)], [(1, 1), (1, 0)], [(1, 1), (0, 0)], [(5, 5), (6, 6)]]) == [[(1, 1), (0, 0), (1, 0), (1, 1)]]
-    # multipolygon relations: outer rings only (shortcut: no inner holes; a clearing inside a forest relation gets trees)
-    for r in root.iter("relation"):
+    # The city sample rejects ambiguous/holed relations rather than filling
+    # them. Keep the existing legacy relation path for shipping maps.
+    for key,kind,t,ring in relation_rows:
+        if key == "b":
+            lv = t.get("building:levels", "")
+            out["b"].append([kind,ring,int(lv) if lv.isdigit() else 0])
+        else: add_area(key,ring,kind)
+    # multipolygon relations: outer rings only (legacy shortcut)
+    for r in [] if urban else root.iter("relation"):
         t = tags(r)
         if t.get("type") != "multipolygon": continue
         key = "water" if t.get("natural") == "water" else "forest" if t.get("landuse") == "forest" or t.get("natural") == "wood" else "areas" if area_kind(t) else None
@@ -440,6 +552,10 @@ def osm(path):
             if b[0] == "yes" and len(b[1]) > 3 and polygon_area(b[1]) >= 250 and in_poly([sum(q[0] for q in b[1]) / len(b[1]), sum(q[1] for q in b[1]) / len(b[1])], ia[1]): b[0] = "industrial"
     if NEAR_SRC == "lm": out["levels"]["water"] = [lake_levels(p, wlines) for p in out["water"]]
     out["r"] = bridge_untagged(out["r"], out["river"])
+    if urban:
+        if not out["b"] or not out["r"]: sys.exit("Urban extract has no usable buildings or roads in the selected extent; verify the source and bounds.")
+        meta["geometry"] = report.result()
+        out["urban_sample"] = meta
     return out
 
 
@@ -509,6 +625,16 @@ if TRANSIT:
     json.dump(old, sys.stdout, separators=(",", ":"))
     sys.exit()
 out["area"] = {"name": AREA, "lat": LAT0, "lon": LON0, "tile": list(TILE), "origin": [OX, OZ]}
+if urban_preview:
+    n = 2 * HALF // STEP + 1
+    out["height"] = {"x0": -HALF, "step": STEP, "n": n, "base_masl": 0, "src": "synthetic_flat", "dm": [0] * (n*n)}
+    out["cover"] = {}
+    out["urban_sample"]["terrain"] = "synthetic_flat_not_measured"
+    out["urban_sample"]["enrichment"] = "none"
+    out["attribution"] = "Map data © OpenStreetMap contributors, ODbL. Terrain: synthetic flat preview, not measured elevation. No NMD, Lantmäteriet building or NVDB data."
+    print("URBAN PREVIEW: real source geometry only; FLAT PLACEHOLDER TERRAIN, no enrichment.",file=sys.stderr)
+    json.dump(out, sys.stdout, separators=(",", ":"))
+    sys.exit()
 if OSM_ONLY:
     old = json.load(open(f"data/{AREA}.json" if TILE == (0, 0) else f"data/{AREA}_{TILE[0]}_{TILE[1]}.json"))
     for k in ("height", "cover", "far"):
