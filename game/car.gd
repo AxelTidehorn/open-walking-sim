@@ -7,6 +7,7 @@ extends RefCounted
 const Cabin := preload("res://world/cabin.gd")
 const DriveFeel := preload("res://experiments/drive_feel.gd")
 const DriverView := preload("res://experiments/driver_view.gd")
+const Powertrain := preload("res://experiments/powertrain.gd")
 const TYPE := "estate90"  # another type needs a cabin of its own measures
 const PAINT := "#5a1e22"
 const DOOR := Vector3(1.5, 0, 0)  # where one stands having got out
@@ -32,7 +33,9 @@ var steer := 0.0
 var box := {}  # the obstacle it is while parked
 var cabin: Node3D
 # Experiment #203: use the same car/world/traffic; default remains unchanged.
-var feel = DriveFeel.new() if "--drive-feel=weighted" in OS.get_cmdline_user_args() else null
+var powertrain = Powertrain.new("--drive-powertrain-report" in OS.get_cmdline_user_args()) if "--drive-powertrain=auto" in OS.get_cmdline_user_args() else null
+# The automatic is an extension of the weighted dynamics, not just a sound effect.
+var feel = DriveFeel.new() if powertrain != null or "--drive-feel=weighted" in OS.get_cmdline_user_args() else null
 var gaze = DriverView.new("--drive-view-report" in OS.get_cmdline_user_args()) if "--drive-view=steady" in OS.get_cmdline_user_args() else null
 
 
@@ -104,6 +107,12 @@ func _park() -> void:
 	if feel:
 		feel.reset()
 		steer = 0.0
+	if powertrain:
+		powertrain.reset()
+		c.rpm = powertrain.rpm
+		c.gear = 0  # parked; no drive state persisted to saves
+		c.engine_load = 0.0
+		c.engine_gain_db = powertrain.gain_db(0.0)
 	box = {x = c.pos.x, z = c.pos.y, r = c.yaw, hl = 2.25, hw = .9}
 	world.block(box)
 	traffic._pose(c, traffic.hubs[TYPE], 0, 0, 0)
@@ -122,7 +131,7 @@ func drive(dt: float) -> void:  # one frame, from Traffic.tick
 	var bend := 0.0
 	if feel:
 		var surface := DriveFeel.GRASS if grass else DriveFeel.GRAVEL if world.on_gravel(c.pos) else DriveFeel.ROAD
-		var next: Vector2 = feel.step(dt, v, gas, turn, c.road.basis.z.y, surface)
+		var next: Vector2 = feel.step(dt, v, gas, turn, c.road.basis.z.y, surface, powertrain)
 		v = next.x
 		bend = next.y
 		steer = feel.steer
@@ -148,7 +157,12 @@ func drive(dt: float) -> void:  # one frame, from Traffic.tick
 		c.pos = pos
 		c.yaw = yaw
 	c.speed = v
-	c.rpm = move_toward(c.rpm, _revs(absf(v), gas != 0.0), 5000.0 * dt)
+	if powertrain:
+		c.rpm = powertrain.rpm
+		c.gear = powertrain.gear
+		c.engine_load = powertrain.load
+		c.engine_gain_db = powertrain.gain_db(v)
+	else: c.rpm = move_toward(c.rpm, _revs(absf(v), gas != 0.0), 5000.0 * dt)
 
 
 static func _revs(v: float, pulling: bool) -> float:  # shortcut: it changes gear by itself, earlier when it only rolls; give the player the lever if driving is to be more than getting there
