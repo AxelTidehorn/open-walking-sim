@@ -52,6 +52,7 @@ def main():
                     f = min(near, key=lambda f: abs(f[2] - w))
                     left.remove(f)
                     by = f[2] - w
+                    if len(f[0]) > 7: r[7:8] = [f[0][7]]  # and as wide as there
                     worst = max(worst, abs(by))
                     rank = RANK.index(r[0]) if r[0] in RANK else len(RANK)
                     for q in r[1]: moved.setdefault(tuple(q), []).append((rank, by, abs(q[axis] + o[axis] - at)))

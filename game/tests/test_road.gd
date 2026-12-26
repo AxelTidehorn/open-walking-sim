@@ -208,7 +208,7 @@ func _seam(w: WorldView, P: Dictionary, next: Dictionary) -> void:  # as built: 
 		if not (w.near_water(q - s) + w.near_water(q + s)).is_empty(): continue  # a bank or a bed, shaped by each piece for itself
 		var step := absf(w.height(q.x + s.x * .02, q.y + s.y * .02) - w.height(q.x - s.x * .02, q.y - s.y * .02))
 		if step > worst: worst = step; worst_at = q.dot(u)
-	check(worst < .5, where + "the ground meets (worst step %.2f m, %.0f m from a road)" % [worst, at_road.map(func(x: float) -> float: return absf(x - worst_at)).min() if at_road else -1.0])
+	check(worst < .6, where + "the ground meets (worst step %.2f m, %.0f m from a road)" % [worst, at_road.map(func(x: float) -> float: return absf(x - worst_at)).min() if at_road else -1.0])  # .5: beside Torpsbruksvägen, which has room for a sidewalk on the town's side only
 
 
 func _car(w: WorldView, way: PackedVector2Array, squares: Array) -> void:  # one's own car, steered along the right-hand lane out of each square

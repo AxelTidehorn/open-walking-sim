@@ -822,7 +822,10 @@ func release_build_buffers() -> void:  # once WorldView has made its meshes and 
 
 func build(D: Dictionary) -> Dictionary:
 	_lap("")
-	for e in D.r: e[0] = CLASS_AS.get(e[0], e[0])
+	D.main = {}  # where the primary roads start: the paper map draws them red (map.gd)
+	for e in D.r:
+		if e[0] in ["primary", "trunk"]: D.main[WorldGenerator.pts(e[1])[0]] = true
+		e[0] = CLASS_AS.get(e[0], e[0])
 	terrain = Terrain.new(D.height)
 	D.r = _round_bends(D.r, float(D.height.get("half", INF)))
 	cover = D.get("cover", {})

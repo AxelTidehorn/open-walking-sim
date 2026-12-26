@@ -119,7 +119,7 @@ func _country(o: Vector2) -> Dictionary:  # the country round the road, whose me
 		var p := _moved(WorldGenerator.pts(w[2]), o)
 		G.ways.append([w[0], p])
 		var mid := p[p.size() / 2]
-		if w[1] != "" and G.refs.all(func(q: Array) -> bool: return q[0] != w[1] or q[1].distance_to(mid) > 4000.0): G.refs.append([w[1], mid])
+		if w[1].is_valid_int() and G.refs.all(func(q: Array) -> bool: return q[0] != w[1] or q[1].distance_to(mid) > 4000.0): G.refs.append([w[1], mid])
 	G.ways.sort_custom(func(a: Array, b: Array) -> bool: return RANK.find(a[0]) < RANK.find(b[0]))  # the big roads on top
 	return G
 
@@ -152,7 +152,9 @@ func _survey(t: Dictionary) -> Dictionary:  # what of a tile goes on the paper, 
 		for q in Geometry2D.intersect_polygons(wp[0], edge): G.lakes.append(_moved(q, o))
 		G.shores.append_array(inside.call(wp[0] + PackedVector2Array([wp[0][0]])))
 	for L in T.water_lines: for q in inside.call(L[0]): G.streams.append([q, L[1]])
-	for e in M.r: for q in inside.call(WorldGenerator.pts(e[1])): G.ways.append([e[0], q])
+	for e in M.r:
+		var p := WorldGenerator.pts(e[1])
+		for q in inside.call(p): G.ways.append(["primary" if M.main.has(p[0]) else e[0], q])
 	for e in M.b:
 		var p := WorldGenerator.pts(e[1])
 		if p.is_empty() or not box.has_point(p[0]): continue
@@ -267,6 +269,9 @@ func tick(show: bool, x: float, z: float, yaw: float, phase: float, speed: float
 	if absf(x - centre.x) > half.x * .7 or absf(z - centre.y) > half.y * .7: centre = Vector2(x, z)  # refolded round where you are
 	bob = lerpf(bob, clampf(speed / 1.4, 0, 1), .1)
 	paper.position = (size - paper.size) / 2 + Vector2(sin(phase * PI) * 2.0, absf(sin(phase * TAU)) * 5.0) * bob  # it sways with the steps
+	if wide:  # the sheet ends where its land cover does
+		var all: Rect2 = far.cover[1].grow_individual(-half.x, -half.y, -half.x, -half.y)
+		centre = centre.clamp(all.position, all.end)
 	sheet.position = paper.size / 2 - centre * k
 	top.queue_redraw()
 
@@ -311,8 +316,10 @@ func _way(cls: String, p: PackedVector2Array, px: float) -> void:
 
 func _labels(numbers: Array, px: float) -> void:
 	var font := ThemeDB.fallback_font
-	for q in numbers:  # the number in a box on the road
+	var taken := names.map(func(nm: Array) -> Rect2: return Rect2(nm[1] / px + Vector2(8, -6 - nm[2]), font.get_string_size(nm[0], HORIZONTAL_ALIGNMENT_LEFT, -1, nm[2])))
+	for q in numbers:  # the number in a box on the road, where no name lies
 		var w := font.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		if taken.any(func(r: Rect2) -> bool: return r.intersects(Rect2(q[1] / px - Vector2(w / 2 + 6, 10), Vector2(w + 12, 20)))): continue
 		sheet.draw_set_transform(q[1], 0, Vector2(px, px))
 		sheet.draw_rect(Rect2(-w / 2 - 4, -8, w + 8, 16), Color("#6a6a6a"))
 		sheet.draw_rect(Rect2(-w / 2 - 3, -7, w + 6, 14), Color.WHITE)

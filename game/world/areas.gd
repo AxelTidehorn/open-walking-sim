@@ -50,6 +50,7 @@ const NAMES := {Torpsbruk = Vector2(-109, -3318), Lidnäs = Vector2(1827, -7210)
 # 2026-12-26) for the side roads; along the road itself they say Moheda and Vrigstad, not Alvesta, Växjö and Jönköping, which one cannot get to.
 const SIGNPOSTS := {
 	moheda = [["way", -14, 254, "Vrigstad"]],
+	mv05 = [["way", 419, 795, "Vrigstad"], ["way", 390, 833, "Moheda"]],  # where road 126 comes out on road 30
 	mv13 = [["way", 192, -666, "Rörvik"], ["way", 174, -652, "Moheda"], ["way", 176, -678, "Vrigstad"], ["way", -143, 158, "Sandvik"], ["way", -123, 171, "Moheda"], ["way", -124, 136, "Vrigstad"], ["local", 186, -742, "Hjälmseryds kyrka"], ["local", 139, -912, "Rastplats"]],
 	vrigstad = [["way", 97, -50, "Moheda"]],
 }
