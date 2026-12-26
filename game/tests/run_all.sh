@@ -69,6 +69,7 @@ tests=(
   test_car.gd
   test_drive_feel.gd
   test_driver_view.gd
+  test_powertrain.gd
   test_road.gd
   test_ditches.gd
 )
