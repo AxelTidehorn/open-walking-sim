@@ -31,7 +31,8 @@ func _kept(w: WorldView, area: String) -> int:  # the file gives back what was b
 	var path := "%s/%s.tile" % [w.built_dir, area]
 	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % area))
 	if area != "salka": Edits.lay(D, Edits.read(area))
-	var key := Kept.key(D, area, w.avail.keys())
+	var near := w.avail.keys() if area == "salka" else []  # a town's file is the same wherever along a road it is
+	var key := Kept.key(D, area, near)
 	var g: WorldGenerator = FjallGenerator.new() if area == "salka" else WorldGenerator.new()
 	var had := Kept.read(path, key, g, D)
 	if had.is_empty(): print("FAIL %s was not kept" % area); return 1
@@ -50,7 +51,7 @@ func _kept(w: WorldView, area: String) -> int:  # the file gives back what was b
 	for k in g.out: if k != "fields" and not k in Kept.LISTS and g.out[k] != t.gen.out[k]: print("FAIL %s: %s came back different" % [area, k]); fail += 1
 	for k in had: if k != "ao" and had[k] != t[k]: print("FAIL %s: the tile's %s came back different" % [area, k]); fail += 1
 	D.area.name = "x"
-	if Kept.key(D, area, w.avail.keys()) == key: print("FAIL %s: other data, same key" % area); fail += 1
+	if Kept.key(D, area, near) == key: print("FAIL %s: other data, same key" % area); fail += 1
 	if not Kept.read(path, "other", WorldGenerator.new(), D).is_empty(): print("FAIL %s: read under another key" % area); fail += 1
 	var raw := FileAccess.get_file_as_bytes(path)
 	raw[raw.size() / 2] ^= 255

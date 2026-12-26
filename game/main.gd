@@ -301,7 +301,7 @@ func _ready() -> void:
 			var driving := []
 			for i in 1200:  # with a third figure, 1: a car well on its way along a gravel road, and its dust
 				traffic.tick(.1, Vector3(player.x, 0, player.z), false, true, 12.0)
-				dust.tick(.1, traffic.cars, Vector3(player.x, 0, player.z), sky.road_dust(Atmosphere.season_look(sky.today())), traffic.gen, traffic.hubs)
+				dust.tick(.1, traffic.cars, Vector3(player.x, 0, player.z), sky.road_dust(Atmosphere.season_look(sky.today())), world, traffic.hubs)
 				driving = traffic.cars.filter(func(o: Dictionary) -> bool: return o.speed > 6.0 and absf(o.curvature) < .01 and (by_car.size() < 3 or (traffic.gen.on_gravel(o.pos) and traffic.gen.on_gravel(o.pos - Vector2(sin(o.yaw), cos(o.yaw)) * 40.0))))
 				if i >= 59 and driving: break
 			if driving:
@@ -589,6 +589,7 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 	world.tile_added.connect(map.add_tile)
 	if not Atmosphere.fjall:
 		traffic = Traffic.new(world)
+		world.tile_added.connect(traffic.add_tile)
 		car = Car.new(world, traffic)
 		ducks = Ducks.new(world, world.gen.out.ducks)
 		if shot.has("bus"):  # --bus=s: a bus set off just before the stop s seconds ago (8: waiting there)
@@ -713,7 +714,7 @@ func capture_record() -> Dictionary:  # where, when and how a photo is taken, ke
 func clock_text() -> String: return sky.clock_text() + (" · tiden 1:1" if photo.slow else "")
 
 
-func info_key() -> String: return "%s|%d|%d|%s" % [area, state.season, sky.today(), sky.weather_name()]
+func info_key() -> String: return "%s|%d|%d|%s" % [here(), state.season, sky.today(), sky.weather_name()]
 
 
 func announce() -> void:  # place, time and weather on the HUD for a few seconds
@@ -722,11 +723,15 @@ func announce() -> void:  # place, time and weather on the HUD for a few seconds
 	draw_hud()
 
 
+func here() -> String:  # the place one is in: on a road between places, the piece of it
+	return Areas.ALL[area].name if Atmosphere.fjall else Areas.title(world.avail[world._at(player.x, player.z).k].name)
+
+
 func draw_hud() -> void:  # quiet by default: what changed for a moment, the help (F1) and the diagnostics (F3) on demand, save messages always
 	vf.queue_redraw()
 	var lines := PackedStringArray()
 	if state.hud:  # H or --nohud: a clean picture
-		if Time.get_ticks_msec() < info_until: lines.append("%s · %s · %s%s" % [Areas.ALL[area].name, clock_text(), Atmosphere.SEASONS[state.season].name, "" if help else "   Hjälp: Mer" if touch_ui else "   F1 hjälp"])
+		if Time.get_ticks_msec() < info_until: lines.append("%s · %s · %s%s" % [here(), clock_text(), Atmosphere.SEASONS[state.season].name, "" if help else "   Hjälp: Mer" if touch_ui else "   F1 hjälp"])
 		if help and photo.on: lines.append("C sänk kameran · mellanslag/klick ta bild · O objektiv · Tab kamerahus · Q/E bländare · Z/X slutartid · I ISO · piltangenter små steg\nM auto/manuell exponering · +/− ljusare/mörkare · F AF/MF · N/högerklick/tryck AF-punkt · R/V/scroll fokus · P stativ · J sakta tid · Esc meny · F1 dölj hjälpen")
 		elif help: lines.append("WASD gå · Shift spring · Ctrl huka · Alt ligg · M karta · C kamera · E bilen · Esc meny · . musik\nH ren bild · F1 dölj hjälpen · F3 diagnostik")
 		if help and touch_ui: lines.append("Pekskärm: vänster halva går, höger halva tittar; i sökaren väljer ett tryck AF-punkt")
@@ -1208,7 +1213,7 @@ func _process(dt: float) -> void:
 	if traffic:
 		var snowy := float(S.get("snow", 0.0))
 		spray.update(traffic.cars, cam.position, 0.0 if snowy > .3 else clampf(maxf(sky.rain * 2.0, state.moist), 0.0, 1.0), snowy, float(S.heat), traffic.hubs)
-		dust.tick(0.0 if held else dt, traffic.cars, cam.position, sky.road_dust(S), traffic.gen, traffic.hubs)
+		dust.tick(0.0 if held else dt, traffic.cars, cam.position, sky.road_dust(S), world, traffic.hubs)
 	else:
 		spray.visible = false
 		dust.visible = false
@@ -1229,10 +1234,10 @@ func _process(dt: float) -> void:
 		var done := Trails.walk(area, Vector2(player.x, player.z), {area = area, day = sky.today(), hour = state.hour, weather = sky.weather_name(), walk = walk_id})
 		if done: flash("Nytt märke i fältjournalen: " + Trails.TRAILS[done].name)
 	if frame_n % 15 == 0 and map.open: map.ink(Trails.path_walked(area))
-	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z))  # the place's tiles come and go as you walk (D-007)
+	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z), WorldView.DRIVE_AT if car and car.driving() else WorldView.LOAD_AT)  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: smoke.update(world.chimneys, cam.position)
 	if frame_n % 2 == 0: steam.update(world, post, player.x, player.z, foot, sky.steam() if state.light else 0.0)
-	if frame_n % 15 == 0: leaves.update(world.gen, cam.position, Atmosphere.wind_sound(sky.wind.length()))
+	if frame_n % 15 == 0: leaves.update(world._at(cam.position.x, cam.position.z), cam.position, Atmosphere.wind_sound(sky.wind.length()))
 	end_frame()
 
 
