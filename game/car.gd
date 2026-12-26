@@ -8,6 +8,7 @@ const Cabin := preload("res://world/cabin.gd")
 const DriveFeel := preload("res://experiments/drive_feel.gd")
 const DriverView := preload("res://experiments/driver_view.gd")
 const Powertrain := preload("res://experiments/powertrain.gd")
+const DriveAudio := preload("res://experiments/drive_audio.gd")
 const TYPE := "estate90"  # another type needs a cabin of its own measures
 const PAINT := "#5a1e22"
 const DOOR := Vector3(1.5, 0, 0)  # where one stands having got out
@@ -49,8 +50,21 @@ func _init(world_: WorldView, traffic_) -> void:
 	traffic.enter(c)
 	c.player.unit_size = 1.5  # one sits a metre from the engine
 	c.player.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
-	c.player.play()
+	if "--drive-audio=layered" in OS.get_cmdline_user_args(): enable_layered_audio()
+	else: c.player.play()
 	put(home)
+
+
+func enable_layered_audio() -> void:
+	# Player car only. Keep the existing player object for traffic, but
+	# never play the old composite sound in parallel with the four layers.
+	if c.has("drive_audio"): return
+	c.player.stop()
+	c.player.volume_db = DriveAudio.FLOOR_DB
+	c.drive_audio = DriveAudio.new("--drive-audio-report" in OS.get_cmdline_user_args())
+	c.audio_surface = "road"
+	c.audio_load = 0.0
+	c.node.add_child(c.drive_audio)
 
 
 func put(at) -> void:  # parked at [x, z, yaw]: a saved walk's; anything else, or a place it cannot stand: where it starts from
@@ -99,6 +113,7 @@ func get_out() -> void:
 
 
 func _park() -> void:
+	if c.has("drive_audio"): c.drive_audio.reset()
 	if gaze: gaze.reset()
 	c.parked = true
 	c.speed = 0.0
@@ -128,9 +143,13 @@ func drive(dt: float) -> void:  # one frame, from Traffic.tick
 	c.foot = c.road.origin.y  # the level it is on: over or under a bridge
 	var v: float = c.speed
 	var grass := world.ground_kind(c.pos.x, c.pos.y) == "grass"
+	var gravel := not grass and (feel != null or c.has("drive_audio")) and world.on_gravel(c.pos)
+	if c.has("drive_audio"):
+		c.audio_surface = "grass" if grass else "gravel" if gravel else "road"
+		c.audio_load = absf(gas) if gas * v >= 0.0 else 0.0
 	var bend := 0.0
 	if feel:
-		var surface := DriveFeel.GRASS if grass else DriveFeel.GRAVEL if world.on_gravel(c.pos) else DriveFeel.ROAD
+		var surface := DriveFeel.GRASS if grass else DriveFeel.GRAVEL if gravel else DriveFeel.ROAD
 		var next: Vector2 = feel.step(dt, v, gas, turn, c.road.basis.z.y, surface, powertrain)
 		v = next.x
 		bend = next.y
