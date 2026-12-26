@@ -5,6 +5,7 @@
 extends RefCounted
 
 const Cabin := preload("res://world/cabin.gd")
+const DriveFeel := preload("res://experiments/drive_feel.gd")
 const TYPE := "estate90"  # another type needs a cabin of its own measures
 const PAINT := "#5a1e22"
 const DOOR := Vector3(1.5, 0, 0)  # where one stands having got out
@@ -29,6 +30,8 @@ var turn := 0.0
 var steer := 0.0
 var box := {}  # the obstacle it is while parked
 var cabin: Node3D
+# Experiment #203: use the same car/world/traffic; default remains unchanged.
+var feel = DriveFeel.new() if "--drive-feel=weighted" in OS.get_cmdline_user_args() else null
 
 
 func _init(world_: WorldView, traffic_) -> void:
@@ -94,6 +97,9 @@ func _park() -> void:
 	c.speed = 0.0
 	gas = 0.0
 	turn = 0.0
+	if feel:
+		feel.reset()
+		steer = 0.0
 	box = {x = c.pos.x, z = c.pos.y, r = c.yaw, hl = 2.25, hw = .9}
 	world.block(box)
 	traffic._pose(c, traffic.hubs[TYPE], 0, 0, 0)
@@ -109,21 +115,31 @@ func drive(dt: float) -> void:  # one frame, from Traffic.tick
 	c.foot = c.road.origin.y  # the level it is on: over or under a bridge
 	var v: float = c.speed
 	var grass := world.ground_kind(c.pos.x, c.pos.y) == "grass"
-	var a := 0.0
-	if gas > 0.0: a = gas * (7.0 if v < 0.0 else 3.4 * (1.0 - v / (FIELD if grass else TOP)))
-	elif gas < 0.0: a = gas * (7.0 if v > 0.0 else 2.0 * (1.0 + v / BACK))
-	if grass and absf(v) > FIELD: a -= signf(v) * 4.0
-	if gas == 0.0: v = move_toward(v, 0.0, (.5 + .02 * absf(v)) * dt)  # it rolls to a stop, and stands: nobody has to hold the brake on a hill
-	else: a -= 4.0 * c.road.basis.z.y  # uphill it is slower
-	var on := v + a * dt
-	v = 0.0 if v * on < 0.0 else on  # it stops before it goes the other way
-	steer = move_toward(steer, turn, (1.6 if turn != 0.0 else 2.6) * dt)
-	var bend := steer * minf(LOCK, GRIP / maxf(v * v, .1))
+	var bend := 0.0
+	if feel:
+		var surface := DriveFeel.GRASS if grass else DriveFeel.GRAVEL if world.on_gravel(c.pos) else DriveFeel.ROAD
+		var next: Vector2 = feel.step(dt, v, gas, turn, c.road.basis.z.y, surface)
+		v = next.x
+		bend = next.y
+		steer = feel.steer
+	else:
+		var a := 0.0
+		if gas > 0.0: a = gas * (7.0 if v < 0.0 else 3.4 * (1.0 - v / (FIELD if grass else TOP)))
+		elif gas < 0.0: a = gas * (7.0 if v > 0.0 else 2.0 * (1.0 + v / BACK))
+		if grass and absf(v) > FIELD: a -= signf(v) * 4.0
+		if gas == 0.0: v = move_toward(v, 0.0, (.5 + .02 * absf(v)) * dt)  # it rolls to a stop, and stands: nobody has to hold the brake on a hill
+		else: a -= 4.0 * c.road.basis.z.y  # uphill it is slower
+		var on := v + a * dt
+		v = 0.0 if v * on < 0.0 else on  # it stops before it goes the other way
+		steer = move_toward(steer, turn, (1.6 if turn != 0.0 else 2.6) * dt)
+		bend = steer * minf(LOCK, GRIP / maxf(v * v, .1))
 	# the rear axle rolls straight on, and the car turns about it
 	var rear: float = traffic.hubs[TYPE][0].z
 	var yaw: float = c.yaw + v * bend * dt
 	var pos: Vector2 = c.pos + Vector2(sin(c.yaw), cos(c.yaw)) * rear + Vector2(sin(yaw), cos(yaw)) * (v * dt - rear)
-	if v != 0.0 and _hits(pos, yaw, c.foot) and not _hits(c.pos, c.yaw, c.foot): v = 0.0  # already in something: let it out
+	if v != 0.0 and _hits(pos, yaw, c.foot) and not _hits(c.pos, c.yaw, c.foot): # already in something: let it out
+		v = 0.0
+		if feel: feel.acceleration = 0.0
 	else:
 		c.pos = pos
 		c.yaw = yaw
@@ -142,7 +158,8 @@ func sit(dt: float, cam: Camera3D, player: Dictionary, was: float, hour: float, 
 	cam.transform = c.node.transform * Transform3D(Basis.from_euler(Vector3(player.pitch, player.yaw - c.yaw, 0) + shake), Cabin.EYE)
 	player.x = cam.position.x
 	player.z = cam.position.z
-	cabin.tick(dt, atan(steer * minf(LOCK, GRIP / maxf(c.speed * c.speed, .1)) * 2.53) * RATIO, absf(c.speed) * 3.6, c.rpm, hour, rain)
+	var bend: float = feel.bend(c.speed) if feel else steer * minf(LOCK, GRIP / maxf(c.speed * c.speed, .1))
+	cabin.tick(dt, atan(bend * 2.53) * RATIO, absf(c.speed) * 3.6, c.rpm, hour, rain)
 
 
 func _hits(p: Vector2, yaw: float, foot: float) -> bool:  # would it stand in something there: a house, a fence, a post, another car, water, or off the map
