@@ -872,8 +872,14 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 		var revs: float = (c.rpm - 850.0) / 250.0 if c.has("rpm") else minf(v, 16.0)  # higher gears from there: the pitch stays
 		c.player.pitch_scale = (.5 + revs * .03) if bus else (.75 + revs * .04)  # a bus: a deeper diesel, louder
 		c.player.volume_db = (-9.0 if bus else -14.0) + 7.0 * clampf(v / 12.0, 0.0, 1.0) - muffle
+		# Only the opt-in player powertrain publishes a gain for the existing
+		# combined engine/road loop. NPC traffic and default mix stay as before.
+		if c.has("own") and c.has("engine_gain_db"): c.player.volume_db = c.engine_gain_db - muffle
 		var off: bool = c.has("own") and c.parked  # the player's, with nobody in it
-		c.player.stream_paused = mute or off or c.has("box")
+		var layered := c.has("own") and c.has("drive_audio")
+		c.player.stream_paused = mute or off or c.has("box") or layered
+		if layered:
+			c.drive_audio.tick(dt, c.rpm, v, c.get("engine_load", c.audio_load), c.audio_surface, mute or c.has("box"), off, muffle)
 		if c.has("spot"): c.spot.visible = lit and not off and not c.has("box")
 		if off: pass
 		elif lit and c.has("box"):  # at a pump: its lamps glow, but it lights no road

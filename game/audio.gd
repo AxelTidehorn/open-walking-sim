@@ -41,6 +41,7 @@ var g_air := 0.0
 var g_river := 0.0
 var g_rain := 0.0
 var master := 1.0
+var cabin_blend := 0.0
 var last_step := -1
 var bird_t := 6.0
 var ring_t := 0.0
@@ -107,36 +108,46 @@ func _play(pl: Array, s: AudioStream, db: float, pitch := 1.0) -> void:
 
 # p: rain 0..1, phase (the walker's step cycle), speed (m/s), stance, kind (surface), wind 0..1, gust 0..1, water 0..1, day, snow, midge 0..1, ring (focus ring), hush (no birds: thunder in the air), mute,
 # house 0..1 (a house close by), drip 0..1 (water still running off after rain), hoppers 0..1 (warm sunny grass), chill 0..1 (hard cold)
+# Windows closed: soften outside ambience, keep some rain on the cabin.
+# x = exterior gain, y = outside rain gain. Shutter / control sounds are dry.
+static func cabin_gains(blend: float) -> Vector2:
+	var b := clampf(blend, 0.0, 1.0)
+	return Vector2(1.0 - .72 * b, 1.0 - .35 * b)
+
+
 func tick(dt: float, p: Dictionary) -> void:
 	t += dt
+	cabin_blend = lerpf(cabin_blend, 1.0 if p.get("cabin", false) else 0.0, 1.0 - exp(-5.0 * dt))
+	var enclosure := cabin_gains(cabin_blend)
+	var outside_db := linear_to_db(enclosure.x)
 	master = lerpf(master, .25 if p.mute else 1.0, 1.0 - exp(-3.0 * dt))
 	var k := 1.0 - exp(-1.5 * dt)  # gains glide, so a gust swells instead of jumping
-	g_low = lerpf(g_low, p.wind * (.55 + .45 * p.gust) * master, k)
-	g_air = lerpf(g_air, pow(p.wind, 2.0) * p.gust * .35 * master, k)  # the airy layer only in strong wind, and softly
+	g_low = lerpf(g_low, p.wind * (.55 + .45 * p.gust) * master * enclosure.x, k)
+	g_air = lerpf(g_air, pow(p.wind, 2.0) * p.gust * .35 * master * enclosure.x, k)  # the airy layer only in strong wind, and softly
 	if p.fjall != fjall_now:  # another place: another water
 		fjall_now = p.fjall
 		river.stream = river_fjall if fjall_now else river_calm
 		river.play(rng.randf() * river.stream.get_length())
-	g_river = lerpf(g_river, p.water * master * (.8 if fjall_now else .3), k)
+	g_river = lerpf(g_river, p.water * master * (.8 if fjall_now else .3) * enclosure.x, k)
 	wind_low.volume_db = linear_to_db(maxf(g_low, .0001)) - 5.0
 	wind_air.volume_db = linear_to_db(maxf(g_air, .0001)) - 7.0
 	river.volume_db = linear_to_db(maxf(g_river, .0001))
-	g_rain = lerpf(g_rain, p.rain * master, k)
+	g_rain = lerpf(g_rain, p.rain * master * enclosure.y, k)
 	rain.volume_db = linear_to_db(maxf(g_rain, .0001)) - 3.0
-	g_gutter = lerpf(g_gutter, maxf(p.rain * .8, p.drip * .35) * p.house * master, k)
+	g_gutter = lerpf(g_gutter, maxf(p.rain * .8, p.drip * .35) * p.house * master * enclosure.x, k)
 	gutter.volume_db = linear_to_db(maxf(g_gutter, .0001)) - 9.0
 	drip_t -= dt
 	if drip_t <= 0.0:  # drips: thick just after the rain, then one now and then
 		drip_t = lerpf(3.0, .22, p.drip) * rng.randf_range(.3, 1.7)
-		if p.drip > .04 and not p.mute: _play(small, drips[rng.randi() % DRIPS], rng.randf_range(-36.0, -24.0) + 5.0 * p.house, rng.randf_range(.8, 1.25))
+		if p.drip > .04 and not p.mute: _play(small, drips[rng.randi() % DRIPS], rng.randf_range(-36.0, -24.0) + 5.0 * p.house + outside_db, rng.randf_range(.8, 1.25))
 	for i in hop.size():  # each grasshopper sings a few phrases with its own voice and distance, then rests
 		hop[i] -= dt
 		if hop[i] > 0.0: continue
 		var sings := fmod(t * .05 + i * .37, 1.0) < .55
 		hop[i] = rng.randf_range(1.1, 2.6) if sings else rng.randf_range(3.0, 7.0)
-		if sings and p.hoppers > .05 and not p.mute: _play(small, hoppers[i % 2], [-27.0, -31.0, -34.0, -37.0][i] + linear_to_db(p.hoppers), [1.0, .9, 1.08, .95][i] + rng.randf_range(-.01, .01))
+		if sings and p.hoppers > .05 and not p.mute: _play(small, hoppers[i % 2], [-27.0, -31.0, -34.0, -37.0][i] + linear_to_db(p.hoppers) + outside_db, [1.0, .9, 1.08, .95][i] + rng.randf_range(-.01, .01))
 	var near := clampf(sin(t * .7) * .6 + sin(t * 1.9 + 1.0) * .5, 0.0, 1.0)  # it comes close, then drifts off
-	g_whine = lerpf(g_whine, clampf((p.midge - .3) / .5, 0.0, 1.0) * near * master, 1.0 - exp(-4.0 * dt))
+	g_whine = lerpf(g_whine, clampf((p.midge - .3) / .5, 0.0, 1.0) * near * master * enclosure.x, 1.0 - exp(-4.0 * dt))
 	whine.volume_db = linear_to_db(maxf(g_whine, .0001)) - 26.0
 	whine.pitch_scale = 1.0 + .03 * sin(t * 2.3)  # and the pitch shifts as it passes
 	var idx := int(p.phase * 2.0)  # two steps per cycle
@@ -146,7 +157,7 @@ func tick(dt: float, p: Dictionary) -> void:
 	bird_t -= dt
 	if bird_t <= 0.0:
 		bird_t = 8.0 + rng.randf() * 22.0
-		if (p.day or p.summer) and p.wind < .55 and p.snow < .6 and not p.hush and not p.mute: _play(one_shots, birds[rng.randi() % BIRDS], -20.0 + rng.randf() * 5.0, .95 + rng.randf() * .1)
+		if (p.day or p.summer) and p.wind < .55 and p.snow < .6 and not p.hush and not p.mute: _play(one_shots, birds[rng.randi() % BIRDS], -20.0 + rng.randf() * 5.0 + outside_db, .95 + rng.randf() * .1)
 	ring_t -= dt
 	if absf(p.ring) > 0.0 and ring_t <= 0.0:
 		ring_t = .05

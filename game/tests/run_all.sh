@@ -67,6 +67,10 @@ tests=(
   test_signs.gd
   test_dust.gd
   test_car.gd
+  test_drive_feel.gd
+  test_driver_view.gd
+  test_powertrain.gd
+  test_drive_audio.gd
   test_road.gd
   test_ditches.gd
 )

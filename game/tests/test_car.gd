@@ -106,3 +106,74 @@ func one(area: String, w: WorldView, t) -> void:
 	for junk in [[1.0], "x", ["a", 1, 2], [NAN, 0.0, 0.0], [1e9, 0.0, 0.0]]:
 		car.put(junk)
 		check(car.where() == car.home, "took %s" % [junk])
+	_check_driver_view(car)
+	_check_powertrain(car, t)
+	_check_layered_audio(car, t)
+
+
+func _check_driver_view(car) -> void:
+	car.get_in()
+	var cam := Camera3D.new()
+	var yaw: float = car.c.yaw
+	var p := {yaw = yaw + PI, pitch = -.08, x = 0.0, z = 0.0}
+	var look := Basis.from_euler(Vector3(p.pitch, PI, 0))
+	var body: Transform3D = car.c.node.transform
+	var road: Transform3D = car.c.road
+	car.gaze = null
+	car.sit(DT, cam, p, yaw, 12.0, 0.0, Vector3.ZERO)
+	var original := cam.transform
+	car.gaze = Car.DriverView.new()
+	car.sit(DT, cam, p, yaw, 12.0, 0.0, Vector3.ZERO)
+	check(cam.transform.is_equal_approx(original), "first steady driving view matches original")
+	var sprung := body * Transform3D(Basis.from_euler(Vector3(.035, 0, -.025)), Vector3(0, .01, 0))
+	car.c.node.transform = sprung
+	car.sit(DT, cam, p, yaw, 12.0, 0.0, Vector3.ZERO)
+	var full := sprung * Transform3D(look, Cabin.EYE)
+	var distance_from := func(a: Basis, b: Basis) -> float:
+		return Car.DriverView.separation(a.get_rotation_quaternion(), b.get_rotation_quaternion())
+	check(cam.position.distance_to(full.origin) < .0001, "steady eye stays on sprung body")
+	check(distance_from.call(cam.basis, original.basis) < distance_from.call(full.basis, original.basis), "steady view dampens extra sprung tilt")
+	var held_pose := cam.transform
+	for i in 30: car.sit(DT, cam, p, yaw, 12.0, 0.0, Vector3.ZERO, true)
+	check(cam.transform.is_equal_approx(held_pose), "held driving view stops settling")
+	car.c.node.transform = body
+	car.c.road = road
+	car.get_out()
+	check(not car.gaze.initialized, "parking clears gaze history")
+	cam.free()
+
+
+# Run against the actual player car and current world in CI, after original
+# behavior is checked. The numerical gearbox test needs no generated world.
+func _check_powertrain(car, traffic) -> void:
+	car.powertrain = Car.Powertrain.new()
+	car.feel = Car.DriveFeel.new()
+	car.get_in()
+	car.gas = 1.0
+	for i in 90:
+		var old: float = car.c.speed
+		car.drive(DT)
+		traffic._pose(car.c, traffic.hubs[car.TYPE], DT, (float(car.c.speed) - old) / DT, 0.0)
+	check(car.c.speed > 0.5 and car.c.gear == 1, "powertrain actually drives in first")
+	check(car.c.rpm == car.powertrain.rpm and car.c.rpm > Car.IDLE, "tachometer follows simulated motor")
+	check(car.c.engine_load > 0.5 and is_equal_approx(car.c.engine_gain_db, car.powertrain.gain_db(car.c.speed)), "publishes engine load and mix")
+	traffic.tick(0.0, car.c.node.position, false, false)
+	check(is_equal_approx(car.c.player.volume_db, car.c.engine_gain_db - traffic.muffle), "traffic uses opt-in motor gain")
+	car.get_out()
+	check(car.c.gear == 0 and car.c.rpm == Car.IDLE and car.c.engine_load == 0.0, "parked drivetrain reset")
+
+
+# Real world/traffic path, not just the pure audio target calculation.
+func _check_layered_audio(car, traffic) -> void:
+	car.enable_layered_audio()
+	var layers = car.c.drive_audio
+	check(layers.players.size() == 4 and not car.c.player.playing, "layered player replaces old composite loop")
+	car.get_in()
+	car.gas = 1.0
+	for i in 12: traffic.tick(DT, car.c.node.position, false, false)
+	check(layers.started and layers.gain.x > 0.01 and not car.c.player.playing, "traffic updates new motor and not old loop")
+	var held: Vector4 = layers.gain
+	traffic.tick(0.0, car.c.node.position, false, true)
+	check(layers.gain == held and layers.players.all(func(p): return p.volume_db <= -80.0), "muted tick freezes and silences layers")
+	car.get_out()
+	check(not layers.started and layers.gain == Vector4.ZERO, "park stops layered sound")

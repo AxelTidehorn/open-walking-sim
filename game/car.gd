@@ -5,6 +5,10 @@
 extends RefCounted
 
 const Cabin := preload("res://world/cabin.gd")
+const DriveFeel := preload("res://experiments/drive_feel.gd")
+const DriverView := preload("res://experiments/driver_view.gd")
+const Powertrain := preload("res://experiments/powertrain.gd")
+const DriveAudio := preload("res://experiments/drive_audio.gd")
 const TYPE := "estate90"  # another type needs a cabin of its own measures
 const PAINT := "#5a1e22"
 const DOOR := Vector3(1.5, 0, 0)  # where one stands having got out
@@ -29,6 +33,11 @@ var turn := 0.0
 var steer := 0.0
 var box := {}  # the obstacle it is while parked
 var cabin: Node3D
+# Experiment #203: use the same car/world/traffic; default remains unchanged.
+var powertrain = Powertrain.new("--drive-powertrain-report" in OS.get_cmdline_user_args()) if "--drive-powertrain=auto" in OS.get_cmdline_user_args() else null
+# The automatic is an extension of the weighted dynamics, not just a sound effect.
+var feel = DriveFeel.new() if powertrain != null or "--drive-feel=weighted" in OS.get_cmdline_user_args() else null
+var gaze = DriverView.new("--drive-view-report" in OS.get_cmdline_user_args()) if "--drive-view=steady" in OS.get_cmdline_user_args() else null
 
 
 func _init(world_: WorldView, traffic_) -> void:
@@ -41,8 +50,21 @@ func _init(world_: WorldView, traffic_) -> void:
 	traffic.enter(c)
 	c.player.unit_size = 1.5  # one sits a metre from the engine
 	c.player.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
-	c.player.play()
+	if "--drive-audio=layered" in OS.get_cmdline_user_args(): enable_layered_audio()
+	else: c.player.play()
 	put(home)
+
+
+func enable_layered_audio() -> void:
+	# Player car only. Keep the existing player object for traffic, but
+	# never play the old composite sound in parallel with the four layers.
+	if c.has("drive_audio"): return
+	c.player.stop()
+	c.player.volume_db = DriveAudio.FLOOR_DB
+	c.drive_audio = DriveAudio.new("--drive-audio-report" in OS.get_cmdline_user_args())
+	c.audio_surface = "road"
+	c.audio_load = 0.0
+	c.node.add_child(c.drive_audio)
 
 
 func put(at) -> void:  # parked at [x, z, yaw]: a saved walk's; anything else, or a place it cannot stand: where it starts from
@@ -71,6 +93,7 @@ func driving() -> bool: return not c.parked
 
 
 func get_in() -> void:
+	if gaze: gaze.reset()
 	world.unblock(box)
 	c.parked = false
 	if cabin == null:
@@ -90,10 +113,21 @@ func get_out() -> void:
 
 
 func _park() -> void:
+	if c.has("drive_audio"): c.drive_audio.reset()
+	if gaze: gaze.reset()
 	c.parked = true
 	c.speed = 0.0
 	gas = 0.0
 	turn = 0.0
+	if feel:
+		feel.reset()
+		steer = 0.0
+	if powertrain:
+		powertrain.reset()
+		c.rpm = powertrain.rpm
+		c.gear = 0  # parked; no drive state persisted to saves
+		c.engine_load = 0.0
+		c.engine_gain_db = powertrain.gain_db(0.0)
 	box = {x = c.pos.x, z = c.pos.y, r = c.yaw, hl = 2.25, hw = .9}
 	world.block(box)
 	traffic._pose(c, traffic.hubs[TYPE], 0, 0, 0)
@@ -109,26 +143,45 @@ func drive(dt: float) -> void:  # one frame, from Traffic.tick
 	c.foot = c.road.origin.y  # the level it is on: over or under a bridge
 	var v: float = c.speed
 	var grass := world.ground_kind(c.pos.x, c.pos.y) == "grass"
-	var a := 0.0
-	if gas > 0.0: a = gas * (7.0 if v < 0.0 else 3.4 * (1.0 - v / (FIELD if grass else TOP)))
-	elif gas < 0.0: a = gas * (7.0 if v > 0.0 else 2.0 * (1.0 + v / BACK))
-	if grass and absf(v) > FIELD: a -= signf(v) * 4.0
-	if gas == 0.0: v = move_toward(v, 0.0, (.5 + .02 * absf(v)) * dt)  # it rolls to a stop, and stands: nobody has to hold the brake on a hill
-	else: a -= 4.0 * c.road.basis.z.y  # uphill it is slower
-	var on := v + a * dt
-	v = 0.0 if v * on < 0.0 else on  # it stops before it goes the other way
-	steer = move_toward(steer, turn, (1.6 if turn != 0.0 else 2.6) * dt)
-	var bend := steer * minf(LOCK, GRIP / maxf(v * v, .1))
+	var gravel := not grass and (feel != null or c.has("drive_audio")) and world.on_gravel(c.pos)
+	if c.has("drive_audio"):
+		c.audio_surface = "grass" if grass else "gravel" if gravel else "road"
+		c.audio_load = absf(gas) if gas * v >= 0.0 else 0.0
+	var bend := 0.0
+	if feel:
+		var surface := DriveFeel.GRASS if grass else DriveFeel.GRAVEL if gravel else DriveFeel.ROAD
+		var next: Vector2 = feel.step(dt, v, gas, turn, c.road.basis.z.y, surface, powertrain)
+		v = next.x
+		bend = next.y
+		steer = feel.steer
+	else:
+		var a := 0.0
+		if gas > 0.0: a = gas * (7.0 if v < 0.0 else 3.4 * (1.0 - v / (FIELD if grass else TOP)))
+		elif gas < 0.0: a = gas * (7.0 if v > 0.0 else 2.0 * (1.0 + v / BACK))
+		if grass and absf(v) > FIELD: a -= signf(v) * 4.0
+		if gas == 0.0: v = move_toward(v, 0.0, (.5 + .02 * absf(v)) * dt)  # it rolls to a stop, and stands: nobody has to hold the brake on a hill
+		else: a -= 4.0 * c.road.basis.z.y  # uphill it is slower
+		var on := v + a * dt
+		v = 0.0 if v * on < 0.0 else on  # it stops before it goes the other way
+		steer = move_toward(steer, turn, (1.6 if turn != 0.0 else 2.6) * dt)
+		bend = steer * minf(LOCK, GRIP / maxf(v * v, .1))
 	# the rear axle rolls straight on, and the car turns about it
 	var rear: float = traffic.hubs[TYPE][0].z
 	var yaw: float = c.yaw + v * bend * dt
 	var pos: Vector2 = c.pos + Vector2(sin(c.yaw), cos(c.yaw)) * rear + Vector2(sin(yaw), cos(yaw)) * (v * dt - rear)
-	if v != 0.0 and _hits(pos, yaw, c.foot) and not _hits(c.pos, c.yaw, c.foot): v = 0.0  # already in something: let it out
+	if v != 0.0 and _hits(pos, yaw, c.foot) and not _hits(c.pos, c.yaw, c.foot): # already in something: let it out
+		v = 0.0
+		if feel: feel.acceleration = 0.0
 	else:
 		c.pos = pos
 		c.yaw = yaw
 	c.speed = v
-	c.rpm = move_toward(c.rpm, _revs(absf(v), gas != 0.0), 5000.0 * dt)
+	if powertrain:
+		c.rpm = powertrain.rpm
+		c.gear = powertrain.gear
+		c.engine_load = powertrain.load
+		c.engine_gain_db = powertrain.gain_db(v)
+	else: c.rpm = move_toward(c.rpm, _revs(absf(v), gas != 0.0), 5000.0 * dt)
 
 
 static func _revs(v: float, pulling: bool) -> float:  # shortcut: it changes gear by itself, earlier when it only rolls; give the player the lever if driving is to be more than getting there
@@ -136,13 +189,19 @@ static func _revs(v: float, pulling: bool) -> float:  # shortcut: it changes gea
 	return 6000.0 * v / GEARS[-1]
 
 
-func sit(dt: float, cam: Camera3D, player: Dictionary, was: float, hour: float, rain: float, shake: Vector3) -> void:  # the driver's eyes, after the car has moved; was: its yaw before
+func sit(dt: float, cam: Camera3D, player: Dictionary, was: float, hour: float, rain: float, shake: Vector3, held := false) -> void:  # the driver's eyes, after the car has moved; was: its yaw before
 	var ahead: float = c.yaw + PI
 	player.yaw = ahead + clampf(wrapf(player.yaw + c.yaw - was - ahead, -PI, PI), -LOOK, LOOK)
-	cam.transform = c.node.transform * Transform3D(Basis.from_euler(Vector3(player.pitch, player.yaw - c.yaw, 0) + shake), Cabin.EYE)
+	var look := Basis.from_euler(Vector3(player.pitch, player.yaw - c.yaw, 0) + shake)
+	if gaze:
+		# Only the gaze's tilt is filtered; the eye, car heading, cabin and
+		# player's input / camera exposure drift use the original pose path.
+		cam.transform = gaze.pose(0.0 if held else dt, c.yaw, c.road, c.node.transform, look, Cabin.EYE)
+	else: cam.transform = c.node.transform * Transform3D(look, Cabin.EYE)
 	player.x = cam.position.x
 	player.z = cam.position.z
-	cabin.tick(dt, atan(steer * minf(LOCK, GRIP / maxf(c.speed * c.speed, .1)) * 2.53) * RATIO, absf(c.speed) * 3.6, c.rpm, hour, rain)
+	var bend: float = feel.bend(c.speed) if feel else steer * minf(LOCK, GRIP / maxf(c.speed * c.speed, .1))
+	cabin.tick(dt, atan(bend * 2.53) * RATIO, absf(c.speed) * 3.6, c.rpm, hour, rain)
 
 
 func _hits(p: Vector2, yaw: float, foot: float) -> bool:  # would it stand in something there: a house, a fence, a post, another car, water, or off the map
