@@ -9,7 +9,7 @@ from collections import Counter
 import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
-from urban_surfaces import mapped_paver_square
+from urban_surfaces import mapped_pedestrian_yard
 
 BUILDING_TAGS = ("building:levels", "height", "roof:shape", "building:material",
                  "start_date", "building:use")
@@ -72,15 +72,16 @@ def audit_osm(root):
         candidate = None
         if shape == "closed_way" and t.get("area") != "no" and t.get("building") in (None, "no"):
             candidate = CANDIDATE_SURFACES.get(surface)
-            if surface == "paving_stones":
-                candidate = mapped_paver_square(t, refs, node_ids)
+            if surface in ("paving_stones", "asphalt", "gravel"):
+                candidate = mapped_pedestrian_yard(t, refs, node_ids)
         old_match = (surface in OLD_STONES and ("building" not in t)
                      and (t.get("area") == "yes" or t.get("place") == "square"))
         squares.append({"object": f"{kind}/{element.get('id')}", "name": t.get("name", ""),
                         "surface": surface or None, "geometry": shape,
                         "area_tag": t.get("area"), "old_stone_rule_matches": old_match,
                         "candidate_yard": candidate,
-                        "paver_import_rule_matches": bool(candidate == "sett_square")})
+                        "paver_import_rule_matches": bool(candidate == "sett_square"),
+                        "pedestrian_yard_import_rule_matches": bool(candidate in ("sett_square", "asphalt", "gravel"))})
     total = sum(building_counts.values())
     return {
         "building_objects": total,
@@ -98,7 +99,7 @@ def audit_osm(root):
         "notes": [
             "Counts are source objects, not deduplicated buildings; tag presence is not validation.",
             "Square candidates require explicit mapped geometry; multipolygon holes need separate handling.",
-            "Only the new paver import rule is implemented by this experiment. Asphalt and gravel are candidates only.",
+            "Explicit, complete ground-level pedestrian ways with paving stones, asphalt or gravel use the new import rule.",
             "Paving stones mapped to sett_square is a visual approximation, not a source fact.",
             "The old stone rule is a tag check only; it does not prove that the generator rendered a square."
         ],
