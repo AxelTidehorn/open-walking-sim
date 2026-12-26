@@ -103,6 +103,26 @@ class UrbanAuditTest(unittest.TestCase):
             self.assertEqual(world["r"][0][0], "pedestrian")
             self.assertEqual(world["height"], {"fixture": True})
 
+            plan = subprocess.run([sys.executable, "-E", "build_world.py",
+                                   "--urban-sample=56.8777,14.8091,250", "--urban-plan"],
+                                  cwd=d, text=True, capture_output=True, timeout=10)
+            self.assertEqual(plan.returncode, 0, plan.stderr)
+            extent = json.loads(plan.stdout)
+            self.assertEqual(extent["name"], "urban_sample")
+            self.assertEqual(extent["side_m"], 500)
+            self.assertEqual(extent["height_step_m"], 5)
+            west, south, east, north = extent["osm_bbox_wsen"]
+            self.assertLess(west, 14.8091)
+            self.assertGreater(east, 14.8091)
+            self.assertLess(south, 56.8777)
+            self.assertGreater(north, 56.8777)
+            for args in (["--urban-plan"], ["--urban-sample=56.8777,14.8091,900", "--urban-plan"],
+                         ["--urban-sample=56.8777,14.8091,250", "--tile=1,0"],
+                         ["--urban-sample=nan,14.8091,250", "--urban-plan"]):
+                bad = subprocess.run([sys.executable, "-E", "build_world.py", *args],
+                                     cwd=d, text=True, capture_output=True, timeout=10)
+                self.assertNotEqual(bad.returncode, 0)
+
     def test_empty(self):
         r = audit_osm(ET.fromstring("<osm/>"))
         self.assertIsNone(r["building_tag_coverage"]["height"]["percent_non_placeholder"])
