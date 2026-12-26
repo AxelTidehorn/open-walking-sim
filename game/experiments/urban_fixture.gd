@@ -28,3 +28,21 @@ static func data() -> Dictionary:
 		signals = [], towers = [], poi = [], ctl = [], stops = [], bus_lines = [],
 		bus_lines_source = "", bus_network = "", cover = {}
 	}
+
+# Stress case: same street and count, two touching pairs north and one south.
+# A one-metre alley and a partial shared edge are negative controls.
+static func joined_data() -> Dictionary:
+	var d := data()
+	var xs := [-55.0, -43.0, -30.0, -18.0]
+	for i in 4:
+		d.b[2 * i] = ["yes", rect(xs[i], 5, 12, 12), [2, 4, 3, 4][i]]
+		d.b[2 * i + 1] = ["yes", rect(xs[i], -17 if i != 3 else -15, 12, 12 if i != 3 else 10), [4, 2, 3, 4][i]]
+	return d
+
+# One narrow link has a complete mapped square edge, one is blocked by a
+# little mapped green area, and a third facade only partially faces the square.
+static func link_data() -> Dictionary:
+	var d := data()
+	d.areas[0][1] = rect(-62,-5,34,9.5)
+	d.areas.append(["park", rect(-41,4.6,10,.3)])
+	return d
