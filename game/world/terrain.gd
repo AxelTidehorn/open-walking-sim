@@ -32,6 +32,8 @@ const SIDE := 10.0  # how far beyond hw a bank can reach
 const ROAD_CLASSES := ["tertiary", "secondary", "residential", "unclassified", "living_street", "service", "cycleway"]  # roads that get their own level
 const ROAD_BLUR := 9.0  # a road's level is the ground averaged over this radius: it follows the slope, not every bump
 const GCELL := 24.0  # lookup cells for water and rail segments
+const SHORE := 6.0  # cells a water area's shore is looked up in, a whole share of GCELL
+const NEAR := 8.0  # and for ways and ditches, which reach a few metres
 
 var x0: float
 var step: float
@@ -41,7 +43,7 @@ var split := {}  # fine cells an underpass wall line may cross: their triangles 
 var split_pieces := {}  # [cell, triangle] -> its pieces, for height(): cutting one takes 0.1 ms, and the roads through an underpass ask thousands of times
 var fine := {}  # Vector2i cell -> PackedFloat32Array((F+1)^2) shaped heights
 var ditched := {}  # the shaped cells a ditch runs through: their grid is twice as fine, 2F x 2F (a ditch is hardly wider than a plain fine cell)
-var water := {}  # Vector2i lookup cell -> Array of [a, b, half_width, surface_a, surface_b]
+var water := {}  # Vector2i lookup cell -> Array of [a, b, half_width, surface_a, surface_b, and for a river or stream whether a bridge may narrow it]
 var org := Vector2.ZERO  # the tile's centre in the world: noise that shapes the water is asked at world positions, so tiles agree
 var edge := 0.0  # the tile's half width: water does not bend near it, so neighbouring tiles' clipped copies of a stream meet (meander)
 var joints := {}  # Vector2 -> true: the nodes where a waterway starts or ends, as in the data
@@ -93,15 +95,17 @@ func height(x: float, z: float) -> float:
 	var i := int(gx)
 	var j := int(gz)
 	var c := Vector2i(i, j)
-	if not fine.has(c):
+	var cell: Variant = fine.get(c)
+	if cell == null:
 		var k := j * n + i
 		var fx := gx - i
 		var fz := gz - j
 		var c00 := h[k]  # _tri, written out: this is asked millions of times
 		if fx >= fz: return c00 + fx * (h[k + 1] - c00) + fz * (h[k + n + 1] - h[k + 1])
 		return c00 + fz * (h[k + n] - c00) + fx * (h[k + n + 1] - h[k + n])
-	var f: PackedFloat32Array = fine[c]
-	var F := self.F * 2 if ditched.has(c) else self.F
+	var f: PackedFloat32Array = cell
+	var F := self.F
+	if f.size() != (F + 1) * (F + 1): F *= 2  # a ditched cell
 	var sx := minf((gx - i) * F, F - .001)
 	var sz := minf((gz - j) * F, F - .001)
 	var a := int(sx)
@@ -125,7 +129,11 @@ func height(x: float, z: float) -> float:
 			var r := _in_piece(piece, p)
 			if r[0] > best[0]: best = r
 		if not is_nan(best[1]): return best[1]
-	return _tri(f[k], f[k + 1], f[k + F + 1], f[k + F + 2], sx - a, sz - b)
+	var fx := sx - a
+	var fz := sz - b
+	var c00 := f[k]
+	if fx >= fz: return c00 + fx * (f[k + 1] - c00) + fz * (f[k + F + 2] - f[k + 1])
+	return c00 + fz * (f[k + F + 1] - c00) + fx * (f[k + F + 2] - f[k + F + 1])
 
 
 static func _in_piece(piece: Array, p: Vector2) -> Array:  # [how deep p lies in the (convex) piece, as its least barycentric weight; height there], NAN if outside
@@ -187,15 +195,21 @@ func _inside(p: Vector2) -> bool:  # within an underpass road's verge (half widt
 func cell_f(c: Vector2i) -> int: return F * 2 if ditched.has(c) else F  # a shaped cell is split this many times each way
 
 
-# the ground triangles of one coarse cell, in plan (for laying flat things on the ground)
-func cell_tris(i: int, j: int, coarse := false) -> Array:
+# the ground triangles of one coarse cell, in plan (for laying flat things on the ground); with r, hardly more than those by it
+func cell_tris(i: int, j: int, coarse := false, r := Rect2()) -> Array:
 	var c := Vector2i(i, j)
 	var k := 1 if coarse or not fine.has(c) else cell_f(c)
 	var s := step / k
+	var a := Vector2i.ZERO
+	var b := Vector2i(k, k)
+	if r != Rect2() and k > 1:
+		var o0 := Vector2(x0 + i * step, x0 + j * step)
+		a = Vector2i(((r.position - o0) / s - Vector2(.02, .02)).floor()).clampi(0, k)
+		b = Vector2i(((r.end - o0) / s + Vector2(.02, .02)).floor()).clampi(-1, k - 1) + Vector2i.ONE
 	var o := []
-	for b in k:
-		for a in k:
-			var p := Vector2(x0 + i * step + a * s, x0 + j * step + b * s)
+	for v in range(a.y, b.y):
+		for u in range(a.x, b.x):
+			var p := Vector2(x0 + i * step + u * s, x0 + j * step + v * s)
 			o.append(PackedVector2Array([p, p + Vector2(s, 0), p + Vector2(s, s)]))
 			o.append(PackedVector2Array([p, p + Vector2(s, s), p + Vector2(0, s)]))
 	return o
@@ -275,7 +289,10 @@ func shape(D: Dictionary) -> void:
 	_ditches(D)
 	# split every cell the shaping can reach (one cell of margin), then shape the fine grid
 	var cells := {}
+	var marked := {}  # a segment is listed in every lookup cell it reaches
 	var mark := func(a: Vector2, b: Vector2, reach: float) -> void:
+		if marked.has([a, b, reach]): return
+		marked[[a, b, reach]] = true
 		var r := Rect2(a, Vector2.ZERO).expand(b).grow(reach + step)
 		for j in range(maxi(floori((r.position.y - x0) / step), 0), mini(floori((r.end.y - x0) / step), n - 2) + 1):
 			for i in range(maxi(floori((r.position.x - x0) / step), 0), mini(floori((r.end.x - x0) / step), n - 2) + 1):
@@ -307,7 +324,7 @@ func shape(D: Dictionary) -> void:
 		for b in K + 1:
 			for a in K + 1:
 				var key := Vector2i(c.x * 2 * F + a * m, c.y * 2 * F + b * m)
-				if not done.has(key): done[key] = shaped(Vector2(x0 + (c.x + float(a) / K) * step, x0 + (c.y + float(b) / K) * step))
+				if not done.has(key): done[key] = shaped(Vector2(x0 + (c.x + float(a) / K) * step, x0 + (c.y + float(b) / K) * step), false, 0, K > F)
 				f.append(done[key])
 		if K > F:  # beside a plain cell, whose edge runs straight between every second of these points
 			for e in 4:
@@ -327,12 +344,14 @@ func _at_bridge(p: Vector2) -> bool:  # under or beside a bridge, where the wate
 	return false
 
 
-func shaped(p: Vector2, ignore_under := false, side := 0) -> float:  # side: -1 / 1 takes a point on a wall line as inside / outside
+func shaped(p: Vector2, ignore_under := false, side := 0, keep := false) -> float:  # side: -1 / 1 takes a point on a wall line as inside / outside
 	var g := h0(p.x, p.y)
 	var rd := near_road(p)
 	if rd.size():  # flat across the road, level along it; the verge blends back into the measured ground
 		g = lerpf(rd[1], g, smoothstep(0, clampf(absf(rd[1] - g) * 1.5, 1.5, ROAD_SHOULDER), rd[0]))
-	g -= ditch(p)
+	var dip := ditch(p)
+	if keep: dug[p] = dip
+	g -= dip
 	var r := near_rail(p)
 	if r.size():
 		var span := clampf(absf(r[1] - g) * 1.5, 3, RAIL_REACH - RAIL_HALF)
@@ -450,11 +469,18 @@ func under_at(p: Vector2, side := 0.0) -> Array:  # [underpass, arc length along
 
 
 func _hit(u: Dictionary, p: Vector2) -> Array:  # [distance to the underpass road, arc length of the nearest point, that point]
-	var best := [INF, 0.0, p]
-	for i in u.p.size() - 1:
-		var q := Geometry2D.get_closest_point_to_segment(p, u.p[i], u.p[i + 1])
-		if q.distance_to(p) < best[0]: best = [q.distance_to(p), u.arc[i] + q.distance_to(u.p[i]), q]
-	return best
+	var line: PackedVector2Array = u.p
+	var bd := INF
+	var bi := 0
+	var at := p
+	for i in line.size() - 1:
+		var q := Geometry2D.get_closest_point_to_segment(p, line[i], line[i + 1])
+		var d := q.distance_to(p)
+		if d < bd:
+			bd = d
+			bi = i
+			at = q
+	return [bd, u.arc[bi] + at.distance_to(line[bi]) if bd < INF else 0.0, at]
 
 
 # A tunnel way under a road rather than the railway (Jokkmokk: cycleways under the trunk road): the road is split where it crosses, and the piece
@@ -640,16 +666,16 @@ func _ditches(D: Dictionary) -> void:
 		var p := WorldGenerator.pts(e[1])
 		var plain: bool = e.size() < 4 or e[3] not in ["bridge", "tunnel"]
 		var hw: float = WorldGenerator.width(e) / 2 + (WorldGenerator.verge(e) if e[0] in DITCH_ROADS else WorldGenerator.shoulder(e) if e[0] in ROAD_CLASSES else .3)
-		for i in p.size() - 1: _add(ditch_segs, p[i], p[i + 1], [p[i], p[i + 1], hw, plain and e[0] in DITCH_ROADS and WorldGenerator.reach(e) < 6.0, DITCH_WALK if WorldGenerator.reach(e) > 0.0 else DITCH_HOUSE, maxf(WorldGenerator.CORNER_R.get(e[0], 4.0) - .9, ROAD_SHOULDER)], hw + ROAD_SHOULDER + 2.0)
+		for i in p.size() - 1: _add(ditch_segs, p[i], p[i + 1], [p[i], p[i + 1], hw, plain and e[0] in DITCH_ROADS and WorldGenerator.reach(e) < 6.0, DITCH_WALK if WorldGenerator.reach(e) > 0.0 else DITCH_HOUSE, maxf(WorldGenerator.CORNER_R.get(e[0], 4.0) - .9, ROAD_SHOULDER)], hw + ROAD_SHOULDER + 2.0, NEAR)
 		for q: Vector2 in [p[0], p[-1]]:
 			var turn: float = WorldGenerator.TURN_R.get(e[0], 0.0)
-			if turn > 0.0 and met.get(q, 0) == 1: _add(ditch_segs, q, q, [q, q, turn, false], turn + 3.0)
+			if turn > 0.0 and met.get(q, 0) == 1: _add(ditch_segs, q, q, [q, q, turn, false], turn + 3.0, NEAR)
 	for l in field_lines: _add(field_segs, l[0], l[1], l, FIELD_DITCH)
 	for e in D.areas:
 		if e[0] != "parking" and not WorldGenerator.YARDS.has(e[0]): continue
 		var p := WorldGenerator.pts(e[1])
-		for i in p.size() - 1: _add(ditch_segs, p[i], p[i + 1], [p[i], p[i + 1], 1.0, false], ROAD_SHOULDER + 3.0)
-	for s in D.get("stops", []): _add(ditch_segs, Vector2(s[2], s[3]), Vector2(s[2], s[3]), [Vector2(s[2], s[3]), Vector2(s[2], s[3]), 9.0, false], 12.0)
+		for i in p.size() - 1: _add(ditch_segs, p[i], p[i + 1], [p[i], p[i + 1], 1.0, false], ROAD_SHOULDER + 3.0, NEAR)
+	for s in D.get("stops", []): _add(ditch_segs, Vector2(s[2], s[3]), Vector2(s[2], s[3]), [Vector2(s[2], s[3]), Vector2(s[2], s[3]), 9.0, false], 12.0, NEAR)
 	for b in D.get("b", []):
 		for q in WorldGenerator.pts(b[1]):
 			_add(house_pts, q, q, [q], DITCH_WALK + 8.0)
@@ -678,17 +704,24 @@ func _ditch_cells(cells: Dictionary) -> void:  # the shaped cells a ditch runs t
 					for off in [.1, 1.5, 2.9]: dig.call(q + out * side * (s[2] + off))
 
 
+var dug := {}  # Vector2 -> ditch() at the points of the ditched cells: the ground's colours and water ask for the same again (_ground clears it)
+
+
 func ditch(p: Vector2) -> float:  # how much a ditch lowers the ground at p
+	return dug[p] if dug.has(p) else _ditch(p)
+
+
+func _ditch(p: Vector2) -> float:
 	var d := INF  # to the edge of the nearest road with ditches, and of the nearest way without
 	var other := INF
 	var room := 0.0  # to the houses
 	var near := []  # [distance, direction, radius] of the roads close by
-	for s in ditch_segs.get(_gc(p), []):
+	for s in ditch_segs.get(Vector2i((p / NEAR).floor()), []):
 		var l: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, s[0], s[1])) - s[2]
 		if s[3]:
 			if l < s[5]: room = maxf(room, s[4])
-			var u: Vector2 = s[0].direction_to(s[1])
 			if l < s[5]:
+				var u: Vector2 = s[0].direction_to(s[1])
 				for o in near:  # round the corner where two roads meet, as their asphalt goes
 					var r: float = minf(s[5], o[2])
 					if absf(u.cross(o[1])) > .4 and maxf(l, o[0]) < r: d = minf(d, r - Vector2(r - l, r - o[0]).length())
@@ -724,10 +757,10 @@ func ditch(p: Vector2) -> float:  # how much a ditch lowers the ground at p
 	return DITCH * k
 
 
-func _add(grid: Dictionary, a: Vector2, b: Vector2, item: Array, reach: float) -> void:
+func _add(grid: Dictionary, a: Vector2, b: Vector2, item: Array, reach: float, cell := GCELL) -> void:
 	var r := Rect2(a, Vector2.ZERO).expand(b).grow(reach)
-	for x in range(floori(r.position.x / GCELL), floori(r.end.x / GCELL) + 1):
-		for y in range(floori(r.position.y / GCELL), floori(r.end.y / GCELL) + 1):
+	for x in range(floori(r.position.x / cell), floori(r.end.x / cell) + 1):
+		for y in range(floori(r.position.y / cell), floori(r.end.y / cell) + 1):
 			var c := Vector2i(x, y)
 			if not grid.has(c): grid[c] = []
 			grid[c].append(item)
@@ -767,7 +800,11 @@ func _water(D: Dictionary) -> void:
 	for L in lines:
 		var p: PackedVector2Array = L[0]
 		var levs: PackedFloat32Array = L[2]
-		for i in p.size() - 1: _add(water, p[i], p[i + 1], [p[i], p[i + 1], L[1], levs[i], levs[i + 1]], L[1] * 1.3 + BANK + 1)
+		for i in p.size() - 1:
+			var bridged := bridge_spans.any(func(bs: Array) -> bool:
+				var pq := Geometry2D.get_closest_points_between_segments(p[i], p[i + 1], bs[0], bs[1])
+				return pq[0].distance_to(pq[1]) < 17.0)
+			_add(water, p[i], p[i + 1], [p[i], p[i + 1], L[1], levs[i], levs[i + 1], bridged], L[1] * 1.3 + BANK + 1)
 	for wk in D.water.size():
 		var poly := WorldGenerator.pts(D.water[wk])
 		poly.remove_at(poly.size() - 1)
@@ -861,7 +898,7 @@ func _lake(poly: PackedVector2Array, levs: PackedFloat32Array, D: Dictionary, wk
 		for y in range(floori(r.position.y / GCELL), floori(r.end.y / GCELL) + 1):
 			var c := Vector2i(x, y)
 			if not side.has(c) and WorldGenerator.in_poly((Vector2(c) + Vector2(.5, .5)) * GCELL, bent): side[c] = 1
-	wpolys.append([bent, r, side])
+	wpolys.append([bent, r, side, {}])
 	for i in bent.size():
 		var k := (i + 1) % bent.size()
 		_add(water, bent[i], bent[k], [bent[i], bent[k], 0.0, blev[i], blev[k]], 30.0)  # wide reach: inside a river area the nearest edge may be far
@@ -909,7 +946,13 @@ func in_water_area(p: Vector2) -> bool:  # inside a lake or a mapped river area 
 
 func _in_wpoly(p: Vector2, wp: Array) -> bool:
 	var st: int = wp[2].get(_gc(p), 0)
-	return st == 1 or (st == 2 and WorldGenerator.in_poly(p, wp[0]))
+	if st != 2: return st == 1
+	var c := Vector2i((p / SHORE).floor())  # where a shore passes, the same again in smaller cells, as they are asked for
+	if not wp[3].has(c):
+		var box := Rect2(Vector2(c) * SHORE, Vector2.ONE * SHORE).grow(.1)
+		var crossed: bool = water.get(_gc(p), []).any(func(s: Array) -> bool: return s[2] == 0.0 and box.intersects(Rect2(s[0], Vector2.ZERO).expand(s[1]).grow(.01)))
+		wp[3][c] = 2 if crossed else int(WorldGenerator.in_poly(box.get_center(), wp[0]))
+	return wp[3][c] == 1 or (wp[3][c] == 2 and WorldGenerator.in_poly(p, wp[0]))
 
 
 func near_water(p: Vector2) -> Array:
@@ -921,7 +964,7 @@ func near_water(p: Vector2) -> Array:
 		var d: float = p.distance_to(c)
 		if s[2] > 0:
 			if d - s[2] * 1.31 >= best: continue  # too far off to win at its widest (wobble), so spare working out how wide it is
-			d -= water_hw(c, s[2]) * wobble(c + org, signf((s[1] - s[0]).cross(p - c)))
+			d -= (water_hw(c, s[2]) if s[5] else s[2]) * wobble(c + org, signf((s[1] - s[0]).cross(p - c)))
 		if d < best:
 			best = d
 			surf = lerpf(s[3], s[4], c.distance_to(s[0]) / maxf(s[0].distance_to(s[1]), .01))
@@ -972,7 +1015,7 @@ func _roads(D: Dictionary) -> void:
 			g[i] = sum / (2 * k + 1)
 		f = g
 		var hw: float = WorldGenerator.width(e) / 2 + WorldGenerator.shoulder(e)
-		for i in p.size() - 1: _add(road_segs, p[i], p[i + 1], [p[i], p[i + 1], f[i], f[i + 1], hw], hw + ROAD_SHOULDER)
+		for i in p.size() - 1: _add(road_segs, p[i], p[i + 1], [p[i], p[i + 1], f[i], f[i + 1], hw], hw + ROAD_SHOULDER, NEAR)
 
 
 # A bridge stands on its roads, not in the valley (D-008). The water's channel and the banks lower the ground at a bridge's end, and the roads used to
@@ -1016,7 +1059,7 @@ func near_road(p: Vector2) -> Array:
 	var f := 0.0
 	var sum := 0.0
 	var cnt := 0
-	for s in road_segs.get(_gc(p), []):
+	for s in road_segs.get(Vector2i((p / NEAR).floor()), []):
 		var c := Geometry2D.get_closest_point_to_segment(p, s[0], s[1])
 		var d: float = p.distance_to(c) - s[4]
 		if d > 0 and d >= best: continue
