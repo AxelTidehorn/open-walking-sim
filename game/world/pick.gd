@@ -44,8 +44,8 @@ static func _mul(a: int, b: int) -> int:  # a * b mod 2^32 without passing 2^48
 static func _mix(x: int) -> int:  # lowbias32 (Chris Wellons)
 	x &= M
 	x ^= x >> 16
-	x = _mul(x, 0x7feb352d)
+	x = (x * 0x7feb352d) & M  # under 2^63
 	x ^= x >> 15
-	x = _mul(x, 0x846ca68b)
+	x = (x * 0xa68b + (((x * 0x846c) & 0xFFFF) << 16)) & M  # _mul, written out: this is asked millions of times
 	x ^= x >> 16
 	return x

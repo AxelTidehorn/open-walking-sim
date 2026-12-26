@@ -221,14 +221,21 @@ func tri(cls: int, col: Color, vs: Array) -> void:
 			near_geo[c][0].append(v)
 			near_geo[c][1].append(col)
 		return
+	_lay(cls, col, PackedVector3Array(vs))
+
+
+func quad(cls: int, col: Color, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	if to_near and cls == INTERIOR: tri(cls, col, [a, b, c, a, c, d])
+	else: _lay(cls, col, PackedVector3Array([a, b, c, a, c, d]))
+
+
+func _lay(cls: int, col: Color, v: PackedVector3Array) -> void:  # triangles of one colour, all at once
 	if not geo.has(cls): geo[cls] = [PackedVector3Array(), PackedColorArray()]
-	var to: Array = geo[cls]
-	for v in vs:
-		to[0].append(v)
-		to[1].append(col)
-
-
-func quad(cls: int, col: Color, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void: tri(cls, col, [a, b, c, a, c, d])
+	var c := PackedColorArray()
+	c.resize(v.size())
+	c.fill(col)
+	geo[cls][0].append_array(v)
+	geo[cls][1].append_array(c)
 
 
 static func area(p: PackedVector2Array) -> float:
@@ -577,8 +584,8 @@ func walk_height(x: float, z: float, from := INF) -> float:
 	return h
 
 
-func add_dock(start: Vector2, end: Vector2, deck_y: float) -> void:
-	decks.append([PackedVector2Array([start, end]), .945, func(_q): return deck_y])
+func add_dock(start: Vector2, end: Vector2, y: float) -> void:
+	decks.append([PackedVector2Array([start, end]), .945, WorldGenerator.deck_y.bind({y = y}, terrain)])
 
 
 func on_deck(q: Vector2, m := 0.0) -> bool:  # on a bridge deck, or within m of its railings
@@ -691,9 +698,18 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 	var s := terrain.step
 	var x0 := terrain.x0
 	var lim := terrain.n - 2
-	var at := func(q: Vector2) -> Vector3: return Vector3(q.x, (yf.call(q) if yf.is_valid() else height(q.x, q.y)) + dy + (dyf.call(q) if dyf.is_valid() else 0.0), q.y)
+	var own := yf.is_valid()
+	var T := terrain
+	var more := dyf.is_valid()
+	var laid := PackedVector3Array()
+	var i0 := floori((r.position.x - x0) / s)
+	var i1 := floori((r.end.x - x0) / s)
+	var j0 := floori((r.position.y - x0) / s)
+	var j1 := floori((r.end.y - x0) / s)
+	var known := {}  # corner -> where it lies
+	var small := i1 - i0 < 2 and j1 - j0 < 2  # all its cells are on its outline or beside it
 	var edge := {}  # the cells the outline passes (and their neighbours): only there is it cut; the cells inside are taken whole, the ones outside skipped
-	for n in poly.size():
+	for n in 0 if small else poly.size():
 		var p0 := poly[n]
 		var p1 := poly[(n + 1) % poly.size()]
 		for m in ceili(p0.distance_to(p1) / (s * .5)) + 1:
@@ -701,36 +717,45 @@ func _drape(poly: PackedVector2Array, cls: int, col: Color, dy: float, yf := Cal
 			var ci := floori((q.x - x0) / s)
 			var cj := floori((q.y - x0) / s)
 			for dj in 3: for di in 3: edge[Vector2i(ci + di - 1, cj + dj - 1)] = true
-	for j in range(clampi(floori((r.position.y - x0) / s), 0, lim), clampi(floori((r.end.y - x0) / s), 0, lim) + 1):
-		for i in range(clampi(floori((r.position.x - x0) / s), 0, lim), clampi(floori((r.end.x - x0) / s), 0, lim) + 1):
+	for j in range(clampi(j0, 0, lim), clampi(j1, 0, lim) + 1):
+		var inside := -1  # of the cell before, which holds until the outline is crossed; -1: ask
+		for i in range(clampi(i0, 0, lim), clampi(i1, 0, lim) + 1):
 			var c0 := Vector2(x0 + i * s, x0 + j * s)
-			var tris: Array = terrain.cell_tris(i, j) if not yf.is_valid() else terrain.cell_tris(i, j, true)  # a set height needn't follow the fine ground
 			var parts: Array
-			if edge.has(Vector2i(i, j)):
+			if small or edge.has(Vector2i(i, j)):
 				var cell := PackedVector2Array([c0 - Vector2(.01, .01), c0 + Vector2(s + .01, -.01), c0 + Vector2(s + .01, s + .01), c0 + Vector2(-.01, s + .01)])
 				parts = Geometry2D.intersect_polygons(poly, cell)
-			elif in_poly(c0 + Vector2(s, s) / 2, poly):
+				inside = -1
+			else:
+				if inside < 0: inside = int(in_poly(c0 + Vector2(s, s) / 2, poly))
+				if inside == 0: continue
 				parts = [null]
-			else: continue
 			for part in parts:
 				var pr := Rect2()
 				if part != null:
 					pr.position = part[0]
 					for q in part: pr = pr.expand(q)
-				for t in tris:
+				for t in terrain.cell_tris(i, j, own, pr):  # a set height needn't follow the fine ground
 					if part != null and (t[0].x > pr.end.x + .01 or t[1].x < pr.position.x - .01 or t[0].y > pr.end.y + .01 or t[2].y < pr.position.y - .01): continue  # beside it: nothing to cut
 					for piece in ([t] if part == null else Geometry2D.intersect_polygons(part, t)):
 						var ix := Geometry2D.triangulate_polygon(Transform2D(0, -piece[0]) * piece)  # near its own corner: a kilometre from the origin 32-bit floats made pieces under 0.06 m² flat, and they were dropped (thin lines of grass)
 						if ix.is_empty(): continue
-						var v := []  # each corner once
-						for q in piece: v.append(at.call(q))
-						for k in range(0, ix.size(), 3): tri(cls, col, [v[ix[k]], v[ix[k + 1]], v[ix[k + 2]]])
+						var v := PackedVector3Array()  # each corner once
+						for q in piece:  # the pieces round it share it
+							var o: Variant = known.get(q)
+							if o == null:
+								o = Vector3(q.x, (yf.call(q) if own else T.height(q.x, q.y)) + dy + (dyf.call(q) if more else 0.0), q.y)
+								known[q] = o
+							v.append(o)
+						for k in ix: laid.append(v[k])
+	if laid.size(): _lay(cls, col, laid)
 
 
 var bell_nodes := []  # D.towers
 var panes := []  # every window: [the middle of its sill, outward, whether one sees in, floor, building], for what stands in it (Yule)
 var eaves := []  # where gutters hang (Gutters)
 var halls: Halls
+var graves := []  # churches.gd graves, for the lanterns (town/places.gd)
 var churches: RefCounted  # Churches: what each church looks like, and the churchyard walls
 var timings := {}  # phase -> ms of the last build(), for the bench (tests/bench.sh) and tests/test_generator.gd
 var _lap_t := 0
@@ -857,6 +882,7 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("fences, vegetation")
 	_stone_walls()
 	churches.yards()
+	graves = churches.graves
 	Gutters.draw(self)
 	_fields(D)
 	_lap("walls, fields")
@@ -3273,9 +3299,24 @@ func _covers(s: Array, q: Vector2) -> bool:  # a piece of road ends square, a qu
 	return (q - s[0]).dot(u) > -seg_w(s) / 4 and (q - s[1]).dot(u) < seg_w(s) / 4
 
 
+var _over := {}  # lookup cell -> the pieces of other ways that lie over the one asked about, mostly none
+var _over_of := []
+
+
 func _dip(q: Vector2, y: float, wi := -1, dir := Vector2.ZERO) -> float:
-	for s in seg_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
-		if s[3] != wi and seg_dist(q, s[0], s[1]) < seg_w(s) / 2 and not _stops_at(s[3], q) and (_lift(roads[s[3]]) > y + .001 or (wi >= 0 and _on_top(s[3], wi, (s[1] - s[0]).normalized(), dir) and _covers(s, q))): return minf(.005 - y, 0.0)
+	if _over_of != [y, wi, dir]:
+		_over_of = [y, wi, dir]
+		_over.clear()
+	var c := Vector2i(floori(q.x / CELL), floori(q.y / CELL))
+	if not _over.has(c):
+		_over[c] = []
+		for s in seg_grid.get(c, []):
+			if s[3] == wi: continue
+			var above := _lift(roads[s[3]]) > y + .001
+			if above or (wi >= 0 and _on_top(s[3], wi, (s[1] - s[0]).normalized(), dir)): _over[c].append([s, above, seg_w(s) / 2])
+	for o in _over[c]:
+		var s: Array = o[0]
+		if seg_dist(q, s[0], s[1]) < o[2] and not _stops_at(s[3], q) and (o[1] or _covers(s, q)): return minf(.005 - y, 0.0)
 	return 0.0
 
 
@@ -3775,14 +3816,15 @@ func _sags(a: Vector2, b: Vector2) -> bool:
 
 # whether the ground rises more than 1 cm above the quad q laid flat on it (as quad() splits it), sampled every ~1/6 of it
 func _bulges(q: PackedVector2Array) -> bool:  # would the ground show through the flat quad q (drawn as triangles 0-1-2 and 0-2-3)?
+	var T := terrain
 	var a := q[0]
 	var b := q[1] - a
 	var c := q[2] - a
 	var e := q[3] - a
-	var ya := height(a.x, a.y)
-	var yb := height(q[1].x, q[1].y) - ya
-	var yc := height(q[2].x, q[2].y) - ya
-	var ye := height(q[3].x, q[3].y) - ya
+	var ya := T.height(a.x, a.y)
+	var yb := T.height(q[1].x, q[1].y) - ya
+	var yc := T.height(q[2].x, q[2].y) - ya
+	var ye := T.height(q[3].x, q[3].y) - ya
 	var den1 := b.x * c.y - c.x * b.y
 	var den2 := c.x * e.y - e.x * c.y
 	var flat1 := absf(den1) < 1e-9
@@ -3811,7 +3853,7 @@ func _bulges(q: PackedVector2Array) -> bool:  # would the ground show through th
 				var pz := x0 + j * g
 				var dx := px - a.x
 				var dy := pz - a.y
-				var over := height(px, pz) - ya - .0099
+				var over := T.height(px, pz) - ya - .0099
 				if over > (dx * c.y - c.x * dy) / den1 * yb + (b.x * dy - dx * b.y) / den1 * yc or over > (dx * e.y - e.x * dy) / den2 * yc + (c.x * dy - dx * c.y) / den2 * ye:
 					clear = false
 					break
@@ -3831,12 +3873,12 @@ func _bulges(q: PackedVector2Array) -> bool:  # would the ground show through th
 			var u := (d.x * c.y - c.x * d.y) / den1
 			var v := (b.x * d.y - d.x * b.y) / den1
 			if u >= -1e-4 and v >= -1e-4 and u + v <= 1 + 1e-4:
-				if height(p.x, p.y) > ya + yb * u + yc * v + .01: return true
+				if T.height(p.x, p.y) > ya + yb * u + yc * v + .01: return true
 				continue
 		if flat2: continue
 		var u := (d.x * e.y - e.x * d.y) / den2
 		var v := (c.x * d.y - d.x * c.y) / den2
-		if u >= -1e-4 and v >= -1e-4 and u + v <= 1 + 1e-4 and height(p.x, p.y) > ya + yc * u + ye * v + .01: return true
+		if u >= -1e-4 and v >= -1e-4 and u + v <= 1 + 1e-4 and T.height(p.x, p.y) > ya + yc * u + ye * v + .01: return true
 	return false
 
 
@@ -3878,13 +3920,23 @@ func _deck(p: PackedVector2Array, camber := NAN) -> Callable:
 	var ha := terrain.shaped(a)  # the exact level, not height(): the ground mesh's 2.5 m cells slope down into the valley between the bank and the end
 	var hb := terrain.shaped(b)
 	var rise := clampf(a.distance_to(b) * .04, .2, .8) if is_nan(camber) else camber  # camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
-	var ground := terrain  # decks live on this generator. Capture only the terrain so the tile can be released.
-	return func(q: Vector2) -> float:
-		var t := clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), .01), 0, 1)
-		var g := ground.height(q.x, q.y)  # never under the bank: nor under it within a ground cell round, where the deck's triangles span the ground's
-		var inner := minf(t, 1 - t) * a.distance_to(b) > 2.0  # not at the ends, which stand on the abutment (and the bank of a short deck over a cut beside them)
-		if inner: for o: Vector2 in [Vector2(1.25, 0), Vector2(-1.25, 0), Vector2(0, 1.25), Vector2(0, -1.25)]: g = maxf(g, ground.height(q.x + o.x, q.y + o.y))
-		return maxf(lerpf(ha, hb, t) + rise * 4 * t * (1 - t), g)  # (Bräcke: a bridge's end over a rising bank had the grass through its road)
+	return deck_y.bind({a = a, b = b, ha = ha, hb = hb, rise = rise}, terrain)
+
+
+static func deck_y(q: Vector2, d: Dictionary, ground: Terrain) -> float:  # a deck's height at q. What it is made of is plain numbers, so it can be kept (kept.gd); static: the tile can be released
+	if d.has("y"): return d.y
+	var a: Vector2 = d.a
+	var b: Vector2 = d.b
+	var t := clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), .01), 0, 1)
+	var g := ground.height(q.x, q.y)  # never under the bank: nor under it within a ground cell round, where the deck's triangles span the ground's
+	var inner := minf(t, 1 - t) * a.distance_to(b) > 2.0  # not at the ends, which stand on the abutment (and the bank of a short deck over a cut beside them)
+	if inner: for o: Vector2 in [Vector2(1.25, 0), Vector2(-1.25, 0), Vector2(0, 1.25), Vector2(0, -1.25)]: g = maxf(g, ground.height(q.x + o.x, q.y + o.y))
+	var y := maxf(lerpf(d.ha, d.hb, t) + d.rise * 4 * t * (1 - t), g)  # (Bräcke: a bridge's end over a rising bank had the grass through its road)
+	if d.has("high"):
+		var l := a.distance_to(b)
+		var s := (q - a).dot((b - a) / l)
+		y += HIGH * clampf(minf(s, l - s) / RAMP_IN, 0, 1)
+	return y
 
 
 func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck edge, railings with posts
@@ -3927,11 +3979,7 @@ func _footbridge(p: PackedVector2Array, high := false) -> void:  # high: a large
 	var hung := l > SUSPENSION and not high
 	var deck := _deck(PackedVector2Array([a, b]), .45 if hung else 0.0)
 	var u := (b - a) / l
-	if high:
-		var low := deck
-		deck = func(q: Vector2) -> float:
-			var s := (q - a).dot(u)
-			return low.call(q) + HIGH * clampf(minf(s, l - s) / RAMP_IN, 0, 1)
+	if high: deck.get_bound_arguments()[0].high = true
 	var w := 1.6 if high else FOOT_W
 	decks.append([PackedVector2Array([a, b]), w / 2 + .1, deck])
 	var n := Vector2(-u.y, u.x) * w / 2
@@ -4403,6 +4451,7 @@ func _ground(D: Dictionary) -> void:
 						v.append(fp[idx])
 						c.append(fc[idx])
 	out.meshes.append({cls = GRASS, verts = v, cols = c})
+	terrain.dug.clear()
 	if nrm.size():
 		nrm.resize(v.size())
 		uvs.resize(v.size())
@@ -5462,6 +5511,7 @@ const CROWN_R := [2.6, 3.7, 2.5, 2.5, 5.0, 3.6, 2.7, 2.5]  # per kind, measured 
 const TRUNK_R := [.7, .2, .15, .2, .32, .2, .16, .12]  # what one walks into; the spruce's is its low branches
 const MIN_TREE := .55
 var trees := []  # per kind: [x, z, size] of each tree
+var trees_at := {}  # lookup cell -> [kind, tree] once they are all planted, for the lights in one per garden (yule_town.gd)
 var tree_grid := {}  # 8 m cell -> [position, crown radius] of the trees planted so far
 # birch and pine are picked by place (_hash), not by the random stream: the draws, and so everything placed after the
 # trees, stay as they were before there were birches and pines. Shares per NMD forest class: the leafy part of a stand

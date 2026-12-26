@@ -18,6 +18,7 @@ var finches := false  # show_finches()
 var tiles := []  # {k, gen, o: Vector2 its centre, half, sides, map, grids, node, water, mats}: the place's loaded squares, each built in its own metres (Areas tiles); the first is the place's own and stays
 var into: Node3D  # the layer the tile being added draws into: moved to the tile's centre
 var spawn := Vector3.ZERO
+var built_dir := ""  # where built tiles are kept between runs (kept.gd); "": nowhere, every tile is built
 var keep_build := false  # true: the generators keep their mesh arrays after build() (tests that inspect them)
 var solids := {}  # 4 m cell -> [PackedVector2Array, Rect2] of the houses that reach into it, grown by the walker's radius (the first tile's; each tile has its own, t.grids)
 var obstacles: Array = []  # boxes {x, z, r, hl, hw}: parked cars, benches and the like (traffic.gd reads them too)
@@ -176,13 +177,29 @@ func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of th
 	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % _tile_name(k)))
 	if not fjall_place: Edits.lay(D, Edits.read(_tile_name(k)))
 	var g: WorldGenerator = FjallGenerator.new() if fjall_place else WorldGenerator.new()
-	var W: Dictionary = g.build(D)
+	var key := "" if built_dir == "" else Kept.key(D, place, avail.keys())
+	var path := "%s/%s.tile" % [built_dir, _tile_name(k)]
+	var had := {} if key == "" else Kept.read(path, key, g, D)
+	var W: Dictionary = g.build(D) if had.is_empty() else g.out
 	var oa: Array = D.area.get("origin", [0, 0])
 	var t := {k = k, gen = g, o = Vector2(oa[0], oa[1]), half = float(D.height.get("half", -float(D.height.x0))), sides = [], water = PackedVector3Array(), mats = [],
 		grids = {solids = {}, walls = {}, obst = {}}, map = {r = D.r, b = D.b, poi = D.poi, rail = D.rail, base = float(D.height.get("base_masl", 0.0))}}  # map: what the paper map draws (map.gd)
 	if k == Vector2i.ZERO and fjall_place and not (g as FjallGenerator).rings.is_empty(): far = g
+	if had: t.merge(had, true)
+	else: _fit(W, t, g)
+	if key and not had: Kept.save(path, key, g, t)
+	var out := {t = t, W = W, ms = 0}
+	if not water.is_empty():  # streamed: the mirror's height grid with this tile's water too, done here rather than in a frame
+		water[0].append_array(t.water)
+		water[1].append_array(t.flow)
+		out.water = _water_image(water)
+	out.ms = Time.get_ticks_msec() - t0
+	return out
+
+
+func _fit(W: Dictionary, t: Dictionary, g: WorldGenerator) -> void:  # a built tile fitted to the ring and cut for drawing
 	if far:
-		for s in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: if not avail.has(k + s): t.sides.append(Vector2(s))
+		for s in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: if not avail.has(t.k + s): t.sides.append(Vector2(s))
 		_meet_far(W, t)
 	for m in W.meshes:
 		if m.cls == WorldGenerator.WATER:
@@ -196,13 +213,6 @@ func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of th
 		c.fill(Color("#26282c"))
 		m.pieces = _cut(Mesh.PRIMITIVE_LINES, m.verts, c)
 	t.ao = _ao_image(W, g)
-	var out := {t = t, W = W, ms = 0}
-	if not water.is_empty():  # streamed: the mirror's height grid with this tile's water too, done here rather than in a frame
-		water[0].append_array(t.water)
-		water[1].append_array(t.flow)
-		out.water = _water_image(water)
-	out.ms = Time.get_ticks_msec() - t0
-	return out
 
 
 func _water_now() -> Array:  # [the water's vertices, the rivers' and streams' stretches (terrain.flow_segs)] of the tiles in
