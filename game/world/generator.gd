@@ -14,6 +14,7 @@ extends RefCounted
 
 const Birds := preload("res://world/birds.gd")
 const StreetWear := preload("res://world/street_wear.gd")
+const UrbanFrontage := preload("res://world/urban_frontage.gd")
 
 # material classes (world.gdshader reads them as `cls`)
 const WIN := 1
@@ -100,6 +101,9 @@ var foot_grid := {}  # Vector2i cell -> the map's footprints there, for _front
 var sketch := false  # only what stands on the plots, for the map editor (outline)
 var solid_look := []  # per solid: what Region.looks made of the building, {} without
 var yard := {}  # house -> [its plot, the nearest point on a road], for what stands in the garden (Places.outhouses)
+# Opt-in only on a fresh generator in the urban experiment. Never selected by the normal place picker.
+var urban_district := Rect2()
+var urban_report := {}
 var solid_kind := []  # per solid: "house" (gets a plot), "industrial" (a fenced yard) or ""
 var perches := {}  # species -> positions on actual fence posts and street furniture
 var pole_src := []  # [x, z, yaw] per power pole
@@ -821,6 +825,12 @@ func release_build_buffers() -> void:  # once WorldView has made its meshes and 
 
 func build(D: Dictionary) -> Dictionary:
 	_lap("")
+	if urban_district.has_area():
+		# Inspect the original road and building observations before normalization/movement.
+		urban_report = UrbanFrontage.inspect(D.b, D.r, urban_district, func(e: Array) -> float:
+			var r := e.duplicate()
+			r[0] = CLASS_AS.get(r[0], r[0])
+			return width(r))
 	for e in D.r: e[0] = CLASS_AS.get(e[0], e[0])
 	terrain = Terrain.new(D.height)
 	D.r = _round_bends(D.r, float(D.height.get("half", INF)))
@@ -1724,6 +1734,7 @@ func _buildings(D: Dictionary) -> void:
 		for q in p: r = r.expand(q)
 		for c in _cells(r): foot_grid.get_or_add(c, []).append(p)
 	var big_re := RegEx.create_from_string("industrial|retail|supermarket|commercial|school")
+	var urban_rows: Dictionary = urban_report.get("rows", {})
 	for bi in B.size():
 		var e: Array = B[bi]
 		open_wins.clear()
@@ -1733,7 +1744,12 @@ func _buildings(D: Dictionary) -> void:
 		var type: String = e[0]
 		var poly := pts(e[1])
 		if poly.size() > 1 and poly[0] == poly[poly.size() - 1]: poly.remove_at(poly.size() - 1)
+		var urban: Dictionary = urban_rows.get(bi, {})
+		var original_poly := poly
 		poly = _clear_of_roads(_off_road(poly, bi, raw))
+		if not urban.is_empty() and poly != original_poly:
+			urban.applied = false  # front no longer matches the inspected footprint
+			urban = {}
 		raw[bi] = poly
 		if poly.size() < 3: continue
 		var A := area(poly)
@@ -1749,6 +1765,11 @@ func _buildings(D: Dictionary) -> void:
 		for c in _cells(r.grow(3)):  # grown so near_building(.., d <= 2) finds it from neighbouring cells
 			if not solid_grid.has(c): solid_grid[c] = []
 			solid_grid[c].append(out.solids.size() - 1)
+		if not urban.is_empty():
+			urban.applied = true
+			urban.solid = out.solids.size() - 1
+			urban.plot_suppressed = solid_kind[-1] == "house"
+			if urban.plot_suppressed: solid_kind[-1] = ""  # no suburban fences, driveways or garden props
 		var big := A > 380 or big_re.search(type) != null
 		var church := type == "church"
 		var works := type == "industrial"  # OSM's type, or LOCAL knowledge in build_world.py
@@ -1776,6 +1797,10 @@ func _buildings(D: Dictionary) -> void:
 		fc.plinth = {"wood": .45, "plaster": .4}.get(fh[1], 0.0)  # visible plinth above the floor level, as 04's shader drew it
 		fc.found = fc.col.lerp(Color(.36, .36, .36), .75) if fh[1] == "wood" else fc.col * Color(.7, .7, .7)
 		var levels: int = e[2] if e.size() > 2 else 0
+		if not urban.is_empty():
+			urban.inferred_levels_applied = levels <= 0 and not poi_of.has(bi) and urban.get("suggested_levels", 0) > 0
+			if urban.inferred_levels_applied:
+				levels = urban.suggested_levels  # drawing fallback; never write into the map row or override a named use
 		var by := hi
 		var roof := vary(pick(["#3a3a40", "#4a2e2c", "#2e3236", "#56443a", "#6a3a30"]))
 		fc.trim = Color("#e8e4da") if fh[1] == "wood" and fh[0] != "#d6d2c6" else Color("#3a3a3c")
