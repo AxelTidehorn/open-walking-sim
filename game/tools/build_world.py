@@ -15,7 +15,7 @@ Markhöjdmodell grid 1+), the median over each grid cell. The far rings and Säl
 """
 import sys, re, json, math, struct, zlib, urllib.request, xml.etree.ElementTree as ET
 import water_fixes
-from urban_surfaces import mapped_paver_square
+from urban_surfaces import mapped_pedestrian_yard
 
 AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing, source)] or None, source of the near grid)
     "moheda": (57.00436, 14.57281, 1300, 5, None, "lm"),  # as in experiments 02-04
@@ -277,13 +277,13 @@ def osm(path):
         nodes[n.get("id")] = xz(n)
         t = tags(n)
         if t and inside(nodes[n.get("id")]): points.append((t, nodes[n.get("id")]))
-    ways, paver_squares = {}, {}
+    ways, pedestrian_yards = {}, {}
     for w in root.iter("way"):
         t, refs = tags(w), [nd.get("ref") for nd in w.findall("nd")]
         wid = w.get("id")
         ways[wid] = (t, [nodes[ref] for ref in refs if ref in nodes])
-        if kind := mapped_paver_square(t, refs, nodes):
-            paver_squares[wid] = kind
+        if kind := mapped_pedestrian_yard(t, refs, nodes):
+            pedestrian_yards[wid] = kind
 
     if TILE == (0, 0):  # a further tile meets the corrected water only in the first tile's square
         water = {"river": ("river", "canal"), "stream": ("stream", "ditch")}
@@ -321,8 +321,8 @@ def osm(path):
         elif "building" in t:
             lv = t.get("building:levels", "")
             out["b"].append([t["building"], pts, int(lv) if lv.isdigit() else 0])
-        elif wid in paver_squares:
-            add_area("areas", pts, paver_squares[wid])  # explicit paved pedestrian area, not a perimeter road
+        elif wid in pedestrian_yards:
+            add_area("areas", pts, pedestrian_yards[wid])  # explicit paved pedestrian area, not a perimeter road
         elif area_kind(t) in COBBLE.values(): add_area("areas", pts, area_kind(t))  # before the roads: a square is often highway=pedestrian too
         elif "highway" in t and t["highway"] not in ("platform",):
             s = t.get("surface", "")
