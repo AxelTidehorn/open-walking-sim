@@ -1,0 +1,25 @@
+{"version": 1, "houses": [], "drawn": [
+  {"kind": "parking", "shape": [[-108.1, 892.2], [-114.3, 919.5], [-103.6, 921.9], [-97.3, 894.6]]},
+  {"kind": "service", "width": 5.0, "shape": [[-116.8, 894.3], [-108.5, 896.2]]},
+  {"kind": "service", "width": 5.0, "shape": [[-121.2, 913.8], [-112.9, 915.7]]},
+  {"kind": "footway", "surface": "unpaved", "shape": [[-101.2, 909.1], [-85, 918], [-68, 930], [-51, 942]]},
+  {"kind": "gravel", "shape": [[-67.2, -870.2], [-90.6, -875.4], [-88.3, -886.1], [-64.8, -880.9]]},
+  {"kind": "service", "surface": "unpaved", "width": 5.0, "shape": [[-80.0, -867.9], [-78.8, -873.3]]},
+  {"kind": "footway", "surface": "unpaved", "shape": [[-74.7, -882.6], [-74, -897], [-77, -912]]},
+  {"kind": "parking", "shape": [[369, -790], [380, -790], [380, -757], [369, -757]]},
+  {"kind": "service", "width": 5.0, "shape": [[363.7, -774], [369.3, -774]]}
+], "trees": [
+  {"at": [-63.0, 923.3], "remove": true},
+  {"at": [-60.6, 928.9], "remove": true},
+  {"at": [-58.2, 940.8], "remove": true},
+  {"at": [-50.3, 944.3], "remove": true},
+  {"at": [-57.6, 952.5], "remove": true},
+  {"at": [-80.6, -893.9], "remove": true},
+  {"at": [-83.3, -908.4], "remove": true},
+  {"at": [-71.6, -898.7], "remove": true},
+  {"at": [-68.9, -899.2], "remove": true},
+  {"at": [-90.5, -911.0], "remove": true},
+  {"at": [-58.9, 951.3], "remove": true},
+  {"at": [-33.9, 959.4], "remove": true},
+  {"at": [-64.4, -901.3], "remove": true}
+]}

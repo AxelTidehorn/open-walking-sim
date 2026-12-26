@@ -65,6 +65,7 @@ tests=(
   test_yule.gd
   test_festivals.gd
   test_signs.gd
+  test_roadside.gd
   test_dust.gd
   test_car.gd
   test_road.gd
