@@ -23,7 +23,8 @@ const RAIL_LIFT := 1.2  # railway formation above the measured ground at an unde
 const GRADE := .015  # railway gradient up to an underpass
 const DECK := .9  # rail bridge depth under the formation
 const DECK_HALF := 3.5  # the flat bottom of an underpass reaches this far past the outermost track (the deck is ~3 m each side)
-const WALK_VERGE := .75  # a foot or cycle underpass is its way and this much each side (until 2026-12-18 a road's 2.6 m, so the path ran askew over a grass floor)
+const WALK_VERGE := .75  # a foot or cycle underpass is its way and this much each side (until 2026-12-18 a road's, so the path ran askew over a grass floor)
+const ROAD_VERGE := 3.0  # and a road its sidewalks: with 2.6 m their outer edge stuck out over the wall in the bend by Växjövägen
 const CLEAR := {"road": 3.8, "walk": 2.6}  # headroom under the deck; cycle and foot paths need less
 const RAMP := {"road": .045, "walk": .1}  # gradient of the road dipping into an underpass
 const BANK_SLOPE := 1.5  # grass banks of the cutting, 1:1.5
@@ -241,7 +242,7 @@ func shape(D: Dictionary) -> void:
 		var p := WorldGenerator.pts(e[1])
 		var d := (p[p.size() - 1] - p[0]).normalized()
 		var walk: bool = e[0] in ["cycleway", "footway", "path"]
-		tunnels.append([p, "walk" if walk else "road", float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (WALK_VERGE if walk else 2.6), d, e[7] if e.size() > 7 else []])  # a road has room for sidewalks
+		tunnels.append([p, "walk" if walk else "road", float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (WALK_VERGE if walk else ROAD_VERGE), d, e[7] if e.size() > 7 else []])  # a road has room for sidewalks
 	_rail(D)
 	_roads(D)
 	_bridges(D)
@@ -271,10 +272,7 @@ func shape(D: Dictionary) -> void:
 			hits = [c]
 			half = t[4][3]
 			level = minf(shaped(t[4][1]), shaped(t[4][2])) - ROAD_DECK - CLEAR[kind]
-		elif hits.size():
-			var own := near_road(c)
-			if own.size() and own[0] <= 0.0: level = minf(level, own[1])  # room to spare: the road stays where it lies, or it hopped up to just clear the track
-		else: continue  # nothing passes over it (Bräcke: a 4.5 m footway "tunnel" under no rail and no road dug a 7 m trench whose branches spread over half the town)
+		elif hits.is_empty(): continue  # nothing passes over it (Bräcke: a 4.5 m footway "tunnel" under no rail and no road dug a 7 m trench whose branches spread over half the town)
 		var spread := half
 		for q in hits: spread = maxf(spread, c.distance_to(q) + half)
 		var reach: float = maxf(RAIL_REACH, (h0(c.x, c.y) - level) / RAMP[kind]) + 6 + spread  # the ramp starts past the outermost track
@@ -515,7 +513,7 @@ func _over_tunnels(D: Dictionary) -> Array:
 			for i in r.size() - 1: if Geometry2D.segment_intersects_segment(r[i], r[i + 1], ta, tb) != null: under_rail = true
 		if under_rail: continue
 		var walk: bool = t[0] in ["cycleway", "footway", "path"]
-		var thw: float = float(WorldGenerator.RW.get(t[0], 3.0)) / 2 + (WALK_VERGE if walk else 2.6)
+		var thw: float = float(WorldGenerator.RW.get(t[0], 3.0)) / 2 + (WALK_VERGE if walk else ROAD_VERGE)
 		for k in out.size():
 			var e: Array = out[k]
 			if e[0] not in ROAD_CLASSES or e[0] == "cycleway" or (e.size() > 3 and e[3] in ["bridge", "tunnel"]): continue
@@ -645,7 +643,7 @@ func _branches(D: Dictionary) -> void:
 						if stop: break
 						walked += l
 					if up > 0: run = _cut_line(run, [up + 6.0, INF])[0]
-					var hw: float = WorldGenerator.width(e) / 2 + (WALK_VERGE if kind == "walk" else 2.6)
+					var hw: float = WorldGenerator.width(e) / 2 + (WALK_VERGE if kind == "walk" else ROAD_VERGE)
 					var arc := PackedFloat32Array([0.0])
 					var rect := Rect2(run[0], Vector2.ZERO)
 					for k in range(1, run.size()):
@@ -1047,7 +1045,7 @@ func _roads(D: Dictionary) -> void:
 			_grade(D, run, rank * 100000 + wi)
 
 
-const UNDER_RUN := 60.0  # this near an underpass a road keeps to the ground, which its ramp is dug from
+const UNDER_RUN := 60.0  # this near an underpass a road keeps to the ground, which the ramp is dug from
 const LEVELS := 3.0  # metres between a road's levels
 const SEAM_RUN := 27.0  # at a square's side a road's level and slope are the ground's over this far each way: the next square knows that much too, and comes to the same
 
@@ -1077,8 +1075,8 @@ func _grade(D: Dictionary, run: Array, order: int) -> void:  # one road's own ev
 		if big and big[0] <= 0.0: f.append(big[1]); w.append(1e6)  # on a bigger road, or one already laid
 		elif rail and rail[0] <= RAIL_HALF and not over: f.append(rail[1]); w.append(1e6)  # a level crossing
 		else:
-			var dips := tunnels.any(func(t: Array) -> bool: return Geometry2D.get_closest_point_to_segment(q, t[0][0], t[0][-1]).distance_to(q) < UNDER_RUN)
-			f.append(blurred(q, ROAD_BLUR))
+			var dips := tunnels.any(func(t: Array) -> bool: return t[1] == "road" and Geometry2D.get_closest_point_to_segment(q, t[0][0], t[0][-1]).distance_to(q) < UNDER_RUN)
+			f.append(blurred(q, 9.0 if dips else ROAD_BLUR))  # with the banks of the real cutting it comes to about where the ramp starts
 			w.append(0.0 if over else 1e4 if dips else 1.0)
 	for i in p.size() - 1:
 		var a := maxf(absf(p[i].x), absf(p[i].y)) - edge

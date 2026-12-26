@@ -6139,7 +6139,7 @@ func _place_trees(D: Dictionary) -> void:  # where they stand, by place alone: a
 		var sz := 1.2 + rnd() * 1.1
 		var q := Vector2(cos(a) * r, sin(a) * r)
 		if D.get("beside", []).any(func(s: Array) -> bool: return q.dot(s[0]) > absf(q.dot(Vector2(s[0].y, s[0].x)))): continue  # there the next square goes on, no horizon
-		if not felled.any(func(f: Vector2) -> bool: return f.distance_to(q) < FELL) and not in_street(q, 1.0) and not _on_way(q, q, .7 * sz) and not _door_front(q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
+		if not felled.any(func(f: Vector2) -> bool: return f.distance_to(q) < FELL) and not in_street(q, 1.0) and not _in_sight(q) and not _on_way(q, q, .7 * sz) and not _door_front(q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
 	for sp in out.solids:  # flats, schools and halls (over 300 m²) had no garden trees at all: some along each long wall, by place (_hash, not the stream)
 		var p: PackedVector2Array = sp
 		if area(p) <= 300: continue

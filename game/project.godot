@@ -24,6 +24,7 @@ textures/default_filters/use_nearest_mipmap_filter=true
 g_amb={"type":"vec3","value":Vector3(0, 0, 0)}
 g_cover={"type":"float","value":0.0}
 g_cloud_off={"type":"vec2","value":Vector2(0, 0)}
+g_o={"type":"vec3","value":Vector3(0, 0, 0)}
 g_sun_dir={"type":"vec3","value":Vector3(0, 1, 0)}
 g_gnd={"type":"vec3","value":Vector3(0, 0, 0)}
 g_bounce={"type":"vec3","value":Vector3(0, 0, 0)}

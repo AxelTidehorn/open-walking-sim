@@ -76,6 +76,7 @@ When changing this prototype, prioritise features that improve being there, disc
 | `tests/test_road.gd` | The road between towns: every road over a side meets in the data of all 20 squares, one unbroken road from Moheda to Vrigstad, each square in place before one gets there, road and ground meeting as built, and one's own car driven over three sides |
 | `tests/test_road_vrigstad.gd` | The same at Vrigstad's end, where the projection changes |
 | `tests/test_grade.gd` | A road has an even line: how far the wheel track leaves a straight line over 10 m. Another place: `-- mv05` |
+| `tests/test_near_zero.gd` | What is drawn stays near zero 39 km from the start, and the car's inside does not shake there |
 | `tests/test_sward.gd` | The grass keeps ahead of a car doing 90 km/h |
 | `tests/test_dust.gd` | Road dust: only on dry gravel, never in rain, frost or snow |
 | `tests/test_edits.gd` | Edits find their houses, survive a damaged file and move nothing more than 80 m away (Vrigstad built twice; birds on roofs excepted); a turned house, its door, plot, hedge and gate come out as asked; every house has a door; the editor shows the plots the town gets, and picks, drags, changes and undoes |
@@ -299,6 +300,8 @@ python3 tools/build_world.py --overview > data/road_map.json
 ```
 
 In the container, headless: a square is in place with 600-1100 m left to go to it, worst frame 24 ms. On the first drive the squares are built as one goes and kept on disk (D-036). Not measured on a real computer.
+
+**Far from where one started (Experiment, 2026-12-26).** The place one starts in is zero, and Vrigstad lies 39 km from it. There 32-bit numbers step by 4 mm: the dials shook some 7 pixels and surfaces near the eye got their normals wrong. So everything drawn hangs under one node (`main.gd ground`) that moves in steps of 1024 m to keep near zero (`_near_zero`), and the shaders get the distance as `g_o` and add it where the place itself counts: patterns, lamps, water. Every script goes on in the world's own metres. **A new shader must add `g_o` to a position it uses as a place, and a script must not compare `global_position` with a place in the world.** The inside of the car is laid out from the eye (`car.gd seat`), so it keeps still. `tests/test_near_zero.gd`.
 
 **A road has an even line (Experiment, 2026-12-26).** `Terrain._grade` gives every car road a profile of its own and the ground is cut or filled to it: the measured heights every 3 m, evened out (`even`, a Whittaker smoother) over half a wave of 250 m for the largest roads down to 40 m for a drive (`ROAD_CLASSES`). OSM's pieces of one road are joined first, the largest roads are laid first and smaller ones come up to them, and a level crossing or a square's side holds the line. The road is flat across, and the ground beside gives way over the verge. Before, a road was the ground averaged over a few metres, bumps and all. The wheel track's worst distance from a straight line over 10 m on roads 126 and 30 is now 4 cm; on road 30 in `mv14` it was 17 cm. Small roads still have single places of 10-40 cm, mostly where a drive climbs steeply to a larger road. An underpass's ramps do break. The towns' streets changed too.
 

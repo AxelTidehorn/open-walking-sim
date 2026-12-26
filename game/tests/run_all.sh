@@ -76,6 +76,7 @@ tests=(
   test_road_vrigstad.gd
   test_grade.gd
   test_sward.gd
+  test_near_zero.gd
   test_ditches.gd
 )
 

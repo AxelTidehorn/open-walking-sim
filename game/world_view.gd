@@ -181,7 +181,7 @@ func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of th
 	var had := {} if key == "" else Kept.read(path, key, g, D)
 	var W: Dictionary = g.build(D) if had.is_empty() else g.out
 	var t := {k = k, gen = g, o = P.o, y = P.y, half = float(D.height.get("half", -float(D.height.x0))), sides = [], water = PackedVector3Array(), mats = [],
-		grids = {solids = {}, walls = {}, obst = {}}, map = {r = D.r, b = D.b, poi = D.poi, rail = D.rail, refs = D.get("refs", []), main = D.main, base = float(D.height.get("base_masl", 0.0))}}  # map: what the paper map draws (map.gd)
+		grids = {solids = {}, walls = {}, obst = {}}, map = {r = D.r, b = D.b, poi = D.poi, rail = D.rail, refs = D.get("refs", []), main = D.get("main", {}), base = float(D.height.get("base_masl", 0.0))}}  # map: what the paper map draws (map.gd)
 	if k == Vector2i.ZERO and fjall_place and not (g as FjallGenerator).rings.is_empty(): far = g
 	if had: t.merge(had, true)
 	else: _fit(W, t, g)
@@ -1178,13 +1178,13 @@ func add_mesh(am: ArrayMesh, mat: ShaderMaterial, far := 0.0) -> MeshInstance3D:
 func show_finches(on: bool, me: Vector3, all: bool) -> void:  # the bullfinches come and go with season and hour (Discoveries.finches_out), where you cannot see it; all: at once, after a rest
 	finches = on
 	for mi: MultiMeshInstance3D in root.get_tree().get_nodes_in_group("domherrar"):
-		if mi.visible != on and (all or (mi.global_transform * mi.custom_aabb).grow(90.0).has_point(me) == false): mi.visible = on
+		if mi.visible != on and (all or (mi.global_transform * mi.custom_aabb).grow(90.0).has_point(root.global_transform * me) == false): mi.visible = on
 
 
 func finch_spots() -> Array:  # where each one that is out sits
 	var out := []
 	for mi: MultiMeshInstance3D in root.get_tree().get_nodes_in_group("domherrar") if finches else []:
-		if mi.visible: for j in mi.multimesh.instance_count: out.append(mi.global_transform * mi.multimesh.get_instance_transform(j))
+		if mi.visible: for j in mi.multimesh.instance_count: out.append(root.global_transform.affine_inverse() * mi.global_transform * mi.multimesh.get_instance_transform(j))
 	return out
 
 

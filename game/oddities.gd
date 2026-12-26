@@ -75,7 +75,7 @@ static func pick(points: Array, salt: int, share: float, eye: Vector3) -> Array:
 func tick(dt: float, cam: Camera3D, day: int, hour: float, win: float, lit: bool) -> void:
 	t += dt
 	wait -= dt
-	var eye := cam.global_position
+	var eye := cam.position
 	if wait <= 0.0:
 		wait = .2
 		turn = (turn + 1) % 3
@@ -85,14 +85,14 @@ func tick(dt: float, cam: Camera3D, day: int, hour: float, win: float, lit: bool
 		if all or turn == 1: _mitten(eye, here + [day])
 		if all or turn == 2: _gnome(eye, here)
 	if cat.visible:
-		var l := cat.to_local(eye)
+		var l := cat.to_local(cam.global_position)
 		var near := l.length() < 25.0
 		var yaw := clampf(atan2(l.x, l.z), -1.25, 1.25) if near else .6 * sin(t * .3)
 		cat_head.rotation.y = lerp_angle(cat_head.rotation.y, yaw, minf(dt * 2.5, 1.0))
 		cat_eyes.visible = lit and cat_lit >= win
 		for key in cat_coats: cat.get_node(key).mesh = cat_coats[key][int(lit and cat_lit < win)]
 	if gnome.visible:  # it moves when you have looked away for a while, and only then
-		if cam.is_position_in_frustum(gnome.position + Vector3.UP * .3):
+		if cam.is_position_in_frustum(gnome.global_position + Vector3.UP * .3):
 			unseen = 0.0
 			seen = seen or eye.distance_to(gnome.position) < 30.0
 		else:
@@ -179,7 +179,7 @@ func _move_gnome(eye: Vector3, cam: Camera3D) -> void:  # to another spot under 
 		if world.ground_kind(p.x, p.z) != "grass" or world.blocked(p.x, p.z): continue
 		p.y = world.height(p.x, p.z)
 		if absf(p.y - w[0].y) > 3.0 or p.distance_to(gnome.position) < 1.0: continue
-		if cam == null or not cam.is_position_in_frustum(p + Vector3.UP * .3): spots.append(p)
+		if cam == null or not cam.is_position_in_frustum(p + cam.global_position - cam.position + Vector3.UP * .3): spots.append(p)
 	if spots.is_empty(): return
 	gnome_step += 1
 	gnome.position = spots[int(WorldGenerator._hash(home.x + gnome_step, home.z, 742) * spots.size())]

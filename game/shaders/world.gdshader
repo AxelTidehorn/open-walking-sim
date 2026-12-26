@@ -8,6 +8,7 @@ render_mode cull_disabled, specular_disabled;
 global uniform float g_cover;
 global uniform vec2 g_cloud_off;  // metres the deck has drifted with the wind
 global uniform vec3 g_sun_dir;
+global uniform vec3 g_o;  // what is drawn lies this far from its place in the world (main.gd _near_zero): added wherever the place itself counts, as in a pattern
 uniform int cls = 4;
 uniform bool instanced = false;  // colour from per-instance custom data instead of vertex colour
 uniform bool is_line = false;
@@ -392,11 +393,11 @@ varying vec3 car_n;  // a car's paint and glass, and the ground in a ditch (gene
 varying vec3 glint;  // fragment() to light(): sun mirrored in dew and ears, there so that it goes out in shadow
 void vertex(){
   if(cls==21&&instanced){
-    float phase=h1(MODEL_MATRIX[3].xz);
+    float phase=h1(MODEL_MATRIX[3].xz+g_o.xz);
     if(INSTANCE_CUSTOM.a>0.)VERTEX=swan_pose(VERTEX,COLOR.a,TIME+phase*19.);
     else VERTEX=perch_pose(VERTEX,COLOR.a,INSTANCE_CUSTOM.xyz,TIME,phase);}
   if(instanced&&cls==21&&INSTANCE_CUSTOM.a>0.){  // swans turn to where they paddle and leave when the water freezes (ducks: ducks.gd)
-    vec2 o=MODEL_MATRIX[3].xz,fl=flow(o);float s=length(MODEL_MATRIX[0].xyz),R=max(INSTANCE_CUSTOM.a*4.,.5),k=smoothstep(.05,.2,length(fl));
+    vec2 o=MODEL_MATRIX[3].xz+g_o.xz,fl=flow(o);float s=length(MODEL_MATRIX[0].xyz),R=max(INSTANCE_CUSTOM.a*4.,.5),k=smoothstep(.05,.2,length(fl));
     vec2 u=-fl/max(length(fl),1e-4),p=duck_at(o,R,TIME,u,k),h=normalize(duck_at(o,R,TIME+1.,u,k)-p+u*.15*k+vec2(1e-5,0.));
     VERTEX.xz=vec2(VERTEX.x*h.y+VERTEX.z*h.x,-VERTEX.x*h.x+VERTEX.z*h.y);NORMAL.xz=vec2(NORMAL.x*h.y+NORMAL.z*h.x,-NORMAL.x*h.x+NORMAL.z*h.y);
     VERTEX.xz+=p/s;VERTEX.y+=.006*sin(TIME*1.7+h1(o)*9.)/s;
@@ -408,7 +409,7 @@ void vertex(){
       if(COLOR.a>.9){float i=floor(VERTEX.z*5.);vec3 c=vec3(0.,0.,(i+.5)*.2);  // a bulb on a string: drawn at least a pixel wide, or it would flicker far off
         float r=max(min(.034,.07*length(MODEL_MATRIX[2].xyz)),.8*g_pxk*distance((MODEL_MATRIX*vec4(c,1.)).xyz,MAIN_CAM_INV_VIEW_MATRIX[3].xyz));
         VERTEX=c+inverse(mat3(MODEL_MATRIX))*((VERTEX-c)*20.*r);
-        if(INSTANCE_CUSTOM.a>=1.){float n=mod(i+floor(h1(MODEL_MATRIX[3].xz)*4.),4.);lamp_c=n<1.?vec3(1.,.2,.12):n<2.?vec3(.25,.9,.3):n<3.?vec3(.3,.5,1.):vec3(1.,.75,.2);}}}}
+        if(INSTANCE_CUSTOM.a>=1.){float n=mod(i+floor(h1(MODEL_MATRIX[3].xz+g_o.xz)*4.),4.);lamp_c=n<1.?vec3(1.,.2,.12):n<2.?vec3(.25,.9,.3):n<3.?vec3(.3,.5,1.):vec3(1.,.75,.2);}}}}
   if(cls==25&&g_stakes<.5)VERTEX=vec3(0.);  // snow stakes: out October to May
   if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*16.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
   int part=instanced&&(cls==5||cls==12)?int(COLOR.a*32.+.5):32;  // what this corner of a tree is (generator.gd _tree); 32: not one
@@ -419,8 +420,8 @@ void vertex(){
     VERTEX=c+(VERTEX-c)*(1.-smoothstep(k,k+.12,g_bare))*(1.-.5*g_bare);}
   if(part==24)lp=mat3(MODEL_MATRIX)*(VERTEX-(COLOR.rgb-vec3(.5,0.,.5))*vec3(14.,20.,14.));  // out from the clump's middle: which way its leaves face
   if(instanced&&(cls==5||cls==12)&&!stem){  // wind in crowns, bushes and hedges: the whole crown leans and swings, more the higher it stands, and the leaves tremble
-    vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),s=wind_k(),g=gusts(MODEL_MATRIX[3].xz);
-    float ph=h1(MODEL_MATRIX[3].xz)*6.283;
+    vec3 w0=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz+g_o;float hh=max(w0.y-MODEL_MATRIX[3].y,0.),s=wind_k(),g=gusts(MODEL_MATRIX[3].xz+g_o.xz);
+    float ph=h1(MODEL_MATRIX[3].xz+g_o.xz)*6.283;
     float sw=.2+1.3*g+(.3+.5*g)*(sin(g_drift.z+ph)*.6+sin(TIME*2.3+ph*1.7)*.4);  // a gust reaches one tree after another: it leans over, and swings while it lasts
     vec2 dir=wind_dir();
     vec3 d=vec3(dir.x,0.,dir.y)*(hh*sqrt(hh)*.014*s*sw)+vec3(sin(TIME*3.1+dot(w0,vec3(1.3,2.1,1.7))),sin(TIME*2.7+dot(w0,vec3(2.2,1.1,1.9)))*.5,sin(TIME*2.9+dot(w0,vec3(1.7,1.4,2.3))))*((.015+.04*g)*s*clamp(hh*.3,.2,1.));
@@ -429,9 +430,9 @@ void vertex(){
     int k=int(INSTANCE_CUSTOM.r*16.);vec4 c0=texelFetch(g_crops,ivec2(k,0),0),c1=texelFetch(g_crops,ivec2(k,1),0);
     float id=fract(UV.x),ear=step(1.,UV.x),up=UV.y;
     bool sprig=k>=12;
-    vec3 o=MODEL_MATRIX[3].xyz;
+    vec3 o=MODEL_MATRIX[3].xyz+g_o;
     float far=sprig?SWARD_R*.65:sward_far;
-    float h=c0.a*3.*(.8+.4*fract(id*7.3+INSTANCE_CUSTOM.g*5.))*(1.-smoothstep(far*.7,far,distance(o.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz)));
+    float h=c0.a*3.*(.8+.4*fract(id*7.3+INSTANCE_CUSTOM.g*5.))*(1.-smoothstep(far*.7,far,distance(o.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz+g_o.xz)));
     // the small top pieces: a cereal's ears, a reed's panicle, flowers on some stalks of some tufts, berries
     bool top=(k>=1&&k<=3)?c0.a*3.>.45:k==10?true:c1.a>.5&&(sprig?fract(id*5.7+INSTANCE_CUSTOM.b*3.)>.35:(k==8||k==11)&&fract(id*3.1+INSTANCE_CUSTOM.b*7.)>.8);
     if((ear>.5&&!top)||h<.02||g_snow>.6)VERTEX=vec3(0.);
@@ -448,7 +449,7 @@ void vertex(){
   ditch_w=cls==10&&!instanced?UV:vec2(0.);
   if(cls==28)lp=VERTEX;
   if(cls==23)lp=VERTEX;  // a car's paint: its own space, so the dirt rides with it
-  if(cls==15)car_h=h1(MODEL_MATRIX[3].xz);
+  if(cls==15)car_h=h1(MODEL_MATRIX[3].xz+g_o.xz);
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
     const vec4 CT[7]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
       vec4(-2.13,.837,1.01,.839),vec4(-1.29,1.172,.90,1.266),vec4(-1.73,.944,1.15,1.202));  // tail z, z scale, belt y, y scale: printed by tools/bake_car.py
@@ -456,7 +457,7 @@ void vertex(){
     lp=VERTEX;lc=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;
     lp=vec3(lp.x,(lp.y-k.z)*k.w+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-k.z)*k.w+.86,-1.45+(lc.z-k.x)*k.y);
     ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.w,ls.z*k.y));}
-  if(stem){lp=vec3(VERTEX.x,VERTEX.y,VERTEX.z)*length(MODEL_MATRIX[0].xyz);car_h=h1(MODEL_MATRIX[3].xz);}
+  if(stem){lp=vec3(VERTEX.x,VERTEX.y,VERTEX.z)*length(MODEL_MATRIX[0].xyz);car_h=h1(MODEL_MATRIX[3].xz+g_o.xz);}
   if(cls!=24)col=stem?vec4(COLOR.rgb,2.+float(part)):instanced&&cls!=21?INSTANCE_CUSTOM:COLOR;  // the standing crop set its own above
   if(cls==26)col=COLOR.a>.1?vec4(lamp_c*COLOR.rgb,lamp?COLOR.a>.9?1.:.8:.5):vec4(COLOR.rgb,0.);
   float shabby=0.;
@@ -468,7 +469,7 @@ void vertex(){
     col.a=1.; // restore vertical wood detail
   }
   if(instanced&&cls==6)col.a=1.+shabby;  // fragment(): over 1 is a fence that has been let go
-  if(cls==22&&!instanced){float near=smoothstep(SWARD_R*.7,SWARD_R,distance(wp.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz));float dy=-COLOR.a*(3.-near*texelFetch(g_crops,ivec2(int(COLOR.r*16.),0),0).a*3.*(.85+.3*h1(floor(wp.xz*2.+.5))));wp.y+=dy;VERTEX.y+=dy;}  // a crop's side: built 3 m tall (generator.gd CROP_TOP), its top lowered to the crop
+  if(cls==22&&!instanced){float near=smoothstep(SWARD_R*.7,SWARD_R,distance(wp.xz,MAIN_CAM_INV_VIEW_MATRIX[3].xz));float dy=-COLOR.a*(3.-near*texelFetch(g_crops,ivec2(int(COLOR.r*16.),0),0).a*3.*(.85+.3*h1(floor((wp.xz+g_o.xz)*2.+.5))));wp.y+=dy;VERTEX.y+=dy;}  // a crop's side: built 3 m tall (generator.gd CROP_TOP), its top lowered to the crop
   if(cls==16){float k=smoothstep(.1,.8,g_snow);float dy=-(COLOR.a+.6)*(1.-k);wp.y+=dy;VERTEX.y+=dy;}  // plough ridges (alpha: height) sink under the ground until there is snow, deep enough for a 6 m piece over a hollow
 }
 
@@ -586,7 +587,7 @@ void fragment(){
   if(is_line)N=vec3(0.,1.,0.);
   if(cls==12&&instanced&&abs(col.a-.8)<.02)N=normalize(N*.3+vec3(0.,1.,0.));  // uncut grass is lit as the lawn it stands in
   if(cls==12&&instanced&&col.a>.955&&col.a<.995)N=normalize(N*.35+normalize(lp+vec3(0.,.001,0.)));  // a broadleaf crown: light rounds a clump instead of breaking at its facets
-  vec3 P=wp;float dist=length(P-CAMERA_POSITION_WORLD);
+  vec3 P=wp+g_o;float dist=length(wp-CAMERA_POSITION_WORLD);
   vec3 a=col.rgb;
   if(cls==28)a=cabin_surface(a,lp,abs(N*mat3(MODEL_MATRIX)),col.a);
   glint=vec3(0.);bool tilled=false;
@@ -625,10 +626,10 @@ void fragment(){
   if(m!=18&&wall>=1.&&abs(N.y)<.5)a=shabby_wall(a,m,col,P,N,floor(wall)/5.,dist*g_pxk);
   if(m==2&&col.a<.95)a=road_surface(col,P.xz,dist*g_pxk);
   vec3 flat_n=N;
-  if(m==11&&col.a<.75)a=laid(col,P,normalize(CAMERA_POSITION_WORLD-P),dist*g_pxk,N)*(1.-.35*g_wet);
+  if(m==11&&col.a<.75)a=laid(col,P,normalize(CAMERA_POSITION_WORLD-wp),dist*g_pxk,N)*(1.-.35*g_wet);
   if(m==2)a*=1.-.4*g_wet;  // wet asphalt is darker, and mirrors the sky (refl, below)
   if(m==19){  // shop glass (generator.gd SHOPGLASS): a lit room behind the pane by interior mapping, mirrored by the sky; col.r = the kind of room /16, col.a = the floor's height mod 8 m, /8
-    vec3 V=normalize(CAMERA_POSITION_WORLD-P),dd=-V;
+    vec3 V=normalize(CAMERA_POSITION_WORLD-wp),dd=-V;
     int kind=int(col.r*16.+.5);  // 0 general shop, 1 pizzeria, 2 pharmacy, 3 grocery, 4 kiosk, 6 library
     vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);
     float dn=max(dot(dd,-N),.05),ds=dot(dd.xz,tg),s0=dot(P.xz,tg),y0=P.y;
@@ -677,7 +678,7 @@ void fragment(){
   if(m==10)a=mix(a,g_grass*(dot(a,vec3(.3,.59,.11))/.32),g_gm*col.a);  // alpha: how much of the ground takes the season's tint (rock on Sälka keeps its own colour)
   if(g_parch>0.&&((m==10&&col.a>=.99)||(m==12&&abs(col.a-.8)<.02))){float pw=vn(P.xz*.09+7.)*.65+vn(P.xz*.5)*.35;  // some lawns and slopes dry out first, others stay green
     a=mix(a,vec3(.40,.355,.215)*(dot(a,vec3(.3,.59,.11))/.32),.85*g_parch*smoothstep(.38,.68,pw));}
-  if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;tilled=fm>.62;if(fm>.5)a=field(a,P,fm,dist*g_pxk,1.-smoothstep(SWARD_R*.7,SWARD_R,distance(P.xz,CAMERA_POSITION_WORLD.xz)));}}
+  if(m==10&&FPN>0){vec2 fu=(P.xz-field_rect.xy)*field_rect.zw;if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){float fm=textureLod(field_map,fu,0.).r;tilled=fm>.62;if(fm>.5)a=field(a,P,fm,dist*g_pxk,1.-smoothstep(SWARD_R*.7,SWARD_R,distance(wp.xz,CAMERA_POSITION_WORLD.xz)));}}
   if(m==22&&!instanced){vec4 c0=texelFetch(g_crops,ivec2(int(col.r*16.),0),0),c1=texelFetch(g_crops,ivec2(int(col.r*16.),1),0);  // a crop's side: stalks, darker down among them
     vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float s=dot(P.xz,tg);
     float l=vn3(P*vec3(2.2,1.4,2.2))*.6+vn3(P*5.)*.4*fd(.25,dist*g_pxk);
@@ -699,7 +700,7 @@ void fragment(){
         :k==13?vec3(.72,.08,.1)
         :a*vec3(1.18,1.1,.85);}  // ears
     if(k>=1&&k<=3){  // cereals against the sun: the tops light up round it, and one ear after another flashes as it sways
-      vec3 V=normalize(CAMERA_POSITION_WORLD-P);float t1=fract(col.b*17.3),t2=fract(col.b*41.9);
+      vec3 V=normalize(CAMERA_POSITION_WORLD-wp);float t1=fract(col.b*17.3),t2=fract(col.b*41.9);
       vec3 n=normalize(vec3((t1-.5)*.9+.12*wind_k()*sin(TIME*2.1+col.b*40.),1.,(t2-.5)*.9));
       glint=vec3(1.,.9,.7)*col.a*col.a*(col.g>.5?1.:.35)*(1.2*pow(max(dot(-V,g_sun_dir),0.),8.)+9.*pow(max(dot(reflect(-V,n),g_sun_dir),0.),60.));}
     N=normalize(mix(N,vec3(0.,1.,0.),.7));}  // lit like the ground it grows from, not each blade its own facet
@@ -764,7 +765,7 @@ void fragment(){
   if(cls==28&&col.a<.95)li+=g_sky_hor*(.09+.085*max(N.y,0.));  // daylight from the side windows on the upholstery
   float alpha=1.;
   if(cls==28&&(col.a>.99||abs(col.a-.7)<.015)){  // the driver's cabin: a soft sky reflection across the edges of the vinyl
-    vec3 eye=normalize(CAMERA_POSITION_WORLD-P);
+    vec3 eye=normalize(CAMERA_POSITION_WORLD-wp);
     float edge=1.-clamp(dot(N,eye),0.,1.);
     ex+=g_sky_hor*.105*edge*edge*smoothstep(-.2,.35,N.y);
     if(g_lamp_i>.05){
@@ -783,14 +784,14 @@ void fragment(){
   }
   if(m==13&&!emis){keep=.65;ex=ex*keep+g_sky_hor*.55*.35;}  // dark tail lamp glass mirrors the sky a little
   if(m==1&&!emis){  // window glass: see-through into the room (GLASS variant), mirroring the sky more at a grazing angle
-    vec3 V=normalize(CAMERA_POSITION_WORLD-P),R=reflect(-V,N);
+    vec3 V=normalize(CAMERA_POSITION_WORLD-wp),R=reflect(-V,N);
     vec3 sk=R.y>0.?mix(g_sky_hor,g_sky_top,clamp(R.y*1.5,0.,1.)):mix(g_sky_hor,g_gnd*1.5,clamp(-R.y*2.,0.,1.));
     float F=.1+.75*pow(1.-abs(dot(N,V)),3.);
     if(cur){keep=1.-F;ex=ex*keep+sk*F;}  // curtains behind the pane: they take the light, the glass mirrors the sky over them
     else{keep=0.;ex=mix(sk,g_amb*.25,.35);alpha=clamp((F-.12)*1.6,0.,1.);
       if(col.a<g_win){ex+=vec3(.949,.831,.580)*.55;alpha=max(alpha,.3);}}}  // lit: you see the lamp-lit room through a warm veil, and far off, where the furniture is not drawn, the window still glows  // straight on you mostly see into the room; the sky takes over toward a grazing angle
   if(m==15){  // the pane mirrors the sky, more at a grazing angle, in smeared diagonal streaks
-    vec3 V=normalize(CAMERA_POSITION_WORLD-P),R=reflect(-V,N);
+    vec3 V=normalize(CAMERA_POSITION_WORLD-wp),R=reflect(-V,N);
     vec3 sk=R.y>0.?mix(g_sky_hor,g_sky_top,clamp(R.y*1.5,0.,1.)):mix(g_sky_hor,g_gnd*1.5,clamp(-R.y*2.,0.,1.));
     sk*=.85+.35*smoothstep(.45,.55,fract(lp.z*1.1-lp.y*1.8));
     float F=.1+.7*pow(1.-abs(dot(N,V)),3.);keep=1.-F;ex=ex*keep+sk*F+vec3(1.,.55,.25)*cgl*g_lamp_i*.12*keep;}  // lit dashboard at dusk
@@ -806,13 +807,13 @@ void fragment(){
     float h=.26*(1.-g_ditch*ditch_w.y)-ditch_w.x+(vn(P.xz*1.7)-.5)*.09+(vn(P.xz*6.)-.5)*.04+(vn(P.xz*19.)-.5)*.015*fd(.05,dist*g_pxk);
     float mud=1.-smoothstep(.01,.15,h),k=1.-smoothstep(-.012,.0,h);
     a=mix(a,vec3(.17,.13,.085)*(.8+.4*vn(P.xz*9.)),mud*.9);a*=1.-.35*(1.-smoothstep(.0,.05,h));
-    float vy=normalize(CAMERA_POSITION_WORLD-P).y;  // brown to the bottom straight down, the bright sky at a grazing angle, broken by slow ripples
+    float vy=normalize(CAMERA_POSITION_WORLD-wp).y;  // brown to the bottom straight down, the bright sky at a grazing angle, broken by slow ripples
     a=mix(a,mix(a,vec3(.05,.042,.028),smoothstep(.0,-.07,h)),k);N=normalize(mix(N,vec3(0.,1.,0.),k));a=mix(a,a*1.5+.04,drops(P.xz,TIME)*g_rain*k*fd(.5,dist*g_pxk));
     pud=k*(.16+1.15*pow(1.-clamp(vy,0.,1.),2.5))*(.72+.5*mix(.5,vn(P.xz*vec2(2.6,3.4)+TIME*vec2(.12,.09)),fd(.4,dist*g_pxk)));
     pud=max(pud,.14*(1.-smoothstep(.0,.035,h)));down=clamp(vy*1.5,0.,1.);shine=1.05;}  // the wet edge glistens a little
   float refl=max(m==3?.28+.12*wv:m==2?g_wet:m==11&&col.a<.75?g_wet*.6:0.,pud*.95);
   if(refl>0.){float r=min(max(refl*.45,pud*.7),.95);keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,down)*shine*r;
-    vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;
+    vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;VP[3]-=VP*vec4(g_o,0.);
     if(g_lamp_i>0.)for(int i=0;i<24;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks
       vec4 M=VP*vec4(L[i].x,L[i].y-2.*LAMP_H,L[i].z,1.),B=VP*vec4(L[i].x,L[i].y-LAMP_H,L[i].z,1.);if(M.w<.5)continue;
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
@@ -831,10 +832,10 @@ void fragment(){
   if(m==10&&g_dew>.01&&N.y>.9&&!tilled){  // dew: small round drops on the grass, each a tiny mirror of its own tilt, so they twinkle as you move where the sun lines up
     vec2 dq=P.xz*30.,dc=floor(dq);float dh=h1(dc+7.),dh2=h1(dc+13.);
     float drop=step(.7,dh)*(1.-smoothstep(.2,.4,length(dq-dc-.5+(vec2(dh2,fract(dh*31.))-.5)*.3)));
-    vec3 Rd=reflect(-normalize(CAMERA_POSITION_WORLD-P),normalize(vec3((dh-.85)*2.8,1.,(dh2-.5)*1.4)));
+    vec3 Rd=reflect(-normalize(CAMERA_POSITION_WORLD-wp),normalize(vec3((dh-.85)*2.8,1.,(dh2-.5)*1.4)));
     glint=vec3(1.,.98,.92)*drop*pow(max(dot(Rd,g_sun_dir),0.),50.)*g_dew*3.*fd(.05,dist*g_pxk)/max(a,vec3(.05));}
   float gs=(m==15||m==1)&&!emis?.9:cls==23?.4:m==2?refl:0.;  // glossy: the sun in glass, car paint and wet road; it glows (post.gdshader's bloom)
-  if(gs>.01&&g_sun_dir.y>0.){vec3 Vg=normalize(CAMERA_POSITION_WORLD-P),Rg=reflect(-Vg,N);
+  if(gs>.01&&g_sun_dir.y>0.){vec3 Vg=normalize(CAMERA_POSITION_WORLD-wp),Rg=reflect(-Vg,N);
     float cs=1.-.8*cloud(P.xz+g_sun_dir.xz*(DECK-P.y)/max(g_sun_dir.y,.08),.12);
     float gp=pow(max(dot(Rg,g_sun_dir),0.),m==2?24.:cls==23?60.:150.)*(m==2?.6+.8*vn(P.xz*1.7):1.);
     ex+=g_sun*gs*gp*cs*(1.-occl(P,N))*3.;}
@@ -853,7 +854,7 @@ void fragment(){
 void light(){
   float nl=max(dot(NORMAL,LIGHT),0.);
   if(LIGHT_IS_DIRECTIONAL){  // sun colour x intensity from the look; ATTENUATION carries the engine shadow; cloud shadows drift over the ground
-    float cs=1.-.8*cloud(wp.xz+g_sun_dir.xz*(DECK-wp.y)/max(g_sun_dir.y,.08),.12);
+    float cs=1.-.8*cloud(wp.xz+g_o.xz+g_sun_dir.xz*(DECK-wp.y)/max(g_sun_dir.y,.08),.12);
     DIFFUSE_LIGHT+=g_sun*(nl+glint)*ATTENUATION*cs;}
   else{vec3 l=LIGHT_COLOR*ATTENUATION*(nl*1.7+.12)*g_lamp;  // lamps and tail lamps: engine spot/omni lights, 04's falloff shape
     if(LIGHT_COLOR.g>.4*LIGHT_COLOR.r){  // sodium street lamp: near-monochrome, so surface colour mostly turns to brightness (red tail lamps keep colour)

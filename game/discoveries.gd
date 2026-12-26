@@ -82,6 +82,7 @@ func look(photo: Camera3D, aspect: float, subjects: Dictionary, seen: Array) -> 
 		var radius: float = K.half.length()
 		var near := []
 		for t: Transform3D in subjects[id]:
+			t.origin += from.origin - photo.position  # where it is drawn (main.gd _near_zero)
 			var s := size_in(from, photo.fov, aspect, t * K.at, radius)
 			if s >= K.share: near.append([s, t])
 		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])

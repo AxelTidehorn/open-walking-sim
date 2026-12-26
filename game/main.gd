@@ -9,6 +9,7 @@ const GRAIN_N := ["av", "lätt", "medel"]
 
 var state := {hour = 22.75, cover = .3, precip = 0.0, rain_kind = 1, moist = 0.0, soak = 0.0, fog = 0.0, odd = 0.0, parch = 0.0, season = 0, day = 0, rows = 2, lens = 3, pal = true, dith = true, light = true, hud = true, grain = 2}  # 04's baseline: blue hour (D-002), the sun at about -5° on the summer day
 var vp: SubViewport
+var ground := Node3D.new()  # all that is drawn hangs under it (_near_zero)
 var cam: Camera3D
 var post: ShaderMaterial
 var snow: Snow
@@ -216,10 +217,11 @@ func _ready() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	vp.add_child(we)
+	vp.add_child(ground)
 	cam = Camera3D.new()
 	cam.near = .3
 	cam.far = 30000.0 if Atmosphere.fjall else 1800.0  # the fjäll shows peaks 25 km away; the haze takes them in long before that
-	vp.add_child(cam)
+	ground.add_child(cam)
 	var quad := MeshInstance3D.new()
 	var qm := QuadMesh.new()
 	qm.size = Vector2(2, 2)
@@ -240,28 +242,28 @@ func _ready() -> void:
 	sun.shadow_bias = .05
 	sun.shadow_blur = 6.0  # soft shadow edges (with the filter quality in project.godot)
 	sun.light_angular_distance = .5  # penumbra widening with distance from the caster where the renderer does PCSS
-	vp.add_child(sun)
+	ground.add_child(sun)
 	sky = Atmosphere.new(state, post, sun)
 	if shot.has("bank"): sky.bank = float(shot.bank)  # --bank=1: a shower cloud upwind, on its way; -1: downwind, drawing off
 	if shot.has("wind"): sky.wind = Vector2(float(shot.wind), 0); sky.wind_to = sky.wind  # --wind=m/s: the weather's wind until it turns (midges keep off in more than ~5)
 	if shot.has("aurora"): sky.aurora = float(shot.aurora); sky.aurora_to = sky.aurora; sky.aurora_next = 7200.0  # --aurora=0..1: northern lights, where and when they can be seen
 	snow = Snow.new()
-	vp.add_child(snow)
+	ground.add_child(snow)
 	swarm = Swarm.new()
-	vp.add_child(swarm)
-	vp.add_child(sward)
+	ground.add_child(swarm)
+	ground.add_child(sward)
 	leaves = Leaves.new()
-	vp.add_child(leaves)
+	ground.add_child(leaves)
 	spray = Spray.new()
-	vp.add_child(spray)
+	ground.add_child(spray)
 	dust = Dust.new()
-	vp.add_child(dust)
+	ground.add_child(dust)
 	smoke = Smoke.new()
-	vp.add_child(smoke)
+	ground.add_child(smoke)
 	motes = Motes.new()
-	vp.add_child(motes)
+	ground.add_child(motes)
 	prints = Footprints.new()
-	vp.add_child(prints)
+	ground.add_child(prints)
 	camera = PhotoCamera.new(photo, post, view.material, acc, acc_rect)
 	camera.film = film
 
@@ -585,7 +587,7 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 	moose = null
 	festivals = null
 	world = null
-	world = WorldView.new(vp, post)
+	world = WorldView.new(ground, post)
 	mist_at = Vector2.INF
 	finch_clock = -1.0
 	world.sync = not shot.is_empty() and not shot.has("stream")  # automation: a tile you near is built in that frame, so every run draws the same; --stream: as in play
@@ -1239,6 +1241,7 @@ func _process(dt: float) -> void:
 	if oddities: oddities.tick(0.0 if held else dt, cam, sky.today(), state.hour, sky.win, sky.lit)
 	if moose: moose.tick(0.0 if held else dt, cam.position, player.yaw, sky.today(), sky.dawn_mist(), walker.vel.length())
 	if festivals: for k in festivals.tick(0.0 if held else dt, cam.position, sky.today(), state.hour, photo.busy, sky.wind): audio.bang(k)
+	_near_zero()
 	world.update_near(cam.position, frame_n)
 	sward.update(world, cam.position)
 	if Vector2(player.x, player.z).distance_to(mist_at) > 300.0: mist_floor()
@@ -1267,6 +1270,14 @@ func mist_floor() -> void:
 	h.sort()
 	mist_at = Vector2(player.x, player.z)
 	post.set_shader_parameter("mist_y", Vector2(h[12], 12.0 if Atmosphere.fjall else 3.5))  # floor, and the height over which it thins by e
+
+
+func _near_zero() -> void:  # Far from the place's middle 32 bits are too coarse to draw with: 39 km off, at Vrigstad from Moheda, 4 mm, and the car's dials shook 7 pixels. So what is
+	# drawn is moved back to near zero in one piece; every script goes on in the world's own metres, and the shaders are told how far (g_o)
+	var at := Vector3(cam.position.x, 0, cam.position.z)
+	if maxf(absf(at.x + ground.position.x), absf(at.z + ground.position.z)) < 1500.0: return
+	ground.position = -at.snapped(Vector3.ONE * 1024.0)
+	RenderingServer.global_shader_parameter_set("g_o", -ground.position)
 
 
 func end_frame() -> void:  # the frame counter and the automation's screenshot, benchmark and exposure

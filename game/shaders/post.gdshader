@@ -10,6 +10,7 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 #define NB 8
 #define NP 88
 
+global uniform vec3 g_o;  // what is drawn lies this far from its place in the world (main.gd _near_zero); here everything is in the world's places
 global uniform float g_cover;
 global uniform vec2 g_wind;
 global uniform vec2 g_cloud_off;  // metres the deck has drifted with the wind
@@ -258,7 +259,8 @@ void vertex(){POSITION=vec4(VERTEX.xy,1.,1.);}
 
 void fragment(){
   mat4 IP=INV_PROJECTION_MATRIX,IV=INV_VIEW_MATRIX,VP=PROJECTION_MATRIX*VIEW_MATRIX;
-  vec3 cam=CAMERA_POSITION_WORLD;
+  IV[3].xyz+=g_o;VP[3]-=VP*vec4(g_o,0.);
+  vec3 cam=CAMERA_POSITION_WORLD+g_o;
   vec2 res=VIEWPORT_SIZE;
   float UP=sign(PROJECTION_MATRIX[1][1]);  // which way world-up runs in uv
   float zk=gl_depth?2.:1.,zo=gl_depth?-1.:0.;  // OpenGL (Compatibility/web) NDC depth runs -1..1
