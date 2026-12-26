@@ -35,6 +35,7 @@ def audit_osm(root):
     tags_present = Counter()
     tags_known = Counter()
     squares = []
+    building_shapes = Counter()
     node_ids = {n.get("id") for n in root.iter("node")}
     ways = {w.get("id"): w for w in root.iter("way")}
     for element in root:
@@ -43,6 +44,14 @@ def audit_osm(root):
         if kind in ("way", "relation") and t.get("building") not in (None, "no"):
             building_counts[kind] += 1
             types[t["building"]] += 1
+            if kind == "relation":
+                if any(m.get("role") == "inner" for m in element.findall("member")):
+                    building_shapes["relation_with_inner_ring"] += 1
+                elif t.get("type") == "multipolygon": building_shapes["relation_outer_only_needs_check"] += 1
+                else: building_shapes["other_building_relation"] += 1
+            else:
+                refs = [nd.get("ref") for nd in element.findall("nd")]
+                building_shapes["closed_way" if len(refs)>=4 and refs[0]==refs[-1] and all(ref in node_ids for ref in refs) else "open_or_incomplete_way"] += 1
             for key in BUILDING_TAGS:
                 if key in t:
                     tags_present[key] += 1
@@ -87,6 +96,7 @@ def audit_osm(root):
         "building_objects": total,
         "building_objects_by_type": dict(building_counts),
         "building_kinds": dict(types),
+        "building_shape_counts": dict(building_shapes),
         "building_tag_coverage": {
             key: {"present": tags_present[key], "non_placeholder": tags_known[key],
                   "percent_non_placeholder": round(100 * tags_known[key] / total, 1) if total else None}
@@ -98,7 +108,7 @@ def audit_osm(root):
             bool(s["candidate_yard"] and not s["old_stone_rule_matches"]) for s in squares),
         "notes": [
             "Counts are source objects, not deduplicated buildings; tag presence is not validation.",
-            "Square candidates require explicit mapped geometry; multipolygon holes need separate handling.",
+            "Temporary urban builds import strictly validated single outer rings; courtyard holes and unsupported topology are reported, not filled.",
             "Explicit, complete ground-level pedestrian ways with paving stones, asphalt or gravel use the new import rule.",
             "Paving stones mapped to sett_square is a visual approximation, not a source fact.",
             "The old stone rule is a tag check only; it does not prove that the generator rendered a square."
@@ -110,7 +120,7 @@ def audit_world(world):
     # Existing compact format: b = [kind, points, levels], areas = [kind, points, ...].
     buildings = world["b"]
     known_levels = sum(isinstance(b[2], (int, float)) and b[2] > 0 for b in buildings)
-    return {
+    result = {
         "building_rows": len(buildings),
         "rows_with_positive_levels": known_levels,
         "percent_with_positive_levels": round(100 * known_levels / len(buildings), 1) if buildings else None,
@@ -119,6 +129,8 @@ def audit_world(world):
         "water_polygons": len(world["water"]),
         "note": "World row counts may include merged, clipped, inferred or manually corrected data. No one-to-one mapping is implied."
     }
+    if "urban_sample" in world: result["urban_sample"] = world["urban_sample"]
+    return result
 
 
 def main():
@@ -126,7 +138,19 @@ def main():
     parser.add_argument("osm", type=Path, help="Local OSM XML sample, same extent as optional world")
     parser.add_argument("--world", type=Path, help="Optional compact world JSON from the existing builder")
     args = parser.parse_args()
-    report = {"osm": audit_osm(ET.parse(args.osm).getroot())}
+    if args.osm.stat().st_size > 32*1024*1024:
+        parser.error("Use a bounded OSM extract (max 32 MiB).")
+    raw = args.osm.read_bytes()
+    if b"\x00" in raw or b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+        parser.error("Expected plain UTF-8 OSM XML without DTD/entities.")
+    try:
+        raw.decode("utf-8-sig")
+        root = ET.fromstring(raw)
+    except (UnicodeDecodeError, ET.ParseError) as exc:
+        parser.error(f"Invalid OSM XML: {exc}")
+    if root.tag != "osm":
+        parser.error("Expected an OSM XML extract.")
+    report = {"osm": audit_osm(root)}
     if args.world:
         report["world"] = audit_world(json.loads(args.world.read_text(encoding="utf-8")))
     print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
