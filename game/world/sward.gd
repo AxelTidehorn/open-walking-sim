@@ -207,6 +207,7 @@ func _build(k: Vector2i, tile: Dictionary) -> Array:  # what grows in a cell: [g
 	var wxs: Array[Transform3D] = []
 	var wcs := PackedColorArray()
 	if not Atmosphere.fjall: _wild(g, tile.o, o, xs, cs, wxs, wcs)  # the fjäll's ground has its own growth
+	for a: Array[Transform3D] in [xs, wxs] if tile.y else []: for i in a.size(): a[i].origin.y += tile.y  # a piece of road at its own height
 	return [_grown(xs, cs), _grown(wxs, wcs)]
 
 

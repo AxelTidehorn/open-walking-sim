@@ -50,12 +50,14 @@ func set_amounts(falling: float, litter: float) -> void:
 	(lie.multimesh.mesh.material as ShaderMaterial).set_shader_parameter("amount", litter)
 
 
-# gen: the world generator (height, ground_kind); cam: the camera's place. Cheap: only leaves that have left the box move.
-func update(gen: WorldGenerator, cam: Vector3, wind: float) -> void:
+# tile: the world's piece of map there (WorldView._at); cam: the camera's place. Cheap: only leaves that have left the box move.
+func update(tile: Dictionary, cam: Vector3, wind: float) -> void:
 	if not visible: return
+	var gen: WorldGenerator = tile.gen
+	var o: Vector2 = tile.o
 	var near := 0
 	for t in gen.leafy_at:  # shortcut: a plain scan (a few thousand trees, every 15 frames), a grid if it ever shows up in a profile
-		if absf(t.x - cam.x) < 22.0 and absf(t.y - cam.z) < 22.0: near += 1
+		if absf(t.x + o.x - cam.x) < 22.0 and absf(t.y + o.y - cam.z) < 22.0: near += 1
 	var want := fall_base * maxf(smoothstep(0.0, 6.0, float(near)), .6 * smoothstep(.5, .65, wind))  # trees drop leaves; a strong wind carries some from further off
 	fall_now = lerpf(fall_now, want, .2)
 	(fall.multimesh.mesh.material as ShaderMaterial).set_shader_parameter("amount", fall_now)
@@ -66,12 +68,12 @@ func update(gen: WorldGenerator, cam: Vector3, wind: float) -> void:
 		if absf(p.x - c.x) > BOX * .5 or absf(p.y - c.y) > BOX * .5 or p.x > 1e8:
 			var r := (.2 + .8 * sqrt(rng.randf())) * BOX * .48 if not seeded else (.75 + .23 * rng.randf()) * BOX * .5  # first the whole disc, then only the rim, so none pop up in front of you
 			var q := c + Vector2.from_angle(rng.randf() * TAU) * r
-			var kind := gen.ground_kind(q.x, q.y)
-			if kind == "road" or kind == "boards" or kind == "rock" or gen._wet(q.x, q.y):
+			var kind := gen.ground_kind(q.x - o.x, q.y - o.y)
+			if kind == "road" or kind == "boards" or kind == "rock" or gen._wet(q.x - o.x, q.y - o.y):
 				pos[i] = Vector2(1e9, 1e9)  # no leaf here: try another place next time round
 				mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 				continue
 			pos[i] = q
 			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, -PI / 2.0) * Basis.from_scale(Vector3.ONE * (.09 + rng.randf() * .05))
-			mm.set_instance_transform(i, Transform3D(b, Vector3(q.x, gen.height(q.x, q.y) + .02, q.y)))
+			mm.set_instance_transform(i, Transform3D(b, Vector3(q.x, gen.height(q.x - o.x, q.y - o.y) + tile.y + .02, q.y)))
 	seeded = true

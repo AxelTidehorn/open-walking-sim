@@ -129,11 +129,12 @@ func material(cls: int, instanced: bool, line: bool, holed := false) -> ShaderMa
 const LOAD_AT := 800.0
 const DROP_AT := 1400.0  # the gap to LOAD_AT keeps a walk along a seam from building and dropping the same tile
 const ADD_MS := 3.0
+const DRIVE_AT := 1600.0  # LOAD_AT at the wheel: a town takes some 40 s to build the first time, 900 m at 80 km/h
 var stream := true  # false: every tile of the place at the start (tests that check the seams)
 var sync := false  # true: a tile you near is built at once, in that frame (automation: the same frames every run)
 var place := ""
 var fjall_place := false
-var avail := {}  # Vector2i -> true: the place's tiles (Areas tiles)
+var avail := {}  # Vector2i -> {name, half, o, y}: the place's tiles, or the pieces of the road it lies on (Areas.pieces)
 var chunks := {}  # Vector2i -> the far ring's meshes over that square
 var _job: Thread
 var _adding := false  # a built tile is going into the scene
@@ -147,12 +148,12 @@ func build(area := "moheda", at := Vector2.INF) -> void:  # world data from the 
 	var A: Dictionary = Areas.ALL[area]
 	place = area
 	fjall_place = A.fjall
-	for t in A.get("tiles", [[0, 0]]): avail[Vector2i(t[0], t[1])] = true
+	avail = Areas.pieces(area)
 	var jobs := [_make(Vector2i.ZERO)]  # first: it carries the far rings the others meet
 	spawn = jobs[0].W.spawn + Vector3(jobs[0].t.o.x, 0, jobs[0].t.o.y)
 	if not at.is_finite(): at = Vector2(spawn.x, spawn.y)
 	for k: Vector2i in avail:
-		if k != Vector2i.ZERO and (not stream or _dist(k, at) < LOAD_AT): jobs.append(_make(k))
+		if k != Vector2i.ZERO and ((not stream or _dist(k, at) < LOAD_AT) if fjall_place else _dist(k, at) == 0.0): jobs.append(_make(k))  # along a road only the piece one stands on; the next comes on the thread
 	for job in jobs: _finish(job)
 	gen = tiles[0].gen
 	solids = tiles[0].grids.solids
@@ -162,32 +163,31 @@ func build(area := "moheda", at := Vector2.INF) -> void:  # world data from the 
 	post.set_shader_parameter("water_mirror", gen.water_mirror)
 
 
-func _tile_name(k: Vector2i) -> String:
-	return place if k == Vector2i.ZERO else "%s_%d_%d" % [place, k.x, k.y]
-
-
-func _dist(k: Vector2i, p: Vector2) -> float:  # from p to tile k's square (0 on it); every tile is the size of the first
-	var half: float = tiles[0].half if tiles.size() else 1200.0
-	var c := Vector2(k) * 2.0 * half
-	return maxf(maxf(absf(p.x - c.x), absf(p.y - c.y)) - half, 0.0)
+func _dist(k: Vector2i, p: Vector2) -> float:  # from p to tile k's square (0 on it)
+	var c: Vector2 = avail[k].o
+	return maxf(maxf(absf(p.x - c.x), absf(p.y - c.y)) - avail[k].half, 0.0)
 
 
 func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of the tiles already in, when streamed  # one tile's data, built and fitted to the ring: plain work, also on a thread
 	var t0 := Time.get_ticks_msec()
-	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % _tile_name(k)))
-	if not fjall_place: Edits.lay(D, Edits.read(_tile_name(k)))
+	var P: Dictionary = avail[k]
+	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % P.name))
+	if not fjall_place: Edits.lay(D, Edits.read(P.name))
 	var g: WorldGenerator = FjallGenerator.new() if fjall_place else WorldGenerator.new()
-	var key := "" if built_dir == "" else Kept.key(D, place, avail.keys())
-	var path := "%s/%s.tile" % [built_dir, _tile_name(k)]
+	var key := "" if built_dir == "" else Kept.key(D, place, avail.keys()) if fjall_place else Kept.key(D, P.name, [])
+	var path := "%s/%s.tile" % [built_dir, P.name]
 	var had := {} if key == "" else Kept.read(path, key, g, D)
 	var W: Dictionary = g.build(D) if had.is_empty() else g.out
-	var oa: Array = D.area.get("origin", [0, 0])
-	var t := {k = k, gen = g, o = Vector2(oa[0], oa[1]), half = float(D.height.get("half", -float(D.height.x0))), sides = [], water = PackedVector3Array(), mats = [],
+	var t := {k = k, gen = g, o = P.o, y = P.y, half = float(D.height.get("half", -float(D.height.x0))), sides = [], ends = D.get("ends", []), water = PackedVector3Array(), mats = [],
 		grids = {solids = {}, walls = {}, obst = {}}, map = {r = D.r, b = D.b, poi = D.poi, rail = D.rail, base = float(D.height.get("base_masl", 0.0))}}  # map: what the paper map draws (map.gd)
 	if k == Vector2i.ZERO and fjall_place and not (g as FjallGenerator).rings.is_empty(): far = g
 	if had: t.merge(had, true)
 	else: _fit(W, t, g)
 	if key and not had: Kept.save(path, key, g, t)
+	for i in t.water.size(): t.water[i] += Vector3(t.o.x, t.y, t.o.y)  # after the file: the same one serves whichever place the road is driven from
+	for f in t.flow:
+		f[0] += t.o
+		f[1] += t.o
 	var out := {t = t, W = W, ms = 0}
 	if not water.is_empty():  # streamed: the mirror's height grid with this tile's water too, done here rather than in a frame
 		water[0].append_array(t.water)
@@ -197,16 +197,112 @@ func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of th
 	return out
 
 
+const TAPER := 60.0
+static func _taper(W: Dictionary, g_: WorldGenerator, side: float, half: float, to: float) -> void:  # the main road narrows or widens over TAPER metres to what it is on the other side of that seam
+	var road := PackedVector2Array()
+	var hw := 0.0
+	for e in g_.roads:
+		var p := WorldGenerator.pts(e[1])
+		if WorldGenerator.CARS.has(e[0]) and WorldGenerator.width(e) / 2 > hw and minf(p[0].y * side, p[-1].y * side) < half and maxf(p[0].y * side, p[-1].y * side) >= half:
+			road = p
+			hw = WorldGenerator.width(e) / 2
+	for m in W.meshes:
+		if m.cls == WorldGenerator.GRASS or m.cls == WorldGenerator.WATER: continue
+		var v: PackedVector3Array = m.verts
+		for i in v.size():
+			var t := (v[i].z * side - half) / TAPER + 1.0
+			if t <= 0.0 or t > 2.0: continue
+			var q := Vector2(v[i].x, v[i].z)
+			var near := Vector2.INF
+			for k in road.size() - 1:
+				var c := Geometry2D.get_closest_point_to_segment(q, road[k], road[k + 1])
+				if q.distance_to(c) < q.distance_to(near): near = c
+			var off := q - near
+			if off.length() > hw + 2.5: continue  # its lines, gravel and the snow beside it move along; what stands further out stays
+			off *= (to / 2 - hw) * smoothstep(0.0, 1.0, t) / maxf(off.length(), hw)
+			v[i] += Vector3(off.x, 0, off.y)
+		m.verts = v
+
+
+func _trim(W: Dictionary, g_: WorldGenerator, s: Vector2, half: float) -> void:  # a road's piece draws nothing over the next one, on its side s: a town's roads, wires and trees reach up to a kilometre past its square
+	var past := func(q: Vector3) -> float: return q.x * s.x + q.z * s.y - half
+	for m in W.meshes + W.lines:
+		var n := 2 if m in W.lines else 3
+		var v: PackedVector3Array = m.verts
+		var c: PackedColorArray = m.get("cols", PackedColorArray())
+		var ov := PackedVector3Array()
+		var oc := PackedColorArray()
+		var from := 0
+		for i in range(0, v.size(), n):
+			var a: float = past.call(v[i])
+			if a < -300.0: continue  # none is that long
+			var d := [a, past.call(v[i + 1]), past.call(v[i + n - 1])]
+			if d.max() <= 0.0 or g_._house_dist(Vector2(v[i].x, v[i].z), 2.0) < 2.0: continue  # a house on the line stays whole
+			ov.append_array(v.slice(from, i))
+			oc.append_array(c.slice(from, i))
+			from = i + n
+			if d.min() >= 0.0 or n == 2: continue
+			var p := PackedVector3Array()  # the part of the triangle on this side
+			var pc := PackedColorArray()
+			for j in 3:
+				var k := (j + 1) % 3
+				if d[j] <= 0.0:
+					p.append(v[i + j])
+					if c: pc.append(c[i + j])
+				if (d[j] <= 0.0) != (d[k] <= 0.0):
+					var f: float = d[j] / (d[j] - d[k])
+					p.append(v[i + j].lerp(v[i + k], f))
+					if c: pc.append(c[i + j].lerp(c[i + k], f))
+			for j in range(1, p.size() - 1):
+				ov.append_array([p[0], p[j], p[j + 1]])
+				if c: oc.append_array([pc[0], pc[j], pc[j + 1]])
+		if from == 0: continue
+		ov.append_array(v.slice(from))
+		m.verts = ov
+		if m.has("cols"):
+			oc.append_array(c.slice(from))
+			m.cols = oc
+	for g in W.inst:
+		var on := range(g.xforms.size()).filter(func(i: int) -> bool: return past.call(g.xforms[i].origin) <= 0.0)
+		if on.size() == g.xforms.size(): continue
+		var xs: Array[Transform3D] = []
+		var cs := PackedColorArray()
+		for i: int in on:
+			xs.append(g.xforms[i])
+			cs.append(g.cols[i])
+		g.xforms = xs
+		g.cols = cs
+	W.inst = W.inst.filter(func(g: Dictionary) -> bool: return not g.xforms.is_empty())
+	var v := PackedVector3Array()  # a low curtain along the side: the two grounds meet within centimetres, and the sky showed through
+	var c := PackedColorArray()
+	var a := Vector3.INF
+	for i in int(half * 2.0) + 1:
+		var q := s * half + Vector2(s.y, -s.x) * (i - half)
+		var b := Vector3(q.x, g_.height(q.x - s.x * .01, q.y - s.y * .01), q.y)
+		var rd := g_.terrain.near_road(q)
+		var col := Color("#5e5c58") if rd and rd[0] <= 0.0 else Color("#4a5530")
+		if a.is_finite():
+			for p: Vector3 in [a, b, b + Vector3.DOWN, a, b + Vector3.DOWN, a + Vector3.DOWN]:
+				v.append(p)
+				c.append(col)
+		a = b
+	W.meshes.append({cls = WorldGenerator.GRAVEL, verts = v, cols = c})
+	for l in ["lamps", "tails"]: W[l] = W[l].filter(func(q: Vector3) -> bool: return past.call(q) <= 0.0)
+
+
 func _fit(W: Dictionary, t: Dictionary, g: WorldGenerator) -> void:  # a built tile fitted to the ring and cut for drawing
+	if not fjall_place:
+		for i in t.ends.size(): _taper(W, g, 1.0 if i == 0 else -1.0, t.half, t.ends[i])
+		for s in [Vector2i(0, 1), Vector2i(0, -1)]: if avail.has(t.k + s): _trim(W, g, Vector2(s), t.half)
 	if far:
 		for s in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: if not avail.has(t.k + s): t.sides.append(Vector2(s))
 		_meet_far(W, t)
 	for m in W.meshes:
 		if m.cls == WorldGenerator.WATER:
-			for q in m.verts: t.water.append(q + Vector3(t.o.x, 0, t.o.y))
+			t.water.append_array(m.verts)
 		if m.get("ground", false): m.pieces = _patches(m, g.terrain, t.half)
 		elif m.get("near", 0.0) == 0.0: m.pieces = _cut(Mesh.PRIMITIVE_TRIANGLES, m.verts, m.cols, m.get("normals", PackedVector3Array()), m.get("uvs", PackedVector2Array()))  # cut here, not in a frame (a ground of a million triangles takes ~0.1 s)
-	t.flow = g.terrain.flow_segs(t.o)
+	t.flow = g.terrain.flow_segs(Vector2.ZERO)
 	for m in W.lines:
 		var c := PackedColorArray()
 		c.resize(m.verts.size())
@@ -227,7 +323,7 @@ func _water_now() -> Array:  # [the water's vertices, the rivers' and streams' s
 func _finish(job: Dictionary) -> void:  # a built tile into the scene; streamed, ADD_MS a frame
 	var t: Dictionary = job.t
 	into = Node3D.new()
-	into.position = Vector3(t.o.x, 0, t.o.y)
+	into.position = Vector3(t.o.x, t.y, t.o.y)
 	root.add_child(into)
 	t.node = into
 	tiles.append(t)
@@ -268,7 +364,7 @@ func _pace() -> void:  # streamed: past this frame's share, wait for the next fr
 	_due = Time.get_ticks_usec() + int(ADD_MS * 1000)
 
 
-func update_stream(me: Vector2) -> void:  # every so often while walking: finish, drop or start a tile
+func update_stream(me: Vector2, ahead := LOAD_AT) -> void:  # every so often while walking or driving: finish, drop or start a tile
 	if not stream or avail.size() < 2 or _adding or closed: return
 	if _job:
 		if _job.is_alive(): return
@@ -285,9 +381,9 @@ func update_stream(me: Vector2) -> void:  # every so often while walking: finish
 		_adding = false
 		return
 	for t in tiles.duplicate():
-		if t.k != Vector2i.ZERO and _dist(t.k, me) > DROP_AT: _drop(t)
+		if t.k != Vector2i.ZERO and _dist(t.k, me) > ahead + DROP_AT - LOAD_AT: _drop(t)
 	var best := Vector2i.ZERO
-	var bd := LOAD_AT
+	var bd := ahead
 	for k: Vector2i in avail:
 		if tiles.any(func(t: Dictionary) -> bool: return t.k == k): continue
 		var d := _dist(k, me)
@@ -305,7 +401,7 @@ func update_stream(me: Vector2) -> void:  # every so often while walking: finish
 
 
 func needs_tile(p: Vector2) -> bool:  # p is on a tile of the place that is not loaded
-	return not inside(p.x, p.y) and avail.has(Vector2i(roundi(p.x / (2.0 * tiles[0].half)), roundi(p.y / (2.0 * tiles[0].half))))
+	return not inside(p.x, p.y) and avail.keys().any(func(k: Vector2i) -> bool: return _dist(k, p) == 0.0)
 
 
 func load_at(p: Vector2) -> void:  # the tiles within LOAD_AT of p, at once (a jump there: returning to a photo)
@@ -315,7 +411,7 @@ func load_at(p: Vector2) -> void:  # the tiles within LOAD_AT of p, at once (a j
 		_job = null
 		_finish(job)
 	for k: Vector2i in avail:
-		if not tiles.any(func(t: Dictionary) -> bool: return t.k == k) and _dist(k, p) < LOAD_AT: _finish(_make(k))
+		if not tiles.any(func(t: Dictionary) -> bool: return t.k == k) and _dist(k, p) < (LOAD_AT if fjall_place else .01): _finish(_make(k))
 	_apply_water(_water_image(_water_now()))
 
 
@@ -349,7 +445,7 @@ func close() -> void:  # before the world is thrown away: a tile still building 
 
 func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at t.o
 	var o: Vector2 = t.o
-	var o3 := Vector3(o.x, 0, o.y)
+	var o3 := Vector3(o.x, t.y, o.y)
 	var mats := {}
 	for m in W.meshes:
 		if m.verts.is_empty(): continue
@@ -501,14 +597,14 @@ func walk_height(x: float, z: float, from := INF) -> float:  # from: the feet's 
 	var r := _ring(t, x, z)
 	if not is_nan(r): return r
 	var lift := _lift(t, Vector2(x, z), t.sides.size())
-	return t.gen.walk_height(x - t.o.x, z - t.o.y, from - lift) + lift
+	return t.gen.walk_height(x - t.o.x, z - t.o.y, from - lift - t.y) + lift + t.y
 
 
 func height(x: float, z: float) -> float:
 	var t := _at(x, z)
 	var r := _ring(t, x, z)
 	if not is_nan(r): return r
-	return t.gen.height(x - t.o.x, z - t.o.y) + _lift(t, Vector2(x, z), t.sides.size())
+	return t.y + t.gen.height(x - t.o.x, z - t.o.y) + _lift(t, Vector2(x, z), t.sides.size())
 
 
 # A tile's open sides (no loaded tile beyond) meet the far ring there: the ring is a coarser grid of the same model, 30 m or 100 m a point,
@@ -572,7 +668,8 @@ func house_near(x: float, z: float) -> float:  # 0..1 for the ear: within a few 
 
 func near_water(q: Vector2) -> Array:  # [distance to the water's edge (< 0 in it), its surface height], or [] if none near
 	var t := _at(q.x, q.y)
-	return t.gen.terrain.near_water(q - t.o)
+	var w: Array = t.gen.terrain.near_water(q - t.o)
+	return w if w.is_empty() else [w[0], w[1] + t.y]
 
 
 func water_sound(q: Vector2) -> float:  # how loud running water is here, 0..1, the loudest of any tile's (Terrain.water_sound)
@@ -818,7 +915,7 @@ func blocked(x: float, z: float, foot := INF) -> bool:  # would the walker's bod
 	var q := Vector2(x, z)
 	var c := Vector2i(floori(x / WALL_CELL), floori(z / WALL_CELL))
 	for t in tiles:
-		if _blocked_in(t.grids, q, c, foot): return true
+		if _blocked_in(t.grids, q, c, foot - t.y): return true
 	return false
 
 

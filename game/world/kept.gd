@@ -2,7 +2,7 @@ class_name Kept
 # D-036 (Experiment): a built tile is written to user://built and read back the next time, which takes seconds instead of most of a
 # minute. Only a copy of what the generator makes of the place's data and edits: the file can be deleted at any time.
 # A file is a header [MAGIC, md5s of all the generator starts from] and then parts, each [size, unpacked size, hash, zstd bytes].
-const MAGIC := 0x544b4f53
+const MAGIC := 0x554b4f53  # another number when what is in the file changes
 const LISTS := ["meshes", "lines", "inst"]
 const DROPPED := ["out", "decks", "roads", "geo", "near_geo", "lamp_groups", "panes", "eaves"]  # kept in their own way, or gone once a place stands (release_build_buffers)
 static var _saving: Thread

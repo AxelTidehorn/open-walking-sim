@@ -12,3 +12,25 @@ const ALL := {
 	bracke = {name = "Bräcke", sub = "Jämtland · småort", lat = 62.7515, lon = 15.4200, people = 1400, haze = 1.0, fjall = false},  # held out: built only to test the generator on data it was never tuned on; not in ORDER (the menu)
 	salka = {name = "Sälka", sub = "Kungsleden · fjället", lat = 67.9462, lon = 18.2820, haze = 12.0, fjall = true, tiles = [[0, 0], [0, -1]]},  # tiles: data/salka.json, then salka_0_-1.json (2.4 km north, towards Tjäktjapasset)
 }
+
+# Roads between places (D-037, Experiment): real squares of map moved together along a real road, the stretches between them left out. A piece is
+# [data/<name>.json, its half width, its centre x, z and height] in the first one's metres, south to north; tools/join_road.py works the numbers out.
+# Whichever of them one starts in is the origin (pieces()).
+const ROADS := [
+	[["moheda", 1300.0, 0.0, 0.0, 0.0], ["hjalmseryd", 1050.0, 176.2, -2350.0, -6.304], ["vrigstad", 1300.0, 513.6, -4700.0, 16.495]],
+]
+
+
+static func pieces(place: String) -> Dictionary:  # every square of map one can get to from the place, itself at (0, 0): Vector2i -> {name, half, o: its centre, y: its height}
+	var out := {}
+	for t in ALL[place].get("tiles", [[0, 0]]):
+		var k := Vector2i(t[0], t[1])
+		out[k] = {name = place if k == Vector2i.ZERO else "%s_%d_%d" % [place, k.x, k.y], half = 1200.0 if ALL[place].fjall else 1300.0, o = Vector2(k) * 2400.0, y = 0.0}
+	for road: Array in ROADS:
+		var at := road.find_custom(func(p: Array) -> bool: return p[0] == place)
+		if at < 0: continue
+		var from: Array = road[at]
+		for i in road.size():
+			var p: Array = road[i]
+			out[Vector2i(0, at - i)] = {name = p[0], half = p[1], o = Vector2(p[2] - from[2], p[3] - from[3]), y = p[4] - from[4]}
+	return out

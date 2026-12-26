@@ -19,6 +19,9 @@ AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid
     "vrigstad": (57.35462, 14.47413, 1300, 5, None, "lm"),  # Småland village, like Moheda; the first place built with no hand edits (D-008)
     "jokkmokk": (66.60585, 19.83793, 1300, 5, None, "lm"),  # Norrbotten, just inside the Arctic Circle
     "bracke": (62.7515, 15.4200, 1300, 5, None, "lm"),  # Jämtland: hills, a lake, a railway junction and the E14; the first place built only to test the generator on data it was not tuned on
+    # a piece of road 30 with Hjälmseryd's church, between Moheda and Vrigstad (D-037): cut where the road runs straight, 175 m from the nearest side
+    # road, and heads within 2 degrees of the towns' own ends of it, so nothing is turned; then tools/join_road.py moves it in place
+    "hjalmseryd": (57.23852, 14.51075, 1050, 5, None, "lm"),
     # STF Sälka fjällstuga on Kungsleden, 790 m. The tile is 2.4 km at 6 m from Lantmäteriet's 1 m ground model (laser, 2020); so is the first ring
     # (every 30 m, each point the same 6 m median as a tile's, so a further tile meets it exactly); each ring takes the grid step of the one inside it
     # times 5 / 3.3 / 2 and carries the mountains on; every ring's half width is a whole number of the next one's steps and of the tile grid's half steps
