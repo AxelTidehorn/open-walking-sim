@@ -372,6 +372,8 @@ func _ready() -> void:
 		photo.lens = i
 		resize()
 		apply_tod())
+	menu.charm_chosen.connect(func(id: String) -> void:
+		if car and car.cabin: car.cabin.hang(id))
 	menu.changed.connect(ui_refresh)
 	if shot.is_empty():
 		save_path = Journeys.latest()
@@ -883,7 +885,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if menu and menu.visible:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "pause": menu.close(); play()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["places", "journeys"]: menu.show_start()
-		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["end", "rest"]: menu.show_pause()
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["end", "rest", "charms"]: menu.show_pause()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "journal": menu._back()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "bingo": menu.show_gallery()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "editor": menu.show_places()

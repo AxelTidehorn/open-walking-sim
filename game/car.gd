@@ -127,6 +127,7 @@ func drive(dt: float) -> void:  # one frame, from Traffic.tick
 	else:
 		c.pos = pos
 		c.yaw = yaw
+	if dt > 0.0: cabin.swing(dt, (v - c.speed) / dt, v * v * bend)
 	c.speed = v
 	c.rpm = move_toward(c.rpm, _revs(absf(v), gas != 0.0), 5000.0 * dt)
 

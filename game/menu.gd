@@ -15,16 +15,18 @@ signal save
 signal to_start
 signal revisit(rec: Dictionary, compose: bool)  # back to where a photo was taken (#41); compose: its aim and camera too
 signal lens_chosen(i: int)  # the lens picker: index into PhotoCamera.CAM_LENSES
+signal charm_chosen(id: String)
 signal changed  # shown or hidden: main hides its HUD and buttons behind a menu
 
 const PHOTOS := "user://photos"
 const Journeys := preload("res://journeys.gd")
 const Discoveries := preload("res://discoveries.gd")
 const Trails := preload("res://trails.gd")
+const Charms := preload("res://charms.gd")
 const Bingo := preload("res://bingo.gd")
 const HOURS := [["Morgon 08:00", 8.0], ["Middag 12:00", 12.0], ["Eftermiddag 16:00", 16.0], ["Kväll 19:00", 19.0], ["Blå timmen", NAN]]  # when a walk can start
 
-var screen := ""  # "", "start", "places", "journeys", "end", "rest", "resting", "editor", "loading", "pause", "gallery", "viewer", "lenses", "journal", "bingo"
+var screen := ""  # "", "start", "places", "journeys", "end", "rest", "resting", "editor", "loading", "pause", "gallery", "viewer", "lenses", "journal", "bingo", "charms"
 var has_save := false
 const VERSION := "66"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
@@ -506,12 +508,54 @@ func show_pause() -> void:
 	_button("Vila", func() -> void: ask_rest.emit(), v)
 	_button("Spara", func() -> void: save.emit(), v)
 	_button("Fältjournal", func() -> void: back_to = "pause"; show_journal(), v)
+	_button("Backspegeln", show_charms, v)
 	_button("Galleri", func() -> void: back_to = "pause"; show_gallery(), v)
 	_button("Till startsidan", func() -> void: to_start.emit(), v)
 	_status(v)
 	_show("pause")
 	resume_button.grab_focus()
 
+
+
+func show_charms() -> void:
+	_clear()
+	_shade(.78)
+	var page := _page("Hängen till backspegeln")
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
+	page.add_child(scroll)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 8)
+	scroll.add_child(v)
+	var ids := Charms.available()
+	var current := Charms.chosen()
+	var selected: Button
+	for id: String in Charms.NAMES:
+		var unlocked := id in ids
+		var title: String = Charms.NAMES[id] if unlocked else "Låst"
+		if not unlocked:
+			title += "  ·  " + ("Gör en upptäckt i fältjournalen" if id == "finch" else "Få ett ledmärke vid Sälka")
+		elif id == current: title += "  ·  Valt"
+		var b := _button(title, func() -> void:
+			if not Charms.choose(id): say("Det gick inte att spara valet."); return
+			charm_chosen.emit(id)
+			show_charms(), v)
+		b.custom_minimum_size.y = 68
+		b.disabled = not unlocked or current == ""
+		if id == current: selected = b
+		if unlocked and Charms.ART.has(id):
+			b.draw.connect(func() -> void:
+				b.draw_set_transform(Vector2(40, 34), 0, Vector2(1, -1))
+				for layer: Array in Charms.ART[id]: b.draw_colored_polygon(Charms.points(layer), Color(layer[0]))
+				b.draw_set_transform(Vector2.ZERO))
+	_status(page)
+	if current == "": say("Valet går inte att läsa. Filen lämnas orörd.")
+	var back := _button("Tillbaka", show_pause, page)
+	_show("charms")
+	if selected: selected.grab_focus()
+	else: back.grab_focus()
 
 
 func show_lenses(current: int) -> void:  # pick a lens from a list sorted by focal length, instead of cycling through them

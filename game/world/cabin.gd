@@ -3,6 +3,7 @@
 # Drawn to fit the estate90's body: x to the car's left, y up, z towards the nose. Another type needs its own measures below. No make's interior is copied.
 extends Node3D
 
+const Charms := preload("res://charms.gd")
 const Signs := preload("res://world/signs.gd")
 const EYE := Vector3(.36, 1.18, -.28)  # the driver's, from the middle of the car on the road
 const BELT := .955  # the side windows' lower edge
@@ -56,6 +57,9 @@ const PAINTED := .8  # vertex alpha of a mark: burns while the street lamps do (
 
 var world: WorldView
 var mats: Array
+var hook: Vector3
+var charm: Node3D
+var swing_rate := Vector2.ZERO
 var wheel: Node3D
 var speed: Node3D  # the hands
 var revs: Node3D
@@ -97,6 +101,7 @@ func _init(world_: WorldView) -> void:
 	_doors()
 	_seats()
 	_things()
+	_print()
 	_dials()
 	_put(self)
 	wheel = _facing(HUB, .45)
@@ -123,6 +128,7 @@ func _init(world_: WorldView) -> void:
 		add_child(mi)
 		lamps[k] = mi
 	_mirrors()
+	hang(Charms.chosen())
 	_panes()
 
 
@@ -538,6 +544,61 @@ func _things() -> void:  # what one has with one on a day out with the camera
 	for k in 5: _add(["#8a2f2a", "#d8cfb8", "#8a2f2a", "#33435a", "#8a2f2a"][k], MeshKit.box(.2, .52, .53, .6, -1.24 + k * .055, -1.186 + k * .055))
 
 
+# A print taped beside the glove box: last light on the lake, in millimetres.
+func _print() -> void:
+	var t := Transform3D(_face(.05) * Basis(Vector3.BACK, -.08) * .001, Vector3(-.25, .824, .622))
+	_at("#fff3d4", MeshKit.cbox(138, 91, 1), t)
+	_at("#ffab69", MeshKit.box(-63, 63, -32, 40, .5, 1), t)
+	_at("#fff5ac", Signs.ribbon([Vector2(26, 19)], 9, 1.2), t)
+	_at("#647892", Signs._fan([Vector2(-63, 0), Vector2(-63, 16), Vector2(-36, 31), Vector2(9, 0)], 1.4), t)
+	_at("#f6dbbf", Signs._fan([Vector2(-51, 23), Vector2(-36, 31), Vector2(-21, 21), Vector2(-34, 25)], 1.6), t)
+	_at("#35445d", Signs._fan([Vector2(-63, 0), Vector2(63, 14), Vector2(63, 0)], 1.8), t)
+	_at("#6998aa", MeshKit.box(-63, 63, -32, 0, 1, 2), t)
+	for k in 3: _at("#ffd48e", MeshKit.cbox(23 - 5 * k, 3, .4, Vector3(26, -4 - 7 * k, 2.2)), t)
+	_at("#25364a", Signs._fan([Vector2(-63, -7), Vector2(8, -32), Vector2(-63, -32)], 2.7), t)
+	for p: Vector2 in [Vector2(-50, 20), Vector2(-37, 7), Vector2(-22, -4)]:
+		_at("#25364a", Signs._fan([Vector2(p.x - 8, -25), p, Vector2(p.x + 8, -25)], 3), t)
+	_at("#d6be8a", MeshKit.cbox(42, 13, 1, Vector3(3, 45, 1)), t)
+
+
+func hang(id: String) -> void:
+	if charm:
+		charm.queue_free()
+		charm = null
+	if not Charms.ART.has(id): return
+	charm = Node3D.new()
+	charm.position = hook
+	add_child(charm)
+	var t := Transform3D(Basis(Vector3.UP, -.5) * _face(0) * .001, Vector3(0, -.076, 0))
+	for x: float in [-3, 3]: _at("#be9f70", MeshKit.bar(Vector3(0, 76, 0), Vector3(x, 4, 0), 1.6), t)
+	var layers: Array = Charms.ART[id]
+	for k in layers.size():
+		var p := Charms.points(layers[k])
+		var tris := PackedVector3Array()
+		for i in Geometry2D.triangulate_polygon(p):
+			tris.append(Vector3(p[i].x, p[i].y, 4 + k * .2))
+		if k == 0:  # back and edges of the wood
+			for i in tris.size(): tris.append(tris[i] - Vector3.BACK * 8)
+			for i in p.size():
+				var a := Vector3(p[i - 1].x, p[i - 1].y, 4)
+				var b := Vector3(p[i].x, p[i].y, 4)
+				tris.append_array([a, b, b - Vector3.BACK * 8, a, b - Vector3.BACK * 8, a - Vector3.BACK * 8])
+		_at(layers[k][0], tris, t)
+	_put(charm)
+	swing_rate = Vector2.ZERO
+
+
+# Acceleration pulls the weight back, a left turn pulls it right. Damped pendulum, angles in radians.
+func swing(dt: float, forward: float, left: float) -> void:
+	if not charm: return
+	var target := (Vector2(forward, -left) * .045).limit_length(.25)
+	var angle := Vector2(charm.rotation.x, charm.rotation.z)
+	dt = minf(dt, .05)
+	swing_rate += ((target - angle) * 110.0 - swing_rate * 5.0) * dt
+	angle += swing_rate * dt
+	charm.rotation = Vector3(angle.x, 0, angle.y)
+
+
 func _mirrors() -> void:
 	rear = SubViewport.new()
 	rear.size = Vector2i(720, 240)
@@ -564,6 +625,7 @@ func _mirrors() -> void:
 		var face: Vector3 = (at.direction_to(EYE) + m[2].normalized()).normalized()  # half way between the eye and what it shall show
 		var t := Transform3D(Basis.looking_at(-face, Vector3.UP), at)
 		if m[3] == 0.0:  # the one inside: a frame, its lever, and the arm up to the roof
+			hook = t * Vector3(.057, -.034, -.017)
 			_at(TRIM, MeshKit.prism([m[1].x / 2 + .008, -.03, -.002, -m[1].y / 2 - .007], [m[1].x / 2 + .012, -.03, -.002, m[1].y / 2 + .007]), t)
 			_at(TRIM, MeshKit.cbox(.02, .014, .012, Vector3(0, -m[1].y / 2 - .012, -.014)), t)
 			_add(TRIM, MeshKit.bar(at + Vector3(0, .02, .02), Vector3(0, 1.385, .3), .014), 1.0, false)

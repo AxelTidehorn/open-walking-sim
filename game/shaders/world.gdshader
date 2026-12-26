@@ -732,6 +732,24 @@ void fragment(){
   float keep=1.;
   if(m==18)li*=1.25;  // indoors a little brighter than the sky light alone, so rooms read from the street, not the sky blue, so paints read; a room gets no sun but where it falls through a window; this stands in for daylight bounced round it; the sun comes in through the engine's shadow map
   float alpha=1.;
+  if(cls==28&&col.a>.99){  // the driver's cabin: a soft sky reflection across the edges of the vinyl
+    vec3 eye=normalize(CAMERA_POSITION_WORLD-P);
+    float edge=1.-clamp(dot(N,eye),0.,1.);
+    ex+=g_sky_hor*.105*edge*edge*smoothstep(-.2,.35,N.y);
+    if(g_lamp_i>.05){
+      // Warm spill from the instruments and the radio. lp is in the car's frame for the fixed trim.
+      vec3 d=(lp-vec3(.36,.89,.615))*vec3(4.,9.,10.);
+      vec3 r=(lp-vec3(.02,.76,.60))*vec3(7.,10.,12.);
+      ex+=g_lamp_i*(vec3(.12,.046,.008)*(1.-smoothstep(.1,1.,dot(d,d)))+
+                    vec3(.025,.076,.044)*(1.-smoothstep(.03,1.,dot(r,r))));
+      // A street lamp passing over the windscreen catches the dash and the wheel.
+      for(int i=0;i<3;i++){
+        vec3 v=L[i]-P;
+        float fall=1.-smoothstep(.1,1.,length(v.xz)/max(v.y*TANA,.1));
+        ex+=a*g_lamp_col*g_lamp_i*.4*fall*max(0.,dot(N,normalize(v)));
+      }
+    }
+  }
   if(m==13&&!emis){keep=.65;ex=ex*keep+g_sky_hor*.55*.35;}  // dark tail lamp glass mirrors the sky a little
   if(m==1&&!emis){  // window glass: see-through into the room (GLASS variant), mirroring the sky more at a grazing angle
     vec3 V=normalize(CAMERA_POSITION_WORLD-P),R=reflect(-V,N);

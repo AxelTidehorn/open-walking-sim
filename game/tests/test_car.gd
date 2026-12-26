@@ -14,6 +14,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _init() -> void:
+	await process_frame  # car audio needs a running scene tree
 	for area in OS.get_cmdline_user_args() if OS.get_cmdline_user_args() else PackedStringArray(["moheda"]):
 		var vp := SubViewport.new()
 		root.add_child(vp)
@@ -22,7 +23,8 @@ func _init() -> void:
 		var t = Traffic.new(w)
 		await one(area, w, t)
 		w.close()
-		w.root.free()
+		vp.free()
+	await process_frame
 	print("bad ", bad)
 	quit(1 if bad else 0)
 
@@ -48,6 +50,7 @@ func one(area: String, w: WorldView, t) -> void:
 	go.call(1.0, 0.0, 1.0)
 	check(car.c.pos == at, "it drove with nobody in it")
 	car.get_in()
+	car.cabin.hang("horse")  # independent of the profile
 	check(not w.blocked(at.x, at.y), "the parked car's obstacle stayed")
 	# straight on: it moves the way it points, and turns to the side asked for
 	var f := Vector2(sin(car.c.yaw), cos(car.c.yaw))
@@ -57,6 +60,7 @@ func one(area: String, w: WorldView, t) -> void:
 	for v in int(Car.TOP): check(Car._revs(v, true) >= Car.IDLE and Car._revs(v, true) < 6000.0 and Car._revs(v, false) <= Car._revs(v, true), "the revs at %d m/s" % v)
 	# the engine's lamp comes on by itself, blinks, and goes out again; the others only when one has just got in
 	var cabin = car.cabin
+	check(cabin.charm.rotation.x > 0, "the charm did not swing back under acceleration")
 	cabin._instruments(.1, 0.0, Car.IDLE)
 	check(cabin.lamps.values().all(func(l) -> bool: return l.visible), "the lamps are not tested")
 	cabin.awake = 9.0
@@ -77,6 +81,7 @@ func one(area: String, w: WorldView, t) -> void:
 			check(up > -.05 and up < .95 and absf(tip.x) < lerpf(Cabin.SCREEN[0].x, Cabin.SCREEN[1].x, up), "a wiper leaves the glass: %s" % tip)
 	var yaw: float = car.c.yaw
 	go.call(0.0, 1.0, .5)
+	check(cabin.charm.rotation.z < 0, "the charm did not swing out of the turn")
 	check(car.c.yaw > yaw, "left was not left")
 	go.call(-1.0, 0.0, 1.5)
 	check(car.c.speed < 0.0 and car.c.speed > -5.0, "no reverse: %s" % car.c.speed)
