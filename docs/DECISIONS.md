@@ -449,3 +449,15 @@ Do not rewrite history to make an old decision look inevitable.
 - D-019 stands: no car body is modelled in code, and the inside copies no make. Which of the owner's cars the player gets is the owner's to change; another one needs a cabin fitted to its measures.
 - Driving is a way of getting about, not a game of its own: no damage, fuel, fines or goals.
 - Open: roads between towns (D-007), where a car will really be needed; what the mirrors cost and how the driving feels on a real computer.
+
+## D-036 — A built place is kept on disk
+
+- Date: 2026-12-26
+- Status: Accepted by the owner (after an investigation with a prototype); the implementation is an Experiment (build 65) until it has run on the owner's PC.
+- Decision: after a place is built, the finished tile (meshes already cut for drawing, instances, and what the game asks the ground while you walk) is written to `user://built/` and read back the next time. The place's data and edits stay the only truth: a kept tile can be deleted at any time and is then built again. It is not a format to share or to edit.
+- It is rebuilt when the game's version, the place's data or the player's edits change; in development also when the generator's source does. One file per tile, so old ones do not pile up.
+- Measured in the development container (editor binary, single runs): Moheda 31.7 s built, 3.3 s read, 68 MB on disk; Sälka's tile 16.4 and 2.0 s, 25 MB. The first picture is the same pixel for pixel.
+- Not solved by it: the first visit, and every visit after an edit or a new version, takes as long as before. The same files could be made when the game is exported and shipped with it, which would spare the first wait too, for some 70 MB a town: a later decision.
+- Off on the web, where stored files are limited.
+- Not measured: a PC, an exported build, the iPad.
+- Rejected: building on several threads (slower, README Performance), and keeping only parts such as the terrain (nine tenths of the wait is spread over every phase).

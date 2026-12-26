@@ -581,6 +581,7 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 	mist_at = Vector2.INF
 	finch_clock = -1.0
 	world.sync = not shot.is_empty() and not shot.has("stream")  # automation: a tile you near is built in that frame, so every run draws the same; --stream: as in play
+	if (shot.is_empty() or shot.has("built")) and not OS.has_feature("web"): world.built_dir = "user://built"  # --built: in automation too; the web has no room for it
 	world.stream = not shot.has("bench")  # the bench keeps measuring every tile of the place in view (tests/bench.sh's budgets)
 	if not at.is_finite() and shot.has("at"): at = Vector2(float(shot.at.split(",")[0]), float(shot.at.split(",")[1]))
 	world.build(a, at)
@@ -1074,6 +1075,9 @@ func load_game(d: Dictionary) -> String:  # stand where the save says; returns w
 	player.x = q.x if q != p else float(at.x)
 	player.z = q.y if q != p else float(at.z)
 	return ""
+
+
+func _exit_tree() -> void: Kept.wait()  # the place being written
 
 
 func _notification(what: int) -> void:  # iPadOS may end a backgrounded app without warning, so save on the way out

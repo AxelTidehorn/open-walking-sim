@@ -584,8 +584,8 @@ func walk_height(x: float, z: float, from := INF) -> float:
 	return h
 
 
-func add_dock(start: Vector2, end: Vector2, deck_y: float) -> void:
-	decks.append([PackedVector2Array([start, end]), .945, func(_q): return deck_y])
+func add_dock(start: Vector2, end: Vector2, y: float) -> void:
+	decks.append([PackedVector2Array([start, end]), .945, WorldGenerator.deck_y.bind({y = y}, terrain)])
 
 
 func on_deck(q: Vector2, m := 0.0) -> bool:  # on a bridge deck, or within m of its railings
@@ -755,6 +755,7 @@ var bell_nodes := []  # D.towers
 var panes := []  # every window: [the middle of its sill, outward, whether one sees in, floor, building], for what stands in it (Yule)
 var eaves := []  # where gutters hang (Gutters)
 var halls: Halls
+var graves := []  # churches.gd graves, for the lanterns (town/places.gd)
 var churches: RefCounted  # Churches: what each church looks like, and the churchyard walls
 var timings := {}  # phase -> ms of the last build(), for the bench (tests/bench.sh) and tests/test_generator.gd
 var _lap_t := 0
@@ -881,6 +882,7 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("fences, vegetation")
 	_stone_walls()
 	churches.yards()
+	graves = churches.graves
 	Gutters.draw(self)
 	_fields(D)
 	_lap("walls, fields")
@@ -3918,13 +3920,23 @@ func _deck(p: PackedVector2Array, camber := NAN) -> Callable:
 	var ha := terrain.shaped(a)  # the exact level, not height(): the ground mesh's 2.5 m cells slope down into the valley between the bank and the end
 	var hb := terrain.shaped(b)
 	var rise := clampf(a.distance_to(b) * .04, .2, .8) if is_nan(camber) else camber  # camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
-	var ground := terrain  # decks live on this generator. Capture only the terrain so the tile can be released.
-	return func(q: Vector2) -> float:
-		var t := clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), .01), 0, 1)
-		var g := ground.height(q.x, q.y)  # never under the bank: nor under it within a ground cell round, where the deck's triangles span the ground's
-		var inner := minf(t, 1 - t) * a.distance_to(b) > 2.0  # not at the ends, which stand on the abutment (and the bank of a short deck over a cut beside them)
-		if inner: for o: Vector2 in [Vector2(1.25, 0), Vector2(-1.25, 0), Vector2(0, 1.25), Vector2(0, -1.25)]: g = maxf(g, ground.height(q.x + o.x, q.y + o.y))
-		return maxf(lerpf(ha, hb, t) + rise * 4 * t * (1 - t), g)  # (Bräcke: a bridge's end over a rising bank had the grass through its road)
+	return deck_y.bind({a = a, b = b, ha = ha, hb = hb, rise = rise}, terrain)
+
+
+static func deck_y(q: Vector2, d: Dictionary, ground: Terrain) -> float:  # a deck's height at q. What it is made of is plain numbers, so it can be kept (kept.gd); static: the tile can be released
+	if d.has("y"): return d.y
+	var a: Vector2 = d.a
+	var b: Vector2 = d.b
+	var t := clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), .01), 0, 1)
+	var g := ground.height(q.x, q.y)  # never under the bank: nor under it within a ground cell round, where the deck's triangles span the ground's
+	var inner := minf(t, 1 - t) * a.distance_to(b) > 2.0  # not at the ends, which stand on the abutment (and the bank of a short deck over a cut beside them)
+	if inner: for o: Vector2 in [Vector2(1.25, 0), Vector2(-1.25, 0), Vector2(0, 1.25), Vector2(0, -1.25)]: g = maxf(g, ground.height(q.x + o.x, q.y + o.y))
+	var y := maxf(lerpf(d.ha, d.hb, t) + d.rise * 4 * t * (1 - t), g)  # (Bräcke: a bridge's end over a rising bank had the grass through its road)
+	if d.has("high"):
+		var l := a.distance_to(b)
+		var s := (q - a).dot((b - a) / l)
+		y += HIGH * clampf(minf(s, l - s) / RAMP_IN, 0, 1)
+	return y
 
 
 func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck edge, railings with posts
@@ -3967,11 +3979,7 @@ func _footbridge(p: PackedVector2Array, high := false) -> void:  # high: a large
 	var hung := l > SUSPENSION and not high
 	var deck := _deck(PackedVector2Array([a, b]), .45 if hung else 0.0)
 	var u := (b - a) / l
-	if high:
-		var low := deck
-		deck = func(q: Vector2) -> float:
-			var s := (q - a).dot(u)
-			return low.call(q) + HIGH * clampf(minf(s, l - s) / RAMP_IN, 0, 1)
+	if high: deck.get_bound_arguments()[0].high = true
 	var w := 1.6 if high else FOOT_W
 	decks.append([PackedVector2Array([a, b]), w / 2 + .1, deck])
 	var n := Vector2(-u.y, u.x) * w / 2
