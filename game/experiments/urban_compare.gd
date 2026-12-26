@@ -47,7 +47,9 @@ func _init() -> void:
 		rows.append({source_row = i, group = r.group, setback_m = r.setback, observed_levels = r.levels,
 			suggested_levels = r.suggested_levels, level_basis = r.level_basis,
 			applied = r.get("applied", false), plot_suppressed = r.get("plot_suppressed", false),
-			inferred_levels_applied = r.get("inferred_levels_applied", false)})
+			inferred_levels_applied = r.get("inferred_levels_applied", false),
+			facade_recipe = r.get("facade_recipe", ""), street_bands = r.get("street_bands", 0),
+			shallow_entries = r.get("shallow_entries", 0)})
 	var same_footprints: bool = wa.solids == wb.solids
 	var report := {source = "synthetic fixture" if source == "" else source,
 		district = [district.position.x,district.position.y,district.size.x,district.size.y],
