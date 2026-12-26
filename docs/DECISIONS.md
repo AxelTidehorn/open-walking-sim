@@ -453,11 +453,11 @@ Do not rewrite history to make an old decision look inevitable.
 ## D-036 — A built place is kept on disk
 
 - Date: 2026-12-26
-- Status: Candidate. Investigated with a throwaway prototype at the owner's request (build 65); nothing of it is in the game, and the owner has not decided.
-- Proposal: after a place is built, the finished tile (meshes already cut for drawing, instances, and what the game asks the ground while you walk) is written to `user://built/`, and read back the next time. The place's data stays the only truth: a kept tile can be deleted at any time and is then built again.
-- Measured in the development container (editor binary, software rendering, single runs), Moheda from the click until the world stands: 58 s built, 4.5 s read. About 80 MB on disk (430 MB before compression), 5 s extra to write it the first time. The first picture is the same pixel for pixel. Highest memory use when read is the same as when built (1.24 GB); while writing it was 1.8 GB. Sälka's own tile, with a simpler version of the prototype: 37 s built, 7.5 s read, 33 MB.
-- When it must be rebuilt: the key is the game's version, the place's data file and the player's own edits. In development the key also needs the source of the generator, or one looks at an old world after changing the code.
-- What stands in the way, all small: a bridge deck is kept as a function and has to become plain numbers; the churchyard lanterns ask the church builder for its graves, which must be kept too (the prototype missed them); the file is written on a thread, whole or not at all; an old file goes when a new one replaces it.
-- Not solved by it: the first visit, and every visit after an edit or a new version, takes as long as today. The same files could be made when the game is exported and shipped with it, which would spare the first wait too, for about 80 MB a town.
-- Not measured: a PC, an exported build, loading on the iPad, the web export's limits on stored files, and whether 117 MB more memory in use after a read (695 against 578 MB) can be avoided.
+- Status: Accepted by the owner (after an investigation with a prototype); the implementation is an Experiment (build 65) until it has run on the owner's PC.
+- Decision: after a place is built, the finished tile (meshes already cut for drawing, instances, and what the game asks the ground while you walk) is written to `user://built/` and read back the next time. The place's data and edits stay the only truth: a kept tile can be deleted at any time and is then built again. It is not a format to share or to edit.
+- It is rebuilt when the game's version, the place's data or the player's edits change; in development also when the generator's source does. One file per tile, so old ones do not pile up.
+- Measured in the development container (editor binary, single runs): Moheda 31.7 s built, 3.3 s read, 68 MB on disk; Sälka's tile 16.4 and 2.0 s, 25 MB. The first picture is the same pixel for pixel.
+- Not solved by it: the first visit, and every visit after an edit or a new version, takes as long as before. The same files could be made when the game is exported and shipped with it, which would spare the first wait too, for some 70 MB a town: a later decision.
+- Off on the web, where stored files are limited.
+- Not measured: a PC, an exported build, the iPad.
 - Rejected: building on several threads (slower, README Performance), and keeping only parts such as the terrain (nine tenths of the wait is spread over every phase).

@@ -200,7 +200,7 @@ func work_plot(edge: Vector2, yaw: float, layout: Array) -> bool:
 
 func graveyards() -> void:
 	for poly in g.graveyards:
-		var mine: Array = g.churches.graves.filter(func(it: Array) -> bool: return WorldGenerator.in_poly(it[0],poly))
+		var mine: Array = g.graves.filter(func(it: Array) -> bool: return WorldGenerator.in_poly(it[0],poly))
 		for i in range(0,mine.size(),maxi(1,mine.size()/24)):  # a lantern in front of a stone here and there
 			var it: Array = mine[i]
 			var p: Vector2 = it[0]+Vector2(sin(it[1]),cos(it[1]))*.9
