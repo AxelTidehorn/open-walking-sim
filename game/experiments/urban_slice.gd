@@ -2,17 +2,21 @@ extends Node3D
 # Same synthetic map, production generator + WorldView, two isolated roots.
 # No main scene, tile cache, save data or additional shipping place.
 const Fixture := preload("res://experiments/urban_fixture.gd")
-const VIEWS := [
+const Sample := preload("res://experiments/urban_sample.gd")
+const SYNTHETIC_VIEWS := [
 	[Vector3(-66,1.65,0), Vector3(-35,1.65,0), "Street"],
 	[Vector3(24,1.65,0), Vector3(-18,1.65,5), "Square"],
 	[Vector3(-30,1.65,24), Vector3(-30,3,7), "Courtyard / park"],
 	[Vector3(-24,48,55), Vector3(-24,0,0), "Overview"]
 ]
+@export_enum("street", "joined", "links") var fixture_mode := "street"
+var views := SYNTHETIC_VIEWS.duplicate(true)
+var local_sample := false
 var variants: Array[WorldView] = []
 var stats := []
-var camera := Camera3D.new()
-var readout := Label.new()
-var debug := Node3D.new()
+var camera: Camera3D
+var readout: Label
+var debug: Node3D
 var selected := 0
 var view_index := 0
 var zoom := false
@@ -20,17 +24,44 @@ var red_on := true
 var ready_to_compare := false
 
 func _ready() -> void:
+	var source := ""
+	var bounds := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--fixture=") and arg.trim_prefix("--fixture=") in ["street", "joined", "links"]:
+			fixture_mode = arg.trim_prefix("--fixture=")
+		elif arg.begins_with("--world="): source = arg.trim_prefix("--world=")
+		elif arg.begins_with("--district="): bounds = arg.trim_prefix("--district=")
+		else: push_error("Unknown urban slice argument: " + arg); get_tree().quit(2); return
+	var half := 120.0
+	var district := Fixture.DISTRICT
+	var base := Fixture.joined_data() if fixture_mode == "joined" else Fixture.link_data() if fixture_mode == "links" else Fixture.data()
+	if source != "":
+		if fixture_mode != "street": push_error("Use --world or --fixture, not both."); get_tree().quit(2); return
+		var loaded := Sample.load_world(source,bounds)
+		if loaded.has("error"): push_error(loaded.error); get_tree().quit(2); return
+		base = loaded.data
+		district = loaded.district
+		half = loaded.half
+		local_sample = true
+		# Labels match the real, data-derived camera poses set after the build.
+		views[0][2] = "View 1"
+		views[1][2] = "View 2"
+		views[2][2] = "Oblique"
+	elif bounds != "": push_error("--district is only used with --world"); get_tree().quit(2); return
+	camera = Camera3D.new()
+	readout = Label.new()
+	debug = Node3D.new()
 	_lighting()
 	add_child(camera)
 	camera.current = true
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
-	camera.far = 300
+	camera.far = maxf(300.0, half * 4.0)
 	_ui()
 	_pose()
 	for candidate in [false, true]:
-		var data := Fixture.data()
+		var data := base.duplicate(true)
 		var generator := WorldGenerator.new()
-		if candidate: generator.urban_district = Fixture.DISTRICT
+		if candidate: generator.urban_district = district
 		var time := Time.get_ticks_msec()
 		var world := generator.build(data)
 		var ms := Time.get_ticks_msec() - time
@@ -39,9 +70,9 @@ func _ready() -> void:
 			return
 		var view := WorldView.new(self, ShaderMaterial.new())
 		view.keep_build = true
-		var tile := {k = Vector2i.ZERO, gen = generator, o = Vector2.ZERO, half = 120.0,
+		var tile := {k = Vector2i.ZERO, gen = generator, o = Vector2.ZERO, half = half,
 			sides = [], water = PackedVector3Array(), mats = [], grids = {solids = {}, walls = {}, obst = {}},
-			map = {r = data.r, b = data.b, poi = data.poi, rail = data.rail, base = 0.0}}
+			map = {r = data.r, b = data.b, poi = data.poi, rail = data.rail, base = float(data.height.get("base_masl",0.0))}}
 		view._fit(world, tile, generator)
 		await view._finish({t = tile, W = world, ms = ms})
 		view.gen = generator
@@ -51,11 +82,39 @@ func _ready() -> void:
 		stats.append({ms = ms, tris = triangles, buildings = world.solids.size(),
 			plots = generator.plots.size(), candidates = generator.urban_report.get("rows", {}).size()})
 		variants.append(view)
-		if candidate: _mark_frontages(generator)
+		if candidate:
+			_mark_frontages(generator)
+			if local_sample: _local_views(generator, district, half)
 	add_child(debug)
 	ready_to_compare = true
 	_show_variant(1)
+	_pose()
 	print("Urban slice ready: ", stats)
+
+# Derive matched views from an applied frontage if present. No claim that
+# an unobserved courtyard exists. Otherwise use high views of the district.
+func _local_views(g: WorldGenerator, district: Rect2, half: float) -> void:
+	var centre := district.get_center()
+	var ground := func(q: Vector2, h: float) -> Vector3: return Vector3(q.x, g.height(q.x,q.y) + h, q.y)
+	var clamp_point := func(q: Vector2) -> Vector2: return q.clamp(Vector2(-half+1,-half+1),Vector2(half-1,half-1))
+	var scale := minf(district.size.x,district.size.y)
+	var far_view: Vector2 = clamp_point.call(centre+Vector2(0,scale*.4))
+	var overview := [ground.call(far_view,scale*.7),ground.call(centre,0.0),"Overview"]
+	var oblique := [ground.call(clamp_point.call(centre+Vector2(scale*.2,scale*.2)),maxf(15.0,scale*.12)),ground.call(centre,2.0),"Oblique"]
+	views[0] = [ground.call(clamp_point.call(centre+Vector2(-12,10)),12.0),ground.call(centre,1.0),"District west"]
+	views[1] = [ground.call(clamp_point.call(centre+Vector2(10,-12)),12.0),ground.call(centre,1.0),"District east"]
+	for row in g.urban_report.get("rows", {}).values():
+		if not row.get("applied",false): continue
+		var mid: Vector2 = (row.a + row.b)*.5
+		var p: Vector2 = clamp_point.call(mid-row.n*maxf(1.0,row.setback*.55))
+		var look: Vector2 = clamp_point.call(p+row.u*12.0)
+		var across: Vector2 = clamp_point.call(mid-row.n*(row.setback+3.0))
+		if p.distance_to(look)>1.0: views[0] = [ground.call(p,1.65),ground.call(look,1.65),"Along street"]
+		if across.distance_to(mid)>1.0: views[1] = [ground.call(across,1.65),ground.call(mid,2.5),"Facade"]
+		break
+	views[2] = oblique
+	views[3] = overview
+
 
 func _lighting() -> void:
 	var env_node := WorldEnvironment.new()
@@ -104,6 +163,27 @@ func _mark_frontages(g: WorldGenerator) -> void:
 		marker.position = Vector3(m.x, g.height(m.x,m.y) + .35, m.y)
 		marker.rotation.y = -atan2(b.y - a.y, b.x - a.x)
 		debug.add_child(marker)
+		# Short red cylinders above the shared boundary are visible from the
+		# overview, while the actual roof remains inspectable with markers off.
+		for shared in row.get("shared_edges", []):
+			if int(shared.neighbour) < int(row.index): continue
+			var p: PackedVector2Array = g.out.solids[row.solid]
+			var e: int = shared.edge
+			var mid := (p[e] + p[(e+1)%p.size()]) * .5
+			var pin := MeshInstance3D.new()
+			var post := CylinderMesh.new()
+			post.top_radius = .14; post.bottom_radius = .14; post.height = 1.0
+			pin.mesh = post; pin.material_override = red
+			pin.position = Vector3(mid.x, maxf(float(g.out.solid_h[row.solid][1]),float(shared.wall_top)) + 4.2, mid.y)
+			debug.add_child(pin)
+		# Links are marked at both endpoints, above the generated ground.
+		if row.has("ground_link"):
+			for q in [row.ground_link[2], row.ground_link[3]]:
+				var pin := MeshInstance3D.new()
+				var dot := SphereMesh.new(); dot.radius = .12; dot.height = .24
+				pin.mesh = dot; pin.material_override = red
+				pin.position = Vector3(q.x, g.height(q.x,q.y) + .25, q.y)
+				debug.add_child(pin)
 
 func _ui() -> void:
 	var layer := CanvasLayer.new()
@@ -117,7 +197,7 @@ func _ui() -> void:
 	var column := VBoxContainer.new()
 	margin.add_child(column)
 	var title := Label.new()
-	title.text = "Urban slice / synthetic fixture"
+	title.text = "Urban slice / local world" if local_sample else "Urban slice / synthetic " + fixture_mode
 	title.add_theme_font_size_override("font_size",22)
 	column.add_child(title)
 	var ab := HBoxContainer.new()
@@ -126,8 +206,8 @@ func _ui() -> void:
 	_button(ab, "B: Frontage", func(): _show_variant(1))
 	var cams := HBoxContainer.new()
 	column.add_child(cams)
-	for i in VIEWS.size():
-		_button(cams, VIEWS[i][2], func(): view_index = i; _pose())
+	for i in views.size():
+		_button(cams, views[i][2], func(): view_index = i; _pose())
 	var opts := HBoxContainer.new()
 	column.add_child(opts)
 	_button(opts, "24 / 135 mm", func(): zoom = not zoom; _pose())
@@ -142,7 +222,7 @@ func _button(parent: Control, label: String, action: Callable) -> void:
 	parent.add_child(b)
 
 func _pose() -> void:
-	var v: Array = VIEWS[view_index]
+	var v: Array = views[view_index]
 	camera.look_at_from_position(v[0], v[1], Vector3.UP)
 	camera.fov = rad_to_deg(2.0 * atan(36.0 / (2.0 * (135.0 if zoom else 24.0))))
 	_refresh()
@@ -158,5 +238,5 @@ func _refresh() -> void:
 	debug.visible = selected == 1 and red_on
 	var s: Dictionary = stats[selected]
 	readout.text = "%s · %s · %d mm\n%d buildings | %d plots | %d frontage candidates\n%d ms CPU build | %d static mesh triangles" % [
-		"A: Baseline" if selected == 0 else "B: Frontage", VIEWS[view_index][2], 135 if zoom else 24,
+		"A: Baseline" if selected == 0 else "B: Frontage", views[view_index][2], 135 if zoom else 24,
 		s.buildings, s.plots, s.candidates, s.ms, s.tris]
