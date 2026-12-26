@@ -15,18 +15,29 @@ signal save
 signal to_start
 signal revisit(rec: Dictionary, compose: bool)  # back to where a photo was taken (#41); compose: its aim and camera too
 signal lens_chosen(i: int)  # the lens picker: index into PhotoCamera.CAM_LENSES
+signal visor_changed
+signal charm_chosen(id: String)
+signal drive_chosen(mode: String)
 signal changed  # shown or hidden: main hides its HUD and buttons behind a menu
 
-const PHOTOS := "user://photos"
+const Visor := preload("res://visor.gd")
+const PHOTOS := Visor.PHOTOS
 const Journeys := preload("res://journeys.gd")
 const Discoveries := preload("res://discoveries.gd")
 const Trails := preload("res://trails.gd")
+const Charms := preload("res://charms.gd")
 const Bingo := preload("res://bingo.gd")
 const HOURS := [["Morgon 08:00", 8.0], ["Middag 12:00", 12.0], ["Eftermiddag 16:00", 16.0], ["Kväll 19:00", 19.0], ["Blå timmen", NAN]]  # when a walk can start
 
-var screen := ""  # "", "start", "places", "journeys", "end", "rest", "resting", "editor", "loading", "pause", "gallery", "viewer", "lenses", "journal", "bingo"
+var screen := ""  # "", "start", "places", "journeys", "end", "rest", "resting", "editor", "loading", "pause", "gallery", "viewer", "lenses", "journal", "bingo", "charms", "drive"
+const DRIVE_MODES := {
+	"original": ["Original", "Direkt gasrespons och kortare bromssträcka."],
+	"weighted": ["Tyngre", "Mjukare gaspådrag. Greppet varierar med underlaget."],
+	"auto": ["Tyngre + automat", "Samma grepp, med fem växlar och motorbroms."],
+}
+var drive_mode := ""  # empty where there is no car
 var has_save := false
-const VERSION := "67"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "68"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []
@@ -506,12 +517,81 @@ func show_pause() -> void:
 	_button("Vila", func() -> void: ask_rest.emit(), v)
 	_button("Spara", func() -> void: save.emit(), v)
 	_button("Fältjournal", func() -> void: back_to = "pause"; show_journal(), v)
+	if drive_mode: _button("Körmodell · " + DRIVE_MODES[drive_mode][0], show_drive_modes, v)
+	_button("Backspegeln", show_charms, v)
 	_button("Galleri", func() -> void: back_to = "pause"; show_gallery(), v)
 	_button("Till startsidan", func() -> void: to_start.emit(), v)
 	_status(v)
 	_show("pause")
 	resume_button.grab_focus()
 
+
+
+func show_drive_modes() -> void:
+	_clear()
+	_shade(.78)
+	var v := _column("Körmodell")
+	v.custom_minimum_size.x = minf(480., get_viewport_rect().size.x - 32.)
+	var current: Button
+	for id: String in DRIVE_MODES:
+		var b := _button(DRIVE_MODES[id][0], func() -> void:
+			drive_mode = id
+			drive_chosen.emit(id)
+			show_pause(), v)
+		if id == drive_mode:
+			current = b
+			b.text += "  ·  Vald"
+			b.add_theme_color_override("font_color", Color("#e7bd80"))
+		var hint := Label.new()
+		hint.text = DRIVE_MODES[id][1]
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(hint)
+	v.add_child(HSeparator.new())
+	_button("Tillbaka", show_pause, v)
+	_show("drive")
+	if current: current.grab_focus()
+
+
+func show_charms() -> void:
+	_clear()
+	_shade(.78)
+	var page := _page("Hängen till backspegeln")
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
+	page.add_child(scroll)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 8)
+	scroll.add_child(v)
+	var ids := Charms.available()
+	var current := Charms.chosen()
+	var selected: Button
+	for id: String in Charms.NAMES:
+		var unlocked := id in ids
+		var title: String = Charms.NAMES[id] if unlocked else "Låst"
+		if not unlocked:
+			title += "  ·  " + ("Gör en upptäckt i fältjournalen" if id == "finch" else "Få ett ledmärke vid Sälka")
+		elif id == current: title += "  ·  Valt"
+		var b := _button(title, func() -> void:
+			if not Charms.choose(id): say("Det gick inte att spara valet."); return
+			charm_chosen.emit(id)
+			show_charms(), v)
+		b.custom_minimum_size.y = 68
+		b.disabled = not unlocked or current == ""
+		if id == current: selected = b
+		if unlocked and Charms.ART.has(id):
+			b.draw.connect(func() -> void:
+				b.draw_set_transform(Vector2(40, 34), 0, Vector2(1, -1))
+				for layer: Array in Charms.ART[id]: b.draw_colored_polygon(Charms.points(layer), Color(layer[0]))
+				b.draw_set_transform(Vector2.ZERO))
+	_status(page)
+	if current == "": say("Valet går inte att läsa. Filen lämnas orörd.")
+	var back := _button("Tillbaka", show_pause, page)
+	_show("charms")
+	if selected: selected.grab_focus()
+	else: back.grab_focus()
 
 
 func show_lenses(current: int) -> void:  # pick a lens from a list sorted by focal length, instead of cycling through them
@@ -637,6 +717,7 @@ func show_gallery() -> void:
 	scroll.resized.connect(fit_grid)
 	fit_grid.call()
 	if files.is_empty(): say("Inga foton än. Tryck C i spelet för kameran.")
+	var pinned := Visor.selected()
 	for i in files.size():
 		var img := Image.load_from_file(files[i])
 		if img == null: continue
@@ -656,6 +737,7 @@ func show_gallery() -> void:
 		thumb.offset_bottom = -27
 		var number := Label.new()
 		number.text = "%02d  /  %02d" % [files.size() - i, files.size()]
+		if files[i] == pinned: number.text += "  ·  Vid solskyddet"
 		number.add_theme_font_size_override("font_size", 13)
 		b.add_child(number)
 		number.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -691,10 +773,22 @@ func show_viewer(i: int) -> void:
 		_button("Ta om bilden", func() -> void: revisit.emit(rec, true), row)
 	if Journeys.counts(rec): _button("Fotobingo", func() -> void: show_bingo(files[at]), row)
 	_button("Exportera", func() -> void: export_files([files[at]]), row)
+	var pin := _button("Ta ner från solskyddet" if Visor.selected() == files[i] else "Fäst vid solskyddet", Callable(), row)
+	pin.pressed.connect(func() -> void:
+		var take_down := Visor.selected() == files[i]
+		if not Visor.set_photo("" if take_down else files[i]): say("Det gick inte att spara valet."); return
+		visor_changed.emit()
+		pin.text = "Fäst vid solskyddet" if take_down else "Ta ner från solskyddet"
+		say("Fotot är kvar i galleriet." if take_down else "Fotot sitter vid förarens solskydd."))
 	var del := _button("Ta bort", Callable(), row)
 	del.pressed.connect(func() -> void:
 		if del.text != "Säker?": del.text = "Säker?"; return
-		if DirAccess.remove_absolute(files[at]) == OK: DirAccess.remove_absolute(files[at].get_basename() + ".json")  # the note goes only with its photo
+		var pinned := Visor.selected() == files[at]
+		if DirAccess.remove_absolute(files[at]) == OK:
+			DirAccess.remove_absolute(files[at].get_basename() + ".json")  # the note goes only with its photo
+			if pinned:
+				Visor.set_photo("")
+				visor_changed.emit()
 		show_gallery())
 	var gallery := _button("Galleriet", show_gallery, row)
 	_status(root)

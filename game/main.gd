@@ -35,6 +35,7 @@ var snd := {kind = "grass", water = 0.0, house = 0.0}  # what the ears ask the w
 var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
 var foot := INF  # the walker's feet last frame: over or under a deck (walk_height); INF takes the deck
 var traffic  # Traffic: cars on the roads of Moheda (none on the fjäll: no roads)
+var drive_mode := "auto" if "--drive-powertrain=auto" in OS.get_cmdline_user_args() else "weighted" if "--drive-feel=weighted" in OS.get_cmdline_user_args() else "original"
 var car  # Car: the player's own (car.gd); null where there are no roads
 var at_car := false  # near enough to get in, or in it
 var train  # Train: the passing train on Moheda's main line (#58)
@@ -372,6 +373,13 @@ func _ready() -> void:
 		photo.lens = i
 		resize()
 		apply_tod())
+	menu.visor_changed.connect(func() -> void:
+		if car and car.cabin: car.cabin.refresh_print())
+	menu.charm_chosen.connect(func(id: String) -> void:
+		if car and car.cabin: car.cabin.hang(id))
+	menu.drive_chosen.connect(func(mode: String) -> void:
+		drive_mode = mode
+		if car: car.set_drive_mode(mode))
 	menu.changed.connect(ui_refresh)
 	if shot.is_empty():
 		save_path = Journeys.latest()
@@ -390,7 +398,7 @@ func _ready() -> void:
 			"journal": menu.back_to = "pause"; menu.show_journal()
 			"end": menu.show_end()
 			"rest": menu.show_rest(rests())
-			"pause": menu.show_pause()
+			"pause": pause_menu()
 			"gallery": menu.show_gallery()
 			"bingo": menu.back_to = "pause"; menu.show_bingo()
 			"lenses": menu.show_lenses(photo.lens)
@@ -591,6 +599,7 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 		traffic = Traffic.new(world)
 		world.tile_added.connect(traffic.add_tile)
 		car = Car.new(world, traffic)
+		if car.home: car.set_drive_mode(drive_mode)
 		ducks = Ducks.new(world, world.gen.out.ducks)
 		if shot.has("bus"):  # --bus=s: a bus set off just before the stop s seconds ago (8: waiting there)
 			traffic.bus_far = 0.0
@@ -881,11 +890,16 @@ func lens_fov() -> void:  # the field of view: the lens's, or the rangefinder's 
 	RenderingServer.global_shader_parameter_set("g_pxk", 2 * tan(deg_to_rad(cam.fov) / 2) / vp.size.y)  # metres per pixel per metre of distance
 
 
+func pause_menu() -> void:
+	menu.drive_mode = drive_mode if car and car.home else ""
+	menu.show_pause()
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if menu and menu.visible:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "pause": menu.close(); play()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["places", "journeys"]: menu.show_start()
-		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["end", "rest"]: menu.show_pause()
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["end", "rest", "charms", "drive"]: pause_menu()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "journal": menu._back()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "bingo": menu.show_gallery()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "editor": menu.show_places()
@@ -966,7 +980,7 @@ func act(key: int) -> void:
 		KEY_E: if not photo.on: use_car()
 		KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-			if playing: camera.cancel(); walker.stop(); menu.show_pause()  # a paused walk stands still: no picture, no glide on resume (#38)
+			if playing: camera.cancel(); walker.stop(); pause_menu()  # a paused walk stands still: no picture, no glide on resume (#38)
 		KEY_C:
 			photo.on = not photo.on
 			photo.slow = photo.slow and photo.on

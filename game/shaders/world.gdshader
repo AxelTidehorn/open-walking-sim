@@ -548,6 +548,34 @@ vec3 field(vec3 a,vec3 P,float fm,float px,float near){  // near: 1 where the bl
   if(k==6)c=mix(c,h1(floor(P.xz*7.)+.5)>.5?vec3(.88,.86,.92):vec3(.72,.62,.82),c1.a*step(.93,h1(floor(P.xz*7.)))*fd(.14,px));  // potato flowers
   return c;}
 
+// The grain stays on the part as the car (or the steering wheel) turns.
+// Keep both sides of a pleat on the same piece of checked cloth.
+vec3 cabin_surface(vec3 a,vec3 p,vec3 n,float kind){
+  vec2 q=n.y>max(n.x,n.z)?p.xz:n.x>n.z?p.zy:p.xy;
+  bool plaid=kind>.725&&kind<.875;
+  if(plaid)q=kind>.825?p.xy:kind>.775?p.xz:p.zy;
+  float px=max(length(dFdx(q)),length(dFdy(q)));
+  float fleck=h1(floor(q*320.))-.5;
+  float grain=fd(.0031,px)*fleck;
+  float nap=(vn(q*95.)-.5)*fd(.011,px);
+  if(kind<.625)return a*(1.+.13*grain+.065*nap);  // rubber
+  if(kind<.675)return a*(1.+.21*grain+.15*nap);  // carpet
+  if(kind<.725)return a*(1.+.16*grain+.13*nap+.08*(vn(q*38.)-.5));  // leather
+  if(kind>.99)return a*(1.+.085*grain+.05*nap);  // moulded vinyl
+  if(kind>.95)return a*(1.+.08*grain+.07*nap);  // headlining
+  if(plaid){
+    vec2 d=abs(fract(q/.084+.5)-.5)*.084;
+    vec2 bar=1.-smoothstep(vec2(.009),vec2(.011+px),d);
+    vec2 thread=1.-smoothstep(vec2(.0006),vec2(.0016+px),abs(d-.015));
+    a*=1.-(.18*bar.x+.16*bar.y)*fd(.032,px);
+    a*=1.+.17*(thread.x+thread.y)*fd(.005,px);
+    float rust=1.-smoothstep(.001,.002+px,abs(d.y-.04));
+    a=mix(a,vec3(.62,.35,.21),.4*rust*fd(.009,px));
+  }
+  float twill=sin((q.x*2.+q.y)*850.)*fd(.0033,px);
+  return a*(1.+.16*grain+.13*nap+.038*twill);
+}
+
 void fragment(){
   int m=(cls==5||cls==12)&&col.a>1.5?4:cls==28?18:cls;  // a trunk is SOLID, whatever its crown is; a car's cabin is a room
   vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));  // flat facets, like 04's depth normals
@@ -560,6 +588,7 @@ void fragment(){
   if(cls==12&&instanced&&col.a>.955&&col.a<.995)N=normalize(N*.35+normalize(lp+vec3(0.,.001,0.)));  // a broadleaf crown: light rounds a clump instead of breaking at its facets
   vec3 P=wp;float dist=length(P-CAMERA_POSITION_WORLD);
   vec3 a=col.rgb;
+  if(cls==28)a=cabin_surface(a,lp,abs(N*mat3(MODEL_MATRIX)),col.a);
   glint=vec3(0.);bool tilled=false;
   float wall=!instanced&&m>5&&m<9?((col.a>.75?1.:.5)-col.a)*25.+.25:0.;  // generator.gd _weathered: whole steps of neglect, and half a step on a façade
   if(!FRONT_FACING&&fract(wall)>.5){m=18;a=vec3(.902,.886,.847);}  // a façade's back face (alpha 2 % down, generator.gd _wall) is the room's wall
@@ -732,7 +761,26 @@ void fragment(){
     ex+=e/(1.+max(e.r,max(e.g,e.b))*.9);}  // snow and white walls keep the colour instead of burning out
   float keep=1.;
   if(m==18)li*=1.25;  // indoors a little brighter than the sky light alone, so rooms read from the street, not the sky blue, so paints read; a room gets no sun but where it falls through a window; this stands in for daylight bounced round it; the sun comes in through the engine's shadow map
+  if(cls==28&&col.a<.95)li+=g_sky_hor*(.09+.085*max(N.y,0.));  // daylight from the side windows on the upholstery
   float alpha=1.;
+  if(cls==28&&(col.a>.99||abs(col.a-.7)<.015)){  // the driver's cabin: a soft sky reflection across the edges of the vinyl
+    vec3 eye=normalize(CAMERA_POSITION_WORLD-P);
+    float edge=1.-clamp(dot(N,eye),0.,1.);
+    ex+=g_sky_hor*.105*edge*edge*smoothstep(-.2,.35,N.y);
+    if(g_lamp_i>.05){
+      // Warm spill from the instruments and the radio. lp is in the car's frame for the fixed trim.
+      vec3 d=(lp-vec3(.36,.89,.615))*vec3(4.,9.,10.);
+      vec3 r=(lp-vec3(.02,.76,.60))*vec3(7.,10.,12.);
+      ex+=g_lamp_i*(vec3(.12,.046,.008)*(1.-smoothstep(.1,1.,dot(d,d)))+
+                    vec3(.025,.076,.044)*(1.-smoothstep(.03,1.,dot(r,r))));
+      // A street lamp passing over the windscreen catches the dash and the wheel.
+      for(int i=0;i<3;i++){
+        vec3 v=L[i]-P;
+        float fall=1.-smoothstep(.1,1.,length(v.xz)/max(v.y*TANA,.1));
+        ex+=a*g_lamp_col*g_lamp_i*.4*fall*max(0.,dot(N,normalize(v)));
+      }
+    }
+  }
   if(m==13&&!emis){keep=.65;ex=ex*keep+g_sky_hor*.55*.35;}  // dark tail lamp glass mirrors the sky a little
   if(m==1&&!emis){  // window glass: see-through into the room (GLASS variant), mirroring the sky more at a grazing angle
     vec3 V=normalize(CAMERA_POSITION_WORLD-P),R=reflect(-V,N);
@@ -792,7 +840,7 @@ void fragment(){
     ex+=g_sun*gs*gp*cs*(1.-occl(P,N))*3.;}
   if(m==18)keep*=smoothstep(145.,115.,dist);  // past the sun's shadow distance (main.gd) rooms would be sunlit through their walls
   ALBEDO=emis?vec3(0.):a*keep;  // engine lights (sun, Forward+ lamps) land on ALBEDO; keep scales them like 04's mix()
-  if(cls==28&&col.a<.99)ALBEDO=vec3(0.);  // a car's lining: the sun would leak in where it lies close under the roof
+  if(cls==28&&abs(col.a-.98)<.009)ALBEDO=vec3(0.);  // a car's lining: the sun would leak in where it lies close under the roof
   EMISSION=emis?a:a*li*keep+ex;
   if(lmp>1.5){ALBEDO=vec3(0.);EMISSION=a*vec3(1.25,1.05,.8);}else EMISSION+=a*vec3(.62,.48,.32)*lmp;
   NORMAL=normalize((VIEW_MATRIX*vec4(N,0.)).xyz);

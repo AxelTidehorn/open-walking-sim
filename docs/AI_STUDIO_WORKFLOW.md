@@ -53,3 +53,23 @@ Documentation is part of the working product, not a separate cleanup task.
 When implementation, research, testing or user feedback changes the current scope, product intent, core loop, non-goals, feature status, or an accepted design/architecture decision, update the relevant document in the same change.
 
 Use docs/PRODUCT_DIRECTION.md for current product scope and docs/DECISIONS.md for accepted decisions. Do not silently leave old scope in active documentation. Historical experiment notes may remain historical and should be labelled as such.
+
+## Specialist routing and review (expanded workflow)
+
+The existing technical-director coordinates work; creative-director and art-director retain their existing advisory roles. The owner is the only final decision-maker. Do not create a second hierarchy.
+
+| Work | Primary role | Review as relevant |
+|---|---|---|
+| Walking, driving, collision | physics-specialist | gameplay-ux-specialist, audio-specialist, verification-specialist |
+| Geographic data and generation | world-builder, gis-specialist | performance-specialist, verification-specialist |
+| Rendering and atmosphere | rendering-specialist | technical-art-specialist, performance-specialist |
+| Assets and visual consistency | technical-art-specialist, art-director | rendering-specialist |
+| Sound | audio-specialist | gameplay-ux-specialist |
+| Controls and photography | gameplay-ux-specialist, photography-designer | verification-specialist |
+| Architecture and cross-system changes | technical-director | relevant specialists, performance-specialist, verification-specialist |
+
+Use one role for small reversible changes; for cross-system or risky changes, select a lead and only relevant reviewers. Delegate read-only investigation in parallel when supported; assign disjoint write scopes or integrate sequentially. Reviewers report findings and evidence, not automatic approvals. Resolve conflicts against accepted decisions and measurements; escalate creative or architectural choices to the owner. If separate agents are unavailable, explicitly label a single-agent review as such. Never imply a role file starts an autonomous process.
+
+Handoff: issue and accepted constraints; inspected paths; proposed change and ownership; evidence/test commands; risks and open questions. PR summary should identify actual reviewers, tests run/not run and unresolved findings. No mandatory bureaucracy for local fixes.
+
+Examples: #202 physics + audio + UX; #203 first audit existing D-035 driving, then physics + performance + verification; #201 review D-036 cache before world/GIS + performance investigation. These issues are proposals, not accepted architecture.
