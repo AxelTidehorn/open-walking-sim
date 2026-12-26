@@ -143,7 +143,7 @@ func _init() -> void:
 	_check(Vector2(m.player.x, m.player.z) == Vector2(m.world.spawn.x, m.world.spawn.y), "not at the spawn")
 	# #38: a paused walk stands still: cars, their spawn timer, the walker and the clock
 	var until := Time.get_ticks_msec() + 20000  # not in frames: four in ten tries find no street for a car, and the next comes 3 s later
-	while m.traffic.cars.is_empty() and Time.get_ticks_msec() < until: await process_frame
+	while m.traffic.cars.size() < 2 and Time.get_ticks_msec() < until: await process_frame
 	m.walker.vel = Vector2(1.2, 0.0)
 	m.act(KEY_ESCAPE)
 	_check(m.menu.screen == "pause" and m.walker.vel == Vector2.ZERO, "pause did not stop the walker")
@@ -217,6 +217,36 @@ func _init() -> void:
 	_check(m.map.open and m.touch.move == -1 and m.touch.look == -1, "Karta by touch")
 	press.call("Karta")
 	_check(not m.map.open, "Karta did not put the map away")
+	# the player's own car: E gets in only beside it, the walking keys drive it, it has to stand still before one gets out, and the save knows where it is
+	var car = m.car
+	m.act(KEY_E)
+	_check(not car.driving() and not m.car_btn.visible, "got in from the spawn")
+	m.player.x = car.door().x; m.player.z = car.door().y
+	await process_frame
+	_check(m.car_btn.is_visible_in_tree(), "no button beside the car")
+	press.call("Bilen")
+	_check(car.driving(), "did not get in")
+	var walks_fov: float = m.cam.fov
+	await process_frame
+	_check(m.cam.fov > walks_fov + 5.0, "no wider view at the wheel")
+	var stood_at: Vector2 = car.c.pos
+	m.touch.mz = -1.0
+	until = Time.get_ticks_msec() + 5000  # headless frames are far shorter than real ones
+	while car.c.pos.distance_to(stood_at) < .4 and Time.get_ticks_msec() < until: await process_frame
+	m.touch.mz = 0.0
+	_check(car.c.pos.distance_to(stood_at) > .3 and Vector2(m.player.x, m.player.z).distance_to(car.c.pos) < 1.0, "it did not drive off with its driver")
+	car.c.speed = 5.0
+	m.act(KEY_E); m.act(KEY_C)
+	_check(car.driving() and not m.photo.on, "out of a moving car, or a camera at the wheel")
+	car.c.speed = 0.0
+	_check(m.save_game() and JSON.parse_string(_on_disk()).car.size() == 3, "the save has no car")
+	m.act(KEY_E)
+	_check(not car.driving() and not m.world.blocked(m.player.x, m.player.z), "not out on free ground")
+	await process_frame
+	_check(is_equal_approx(m.cam.near, .3) and is_equal_approx(m.cam.fov, walks_fov), "still the car's lens")
+	m.car.put(null)
+	m.to_spawn()
+	await process_frame
 	# #40: the note holds where and how, in units, not table indices
 	m.walker.stance = 1; m.photo.lens = 2; m.photo.sh = 14; m.photo.af = false; m.photo.focus = 12.0
 	var r: Dictionary = m.capture_record()

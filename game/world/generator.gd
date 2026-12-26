@@ -45,6 +45,7 @@ const CROP := 22  # what grows on a field (_fields): the crop's side at a parcel
 const STAKE := 25  # a snow stake: like SOLID, out from October to May (world.gdshader, g_stakes)
 const YULE := 26  # Christmas lights (yule.gd): shown in winter (world.gdshader, g_yule)
 const NEON := 27  # lit signs (signs.gd): painted plastic by day, burning once the street lamps are; the vertex alpha says how
+const CABIN := 28  # inside the player's own car (cabin.gd): an INTERIOR that moves
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
 const FH := 2.8  # floor height

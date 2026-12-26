@@ -167,7 +167,7 @@ Do not build merely because they might be useful later:
 - general streaming infrastructure (loading one place's tiles as one walks is in scope: D-007)
 - community platform or backend
 
-Issue #1's driving + hiking direction remains exploratory. It is not current scope.
+Of issue #1's driving + hiking direction, one's own car within a town is built as an Experiment (D-035). Roads between towns are not.
 
 ## Current prototype focus
 

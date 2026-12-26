@@ -442,7 +442,7 @@ Do not rewrite history to make an old decision look inevitable.
 ## D-036 — A built place is kept on disk
 
 - Date: 2026-12-26
-- Status: Candidate. Investigated with a throwaway prototype at the owner's request (build 65); nothing of it is in the game, and the owner has not decided. (D-035 is used by an open pull request.)
+- Status: Candidate. Investigated with a throwaway prototype at the owner's request (build 65); nothing of it is in the game, and the owner has not decided.
 - Proposal: after a place is built, the finished tile (meshes already cut for drawing, instances, and what the game asks the ground while you walk) is written to `user://built/`, and read back the next time. The place's data stays the only truth: a kept tile can be deleted at any time and is then built again.
 - Measured in the development container (editor binary, software rendering, single runs), Moheda from the click until the world stands: 58 s built, 4.5 s read. About 80 MB on disk (430 MB before compression), 5 s extra to write it the first time. The first picture is the same pixel for pixel. Highest memory use when read is the same as when built (1.24 GB); while writing it was 1.8 GB. Sälka's own tile, with a simpler version of the prototype: 37 s built, 7.5 s read, 33 MB.
 - When it must be rebuilt: the key is the game's version, the place's data file and the player's own edits. In development the key also needs the source of the generator, or one looks at an old world after changing the code.
@@ -450,3 +450,14 @@ Do not rewrite history to make an old decision look inevitable.
 - Not solved by it: the first visit, and every visit after an edit or a new version, takes as long as today. The same files could be made when the game is exported and shipped with it, which would spare the first wait too, for about 80 MB a town.
 - Not measured: a PC, an exported build, loading on the iPad, the web export's limits on stored files, and whether 117 MB more memory in use after a read (695 against 578 MB) can be avoided.
 - Rejected: building on several threads (slower, README Performance), and keeping only parts such as the terrain (nine tenths of the wait is spread over every phase).
+
+## D-035 — One's own car to drive, with an inside built in code
+
+- Date: 2026-12-25
+- Status: Experiment. The owner asked for a car to drive, as part of the journeys to discover the world, and suggested building its inside in code. How it is done is ours.
+- Decision: the player has a car of their own that stands by a street near the start. One gets in, drives, parks where one likes, gets out and walks on; the walk's file remembers where it stands. It is one of the traffic's cars (`traffic.gd`), moved by the keys instead of by the traffic's rules, so springs, lamps, dust and sound are shared.
+- Decision: the inside belongs to the view from the driver's seat only. It is built in code (`world/cabin.gd`) and is there while one sits in it. The bonnet, doors and mirror housings one sees round it are the owner's own model (`estate90`).
+- Same day, after the owner had sat in it: it must not feel cramped. From the windows up the model is swapped for slimmer posts and a lighter roof in code while one sits in it (from outside it is untouched), the eyes see a wider angle at the wheel, the mirrors show the road behind, and the panes look and behave like glass. Straight posts under a separate roof read as loose parts, so they are one moulded lining now, kept slim, and the view is 24 mm: wider looked wrong. The glass carries dirt, flies, scratches and stone chips. The owner also asked for more instruments (revs, petrol, an engine lamp that blinks now and then) and accepts that they are for show until the game has something behind them.
+- D-019 stands: no car body is modelled in code, and the inside copies no make. Which of the owner's cars the player gets is the owner's to change; another one needs a cabin fitted to its measures.
+- Driving is a way of getting about, not a game of its own: no damage, fuel, fines or goals.
+- Open: roads between towns (D-007), where a car will really be needed; what the mirrors cost and how the driving feels on a real computer.

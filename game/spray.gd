@@ -28,7 +28,7 @@ func _init() -> void:
 
 # wet, snow: 0..1 on the road; cold: 0..1, how much of the exhaust condenses; hubs: traffic.gd's wheels per type, rear pair first
 func update(cars: Array, cam: Vector3, wet: float, snow: float, cold: float, hubs: Dictionary) -> void:
-	var near := cars.filter(func(c: Dictionary) -> bool: return c.pos.distance_to(Vector2(cam.x, cam.z)) < RANGE)
+	var near := cars.filter(func(c: Dictionary) -> bool: return c.pos.distance_to(Vector2(cam.x, cam.z)) < RANGE and not c.get("parked", false))
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.pos.distance_squared_to(Vector2(cam.x, cam.z)) < b.pos.distance_squared_to(Vector2(cam.x, cam.z)))
 	visible = not near.is_empty()
 	if not visible: return

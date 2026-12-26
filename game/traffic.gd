@@ -121,7 +121,7 @@ func _init(world_: WorldView) -> void:
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_custom_data = true
 			mm.mesh = world._mesh(Mesh.PRIMITIVE_TRIANGLES, model[part[0]], PackedColorArray(), PackedInt32Array(), {}, model.normals.get(part[0], PackedVector3Array()))
-			mm.instance_count = (N + gen.out.pumps.size()) * (4 if part[0] in WHEEL_PARTS else 1)
+			mm.instance_count = (N + gen.out.pumps.size() + 1) * (4 if part[0] in WHEEL_PARTS else 1)
 			mm.visible_instance_count = 0
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
@@ -664,13 +664,13 @@ func _spawn(cam: Vector3) -> bool:
 		if stop < INF: c.speed = minf(c.speed, sqrt(2.0 * BRAKE * maxf(stop, 0.0)))
 		spawned += 1  # its own hash, so rng (and the traffic it makes) is untouched
 		c.dirt = WorldGenerator.car_dirt(fposmod(sin(nodes[k].p.x * 12.9898 + nodes[k].p.y * 78.233 + spawned * 4.1) * 43758.5453, 1.0))
-		_enter(c)
+		enter(c)
 		c.player.play(rng.randf() * sound.get_length())
 		return true
 	return false
 
 
-func _enter(c: Dictionary) -> void:  # a car's node, engine and headlight, and it is in the traffic
+func enter(c: Dictionary) -> void:  # a car's node, engine and headlight, and it is in the traffic
 	c.node = Node3D.new()
 	var pl := AudioStreamPlayer3D.new()
 	pl.stream = sound
@@ -696,7 +696,8 @@ func _enter(c: Dictionary) -> void:  # a car's node, engine and headlight, and i
 func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 	if nodes.is_empty(): return
 	spawn_t -= dt
-	if cars.filter(func(c: Dictionary) -> bool: return not c.has("pump")).size() < N and cars.size() < N + fuel.size() and spawn_t <= 0.0 and dt > 0.0:  # dt 0: the walk is paused, nothing new arrives
+	var others := cars.filter(func(c: Dictionary) -> bool: return not c.has("own"))
+	if others.filter(func(c: Dictionary) -> bool: return not c.has("pump")).size() < N and others.size() < N + fuel.size() and spawn_t <= 0.0 and dt > 0.0:  # dt 0: the walk is paused, nothing new arrives
 		spawn_t = 1.5 if _spawn(cam) else 3.0
 	bus_t -= dt
 	if not lines.is_empty() and bus_t <= 0.0 and dt > 0.0 and hour >= 5.5 and hour < 23.0:  # no buses in the small hours
@@ -706,7 +707,7 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 		truck_t = rng.randf_range(TRUCK_GAP.x, TRUCK_GAP.y) if _truck(cam, hour) else 15.0
 	var cam2 := Vector2(cam.x, cam.z)
 	for c in cars.duplicate():
-		if c.get("end", false) or (not c.has("path") and not c.has("box") and c.pos.distance_to(cam2) > FAR):
+		if c.get("end", false) or (not c.has("own") and not c.has("path") and not c.has("box") and c.pos.distance_to(cam2) > FAR):
 			_gone(c)
 			continue
 		if c.has("box") and c.pump.way.is_empty(): continue
@@ -714,7 +715,8 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 			var speed: float = c.speed
 			var start: Vector2 = c.pos
 			var heading: float = c.yaw
-			_drive(c, dt)
+			if c.has("own"): c.own.call(dt)  # the player's (car.gd; a Callable, so the two do not keep each other alive)
+			else: _drive(c, dt)
 			_roll(c, hubs[c.type], start, heading, dt)
 			_pose(c, hubs[c.type], dt, (c.speed - speed) / dt, angle_difference(heading, c.yaw) / dt)
 			for w in c.get("wheels", []):  # a bus's or truck's own wheel nodes, under its body
@@ -734,16 +736,18 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 		by_type[c.type].append(c)
 		var v: float = c.speed
 		var bus: bool = c.has("wheels")  # or a truck
-		var revs := minf(v, 16.0)  # higher gears from there: the pitch stays
+		var revs: float = (c.rpm - 850.0) / 250.0 if c.has("rpm") else minf(v, 16.0)  # higher gears from there: the pitch stays
 		c.player.pitch_scale = (.5 + revs * .03) if bus else (.75 + revs * .04)  # a bus: a deeper diesel, louder
 		c.player.volume_db = (-9.0 if bus else -14.0) + 7.0 * clampf(v / 12.0, 0.0, 1.0) - muffle
-		c.player.stream_paused = mute or c.has("box")
-		if c.has("spot"): c.spot.visible = lit and not c.has("box")
-		if lit and c.has("box"):  # at a pump: its lamps glow, but it lights no road
+		var off: bool = c.has("own") and c.parked  # the player's, with nobody in it
+		c.player.stream_paused = mute or off or c.has("box")
+		if c.has("spot"): c.spot.visible = lit and not off and not c.has("box")
+		if off: pass
+		elif lit and c.has("box"):  # at a pump: its lamps glow, but it lights no road
 			for x: float in [.64, -.64]: tails.append(c.road * Vector3(x, WorldGenerator.TAIL_H, tail_z[c.type] - .12))
 		elif lit and c.pos.distance_to(cam2) < 90.0:
 			var body: Transform3D = c.node.transform
-			var beam := body.basis * Vector3(0, -.05, 1).normalized()
+			var beam := body.basis * Vector3(0, -.05, 1).normalized() * (2.0 if c.has("own") else 1.0)
 			var at: Array = c.get("beams", [Vector3(.62, .75, NOSE), Vector3(-.62, .75, NOSE)])
 			beams.append([[body * at[0], beam], [body * at[1], beam]])
 			var rear: Transform3D = body * c.trailer.transform if c.has("trailer") else body
@@ -774,7 +778,8 @@ func tick(dt: float, cam: Vector3, lit: bool, mute: bool, hour := 12.0) -> void:
 			for i in list.size():
 				var c: Dictionary = list[i]
 				mm.set_instance_transform(i, c.road * Transform3D(Basis(), Vector3(0, CONTACT_UP[part[0]], 0)) if part[0] in CONTACT else c.node.transform)
-				mm.set_instance_custom_data(i, _colour(part[0], c, lit))
+				if part[0] in ["B", "K", "Gl"] and c.has("own") and not c.parked: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -1e4, 0)))  # cabin.gd has them while one sits in it
+				mm.set_instance_custom_data(i, _colour(part[0], c, lit and not (c.has("own") and c.parked)))
 
 		for i in list.size():
 			var c: Dictionary = list[i]
@@ -808,7 +813,7 @@ func _refuel(dt: float, cam: Vector2, hour: float) -> void:
 		var c := {type = CarModels.pick(fuel_rng.randf()), pos = Vector2(at.x, at.z), yaw = f.yaw, speed = 0.0, curvature = 0.0, spin = PackedFloat32Array([0, 0, 0, 0]), dirt = WorldGenerator.car_dirt(fuel_rng.randf()),
 			from = Vector2i.MAX, to = Vector2i.MAX, d = 0.0, cls = PUMP, w = .1, v = 0.0, takes = {}, pump = f}
 		c.paint = WorldGenerator.PAINT[c.type][fuel_rng.randi() % WorldGenerator.PAINT[c.type].size()]
-		_enter(c)
+		enter(c)
 		if f.way.is_empty():
 			c.road = Transform3D(Basis(Vector3.UP, f.yaw), at)
 			c.heights = Vector4(at.y, at.y, at.y, at.y)
@@ -869,7 +874,7 @@ func _pose(c: Dictionary, wheels: PackedVector3Array, dt: float, acceleration: f
 	var heights := Vector4.ZERO
 	for i in 4:
 		var p := origin + heading * wheels[i]
-		heights[i] = gen.walk_height(p.x, p.z) + ROAD_HEIGHT  # walk_height: a bridge deck where there is one
+		heights[i] = gen.walk_height(p.x, p.z, c.get("foot", INF)) + ROAD_HEIGHT  # walk_height: a bridge deck where there is one
 	var rear := .5 * (heights.x + heights.y)
 	var front := .5 * (heights.z + heights.w)
 	var grade := (front - rear) / (wheels[2].z - wheels[0].z)
@@ -1059,7 +1064,7 @@ func _drive(c: Dictionary, dt: float) -> void:
 		if is_same(o, c): continue
 		var rel: Vector2 = o.pos - c.pos
 		var ahead := rel.dot(fwd)
-		if ahead <= 0.0 or absf(rel.dot(right)) >= 1.7 or Vector2(sin(o.yaw), cos(o.yaw)).dot(fwd) <= .3: ahead = _along(c, o)
+		if ahead <= 0.0 or absf(rel.dot(right)) >= 1.7 or (Vector2(sin(o.yaw), cos(o.yaw)).dot(fwd) <= .3 and not o.has("own")): ahead = _along(c, o)
 		if ahead == INF: continue
 		var room: float = ahead - o.get("ext", 0.0) - 7.0 - c.get("ext", 0.0)  # to its rear: a bus is longer
 		want = minf(want, sqrt(o.speed ** 2 + 2.0 * BRAKE * room) if room > 0.0 else maxf(0.0, o.speed + room))
