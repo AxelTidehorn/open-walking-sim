@@ -37,3 +37,16 @@ Checks from `game/`:
 All three ran without errors in Godot 4.8 headless on 2026-12-26. Interactive
 Mobile rendering, the red-first visual check and perceived movement weight
 remain unverified. The project's 4.5 baseline has not been tested here.
+
+## Urban slice — Experiment
+
+For the isolated synthetic street-front comparison, open
+`res://experiments/urban_slice.tscn` or run:
+
+    godot --path . res://experiments/urban_slice.tscn
+
+Same production-generated fixture, two variants, matched camera views.
+Run the headless comparison with `godot --headless --path . --script
+experiments/urban_compare.gd`. For a real compact sample, data preparation,
+scope, results and limitations, see
+[Urban prototype 02](../../docs/URBAN_PROTOTYPE_02.md).
