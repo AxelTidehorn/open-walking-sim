@@ -229,3 +229,52 @@ town, 60–80 km/h gentle cruising, throttle lift, kickdown, slopes and
 parking on the actual Moheda–Vrigstad road. Retune after listening and
 driving, particularly the sound on lift/shift and the analog-vs-keyboard
 pedal behavior. Do not make any candidate default before owner playtest.
+
+## Follow-up — opt-in independent driving sound
+
+    godot --path game -- --drive-audio=layered
+    godot --path game -- --drive-powertrain=auto --drive-view=steady --drive-audio=layered --drive-audio-report
+
+This is an experimental replacement of the player-car combined loop, not
+source separation of that loop. The original loop remains the default and
+NPCs retain their original sounds. Four original procedural mechanical SFX
+loops (engine, asphalt, gravel, wind) use four positional players. Motor
+pitch follows RPM and gain follows drivetrain load (pedal proxy without
+auto); road texture and wind depend on vehicle speed independently of RPM.
+Road/grass/gravel selection uses existing surface queries; grass is a quieter
+coarse-texture proxy. Gain blends over 0.18 s. Parking stops every layer,
+pause holds the mix in silence, and place unloading frees the players.
+Existing muffle attenuation is preserved. Outside ambience such as birds,
+river, insect and wind is reduced in the cabin (fully blended gain 0.28);
+rain remains more audible (gain 0.65). No changes to NPC/external traffic
+audio, thunder, fireworks, UI or shutter; no wet-road/slip model, glass
+filter, recorded engine audio, startup, suspension impacts or cruise control.
+
+Each mono 16-bit loop is four seconds at 24 kHz. All four PCM arrays total
+768,000 bytes; synthesized once on first use (cached on subsequent place
+loads), no new shipped audio asset, no external audio or per-frame synthesis.
+First setup was about 0.40 s in the isolated headless test, not yet profiled
+on the target machine. The placeholder textures are deliberately generic,
+not a measured motor recording. Optional local report logs RPM, speed, surface,
+gains and pitches once per active simulation second; nothing is uploaded.
+
+    godot --headless --path game --script tests/test_drive_audio.gd
+    godot --headless --path game --script experiments/render_drive_audio.gd -- --out=/absolute/path/preview.wav
+
+The new isolated numerical test passed (Godot 4.8 headless), including
+determinism, PCM sizes, peak/DC, loop seams relative to internal sample changes,
+RPM/surface/speed/load separation, cabin gain, cache reuse, crossfade,
+pause/resume, park and node teardown. The measured loop RMS values are 0.318,
+0.179, 0.145, 0.192; all peak amplitudes 0.70. Prior isolated driving, view and
+powertrain tests pass; actual Car.drive plus layered player smoke passed with
+auto both off and on in a temporary stub world. Added full-scene test_car
+and test_audio assertions for existing CI, not executed here. The offline
+30-second mono renderer uses the same loops, powertrain, target and smoothing,
+a fixed +6 dB monitor gain (measured output peak 0.503; no clipping), and a
+final fade. It does not simulate spatialization or cabin ambience. Starts
+idle, accelerates to ~80 km/h, crosses onto gravel at 17.5 s, brakes after
+22 s, then idles. This is a listening probe, not the finished game mix.
+No auditory verification, actual playtest, full asset suite or Godot 4.5
+verification here. Replace/retune the synthesized textures after listening;
+the separated mix can also accept original recorded or synthesized stems
+later, without modifying vehicle physics.
