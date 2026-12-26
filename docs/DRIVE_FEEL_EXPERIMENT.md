@@ -150,3 +150,82 @@ brake, reverse, stationary camera and pause/resume; look to the sides at the
 windows and mirrors. If the scene seems to slide around the dashboard, dial
 back the correction first. Actual cockpit visibility, Mobile rendering,
 performance, visual comfort, full-world tests and Godot 4.5 remain open.
+
+## Follow-up — five-speed automatic and engine response (Experiment)
+
+Compare the existing weighted model, the new automatic (which enables the
+weighted model), and the combined comfort configuration:
+
+    godot --path game -- --drive-feel=weighted
+    godot --path game -- --drive-powertrain=auto
+    godot --path game -- --drive-powertrain=auto --drive-view=steady
+    godot --path game -- --drive-powertrain=auto --drive-powertrain-report
+
+No new binding, vehicle or save format. The original model and weighted-only
+candidate remain available exactly as before. The automatic introduces a
+gear state (-1 reverse, 1..5 forward), sequential shifts with a 0.32 s soft
+torque dip, 0.85 s dwell, different up/down thresholds, and sustained-demand
+kickdown. Opposite input brakes before the car can engage the other direction.
+Stop, pause, parking and the existing collisions/surface/steering system still
+apply. No automatic creep, manual gear selector, cruise control, traction
+simulation, or fuel bookkeeping.
+
+Ratios in m/s per 1000 rpm: 2.4, 4.0, 5.8, 7.8, 10.4. At 80 km/h this gives
+about 2137 rpm in fifth and 2849 rpm in fourth. Deliberately generic
+comfortable-estate values, not the specifications of the owner's car model.
+RPM tracks the coupled wheel speed with a little launch-slip proxy and a
+bounded spin-up/down rate. Each gear supplies a different acceleration
+ceiling; pedal, torque envelope, rolling/drag proxy and road grade drive
+the existing weighted integrator. Engine braking is stronger at higher
+coupled RPM in lower gears and decouples near rest. Downhill coasting can
+accelerate if the slope overcomes the drag; an already stationary car holds.
+This is kinematic tuning, not measured engine torque or fluid-coupling physics.
+
+The original cabin tachometer and the existing traffic RPM-to-pitch mapping
+now use this RPM on the experimental player car. For the same RPM/speed we
+blend the local engine gain proxy with pedal and shifting load. No new audio
+sample or alternate NPC sound. Existing game credit for `car.ogg`: GGBotNet,
+Car Sound Effects Pack, CC0, low-passed and mixed with synthesized road noise.
+Because it is a combined loop, adjusting gain also affects its road-noise
+component; a separate tyre/load recording mix is a future listening test.
+No audio playback/listening verification in the isolated environment.
+
+### Numerical verification (Godot 4.8 headless)
+
+    godot --headless --path game --script tests/test_powertrain.gd
+
+| Test on synthetic flat road | Result |
+|---|---:|
+| Full pedal, 0–80 km/h | 10.53 s (weighted without engine: 11.00 s) |
+| Full pedal shift sequence to 80 | 1 → 2 → 3 |
+| First upshift at full / 45% pedal | about 4585 / 2813 rpm |
+| Minimum coupling during shift | 0.18 (normalized torque factor, not contact grip) |
+| Settled fifth at bench-held 80 | 2137 rpm |
+| Sustained full pedal at 80 | one kickdown to 4th, 2849 rpm |
+| 30 s at balanced partial pedal (~57%) | 80.0 km/h, fifth |
+| 15 s with short binary keyboard taps, starting at 80 | 76.7 km/h, no shifts |
+| Model overrun term at 80, 5th / 4th | 0.159 / 0.362 m/s² (in addition to drag) |
+
+The shift points above are the sampled RPM immediately before the midpoint
+gear change, not the upshift command threshold. The 30/60/120 Hz isolated
+0–80 times agree within 0.01 s and distance within 0.19 m. Tests also cover
+brake-to-reverse, hill hold, downhill/uphill coast, field speed recovery,
+RPM/gear bounds, no hunting on moderate demand, gain changes, pause, and
+reset. Keyboard-tap duty cycle is a diagnostic input, not a recommended
+control technique or a real speed hold.
+
+The existing driving and gaze self-checks pass unchanged. The actual
+Car.drive integration passed start/collision/park and RPM/gear/gain/state
+checks in a temporary stub world with auto on and off; the combined steady
+view smoke also passed. Add an actual car and traffic-mix assertion to the
+existing full-scene test_car.gd for CI. Full world/assets, full suite, Godot
+4.5, real PC performance, audible shift quality and camera comfort are
+not verified locally.
+
+Optional `--drive-powertrain-report` emits local gear-shift events and one
+state line per active simulation second (speed, rpm, gear, load and shift).
+No traffic telemetry, location data or network upload. Compare starts in
+town, 60–80 km/h gentle cruising, throttle lift, kickdown, slopes and
+parking on the actual Moheda–Vrigstad road. Retune after listening and
+driving, particularly the sound on lift/shift and the analog-vs-keyboard
+pedal behavior. Do not make any candidate default before owner playtest.
