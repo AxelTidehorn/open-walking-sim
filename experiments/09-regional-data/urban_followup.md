@@ -1,6 +1,13 @@
 # Dense cities: deferred experiment notes
 
-Status: follow-up proposal only, not a design decision or measured budget.
+Historical status (2026-12-21): follow-up proposal only, not a design decision or measured budget.
+
+Update 2026-12-26: the owner asked to start the bounded city experiment.
+See [Urban prototype 01](../../docs/URBAN_PROTOTYPE_01.md) for its active
+scope, tests and next steps, and [Stress test 01](../../docs/STRESS_01_VAXJO.md)
+for later measured evidence. The following notes remain the historical
+research proposal; no production-place expansion or streaming decision
+has been accepted.
 Keep the regional research track moving. The initial data work remains #120
 (P2 after #71 and #49); compatible later work sits in #70 (façades), #67
 (dense-street occlusion) and #48/#60 (streaming and memory). No new engine subsystem,
