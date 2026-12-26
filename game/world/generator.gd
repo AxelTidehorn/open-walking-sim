@@ -846,7 +846,7 @@ func build(D: Dictionary) -> Dictionary:
 		if CARS.has(e[0]): drive_ways.append([e[0], pts(e[1]), width(e), e])
 	for e in D.areas: if e[0] == "parking": park_polys.append(pts(e[1]).slice(0, -1))
 	for e in D.areas: if YARDS.has(e[0]): yards.append(pts(e[1]).slice(0, -1))
-	for e in D.areas: if e.size() > 2 or STONES.has(e[0]): street_area.append(pts(e[1]).slice(0, -1))  # a car park drawn by hand is street: nothing grows or stands on it
+	for e in D.areas: if e.size() > 2 or YARDS.has(e[0]): street_area.append(pts(e[1]).slice(0, -1))  # a car park drawn by hand is street: nothing grows or stands on it
 	_index_roads(D.r)
 	for e in D.areas:
 		if e[0] == "grave_yard": graveyards.append(pts(e[1]))
@@ -1080,6 +1080,12 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			for y in [h[2], h[3]]: quad(INTERIOR, inner if y == h[3] else fc.trim, at.call(s - .5, 0, y), at.call(s + .5, 0, y), at.call(s + .5, -.15, y), at.call(s - .5, -.15, y))
 			cur = s + .5
 		face.call(cur, len, y0, y1)
+	if fc.has("urban") and up >= 2:
+		var front: Dictionary = fc.urban
+		# Only the inspected street side, not a band across every courtyard wall.
+		if absf(u.dot(front.u)) > .97 and seg_dist((a + b) * .5, front.a, front.b) < .35:
+			rect.call(SOLID, fc.col.lerp(Color("#514e48"), .32), 0.0, len, FH - .23, FH - .11, .025)
+			front.street_bands = int(front.get("street_bands", 0)) + 1
 	if facade_on and not (shop and len >= 4.0) and not (bigdoors and len >= 6.0):  # #70: a wall a door may go on, and where its ground-floor windows are
 		facades[-1].walls.append([a, u, nrm, len, by, up * FH, holes.filter(func(h: Array) -> bool: return h[0] == 0).map(func(h: Array) -> float: return h[1]), holes.any(func(h: Array) -> bool: return h[0] > 0)])
 	if not win: return
@@ -1784,9 +1790,16 @@ func _buildings(D: Dictionary) -> void:
 		elif not look.is_empty() and (flats or shed or not big):
 			fh = Region.facade(look, _hash(look.x, look.z, 46))
 			if shed and fh[1] != "wood": fh = ["#6a4a34", "wood"]  # a brick house's garage is brown boards
+		# A visual fallback, not an observed facade. Known purposes, edits and named POIs win.
+		var urban_facade: bool = not urban.is_empty() and not poi_of.has(bi) and not look.get("known", false) and not barn and not shed and type in UrbanFrontage.UNKNOWN_FLOOR_KINDS and (e.size() < 4 or e[3] == "") and maxi(int(e[2]) if e.size() > 2 else 0, int(urban.get("suggested_levels", 0))) >= 2
+		if urban_facade:
+			var palette := [["#b08c75", "brick"], ["#a76f55", "brick"], ["#b9b1a2", "plaster"], ["#c6af87", "plaster"], ["#959b95", "plaster"]]
+			fh = palette[int(_hash(mapped[0][0], mapped[0][1], 811) * palette.size())]
+			urban.facade_recipe = fh[1]
 		var painted := hand.has("paint")  # by hand (edits.gd): wins over the region's, the shop's and the house type's own colours
 		if painted: fh = hand.paint
 		var fc := {col = vary(fh[0]), cls = fh[1], bare = barn or shed}
+		if urban_facade: fc.urban = urban  # shared diagnostics; no source rows are changed
 		var lo := INF
 		var hi := -INF
 		for q in poly:
@@ -1842,7 +1855,7 @@ func _buildings(D: Dictionary) -> void:
 			if metal: roof = Color(["#5c6166", "#70757a", "#7a2e28"][int(_hash(look.x, look.z, 32) * 3)])
 			roof = _offset_l(roof, (_hash(hx, hz, 31) - .5) * .08)
 			if metal: roof.a = .5  # world.gdshader: sheet metal
-			if look.age == Region.MID and plain: fc.plinth = .75  # a raised basement
+			if look.age == Region.MID and plain and not urban_facade: fc.plinth = .75  # a raised basement
 		if poly.size() == 4 and not big:  # gabled house on the footprint's long axis
 			var p0 := poly[0]
 			var p1 := poly[1]
@@ -1878,7 +1891,7 @@ func _buildings(D: Dictionary) -> void:
 				fc.floors = floors
 				if s > floors: fc.knee = .9
 			if shop1g: floors = 1
-			var mexi: bool = not painted and arche == "" and not church and A >= 60 and floors == 1 and plain and _hash(hx, hz, 1) < (.3 if look.is_empty() else look.region.brick[look.age])  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
+			var mexi: bool = not urban_facade and not painted and arche == "" and not church and A >= 60 and floors == 1 and plain and _hash(hx, hz, 1) < (.3 if look.is_empty() else look.region.brick[look.age])  # 60s-70s yellow brick with brown woodwork and a flat roof; one storey only, as the window draws per floor would move the random stream
 			if mexi:
 				var yb := Color("#e2cf8e").lerp(Color("#cdb06a"), _hash(hx, hz, 2))
 				fc.col = yb
@@ -1892,10 +1905,10 @@ func _buildings(D: Dictionary) -> void:
 			var h: float = floors * FH + fc.get("knee", 0.0)
 			var rise: float = W / 2 * (1.25 if church else (.45 if A < 30 else .72 if look.is_empty() else Region.RISE[look.age]))
 			# more Swedish types, all from the position hash: a long terrace of units, the brown 70s box with a mono-pitch roof, a 1.5-storey with a gable dormer
-			var radhus: bool = arche == "" and not mexi and not church and (look.get("kind", "") == "row" or (plain and not look.get("known", false) and A >= 110 and L >= 2.2 * W))
+			var radhus: bool = not urban_facade and arche == "" and not mexi and not church and (look.get("kind", "") == "row" or (plain and not look.get("known", false) and A >= 110 and L >= 2.2 * W))
 			if radhus: gable = 0.0
-			var box70: bool = not painted and arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and plain and _hash(hx, hz, 5) < (.25 if look.is_empty() else look.region.box[look.age])
-			var fronte: bool = arche == "" and not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and plain and _hash(hx, hz, 6) < (.2 if look.is_empty() else Region.DORMER[look.age])
+			var box70: bool = not urban_facade and not painted and arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and plain and _hash(hx, hz, 5) < (.25 if look.is_empty() else look.region.box[look.age])
+			var fronte: bool = not urban_facade and arche == "" and not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and plain and _hash(hx, hz, 6) < (.2 if look.is_empty() else Region.DORMER[look.age])
 			if box70:
 				rise = 1.3
 				fc.col = Color("#6a4a34").lerp(Color("#7e5c40"), _hash(hx, hz, 2))
@@ -2023,7 +2036,7 @@ func _buildings(D: Dictionary) -> void:
 					_box(SOLID, fc.trim, dt, [-.55, .55, 0, 2.2, 0, .09])
 					_box(SOLID, fc.door, dt, [-.45, .45, 0, 2.1, .09, .12])
 			if win and not church:
-				if _hash(hx, hz, 3) < (.7 if mexi else .2):
+				if not urban_facade and _hash(hx, hz, 3) < (.7 if mexi else .2):
 					var sg := -1.0 if _hash(hx, hz, 4) < .5 else 1.0
 					if gable != 0.0: sg = -gable
 					var cp := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(cx, by, cz))
@@ -2117,10 +2130,15 @@ func _front(poly: PackedVector2Array, hand: Dictionary, long_only: bool) -> int:
 # A canopy on two posts and two steps at a house's door; returns its frame: x along the wall, z out. Plants and garden things keep out of its front
 func _porch(at: Vector2, n: Vector2, by: float, fc: Dictionary) -> Transform3D:
 	var dt := Transform3D(Basis(Vector3(-n.y, 0, n.x), Vector3.UP, Vector3(n.x, 0, n.y)), Vector3(at.x, by, at.y))
-	_box(SOLID, fc.trim, dt, [-.95, .95, 2.5, 2.6, 0, 1.2])
-	for px in [-.88, .88]: _box(SOLID, fc.trim, dt, [px - .04, px + .04, 0, 2.5, 1.12, 1.2])
-	_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .16, 0, .45])
-	_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .08, .45, .85])
+	if fc.has("urban"):
+		# No villa porch posts or 85 cm stairs occupying a narrow frontage.
+		_box(SOLID, Color("#8a8680"), dt, [-.65, .65, -.3, .04, 0, .18])
+		fc.urban.shallow_entries = int(fc.urban.get("shallow_entries", 0)) + 1
+	else:
+		_box(SOLID, fc.trim, dt, [-.95, .95, 2.5, 2.6, 0, 1.2])
+		for px in [-.88, .88]: _box(SOLID, fc.trim, dt, [px - .04, px + .04, 0, 2.5, 1.12, 1.2])
+		_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .16, 0, .45])
+		_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .08, .45, .85])
 	var si: int = out.solids.size() - 1
 	if not fronts.has(si): fronts[si] = [at, n]
 	var r := Rect2(at, Vector2.ZERO).expand(at + n * 2.4).grow(1.8)
