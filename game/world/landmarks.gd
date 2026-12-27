@@ -941,33 +941,49 @@ func _icon(F: Dictionary, poly: PackedVector2Array) -> float:
 	return h
 
 
-# Vida Arena (2011): dark slats and glass below, over them a wall of perforated metal that lamps colour after dark. The photograph shows one end of the
-# front; that it is the one to the street, and the other sides, are guesses.
+# Vida Arena (2011): red lying boards (the user, who knows it; the photograph has them on the ground floor and round the corner), two floors of glass at the east end
+# and over them perforated metal that lamps colour after dark. The photograph's caption says the west end, but what lies beside it there fits only the east.
+# Our guesses: how high the boards go on the other sides, and the doors in them.
 func _vida(F: Dictionary, poly: PackedVector2Array) -> float:
 	_frame(F, poly, Vector2(0, 1))
-	F.worn = 1
-	var metal := Color("#a9acae")
+	F.worn = 2
+	F.trim = Color("#d2d3cf")
+	var red := Color(Color("#8a3227"), .5)
+	var metal := Color("#b4b7b8")
 	var dark := Color("#26282d")
-	_sheer(F, _local(F, poly), F.low, 12.8, SOLID, metal)
-	_bx(F, SOLID, metal.darkened(.06), -41.5, 41.5, 12.8, 20.0, -61, -.4)
-	var n := Vector2(0, 1)
-	_panel(F, Vector2.ZERO, n, -49.9, 49.9, F.low, 12.8, .05, SOLID, dark)
-	for i in 20:
-		var x := -49.6 + i * 4.96
-		if i % 5 == 4: _panes(F, Vector2(0, .05), n, x + .1, x + 4.86, .1, 6.2, 1.6, dark)
+	var ring := _local(F, poly)
+	_sheer(F, ring, F.low, 12.8, WorldGenerator.WOOD, red)
+	_bx(F, SOLID, metal, -41.5, 49.8, 12.8, 20.0, -61, -6)
+	for i in ring.size():
+		var a: Vector2 = ring[i]
+		var b: Vector2 = ring[(i + 1) % ring.size()]
+		var m := (a + b) / 2
+		var n := (a - b).orthogonal().normalized()
+		if Geometry2D.is_point_in_polygon(m + n * .1, PackedVector2Array(ring)): n = -n
+		var hw := a.distance_to(b) / 2
+		_panel(F, m, n, -hw, hw, F.low, .6, .05, PLASTER, Color(Color("#8f8c86"), .5))
+		_panel(F, m, n, -hw, hw, 12.5, 12.85, .06, SOLID, dark)
+		if hw < 10 or n.x > .5: continue
+		for k in floori(hw / 4) + 1: _panel(F, a.lerp(b, float(k) / floori(hw / 4)), n, -.09, .09, .6, 12.5, .06, SOLID, dark)
+		for k in floori(hw / 8): _portal(F, a.lerp(b, (k + .5) / floori(hw / 8)), n, [.05, 2.0, 2.4, 0.0], Color("#3a3d42"))
+	# the east end, measured from its south corner
+	var q := Vector2(50.35, 0)
+	var n := Vector2(1, 0)
+	_bx(F, SOLID, dark, 49, 50.3, 6.3, 12.8, -56.6, 0)
+	for i in 11:
+		var x := .1 + i * 5.13
+		if i in [3, 4, 8, 9]: _panes(F, q, n, x + .1, x + 5.0, .1, 6.2, 1.65, dark)
 		else:
-			_panel(F, Vector2.ZERO, n, x + .12, x + 4.84, .2, 6.2, .1, SOLID, Color("#4c2a26"))
-			for k in 14: _panel(F, Vector2.ZERO, n, x + .12, x + 4.84, .45 + k * .42, .56 + k * .42, .13, SOLID, Color("#33201f"))
-	for y in [6.9, 9.8]: _panes(F, Vector2(0, .05), n, -48.5, 48.5, y, y + 2.6, 2.4, dark)
-	_bx(F, SOLID, dark, -50, 50, 6.3, 6.8, -.1, 1.3)
-	_bx(F, SOLID, dark, -48.5, 48.5, 7.75, 7.8, 1.18, 1.22)
-	for i in 41: _bx(F, SOLID, dark, -48.5 + i * 2.425 - .02, -48.5 + i * 2.425 + .02, 6.8, 7.8, 1.18, 1.22)
-	for i in 24:  # NEON's alpha .6: pale by day, its own colour once the lamps are lit
-		var x := -49.7 + i * 4.142
+			_panel(F, q, n, x + .1, x + 5.0, .15, 6.2, .1, WorldGenerator.WOOD, _aged(F, WorldGenerator.WOOD, red))
+			for k in 14: _panel(F, q, n, x + .1, x + 5.0, .45 + k * .42, .53 + k * .42, .13, SOLID, Color("#4a1d18"))
+	for y in [6.9, 9.8]: _panes(F, q, n, 1.0, 56.4, y, y + 2.6, 2.4, dark)
+	_bx(F, SOLID, dark, 50.3, 51.7, 6.3, 6.8, -56.6, 0)
+	_bx(F, SOLID, dark, 51.58, 51.62, 7.75, 7.8, -55.5, -1.5)
+	for i in 23: _bx(F, SOLID, dark, 51.58, 51.62, 6.8, 7.8, -1.52 - i * 2.45, -1.48 - i * 2.45)
+	for i in 14:  # NEON's alpha .6: pale by day, its own colour once the lamps are lit
 		var glow := Color(Color("#5a1a66").lerp(Color("#2a2470"), WorldGenerator._hash(i, 3, 186)), .6)
-		var y1 := 20.0 if absf(x + 2.07) < 41.0 else 14.6
-		_bx(F, WorldGenerator.NEON, glow, x + .02, x + 4.12, 12.7, y1, -.4, .3)
-	_text(F, "VIDA ARENA", Vector2(0, .36), n, 15.4, 2.1, "arimo", Color("#1d1e22"))
+		_bx(F, WorldGenerator.NEON, glow, 49.7, 50.5, 12.7, 14.7 if i < 2 else 20.0, -.02 - (i + 1) * 4.04, -.02 - i * 4.04)
+	_text(F, "VIDA ARENA", Vector2(50.56, -27), n, 15.6, 2.1, "arimo", Color("#1d1e22"))
 	return 12.8
 
 
