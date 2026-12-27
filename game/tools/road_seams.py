@@ -1,7 +1,7 @@
 """After tools/road_join.py (D-037, D-038): what goes over a side between two squares must cross it at the same point in both, and a bridge by the side be known to both. OSM's ways do, but where
 OSM lay off its place each square moved its small roads for itself (lm_buildings.py). The square further along the road gives way; the towns' data is never touched.
 
-Usage (from game/): python3 tools/road_seams.py            (changes data/mvNN.json; run again it moves nothing)
+Usage (from game/): python3 tools/road_seams.py            (changes data/mvNN.json and vjNN.json; run again it moves nothing)
 """
 import json, math
 
@@ -10,19 +10,32 @@ import json, math
 ROAD_HALF, ROAD_AT = 1290, [(0, -625), (1, -650), (1, 1930), (2, 2520), (3, 3500), (4, 1900), (5, -490), (5, 2090), (6, -200), (7, -50)]
 ROAD = {f"mv{i + 1:02}": (x, -1300 - ROAD_HALF * (2 * row + 1)) for i, (row, x) in enumerate(ROAD_AT)}
 VRIGSTAD_AT = (-100, -23240)  # Vrigstad's centre in the same metres
+# And on to Jönköping, road 30 and the E4: two squares west of Vrigstad, where the road leaves it, then north. Centres in Vrigstad's metres
+ROAD |= {f"vj{i + 1:02}": (VRIGSTAD_AT[0] + x, VRIGSTAD_AT[1] + z) for i, (x, z) in enumerate([(-2590, -910), (-5170, -910), (-4700, -3490), (-5230, -6070), (-6340, -8650), (-7320, -11230),
+    (-7590, -13810), (-7590, -16390), (-7500, -18970)])}
+JONKOPING_AT = (-7190, -44800)
 # The stretches of real country the road is put together of, south to north, chosen by road_plan.py; the first four squares are the first stretch as it is. Each moves in one piece by
 # "by" from its real place, never turned. [from where in the game (z) it goes on, by (x, z), whose metres its real place is in, the country to fetch: centre there and half width]
 PARTS = {"part0": (-1300, (0, 0), "moheda", (3500, -10330, 1290)), "part1": (-10240, (580, 2920), "moheda", (2120, -14400, 2150)), "part2": (-12720, (860, 3800), "moheda", (-60, -18040, 2600)),
-    "part3": (-15760, (3260, 8640), "moheda", (-2460, -26480, 2600)), "part4": (-19920, VRIGSTAD_AT, "vrigstad", (50, 2310, 1400))}
+    "part3": (-15760, (3260, 8640), "moheda", (-2460, -26480, 2600)), "part4": (-19920, VRIGSTAD_AT, "vrigstad", (50, 2310, 1400)),
+    "north0": (-22860, VRIGSTAD_AT, "vrigstad", (-3875, -1870, 2620)), "north1": (-26460, (4960, -14640), "vrigstad", (-11070, -15400, 4480)),
+    "north2": (-33620, (9330, -4680), "vrigstad", (-16890, -30210, 2170)), "north3": (-36160, JONKOPING_AT, "jonkoping", (-450, 5400, 4150))}
+# Each leg road_join.py makes: its stretches, its squares, the country they lie in (x from, to, z from, to), and the town it starts in, if that does not stand at its real height over Moheda: how high (areas.gd ROADS)
+LEGS = {"vrigstad": ([p for p in PARTS if p[:4] == "part"], list(ROAD)[4:10], (-2400, 5400, -22000, -9000), None),
+    "jonkoping": ([p for p in PARTS if p[:5] == "north"], list(ROAD)[10:], (-9100, -1300, -43600, -22700), ("vrigstad", 44.8))}
 # Where the railway has no partner anywhere near across the line (the main line leaves the road for Nässja there): drawn by hand between the lakes, from the line to where it is on its real
 # way again. road_join.py lays it in the squares, build_world.py --overview on the paper map
 RAIL = {"part3": [(1515, -16100), (1470, -16270), (1425, -16525), (1405, -16780), (1590, -17400), (2000, -17790), (2670, -18080), (3330, -18420), (4170, -18600), (5125, -19042)]}
+# Where a motorway cannot go on, since the land it comes from is left out (the E4 from Vaggeryd, west of road 30): from this point, heading so many degrees west of south, it turns off to the
+# west with this radius (m) for so many degrees more, and out over the side of the square
+OFF = {"north2": (-8215, -34410, 21.9, 700, 53)}
 
-RANK = ["trunk", "primary", "secondary", "tertiary", "unclassified", "residential"]
+RANK = ["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential"]
 REACH = 40.0  # further apart than this are two roads, not one
 BANK = 60.0
 EASE = 150.0  # a road moved at the side is back in its own place this far in
-SQUARES = {"moheda": (0, 0, 1300), **{k: (x, z, ROAD_HALF) for k, (x, z) in ROAD.items()}, "vrigstad": (*VRIGSTAD_AT, 1300)}
+SQUARES = {"moheda": (0, 0, 1300), **{k: (x, z, ROAD_HALF) for k, (x, z) in ROAD.items()}, "vrigstad": (*VRIGSTAD_AT, 1300), "jonkoping": (*JONKOPING_AT, 1300)}
+TOWNS = ("moheda", "vrigstad", "jonkoping")  # their own data is never touched
 
 
 def crossings(D, o, axis, at, lo, hi):  # [road, its place in the way, how far along the side], in the road's metres
@@ -47,7 +60,7 @@ def main():
                 lo, hi = max(A[1 - axis] - A[2], B[1 - axis] - B[2]), min(A[1 - axis] + A[2], B[1 - axis] + B[2])
                 if abs(abs(d) - A[2] - B[2]) > 1 or hi - lo < 1: continue
                 at = A[axis] + math.copysign(A[2], d)
-                keep, give = (b, a) if b == "vrigstad" else (a, b)
+                keep, give = (b, a) if b in TOWNS else (a, b)
                 fixed, own = (crossings(data[k], SQUARES[k], axis, at, lo, hi) for k in (keep, give))
                 o, left, worst = SQUARES[give], list(fixed), 0.0
                 moved = {}

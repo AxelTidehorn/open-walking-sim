@@ -38,7 +38,7 @@ var refs := []  # [a road's number, Vector2]
 const FJALL_COVER := {200: "#d9e8e6", 411: "#e3e0d8", 61: "#a8d0e8"}
 const TOWN_COVER := {3: "#f3e6a6", 51: "#e7d8c8", 52: "#e7d8c8", 53: "#e7d8c8", 61: "#a8d0e8", 200: "#d4e6e2"}
 const PAPER := Color("#f6f3ea")
-const RANK := ["rail", "unclassified", "tertiary", "secondary", "primary", "trunk"]
+const RANK := ["rail", "unclassified", "tertiary", "secondary", "primary", "trunk", "motorway"]
 
 
 func _init() -> void:
@@ -309,9 +309,9 @@ func _draw_sheet() -> void:  # in world metres; the node's scale makes them pixe
 
 func _way(cls: String, p: PackedVector2Array, px: float) -> void:
 	if cls == "rail": _dashed(p, Color("#202020"), (1.2 if wide else 2.0) * px, 0.0); return
-	var w := (4.0 if cls in ["trunk", "primary", "secondary", "tertiary"] else 1.2 if wide else 3.0) * px
+	var w := (4.0 if cls in ["motorway", "trunk", "primary", "secondary", "tertiary"] else 1.2 if wide else 3.0) * px
 	sheet.draw_polyline(p, Color("#6a6a6a"), w + 1.4 * px, true)
-	sheet.draw_polyline(p, Color("#e2664a") if cls in ["trunk", "primary"] else Color("#f0a23a") if cls == "secondary" else Color("#f7e07a") if cls == "tertiary" else Color.WHITE, w, true)
+	sheet.draw_polyline(p, Color("#e2664a") if cls in ["motorway", "trunk", "primary"] else Color("#f0a23a") if cls == "secondary" else Color("#f7e07a") if cls == "tertiary" else Color.WHITE, w, true)
 
 
 func _labels(numbers: Array, px: float) -> void:

@@ -1,7 +1,7 @@
 # Cars driving the roads of a place, and of the road on from it (Areas.ROADS): each piece's streets are joined on as it comes in. A graph from the car roads (junctions are the shared vertices), a handful of cars near the camera that drive on the
 # right, slow for corners, keep their distance, steer round parked cars, and are drawn from the same models and shaders as the parked ones. At dusk they
 # light up: lamps on the car, a white cone of light ahead (WorldView.dyn_beams, world.gdshader HP and HD). Each car hums through a 3D audio player.
-# Shortcuts: the first to a junction goes first (_wait), signs and right of way are not read, streets are two-way, the cars spawn and vanish out of sight (70-230 m from you, on an open road 450-800).
+# Shortcuts: the first to a junction goes first (_wait), signs and right of way are not read, the cars spawn and vanish out of sight (70-230 m from you, on an open road 450-800).
 # Regional buses (Experiment) run the place's bus lines (build_world.py bus_lines: OSM's routes, or the timetable by hand): from where a line leaves the
 # map, through its stops in order, out at its other end, the cheapest way by road class; a line that ends in the place turns there and goes back out.
 # With no lines, two are guessed through the first stop. They stop at each stop (WorldGenerator out.stops) for DWELL seconds, front door at the shelter.
@@ -169,9 +169,12 @@ static func _streets(g: WorldGenerator, o: Vector2, sides: Array) -> Dictionary:
 			for k in [a, b]:
 				if not net.has(k): net[k] = {p = (p[i] if k == a else p[i + 1]) + o, to = []}
 			var v := g._speed_at(w[3], (p[i] + p[i + 1]) / 2) / 3.6  # the limit in m/s, 0 unknown
-			net[a].to.append({k = b, cls = w[0], w = w[2], v = v, adt = g._adt(w[3])})
+			var one := WorldGenerator.one_way(w[3])
+			var wide: float = 4.4 if WorldGenerator.motorway(w[3]) else .1 if one and w[2] < 6.0 else w[2]  # a quarter of it is how far to the right one drives: the slow lane, or the middle of a single one
+			net[a].to.append({k = b, cls = w[0], w = wide, v = v, adt = g._adt(w[3])})
 			for q in [p[i], p[i + 1]]: if sides.any(func(s: Array) -> bool: return absf(q.dot(s[0]) - s[1]) < .001) and not _key(q + o) in cut: cut.append(_key(q + o))
-			net[b].to.append({k = a, cls = w[0], w = w[2], v = v, adt = g._adt(w[3])})
+			net[b].to.append({k = a, cls = w[0], w = wide, v = v, adt = g._adt(w[3])})
+			if one: net[b].to[-1].against = true  # nobody turns into it (_pick), but from there one still finds the way back along it
 	var here: Array = g.out.get("stops", []).map(func(st: Array) -> Array: return [st[0] + o.x, st[1] + o.y] + st.slice(2))
 	return {nodes = net, cut = cut, stops = here, lines = _lines(g, o, net, here)}
 
@@ -251,7 +254,7 @@ func _edge_dir(a: Vector2i, b: Vector2i) -> Vector2: return (nodes[b].p - nodes[
 
 
 func _pick(at: Vector2i, back: Vector2i, roads := []) -> Dictionary:  # the next street: any but back where we came from, unless it is a dead end; of roads if it can
-	var opts: Array = nodes[at].to.filter(func(e): return e.k != back)
+	var opts: Array = nodes[at].to.filter(func(e): return e.k != back and not e.has("against"))
 	var kept: Array = opts.filter(func(e): return e.cls in roads)
 	if not kept.is_empty(): opts = kept
 	var open: Array = opts.filter(func(e): return nodes[e.k].to.size() > 1 or nodes[e.k].p.distance_to(nodes[at].p) > 15.0)
@@ -388,7 +391,7 @@ static func _lines(g: WorldGenerator, o: Vector2, nodes: Dictionary, here: Array
 		lo = lo.min(nodes[on[i]].p)
 		hi = hi.max(nodes[on[i]].p)
 	for i in on.size():
-		for e in nodes[on[i]].to: astar.connect_points(i, id[e.k])
+		for e in nodes[on[i]].to: if not e.has("against"): astar.connect_points(i, id[e.k], false)
 	var edge := func(q: Vector2) -> float: return minf(minf(q.x - lo.x, hi.x - q.x), minf(q.y - lo.y, hi.y - q.y))
 	var near := func(q) -> int: return astar.get_closest_point(Vector2(q[0], q[1]) + o)
 	var at_stop := func(v) -> Array:  # the stop (WorldGenerator out.stops) nearest a stop of OSM's route: its own side of the road
@@ -755,7 +758,7 @@ func _spawn(cam: Vector3, open := false) -> bool:  # open: far off on a country 
 			var to: Vector2 = nodes[k].p - at
 			if to.length() < maxf(near, OPEN.x) or to.length() > OPEN.y or (went.length() > 5.0 and to.dot(went) < 0.0): continue
 			for e in nodes[k].to:
-				if not _open(e) or nodes[e.k].p.distance_to(at) > to.length(): continue
+				if e.has("against") or not _open(e) or nodes[e.k].p.distance_to(at) > to.length(): continue
 				from.append([k, e])
 				weight.append(maxf(e.adt, 200.0))
 		if from.is_empty(): return false
@@ -1272,6 +1275,7 @@ func _drive(c: Dictionary, dt: float) -> void:
 		c.cls = e.cls
 		c.v = e.v
 		c.w = e.w
+		if e.has("against"): c.end = true  # a one-way road ran out at the edge of the map: gone, not back the wrong way
 		L = nodes[c.from].p.distance_to(nodes[c.to].p)
 		if c.has("path"):
 			c.pi += 1

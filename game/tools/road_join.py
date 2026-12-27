@@ -1,4 +1,4 @@
-"""Puts the road Moheda-Vrigstad together of stretches of real country (D-038, Experiment). Each stretch (road_seams.py PARTS) is the land as it is, 1:1, moved in one piece
+"""Puts a road between two towns together of stretches of real country (D-038, Experiment). Each stretch (road_seams.py PARTS) is the land as it is, 1:1, moved in one piece
 and never turned. Where two meet, along a line straight across in deep forest, this is done and nothing else:
  - the road, the railway and a small road that has a partner across the line go over into it in an even curve, and what lies by them moves along (Curve);
  - the ground is lifted or lowered to its neighbour's over BLEND metres each way; a lake stays level (ground);
@@ -6,21 +6,20 @@ and never turned. Where two meet, along a line straight across in deep forest, t
  - a lake the line cuts gets a round shore before it (shores), and a railway with no partner is drawn by hand (RAIL, bank).
 The stretches also differ in height above the sea: the next one is lifted whole, so that the road meets (a lake or a railway keeps its slope).
 
-Usage (from game/, needs numpy): python3 tools/build_world.py part0 > <folder>/part0.json  ... part4; then
-  python3 tools/road_join.py <folder> && python3 tools/road_seams.py      writes data/mv05.json and on; prints how high each stretch and Vrigstad stand, for world/areas.gd ROADS
+Usage (from game/, needs numpy): python3 tools/build_world.py part0 > <folder>/part0.json  ... for each stretch of the leg (road_seams.py LEGS); then
+  python3 tools/road_join.py <vrigstad|jonkoping: the leg> <folder> && python3 tools/road_seams.py      writes the leg's squares; prints how high each stretch and the town stand, for world/areas.gd ROADS
 """
 import json, math, sys
 import numpy as np
-from road_seams import PARTS, RAIL, ROAD, ROAD_HALF
+from road_seams import LEGS, OFF, PARTS, RAIL, ROAD, ROAD_HALF, SQUARES
 
 BLEND = 300.0
 RADIUS = 620.0  # m, the tightest bend the main road gets
 PAIR, STOP = 90.0, 45.0  # a small road this near another's end meets it; one that meets nothing ends this far before the line
 BESIDE = (25.0, 160.0)  # what lies nearer a road than the first moves with it, past the second not at all
-MAIN, CARS = ("primary",), ("tertiary", "unclassified", "residential", "service", "living_street", "track")
+MAIN, CARS = ("primary", "trunk", "motorway"), ("tertiary", "unclassified", "residential", "service", "living_street", "track")
 POINTS = {"signals": 0, "towers": 1, "poi": 2, "ctl": 1, "stops": 2, "refs": 1, "limits": 0}  # where in the row x stands
 WATER, WET_FOREST = (61, 62), 121  # NMD's classes
-X0, X1, Z0 = -2400, 5400, -9000  # the leg's own raster of heights (5 m) and land cover (10 m), from its south side north
 
 
 def cut(p, z, side):  # a line's parts on one side of z (1: south of it, -1: north); an end on the line lies just on it. Points may carry more than x and z
@@ -99,19 +98,20 @@ class Curve:
         self.move, self.old, self.x = (new - old) * w * w * (3 - 2 * w), old, x
         self.new, self.width = old + self.move, s
 
-    def by(self, p, side):  # p: n x 2; side 1 the south stretch, -1 the north one -> [how far each moves, and how much of it is this curve's]
+    def by(self, p, side):  # p: n x 2; side 1 the south stretch, -1 the north one -> [how far each moves, how much of it is this curve's, and how near it is]
         m = np.arange(len(self.old)) < (self.x == 0).argmax() + 1 if side > 0 else np.arange(len(self.old)) > (self.x == 0).argmax()
         old, move = self.old[m], self.move[m]
-        out, near = np.zeros(p.shape), np.zeros(len(p))
+        out, near, off = np.zeros(p.shape), np.zeros(len(p)), np.full(len(p), 1e3)
         box = (np.abs(p - old.mean(0)) < np.ptp(old, axis=0) / 2 + BESIDE[1] + 50).all(1)
         for c in np.array_split(np.nonzero(box)[0], max(1, len(p) // 4000)):
             if not len(c): continue
             d = np.hypot(*(p[c][:, None] - old[None]).transpose(2, 0, 1))
             i = d.argmin(1)
+            off[c] = d.min(1)
             t = np.clip((BESIDE[1] - d.min(1)) / (BESIDE[1] - BESIDE[0]), 0, 1)
             near[c] = t = t * t * (3 - 2 * t)
             out[c] = move[i] * t[:, None]
-        return out, near
+        return out, near, off
 
 
 def rounded(p, skip=0):  # a line drawn by hand, with even bends; skip: how many of its first points (5 m apart) are only there to give it its direction
@@ -211,7 +211,7 @@ def flow(D, E, z):  # E's rivers that came out of, or ran into, a lake in D cut 
 
 def onward(D, w, p, i, far=1100.0):  # a line from its end at the cut on through what it is joined to, the same kind of road
     q = [s[:2] for s in (p if i == 0 else p[::-1])]
-    kin = [e[1] for e in D["r"] if e[0] == w[0]] if isinstance(w[0], str) else D["rail"]
+    kin = [e[1] for e in D["r"] if e[0] == w[0]] if isinstance(w[0], str) else D["river"] if any(w is e for e in D["river"]) else D["rail"]
     used = [p]
     while sum(math.dist(a, b) for a, b in zip(q, q[1:])) < far:
         on = [(e, k) for e in kin for k in (0, -1) if not any(e is u for u in used) and math.dist(e[k][:2], q[-1]) < .3]
@@ -223,27 +223,57 @@ def onward(D, w, p, i, far=1100.0):  # a line from its end at the cut on through
     return q
 
 
+def turn_off(D, x, z, from_, radius, turn, side):  # a motorway led out over the side of its square (OFF), both carriageways alike
+    h, t = math.radians(from_), math.radians(turn)
+    ahead, right = np.array([-math.sin(h), math.cos(h)]), np.array([-math.cos(h), -math.sin(h)])  # its way south, and west of it
+    def bent(q):
+        s, n = np.dot(np.subtract(q[:2], (x, z)), ahead), np.dot(np.subtract(q[:2], (x, z)), right)
+        a = min(s / radius, t)
+        q = np.array([x, z]) + ahead * radius * math.sin(a) + right * radius * (1 - math.cos(a)) + (s - a * radius) * (math.cos(a) * ahead + math.sin(a) * right)
+        return (q + n * (math.cos(a) * right - math.sin(a) * ahead)).tolist()
+    X0, Z0, step, C = D["cover_"]  # its old way in the land cover is forest again
+    j, i = np.nonzero(C == 53)
+    s, n = ((X0 + i * step - x) * v[0] + (Z0 + j * step - z) * v[1] for v in (ahead, right))
+    old = (s > 60) & (s < 1500) & (abs(n) < 60)
+    C[j[old], i[old]] = 111
+    out = []
+    for r in D["r"]:
+        if r[0] == "motorway" and any(q[1] > z for q in r[1]) and any(abs(q[0] - x) < 1500 and q[1] > z for q in r[1]):
+            p = [[a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m] for a, b in zip(r[1], r[1][1:]) for m in [max(1, round(math.dist(a[:2], b[:2]) / 25))] for k in range(m)] + [r[1][-1][:2]]
+            p = [q if q[1] <= z else bent(q) for q in p]
+            r[1] = [q for q in p if q[0] > side]
+            if len(r[1]) < 2: continue
+            D["b"] = [e for e in D["b"] if outside(*np.array(r[1]).T, e[1]).min() > 25]
+        out.append(r)
+    D["r"] = out
+
+
 def join(A, B, z, room, by_hand=()):  # A south of the line and B north of it: which roads and tracks meet, and in what curve
-    ends = lambda D: [(w, w[1] if isinstance(w[0], str) else w, i) for w in D["r"] + D["rail"] for i in (0, -1) if (w[1] if isinstance(w[0], str) else w)[i][1] == z]
-    kind = lambda w: "rail" if not isinstance(w[0], str) else "main" if w[0] in MAIN else "car" if w[0] in CARS else "path"
+    ends = lambda D: [(w, w[1] if isinstance(w[0], str) else w, i) for w in D["r"] + D["rail"] + D["river"] for i in (0, -1) if (w[1] if isinstance(w[0], str) else w)[i][1] == z]
+    rivers = [id(w) for D in (A, B) for w in D["river"]]
+    kind = lambda w: "river" if id(w) in rivers else "rail" if not isinstance(w[0], str) else "main" if w[0] in MAIN else "car" if w[0] in CARS else "path"
     a, b = ends(A), ends(B)
     for D, l in ((A, a), (B, b)):  # a siding that ends soon ends a little sooner
         for e in [e for e in l if kind(e[0]) == "rail" and len(evenly(onward(D, *e))) < 100]:
             l.remove(e); _, p, i = e
             while len(p) > 1 and abs(p[i][1] - z) < STOP: p.pop(i)
-    reach = {"main": 1e9, "rail": 400.0, "car": PAIR, "path": PAIR / 2}
+    reach = {"main": 1e9, "rail": 400.0, "river": 900.0, "car": PAIR, "path": PAIR / 2}
     curves, da, db = [], set(), set()
-    tracks = [sorted((p[i][0], m) for m, (w, p, i) in enumerate(e) if kind(w) == "rail") for e in (a, b)]  # side by side: the left one meets the left one
-    order = {(m, n): 0.0 for (_, m), (_, n) in zip(*tracks)} if len(tracks[0]) == len(tracks[1]) else {}
+    order = {}
+    for sort in ("main", "rail"):  # carriageways and tracks side by side: the left one meets the left one
+        tracks = [sorted((p[i][0], m) for m, (w, p, i) in enumerate(e) if kind(w) == sort) for e in (a, b)]
+        if len(tracks[0]) == len(tracks[1]): order |= {(m, n): 0.0 for (_, m), (_, n) in zip(*tracks)}
     for d, m, n in sorted((order.get((m, n), abs(p[i][0] - q[j][0])), m, n) for m, (w, p, i) in enumerate(a) for n, (v, q, j) in enumerate(b) if kind(w) == kind(v) and abs(p[i][0] - q[j][0]) < reach[kind(w)]):
         if m in da or n in db: continue
         da.add(m); db.add(n)
         k = kind(a[m][0])
-        c = Curve(onward(A, *a[m]), onward(B, *b[n]), room if k in ("main", "rail") else 250.0, {"main": RADIUS, "rail": 1000.0}.get(k, 60.0))
+        c = Curve(onward(A, *a[m]), onward(B, *b[n]), room if k in ("main", "rail") else 700.0 if k == "river" else 250.0, {"main": RADIUS, "rail": 1000.0}.get(k, 60.0))
+        c.main = k == "main"
+        if k == "river": print(f"  a river goes on {c.side:.0f} m aside, at {a[m][1][a[m][2]][2]:.1f} and {b[n][1][b[n][2]][2]:.1f} m")
         curves.insert(0 if k == "main" else len(curves), c)
         if k in ("main", "rail"): print(f"  {k}: turns {c.turn:.0f} degrees, {c.side:.0f} m aside, evened out over {c.width * 7:.0f} m: radius {bend(c.new[abs(c.x) < 2 * c.width]):.0f} m")
     alone = [(D, *e) for D, l, done in ((A, a, da), (B, b, db)) for m, e in enumerate(l) if m not in done]
-    assert not any(kind(e[1]) == "main" for e in alone)
+    assert not any(kind(e[1]) == "main" for e in alone), [(e[1][0], e[1][4], e[2][e[3]][:2], "south" if e[0] is A else "north") for e in alone if kind(e[1]) == "main"]
     for p, i in [(p, i) for D, w, p, i in alone if D is A and kind(w) == "rail"]:  # the railway goes its own way north of the line
         q = evenly(onward(A, p, p, i, 400))[::-1]
         B["rail"].append(rounded(np.vstack([q, q[-1] + (q[-1] - q[-9]) * 5, np.add(by_hand, [p[i][0] - tracks[0][0][0], 0])]), len(q)).tolist())
@@ -251,7 +281,9 @@ def join(A, B, z, room, by_hand=()):  # A south of the line and B north of it: w
         B["b"] = [e for e in B["b"] if outside(*np.array(B["rail"][-1]).T, e[1]).min() > 15]
     lost = [p for D, w, p, i in alone if D is B and kind(w) == "rail"]
     B["rail"] = [p for p in B["rail"] if not any(p is q for q in lost)]
-    alone = [e for e in alone if kind(e[1]) != "rail"]
+    for e in alone:
+        if kind(e[1]) == "river": print(f"  WARNING: a river ends at the line, x {e[2][e[3]][0]:.0f}")
+    alone = [e for e in alone if kind(e[1]) not in ("rail", "river")]
     for D, w, p, i in alone:  # it ends in the forest
         while len(p) > 1 and abs(p[i][1] - z) < STOP: p.pop(i)
     print(f"  {len(curves)} roads and tracks meet, {len(alone)} end in the forest: " + ", ".join(f"{e[1][0] if isinstance(e[1][0], str) else 'rail'}" for e in alone))
@@ -262,9 +294,13 @@ def join(A, B, z, room, by_hand=()):  # A south of the line and B north of it: w
 def mover(curves, side):
     def by(p):
         p = np.asarray(p, float).reshape(-1, 2)
-        total, share = np.zeros(p.shape), np.zeros(len(p))
+        twins = [c.by(p, side) for c in curves if c.main]  # a motorway's two carriageways: each its own, and what lies between them between
+        w = [1 / (o * o + .01) for _, _, o in twins]
+        total = sum(d * (v / sum(w))[:, None] for v, (d, _, _) in zip(w, twins))
+        share = np.max([n for _, n, _ in twins], 0)
         for c in curves:  # the main road first: a small one near it has only what is left
-            d, n = c.by(p, side)
+            if c.main: continue
+            d, n, _ = c.by(p, side)
             total += d * (1 - share)[:, None]
             share = np.maximum(share, n)
         return total
@@ -356,18 +392,27 @@ def bank(H, axes, tracks):  # a railway drawn by hand gets what a real one has: 
 
 
 def main():
-    folder, names = sys.argv[1], list(PARTS)
-    xs, zs = axes = np.arange(X0, X1 + 1, 5), np.arange(-22000, Z0 + 1, 5)
+    town, folder = sys.argv[1:3]
+    names, squares, (x0, x1, z0, z1), start = LEGS[town]
+    masl = lambda t: json.load(open(f"data/{t}.json"))["height"]["base_masl"]
+    base = masl("moheda")
+    xs, zs = axes = np.arange(x0, x1 + 1, 5), np.arange(z0, z1 + 1, 5)  # the leg's own raster of heights (5 m) and land cover (10 m)
     X, Z = np.meshgrid(xs, zs)
     CX, CZ = X[::2, ::2], Z[::2, ::2]
     leg = {k: [] for k in ("b", "r", "rail", "river", "stream", "water", "forest", "platform", "areas", *POINTS)}
     D = load(folder, names[0])
+    if start:
+        up = start[1] - masl(start[0]) + base
+        D["height_"] = (*D["height_"][:3], D["height_"][3] + up)
+        for w in D["river"] + D["stream"] + D["water"]:
+            for q in w: q[2] += up
     H, C = sample(D["height_"], X, Z), sample(D["cover_"], CX, CZ, True)
     for name in names[1:]:
         z = PARTS[name][0]
         room = 1100.0  # nothing past this moves: the squares before and after the ones made here are as they were
         print(f"{name}, on from z {z}, {room:.0f} m of room")
         B = load(folder, name)
+        if name in OFF: turn_off(B, *OFF[name], x0 + 300)
         clip(D, z, 1); clip(B, z, -1)
         shores(D, z, 1, (xs[0], zs[0], 5, H), (xs[0], zs[0], 10, C)); shores(B, z, -1, B["height_"], B["cover_"])
         flow(D, B, z); flow(B, D, z)
@@ -386,7 +431,7 @@ def main():
         ground(H, B, axes, z, road, D, B, there)
         if name in RAIL: bank(H, axes, [w for w in B["rail"] if w[0][1] > z - 5])
         for side, rows, src in ((1, south[::2], (xs[0], zs[0], 10, C.copy())), (-1, CZ[:, 0] <= z, B["cover_"])): C[rows] = sample(src, *there(CX[rows], CZ[rows], side), True)
-        ends = lambda E: [w[i] for w in [r[1] for r in E["r"]] + E["rail"] for i in (0, -1) if abs(w[i][1] - z) < 200]
+        ends = lambda E: [w[i] for w in [r[1] for r in E["r"]] + E["rail"] + E["river"] for i in (0, -1) if abs(w[i][1] - z) < 200]
         there = ends(D)
         for q in ends(B):  # the same point to the last decimal, or it is two roads to the game
             for p in there:
@@ -394,10 +439,10 @@ def main():
         for k in leg: leg[k] += D[k]
         D = B
     for k in leg: leg[k] += D[k]
-    base = json.load(open("data/moheda.json"))["height"]["base_masl"]
-    for name in list(ROAD)[4:]: square(leg, H, C, axes, name, *ROAD[name], base, D["attribution"])
-    lift = float(sample((xs[0], zs[0], 5, H), np.array([-50.0]), np.array([-21900.0]))[0] - sample(D["height_"], np.array([-50.0]), np.array([-21900.0]))[0])
-    print(f"Vrigstad stands {json.load(open('data/vrigstad.json'))['height']['base_masl'] - base + lift:.1f} m over Moheda's zero (areas.gd ROADS)")
+    for name in squares: square(leg, H, C, axes, name, *ROAD[name], base, D["attribution"])
+    by = np.array([SQUARES[town][0] + 50.0]), np.array([SQUARES[town][1] + 1340.0])
+    lift = float(sample((xs[0], zs[0], 5, H), *by)[0] - sample(D["height_"], *by)[0])
+    print(f"{town} stands {masl(town) - base + lift:.1f} m over Moheda's zero (areas.gd ROADS)")
 
 
 def square(W, H, C, axes, name, ox, oz, base, attribution):  # one of the game's squares out of it, as build_world.py writes them
