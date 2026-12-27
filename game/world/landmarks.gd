@@ -941,50 +941,78 @@ func _icon(F: Dictionary, poly: PackedVector2Array) -> float:
 	return h
 
 
-# Vida Arena (2011): red lying boards (the user, who knows it; the photograph has them on the ground floor and round the corner), two floors of glass at the east end
-# and over them perforated metal that lamps colour after dark. The photograph's caption says the west end, but what lies beside it there fits only the east.
-# Our guesses: how high the boards go on the other sides, and the doors in them.
+# Vida Arena (2011), after the user's three photographs by day and one at dusk: white sheet metal over grey, two towers of red lying boards on the long side to
+# the south, a glass front to the east under a balcony on thin posts. Heights are measured in the photograph taken straight on. Our guesses: the west and north sides.
 func _vida(F: Dictionary, poly: PackedVector2Array) -> float:
 	_frame(F, poly, Vector2(0, 1))
-	F.worn = 2
-	F.trim = Color("#d2d3cf")
-	var red := Color(Color("#8a3227"), .5)
-	var metal := Color("#b4b7b8")
-	var dark := Color("#26282d")
-	var ring := _local(F, poly)
-	_sheer(F, ring, F.low, 12.8, WorldGenerator.WOOD, red)
-	_bx(F, SOLID, metal, -41.5, 49.8, 12.8, 20.0, -61, -6)
-	for i in ring.size():
-		var a: Vector2 = ring[i]
-		var b: Vector2 = ring[(i + 1) % ring.size()]
-		var m := (a + b) / 2
-		var n := (a - b).orthogonal().normalized()
-		if Geometry2D.is_point_in_polygon(m + n * .1, PackedVector2Array(ring)): n = -n
-		var hw := a.distance_to(b) / 2
-		_panel(F, m, n, -hw, hw, F.low, .6, .05, PLASTER, Color(Color("#8f8c86"), .5))
-		_panel(F, m, n, -hw, hw, 12.5, 12.85, .06, SOLID, dark)
-		if hw < 10 or n.x > .5: continue
-		for k in floori(hw / 4) + 1: _panel(F, a.lerp(b, float(k) / floori(hw / 4)), n, -.09, .09, .6, 12.5, .06, SOLID, dark)
-		for k in floori(hw / 8): _portal(F, a.lerp(b, (k + .5) / floori(hw / 8)), n, [.05, 2.0, 2.4, 0.0], Color("#3a3d42"))
-	# the east end, measured from its south corner
-	var q := Vector2(50.35, 0)
+	F.worn = 1
+	F.trim = Color("#d9dad8")
+	F.sash = Color("#d9dad8")
+	var red := Color(Color("#a5321f"), .5)
+	var white := Color("#dcdddb")
+	var grey := Color("#5a5b62")
+	var dark := Color("#3a3f45")
+	var steel := Color("#aeb3b5")
+	var wood := WorldGenerator.WOOD
+	var front := 47.3  # the wall behind the balcony; the corner house stands out to the outline
+	var corner := -12.8
+	var ring := [Vector2(50.3, -68.5), Vector2(50.3, -56.6), Vector2(front, -56.6), Vector2(front, corner), Vector2(50.0, corner), Vector2(50.0, 0), Vector2(-49.9, 0), Vector2(-49.8, -68.5)]
+	g.out.solids[-1] = _solid(F, ring)  # one walks in under the balcony
+	_sheer(F, ring, F.low, 13.2, SOLID, white)
+	_bx(F, SOLID, white, -49.85, front, 13.2, 20.0, -68.4, -.05)
+	_lid(F, PackedVector2Array([Vector2(-49.8, -68.3), Vector2(front, -68.3), Vector2(front, -.1), Vector2(-49.8, -.1)]), 20.02, Color("#8b8e90"))
+	for x in [-20.0, 6.0, 30.0]: _bx(F, SOLID, steel, x, x + 4, 20, 21.3, -40, -36)
+	# the long sides: grey sheets with small windows over a strip of glass
+	for e in [[Vector2(0, 0), Vector2(0, 1), 49.8], [Vector2(-49.9, -34.2), Vector2(-1, 0), 34.2]]:
+		var q: Vector2 = e[0]
+		var n: Vector2 = e[1]
+		var hw: float = e[2]
+		_panel(F, q, n, -hw, hw, F.low, 13.2, .06, SOLID, grey)
+		for k in ceili(hw / 2): _panel(F, q, n, -hw + k * 4 - .02, -hw + k * 4 + .02, 4.2, 13.2, .07, SOLID, grey.darkened(.3))
+		for y in [7.2, 10.2]: _panel(F, q, n, -hw, hw, y - .02, y + .02, .07, SOLID, grey.darkened(.3))
+		_panes(F, q + n * .04, n, -hw + 5, hw - 5, .2, 4.0, 1.9, dark)
+		for k in floori((hw - 5) / 2.4):
+			var x := -hw + 6 + k * 4.8
+			for w in [[5.0, 2.2, 1.1], [8.1, 1.0, 1.2], [11.3, 1.0, 1.2]]:
+				if WorldGenerator._hash(k * 2.3 + q.x, w[0], 188) < .2: continue
+				_panel(F, q, n, x - .08, x + w[1] + .08, w[0] - .08, w[0] + w[2] + .08, .09, SOLID, white)
+				for i in 2: _panel(F, q, n, x + i * w[1] / 2 + .04, x + (i + 1) * w[1] / 2 - .04, w[0], w[0] + w[2], .11, 1, _lit(F, q, n, x + i, w[0]))
+	for x in [-38.0, 28.0]:  # the towers
+		_bx(F, wood, red, x, x + 6, F.low, 14.4, -1, .8)
+		_bx(F, SOLID, dark, x - .05, x + 6.05, 14.4, 14.5, -1.05, .85)
+		_portal(F, Vector2(x + 4.6, .8), Vector2(0, 1), [.05, 1.1, 2.2, 0.0], Color("#7a2a1e"))
+		_win(F, Vector2(x + 2, .8), Vector2(0, 1), [11.6, .9, 1.2, 0.0])
+	# the corner house: red boards, two floors of glass round the corner, white sheets on top
+	_bx(F, SOLID, white, front - 3, 50.1, 13.2, 17.0, corner, .1)
+	_bx(F, wood, red, 45.2, 50.2, F.low, 8.4, corner, .15)
+	_panes(F, Vector2(50.05, 0), Vector2(1, 0), .3, -corner, 8.9, 13.2, 1.9, dark)
+	for k in 3: _panes(F, Vector2(47.6, .13), Vector2(0, 1), -2.4, 2.1, .2 + k * 4.35, 4.45 + k * 4.35, 1.5, dark)
+	_bx(F, wood, Color(Color("#c49a5c"), 1.0), 49.75, 50.25, 0, 13.2, -.1, .25)
+	# the front behind the balcony, measured from the south corner
+	var q := Vector2(front, 0)
 	var n := Vector2(1, 0)
-	_bx(F, SOLID, dark, 49, 50.3, 6.3, 12.8, -56.6, 0)
-	for i in 11:
-		var x := .1 + i * 5.13
-		if i in [3, 4, 8, 9]: _panes(F, q, n, x + .1, x + 5.0, .1, 6.2, 1.65, dark)
-		else:
-			_panel(F, q, n, x + .1, x + 5.0, .15, 6.2, .1, WorldGenerator.WOOD, _aged(F, WorldGenerator.WOOD, red))
-			for k in 14: _panel(F, q, n, x + .1, x + 5.0, .45 + k * .42, .53 + k * .42, .13, SOLID, Color("#4a1d18"))
-	for y in [6.9, 9.8]: _panes(F, q, n, 1.0, 56.4, y, y + 2.6, 2.4, dark)
-	_bx(F, SOLID, dark, 50.3, 51.7, 6.3, 6.8, -56.6, 0)
-	_bx(F, SOLID, dark, 51.58, 51.62, 7.75, 7.8, -55.5, -1.5)
-	for i in 23: _bx(F, SOLID, dark, 51.58, 51.62, 6.8, 7.8, -1.52 - i * 2.45, -1.48 - i * 2.45)
-	for i in 14:  # NEON's alpha .6: pale by day, its own colour once the lamps are lit
+	for y in [.15, 4.3]: _panes(F, q, n, 13.0, 50.6, y, y + 4.0, 1.9, dark)
+	_panes(F, q, n, 13.0, 50.6, 9.3, 13.0, 1.9, dark)
+	_bx(F, wood, red, front, front + 2.2, F.low, 4.6, -41.2, -35.2)
+	_panes(F, Vector2(front + 2.2, 0), n, 35.9, 40.5, .15, 2.8, 1.15, Color("#d9dad8"))
+	_panes(F, q, n, 53.0, 54.6, 1.2, 2.2, .8, dark)
+	_bx(F, wood, red, front, 51.9, 8.3, 8.42, -53, -1.5)  # the balcony's underside
+	_bx(F, SOLID, steel, front, 52.0, 8.42, 8.8, -53.1, -1.4)
+	_bx(F, SOLID, steel, 51.88, 51.95, 9.75, 9.82, -53, -1.5)
+	for i in 28: _bx(F, SOLID, steel, 51.9, 51.94, 8.8, 9.78, -1.52 - i * 1.906, -1.48 - i * 1.906)
+	for i in 8:
+		_bx(F, SOLID, steel, 51.5, 51.72, F.low, 8.4, -3.1 - i * 7.05, -2.88 - i * 7.05)
+	for i in 14:  # NEON's alpha .6: white sheets by day, in the lamps' colours after dark
 		var glow := Color(Color("#5a1a66").lerp(Color("#2a2470"), WorldGenerator._hash(i, 3, 186)), .6)
-		_bx(F, WorldGenerator.NEON, glow, 49.7, 50.5, 12.7, 14.7 if i < 2 else 20.0, -.02 - (i + 1) * 4.04, -.02 - i * 4.04)
-	_text(F, "VIDA ARENA", Vector2(50.56, -27), n, 15.6, 2.1, "arimo", Color("#1d1e22"))
-	return 12.8
+		_bx(F, WorldGenerator.NEON, glow, front - .1, front + .1, 13.2, 20.0, -.02 - (i + 1) * 4.04, -.02 - i * 4.04)
+		if i < 3: _bx(F, WorldGenerator.NEON, glow, 50.0, 50.2, 13.25, 17.0, maxf(corner, -(i + 1) * 4.27), -i * 4.27)
+	var sign_red := Color("#a01c2c")
+	_text(F, "VIDA", Vector2(front + .2, -10.0), n, 17.3, 1.4, "arimo", sign_red)
+	_text(F, "ARENA", Vector2(front + .2, -19.6), n, 17.3, 1.4, "arimo", sign_red)
+	_disc(F, Vector2(front, -14.2), n, 18.0, .85, .2, sign_red)
+	_panel(F, Vector2(front, -14.2), n, -.9, .15, 17.92, 18.1, .22, SOLID, white)
+	_panel(F, Vector2(front, -14.2), n, -.15, .9, 17.5, 17.66, .22, SOLID, white)
+	return 13.2
 
 
 # a hall under a barrel roof: its ridge runs along v, over a wall `foot` high of another make
