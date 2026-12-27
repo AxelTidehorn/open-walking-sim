@@ -13,17 +13,11 @@ ROAD_HALF, ROAD_AT = 1290, [(0, -625), (1, -650), (1, 1930), (2, 2520), (3, 3685
 VRIGSTAD_AT = (-5980, -38720)  # Vrigstad's centre in the same metres
 ROAD = {f"mv{i + 1:02}": (x, -1300 - ROAD_HALF * (2 * row + 1)) for i, (row, x) in enumerate(ROAD_AT)}
 
-# A stretch taken out (road_cut.py): north of this line the game has what really lies further on, moved by CUT_BY. All above is where the squares really lie
-CUT_LINE, CUT_BY, CUT_OUT = -6168, (-1318, 2580), "mv04"
-
 RANK = ["trunk", "primary", "secondary", "tertiary", "unclassified", "residential"]
 REACH = 40.0  # further apart than this are two roads, not one
 BANK = 60.0
 EASE = 150.0  # a road moved at the side is back in its own place this far in
-def moved(x, z): return (x + CUT_BY[0], z + CUT_BY[1]) if z < CUT_LINE - CUT_BY[1] else (x, z)
-
-
-SQUARES = {"moheda": (0, 0, 1300), **{k: (*moved(*c), ROAD_HALF) for k, c in ROAD.items() if k != CUT_OUT}, "vrigstad": (*moved(*VRIGSTAD_AT), 1300)}  # and where they lie in the game
+SQUARES = {"moheda": (0, 0, 1300), **{k: (x, z, ROAD_HALF) for k, (x, z) in ROAD.items()}, "vrigstad": (*VRIGSTAD_AT, 1300)}
 
 
 def crossings(D, o, axis, at, lo, hi):  # [road, its place in the way, how far along the side], in the road's metres
@@ -76,7 +70,7 @@ def main():
                         line = [[round(q[0] + K[0] - T[0], 1), round(q[1] + K[1] - T[1], 1)] for q in r[1]]
                         if not any(e[3] == "bridge" and math.dist(e[1][0], line[0]) < 1 for e in data[to]["r"]): data[to]["r"].append([r[0], line] + r[2:]); print(f"{to}: knows of {k}'s bridge at {line[0]}")
                 print(f"{a}-{b}: {len(own)} roads over the side, the furthest off by {worst:.1f} m")
-    for k in SQUARES.keys() & ROAD.keys(): json.dump(data[k], open(f"data/{k}.json", "w"), separators=(",", ":"))
+    for k in ROAD: json.dump(data[k], open(f"data/{k}.json", "w"), separators=(",", ":"))
 
 
 if __name__ == "__main__": main()
