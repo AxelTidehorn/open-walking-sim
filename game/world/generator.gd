@@ -151,6 +151,7 @@ var stops := {}  # way index -> [[node, direction away from it, toward the corne
 var fillets := []  # the junction in hand's rounded corners: [polygon, arm, how far along it, the other arm, how far] (_corner to _junction)
 var cuts := {}  # way index -> [[vertex, step, reach, node]]: from that vertex on (step 1) or back (-1), so many metres of a junction's own surface instead of its carriageway
 var street_area := []  # polygons of the junction corners: fillets of carriageway and the sidewalks round them
+var squares := []  # those of them that are paved squares: a sign may stand there, nothing grows
 var corner_grid := {}  # Vector2i cell -> the street_area polygons there
 const TURN_R := {residential = 6.5, living_street = 5.5, unclassified = 6.0}  # turning circle radius at a dead end, where houses allow
 var zebras := 0
@@ -317,6 +318,7 @@ func _nudge_lamps() -> void:
 			break
 
 
+static func broad(e: Array) -> bool: return e.size() > 7 and e[3] == "bridge" and e[7] > 9 and e[0] in ["pedestrian", "footway"]  # one deck under several walks (tools/build_world.py broad_bridges), as wide as it is
 static func _is_bridge(e: Array) -> bool: return e.size() > 3 and e[3] == "bridge"
 
 
@@ -343,12 +345,12 @@ func ground_kind(x: float, z: float) -> String:  # what the feet meet, for the s
 
 # on a carriageway, a sidewalk (where its road may have one), a path or a junction corner, or within m of the ways' edges:
 # where nothing may stand that does not belong to the street
-func in_street(q: Vector2, m: float, drives := true, walks := true) -> bool:  # drives: plot driveways count; walks: and the room for sidewalks, built or not
+func in_street(q: Vector2, m: float, drives := true, walks := true, paved := true) -> bool:  # drives: plot driveways count; walks: and the room for sidewalks, built or not; paved: and squares
 	var g := Vector2i(floori(q.x / CELL), floori(q.y / CELL))
 	for s in seg_grid.get(g, []):
 		if seg_dist(q, s[0], s[1]) < seg_w(s) / 2 + (s[4] if walks or s[3] >= roads.size() or not hand(roads[s[3]]).is_empty() else 0.0) + m: return true
 	for poly in corner_grid.get(g, []):
-		if in_poly(q, poly): return true
+		if in_poly(q, poly) and (paved or not squares.has(poly)): return true
 	return drives and _on_drive(q, m)
 
 
@@ -454,6 +456,7 @@ static func _round_bends(R: Array, half: float) -> Array:
 # a road's width: the national road database's where build data carries it (tools/road_widths.py, the eighth field), else its class's
 static func width(e: Array) -> float:
 	if e.size() == 4: return e[2]  # a drive_ways entry: [class, polyline, width, road]
+	if broad(e): return e[7]
 	if motorway(e): return clampf(float(e[7]), 9.0, 12.0) if e[7] > 0 else 11.0
 	if e.size() > 7 and e[3] != "tunnel" and e[7] > 0: return clampf(float(e[7]), 2.5, 9.0)  # 9: a 10 m stretch left a face over its junction (Moheda); a tunnel's eighth field is its crossing (terrain.gd)
 	return minf(RW.get(e[0], 3.0), 6.0 if one_way(e) else INF)  # one lane, as a motorway's ramps
@@ -848,6 +851,7 @@ func build(D: Dictionary) -> Dictionary:
 		if CARS.has(e[0]): drive_ways.append([e[0], pts(e[1]), width(e), e])
 	for e in D.areas: if e[0] == "parking": park_polys.append(pts(e[1]).slice(0, -1))
 	for e in D.areas: if YARDS.has(e[0]): yards.append(pts(e[1]).slice(0, -1))
+	for e in D.areas: if e.size() == 2 and STONES.has(e[0]): squares.append(pts(e[1]).slice(0, -1))
 	for e in D.areas: if e.size() > 2 or STONES.has(e[0]): street_area.append(pts(e[1]).slice(0, -1))  # a car park drawn by hand is street: nothing grows or stands on it
 	_index_roads(D.r)
 	for e in D.areas:
@@ -1788,6 +1792,10 @@ func _buildings(D: Dictionary) -> void:
 		for q in poly:
 			lo = minf(lo, height(q.x, q.y))
 			hi = maxf(hi, height(q.x, q.y))
+		for way in D.r:
+			if not broad(way) or seg_dist(_centre(poly), pts(way[1])[0], pts(way[1])[-1]) > way[7] / 2: continue
+			lo = _deck(pts(way[1]), .15).call(_centre(poly))  # it stands on the bridge
+			hi = lo + .05
 		fc.y = hi  # the floor sits at the highest ground; the downhill side shows foundation
 		fc.low = lo - .3
 		fc.plinth = {"wood": .45, "plaster": .4}.get(fh[1], 0.0)  # visible plinth above the floor level, as 04's shader drew it
@@ -2845,7 +2853,7 @@ func _roads(D: Dictionary) -> void:
 		if cls == "path" and _is_bridge(e):
 			_footbridge(p)
 			continue
-		var deck := _deck(p) if _is_bridge(e) else Callable()
+		var deck := _deck(p, .15 if broad(e) else NAN) if _is_bridge(e) else Callable()
 		var walk: bool = flank(e, 0)[2] + flank(e, 1)[2] > 0.0
 		var later: bool = walk and not deck.is_valid()  # sidewalks wait for the driveways (_walks)
 		var c: Array = [ROAD, _asphalt(_age(wi, p[0]) if CARS.has(cls) else .45)] if _paved(e) else [GRAVEL, _loose(e, Vector2.RIGHT)]
@@ -6713,7 +6721,7 @@ func _traffic_signs(D: Dictionary) -> void:
 		if w[0] == w[1]: points.get_or_add(Vector2i(floori(w[0].x / 4), floori(w[0].y / 4)), []).append(w[0])
 	for l in lamp_src: points.get_or_add(Vector2i(floori(l[0] / 4), floori(l[1] / 4)), []).append(Vector2(l[0], l[1]))
 	var free := func(q: Vector2) -> bool:
-		if near_building(q.x, q.y, .6) or terrain.in_underpass(q) or _wet(q.x, q.y) or in_street(q, .25) or _near_car(q, .3) or _on_way(q, q, .08) or on_deck(q, 1.0): return false
+		if near_building(q.x, q.y, .6) or terrain.in_underpass(q) or _wet(q.x, q.y) or in_street(q, .25, true, true, false) or _near_car(q, .3) or _on_way(q, q, .08) or on_deck(q, 1.0): return false
 		for dx in [-1, 0, 1]:
 			for dz in [-1, 0, 1]:
 				for o in points.get(Vector2i(floori(q.x / 4) + dx, floori(q.y / 4) + dz), []): if o.distance_to(q) < 1.0: return false

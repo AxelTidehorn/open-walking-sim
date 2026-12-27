@@ -47,7 +47,7 @@ static func _square(g: WorldGenerator, G: Dictionary) -> void:
 			var a := p[0].lerp(p[1], float(k) / n)
 			var b := p[0].lerp(p[1], float(k + 1) / n)
 			var m := (a + b) / 2
-			if g.in_street(m, .2) or g._house_dist(m, 2.2) < 2.2: continue
+			if g.in_street(m, .2, true, true, false) or g._house_dist(m, 2.2) < 2.2: continue
 			blocks.append([a.x, a.y, -(b - a).angle(), a.distance_to(b), Color(Color("#4a6b2e").lerp(Color("#3f5f2b"), WorldGenerator._hash(a.x, a.y, 507)), .94), 3.3 + .25 * WorldGenerator._hash(a.x, a.y, 508), 4.2, g.height(b.x, b.y) - g.height(a.x, a.y), 2.3])
 			g.landmarks._rings({o = m, u = Vector2.RIGHT, v = Vector2.DOWN, by = g.height(m.x, m.y)}, Vector2.ZERO, [[.17, -.2], [.12, .4], [.11, 2.6]], 6, Color("#5c5448"), 1.0, WorldGenerator.SOLID)
 			g.block(m, m, .15)

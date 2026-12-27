@@ -91,6 +91,7 @@ func _lid(F: Dictionary, ring: PackedVector2Array, y: float, col: Color, cls := 
 # (tools/build_world.py).
 const SPIRA_H := [17.2, 23.0, 28.0]  # the glass front, the storey behind it, the stage towers
 func _spira(F: Dictionary, poly: PackedVector2Array) -> float:  # how high the walls on the outline are
+	F.worn = 1
 	var W := [SOLID, Color("#e6eaea")]
 	var O := [SOLID, Color("#e4501c")]
 	var ring := _ring(poly, 7.0, .9)
@@ -222,8 +223,14 @@ func _frame(F: Dictionary, poly: PackedVector2Array, out: Vector2, dx := 0.0) ->
 	F.o = (p[e] + p[(e + 1) % p.size()]) / 2 + F.u * dx
 
 
+# the same colour with the house's wear in its alpha, F.worn of five steps (generator.gd _weathered): soot runs down render and brick, render and paint come off low
+# down, algae climb from the ground, moss and lichen grow on tiles
+func _aged(F: Dictionary, cls: int, col: Color) -> Color:
+	return Color(col, col.a - .04 * F.get("worn", 2)) if cls in [WorldGenerator.WOOD, WorldGenerator.BRICK, PLASTER, ROOF] and (col.a == 1.0 or col.a == .5) else col
+
+
 func _bx(F: Dictionary, cls: int, col: Color, x0: float, x1: float, y0: float, y1: float, v0: float, v1: float) -> void:  # a box; y is up, v out from the front
-	g._box(cls, col, Transform3D(Basis(Vector3(F.u.x, 0, F.u.y), Vector3.UP, Vector3(F.v.x, 0, F.v.y)), Vector3(F.o.x, F.by, F.o.y)), [x0, x1, y0, y1, v0, v1])
+	g._box(cls, _aged(F, cls, col), Transform3D(Basis(Vector3(F.u.x, 0, F.u.y), Vector3.UP, Vector3(F.v.x, 0, F.v.y)), Vector3(F.o.x, F.by, F.o.y)), [x0, x1, y0, y1, v0, v1])
 
 
 # An opening's face: arc is how much its top is rounded, 0 straight to 1 a half circle.
@@ -242,6 +249,12 @@ func _win(F: Dictionary, q: Vector2, n: Vector2, r: Array) -> void:  # r: [y, wi
 	_hole(F, q, n, r[1] + .3, r[0] - .15, r[2] + .3, r[3], .04, SOLID, F.trim)
 	_hole(F, q, n, r[1], r[0], r[2], r[3], .06, SOLID, F.sash)
 	_hole(F, q, n, r[1] - .14, r[0] + .07, r[2] - .14, r[3], .07, 1, Color(Color("#46545e"), WorldGenerator._hash(q.x + F.o.x, r[0] + q.y, 172)))
+	if r[3] == 0.0: _panel(F, q, n, -r[1] / 2 + .07, r[1] / 2 - .07, r[0] + r[2] - .2, r[0] + r[2] - .07, .075, SOLID, Color("#20272c"))  # the shadow its head throws on the glass
+	if r[1] > .5:  # a sill of sheet metal under it
+		var at := _w(F, q)
+		var right: Vector2 = F.u * n.orthogonal().x + F.v * n.orthogonal().y
+		var out: Vector2 = F.u * n.x + F.v * n.y
+		g._box(SOLID, F.trim.darkened(.3), Transform3D(Basis(Vector3(right.x, 0, right.y), Vector3.UP, Vector3(out.x, 0, out.y)), Vector3(at.x, F.by, at.y)), [-r[1] / 2 - .08, r[1] / 2 + .08, r[0] - .05, r[0], 0, .17])
 	_panel(F, q, n, -.04, .04, r[0], r[0] + r[2] - .05, .09, SOLID, F.sash)
 	var k := roundi(r[2] / .75)
 	for i in range(1, k): _panel(F, q, n, -r[1] / 2, r[1] / 2, r[0] + r[2] * i / k - .025, r[0] + r[2] * i / k + .025, .09, SOLID, F.sash)
@@ -262,13 +275,14 @@ func _block(F: Dictionary, x0: float, x1: float, back: float, front: float, P: D
 		var a: Vector2 = ring[i]
 		var b: Vector2 = ring[(i + 1) % 4]
 		var n: Vector2 = (b - a).orthogonal().normalized()
-		g.quad(cls, P.col, _p(F, a, F.low), _p(F, b, F.low), _p(F, b, P.h), _p(F, a, P.h))
+		g.quad(cls, _aged(F, cls, P.col), _p(F, a, F.low), _p(F, b, F.low), _p(F, b, P.h), _p(F, a, P.h))
 		if not i in P.get("sides", [0, 1, 2, 3]): continue
 		var k := maxi(1, floori((a.distance_to(b) - 1.2) / P.get("step", 3.3)))
 		for j in k: for w in P.get("rows", []): _win(F, a.lerp(b, (j + .5) / k) + n * P.get("over", 0.0), n, w)
 	if P.has("foot"): _bx(F, PLASTER, Color(P.foot[1], .5), x0 - .07, x1 + .07, F.low, P.foot[0], back - .07, front + .07)
 	for b in P.get("bands", []): _bx(F, SOLID, F.trim, x0 - b[2], x1 + b[2], b[0], b[1], back - b[2], front + b[2])
 	if not P.has("roof"): return
+	_gutters(F, x0, x1, back, front, P.h, P.roof[2], P.roof[1] > 0 and (x1 - x0 > front - back or P.get("ridge", "") == "x") or not P.has("gable"), x1 - x0 <= front - back and P.get("ridge", "") != "x" or not P.has("gable"))
 	var o: float = P.roof[2]
 	var hw := Vector2(x1 - x0, front - back) / 2 + Vector2(o, o)
 	var c := Vector2(x0 + x1, back + front) / 2
@@ -278,12 +292,22 @@ func _block(F: Dictionary, x0: float, x1: float, back: float, front: float, P: D
 		var a: Vector2 = c + (ring[i] - c).sign() * hw
 		var b: Vector2 = c + (ring[(i + 1) % 4] - c).sign() * hw
 		if P.has("gable") and top.call(a) == top.call(b):
-			g.tri(cls, P.col, [_p(F, ring[i], P.h), _p(F, ring[(i + 1) % 4], P.h), _p(F, (ring[i] + ring[(i + 1) % 4]) / 2, P.h + P.roof[1])])
+			g.tri(cls, _aged(F, cls, P.col), [_p(F, ring[i], P.h), _p(F, ring[(i + 1) % 4], P.h), _p(F, (ring[i] + ring[(i + 1) % 4]) / 2, P.h + P.roof[1])])
 			continue
-		g.quad(ROOF, P.roof[0], _p(F, a, P.h), _p(F, b, P.h), _p(F, top.call(b), P.h + P.roof[1]), _p(F, top.call(a), P.h + P.roof[1]))
+		g.quad(ROOF, _aged(F, ROOF, P.roof[0]), _p(F, a, P.h), _p(F, b, P.h), _p(F, top.call(b), P.h + P.roof[1]), _p(F, top.call(a), P.h + P.roof[1]))
 		if P.has("eaves"): g.quad(SOLID, F.trim, _p(F, a, P.h - .18), _p(F, b, P.h - .18), _p(F, b, P.h + .02), _p(F, a, P.h + .02))
 		if P.has("verge"): for e in [[a, top.call(a)], [top.call(b), b]]: g.quad(SOLID, F.trim, _p(F, e[0], P.h - .24 + (P.roof[1] if e[0] == top.call(b) else 0.0)), _p(F, e[1], P.h - .24 + (P.roof[1] if e[1] == top.call(a) else 0.0)),
 			_p(F, e[1], P.h + .04 + (P.roof[1] if e[1] == top.call(a) else 0.0)), _p(F, e[0], P.h + .04 + (P.roof[1] if e[0] == top.call(b) else 0.0)))
+
+
+func _gutters(F: Dictionary, x0: float, x1: float, back: float, front: float, h: float, o: float, along: bool, across: bool) -> void:  # under the eaves, and a pipe down each corner
+	if h < 2.4: return
+	var tin := Color("#5d6163") if F.trim.v < .75 else Color("#b9bab6")
+	for v in [front + o, back - o] if along else []: _bx(F, SOLID, tin, x0 - o, x1 + o, h - .1, h + .02, v - .02, v + .1)
+	for x in [x0 - o, x1 + o] if across else []: _bx(F, SOLID, tin, x - .06, x + .06, h - .1, h + .02, back - o, front + o)
+	for x in [x0 + .22, x1 - .22]:
+		for v in [front + .1, back - .1]: _bx(F, SOLID, tin, x - .05, x + .05, F.low, h - .12, v - .05, v + .05)
+
 
 
 func _text(F: Dictionary, text: String, q: Vector2, n: Vector2, y: float, cap: float, face: String, col: Color) -> void:  # its middle at q, facing n
@@ -455,6 +479,7 @@ func _match_museum(F: Dictionary, poly: PackedVector2Array) -> float:
 # Växjö's station and town hall (White, 2021), after five photographs: two dark storeys, and on them four of coloured glass sheets whose north side leans
 # in 11 m. The measures are worked out from the view down the tracks. Our guesses: the order of the sheets and the ground floor of the ends and the south side.
 func _station(F: Dictionary, poly: PackedVector2Array) -> float:
+	F.worn = 1
 	_frame(F, poly, Vector2(.12, -.99), -27.6)
 	var L := 53.5
 	var D := -24.0
@@ -536,6 +561,7 @@ func _house(F: Dictionary, poly: PackedVector2Array) -> float:
 	var cls := {"solid": SOLID, "roof": ROOF, "wood": WorldGenerator.WOOD, "brick": WorldGenerator.BRICK, "plaster": PLASTER}
 	var top := 0.0
 	_frame(F, poly, row.out)
+	F.worn = row.get("worn", 2)
 	for P: Dictionary in row.parts:
 		var c := Vector2(P.x[0] + P.x[1], P.v[0] + P.v[1]) / 2
 		var H := _own_floor(F, P.get("floor", Vector2(c.x, P.v[1])))
@@ -557,13 +583,13 @@ func _house(F: Dictionary, poly: PackedVector2Array) -> float:
 			for i in k + 1:
 				var q: Vector2 = side.call(p[0], -hw + hw * 2 * i / k, 0.0)[0]
 				var r := Vector2(p[5], p[4] / 2) if n.x else Vector2(p[4] / 2, p[5])
-				_bx(H, SOLID, p[6], q.x - r.x, q.x + r.x, p[2], p[3], q.y - r.y, q.y + r.y)
+				_bx(H, PLASTER, p[6], q.x - r.x, q.x + r.x, p[2], p[3], q.y - r.y, q.y + r.y)
 		if P.has("mansard"):  # steep up to its bend, a low hipped roof over that
 			var m: Array = P.mansard
 			var foot := Vector2(P.x[1] - P.x[0], P.v[1] - P.v[0]) / 2 + Vector2(.3, .3)
 			var bend := foot - Vector2(m[2], m[2])
 			var s := [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)]
-			for i in 4: g.quad(ROOF, m[0], _p(H, c + s[i] * foot, P.h), _p(H, c + s[(i + 1) % 4] * foot, P.h), _p(H, c + s[(i + 1) % 4] * bend, P.h + m[1]), _p(H, c + s[i] * bend, P.h + m[1]))
+			for i in 4: g.quad(ROOF, _aged(H, ROOF, m[0]), _p(H, c + s[i] * foot, P.h), _p(H, c + s[(i + 1) % 4] * foot, P.h), _p(H, c + s[(i + 1) % 4] * bend, P.h + m[1]), _p(H, c + s[i] * bend, P.h + m[1]))
 			_block(H, c.x - bend.x, c.x + bend.x, c.y - bend.y, c.y + bend.y, {h = P.h + m[1], col = m[0], cls = ROOF, sides = [], roof = [m[0], m[3] if m.size() > 3 else 1.6, .05]})
 		for w in P.get("wins", []):
 			var q: Array = side.call(w[0], w[1], w[3] if w.size() > 3 else 0.0)
@@ -588,7 +614,7 @@ func _house(F: Dictionary, poly: PackedVector2Array) -> float:
 		for i in ring.size():
 			var a := ring[i]
 			var b := ring[(i + 1) % ring.size()]
-			g.quad(cls[P.get("cls", "plaster")], P.col, _p(H, a, H.low), _p(H, b, H.low), _p(H, b, P.h), _p(H, a, P.h))
+			g.quad(cls[P.get("cls", "plaster")], _aged(H, cls[P.get("cls", "plaster")], P.col), _p(H, a, H.low), _p(H, b, H.low), _p(H, b, P.h), _p(H, a, P.h))
 			var hw: float = a.distance_to(b) / 2 - P.get("inset", 0.0)
 			if hw > .8 and (a.y + b.y) / 2 > P.get("open", 0.0): for w in P.get("glass", []): for k in w[2]:
 				_panes(H, (a + b) / 2, (b - a).orthogonal().normalized(), -hw, hw, w[0] + k * w[1], w[0] + k * w[1] + w[3], w[4], P.col)
@@ -603,6 +629,7 @@ const SLABS := [["#e2ac8c", "#d9d2cc", "#a9a6bd"], ["#8fa9bd", "#dcd9cf", "#5f7f
 
 func _slab(F: Dictionary, poly: PackedVector2Array) -> float:
 	_frame(F, poly, Vector2(-.6, .8))
+	F.worn = 2 + int(WorldGenerator._hash(F.o.x, F.o.y, 181) * 3)  # some blocks repainted later than others
 	var fl := 2.75
 	var h: float = F.s.levels * fl + .6
 	var hl := poly[0].distance_to(poly[1]) / 2
@@ -625,7 +652,7 @@ func _slab(F: Dictionary, poly: PackedVector2Array) -> float:
 			for c in cols:
 				var x := -w + c * dx
 				var field := int(posmod(floori((c + lean * k * .8 + s * 2) / 5.0), 3))
-				_panel(F, q, n, x, x + dx, y + 2.15, y + fl + .75, .04, PLASTER, Color(pal[field]))  # the painted band under the windows above
+				_panel(F, q, n, x, x + dx, y + 2.15, y + fl + .75, .04, PLASTER, _aged(F, PLASTER, Color(pal[field])))  # the painted band under the windows above
 				if n.x and c == 1: continue
 				_panel(F, q, n, x + dx / 2 - .85, x + dx / 2 + .85, y + .75, y + 2.1, .05, SOLID, Color("#e6e4de"))
 				for e in [-.8, .04]: _panel(F, q, n, x + dx / 2 + e, x + dx / 2 + e + .76, y + .82, y + 2.03, .07, 1, Color(Color("#46545e"), WorldGenerator._hash(q.x + F.o.x + c * 2 + e, y + F.o.y + s, 180)))

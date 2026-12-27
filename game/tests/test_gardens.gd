@@ -23,6 +23,11 @@ func _init() -> void:
 	var after := 0
 	for k in g.trees: after += k.size()
 	if after != before: print("FAIL a stray tree in the park"); fail += 1
+	var square := WorldGenerator.pts(D.gardens[1].shape).slice(0, -1)  # paved ground is street to everything but what belongs on it
+	var r := Rect2(square[0], Vector2.ZERO)
+	for q in square: r = r.expand(q)
+	g.squares = [square]
+	for c in g._cells(r): g.corner_grid[c] = [square]
 	Gardens.draw(g)
 	var beds := 0
 	for i in g.out.inst:

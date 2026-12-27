@@ -271,6 +271,19 @@ def garden(name, points, ways):
             "beds": lines("landuse", "flowerbed"), "fountains": [[round(c[0], 1), round(c[1], 1), round(sum(math.dist(c, p) for p in r[:-1]) / (len(r) - 1), 1)] for c, r in round_]}
 
 
+def broad_bridges(R, outlines):
+    """OSM's walks over one bridge (man_made=bridge) as one way with the bridge's width: a narrow bridge each stood side by side over the canal (Vindbron, Jönköping)."""
+    for name, ring in outlines:
+        on = [r for r in R if r[3] == "bridge" and r[0] in ("pedestrian", "footway", "path", "cycleway") and in_poly([(r[1][0][k] + r[1][-1][k]) / 2 for k in (0, 1)], ring)]
+        if len(on) < 2: continue
+        d = lambda p: p[1][-1][0] - p[1][0][0], lambda p: p[1][-1][1] - p[1][0][1]
+        ends = [r[1] if sum(f(r) * f(on[0]) for f in d) > 0 else r[1][::-1] for r in on]
+        a, b = [[round(sum(e[i][k] for e in ends) / len(on), 1) for k in (0, 1)] for i in (0, -1)]
+        l = math.dist(a, b)
+        across = [((q[0] - a[0]) * (a[1] - b[1]) + (q[1] - a[1]) * (b[0] - a[0])) / l for q in ring]
+        R[:] = [r for r in R if r not in on] + [["pedestrian", [a, b], "paved", "bridge", name, 5, 0, round(max(across) - min(across), 1)]]
+
+
 def osm(path):
     if path: root = ET.parse(path).getroot()
     else:
@@ -418,6 +431,7 @@ def osm(path):
         out["poi"].append(["clinic", "Särskilt boende", -387, -248])
         # its square goes round the car park, whose ground is asphalt, and up to the houses on its south side (photograph, 2026-12)
         out["areas"] = [a for a in out["areas"] if a[0] != "sett_square"] + [["sett_square", [[68.9, -96.7], [74.1, -95.9], [81.0, -93.5], [89.5, -88.2], [93.8, -83.9], [97.0, -79.7], [99.7, -74.0], [102.1, -67.7], [103.4, -62.0], [99.7, -60.4], [80.1, -62.8], [76.5, -33.5], [96.0, -31.1], [99.2, -26.4], [98.6, -25.0], [47.0, -31.6], [49.7, -44.0], [64.9, -56.1], [70.1, -65.2], [69.3, -76.1], [63.3, -96.5], [68.9, -96.7]]], ["sett_square", [[103.4, -62.0], [104.1, -59.4], [102.8, -41.6], [99.2, -26.4], [96.0, -31.1], [99.7, -60.4], [103.4, -62.0]]]]
+    broad_bridges(out["r"], [(t.get("name", ""), pts) for t, pts in ways.values() if t.get("man_made") == "bridge" and len(pts) > 3])
     if AREA == "vaxjo": out["areas"].append(["sett", next(pts for t, pts in ways.values() if t.get("name") == "Stortorget" and t.get("place") == "square")])  # OSM has its aisles as setts
     if AREA == "jonkoping":  # Spira's paved square and the ground under its lake terrace (world/landmarks.gd), after photographs (2026-12); the edges are approximate
         square = [[218.5, 103], [227, 98], [235, 95], [243, 93], [262, 93], [294, 93.5], [325, 93.5], [337, 99], [334, 104], [332, 109], [324, 111], [318, 115], [257, 115],
