@@ -18,7 +18,7 @@
 extends RefCounted
 
 const WHITE := Color("#e4e2dc")
-const BUFF := Color(.62, .47, .33, .5)
+const BUFF := Color(.68, .55, .41)
 const DARK := Color("#2f3032")
 const NIGHT := Color(.13, .14, .15, .5)
 const SUN := Color("#c9a227")
@@ -105,6 +105,7 @@ const AT := {
 				boxes = [["solid", WHITE, -4.4, 6.0, 2.9, 3.15, 0, 2.0], ["solid", Color("#b3322c"), -9.95, -7.4, .2, 3.6, -.3, .08]]}]}],
 	"vaxjo": [
 		{name = "Väderkvarnen", at = Vector2(179, 466), draw = "_mill"},
+		{name = "Katedralskolan", at = Vector2(890, -150), draw = "_aula"},
 		# Smålandsposten on Norra Järnvägsgatan's corner, seen from the crossing to the north-west. Guessed: the yard and the east side
 		{name = "Smålandsposten", worn = 3, at = Vector2(380, 250), out = Vector2(0, -1), parts = [
 			{x = [-6.6, 19.3], v = [-13.5, 0], h = 10.0, col = Color("#a8894e"), cls = "brick", foot = [3.25, Color("#4b5150")], trim = Color("#5a5d5c"), sash = Color("#d9d8d2"), verge = true, eaves = true, sides = [0], step = 2.9, rows = [[4.3, 1.25, 1.6, 0.0], [7.5, 1.25, 1.6, 0.0]], roof = [Color("#43464a"), 4.6, .45], gable = true, ridge = "x",

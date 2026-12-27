@@ -1039,7 +1039,7 @@ func _telekonsult(F: Dictionary, poly: PackedVector2Array) -> float:
 	F.worn = 2
 	var red := Color("#6e2622")
 	var white := Color("#cfd2d1")
-	_barrel(F, -32.9, 32.9, -97.7, 0, 9.0, 6.5, white, Color(Color("#9ba1a2"), .5), [3.8, PLASTER, Color(Color("#a39b8d"), .5)])
+	_barrel(F, -32.9, 32.9, -97.7, 0, 9.0, 6.5, white, Color(Color("#9ba1a2"), .5), [3.8, PLASTER, Color("#a39b8d")])
 	for s in [-1, 1]: for i in 17:
 		var v := -.6 - i * 6.03
 		_bx(F, SOLID, red, s * 32.9 - .25, s * 32.9 + .25, 3.8, 9.0, v - .22, v + .22)
@@ -1256,3 +1256,94 @@ func _mill(F: Dictionary, poly: PackedVector2Array) -> float:
 		for w in [-.55, .55]: beam.call(pt.call(1.7, w), pt.call(5.5, w), .025)
 		for i in 6: beam.call(pt.call(1.7 + i * .76, -.55), pt.call(1.7 + i * .76, .55), .025)
 	return 6.6
+
+
+# Katedralskolan's hall in Växjö, after one photograph on Wikimedia Commons (looked at 2026-12-27) that fits the outline: the row of seats seen from the side, as a
+# lens of glass and concrete that rises over the way in; a clock on the wall and a bell between two posts on the yard. Our guesses: everything but this front.
+const LENS := [[0.0, 1.5, 6.8], [.08, 1.4, 7.5], [.2, 1.6, 8.6], [.32, 1.9, 9.4], [.45, 2.3, 10.1], [.58, 2.7, 10.5], [.7, 3.2, 10.8], [.82, 3.9, 11.0], [.92, 4.8, 11.05], [1.0, 5.5, 11.0]]  # how far along, its underside, its top
+func _aula(F: Dictionary, poly: PackedVector2Array) -> float:
+	_frame(F, poly, Vector2(0, 1))
+	F.worn = 4
+	F.trim = Color("#d6d6d0")
+	F.sash = Color("#d6d6d0")
+	var concrete := Color("#aeaba1")
+	var white := Color("#dcdcd6")
+	var glass := Color("#3f4642")
+	var post := Color("#3f5566")
+	var n := Vector2(0, 1)
+	var ring := _local(F, poly).filter(func(q: Vector2) -> bool: return absf(q.y) > .5)
+	var gap := 0  # between the west side and the way in, where the hall's front was: one walks in under it
+	for i in ring.size(): if ring[i].distance_to(ring[(i + 1) % ring.size()]) > 15.0 and maxf(ring[i].y, ring[(i + 1) % ring.size()].y) > -7.0: gap = i + 1
+	var under := [Vector2(-8.9, -1.2), Vector2(-5.6, -1.2), Vector2(-5.6, -5.9)]
+	if ring[gap - 1].x > 0: under.reverse()
+	ring = ring.slice(0, gap) + under + ring.slice(gap)
+	g.out.solids[-1] = _solid(F, ring)
+	_sheer(F, ring, F.low, 7.2, PLASTER, concrete)
+	var at := func(t: float, k: int) -> float:
+		for i in LENS.size() - 1: if t <= LENS[i + 1][0]: return lerpf(LENS[i][k], LENS[i + 1][k], (t - LENS[i][0]) / (LENS[i + 1][0] - LENS[i][0]))
+		return LENS[-1][k]
+	var back := -17.0
+	var cols := 26
+	for i in cols:
+		var a := float(i) / cols
+		var b := float(i + 1) / cols
+		var xa := lerpf(-8.9, 8.9, a)
+		var xb := lerpf(-8.9, 8.9, b)
+		var ya := [at.call(a, 1), at.call(a, 2)]
+		var yb := [at.call(b, 1), at.call(b, 2)]
+		var lit := _lit(F, Vector2.ZERO, n, floorf(i / 4.0), 3)  # one big room: the same light behind several panes
+		g.quad(1, Color(glass, lit.a), _p(F, Vector2(xa, -.25), ya[0]), _p(F, Vector2(xb, -.25), yb[0]), _p(F, Vector2(xb, -.25), yb[1]), _p(F, Vector2(xa, -.25), ya[1]))
+		for k in 2:  # the rim, and the shell's under and upper side
+			var o: float = [-.28, .28][k]
+			g.quad(PLASTER, _aged(F, PLASTER, concrete), _p(F, Vector2(xa, 0), ya[k]), _p(F, Vector2(xb, 0), yb[k]), _p(F, Vector2(xb, 0), yb[k] + o), _p(F, Vector2(xa, 0), ya[k] + o))
+			g.quad(PLASTER, _aged(F, PLASTER, concrete), _p(F, Vector2(xa, 0), ya[k]), _p(F, Vector2(xb, 0), yb[k]), _p(F, Vector2(xb, -.3), yb[k]), _p(F, Vector2(xa, -.3), ya[k]))
+			g.quad([PLASTER, ROOF][k], [_aged(F, PLASTER, concrete), Color(Color("#3a3c3d"), .5)][k], _p(F, Vector2(xa, 0), ya[k] + o), _p(F, Vector2(xb, 0), yb[k] + o), _p(F, Vector2(xb, back), yb[k] + o), _p(F, Vector2(xa, back), ya[k] + o))
+		g.quad(PLASTER, _aged(F, PLASTER, concrete), _p(F, Vector2(xa, back), ya[0] - .28), _p(F, Vector2(xb, back), yb[0] - .28), _p(F, Vector2(xb, back), yb[1] + .28), _p(F, Vector2(xa, back), ya[1] + .28))
+		if i: _panel(F, Vector2(xa, -.25), n, -.035, .035, ya[0], ya[1], .05, SOLID, white)
+		for r in 8:  # the cross bars, level
+			var y := 2.7 + r * 1.2
+			if y > maxf(ya[0], yb[0]) and y < minf(ya[1], yb[1]): _panel(F, Vector2((xa + xb) / 2, -.25), n, (xa - xb) / 2, (xb - xa) / 2, y - .035, y + .035, .05, SOLID, white)
+	for x in [-8.9, 8.9]:
+		var e: Array = LENS[0 if x < 0 else -1]
+		_panel(F, Vector2(x, back / 2), Vector2(signf(x), 0), back / 2, -back / 2, e[1] - .28, e[2] + .28, .05, PLASTER, concrete)
+		for k in 4: _panel(F, Vector2(x, back / 2), Vector2(signf(x), 0), -back / 2 * (k / 2.0 - 1) - .015, -back / 2 * (k / 2.0 - 1) + .015, e[1], e[2], .07, SOLID, Color("#807d75"))
+	for x in [-2.5, 3.2]: _rings(F, Vector2(x, -2.2), [[.14, F.low], [.14, at.call((x + 8.9) / 17.8, 1) - .1]], 8, post, 1.0, SOLID)
+	_rings(F, Vector2(14.0, -13.5), [[2.9, 7.0], [2.9, 11.6]], 14, Color("#2f302f"), 1.0, SOLID)
+	_lid(F, PackedVector2Array(range(14).map(func(i: int) -> Vector2: return Vector2(14.0, -13.5) + Vector2.from_angle(i * TAU / 14) * 2.9)), 11.6, Color("#3a3b3a"))
+	# the wall with the way in
+	var q := Vector2(16.4, -5.45)
+	var w := Vector2(-.058, 1).normalized()
+	_panes(F, Vector2(2.4, -5.9), n, -7.6, 7.6, .15, 2.7, 1.9, white)
+	_panes(F, q, w, -5.0, -.7, .1, 2.25, 1.1, white)
+	_bx(F, SOLID, Color("#33383a"), 11.2, 15.9, 2.35, 2.65, -5.6, -4.1)
+	for x in [-5.6, -3.4, -1.1]: _win(F, q + w.orthogonal() * -x, w, [4.7, .6, .6, 0.0])
+	for x in [-3.0, 0.0, 3.0]: _panel(F, q, w, x - .015, x + .015, 2.8, 7.2, .02, SOLID, Color("#807d75"))
+	_panel(F, q, w, -6.0, 6.0, 4.0, 4.03, .02, SOLID, Color("#807d75"))
+	var c := q + w.orthogonal() * -1.8
+	_disc(F, c, w, 6.3, 1.22, .1, Color("#55585a"))
+	_disc(F, c, w, 6.3, 1.12, .13, Color("#f0f0ec"))
+	for h in [[2.05, .95], [-1.2, .7]]:  # the hands: ten past eight, as in the photograph
+		var d := Vector2(sin(h[0]), cos(h[0]))
+		var r := w.orthogonal() * -1.0
+		var tip: Vector2 = d * h[1]
+		var s := Vector2(-d.y, d.x) * .045
+		var hand := [-d * .15 - s, tip - s, tip + s, -d * .15 + s].map(func(m: Vector2) -> Vector3: return _p(F, c + w * .16 + r * m.x, 6.3 + m.y))
+		g.quad(SOLID, Color("#222426"), hand[0], hand[1], hand[2], hand[3])
+	# the other sides: rows of windows where a wall is long enough
+	for i in ring.size():
+		var a: Vector2 = ring[i]
+		var b: Vector2 = ring[(i + 1) % ring.size()]
+		if a.distance_to(b) < 7.0 or (maxf(a.y, b.y) > -7.0 and (a.x < 0 or minf(a.y, b.y) > -7.0)): continue  # not the front, nor the hall's own side
+		var out := (b - a).orthogonal().normalized()
+		if Geometry2D.is_point_in_polygon((a + b) / 2 + out * .05, PackedVector2Array(ring)): out = -out
+		var hw := a.distance_to(b) / 2 - .6
+		for y in [1.0, 4.3]: _panes(F, (a + b) / 2, out, -hw, hw, y, y + 1.6, 1.4, white)
+	# the bell on the yard
+	var bell := _own_floor(F, Vector2(12.5, 34))
+	for x in [12.05, 12.95]:
+		_bx(bell, PLASTER, Color("#8f8a80"), x - .09, x + .09, F.low, 4.7, 33.8, 34.2)
+		g.block(_w(F, Vector2(x, 33.8)), _w(F, Vector2(x, 34.2)), .1)
+	_bx(bell, SOLID, Color("#4d6a5c"), 11.9, 13.1, 4.7, 4.78, 33.7, 34.3)
+	_bx(bell, SOLID, Color("#4a4d4a"), 12.1, 12.9, 4.4, 4.5, 33.95, 34.05)
+	_rings(bell, Vector2(12.5, 34), [[.3, 3.75], [.24, 3.85], [.17, 4.15], [.12, 4.33], [0.0, 4.4]], 10, Color("#5b7566"), 1.0, SOLID)
+	return 7.2
