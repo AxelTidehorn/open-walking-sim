@@ -26,6 +26,7 @@ tests=(
   test_junctions.gd
   test_churches.gd
   test_landmarks.gd
+  test_gardens.gd
   test_gutters.gd
   test_pick.gd
   test_region.gd
