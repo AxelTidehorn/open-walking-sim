@@ -153,7 +153,7 @@ const AT := {
 			shapes = [{ring = "round", h = 7.5, col = Color(.78, .69, .53, .5), floor = [0, -55], glass = [[.4, 0, 1, 3.0, 1.4]], open = -99, inset = .3}]}],
 	"jonkoping": [
 		# Stora Hotellet, 1860. Guessed: how long the front is, the sides and the back
-		{name = "Stora Hotellet", worn = 2, at = Vector2(170, -460), out = Vector2(-1, 0), parts = [
+		{name = "Stora Hotellet", worn = 3, at = Vector2(170, -460), out = Vector2(-1, 0), parts = [
 			{x = [-47.9, -13.0], v = [-16.0, 0], h = 14.8, col = Color("#a23f2b"), trim = Color("#dccf9f"), sash = Color("#dccf9f"), sides = [0, 1, 3], step = 4.9, rows = [[6.2, 1.3, 1.5, 0.0], [9.0, 1.5, 2.3, .2], [12.3, 1.2, 1.3, 0.0]], roof = [Color(.2, .21, .23, .5), 3.6, .6], bands = [[4.7, 5.0, .15], [14.0, 14.8, .4]],
 				boxes = [["plaster", Color(.72, .67, .52, .5), -48.0, -12.9, -3, 4.7, -16.1, .12]], wins = [[0, -14.54, [.9, 1.7, 2.3, .85], .13], [0, -8.72, [.9, 1.7, 2.3, .85], .13], [0, -2.91, [.9, 1.7, 2.3, .85], .13], [0, 2.91, [.9, 1.7, 2.3, .85], .13], [0, 8.72, [.9, 1.7, 2.3, .85], .13], [0, 14.54, [.9, 1.7, 2.3, .85], .13]]},
 			{x = [13.0, 47.9], v = [-16.0, 0], h = 14.8, col = Color("#a23f2b"), trim = Color("#dccf9f"), sash = Color("#dccf9f"), sides = [0, 1, 3], step = 4.9, rows = [[6.2, 1.3, 1.5, 0.0], [9.0, 1.5, 2.3, .2], [12.3, 1.2, 1.3, 0.0]], roof = [Color(.2, .21, .23, .5), 3.6, .6], bands = [[4.7, 5.0, .15], [14.0, 14.8, .4]],
