@@ -130,7 +130,7 @@ def tag(out, ll, half):
             de, dn = l[3][0] - e, l[3][1] - n
             if max(abs(de), abs(dn)) < 30 and A > 0 and abs(math.log(max(l[2], 1) / A)) < .12: votes[round(de / 4), round(dn / 4)].append((de, dn))
     around = lambda k: [v for i in (-1, 0, 1) for j in (-1, 0, 1) for v in votes.get((k[0] + i, k[1] + j), ())]
-    best = around(max(list(votes), key=lambda k: len(around(k))))
+    best = around(max(list(votes), key=lambda k: len(around(k)))) if votes else [(0.0, 0.0)]  # out in the country OSM may have no houses at all
     se, sn = (sorted(v[i] for v in best)[len(best) // 2] for i in (0, 1))
     off = math.hypot(se, sn) > 5  # less is a hand-drawn map's own error: then nothing moves
     if not off: se = sn = 0.0

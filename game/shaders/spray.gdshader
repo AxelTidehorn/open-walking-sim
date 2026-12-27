@@ -35,6 +35,7 @@ void vertex() {
 		sz = mix(.05, .07, snowy) + age * mix(.6, .45, snowy);
 		fade = (1. - age) * amount * mix(.75, .9, snowy);
 	}
+	fade *= smoothstep(3., 6., distance(p, INV_VIEW_MATRIX[3].xyz));  // or it came in through the dash of one's own car
 	vec4 vc = VIEW_MATRIX * vec4(p, 1.);
 	vc.xy += VERTEX.xy * sz * step(.001, amount);
 	POSITION = PROJECTION_MATRIX * vc;

@@ -30,7 +30,9 @@ func _kept(w: WorldView, area: String) -> int:  # the file gives back what was b
 	var t: Dictionary = w.tiles[0]
 	var path := "%s/%s.tile" % [w.built_dir, area]
 	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % area))
-	if area != "salka": Edits.lay(D, Edits.read(area))
+	if area != "salka":
+		Edits.lay(D, Edits.read(area))
+		D.beside = Areas.beside(w.avail, Vector2i.ZERO)
 	var near := w.avail.keys() if area == "salka" else []  # a town's file is the same wherever along a road it is
 	var key := Kept.key(D, area, near)
 	var g: WorldGenerator = FjallGenerator.new() if area == "salka" else WorldGenerator.new()
@@ -87,8 +89,9 @@ func _initialize() -> void:
 		w2.built_dir = w.built_dir
 		w2.build(area)  # and read back, not built
 		if w2.gen.halls or w2.gen.churches: print("FAIL %s was built again" % area); fail += 1
+		var again: Array = Places.new().plan(w2) if area == "moheda" else []  # before the samples, as above: it puts out tables one cannot walk through
 		if before != _sample(w2): print("FAIL %s: a kept place answers otherwise" % area); fail += 1
-		if area == "moheda" and str(Places.new().plan(w2)) != str(sites): print("FAIL %s: the town's things stand elsewhere" % area); fail += 1
+		if str(again) != str(sites): print("FAIL %s: the town's things stand elsewhere" % area); fail += 1
 		if not w2.tiles.all(func(t: Dictionary) -> bool: return t.gen.out.meshes.is_empty()): print("FAIL %s build() kept its buffers" % area); fail += 1
 		holder.queue_free()
 		await process_frame
