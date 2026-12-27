@@ -94,7 +94,7 @@ func _init(gen: WorldGenerator, D: Dictionary) -> void:
 # The generator still builds a church as the plain house it was, so its random stream and everything placed after it stay as they are; what that drew
 # is taken away again, and the church drawn in its place.
 func mark() -> void:
-	_kept = {geo = {}, near = {}, chimneys = g.out.chimneys.size(), facades = g.facades.size(), wear = g.street_wear.verts.size()}
+	_kept = {geo = {}, near = {}, chimneys = g.out.chimneys.size(), facades = g.facades.size(), eaves = g.eaves.size(), wear = g.street_wear.verts.size()}
 	for k in g.geo: _kept.geo[k] = g.geo[k][0].size()
 	for k in g.near_geo: _kept.near[k] = g.near_geo[k][0].size()
 
@@ -104,6 +104,7 @@ func replace(i: int, poly: PackedVector2Array, floor_y: float, low: float) -> vo
 	for k in g.near_geo: for a in g.near_geo[k]: a.resize(_kept.near.get(k, 0))
 	g.out.chimneys.resize(_kept.chimneys)
 	g.facades.resize(_kept.facades)
+	g.eaves.resize(_kept.eaves)  # its gutters
 	g.street_wear.verts.resize(_kept.wear)
 	g.street_wear.cols.resize(_kept.wear)
 	_draw(at[i], poly, floor_y, low)
