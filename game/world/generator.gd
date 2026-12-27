@@ -2333,11 +2333,11 @@ func _plots() -> void:
 	for k in 2: hedge_row(hedges[k], k == 1)
 
 
-func hedge_row(list: Array, wild: bool) -> void:  # pieces: [x, z, angle, length, colour, height, width, rise]
-	var g := inst(_hedge(wild), list, func(it: Array, _i: int) -> Transform3D:
+func hedge_row(list: Array, wild: bool, piece := PackedVector3Array()) -> void:  # pieces: [x, z, angle, length, colour, height, width, rise, how high up it starts (else 0)]
+	var g := inst(piece if piece.size() else _hedge(wild), list, func(it: Array, _i: int) -> Transform3D:
 		var b := Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, it[5], it[6]))
 		b.x.y = it[7] / 2  # leaning with the ground, so the top runs on down a slope
-		return Transform3D(b, Vector3(it[0], 0, it[1])), func(it: Array) -> Color: return it[4], LEAF)
+		return Transform3D(b, Vector3(it[0], it[8] if it.size() > 8 else 0.0, it[1])), func(it: Array) -> Color: return it[4], LEAF)
 	if g.is_empty(): return
 	g.holed = true  # one sees through it when its leaves are down (world.gdshader)
 	g.far = 320.0

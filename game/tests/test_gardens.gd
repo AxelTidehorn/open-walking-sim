@@ -42,6 +42,10 @@ func _init() -> void:
 		if Fountain.sound(f, Vector2(f.x + 5, f.z), 200) < .5 or Fountain.sound(f, Vector2(f.x + 5, f.z), 20) or Fountain.sound(f, Vector2(f.x + 60, f.z), 200) or Fountain.sound(Vector3.INF, Vector2.ZERO, 200): print("FAIL its sound"); fail += 1
 	var lamps := Gardens.lamps(g, G)
 	print(lamps.size(), " lamps")
-	if lamps.size() < 15 or lamps.size() > 45 or g.out.signs.size() != lamps.size() or lamps.any(func(q: Vector2) -> bool: return g.in_street(q, .3)): print("FAIL lamps"); fail += 1
+	if lamps.size() < 15 or lamps.size() > 45 or g.out.signs.size() != lamps.size() + D.gardens[1].masts.size() or lamps.any(func(q: Vector2) -> bool: return g.in_street(q, .3)): print("FAIL lamps"); fail += 1
+	var limes: Array = g.out.inst.filter(func(i: Dictionary) -> bool: return i.cls == WorldGenerator.LEAF and i.xforms[0].origin.y - g.height(i.xforms[0].origin.x, i.xforms[0].origin.z) > 2.0)
+	var stood: int = limes.map(func(i: Dictionary) -> int: return i.xforms.size()).reduce(func(a: int, b: int) -> int: return a + b, 0)
+	print(stood, " clipped limes on Hovrättstorget")
+	if stood < 10: print("FAIL limes"); fail += 1
 	print("PASS" if fail == 0 else "FAIL")
 	quit(fail)
