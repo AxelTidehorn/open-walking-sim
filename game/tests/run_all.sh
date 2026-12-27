@@ -75,6 +75,7 @@ tests=(
   test_road.gd
   test_road_vrigstad.gd
   test_road_jonkoping.gd
+  test_road_vaxjo.gd
   test_grade.gd
   test_sward.gd
   test_near_zero.gd
@@ -82,7 +83,7 @@ tests=(
 )
 
 # Balanced on CI times of 2026-12-23, about 5 minutes each. A test that builds whole towns costs 30-45 s per town: keep those out of 6.
-shard1="test_generator.gd test_town.gd test_journeys.gd"
+shard1="test_generator.gd test_town.gd test_journeys.gd test_road_vaxjo.gd"
 shard2="test_routes.gd test_tile_stream.gd test_car.gd test_road.gd"
 shard3="test_edits.gd test_edits_roads.gd test_release.gd test_traffic.gd test_grids.gd"
 shard4="test_junctions.gd test_gutters.gd test_yule.gd test_moose.gd test_festivals.gd test_signs.gd test_road_jonkoping.gd"

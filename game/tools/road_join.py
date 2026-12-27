@@ -7,7 +7,7 @@ and never turned. Where two meet, along a line straight across in deep forest, t
 The stretches also differ in height above the sea: the next one is lifted whole, so that the road meets (a lake or a railway keeps its slope).
 
 Usage (from game/, needs numpy): python3 tools/build_world.py part0 > <folder>/part0.json  ... for each stretch of the leg (road_seams.py LEGS); then
-  python3 tools/road_join.py <vrigstad|jonkoping: the leg> <folder> && python3 tools/road_seams.py      writes the leg's squares; prints how high each stretch and the town stand, for world/areas.gd ROADS
+  python3 tools/road_join.py <vrigstad|jonkoping|moheda: the leg> <folder> && python3 tools/road_seams.py      writes the leg's squares; prints how high each stretch and the town stand, for world/areas.gd ROADS
 """
 import json, math, sys
 import numpy as np
@@ -253,6 +253,16 @@ def join(A, B, z, room, by_hand=()):  # A south of the line and B north of it: w
     rivers = [id(w) for D in (A, B) for w in D["river"]]
     kind = lambda w: "river" if id(w) in rivers else "rail" if not isinstance(w[0], str) else "main" if w[0] in MAIN else "car" if w[0] in CARS else "path"
     a, b = ends(A), ends(B)
+    for l, other in ((a, b), (b, a)):  # a road in two carriageways that meets it in one: they run together before the line
+        two = [e for e in l if kind(e[0]) == "main"]
+        if len(two) != 2 or sum(kind(e[0]) == "main" for e in other) != 1: continue
+        mid = (two[0][1][two[0][2]][0] + two[1][1][two[1][2]][0]) / 2
+        for w, p, i in two:
+            by = mid - p[i][0]
+            p[:] = [[u + (v - u) * k / n for u, v in zip(q, s)] for q, s in zip(p, p[1:]) for n in [max(1, round(math.dist(q[:2], s[:2]) / 20))] for k in range(n)] + [p[-1]]
+            for q in p: q[0] += by * fall((q[1] - z) * BLEND / 200)
+            p[i][0] = mid
+        l.remove(two[1])
     for D, l in ((A, a), (B, b)):  # a siding that ends soon ends a little sooner
         for e in [e for e in l if kind(e[0]) == "rail" and len(evenly(onward(D, *e))) < 100]:
             l.remove(e); _, p, i = e
@@ -442,7 +452,7 @@ def main():
     for name in squares: square(leg, H, C, axes, name, *ROAD[name], base, D["attribution"])
     by = np.array([SQUARES[town][0] + 50.0]), np.array([SQUARES[town][1] + 1340.0])
     lift = float(sample((xs[0], zs[0], 5, H), *by)[0] - sample(D["height_"], *by)[0])
-    print(f"{town} stands {masl(town) - base + lift:.1f} m over Moheda's zero (areas.gd ROADS)")
+    if town != "moheda": print(f"{town} stands {masl(town) - base + lift:.1f} m over Moheda's zero (areas.gd ROADS)")
 
 
 def square(W, H, C, axes, name, ox, oz, base, attribution):  # one of the game's squares out of it, as build_world.py writes them

@@ -164,7 +164,7 @@ func _init() -> void:
 	ok = _check("turning circles at dead ends", G.turning_circles, 20) and ok  # 22 before 2026-12-25: two lay in the middle of a street, where its points are 20 cm apart
 	var signs := 0
 	for k in G.traffic_signs: signs += G.traffic_signs[k].size()
-	ok = _check("traffic signs (give way, speed limits where they change, zebra crossings)", signs, 92) and ok  # 2026-12-26: a moose sign every 2.5 km, not every km (94 before); place names, a signpost and moose signs (87 before); 2026-12-25: bends rounded off (85 before)
+	ok = _check("traffic signs (give way, speed limits where they change, zebra crossings)", signs, 93) and ok  # 2026-12-27: the way to Växjö (92 before); 2026-12-26: a moose sign every 2.5 km, not every km (94 before); place names, a signpost and moose signs (87 before); 2026-12-25: bends rounded off (85 before)
 	# where a plot's driveway crosses a sidewalk, the kerb is lowered (2 cm over the carriageway, 6 cm over the ground)
 	var walk_top := {}  # metre cell -> sidewalk vertices there
 	var rv: PackedVector3Array = G.geo[WorldGenerator.ROAD][0]

@@ -230,6 +230,9 @@ vec3 road_surface(vec4 c,vec2 p,float px){
 vec3 shabby_roof(vec3 a,vec3 P,vec3 N,float s,bool metal,float worn,float px){
   float shade=clamp(.5-N.z*1.1,0.,1.),big=vn3(P*.55),streak=vn(vec2(s*2.7,P.y*.35))*.6+vn(vec2(s*9.,P.y*.8+5.))*.4*fd(.11,px);  // north is -z
   a*=1.-worn*(.18+.5*smoothstep(.45,.75,streak));
+  if(metal&&a.g>a.r*1.15){  // copper: verdigris run pale down the slope, and brown where it is still coming
+    a=mix(a,vec3(.47,.62,.54),worn*.9*smoothstep(.45,.8,vn(vec2(s*3.3+4.,P.y*.3))));
+    return mix(a,vec3(.27,.23,.17),worn*.8*smoothstep(.55,.85,big*.6+streak*.5));}
   if(metal){
     a=mix(a,vec3(dot(a,vec3(.33)))*1.25+.05,worn*.4*big);
     float f=vn(vec2(s*5.,P.y*3.))*.6+vn(vec2(s*17.,P.y*11.))*.4*fd(.08,px)+.22*step(fract(s/.55),.16);
@@ -264,7 +267,14 @@ vec3 detail(vec3 a,int m,vec3 P,vec3 N,float px,float al){
   else if(m==7){  // brick courses
     float row=floor(P.y/.16),u=s/.5+mod(row,2.)*.5,k=fd(.16,px);
     a*=1.+(h1(vec2(floor(u),row))-.5)*.22*k;
-    a=mix(a,vec3(.62,.6,.56),max(step(fract(u),.08),step(fract(P.y/.16),.16))*.55*k);}
+    float j=max(step(fract(u),.08),step(fract(P.y/.16),.16))*k;
+    if(al>.75)a=mix(a,vec3(.62,.6,.56),j*.55);
+    else a*=(1.-j*.2)*(1.+(vn3(P*.6)-.5)*.3+(vn3(P*4.)-.5)*.14*fd(.25,px));}  // alpha .5 (churches.gd rough): brick under a red wash, its joints only shadows, the wash worn uneven
+  else if(m==8&&al<.75){  // alpha .5: dressed stone in courses, each block its own shade
+    float row=floor(P.y/.42),u=s/.95+h1(vec2(row,9.)),k=fd(.42,px);vec2 b=vec2(floor(u),row);
+    a*=1.+((h1(b)-.5)*.3+(h1(b+7.)-.5)*.1)*k+(vn3(P*5.)-.5)*.16*fd(.2,px);
+    a=mix(a,a*vec3(1.08,.96,.82),step(.7,h1(b+3.))*k);
+    a*=1.-max(step(fract(u),.035),step(fract(P.y/.42),.07))*.32*fd(.2,px);}
   else if(m==8){a*=1.+(vn3(P*.7)-.5)*.18+(vn3(P*3.)-.5)*.1*fd(.35,px);}  // plinths are geometry now (generator.gd): the ground is no longer at y = 0
   else if(m==9){  // roof rows; flat roofs get speckle
     bool metal=al<.75;float worn=clamp(((metal?.5:1.)-al)*5.,0.,1.);  // generator.gd _shabby
@@ -502,7 +512,7 @@ vec3 shabby_wall(vec3 a,int m,vec4 c,vec3 P,vec3 N,float worn,float px){
   else{
     float run=vn(vec2(s*2.3,P.y*.25))*.6+vn(vec2(s*8.,P.y*.7+5.))*.4*fd(.12,px);
     a*=1.-worn*.3*smoothstep(.5,.8,run);
-    if(m==8){float f=vn(vec2(s*1.6,P.y*1.9)+11.)*.7+vn(vec2(s*5.,P.y*5.))*.2+vn(vec2(s*17.,P.y*17.))*.1*fd(.06,px),t=.94-.15*worn-.13*foot*worn;
+    if(m==8&&c.a>.75){float f=vn(vec2(s*1.6,P.y*1.9)+11.)*.7+vn(vec2(s*5.,P.y*5.))*.2+vn(vec2(s*17.,P.y*17.))*.1*fd(.06,px),t=.94-.15*worn-.13*foot*worn;
       a=mix(a,vec3(.47,.44,.40)*(.85+.3*vn(vec2(s*30.,P.y*30.))),smoothstep(0.,.015,f-t));
       a*=1.-.3*smoothstep(.03,.0,abs(f-t-.01))*fd(.04,px);}}  // the edge of the render that is left
   float al=worn*clamp(.9*smoothstep(1.1,.05,y+(vn(vec2(s*3.,P.y*1.5))-.5)*.9)+.55*north*smoothstep(.35,.7,big),0.,1.);

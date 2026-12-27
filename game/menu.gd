@@ -44,7 +44,7 @@ const CABINS := {
 var cabin_style := "original"
 var drive_mode := ""  # empty where there is no car
 var has_save := false
-const VERSION := "75"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "76"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []
@@ -299,6 +299,7 @@ func show_places() -> void:
 		body.vertical = root.size.x < 520
 		scroll.size_flags_stretch_ratio = 1.0
 	root.resized.connect(fit)
+	scroll.resized.connect(func() -> void: if selected_area != "": scroll.ensure_control_visible.call_deferred(place_buttons[selected_area]))  # more places than a low window has room for
 	_show("places")
 	fit.call()
 	if not Areas.ORDER.is_empty():

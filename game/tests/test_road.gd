@@ -1,12 +1,12 @@
 extends SceneTree
-# The road Moheda - Vrigstad - Jönköping (D-037, D-038): one unbroken road through all its squares of map, everything that goes over a side goes on at the same point and height; driven
+# The road Växjö - Moheda - Vrigstad - Jönköping (D-037, D-038): one unbroken road through all its squares of map, everything that goes over a side goes on at the same point and height; driven
 # at 90 km/h over the first sides, each square is built on the thread and in place before one gets there, no frame stalls, and one's own car gets over.
 # godot --headless --script tests/test_road.gd (project imported once). The other end: test_road_vrigstad.gd
 
 const Traffic := preload("res://traffic.gd")
 const Car := preload("res://car.gd")
 const V := 90.0 / 3.6
-const MAIN := ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary"]
+const MAIN := ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "tertiary"]
 const CARS := ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "tertiary", "unclassified", "residential"]
 var bad := 0
 var looking := 0.0  # ms the test itself spent in _drawn, not the game's
@@ -42,8 +42,12 @@ func _run() -> void:
 	print("%.1f km to Vrigstad, %.1f km all the way" % [len_.call(_way(g, Vector2(-850, 300), a[end].o)), len_.call(way)])
 	check(len_.call(way) > 50.0 and len_.call(way) < 62.0, "and as long as it should be")
 	check(absf(len_.call(_way(g, city, Vector2(-850, 300))) - len_.call(way)) < 4.0, "and back, on the other carriageway (%.1f km)" % len_.call(_way(g, city, Vector2(-850, 300))))
+	var town: Vector2 = a[a.keys().filter(func(k: Vector2i) -> bool: return a[k].name == "vaxjo")[0]].o
+	var south := _way(g, Vector2(-850, 300), town)
+	check(south.size() > 0 and south[-1].distance_to(town) < 300.0, "and one to Växjö")
+	check(len_.call(south) > 17.0 and len_.call(south) < 24.0 and absf(len_.call(_way(g, town, Vector2(-850, 300))) - len_.call(south)) < 2.0, "there and back (%.1f and %.1f km)" % [len_.call(south), len_.call(_way(g, town, Vector2(-850, 300)))])
 	var over := {}
-	for q in way: for k in a: if maxf(absf(q.x - a[k].o.x), absf(q.y - a[k].o.y)) < a[k].half + 50.0: over[k] = true  # or passes its corner, where one would see the world end without it
+	for q in way + south: for k in a: if maxf(absf(q.x - a[k].o.x), absf(q.y - a[k].o.y)) < a[k].half + 50.0: over[k] = true  # or passes its corner, where one would see the world end without it
 	check(over.size() == a.size(), "it uses every square: %d of %d" % [over.size(), a.size()])
 	for n: String in data.keys(): if not n in ["moheda", "mv01", "mv02", "mv03"]: data.erase(n)
 	var stop := 0  # driven this far: well into the second square, before the fourth is called for
@@ -206,6 +210,11 @@ func _seam(w: WorldView, P: Dictionary, next: Dictionary) -> void:  # as built: 
 				if absf((p - P.o).dot(s) - P.half) < .05 and absf((p - q[0]).dot(u)) < 8.0: edge = [minf(edge[0], p.dot(u)), maxf(edge[1], p.dot(u))]
 			wide.append(edge)
 		check(absf(wide[0][0] - wide[1][0]) < .2 and absf(wide[0][1] - wide[1][1]) < .2, where + "as wide on both sides (%s)" % [wide])
+	var gen := func(o: Dictionary) -> WorldGenerator: return w.tiles.filter(func(t: Dictionary) -> bool: return t.o == o.o)[0].gen
+	var apart := range(int(maxf(side[1], -P.half)) + 5, int(minf(side[2], P.half)) - 5).filter(func(i: int) -> bool:
+		var q: Vector2 = P.o + s * P.half + u * i
+		return gen.call(P).in_city(q - P.o) != gen.call(next).in_city(q - next.o))
+	check(apart.size() < 5, where + "a town's laid ground goes on over the side (%d m apart)" % apart.size())
 	var worst := 0.0
 	var worst_at := 0.0
 	for i in range(int(maxf(side[1], -P.half)) + 5, int(minf(side[2], P.half)) - 5):
@@ -249,7 +258,7 @@ func _car(w: WorldView, way: PackedVector2Array, squares: Array) -> void:  # one
 func _way(g: AStar2D, from: Vector2, to: Vector2) -> PackedVector2Array: return g.get_point_path(g.get_closest_point(from), g.get_closest_point(to))
 
 
-func _net(a: Dictionary) -> AStar2D:  # roads 126, 30 and the E4, from the data's own roads
+func _net(a: Dictionary) -> AStar2D:  # roads 126, 30, 738 and the E4, from the data's own roads
 	var g := AStar2D.new()
 	var ids := {}
 	var ends := []

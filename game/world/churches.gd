@@ -7,6 +7,9 @@ const SOLID := WorldGenerator.SOLID
 const ROOF := WorldGenerator.ROOF
 const DARK := Color("#2a2624")
 const SHEET := Color(.17, .18, .2, .5)  # alpha .5: sheet metal (world.gdshader)
+const COPPER := Color(.3, .43, .38, .5)
+const TILE := Color("#a3523c")
+const LIME := Color("#e9e4d8")
 const GLASS := Color("#2c3846")
 
 # wall, cls: the facade; eaves: wall height; steep: rise per metre of half width; tower: its height, 0 for none; win: [width, height, metres between]
@@ -15,17 +18,34 @@ const STYLES := {
 	stone = {wall = "#e6e0d0", cls = "plaster", eaves = 8.0, steep = .8, roof = SHEET, tower = 24.0, cap = "lantern", win = [1.5, 4.2, 5.2]},
 	brick = {wall = "#8f4a38", cls = "brick", eaves = 7.5, steep = 1.1, roof = Color("#34363a"), tower = 25.0, cap = "spire", win = [1.2, 4.0, 4.6]},
 	wood = {wall = "#dcc98e", cls = "wood", eaves = 6.2, steep = .9, roof = SHEET, tower = 20.0, cap = "spire", win = [1.2, 3.2, 4.4]},
-	logs = {wall = "#8a3a30", cls = "wood", eaves = 4.4, steep = 1.3, roof = Color("#3c322c"), tower = 0.0, cap = "", win = [1.0, 1.5, 4.0]},
-	free = {wall = "", cls = "", eaves = 4.6, steep = .45, roof = Color("#3a3c40"), tower = 0.0, cap = "", win = [.8, 2.6, 2.6]},
+	logs = {wall = "#8a3a30", cls = "wood", eaves = 4.4, steep = 1.3, roof = Color("#3c322c"), tower = 0.0, cap = "", win = [1.0, 1.5, 4.0], rough = true},
+	cathedral = {wall = "#a5402f", cls = "brick", rough = true, eaves = 14.0, steep = 1.0, rise = 15.7, roof = COPPER, tower = 36.0, half = 6.2, deep = 4.4, cap = "twin", bells = 3, win = [1.7, 5.0, 6.4], frame = "#e9e4d8", hip_east = true, buttress = true},
+	tent = {wall = "#9c9382", cls = "plaster", rough = true, eaves = 3.2, steep = 1.0, roof = Color("#7d6f60"), tower = 0.0, cap = "", win = [1.0, 1.5, 6.0]},
+	central = {wall = "#c9ccbc", cls = "wood", eaves = 5.6, steep = .75, roof = TILE, tower = 0.0, cap = "", win = [1.1, 2.6, 4.2], hip = true},
+	free = {wall = "", cls = "", worn = 1, eaves = 4.6, steep = .45, roof = Color("#3a3c40"), tower = 0.0, cap = "", win = [.8, 2.6, 2.6]},
 }
-# name in OSM -> its style and what differs from it. Facts, read as search extracts only: Moheda (12th century, west tower raised 1914, a separate bell
-# tower: digitaltmuseum.se 021016648615), Vrigstad (stone, 1865-66 by F W Scholander, tower to the north: savsjo.se, bygdeband.se), Jokkmokk new (wood,
-# 1889, a side tower, hipped green sheet-metal roof: kringla.nu raa/bbr/21400000441969) and old (a long octagon of red logs under a high hipped shingle
-# roof: kringla.nu raa/bbra/21300000003890). Our guesses: Vrigstad's white plaster and spire, the new Jokkmokk church's colour, every measure.
+# name in OSM -> its style and what differs from it: what a photograph on each church's Swedish Wikipedia page shows (looked at 2026-12-27, nothing taken
+# from them), with what the page says. Our guesses: every measure but the outline and the cathedral's 63 m, sides no picture shows, and what stands
+# behind trees in them. The old Jokkmokk church: kringla.nu raa/bbra/21300000003890. Sankt Mikael and Pingstkyrkan and other names have no picture: by type.
+# Keys: half, deep: the tower's half width across and along; rise: the most a roof rises; cap: _tower; point: what stands on the cap's foot; drum: a
+# lantern's colour; rough, worn: _draw; frame: the windows' colour; hip, hip_east: no gable at both ends, at the east; west: the way the tower lies
 const KNOWN := {
-	"moheda kyrka": {style = "medieval"},
-	"vrigstad kyrka": {style = "stone", cap = "spire", west = Vector2(0, -1)},
-	"jokkmokks nya kyrka": {style = "wood", roof = Color(.28, .42, .34, .5), hip = true, tower_at = Vector2(167.4, 85.7)},  # the outline's own corner tower
+	"växjö domkyrka": {style = "cathedral"},
+	"moheda kyrka": {style = "medieval", steep = 1.35, tower = 13.5, half = 4.2, cap = "saddle", quoins = true},
+	"öjaby kyrka": {style = "medieval", tower = 0.0, eaves = 4.8, steep = 1.75, rise = 10.0},
+	"öhrs kyrka": {style = "medieval", eaves = 5.6, steep = 1.0, roof = Color(.2, .25, .24, .5), tower = 14.5, cap = "lantern", capped = COPPER, clock = true, bells = 1, win = [1.5, 2.9, 5.0]},
+	"lammhults kyrka": {style = "tent"},
+	"hjälmseryds kyrka": {style = "stone", steep = .62, roof = Color(.3, .36, .37, .5), tower = 19.0, half = 4.4, cap = "lantern", drum = Color("#2c3a38"), capped = COPPER, point = 4.2, pins = true, bells = 0, eye = true, win = [1.7, 3.9, 5.4]},
+	"vrigstad kyrka": {style = "stone", steep = .85, roof = Color("#45464a"), tower = 18.0, half = 4.2, cap = "needle", point = 13.0, gables = true, west = Vector2(0, -1)},
+	"svenarums kyrka": {style = "medieval", eaves = 6.4, steep = .85, roof = TILE, hip = true, tower = 15.0, half = 4.0, cap = "lantern", drum = DARK, capped = COPPER, bells = 1, win = [1.3, 3.0, 5.2]},
+	"barnarps kyrka": {style = "medieval", tower = 0.0, eaves = 5.4, steep = 1.45, win = [1.5, 3.0, 5.0]},
+	"ljungarums kyrka": {style = "medieval", tower = 0.0, eaves = 4.8, steep = 1.2, roof = TILE, hip = true},
+	"kristine kyrka": {style = "stone", wall = "#c4a578", rough = true, eaves = 9.5, steep = .7, roof = Color("#3f3a37"), tower = 25.0, half = 4.8, cap = "lantern", foot = 1.6, point = 2.2, drum = Color("#2f3d42"), capped = Color(.2, .26, .28, .5), clock = true, buttress = true, win = [1.7, 4.6, 6.0], frame = "#3a3632"},
+	"slottskapellet": {style = "central"},
+	"sofiakyrkan": {style = "brick", wall = "#a04c3a", eaves = 10.0, steep = 1.1, roof = Color("#4c4644"), tower = 32.0, half = 4.4, cap = "needle", point = 24.0, pins = true, capped = Color("#3f3734"), win = [1.7, 5.4, 6.0], frame = "#e9e4d8", buttress = true},
+	"skogslyckans kyrka": {style = "stone", wall = "#ece5d3", eaves = 7.5, steep = .2, roof = Color(.2, .25, .24, .5), tower = 11.5, half = 4.0, west = Vector2(0, 1), cap = "lantern", foot = .4, point = 1.0, drum = Color("#8a5a44"), bells = 0, win = [1.2, 2.6, 5.0]},
+	"österns assyriska kyrka": {style = "stone", wall = "#e2dfd4", eaves = 6.5, steep = 1.0, roof = Color("#6a6a6a"), tower = 15.0, half = 3.0, cap = "needle", point = 13.0, pins = true, capped = Color("#8b8880"), win = [1.2, 3.8, 4.0]},
+	"jokkmokks nya kyrka": {style = "wood", wall = "#d6d1b8", steep = 1.05, roof = COPPER, hip = true, tower = 15.5, cap = "needle", point = 17.0, pins = true, bells = 3, tower_at = Vector2(167.4, 85.7)},  # the outline's own corner tower
 	"jokkmokks gamla kyrka": {style = "logs"},
 }
 # free churches by the names they go by; anything else is the Church of Sweden's
@@ -91,11 +111,14 @@ func replace(i: int, poly: PackedVector2Array, floor_y: float, low: float) -> vo
 
 func _draw(s: Dictionary, poly: PackedVector2Array, by: float, low: float) -> void:
 	var o := g._obb(poly)
+	if o[3] > o[2] * 1.3: o = [o[0], o[1].orthogonal(), o[3], o[2]]  # the longest wall is a transept's or a porch's: the axis is the outline's longer way
 	var u: Vector2 = o[1]
 	if u.dot(s.get("west", Vector2(-1, 0))) < 0: u = -u  # +u towards the tower's end
 	var v := Vector2(-u.y, u.x)
 	var F := {o = o[0], u = u, v = v, by = by, low = low - by, s = s, col = Color(s.wall), cls = WorldGenerator.CLS[s.cls]}
-	if s.style == "logs": F.col.a = .5  # world.gdshader: horizontal boards
+	if s.get("rough", false): F.col.a = .5  # world.gdshader: lying boards, washed brick or dressed stone
+	F.col.a -= .04 * s.get("worn", 2)  # of five steps of neglect (generator.gd _weathered): soot, algae at the foot, render or paint coming off
+	for k in ["roof", "capped"]: if s.has(k): s[k] = Color(s[k], s[k].a - .08)  # moss and lichen on tiles and shingles, verdigris on copper
 	var loc := PackedVector2Array()
 	for q in poly: loc.append(Vector2((q - o[0]).dot(u), (q - o[0]).dot(v)))
 	var bays := _bays(loc)
@@ -104,10 +127,17 @@ func _draw(s: Dictionary, poly: PackedVector2Array, by: float, low: float) -> vo
 		_tent(F, loc, o[2], o[3])
 		_door(F, Vector2(o[2], 0), Vector2(1, 0), 1.0, 2.3)
 		return
+	if s.style == "tent":
+		_shell(F, loc)
+		return
+	if s.style == "central": _crown(F, loc)
 	var nave := 0  # the longest part
 	for i in bays.size(): if bays[i][1] - bays[i][0] > bays[nave][1] - bays[nave][0]: nave = i
-	var wide: float = bays[nave][3] - bays[nave][2]
-	var ridge: float = s.eaves + minf(wide / 2 * s.steep, 9.0)
+	if nave > 0 and nave < bays.size() - 1 and bays[nave][3] - bays[nave][2] > 1.3 * (bays[nave][1] - bays[nave][0]):  # that is the transept of a short cross: the nave runs through it
+		nave = nave - 1 if bays[nave - 1][1] - bays[nave - 1][0] > bays[nave + 1][1] - bays[nave + 1][0] else nave + 1
+	var N: Array = bays[nave]
+	var wide: float = N[3] - N[2]
+	var ridge: float = s.eaves + minf(wide / 2 * s.steep, s.get("rise", 9.0))
 	if s.tower > 0.0:
 		var hw := clampf(wide * .3, 2.4, 3.6)
 		var c := Vector2(bays[-1][1] - hw + .4, (bays[-1][4] + bays[-1][5]) / 2)
@@ -119,8 +149,11 @@ func _draw(s: Dictionary, poly: PackedVector2Array, by: float, low: float) -> vo
 				own = true
 				hw = 3.6
 				c = Vector2(bays[-1][1] + hw - .3, c.y)
+		if s.has("half"):  # its measure is known: inside the front, flush with it
+			hw = s.half
+			c = Vector2(bays[-1][1] - s.get("deep", hw) + .15, c.y) if not own else Vector2(bays[-1][1] + hw - .3, c.y)
 		if s.has("tower_at"): c = Vector2((s.tower_at - o[0]).dot(u), (s.tower_at - o[0]).dot(v)); hw = 3.1
-		elif not own and nave < bays.size() - 1 and bays[-1][5] - bays[-1][4] < wide * .6:  # the outline's narrow end is the tower
+		elif not own and not s.has("half") and nave < bays.size() - 1 and bays[-1][5] - bays[-1][4] < wide * .6:  # the outline's narrow end is the tower
 			hw = minf((bays[-1][5] - bays[-1][4]) / 2, 4.4)
 			c.x = bays[-1][1] - hw
 			bays.remove_at(bays.size() - 1)
@@ -132,11 +165,20 @@ func _draw(s: Dictionary, poly: PackedVector2Array, by: float, low: float) -> vo
 		var w := maxf(b[3] - b[2], b[5] - b[4])
 		var eaves: float = s.eaves * (.8 if w < wide * .85 else 1.0)
 		F.hidden = [Vector2(bays[i - 1][4], bays[i - 1][5]) if i > 0 else Vector2.ZERO, Vector2(bays[i + 1][2], bays[i + 1][3]) if i < bays.size() - 1 else F.get("front", Vector2.ZERO)]
-		var across: bool = i != nave and w > wide + 2.0 and w > 1.3 * (b[1] - b[0])
+		var wing := 0  # a porch or sacristy built onto one side: the nave goes on past it, and it gets a lower gable of its own
+		if absi(i - nave) == 1 and w > wide + 1.5: wing = 1 if absf(b[2] - N[2]) < .8 else -1 if absf(b[3] - N[3]) < .8 else 0
+		var across: bool = wing == 0 and i != nave and w > wide + 2.0 and w > 1.3 * (b[1] - b[0])
 		if across:  # a transept: its ridge runs across, and the nave goes on through it
-			_volume(F, [b[2], b[3], -b[1], -b[0], -b[1], -b[0]], s.eaves, true, false, false)
-			if i > 0 and i < bays.size() - 1: _volume(F, [b[0], b[1], bays[nave][2], bays[nave][3], bays[nave][2], bays[nave][3]], s.eaves, false, false, false, false)
-		else: _volume(F, b, eaves, false, s.get("hip", false) and i == 0, s.get("hip", false) and i == bays.size() - 1)
+			_volume(F, [b[2], b[3], -b[1], -b[0], -b[1], -b[0]], s.eaves, true, s.get("hip", false), s.get("hip", false))
+			if i > 0 and i < bays.size() - 1: _volume(F, [b[0], b[1], N[2], N[3], N[2], N[3]], s.eaves, false, false, false, false)
+			continue
+		if wing: _volume(F, [N[3], b[3], -b[1], -b[0], -b[1], -b[0]] if wing > 0 else [b[2], N[2], -b[1], -b[0], -b[1], -b[0]], s.eaves * .6, true, false, false)
+		_volume(F, [b[0], b[1], N[2], N[3], N[2], N[3]] if wing else b, eaves, false, (s.get("hip", false) and i == 0) or (s.get("hip_east", false) and i <= nave), s.get("hip", false) and i == bays.size() - 1)
+	if s.get("buttress", false):  # between the windows
+		var b: Array = bays[nave]
+		var n := int((b[1] - b[0] + .5) / s.win[2])
+		for sd in [-1, 1]: for i in n + 1: _buttress(F, Vector2(lerpf(b[0] + .5, b[1] - .5, i / float(n)), lerpf(b[2] if sd < 0 else b[3], b[4] if sd < 0 else b[5], i / float(n))), Vector2(0, sd), .8, 1.2, s.eaves - 2.5)
+	if s.style == "cathedral": _cathedral(F, bays, nave)
 	if s.free:  # a cross and the door on the end nearer a road
 		var ends := [Vector2(bays[0][0], (bays[0][2] + bays[0][3]) / 2), Vector2(bays[-1][1], (bays[-1][4] + bays[-1][5]) / 2)]
 		var e: int = 0 if _road_dist(_w(F, ends[0])) < _road_dist(_w(F, ends[1])) else 1
@@ -206,11 +248,13 @@ func _volume(F: Dictionary, b: Array, eaves: float, turned: bool, hip0: bool, hi
 	var L := func(a: float, t: float) -> Vector2: return Vector2(-t, a) if turned else Vector2(a, t)
 	var m := [(b[2] + b[3]) / 2, (b[4] + b[5]) / 2]
 	var h := [(b[3] - b[2]) / 2, (b[5] - b[4]) / 2]
-	var steep: float = minf(s.steep, 9.0 / maxf(h[0], h[1]))
+	var steep: float = minf(s.steep, s.get("rise", 9.0) / maxf(h[0], h[1]))
 	var len: float = b[1] - b[0]
 	var ov := .35
-	var out := [b[0] - (ov if hip0 else .25), b[1] + (ov if hip1 else .25)]
-	var top := [b[0] + minf(h[0], len / 2) if hip0 else out[0], b[1] - minf(h[1], len / 2) if hip1 else out[1]]
+	var front: bool = not turned and F.has("front") and F.hidden[1] == F.front  # a tower stands flush in this gable: no roof edge across it
+	var out := [b[0] - (ov if hip0 else .25), b[1] + (ov if hip1 else -.05 if front else .25)]
+	var room := len / 2 if hip0 and hip1 else len
+	var top := [b[0] + minf(h[0], room) if hip0 else out[0], b[1] - minf(h[1], room) if hip1 else out[1]]
 	var P := func(a: float, t: float, y: float) -> Vector3: return _p(F, L.call(a, t), y)
 	var eave := func(e: int, sd: int) -> Vector3: return P.call(out[e], m[e] + sd * (h[e] + ov), eaves - ov * steep)
 	var peak := func(e: int) -> Vector3: return P.call(top[e], m[e], eaves + h[e] * steep)
@@ -222,6 +266,7 @@ func _volume(F: Dictionary, b: Array, eaves: float, turned: bool, hip0: bool, hi
 		_wall(F, q0, q1, eaves)
 		var n: Vector2 = (q1 - q0).orthogonal().normalized()
 		if n.dot(L.call(0, sd)) < 0: n = -n
+		if s.style in ["stone", "brick", "cathedral"]: _panel(F, (q0 + q1) / 2, n, -q0.distance_to(q1) / 2, q0.distance_to(q1) / 2, eaves - .55, eaves - .2, .12, SOLID, Color(F.col.lightened(.2), 1.0))  # a cornice
 		var win: Array = s.win
 		var wh: float = minf(win[1], eaves - 2.0)
 		var cnt := int((q0.distance_to(q1) + .5) / win[2])
@@ -231,15 +276,16 @@ func _volume(F: Dictionary, b: Array, eaves: float, turned: bool, hip0: bool, hi
 		if hipped: g.tri(ROOF, s.roof, [eave.call(e, -1), eave.call(e, 1), peak.call(e)])
 		if not walls: continue
 		_wall(F, L.call(b[e], m[e] - h[e]), L.call(b[e], m[e] + h[e]), eaves)
-		if not turned:  # the end wall: one window in the middle, or one each side of it, where no tower, part or door is in the way
+		if not turned and not (s.style == "cathedral" and e == 1):  # the end wall: one window in the middle, or one each side of it, where no tower, part or door is in the way
 			var wh: float = minf(s.win[1], eaves - 2.0)
 			for t in ([0.0] if h[e] < 4.0 and not s.free else [-.62 * h[e], .62 * h[e]]):
 				var y: float = m[e] + t
 				if y + s.win[0] / 2 + .2 > F.hidden[e].x and y - s.win[0] / 2 - .2 < F.hidden[e].y: continue
 				_window(F, Vector2(b[e], y), Vector2(1 if e else -1, 0), s.win[0], (eaves - wh) * .5, wh)
-		if hipped: continue
-		g.tri(F.cls, F.col, [P.call(b[e], m[e] - h[e], eaves), P.call(b[e], m[e] + h[e], eaves), P.call(b[e], m[e], eaves + h[e] * steep)])
 		if turned and h[e] > 2.0: _window(F, L.call(b[e], m[e]), L.call(1 if e else -1, 0), s.win[0] * 1.3, 2.0, minf(s.win[1], eaves - 2.2))
+		if hipped: continue
+		var same: bool = not turned and F.hidden[e].x < m[e] - h[e] * .9 and F.hidden[e].y > m[e] + h[e] * .9  # the roof goes on: nothing of a wall to see
+		g.tri(ROOF if same else F.cls, s.roof if same else F.col, [P.call(b[e], m[e] - h[e], eaves), P.call(b[e], m[e] + h[e], eaves), P.call(b[e], m[e], eaves + h[e] * steep)])
 		if F.cls != WorldGenerator.PLASTER: for sd in [-1, 1]:  # barge boards
 			var r0: Vector3 = eave.call(e, sd)
 			var r1: Vector3 = peak.call(e)
@@ -247,7 +293,9 @@ func _volume(F: Dictionary, b: Array, eaves: float, turned: bool, hip0: bool, hi
 
 
 func _wall(F: Dictionary, a: Vector2, b: Vector2, y1: float) -> void:
-	g.quad(SOLID, F.col.lerp(Color("#6a6862"), .75), _p(F, a, F.low), _p(F, b, F.low), _p(F, b, .35), _p(F, a, .35))
+	if F.cls == WorldGenerator.WOOD and not F.s.get("rough", false): for off in [-.04, .04]:  # corner boards; which side is out is not known here, and the inner ones are never seen
+		for e in [-1, 1]: _panel(F, a if e < 0 else b, (b - a).orthogonal().normalized(), 0.0 if (e < 0) else -.22, .22 if (e < 0) else 0.0, .35, y1, off, SOLID, Color("#e8e4da"))
+	g.quad(WorldGenerator.PLASTER, Color(F.col.lerp(Color("#6a6862"), .75), .5), _p(F, a, F.low), _p(F, b, F.low), _p(F, b, .35), _p(F, a, .35))
 	g.quad(F.cls, F.col, _p(F, a, .35), _p(F, b, .35), _p(F, b, y1), _p(F, a, y1))
 
 
@@ -274,17 +322,17 @@ func _panel(F: Dictionary, q: Vector2, n: Vector2, x0: float, x1: float, y0: flo
 	g.quad(cls, col, _p(F, q + t * x0 + n * off, y0), _p(F, q + t * x1 + n * off, y0), _p(F, q + t * x1 + n * off, y1), _p(F, q + t * x0 + n * off, y1))
 
 
-func _arch(F: Dictionary, q: Vector2, n: Vector2, hw: float, y0: float, y1: float, off: float, col: Color) -> void:  # y1: the arch's top
-	_panel(F, q, n, -hw, hw, y0, y1 - hw, off, SOLID, col)
+func _arch(F: Dictionary, q: Vector2, n: Vector2, hw: float, y0: float, y1: float, off: float, col: Color, cls := SOLID) -> void:  # y1: the arch's top
+	_panel(F, q, n, -hw, hw, y0, y1 - hw, off, cls, col)
 	var t := n.orthogonal()
 	for i in 6:
 		var a0 := PI * i / 6
 		var a1 := PI * (i + 1) / 6
-		g.tri(SOLID, col, [_p(F, q + n * off, y1 - hw), _p(F, q + n * off + t * cos(a0) * hw, y1 - hw + sin(a0) * hw), _p(F, q + n * off + t * cos(a1) * hw, y1 - hw + sin(a1) * hw)])
+		g.tri(cls, col, [_p(F, q + n * off, y1 - hw), _p(F, q + n * off + t * cos(a0) * hw, y1 - hw + sin(a0) * hw), _p(F, q + n * off + t * cos(a1) * hw, y1 - hw + sin(a1) * hw)])
 
 
 func _window(F: Dictionary, q: Vector2, n: Vector2, w: float, y: float, h: float) -> void:
-	var frame := Color("#f0ece2") if F.cls != WorldGenerator.PLASTER else Color("#b9b3a4")
+	var frame := Color(F.s.frame) if F.s.has("frame") else Color("#f0ece2") if F.cls != WorldGenerator.PLASTER else Color("#b9b3a4")
 	if F.s.free:  # a plain tall one
 		_panel(F, q, n, -w / 2 - .08, w / 2 + .08, y - .08, y + h + .08, .03, SOLID, frame)
 		_panel(F, q, n, -w / 2, w / 2, y, y + h, .05, SOLID, GLASS)
@@ -295,44 +343,200 @@ func _window(F: Dictionary, q: Vector2, n: Vector2, w: float, y: float, h: float
 	for i in range(1, int(h / .8) + 1): _panel(F, q, n, -w / 2, w / 2, y + i * h / (int(h / .8) + 1) - .025, y + i * h / (int(h / .8) + 1) + .025, .07, SOLID, frame)
 
 
+func _diamond(F: Dictionary, q: Vector2, n: Vector2, w: float, y: float, col: Color) -> void:
+	var t := n.orthogonal() * w
+	var o := q + n * .06
+	g.quad(SOLID, col, _p(F, o - t, y), _p(F, o, y - w), _p(F, o + t, y), _p(F, o, y + w))
+
+
 func _door(F: Dictionary, q: Vector2, n: Vector2, hw: float, h: float) -> void:
 	if F.s.free: _panel(F, q, n, -hw, hw, F.low, h, .06, SOLID, Color("#4a3426"))
 	else:
-		_arch(F, q, n, hw + .25, F.low, h + .8, .05, F.col.darkened(.25))
-		_arch(F, q, n, hw, F.low, h + .55, .08, Color("#3c2a20"))
+		_arch(F, q, n, hw + .25, F.low, h + .8, .05, Color(F.col.darkened(.25), 1.0))
+		_arch(F, q, n, hw, F.low, h + .55, .08, Color("#4e3626"), WorldGenerator.WOOD)
+		for y in [.45, h * .8]: _panel(F, q, n, -hw * .9, hw * .9, y, y + .07, .1, SOLID, Color("#1c1a18"))  # iron straps
 	_panel(F, q, n, -.02, .02, 0, h, .1, SOLID, Color("#1c1410"))
 
 
 func _tower(F: Dictionary, c: Vector2, w: float, h: float) -> void:
 	var s: Dictionary = F.s
-	var cs := [Vector2(-w, -w), Vector2(w, -w), Vector2(w, w), Vector2(-w, w)]
+	var d: float = s.get("deep", w)  # half its measure along the church; w: across
+	var cs := [Vector2(-d, -w), Vector2(d, -w), Vector2(d, w), Vector2(-d, w)]
 	for i in 4:
-		_wall(F, c + cs[i], c + cs[(i + 1) % 4], h)
-		g.block(_w(F, c + cs[i]), _w(F, c + cs[(i + 1) % 4]), .15)
-		var n: Vector2 = ((cs[i] + cs[(i + 1) % 4]) / 2).normalized()
-		for x in [-.75, .75]: _arch(F, c + n * w + n.orthogonal() * x * w * .55, n, w * .2, h - 3.2, h - .9, .05, DARK)  # the bells' openings
-		_window(F, c + n * w, n, s.win[0], h * .36, minf(s.win[1], 2.4))
-	_door(F, c + Vector2(w, 0), Vector2(1, 0), 1.0, 2.5)
-	var roof := func(rings: Array, col: Color, cls: int) -> void:  # square rings [half width, height], bottom to top
-		for k in rings.size() - 1:
-			for i in 4:
-				var a: Vector2 = cs[i] / w
-				var b: Vector2 = cs[(i + 1) % 4] / w
-				g.quad(cls, col, _p(F, c + a * rings[k][0], rings[k][1]), _p(F, c + b * rings[k][0], rings[k][1]), _p(F, c + b * rings[k + 1][0], rings[k + 1][1]), _p(F, c + a * rings[k + 1][0], rings[k + 1][1]))
+		var a: Vector2 = cs[i]
+		var b: Vector2 = cs[(i + 1) % 4]
+		_wall(F, c + a, c + b, h)
+		g.block(_w(F, c + a), _w(F, c + b), .15)
+		var mid: Vector2 = (a + b) / 2
+		var n := mid.normalized()
+		var t := n.orthogonal()
+		var hw := a.distance_to(b) / 2
+		var cnt: int = s.get("bells", 2) if hw == w or s.get("bells", 2) < 3 else 2
+		for k in cnt:  # the bells' openings
+			var q := c + mid + t * hw * ((k + .5) / cnt * 2 - 1) * (.85 if cnt > 1 else 1.0)
+			if s.has("frame"): _arch(F, q, n, .95, h - 5.4, h - 1.9, .04, LIME)
+			_arch(F, q, n, .6 if s.has("frame") else minf(hw * .2, .8), h - 5.0 if s.has("frame") else h - 3.4, h - 2.1 if s.has("frame") else h - .9, .07, DARK)
+			for j in 7:  # shutters
+				var y: float = h - (4.8 if s.has("frame") else 3.2) + j * .3
+				_panel(F, q, n, -(.52 if s.has("frame") else minf(hw * .17, .7)), .52 if s.has("frame") else minf(hw * .17, .7), y, y + .17, .1, SOLID, Color("#5a4636"))
+		if s.get("quoins", false): for e in [-1, 1]: for j in int(h / .5):  # dressed corner stones, long and short in turn
+			var l := .75 if j % 2 == 0 else .45
+			_panel(F, c + mid + t * e * hw, n, -l if e > 0 else 0.0, 0.0 if e > 0 else l, .4 + j * .5, .84 + j * .5, .03, WorldGenerator.PLASTER, Color("#8f8b82"))
+		if s.style == "stone" or s.style == "medieval" and s.cap == "lantern": _panel(F, c + mid, n, -hw - .1, hw + .1, h - .5, h - .1, .12, SOLID, Color(F.col.lightened(.2), 1.0))
+		if s.style == "brick" and s.has("frame"):  # Sofia: white corners and bands, a rose and a clock between them
+			for e in [-1, 1]: _panel(F, c + mid + t * e * (hw - .3), n, -.3, .3, .35, h, .06, SOLID, LIME)
+			for y in [.44, .62, .97]: _panel(F, c + mid, n, -hw, hw, h * y, h * y + .55, .1, SOLID, LIME)
+			_disc(F, c + mid, n, h * .36, 1.7, .05, LIME)
+			_disc(F, c + mid, n, h * .36, 1.35, .08, GLASS)
+			_clock(F, c + mid, n, h * .545, 1.35)
+			continue
+		if s.get("eye", false): _disc(F, c + mid, n, h - 2.6, .75, .05, DARK)
+		if s.style == "cathedral":
+			_panel(F, c + mid, n, -hw + .2, hw - .2, h - 1.25, h - .25, .04, SOLID, LIME)
+			var many := int(hw / .55)
+			for k in many: _diamond(F, c + mid + t * hw * ((k + .5) / many * 2 - 1), n, .36, h - .75, F.col)
+			for y in [h - 3.6, h - 9.5]: for e in [-.93, -.32, .32, .93]:  # the wrought iron that ties the walls
+				_panel(F, c + mid + t * hw * e, n, -.06, .06, y - .75, y + .75, .05, SOLID, Color("#1c1a1a"))
+				for k in [-.3, .3]: _panel(F, c + mid + t * hw * e, n, -.35, .35, y + k - .05, y + k + .05, .05, SOLID, Color("#1c1a1a"))
+			continue
+		_window(F, c + mid, n, s.win[0], h * .36, minf(s.win[1], 2.4))
+	_door(F, c + Vector2(d, 0), Vector2(1, 0), 1.0, 2.5)
+	var cap: Color = s.get("capped", s.roof)
 	var tip := h
 	match s.cap:
 		"pyramid":
 			tip = h + w * 1.7
-			roof.call([[w + .35, h - .1], [0.0, tip]], s.roof, ROOF)
+			_rings(F, c, [[w + .35, h - .1], [0.0, tip]], 4, cap)
 		"spire":
 			tip = h + w * 4.2
-			roof.call([[w + .3, h - .1], [w * .55, h + w * .7], [0.0, tip]], s.roof, ROOF)
+			_rings(F, c, [[w + .3, h - .1], [w * .55, h + w * .7], [0.0, tip]], 4, cap)
+		"saddle":  # a gable east and west (Moheda)
+			tip = h + w * s.steep
+			for e in [-1, 1]:
+				g.tri(F.cls, F.col, [_p(F, c + Vector2(e * d, -w), h), _p(F, c + Vector2(e * d, w), h), _p(F, c + Vector2(e * d, 0), tip)])
+				_panel(F, c + Vector2(e * d, 0), Vector2(e, 0), -.3, .3, h + w * .45, h + w * .45 + .9, .05, SOLID, DARK)
+				g.quad(ROOF, cap, _p(F, c + Vector2(-d - .3, e * (w + .35)), h - .35 * s.steep), _p(F, c + Vector2(d + .3, e * (w + .35)), h - .35 * s.steep), _p(F, c + Vector2(d + .3, 0), tip + .05), _p(F, c + Vector2(-d - .3, 0), tip + .05))
+		"needle":  # eight-sided, on a square foot
+			tip = h + s.point
+			_rings(F, c, [[w + .3, h - .1], [w * .6, h + w * .7]], 4, cap)
+			_rings(F, c, [[w * .98, h + .1], [w * .72, h + s.point * .28], [0.0, tip]], 8, cap)
+			if s.get("gables", false): for q: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:  # a clock under a small gable on each side
+				var o := q.orthogonal() * w * .5
+				g.tri(F.cls, F.col, [_p(F, c + q * (w + .1) - o, h - .1), _p(F, c + q * (w + .1) + o, h - .1), _p(F, c + q * (w + .1), h + w * .75)])
+				for e in [-1, 1]: g.tri(ROOF, cap, [_p(F, c + q * (w + .25) + o * e * 1.15, h - .1), _p(F, c + q * (w + .25), h + w * .82), _p(F, c + q * w * .45, h + w * .82)])
+				_clock(F, c + q * (w + .1), q, h + w * .2, .85)
+		"twin":  # two needles side by side on one flared foot (Växjö): a dark drum each, small gables, then the point
+			tip = h + 27.0
+			_rings(F, c, [[w + .45, h - .15], [w * .86, h + 1.4]], 4, cap, d / w)
+			for sd in [-1, 1]:
+				var o := c + Vector2(0, sd * w * .5)
+				_rings(F, o, [[w * .62, h + .5], [w * .42, h + 3.6], [w * .33, h + 6.5]], 8, cap)
+				_rings(F, o, [[w * .3, h + 6.4], [w * .29, h + 13.2]], 8, COPPER.darkened(.25))
+				_rings(F, o, [[w * .36, h + 12.4], [w * .27, h + 14.6], [0.0, tip]], 8, cap)
 		"lantern":
-			tip = h + w * 2.6
-			roof.call([[w + .35, h - .1], [w * .9, h + w * .35], [w * .45, h + w * .7]], s.roof, ROOF)
-			roof.call([[w * .38, h + w * .7], [w * .38, h + w * 1.4]], F.col, F.cls)
-			roof.call([[w * .5, h + w * 1.38], [0.0, tip]], s.roof, ROOF)
-	for r in [[.05, 0.0, 1.5], [.45, .85, .97]]: _panel(F, c, Vector2(1, 0), -r[0], r[0], tip - .1 + r[1], tip - .1 + r[2], 0.0, SOLID, Color("#c8a24a"))
+			var low: float = h + s.get("foot", w * .75)
+			var up: float = low + w * .85
+			var lw: float = w * .42
+			tip = up + s.get("point", w * .8)
+			_rings(F, c, [[w + .35, h - .1], [w * .9, h + (low - h) * .27], [lw + .1, low]], 4, cap)
+			_rings(F, c, [[lw, low - .1], [lw, up]], 4, s.get("drum", F.col), 1.0, SOLID)
+			_rings(F, c, [[lw + .3, up - .05], [lw * .55 if s.has("point") else lw * .5, up + (tip - up) * .35], [0.0, tip]], 4, cap)
+			for q: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+				if s.get("clock", false): _clock(F, c + q * lw, q, (low + up) / 2, lw * .72)
+				else: _arch(F, c + q * lw, q, lw * .4, low + .3, up - .3, .04, LIME if s.has("drum") and s.drum.get_luminance() < .3 else DARK)
+	if s.get("pins", false): for q: Vector2 in cs: _rings(F, c + q * .9, [[.42, h - .1], [.4, h + 1.4], [.5, h + 1.5], [0.0, h + 3.6]], 8, cap)
+	for o: Vector2 in ([Vector2(0, -w * .5), Vector2(0, w * .5)] if s.cap == "twin" else [Vector2.ZERO]): for r in [[.05, 0.0, 1.5], [.45, .85, .97]]: _panel(F, c + o, Vector2(1, 0), -r[0], r[0], tip - .1 + r[1], tip - .1 + r[2], 0.0, SOLID, Color("#c8a24a"))
+
+
+func _rings(F: Dictionary, c: Vector2, rings: Array, sides: int, col: Color, along := 1.0, cls := ROOF) -> void:  # a roof or a drum of four or eight sides: [half width, height] from the foot up; along: how much of it along the church
+	for k in rings.size() - 1: for i in sides:
+		var a := Vector2.from_angle((i + .5) * TAU / sides) / cos(PI / sides) * Vector2(along, 1)
+		var b := Vector2.from_angle((i + 1.5) * TAU / sides) / cos(PI / sides) * Vector2(along, 1)
+		g.quad(cls, col, _p(F, c + a * rings[k][0], rings[k][1]), _p(F, c + b * rings[k][0], rings[k][1]), _p(F, c + b * rings[k + 1][0], rings[k + 1][1]), _p(F, c + a * rings[k + 1][0], rings[k + 1][1]))
+
+
+func _disc(F: Dictionary, q: Vector2, n: Vector2, y: float, r: float, off: float, col: Color) -> void:
+	var t := n.orthogonal() * r
+	for i in 12:
+		var a := Vector2.from_angle(i * TAU / 12)
+		var b := Vector2.from_angle((i + 1) * TAU / 12)
+		g.tri(SOLID, col, [_p(F, q + n * off, y), _p(F, q + n * off + t * a.x, y + a.y * r), _p(F, q + n * off + t * b.x, y + b.y * r)])
+
+
+func _clock(F: Dictionary, q: Vector2, n: Vector2, y: float, r: float) -> void:
+	var gold := Color("#d9b04a")
+	_disc(F, q, n, y, r, .13, Color("#20262e"))
+	for i in 12:
+		var a := Vector2.from_angle(i * TAU / 12) * r * .82
+		_panel(F, q + n.orthogonal() * a.x, n, -r * .06, r * .06, y + a.y - r * .06, y + a.y + r * .06, .16, SOLID, gold)
+	for e in [[-.05, .05, 0.0, .7], [0.0, .5, -.05, .05]]: _panel(F, q, n, e[0] * r, e[1] * r, y + e[2] * r, y + e[3] * r, .17, SOLID, gold)
+
+
+# Lammhult (1964): low walls of field stone, and over the middle a steep tent of shingles with a short ridge, on a strip of glass
+func _shell(F: Dictionary, loc: PackedVector2Array) -> void:
+	var s: Dictionary = F.s
+	for i in loc.size(): _wall(F, loc[i], loc[(i + 1) % loc.size()], s.eaves)
+	var ix := Geometry2D.triangulate_polygon(loc)
+	for k in range(0, ix.size(), 3): g.tri(ROOF, COPPER, [_p(F, loc[ix[k]], s.eaves), _p(F, loc[ix[k + 1]], s.eaves), _p(F, loc[ix[k + 2]], s.eaves)])
+	var c := Vector2.ZERO
+	for q in loc: c += q / loc.size()
+	var r := INF  # as wide as the outline lets it be
+	for i in loc.size(): r = minf(r, WorldGenerator.seg_dist(c, loc[i], loc[(i + 1) % loc.size()]))
+	r = maxf(r, 7.5)
+	_rings(F, c, [[r - .8, s.eaves], [r - .8, 4.4]], 8, GLASS, 1.0, SOLID)
+	for i in 8:
+		var a := Vector2.from_angle((i + .5) * TAU / 8) / cos(PI / 8) * r
+		var b := Vector2.from_angle((i + 1.5) * TAU / 8) / cos(PI / 8) * r
+		var top := func(q: Vector2) -> Vector2: return c + Vector2(clampf(q.x, -2.2, 2.2), 0)
+		g.quad(ROOF, s.roof, _p(F, c + a, 4.3), _p(F, c + b, 4.3), _p(F, top.call(b), 14.5), _p(F, top.call(a), 14.5))
+	_door(F, Vector2(loc[0].x, loc[0].y).lerp(loc[1], .5), (loc[1] - loc[0]).orthogonal().normalized(), 1.0, 2.2)
+
+
+# Slottskapellet: over the middle of the cross a raised square, its roof and an eight-sided lantern
+func _crown(F: Dictionary, loc: PackedVector2Array) -> void:
+	var s: Dictionary = F.s
+	var c := Vector2.ZERO
+	var y: float = s.eaves
+	_rings(F, c, [[3.4, y], [3.4, y + 4.0]], 4, F.col, 1.0, F.cls)
+	_rings(F, c, [[3.9, y + 3.8], [1.3, y + 6.2]], 4, s.roof)
+	_rings(F, c, [[1.25, y + 6.0], [1.25, y + 8.4]], 8, LIME, 1.0, SOLID)
+	for i in 8: _arch(F, c + Vector2.from_angle(i * TAU / 8) * 1.25, Vector2.from_angle(i * TAU / 8), .3, y + 6.5, y + 8.1, .03, Color("#8a3028"))
+	_rings(F, c, [[1.6, y + 8.3], [.7, y + 9.3], [.15, y + 9.9], [0.0, y + 11.6]], 8, s.roof)
+
+
+# Växjö's front and sides, after a photograph from the south-west (Wikimedia Commons, Växjö Domkyrka, 20220806.jpg): white blind arches that climb with the gable on
+# each side of the tower, a lattice under its eaves, the clock, windows in white-washed reveals and buttresses along the aisles
+func _cathedral(F: Dictionary, bays: Array, nave: int) -> void:
+	var s: Dictionary = F.s
+	var b: Array = bays[nave]
+	var m: float = (b[4] + b[5]) / 2
+	var hw: float = (b[5] - b[4]) / 2
+	var n := Vector2(1, 0)
+	for sd in [-1, 1]:
+		var foot := Vector2(b[1], m + sd * (s.half + hw) / 2)
+		_panel(F, foot, n, -(hw - s.half) / 2, (hw - s.half) / 2, s.eaves - .5, s.eaves - .2, .06, SOLID, LIME)
+		for i in 4:
+			var t: float = s.half + 1.2 + i * 1.7
+			_arch(F, Vector2(b[1], m + sd * t), n, .5, s.eaves + .3, s.eaves + (hw - t) * s.steep - 1.1, .06, LIME)
+		_arch(F, Vector2(b[1], m + sd * (hw - 2.6)), n, .45, s.eaves + .3, s.eaves + 1.2, .06, LIME)
+		for y in [2.6, 8.4]: _window(F, Vector2(b[1], m + sd * hw * .62), n, 1.4, y, 3.2)
+	var c := Vector2(b[1] + .15, m)
+	_panel(F, c, n, -1.6, 1.6, 22.4, 25.6, .1, SOLID, Color("#2b3f5c"))
+	_clock(F, c, n, 24.0, 1.4)
+	_window(F, c, n, 1.8, 7.6, 5.0)  # over the door
+	for k in 3: _arch(F, c, n, 2.3 - k * .4, F.low, 5.0 - k * .5, .02 + k * .02, Color("#6e3428").darkened(k * .25))  # the stepped portal
+
+
+func _buttress(F: Dictionary, q: Vector2, n: Vector2, w: float, d: float, h: float) -> void:  # against a wall at q, facing n, its top sloping back to the wall
+	var t := n.orthogonal() * w / 2
+	var a := q - t
+	var b := q + t
+	var o := n * d
+	_wall(F, a + o, b + o, h)
+	for e: Vector2 in [a, b]:
+		_wall(F, e, e + o, h)
+		g.tri(F.cls, F.col, [_p(F, e, h), _p(F, e + o, h), _p(F, e, h + d * 1.3)])
+	g.quad(ROOF, F.s.roof, _p(F, a + o * 1.08, h - .05), _p(F, b + o * 1.08, h - .05), _p(F, b, h + d * 1.3), _p(F, a, h + d * 1.3))
 
 
 func _away(q: Vector2, poly: PackedVector2Array) -> float:

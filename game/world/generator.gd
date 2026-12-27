@@ -3386,13 +3386,30 @@ func _find_city(D: Dictionary) -> void:
 		var c := maxi(j - r, 0) * (n + 1)
 		var d := mini(j + r + 1, n) * (n + 1)
 		return S[d + b] - S[d + a] - S[c + b] + S[c + a]
+	# The square next door sees only its own half, so on the side itself both go by the one row of points they share, and further in by more and more of the land round about
+	var side := func(S: PackedInt32Array, i: int, j: int, r: int) -> float:  # along the nearest side, r points each way from the one closest
+		var o := n + 1
+		if mini(i, n - 1 - i) <= mini(j, n - 1 - j):
+			var x := 0 if i * 2 < n else n - 1
+			var c := maxi(j - r, 0) * o
+			var d := mini(j + r + 1, n) * o
+			return S[d + x + 1] - S[d + x] - S[c + x + 1] + S[c + x]
+		var y := (0 if j * 2 < n else n - 1) * o
+		var a := maxi(i - r, 0)
+		var b := mini(i + r + 1, n)
+		return S[y + o + b] - S[y + o + a] - S[y + b] + S[y + a]
 	var any := false
 	var out_ := PackedFloat32Array()
 	out_.resize(n * n)
 	for j in n:
 		for i in n:
-			if sum.call(hard, i, j, CITY_R) < CITY * maxf(sum.call(dry, i, j, CITY_R), 390.0): continue  # at least a seventh of the square is land
-			out_[j * n + i] = (sum.call(hard, i, j, 1) + 2.0 * sum.call(hard, i, j, 0)) / 11.0
+			var share: float = sum.call(hard, i, j, CITY_R) / maxf(sum.call(dry, i, j, CITY_R), 390.0)  # at least a seventh of the square is land
+			var near: float = sum.call(hard, i, j, 1)
+			var off := mini(mini(i, n - 1 - i), mini(j, n - 1 - j))
+			if off < CITY_R: share = lerpf(side.call(hard, i, j, CITY_R) / maxf(side.call(dry, i, j, CITY_R), 8.0), share, off / float(CITY_R))
+			if off == 0: near = 3.0 * side.call(hard, i, j, 1)
+			if share < CITY: continue
+			out_[j * n + i] = (near + 2.0 * sum.call(hard, i, j, 0)) / 11.0
 			any = true
 	if not any: return
 	for e in D.areas:  # a park's paths and trees count as hard here and there

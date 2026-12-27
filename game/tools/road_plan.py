@@ -4,10 +4,10 @@ into road_seams.py PARTS by hand; road_join.py puts it together.
 
 The road is looked at along lines straight across it (west-east), one every 20 m. A pair of lines costs more the less forest there is by the road, for lakes, houses, tracks, streams and
 small roads at the line, where the ground lies differently, and where the land cover differs; most near the road. The cheapest set of pairs that takes out
-exactly so much that whole squares are left comes out of dynamic programming.
-shortcut: the road has to run mostly south to north and cross each line once, and which places to keep is written here; turn the axes for a road east-west (Moheda-Växjö).
+exactly so much that whole squares are left comes out of dynamic programming; a leg with one end free (moheda) just gets the best single cuts listed.
+shortcut: the road has to run mostly south to north and cross each line once, and which places to keep is written here; turn the axes for a cut in a road east-west (of Moheda-Växjö only road 30, north-south, is looked at).
 
-Usage (from game/, needs numpy): python3 tools/road_plan.py <vrigstad|jonkoping: which leg> <folder for downloads, one for each> [rows of squares left]       some minutes the first time, then under one
+Usage (from game/, needs numpy): python3 tools/road_plan.py <vrigstad|jonkoping|moheda: which leg> <folder for downloads, one for each> [rows of squares left]       some minutes the first time, then under one
 """
 import collections, glob, heapq, math, os, sys, time
 import xml.etree.ElementTree as ET
@@ -23,6 +23,7 @@ LEGS = {
     "jonkoping": ("vrigstad", 8, 170, (0, -600), (-19000, -45650), -1340, (380, -45620), [(-19000, -46500), (-17300, -30300), (-11700, -17500), (-9000, -10000), (0, 0)],
         # the road leaves Vrigstad to the west, so the first square lies there. Where 127 turns off, Svenarum, Hok, the lake north of it, where 30 meets the E4, Jönköping's south side
         [(-1340, -1700, 1000), (-12000, -13300, 600), (-16700, -19000, 1000), (-20500, -21500, 150), (-29000, -31500, 1000), (-42800, -45620, 1000)]),
+    "moheda": ("moheda", 0, 200, (9525, 11700), (8398, 3300), 11600, None, [(0, 0), (14324, 14600)], []),  # from Växjö, road 30 between Öjaby and Ör; the rest of the way stays whole
 }
 BASE, ROWS, LIMIT, FROM, TO, FIRST, EDGE, LINE, KEEP = LEGS[sys.argv[1]]
 folder, ROWS = sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else ROWS
@@ -33,7 +34,7 @@ exec(compile(_bw[:_bw.index("def nmd_cover")], "build_world.py", "exec"))  # its
 STEP20, WIDE, ROW = 20, 2700, 129  # m between lines, m looked at each side of the road, lines in a square
 APART = 80  # lines between two seams at least: one to a square
 SEAM = 90  # what a seam costs just by being one
-MAIN = {"motorway": 1, "trunk": 1, "primary": 1, "motorway_link": 1.1, "trunk_link": 1.1, "primary_link": 1.1, "secondary": 1.3}  # what the road may consist of, and how gladly
+MAIN = {"motorway": 1, "trunk": 1, "primary": 1, "motorway_link": 1.1, "trunk_link": 1.1, "primary_link": 1.1, "secondary": 1.3, "tertiary": 1.6}  # what the road may consist of, and how gladly
 THING = dict(road=9, small=5, path=1.5, water=60, stream=7, lake=8)
 
 
@@ -46,7 +47,7 @@ def ways_along():
                 a, b = i / 20 + k % 2 / 40, j / 20 + k // 2 / 40
                 d = fetch(f"https://api.openstreetmap.org/api/0.6/map?bbox={a:.3f},{b:.3f},{a + .025:.3f},{b + .025:.3f}")
                 with open(p if k == 3 else f"{folder}/{i}_{j}_{k}.xml", "wb") as f: f.write(d)
-    road = [(np.interp(z, *zip(*[(b, a) for a, b in LINE])), z) for z in range(LINE[0][1] + 220, 1, 500)]
+    road = [(np.interp(z, *zip(*[(b, a) for a, b in LINE])), z) for z in range(LINE[0][1] + 220, LINE[-1][1] + 1, 500)]
     want = {(math.floor((LON0 + (x + dx) / KX) * 20), math.floor((LAT0 - z / KY) * 20)) for x, z in road for dx in (-WIDE - 1000, 0, WIDE + 1000)}
     with ThreadPoolExecutor(2) as pool: list(pool.map(lambda b: box(*b), sorted(want)))
     at, ways = {}, {}
@@ -161,6 +162,14 @@ def main():
         for jj, k in zip(j[cost < LIMIT], cost[cost < LIMIT]):
             if (k := k + things(i, jj)) < LIMIT: seams[jj].append((i, k))
     print(sum(map(len, seams.values())), "pairs of places would do")
+
+    if not EDGE:  # one cut, and the town beyond it stands where that puts it: the best places
+        shown = []
+        for k, i, j in sorted((k, i, j) for j, l in seams.items() for i, k in l):
+            if any(abs(i - a) + abs(j - b) < 20 for a, b in shown): continue
+            shown.append((i, j))
+            print(f"leave the real z {zs[i]} for {zs[j]}: {(hit[j] - hit[i]) * 5 / 1000:.1f} km less, moves by ({x[i] - x[j]:.0f}, {zs[i] - zs[j]}); cost {k:.0f}, road {head[i]:.0f} and {head[j]:.0f} degrees")
+            if len(shown) == 25: return
 
     loss = np.zeros(n)
     for a, b, v in KEEP: m = (zs <= a) & (zs >= b); loss[m] += v / m.sum()
