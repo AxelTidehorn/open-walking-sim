@@ -49,7 +49,11 @@ func one(area: String, w: WorldView, t) -> void:
 	check(car.near(car.door()) and not w.blocked(car.door().x, car.door().y), "cannot get to the door")
 	go.call(1.0, 0.0, 1.0)
 	check(car.c.pos == at, "it drove with nobody in it")
+	car.set_cabin_style("nordic")
+	check(car.cabin == null, "selecting trim on foot built a cabin early")
 	car.get_in()
+	check(car.cabin.style == "nordic", "lost the cabin selected before getting in")
+	car.set_cabin_style("original")
 	car.cabin.hang("horse")  # independent of the profile
 	check(not w.blocked(at.x, at.y), "the parked car's obstacle stayed")
 	# straight on: it moves the way it points, and turns to the side asked for

@@ -258,6 +258,22 @@ func _init() -> void:
 		_check((car.feel != null) == (choice[2] != "original") and (car.powertrain != null) == (choice[2] == "auto"), "wrong dynamics")
 		_check(car.c.has("engine_gain_db") == (choice[2] == "auto"), "stale engine mix")
 		_check(frozen == [car.c.pos, car.c.speed, car.c.yaw, car.steer, car.cabin], "drive mode moved or rebuilt the car")
+	choose.call("Kupé · Original")
+	m._unhandled_input(escape)
+	_check(m.menu.screen == "pause" and car.cabin.style == "original", "cancel changed the cabin")
+	choose.call("Körmodell · Original")
+	choose.call("Tyngre + automat")
+	var live := [car.feel, car.powertrain, car.cabin.charm, car.cabin.rear, car.cabin.wipers[0], car.cabin.speed]
+	for choice: Array in [["Original", "Norr", "nordic"], ["Norr", "Sport", "sport"], ["Sport", "Original", "original"]]:
+		choose.call("Kupé · " + choice[0])
+		choose.call(choice[1])
+		await process_frame
+		_check(m.menu.screen == "pause" and car.cabin.style == choice[2], "wrong cabin")
+		_check(frozen == [car.c.pos, car.c.speed, car.c.yaw, car.steer, car.cabin], "cabin change moved the car")
+		_check(live == [car.feel, car.powertrain, car.cabin.charm, car.cabin.rear, car.cabin.wipers[0], car.cabin.speed], "lost live parts")
+		_check(car.cabin.wheel.get_child_count() == 1 and car.cabin.fittings.get_child_count() == 2, "duplicate cabin meshes")
+	choose.call("Körmodell · Tyngre + automat")
+	choose.call("Original")
 	choose.call("Fortsätt")
 	car.c.speed = 5.0
 	m.act(KEY_E); m.act(KEY_C)
