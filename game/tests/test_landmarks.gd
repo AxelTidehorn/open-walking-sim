@@ -13,6 +13,7 @@ func _init() -> void:
 			var poly := WorldGenerator.pts(D.b[i][1])
 			if poly[0] == poly[-1]: poly.remove_at(poly.size() - 1)
 			G.geo.clear()
+			G.decks.clear()
 			G.out.solids.append(poly)
 			M._draw(M.at[i], poly, 0.0, -.3)
 			var n: String = M.at[i].name
@@ -28,6 +29,10 @@ func _init() -> void:
 				top = maxf(top, v.y)
 				foot = minf(foot, v.y)
 			var h: Array = G.out.solid_h[G.out.solids.size() - 1]
+			for k in range(1, G.decks.size()):  # steps one walks on: down one at a time, none higher than a stride
+				var d0: float = G.decks[k - 1][2].call(Vector2.ZERO)
+				var d1: float = G.decks[k][2].call(Vector2.ZERO)
+				if d1 > d0 or d0 - d1 > .35: print("FAIL a step from %.2f to %.2f" % [d0, d1]); fail += 1
 			print("%s: %.1f to %.1f m, walls to %.1f, %d strays" % [n, foot, top, h[1], stray])
 			if stray or foot > -.29 or top < h[1] - .5 or h[1] < 3.0: print("FAIL ", n); fail += 1
 	for n in L.DRAWN: if seen.get(n, 0) != 1: print("FAIL %s is on %d maps" % [n, seen.get(n, 0)]); fail += 1

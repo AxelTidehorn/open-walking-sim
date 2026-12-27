@@ -2,6 +2,8 @@
 # churches.gd does it, whose drawing helpers it uses.
 extends "res://world/churches.gd"
 
+const PLASTER := WorldGenerator.PLASTER
+
 # name in OSM -> the function that draws it
 const DRAWN := {"kulturhuset spira": "_spira"}
 
@@ -66,14 +68,15 @@ func _sheets(F: Dictionary, ring: PackedVector2Array, bands: Array, sheet: Calla
 			_panel(F, a.lerp(b, .5), n, -a.distance_to(b) / 2 + .03, a.distance_to(b) / 2 - .03, bands[k] + .03, bands[k + 1] - .03, .05, c[0], c[1])
 
 
-func _lid(F: Dictionary, ring: PackedVector2Array, y: float, col: Color) -> void:
+func _lid(F: Dictionary, ring: PackedVector2Array, y: float, col: Color, cls := SOLID) -> void:
 	var ix := Geometry2D.triangulate_polygon(ring)
-	for k in range(0, ix.size(), 3): g.tri(SOLID, col, [_p(F, ring[ix[k]], y), _p(F, ring[ix[k + 1]], y), _p(F, ring[ix[k + 2]], y)])
+	for k in range(0, ix.size(), 3): g.tri(cls, col, [_p(F, ring[ix[k]], y), _p(F, ring[ix[k + 1]], y), _p(F, ring[ix[k + 2]], y)])
 
 
 # Kulturhuset Spira, Jönköping (Wingårdhs, 2011), after five photographs on Wikimedia Commons (looked at 2026-12-27, nothing taken from them). The heights
 # are worked out from two of them, whose camera places are known or follow from the outline; the two agree within a metre. Our guesses: the order of the
-# coloured sheets, the north and east walls, and what the upper storeys look like from there. Not drawn: the terrace and steps by the lake.
+# coloured sheets, the north and east walls, and what the upper storeys look like from there. The paved square in front is an area in the map data
+# (tools/build_world.py).
 const SPIRA_H := [17.2, 23.0, 28.0]  # the glass front, the storey behind it, the stage towers
 func _spira(F: Dictionary, poly: PackedVector2Array) -> float:  # how high the walls on the outline are
 	var W := [SOLID, Color("#e6eaea")]
@@ -135,4 +138,59 @@ func _spira(F: Dictionary, poly: PackedVector2Array) -> float:  # how high the w
 		if e == 0.0: g._box(SOLID, W[1], T, [-1.55, 1.55, -1.0, 23.0, -.4, .4])
 		for i in 5: g.tri(SOLID, O[1], Array(MeshKit.xf(Signs.type("SPIRA"[i], "poppins", 1.15, 20.6 - i * 1.5, .43), T)))
 	g.block(foot - Vector2(0, 1.5), foot + Vector2(0, 1.5), .4)
+	_spira_terrace(F.merged({by = 0.0}, true))
 	return SPIRA_H[0]
+
+
+# The terrace on the lake side and the broad steps from it to the shore path and on to the water. The measured ground already has the terrace (6.0 m) and
+# the path (4.4 m); the lines are read off it. Our guesses: how many steps there are, and where they end in the south.
+const TERRACE := 6.05
+func _spira_terrace(F: Dictionary) -> void:  # F: heights over the map's zero
+	var col := Color("#8b867b")  # concrete; the sun makes it pale
+	var edge := PackedVector2Array([Vector2(230.6, 146.2), Vector2(232, 153.5), Vector2(234.5, 160.6), Vector2(240, 167), Vector2(246, 173.5), Vector2(253, 180.5)])
+	var brink := _beside(edge, 3.0)
+	var top := brink.duplicate()
+	top.append_array([Vector2(256.5, 176), Vector2(252, 160), Vector2(258, 140.5)])
+	_lid(F, top, TERRACE, WorldGenerator._stones("sett_square", brink[3] - brink[2]), WorldGenerator.GRAVEL)
+	for e in [[Vector2(258, 140.5), brink[0]], [brink[-1], Vector2(256.5, 176)]]: _face(F, e[0], e[1], 2.0, TERRACE, Color("#84888a"))
+	g.decks.append([PackedVector2Array([Vector2(249, 144.9), Vector2(233.5, 148.2)]), 2.0, WorldGenerator.deck_y.bind({y = TERRACE}, g.terrain)])
+	g.decks.append([_beside(edge, -1.0).slice(1), 4.0, WorldGenerator.deck_y.bind({y = TERRACE}, g.terrain)])
+	_steps(F, brink, 5, 1.0, TERRACE - .3, .3, col)
+	_steps(F, PackedVector2Array([Vector2(218.2, 154.5), Vector2(220, 160.2), Vector2(223.7, 165.7), Vector2(228.2, 171.6), Vector2(235, 180.7), Vector2(241, 186.6)]), 9, .8, 4.43, .33, col)
+	# the wall towards the lawn, with a railing
+	var a := brink[0]
+	var b := Vector2(253, 141.6)
+	var T := Transform3D(Basis(Vector3.UP, -(b - a).angle()), Vector3(a.x, TERRACE, a.y))
+	var l := a.distance_to(b)
+	for y in [.5, 1.0]: g._box(SOLID, Color("#555b5e"), T, [0, l, y, y + .04, .08, .12])
+	for i in ceili(l / 1.5) + 1: g._box(SOLID, Color("#555b5e"), T, [minf(i * 1.5, l) - .02, minf(i * 1.5, l) + .02, 0, 1.0, .08, .12])
+	g.block(a, b, .3)
+
+
+# The line moved d to its right (x right, z down), its corners kept
+static func _beside(line: PackedVector2Array, d: float) -> PackedVector2Array:
+	var res := PackedVector2Array()
+	for i in line.size():
+		var n0 := (line[maxi(i, 1)] - line[maxi(i, 1) - 1]).normalized().orthogonal()
+		var n1 := (line[mini(i + 1, line.size() - 1)] - line[mini(i, line.size() - 2)]).normalized().orthogonal()
+		res.append(line[i] - (n0 + n1) * d / (1.0 + n0.dot(n1)))
+	return res
+
+
+func _face(F: Dictionary, a: Vector2, b: Vector2, y0: float, y1: float, col: Color) -> void:  # upright, seen from the left of a-b
+	g.quad(PLASTER, col, _p(F, a, y0), _p(F, b, y0), _p(F, b, y1), _p(F, a, y1))
+
+
+# n steps down from a line on its right, each `deep` and `rise` lower than the one before, the first at height y; one can walk on them
+func _steps(F: Dictionary, line: PackedVector2Array, n: int, deep: float, y: float, rise: float, col: Color) -> void:
+	for k in n:
+		var a := _beside(line, k * deep)
+		var b := _beside(line, (k + 1) * deep)
+		var h := y - k * rise
+		for i in line.size() - 1:
+			g.quad(PLASTER, col, _p(F, a[i], h), _p(F, a[i + 1], h), _p(F, b[i + 1], h), _p(F, b[i], h))
+			_face(F, a[i + 1], a[i], h, h + rise, col.darkened(.12))
+			if k == n - 1: _face(F, b[i + 1], b[i], h - 1.0, h, col.darkened(.12))
+		_face(F, b[0], a[0], h - 2.0, h, col)
+		_face(F, a[-1], b[-1], h - 2.0, h, col)
+		g.decks.append([_beside(line, (k + .5) * deep), deep / 2 + .02, WorldGenerator.deck_y.bind({y = h}, g.terrain)])
