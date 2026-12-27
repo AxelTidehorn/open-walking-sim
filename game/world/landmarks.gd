@@ -6,15 +6,19 @@ const PLASTER := WorldGenerator.PLASTER
 
 # name in OSM -> the function that draws it
 const DRAWN := {"kulturhuset spira": "_spira", "växjö teater": "_theatre", "göta hovrätt": "_court", "rådhuset": "_town_hall", "tändsticksmuseet": "_match_museum",
-	"växjö stations- och kommunhus": "_station"}
-const PLACE := {"göta hovrätt": Vector2(531, -261)}  # which one, where a map has several of the name: the house of 1650, not its annexe or the court of 2023
+	"växjö stations- och kommunhus": "_station", "smålands museum": "_museum"}
+# the point in the building, where the map has several of the name or puts it beside the house
+const PLACE := {"göta hovrätt": Vector2(531, -261),  # the house of 1650, not its annexe or the court of 2023
+	"smålands museum": Vector2(115.5, 535)}
 
 
 func _init(gen: WorldGenerator, D: Dictionary) -> void:
 	super(gen, {b = [], poi = []})
 	for q in D.poi:
-		if not DRAWN.has(String(q[1]).to_lower()) or PLACE.get(String(q[1]).to_lower(), Vector2(q[2], q[3])).distance_to(Vector2(q[2], q[3])) > 5.0: continue
-		for i in D.b.size(): if WorldGenerator.in_poly(Vector2(q[2], q[3]), WorldGenerator.pts(D.b[i][1])): at[i] = {name = q[1], draw = DRAWN[String(q[1]).to_lower()]}
+		var name := String(q[1]).to_lower()
+		var p: Vector2 = PLACE.get(name, Vector2(q[2], q[3]))
+		if not DRAWN.has(name) or p.distance_to(Vector2(q[2], q[3])) > 40.0: continue
+		for i in D.b.size(): if WorldGenerator.in_poly(p, WorldGenerator.pts(D.b[i][1])): at[i] = {name = q[1], draw = DRAWN[name]}
 
 
 func _draw(s: Dictionary, poly: PackedVector2Array, _by: float, low: float) -> void:  # the floor lies level with the lowest ground (low: .3 m under it), where the way in is; a slope covers the wall's foot
@@ -500,3 +504,129 @@ func _station(F: Dictionary, poly: PackedVector2Array) -> float:
 	_lid(F, PackedVector2Array(top), 22.8, Color("#8d9190"))
 	_bx(F, SOLID, Color("#6d7274"), -20, 12, 22.8, 24.0, D + 2.5, D + 7.5)  # machines on the roof
 	return 8.6
+
+
+# Smålands museum, Växjö, after five photographs and its article on Swedish Wikipedia: the white hall of 1885 on the hill, its way in to the east; joined to
+# its west side the red house of 1935; along the street the long house of 1995, black and brown boards on a pale frame; a glass way between them. Each has
+# its own floor, as the ground falls four metres. Our guesses: all heights, the red house's windows and most of the long house's north side.
+func _museum(F: Dictionary, _poly: PackedVector2Array) -> float:
+	var part := func(o: Vector2, u: Vector2, at_: Vector2) -> Dictionary:  # directions as _frame's, the floor level with the ground at at_
+		var by: float = maxf(F.by, g.height(at_.x, at_.y) + .1) if g.terrain else F.by
+		return {o = o, u = u, v = -u.orthogonal(), by = by, low = F.by - by - .3, s = F.s}
+	var n := Vector2(0, 1)
+	var red := Color("#97503f")
+	var glass := Color("#46545e")
+	var granite := Color("#55575a")
+	var sheet := Color(Color("#87928f"), .5)
+	var pane := func(H: Dictionary, q: Vector2, m: Vector2, x0: float, x1: float, y0: float, y1: float, w: float, frame: Color) -> void:  # a row of panes in a frame
+		_panel(H, q, m, x0, x1, y0, y1, .05, SOLID, frame)
+		var k := maxi(1, roundi((x1 - x0) / w))
+		for i in k: _panel(H, q, m, x0 + (x1 - x0) * i / k + .06, x0 + (x1 - x0) * (i + 1) / k - .06, y0 + .07, y1 - .07, .08, 1, Color(glass, WorldGenerator._hash(q.x + i, q.y + y0, 176)))
+
+	# the hall of 1885: low galleries with arcades round a higher middle, and the portal
+	var W: Dictionary = part.call(Vector2(127.5, 500.6), Vector2(.1657, -.9862), Vector2(129.5, 488.7))
+	var white := Color("#dcdbd6")
+	W.trim = Color("#e8e7e2")
+	W.sash = Color("#34383a")
+	_block(W, -12.1, 12.1, -15.2, 0, {h = 4.6, col = white, foot = [.3, granite], bands = [[1.98, 2.1, .07], [4.15, 4.28, .08], [4.4, 4.6, .22]], sides = []})
+	_bx(W, ROOF, sheet, -12.3, 12.3, 4.6, 4.68, -15.2, .2)
+	_block(W, -10.4, 10.4, -15.2, -2.2, {h = 6.0, col = white, bands = [[5.75, 6.0, .25]], sides = [], roof = [sheet, 2.3, .3], gable = true})
+	for sx in [-1, 1]:
+		for b in [[11.35, .85, 6.0, -1.6, .14], [10.0, .7, 7.3, -3.7, -2.0]]:  # the corners' piers
+			_bx(W, PLASTER, white, sx * b[0] - b[1], sx * b[0] + b[1], W.low, b[2], b[3], b[4])
+			_bx(W, SOLID, W.trim, sx * b[0] - b[1] - .1, sx * b[0] + b[1] + .1, b[2] - .18, b[2], b[3] - .1, b[4] + .1)
+		_panel(W, Vector2(sx * 6.75, 0), n, -3.7, 3.7, 3.0, 4.15, .02, WorldGenerator.BRICK, red)
+		for k in 5: _win(W, Vector2(sx * (4.05 + k * 1.35), 0), n, [2.25, .95, 1.5, 1.0])
+		for k in 11: _panel(W, Vector2(sx * (3.4 + k * .68), 0), n, -.03, .03, .45, 1.85, .02, PLASTER, white.darkened(.16))
+		_panel(W, Vector2(sx * 12.1, -8.3), Vector2(sx, 0), -6.6, 6.6, 3.0, 4.15, .02, WorldGenerator.BRICK, red)
+		for k in 9: _win(W, Vector2(sx * 12.1, -2.9 - k * 1.35), Vector2(sx, 0), [2.25, .95, 1.5, 1.0])
+		for x in [3.75, 6.05, 8.35]: _panel(W, Vector2(sx * x, -2.2), n, -.4, .4, 4.95, 5.45, .03, WorldGenerator.BRICK, red)
+		for x in [4.9, 7.2]: _win(W, Vector2(sx * x, -2.2), n, [4.95, .8, .5, 0.0])
+		for k in 2: _win(W, Vector2(sx * 3.05, .9 + k * 1.2), Vector2(sx, 0), [2.25, .6, 1.5, 1.0])
+	_bx(W, PLASTER, white, -3.05, 3.05, W.low, 5.8, -2.2, 3.1)
+	_bx(W, SOLID, W.trim, -3.35, 3.35, 5.8, 6.1, -2.2, 3.4)
+	_bx(W, PLASTER, white, -1.95, 1.95, 6.1, 7.0, 1.9, 2.9)
+	_bx(W, SOLID, W.trim, -2.1, 2.1, 7.0, 7.12, 1.75, 3.05)
+	_text(W, "MUSEUM", Vector2(0, 2.93), n, 6.36, .42, "arimo", Color("#c39a3e"))
+	for sx in [-1, 1]:
+		_bx(W, PLASTER, granite, sx * 2.35 - .8, sx * 2.35 + .8, W.low, .5, 3.0, 3.25)
+		_bx(W, SOLID, W.trim, sx * 2.5 - .3, sx * 2.5 + .3, .5, 5.8, 3.0, 3.22)
+	_hole(W, Vector2(0, 3.1), n, 3.2, .5, 4.6, 1.0, .03, SOLID, W.trim)
+	_portal(W, Vector2(0, 3.1), n, [.5, 2.2, 4.0, 1.0], Color("#3c4044"))
+	_hole(W, Vector2(0, 3.1), n, 1.96, 3.42, .98, 1.0, .1, 1, Color(glass, .5))
+	for x in [-.52, .52]: _panel(W, Vector2(x, 3.1), n, -.36, .36, 2.3, 3.1, .1, 1, Color(glass, .5))
+	_tread(W, -1.9, 1.9, 3.1, 4.3, .5, Color("#8f8580"))
+	for k in 3: _tread(W, -1.9, 1.9, 4.3 + k * .4, 4.7 + k * .4, .35 - k * .15, Color("#8f8580"))
+
+	# the red house of 1935
+	var R: Dictionary = part.call(W.o, W.u, Vector2(99.2, 521.5))
+	R.trim = Color("#d8cfb6")
+	R.sash = Color("#4e5a58")
+	var rows := [[1.4, 1.2, 1.7, 0.0], [4.6, 1.3, 1.7, 0.0]]
+	var hip := Color(Color("#66757c"), .5)
+	_block(R, -12.6, 12.0, -45.2, -23.2, {h = 7.4, col = red, foot = [.7, Color("#b5ae9d")], bands = [[7.1, 7.4, .35]], sides = [1, 2, 3], step = 4.2, rows = rows, roof = [hip, 2.8, .6]})
+	_block(R, -7.2, 6.5, -49.0, -45.0, {h = 6.8, col = red, foot = [.7, Color("#b5ae9d")], bands = [[6.6, 6.8, .2]], sides = [1, 2, 3], step = 4.2, rows = rows})
+	_bx(R, ROOF, hip, -7.4, 6.7, 6.8, 6.9, -49.2, -45.0)
+	_block(R, -11.6, 11.0, -23.4, -15.1, {h = 6.6, col = red, sides = [1, 3], step = 3.5, rows = [[4.4, 1.2, 1.5, 0.0]]})
+	_bx(R, ROOF, hip, -11.8, 11.2, 6.6, 6.7, -23.2, -15.1)
+
+	# the long house of 1995: its roof rises to the street in two slopes, its east end leans
+	var L: Dictionary = part.call(Vector2(115.5, 536.75), Vector2(.9865, .1636), Vector2(77.8, 530.5))
+	var pale := Color("#d0c6a8")
+	var boards := Color("#392e29")
+	var line := [Vector2(0, 9.0), Vector2(-5.6, 8.6), Vector2(-12.5, 7.4)]  # the roof from the street: [v, height]
+	var w0 := -38.2
+	var e0 := 36.6
+	g.quad(PLASTER, pale, _p(L, Vector2(e0, 0), L.low), _p(L, Vector2(w0, 0), L.low), _p(L, Vector2(w0, 0), 9.0), _p(L, Vector2(e0, 0), 9.0))
+	g.quad(PLASTER, pale, _p(L, Vector2(w0, -12.5), L.low), _p(L, Vector2(e0, -12.5), L.low), _p(L, Vector2(e0, -12.5), 7.4), _p(L, Vector2(w0, -12.5), 7.4))
+	for k in 2:
+		var a: Vector2 = line[k]
+		var b: Vector2 = line[k + 1]
+		for x in [w0, e0]: g.quad(PLASTER, pale, _p(L, Vector2(x, a.x), L.low), _p(L, Vector2(x, b.x), L.low), _p(L, Vector2(x, b.x), b.y), _p(L, Vector2(x, a.x), a.y))
+		var o: float = .3 if k else 0.0
+		var i: float = 0.0 if k else .3
+		g.quad(ROOF, sheet, _p(L, Vector2(e0 + .2, a.x + i), a.y + .06), _p(L, Vector2(w0 - .2, a.x + i), a.y + .06), _p(L, Vector2(w0 - .2, b.x - o), b.y + .06), _p(L, Vector2(e0 + .2, b.x - o), b.y + .06))
+	for b in [[-38.0, -7.0], [4.5, 36.5]]:
+		var c := Vector2((b[0] + b[1]) / 2, 0)
+		var hw: float = (b[1] - b[0]) / 2
+		_panel(L, c, n, -hw, hw, L.low, 7.0, .06, WorldGenerator.WOOD, boards)
+		for k in 9: _panel(L, c, n, -hw, hw, 6.9 - k * .95, 6.96 - k * .95, .12, SOLID, boards.lightened(.25))
+	pane.call(L, Vector2((w0 + e0) / 2, 0), n, -37.0, 37.0, 7.45, 8.6, 1.65, Color("#bdb698"))
+	pane.call(L, Vector2(9.0, -12.5), -n, -27.4, 27.4, 6.0, 7.1, 1.65, Color("#bdb698"))
+	pane.call(L, Vector2(25.5, -12.5), -n, -7.5, 7.5, .1, 5.3, 1.9, Color("#3b4144"))
+	for x in [-26.0, -22.5]: pane.call(L, Vector2(x, .1), n, -.7, .7, 0.0, 2.9, .7, Color("#6f8478"))
+	_text(L, "SMÅLANDS", Vector2(-33.4, .14), n, 5.5, .62, "arimo", Color("#ddd6c4"))
+	_text(L, "MUSEUM", Vector2(-33.4, .14), n, 4.5, .62, "arimo", Color("#ddd6c4"))
+	var west := Vector2(-1, 0)
+	_disc(L, Vector2(w0, -6.9), west, 6.7, .72, .03, Color("#8a8a78"))
+	_disc(L, Vector2(w0, -6.9), west, 6.7, .58, .05, Color("#3a444a"))
+	pane.call(L, Vector2(w0, -6.7), west, -.2, .2, 3.9, 5.6, .4, Color("#8a8a78"))
+	pane.call(L, Vector2(w0, -9.6), west, -1.3, 1.3, .1, 3.3, 1.3, Color("#4e6458"))
+	var lean := func(v: float, y: float) -> Vector3: return _p(L, Vector2(lerpf(38.2, 36.9, (y - L.low) / (8.4 - L.low)), v), y)
+	g.quad(WorldGenerator.WOOD, boards.darkened(.45), lean.call(-10.4, L.low), lean.call(-.1, L.low), lean.call(-.1, 8.4), lean.call(-10.4, 8.4))
+	for v in [-.1, -10.4]: g.quad(SOLID, pale.darkened(.2), _p(L, Vector2(e0, v), L.low), lean.call(v, L.low), lean.call(v, 8.4), _p(L, Vector2(e0, v), 8.4))
+	g.quad(ROOF, sheet, _p(L, Vector2(e0, -.1), 8.4), lean.call(-.1, 8.4), lean.call(-10.4, 8.4), _p(L, Vector2(e0, -10.4), 8.4))
+	for k in 10:
+		var y := 7.9 - k * .95
+		if y > L.low: g.quad(SOLID, Color("#6b6864"), lean.call(-10.4, y) + Vector3(L.u.x, 0, L.u.y) * .04, lean.call(-.1, y) + Vector3(L.u.x, 0, L.u.y) * .04, lean.call(-.1, y + .06) + Vector3(L.u.x, 0, L.u.y) * .04, lean.call(-10.4, y + .06) + Vector3(L.u.x, 0, L.u.y) * .04)
+	pane.call(L, Vector2(e0, -11.4), Vector2(1, 0), -.8, .8, 0.0, 6.2, .8, Color("#8a8f8c"))
+	_block(L, -7.0, 4.5, -.2, 5.9, {h = 6.7, col = pale, sides = []})  # out towards the street: pale slats before glass
+	_bx(L, ROOF, sheet, -7.1, 4.6, 6.7, 6.85, -.1, 6.0)
+	_panel(L, Vector2(-1.25, 5.9), n, -5.2, 5.2, .3, 6.3, .04, 1, Color(glass, .7))
+	for k in 20: _panel(L, Vector2(-6.4 + k * .54, 5.9), n, -.09, .09, .2, 6.4, .14, SOLID, Color("#ddd8c8"))
+	_bx(L, 1, Color(glass, .2), 27.5, 30.5, 8.4, 10.4, -8.5, -5.5)  # the lift's glass box
+	_bx(L, SOLID, pale, 27.3, 30.7, 10.4, 10.6, -8.7, -5.3)
+
+	# the glass way between them, bent on its east side
+	var way := PackedVector2Array()
+	var corners := [Vector2(99.2, 521.5), Vector2(99.7, 517.1), Vector2(100.1, 512.3), Vector2(101.7, 512.3), Vector2(102.3, 508.6), Vector2(105.7, 509.0), Vector2(105.5, 511.6), Vector2(108.8, 514.0),
+		Vector2(110.9, 516.3), Vector2(112.6, 519.7), Vector2(112.9, 523.1)]
+	for i in corners.size():
+		var b: Vector2 = corners[(i + 1) % corners.size()]
+		var k := maxi(1, roundi(corners[i].distance_to(b) / 1.3))
+		for j in k: way.append(corners[i].lerp(b, float(j) / k))
+	if Geometry2D.is_polygon_clockwise(way): way.reverse()
+	var G := {o = Vector2.ZERO, u = Vector2(1, 0), v = Vector2(0, 1), by = R.by}
+	_sheets(G, way, [R.low, 0.0, 2.6, 4.3, 4.6], func(i: int, k: int, _m: Vector2) -> Array: return [SOLID, granite] if k == 0 else [SOLID, pale] if k == 3 else [1, Color(glass, WorldGenerator._hash(i, k, 177))])
+	_lid(G, way, 4.6, Color("#8d9190"))
+	return L.by - F.by + 8.4
