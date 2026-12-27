@@ -512,5 +512,5 @@ Do not rewrite history to make an old decision look inevitable.
   - Uncertain: how it runs on a real computer. Jönköping has 2.5 times Moheda's triangles.
 - **To Växjö (2026-12-27, Experiment).** The rest of the first part: Växjö is the second larger town, 24 km from Moheda by county road 738, road 30 and the motorway 25/27. The road goes east and then south. Only road 30 is long enough to leave anything out of, so there is one cut of 2.9 km and the rest is the real road whole. Cutting the lake at Tunatorp too would make it some 2.5 km shorter; it was kept because it is the only water by road 30.
   - The country map had said 21 km for the stretch and now says 26, since the built road decides.
-  - Uncertain: how Växjö runs on a real computer. It has 5,529 buildings against Jönköping's 2,069, and takes longer to build.
+  - Uncertain: how Växjö runs on a real computer. It has 5,529 buildings against Jönköping's 2,069. Building it takes about as long (109 and 124 s in the cloud container, first time only).
 - Next: not decided. D-011's pause of new places stands for everything D-038 does not name.
