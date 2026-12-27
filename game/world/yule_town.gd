@@ -70,7 +70,7 @@ static func square(g: WorldGenerator, at: Array, taken: Dictionary) -> Variant: 
 	for r in range(6, 130, 3):
 		for i in r:
 			var q := mid + Vector2.from_angle(TAU * i / r) * r
-			if g.near_building(q.x, q.y, 4.0) or g.in_street(q, 2.6) or g._near_car(q, 3.0) or g._door_front(q, 3.0) or g._wet(q.x, q.y): continue
+			if g.near_building(q.x, q.y, 4.0) or g.in_street(q, 2.6, true, true, false) or g._near_car(q, 3.0) or g._door_front(q, 3.0) or g._wet(q.x, q.y): continue
 			if gardens.any(func(poly: PackedVector2Array) -> bool: return WorldGenerator.in_poly(q, poly)) or _crown(g, q, 3.0): continue
 			var free := true
 			for x in range(-3, 4): for z in range(-3, 4): free = free and not taken.has(Vector2i(q.floor()) + Vector2i(x, z))
@@ -97,7 +97,7 @@ static func facade(g: WorldGenerator, p: Vector2, n: Vector2) -> float:  # m str
 static func across(g: WorldGenerator, p: Vector2, n: Vector2, taken: Dictionary) -> float:  # m straight over the street to free ground for a mast, 0 if none
 	for i in range(8, int(SPAN * 2)):
 		var q := p + n * i * .5
-		if g.in_street(q, .5): continue
+		if g.in_street(q, .5, true, true, false): continue
 		if g.near_building(q.x, q.y, .8) or g._near_car(q, .6) or g._door_front(q, .5) or taken.has(Vector2i(q.floor())): return 0.0
 		return i * .5
 	return 0.0

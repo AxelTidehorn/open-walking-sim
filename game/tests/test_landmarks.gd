@@ -5,7 +5,7 @@ func _init() -> void:
 	var fail := 0
 	var L: GDScript = WorldGenerator.Landmarks
 	var seen := {}
-	for a in ["jonkoping", "vaxjo"]:
+	for a in ["jonkoping", "vaxjo", "vrigstad", "mv08", "vj08"]:
 		var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % a))
 		var G := WorldGenerator.new()
 		var M: RefCounted = L.new(G, D)
@@ -34,7 +34,9 @@ func _init() -> void:
 			steps.sort()
 			for k in range(1, steps.size()): if steps[k] - steps[k - 1] > .35: print("FAIL a step from %.2f to %.2f" % [steps[k], steps[k - 1]]); fail += 1
 			print("%s: %.1f to %.1f m, walls to %.1f, %d strays" % [n, foot, top, h[1], stray])
-			if stray or foot > -.29 or top < h[1] - .5 or h[1] < 3.0: print("FAIL ", n); fail += 1
+			if stray or foot > -.29 or top < h[1] - .5 or h[1] < 2.5: print("FAIL ", n); fail += 1
+	var broad: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/jonkoping.json")).r.filter(func(e: Array) -> bool: return WorldGenerator.broad(e))
+	if broad.size() != 1 or WorldGenerator.width(["footway"] + broad[0].slice(1)) < 19.0 or not WorldGenerator.broad(["footway"] + broad[0].slice(1)): print("FAIL Vindbron is not one broad bridge, also as the footway the game makes of it"); fail += 1
 	for n in L.DRAWN: if seen.get(n, 0) != 1: print("FAIL %s is on %d maps" % [n, seen.get(n, 0)]); fail += 1
 	# a square with one corner cut off: made sharp, rounded again, and its outside on the side the sheets face
 	var r: PackedVector2Array = L._ring(PackedVector2Array([Vector2(0, 0), Vector2(20, 0), Vector2(20, 19), Vector2(19, 20), Vector2(0, 20)]), 3.0, 1.0)

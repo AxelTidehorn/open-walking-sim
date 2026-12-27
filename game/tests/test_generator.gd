@@ -358,7 +358,9 @@ func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> b
 			if G.height(c.x, c.z) > c.y + .08: through += 1
 	ok = _check(place + ": road triangles the ground shows through by over 8 cm", through, 0) and ok
 	var in_way := 0
-	for w in W.walls: if w[0] == w[1] and G.in_street(w[0], -.3) and not G.canopy_posts.has(w[0]) and not G.road_posts.posts.any(func(it: Array) -> bool: return Vector2(it[0], it[1]) == w[0]): in_way += 1  # in_street keeps room for a sidewalk even where none is built; delineators: test_road_lines.gd
+	var on_square := {}  # a traffic sign may stand on a square's paving, but like all else not in a carriageway
+	for k in G.traffic_signs: for it in G.traffic_signs[k]: on_square[Vector2(it[0], it[1])] = true
+	for w in W.walls: if w[0] == w[1] and G.in_street(w[0], -.3, true, true, not on_square.has(w[0])) and not G.canopy_posts.has(w[0]) and not G.road_posts.posts.any(func(it: Array) -> bool: return Vector2(it[0], it[1]) == w[0]): in_way += 1  # in_street keeps room for a sidewalk even where none is built; delineators: test_road_lines.gd
 	ok = _check(place + ": posts, props and plants standing in a street", in_way, 0) and ok
 	var into := 0
 	for cell in G.tree_grid:

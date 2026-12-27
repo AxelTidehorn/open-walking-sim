@@ -1,5 +1,5 @@
 # Parks whose trees, hedges, flower beds and fountain are mapped one by one in OSM ("gardens" in the map data, tools/build_world.py). Experiment.
-# So far Rådhusparken in Jönköping: what stands where is OSM's, the fountain (Bolinders, 1866) and the flowers follow photographs on Wikimedia Commons
+# So far Rådhusparken and Hovrättstorget (_square) in Jönköping. The park: what stands where is OSM's, the fountain (Bolinders, 1866) and the flowers follow photographs on Wikimedia Commons
 # (looked at 2026-12-27, nothing taken from them). Our guesses: which trees are maples, their size, and the colours of each bed.
 class_name Gardens
 extends RefCounted
@@ -29,8 +29,51 @@ static func draw(g: WorldGenerator) -> void:
 					g.block(a, b, .45)
 		g.hedge_row(hedge, false)
 		_flowers(g, G.beds)
+		if G.has("limes"): _square(g, G); continue
 		for f in G.fountains: _fountain(g, Vector2(f[0], f[1]), f[2])
 		for q in lamps(g, G): _lamp(g, q)
+
+
+# Hovrättstorget, Jönköping: limes clipped to one long block on their stems, a low round basin, tall rust-brown masts with the square's lights, flagpoles
+static func _square(g: WorldGenerator, G: Dictionary) -> void:
+	var crown := g._hedge(false)
+	crown.append_array(MeshKit.quads([Vector3(0, .02, -.35), Vector3(2, .02, -.35), Vector3(2, .02, .35), Vector3(0, .02, .35)], [[0, 1, 2, 3], [3, 2, 1, 0]]))  # seen from below
+	var at := func(q: Vector2) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(q.x, g.height(q.x, q.y), q.y))
+	var blocks := []
+	for line in G.limes:
+		var p := WorldGenerator.pts(line)
+		var n := roundi(p[0].distance_to(p[1]) / 4.2)
+		for k in n:
+			var a := p[0].lerp(p[1], float(k) / n)
+			var b := p[0].lerp(p[1], float(k + 1) / n)
+			var m := (a + b) / 2
+			if g.in_street(m, .2, true, true, false) or g._house_dist(m, 2.2) < 2.2: continue
+			blocks.append([a.x, a.y, -(b - a).angle(), a.distance_to(b), Color(Color("#4a6b2e").lerp(Color("#3f5f2b"), WorldGenerator._hash(a.x, a.y, 507)), .94), 3.3 + .25 * WorldGenerator._hash(a.x, a.y, 508), 4.2, g.height(b.x, b.y) - g.height(a.x, a.y), 2.3])
+			g.landmarks._rings({o = m, u = Vector2.RIGHT, v = Vector2.DOWN, by = g.height(m.x, m.y)}, Vector2.ZERO, [[.17, -.2], [.12, .4], [.11, 2.6]], 6, Color("#5c5448"), 1.0, WorldGenerator.SOLID)
+			g.block(m, m, .15)
+	g.hedge_row(blocks, false, crown)
+	for q in G.masts:
+		var c := Vector2(q[0], q[1])
+		g._box(WorldGenerator.SOLID, Color("#4a2f28"), at.call(c), [-.2, .2, -.3, 2.4, -.2, .2])
+		g._box(WorldGenerator.SOLID, Color("#8a4630"), at.call(c), [-.17, .17, 2.4, 13.0, -.17, .17])
+		for y in [11.2, 12.2]:
+			g._box(WorldGenerator.SOLID, Color("#26282a"), at.call(c), [-.75, -.2, y, y + .35, -.2, .2])
+			g._box(WorldGenerator.NEON, Color("#ffe2ae"), at.call(c), [-.7, -.25, y - .03, y, -.15, .15])
+		g.out.signs.append([Vector3(q[0] - .5, g.height(q[0], q[1]) + 11.0, q[1]), 11.0, Color("#ffcf8a") * 3.0, 24.0, [], Vector3.ZERO])
+		g.block(c, c, .24)
+	for q in G.flags:
+		g._box(WorldGenerator.SOLID, Color("#e8e8e4"), at.call(Vector2(q[0], q[1])), [-.05, .05, -.2, 11.0, -.05, .05])
+		g.block(Vector2(q[0], q[1]), Vector2(q[0], q[1]), .1)
+	for f in G.fountains: _basin(g, Vector2(f[0], f[1]), f[2])
+
+
+static func _basin(g: WorldGenerator, c: Vector2, r: float) -> void:  # dark stone, 1 m high, water to its brim
+	var F := {o = c, u = Vector2.RIGHT, v = Vector2.DOWN, by = g.height(c.x, c.y)}
+	g.landmarks._rings(F, Vector2.ZERO, [[r - .12, -.3], [r - .12, .12], [r, .16], [r + .06, .95], [r + .02, 1.0], [r - .3, 1.0], [r - .34, .8]], 32, Color("#4a4d49"), 1.0, WorldGenerator.PLASTER)
+	var pool := PackedVector3Array()
+	for k in 32: for q in [Vector2.ZERO, Vector2.from_angle(k * TAU / 32), Vector2.from_angle((k + 1) * TAU / 32)]: pool.append(Vector3(q.x * (r - .25), .93, q.y * (r - .25)))
+	g.inst(pool, [c], func(q: Vector2, _i: int) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(q.x, 0, q.y)), func(_q) -> Color: return Color("#34464a"), WorldGenerator.WATER)
+	g.block(c, c, r + .1)
 
 
 static func _flowers(g: WorldGenerator, beds: Array) -> void:
