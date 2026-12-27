@@ -1069,7 +1069,7 @@ func _fortnox_arena(F: Dictionary, poly: PackedVector2Array) -> float:
 	_bx(F, SOLID, Color("#c8cac8"), -29.6, 29.6, 11.6, 11.85, -62.6, .3)
 	for y in [3.2, 5.9, 8.6]: _bx(F, SOLID, Color("#c8cac8"), -29.45, 29.45, y, y + .1, -62.5, .15)
 	for x in [-29.4, 29.4]: _bx(F, SOLID, Color("#c8cac8"), x - .1, x + .1, .3, 11.7, .02, .2)
-	for e in [[Vector2(-9, .05), Vector2(0, 1), 2.0], [Vector2(-29.35, -11), Vector2(-1, 0), 1.6]]:
+	for e in [[Vector2(-9, .17), Vector2(0, 1), 2.0], [Vector2(-29.47, -11), Vector2(-1, 0), 1.6]]:
 		_text(F, "FORTNOX", e[0], e[1], 7.6, e[2], "arimo", Color("#1f2122"))
 		_panel(F, e[0], e[1], -e[2] * 3, e[2] * 3, 7.2, 7.35, .12, SOLID, Color("#1f2122"))
 		_text(F, "ARENA", e[0], e[1], 5.55 if e[2] == 2.0 else 5.7, e[2] * .72, "arimo", Color("#1f2122"))
