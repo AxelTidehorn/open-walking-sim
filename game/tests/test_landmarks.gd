@@ -37,7 +37,7 @@ func _init() -> void:
 					continue
 				top = maxf(top, v.y)
 				foot = minf(foot, v.y)
-			var ways := {"Fortnox": [Vector2(978, 837), Vector2(958, 836), Vector2(999, 837)], "ICON": [Vector2(742, 773), Vector2(735, 757), Vector2(719, 772)]}  # one walks through under it here, not through these
+			var ways := {"Fortnox": [Vector2(978, 837), Vector2(958, 836), Vector2(999, 837)], "ICON": [Vector2(742, 773), Vector2(735, 757), Vector2(719, 772)], "Katedralskolan": [Vector2(892.3, -144.4), Vector2(905.6, -150.8), Vector2(881.3, -144.9)]}  # one walks through under it here, not through these
 			if ways.has(n):
 				var inside: Array = ways[n].map(func(q: Vector2) -> bool: return G.out.solids.any(func(p: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(q, p)))
 				if inside != [false, true, true]: print("FAIL the way under ", n, " ", inside); fail += 1
