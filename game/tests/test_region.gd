@@ -2,6 +2,7 @@ extends SceneTree
 # Regional looks (Region, #120): the held-out place is untouched, neighbours belong together, barns stand by fields, the regions differ, and the choice repeats.
 
 func _initialize() -> void:
+	var farmstead := 0
 	var ok := true
 	var share := {}
 	for a in ["moheda", "vrigstad", "jokkmokk", "bracke"]:
@@ -14,6 +15,7 @@ func _initialize() -> void:
 			ok = _check("bracke has no region: the general look", L.all(func(l: Dictionary) -> bool: return l.is_empty())) and ok
 			continue
 		ok = _check(a + ": the same again", L == Region.looks(g, D)) and ok
+		if a == "moheda": farmstead = L.filter(func(l: Dictionary) -> bool: return l.has("museum") and l.age == Region.OLD and Region.facade(l, .9)[0] == Region.RED).size()
 		var houses: Array = L.filter(func(l: Dictionary) -> bool: return l.get("kind", "") == "house")
 		var ages := [0.0, 0.0, 0.0]
 		for h in houses: ages[h.age] += 1.0 / houses.size()
@@ -33,13 +35,14 @@ func _initialize() -> void:
 		for h in houses: if WorldGenerator._hash(h.x, h.z, 30) < h.region.tile[h.age]: tile += 1.0 / houses.size()
 		share[a] = tile
 		for i in L.size():
-			if L[i].is_empty(): continue
+			if L[i].is_empty() or L[i].has("museum"): continue  # a hembygdsgård's, checked below
 			var use: String = D.b[i][3] if D.b[i].size() > 3 else ""
 			var right: bool = L[i].kind in {villa = ["house"], linked = ["house"], row = ["row"], flats = ["flats"], shed = ["shed", "barn"], farm = ["barn"], unknown = ["house", "shed", "barn"]}.get(use if use != "" else "unknown", [])
 			if not right or not (D.b[i][0] in Region.HOUSE or use == "flats"): ok = _check("%s: building %d, a %s used as %s, drawn as %s" % [a, i, D.b[i][0], use, L[i].kind], false)
 		var known: int = D.b.reduce(func(n: int, e: Array) -> int: return n + int(e.size() > 3), 0)
 		ok = _check("%s: Lantmäteriet knows %d of %d buildings" % [a, known, D.b.size()], known > .85 * D.b.size()) and ok
 	ok = _check("red tile in Småland, metal in Jokkmokk", share.moheda > .5 and share.vrigstad > .5 and share.jokkmokk < .2) and ok
+	ok = _check("Moheda's hembygdsgård: %d old red houses" % farmstead, farmstead >= 12) and ok
 	for r in Region.all().values(): for f in r.get("look", {}).get("facades", []): ok = _check("facade shares end at 1", f[-1][0] == 1.0) and ok
 	# where a place lies picks its profile: the works village before its province, nothing where nothing is known
 	for q in [["Moheda", 57.00436, 14.57281, "smaland"], ["Sälka", 67.9462, 18.2820, ""], ["Bräcke", 62.7515, 15.42, ""], ["Bovallstrand", 58.48, 11.33, "bohuslan_coast"],

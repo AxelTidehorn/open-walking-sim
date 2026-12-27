@@ -7,6 +7,7 @@ class_name Region
 # A profile: at = known places [lat, lon], reach_km around each, base = the profile it fills its gaps from, look = what is drawn here, basis = how well each part of
 # the look is known (counted, described, guess), plan = how the place is laid out (README: what of it is drawn), records = the evidence in experiments/09-regional-data/catalog.json.
 enum {OLD, MID, LATE}  # before 1940, 1940s-50s, 1960s-70s
+const FARMSTEAD := 60.0  # metres from a hembygdsgård's point to its houses
 
 const RED := "#8a3a30"
 const EARTH := 111.2  # km per degree of latitude
@@ -91,9 +92,15 @@ static func looks(g: WorldGenerator, D: Dictionary) -> Array:
 			var cell := Vector2i((c / 50.0).floor())
 			if not near.has(cell): near[cell] = []
 			near[cell].append(i)
-	for q in D.get("poi", []): if q[0] == "station": cores.append(Vector2(q[2], q[3]))
+	var farmsteads: Array[Vector2] = []  # a parish's old houses, moved together to a hembygdsgård; the map calls them public
+	for q in D.get("poi", []):
+		if q[0] == "station": cores.append(Vector2(q[2], q[3]))
+		if String(q[1]).to_lower().contains("hembygdsg"): farmsteads.append(Vector2(q[2], q[3]))
 	for i in D.b.size():
 		var use: String = D.b[i][3] if D.b[i].size() > 3 else ""
+		if use in ["", "public"] and D.b[i][0] in HOUSE and size[i] <= 300.0 and farmsteads.any(func(q: Vector2) -> bool: return q.distance_to(at[i]) < FARMSTEAD):
+			res.append({region = region, kind = "house" if size[i] >= 60.0 else "shed", known = true, museum = true, x = at[i].x, z = at[i].y, age = OLD})
+			continue
 		if not (D.b[i][0] in HOUSE or (D.b[i][0] == "apartments" and use == "flats")) or use in ["industry", "business", "public"]: res.append({}); continue
 		var c := at[i]
 		var A := size[i]
@@ -134,6 +141,7 @@ static func age_at(k: int, world: Vector2, p: Vector2, cores: Array[Vector2]) ->
 
 
 static func facade(look: Dictionary, u: float) -> Array:  # [colour, class]
+	if look.has("museum"): return [RED, "wood"]
 	if look.kind == "flats": return FLATS[int(u * FLATS.size())]
 	if look.kind == "barn": return look.region.get("barn", [RED, "wood"])
 	var table: Array = look.region.shed if look.kind == "shed" and look.region.has("shed") else look.region.facades[look.age]

@@ -1761,7 +1761,7 @@ func _buildings(D: Dictionary) -> void:
 		var own: RefCounted = churches if churches.at.has(bi) else landmarks if landmarks.at.has(bi) else null
 		if own: own.mark()
 		var look: Dictionary = looks[bi] if not poi_of.has(bi) else {}  # what the region and the block's age make of an untyped house (Region)
-		var outhouse: bool = look.get("known", false) and look.kind in ["shed", "barn"]  # it stands on its house's plot: no fence, drive or letter box of its own
+		var outhouse: bool = look.get("known", false) and (look.kind in ["shed", "barn"] or look.has("museum"))  # it stands on its house's plot: no fence, drive or letter box of its own
 		solid_look.append(look)
 		solid_edit.append(hand)
 		solid_kind.append("industrial" if type == "industrial" else "" if outhouse or (churches.at.has(bi) and not churches.at[bi].free) else "house" if A >= 25 and A <= 300 and type in ["yes", "house", "detached", "residential", "semidetached_house", "farm"] else "")
