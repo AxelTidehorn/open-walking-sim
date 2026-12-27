@@ -234,7 +234,7 @@ func _ready() -> void:
 	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cam.add_child(quad)
 	quad.layers = 2  # not seen by discoveries.gd's camera, whose own pass is on layer 3
-	cam.cull_mask &= ~4
+	cam.cull_mask &= ~12  # nor the mirrors' sun
 	quad.position = Vector3(0, 0, -1)
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
@@ -243,6 +243,10 @@ func _ready() -> void:
 	sun.shadow_bias = .05
 	sun.shadow_blur = 6.0  # soft shadow edges (with the filter quality in project.godot)
 	sun.light_angular_distance = .5  # penumbra widening with distance from the caster where the renderer does PCSS
+	sun.layers = 16
+	var plain := DirectionalLight3D.new()  # the same sun without shadows, for the car's mirrors alone (cabin.gd): the shadow map drawn again was near half of what they drew
+	plain.layers = 8
+	sun.add_child(plain)
 	ground.add_child(sun)
 	sky = Atmosphere.new(state, post, sun)
 	if shot.has("bank"): sky.bank = float(shot.bank)  # --bank=1: a shower cloud upwind, on its way; -1: downwind, drawing off

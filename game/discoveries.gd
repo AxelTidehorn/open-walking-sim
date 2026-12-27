@@ -53,7 +53,7 @@ func _init() -> void:
 	eye.positional_shadow_atlas_size = 0
 	add_child(eye)
 	cam = Camera3D.new()
-	cam.cull_mask = 0xfffff & ~2  # not the picture's own post pass (main.gd)
+	cam.cull_mask = 0xfffff & ~10  # not the picture's own post pass, nor the mirrors' sun (main.gd)
 	cam.near = .3
 	cam.environment = Environment.new()  # no glow
 	eye.add_child(cam)
