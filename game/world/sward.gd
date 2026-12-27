@@ -235,7 +235,7 @@ func _build(k: Vector2i, tile: Dictionary) -> Array:  # what grows in a cell: [g
 func _wild(g: WorldGenerator, to: Vector2, o: Vector2, xs: Array[Transform3D], cs: PackedColorArray, wxs: Array[Transform3D], wcs: PackedColorArray) -> void:
 	var side := int(CELL / WILD_SPACING)
 	var first := Vector2i((o / CELL).round()) * side
-	var mown := g.graveyards.filter(func(p: PackedVector2Array) -> bool:  # a churchyard is mown
+	var mown := (g.graveyards + g.lawns()).filter(func(p: PackedVector2Array) -> bool:  # a churchyard is mown
 		return Geometry2D.intersect_polygons(p, PackedVector2Array([o - to, o - to + Vector2(CELL, 0), o - to + Vector2(CELL, CELL), o - to + Vector2(0, CELL)])).size() > 0)
 	for j in side:
 		for i in side:

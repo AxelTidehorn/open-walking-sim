@@ -689,6 +689,15 @@ func water_sound(q: Vector2) -> float:  # how loud running water is here, 0..1, 
 	return best
 
 
+func fountain(q: Vector2) -> Vector3:  # the nearest fountain's foot, INF if there is none
+	var best := Vector3.INF
+	for t in tiles:
+		for f: Vector3 in t.gen.fountains:
+			var p := f + Vector3(t.o.x, t.y, t.o.y)
+			if not best.is_finite() or q.distance_to(Vector2(p.x, p.z)) < q.distance_to(Vector2(best.x, best.z)): best = p
+	return best
+
+
 func _apply_water(r: Array) -> void:  # [Image or null, rect, flow Image or null, its rect] from _water_image
 	RenderingServer.global_shader_parameter_set("g_flow_rect", r[3])
 	RenderingServer.global_shader_parameter_set("g_shore_rect", r[1] if r[0] else Vector4.ZERO)

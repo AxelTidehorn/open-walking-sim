@@ -18,6 +18,7 @@ var midge := 0.0  # how thick the swarms are, 0..1 (Swarm.amount)
 var leaves: Leaves
 var sward := preload("res://world/sward.gd").new()
 var smoke: Smoke
+var fountain: Fountain
 var steam := Steam.new()
 var spray: Spray
 var dust: Dust
@@ -264,6 +265,8 @@ func _ready() -> void:
 	ground.add_child(dust)
 	smoke = Smoke.new()
 	ground.add_child(smoke)
+	fountain = Fountain.new()
+	ground.add_child(fountain)
 	motes = Motes.new()
 	ground.add_child(motes)
 	prints = Footprints.new()
@@ -1196,7 +1199,7 @@ func _process(dt: float) -> void:
 		snd.house = world.house_near(player.x, player.z)
 		var wt: Array = world.near_water(Vector2(player.x, player.z))
 		var near := 0.0 if wt.is_empty() else pow(clampf(1.0 - maxf(wt[0], 0.0) / 70.0, 0.0, 1.0), 2.0)  # the midges keep close to the water
-		snd.water = world.water_sound(Vector2(player.x, player.z))  # by the width of the river or stream; a lake is still
+		snd.water = maxf(world.water_sound(Vector2(player.x, player.z)), Fountain.sound(world.fountain(Vector2(player.x, player.z)), Vector2(player.x, player.z), sky.today()))  # by the width of the river or stream; a lake is still
 		midge = Swarm.amount(sky.today(), state.hour, sky.wind.length(), sky.rain, Atmosphere.lat, near) * float(not at_wheel)  # none of them in the car
 		swarm.set_amount(midge)
 		swarm.set_ground(world.walk_height(player.x, player.z, foot), near)
@@ -1263,6 +1266,7 @@ func _process(dt: float) -> void:
 	if frame_n % 15 == 0 and map.open: map.ink(Trails.path_walked(area))
 	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z), WorldView.DRIVE_AT if car and car.driving() else WorldView.LOAD_AT)  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: smoke.update(world.chimneys, cam.position)
+	if frame_n % 15 == 0: fountain.update(world.fountain(Vector2(cam.position.x, cam.position.z)), cam.position, sky.today())
 	if frame_n % 2 == 0: steam.update(world, post, player.x, player.z, foot, sky.steam() if state.light else 0.0)
 	if frame_n % 15 == 0: leaves.update(world._at(cam.position.x, cam.position.z), cam.position, Atmosphere.wind_sound(sky.wind.length()))
 	end_frame()

@@ -252,6 +252,25 @@ def bus_lines(root, ways, nodes, inside):  # OSM's bus route relations through t
     return lines
 
 
+def in_poly(q, p):
+    c = False
+    for i in range(len(p) - 1):
+        (x1, z1), (x2, z2) = p[i], p[i + 1]
+        if (z1 > q[1]) != (z2 > q[1]) and q[0] < (x2 - x1) * (q[1] - z1) / (z2 - z1) + x1: c = not c
+    return c
+assert in_poly((1, 1), [(0, 0), (2, 0), (2, 2), (0, 2), (0, 0)]) and not in_poly((3, 1), [(0, 0), (2, 0), (2, 2), (0, 2), (0, 0)])
+
+
+def garden(name, points, ways):
+    """A park whose trees, hedges, flower beds and fountain OSM has one by one, for world/gardens.gd."""
+    shape = next(pts for t, pts in ways.values() if t.get("leisure") == "park" and t.get("name") == name)
+    lines = lambda key, kind: [pts for t, pts in ways.values() if t.get(key) == kind and pts and in_poly(pts[0], shape)]
+    mid = lambda ring: [sum(p[k] for p in ring[:-1]) / (len(ring) - 1) for k in (0, 1)]
+    round_ = [(mid(r), r) for r in lines("amenity", "fountain")]
+    return {"shape": shape, "trees": [p for t, p in points if t.get("natural") == "tree" and in_poly(p, shape)], "hedges": lines("barrier", "hedge"),
+            "beds": lines("landuse", "flowerbed"), "fountains": [[round(c[0], 1), round(c[1], 1), round(sum(math.dist(c, p) for p in r[:-1]) / (len(r) - 1), 1)] for c, r in round_]}
+
+
 def osm(path):
     if path: root = ET.parse(path).getroot()
     else:
@@ -374,13 +393,6 @@ def osm(path):
         for ring in rings(outer): add_area(key, ring, area_kind(t) if key == "areas" else None)
 
     polygon_area = lambda p: abs(sum(p[i][0] * p[i + 1][1] - p[i + 1][0] * p[i][1] for i in range(len(p) - 1))) / 2
-    def in_poly(q, p):
-        c = False
-        for i in range(len(p) - 1):
-            (x1, z1), (x2, z2) = p[i], p[i + 1]
-            if (z1 > q[1]) != (z2 > q[1]) and q[0] < (x2 - x1) * (q[1] - z1) / (z2 - z1) + x1: c = not c
-        return c
-    assert in_poly((1, 1), [(0, 0), (2, 0), (2, 2), (0, 2), (0, 0)]) and not in_poly((3, 1), [(0, 0), (2, 0), (2, 2), (0, 2), (0, 0)])
     poi_kind = lambda t: t.get("shop") and "shop" or t.get("amenity") or t.get("tourism") or t.get("railway") == "station" and "station"
     for t, p in points:
         if t.get("railway") == "signal": out["signals"].append(list(p))
@@ -409,6 +421,9 @@ def osm(path):
                                                      [241, 187], [252, 182.5], [257, 176], [256, 141]]]]
         for r in out["r"]:  # the ways over it have no surface in OSM: they were strips of gravel through the paving
             if r[0] == "footway" and not r[2] and any(in_poly(q, square) for q in r[1]): r[2] = "sett"
+        out["gardens"] = [garden("Rådhusparken", points, ways)]
+        x, z, _ = out["gardens"][0]["fountains"][0]  # gravel all the way round it, out to where OSM's lawns begin
+        out["areas"].append(["gravel", [[round(x + 14.5 * math.cos(k * math.pi / 12), 1), round(z + 14.5 * math.sin(k * math.pi / 12), 1)] for k in range(25)]])
     # bus lines through the place (traffic.gd): [number, where one end leads, its [x, z], where the other leads, its [x, z], the stops between in order
     # (none: through the place's first stop), [1 if each end is where it leaves the map, 0 if it ends in the place], the stops the other way, in its order]
     out["bus_lines"], out["bus_lines_source"] = bus_lines(root, ways, nodes, inside), "osm"

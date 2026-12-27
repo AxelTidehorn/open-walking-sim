@@ -46,6 +46,7 @@ const CROP := 22  # what grows on a field (_fields): the crop's side at a parcel
 const STAKE := 25  # a snow stake: like SOLID, out from October to May (world.gdshader, g_stakes)
 const YULE := 26  # Christmas lights (yule.gd): shown in winter (world.gdshader, g_yule)
 const NEON := 27  # lit signs (signs.gd): painted plastic by day, burning once the street lamps are; the vertex alpha says how
+const BED := 29  # summer flowers (gardens.gd): like SOLID, in the ground from June to September (world.gdshader, g_stakes)
 const CABIN := 28  # inside the player's own car (cabin.gd): an INTERIOR that moves
 const CLS := {"wood": WOOD, "brick": BRICK, "plaster": PLASTER}
 
@@ -110,6 +111,8 @@ var lamp_groups := []
 var lamp_heads := []
 var hedge_grid := {}  # Vector2i cell -> hedge segments [a, b] there, for keeping lamps out of them
 var poi := []  # OSM's named places, [kind, name, x, z]: _archetype reads them before the buildings are drawn
+var gardens := []  # parks mapped tree by tree (gardens.gd)
+var fountains: Array[Vector3] = []  # where a fountain stands
 var plot_bushes := []  # bushes inside front fences (_plots), planted with the others in _vegetation
 var geo := {}  # cls -> [PackedVector3Array, PackedColorArray]
 var out := {meshes = [], lines = [], inst = [], lamps = [], tails = [], windows = [], posts = [], glows = [], signs = [], pumps = [], solids = [], obstacles = [], walls = [], spawn = Vector3.ZERO, ducks = [], stops = [], bus_lines = [], bus_network = "", solid_h = {}, chimneys = []}  # solid_h: solid index -> [lowest ground, wall top] (_wall), for world_view.gd's sky-light map
@@ -857,6 +860,7 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("index ways")
 	poi = D.poi
 	limits = D.get("limits", [])
+	gardens = D.get("gardens", [])
 	bus_stops = D.get("stops", [])
 	churches = Churches.new(self, D)
 	landmarks = Landmarks.new(self, D)
@@ -889,6 +893,7 @@ func build(D: Dictionary) -> Dictionary:
 		_place_trees(D)
 		return out
 	halls.windows()
+	Gardens.draw(self)
 	_vegetation(D)
 	_lap("fences, vegetation")
 	_stone_walls()
@@ -2325,16 +2330,19 @@ func _plots() -> void:
 	inst(picket, fences, place, colour, WOOD).far = 220.0
 	for it in fences: out.posts.append(Vector3(it[0], height(it[0], it[1]) + 1.0, it[1]))  # the tops of the fence posts (oddities.gd)
 	_perch(fences, 1.0, .009, ["talgoxe", "blames", "domherre", "koltrast"])
-	for k in 2:  # leaning with the ground, so the top runs on down a slope
-		var g := inst(_hedge(k == 1), hedges[k], func(it: Array, _i: int) -> Transform3D:
-			var b := Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, it[5], it[6]))
-			b.x.y = it[7] / 2
-			return Transform3D(b, Vector3(it[0], 0, it[1])), colour, LEAF)
-		if g.is_empty(): continue
-		g.holed = true  # one sees through it when its leaves are down (world.gdshader)
-		g.far = 320.0
-		g.lod = MeshKit.box(0, 2.0, 0, 1.0, -.38, .38)
-		g.lod_near = 130.0
+	for k in 2: hedge_row(hedges[k], k == 1)
+
+
+func hedge_row(list: Array, wild: bool) -> void:  # pieces: [x, z, angle, length, colour, height, width, rise]
+	var g := inst(_hedge(wild), list, func(it: Array, _i: int) -> Transform3D:
+		var b := Basis(Vector3.UP, it[2]) * Basis.from_scale(Vector3(it[3] / 2, it[5], it[6]))
+		b.x.y = it[7] / 2  # leaning with the ground, so the top runs on down a slope
+		return Transform3D(b, Vector3(it[0], 0, it[1])), func(it: Array) -> Color: return it[4], LEAF)
+	if g.is_empty(): return
+	g.holed = true  # one sees through it when its leaves are down (world.gdshader)
+	g.far = 320.0
+	g.lod = MeshKit.box(0, 2.0, 0, 1.0, -.38, .38)
+	g.lod_near = 130.0
 
 
 func _add_drive(p0: Vector2, p1: Vector2) -> void:
@@ -5767,6 +5775,9 @@ var felled := []  # Vector2, by hand (edits.gd)
 var within := Rect2()  # what a sketch is of
 
 
+func lawns() -> Array: return gardens.map(func(G: Dictionary) -> PackedVector2Array: return pts(G.shape))  # the mapped parks
+
+
 func _plant_by_hand(e: Dictionary) -> void:  # as one asked, if there is ground to stand on; its crown still keeps out of the houses
 	var q := Vector2(e.at[0], e.at[1])
 	var kind: int = Edits.TREES[e.kind][1]
@@ -5778,6 +5789,7 @@ func _plant_by_hand(e: Dictionary) -> void:  # as one asked, if there is ground 
 
 func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
 	var q := Vector2(x, z)
+	if lawns().any(func(l: PackedVector2Array) -> bool: return in_poly(q, l)): return  # its trees are all mapped
 	if kind == SPRUCE and _in_sight(q): return  # low branches hide the traffic
 	for e in fence_grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), []): if seg_dist(q, e[0], e[1]) < .5 + (.7 * size if kind == SPRUCE else .25): return  # nor through a hedge or fence
 	if _near_car(q, 1.0 if kind == SPRUCE else .4): return  # a trunk (or a spruce's low branches) through a parked car
@@ -6227,6 +6239,8 @@ func _place_trees(D: Dictionary) -> void:  # where they stand, by place alone: a
 	lat = D.get("area", {}).get("lat", 57.0)
 	felled = D.get("trees", []).filter(func(e: Dictionary) -> bool: return e.get("remove", false)).map(func(e: Dictionary) -> Vector2: return Vector2(e.at[0], e.at[1]))
 	for e in D.get("trees", []): if not e.get("remove", false): _plant_by_hand(e)  # first: the others give way
+	for G in gardens:
+		for e in Gardens.trees(G): if not felled.any(func(f: Vector2) -> bool: return f.distance_to(Vector2(e.at[0], e.at[1])) < FELL): _plant_by_hand(e)
 	for t in street_trees: _plant(trees, t[0], t[1], t[2], t[3])
 	for p in out.solids:
 		if area(p) > 300: continue
@@ -6328,6 +6342,7 @@ func _vegetation(D: Dictionary) -> void:
 	for b in bushes: if _door_front(Vector2(b[0], b[1]), .7 * b[2]): b[2] = 0.0  # not before a door (#70): size 0 rather than out of the list, so the random stream is as before
 	for b in bushes: if b[2] > 0.0: block(Vector2(b[0], b[1]), Vector2(b[0], b[1]), .7 * b[2])
 	_draw_bushes(bushes)
+	var mown := lawns()
 	# weeds where a mower doesn't reach: in clumps along the road edge, never on a carriageway or out on the lawn
 	for e in D.r:
 		if _is_bridge(e): continue
@@ -6346,7 +6361,7 @@ func _vegetation(D: Dictionary) -> void:
 				var c := a + (b - a) * s / l + n * (w + .25) * side
 				for k in 3 + int(rnd() * 6):
 					var q := c + (b - a) / l * (rnd() - .5) * 1.6 + n * side * rnd() * .5
-					if not in_street(q, .1) and not _on_drive(q, .3) and not on_deck(q, .3): weeds.append([q.x, q.y, .25 + rnd() * .5])  # in_street: not on another road's carriageway or corner either
+					if not in_street(q, .1) and not _on_drive(q, .3) and not on_deck(q, .3) and not mown.any(func(l: PackedVector2Array) -> bool: return in_poly(q, l)): weeds.append([q.x, q.y, .25 + rnd() * .5])  # in_street: not on another road's carriageway or corner either
 				s += 6 + rnd() * 12
 	# reeds in stands along the river and stream edges, half in the water
 	var blade := PackedVector3Array()

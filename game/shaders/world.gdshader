@@ -420,6 +420,7 @@ void vertex(){
         float r=max(min(.034,.07*length(MODEL_MATRIX[2].xyz)),.8*g_pxk*distance((MODEL_MATRIX*vec4(c,1.)).xyz,MAIN_CAM_INV_VIEW_MATRIX[3].xyz));
         VERTEX=c+inverse(mat3(MODEL_MATRIX))*((VERTEX-c)*20.*r);
         if(INSTANCE_CUSTOM.a>=1.){float n=mod(i+floor(h1(MODEL_MATRIX[3].xz+g_o.xz)*4.),4.);lamp_c=n<1.?vec3(1.,.2,.12):n<2.?vec3(.25,.9,.3):n<3.?vec3(.3,.5,1.):vec3(1.,.75,.2);}}}}
+  if(cls==29&&g_stakes>.5)VERTEX=vec3(0.);  // summer flowers: out while the stakes are in
   if(cls==25&&g_stakes<.5)VERTEX=vec3(0.);  // snow stakes: out October to May
   if(cls==22&&instanced&&texelFetch(g_crops,ivec2(int(INSTANCE_CUSTOM.a*16.),2),0).r<.5)VERTEX=vec3(0.);  // wrapped bales only in their months
   int part=instanced&&(cls==5||cls==12)?int(COLOR.a*32.+.5):32;  // what this corner of a tree is (generator.gd _tree); 32: not one
