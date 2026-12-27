@@ -71,6 +71,7 @@ tests=(
   test_signs.gd
   test_roadside.gd
   test_dust.gd
+  test_spray.gd
   test_car.gd
   test_drive_feel.gd
   test_powertrain.gd
