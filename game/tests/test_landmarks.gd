@@ -5,7 +5,7 @@ func _init() -> void:
 	var fail := 0
 	var L: GDScript = WorldGenerator.Landmarks
 	var seen := {}
-	for a in ["jonkoping", "vaxjo", "vrigstad", "mv08", "vj08"]:
+	for a in ["jonkoping", "vaxjo", "vrigstad", "mv08", "vj08", "vj05", "vx07"]:
 		var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % a))
 		var G := WorldGenerator.new()
 		var M: RefCounted = L.new(G, D)
@@ -14,7 +14,8 @@ func _init() -> void:
 			if poly[0] == poly[-1]: poly.remove_at(poly.size() - 1)
 			G.geo.clear()
 			G.decks.clear()
-			G.out.solids.append(poly)
+			G.out.solids = [poly]
+			G.out.solid_h.clear()
 			M._draw(M.at[i], poly, 0.0, -.3)
 			var n: String = M.at[i].name
 			seen[n.to_lower()] = seen.get(n.to_lower(), 0) + 1
@@ -28,6 +29,10 @@ func _init() -> void:
 					continue
 				top = maxf(top, v.y)
 				foot = minf(foot, v.y)
+			var ways := {"Fortnox": [Vector2(978, 837), Vector2(958, 836), Vector2(999, 837)], "ICON": [Vector2(742, 773), Vector2(735, 757), Vector2(719, 772)]}  # one walks through under it here, not through these
+			if ways.has(n):
+				var inside: Array = ways[n].map(func(q: Vector2) -> bool: return G.out.solids.any(func(p: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(q, p)))
+				if inside != [false, true, true]: print("FAIL the way under ", n, " ", inside); fail += 1
 			var h: Array = G.out.solid_h[G.out.solids.size() - 1]
 			var steps := G.decks.map(func(d: Array) -> float: return d[2].call(Vector2.ZERO))  # steps one walks on: no gap in height higher than a stride
 			for d in G.decks: if n != "Kulturhuset Spira" and d[1] > .25: print("FAIL a broad tread reaches out over its neighbour: ", d[1]); fail += 1
