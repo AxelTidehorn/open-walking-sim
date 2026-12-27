@@ -1,17 +1,22 @@
-"""After tools/build_world.py mv01..mv18 (D-037): what goes over a side between two squares must cross it at the same point in both, and a bridge by the side be known to both. OSM's ways do, but where
+"""After tools/road_join.py (D-037, D-038): what goes over a side between two squares must cross it at the same point in both, and a bridge by the side be known to both. OSM's ways do, but where
 OSM lay off its place each square moved its small roads for itself (lm_buildings.py). The square further along the road gives way; the towns' data is never touched.
 
 Usage (from game/): python3 tools/road_seams.py            (changes data/mvNN.json; run again it moves nothing)
 """
 import json, math
 
-# The road from Moheda to Vrigstad (D-037), roads 126 and 30: rows of squares from Moheda's north side to Vrigstad's south side, each row moved sideways to
-# follow the road, two abreast where it slants. All in Moheda's metres and from its height zero, on its 5 m grid, so squares meet point for point; over the
-# last one the metres go over to Vrigstad's own (road_widths.py place_ll). [row, centre x]; world/areas.gd ROADS has the same.
-ROAD_HALF, ROAD_AT = 1290, [(0, -625), (1, -650), (1, 1930), (2, 2520), (3, 3685), (4, 3275), (5, 1995), (6, -1075), (6, 1505), (7, -3240), (7, -660), (8, -3515), (9, -3775),
-    (10, -3265), (11, -3050), (12, -5305), (12, -2725), (13, -5620)]
-VRIGSTAD_AT = (-5980, -38720)  # Vrigstad's centre in the same metres
+# The road from Moheda to Vrigstad (D-037, D-038), roads 126 and 30: rows of squares from Moheda's north side to Vrigstad's south side, two abreast where the road
+# slants. [row, centre x] in the game's metres (Moheda's, its zero in the middle of Moheda), on a 10 m grid so squares meet point for point. world/areas.gd ROADS has the same.
+ROAD_HALF, ROAD_AT = 1290, [(0, -625), (1, -650), (1, 1930), (2, 2520), (3, 3500), (4, 1900), (5, -490), (5, 2090), (6, -200), (7, -50)]
 ROAD = {f"mv{i + 1:02}": (x, -1300 - ROAD_HALF * (2 * row + 1)) for i, (row, x) in enumerate(ROAD_AT)}
+VRIGSTAD_AT = (-100, -23240)  # Vrigstad's centre in the same metres
+# The stretches of real country the road is put together of, south to north, chosen by road_plan.py; the first four squares are the first stretch as it is. Each moves in one piece by
+# "by" from its real place, never turned. [from where in the game (z) it goes on, by (x, z), whose metres its real place is in, the country to fetch: centre there and half width]
+PARTS = {"part0": (-1300, (0, 0), "moheda", (3500, -10330, 1290)), "part1": (-10240, (580, 2920), "moheda", (2120, -14400, 2150)), "part2": (-12720, (860, 3800), "moheda", (-60, -18040, 2600)),
+    "part3": (-15760, (3260, 8640), "moheda", (-2460, -26480, 2600)), "part4": (-19920, VRIGSTAD_AT, "vrigstad", (50, 2310, 1400))}
+# Where the railway has no partner anywhere near across the line (the main line leaves the road for Nässja there): drawn by hand between the lakes, from the line to where it is on its real
+# way again. road_join.py lays it in the squares, build_world.py --overview on the paper map
+RAIL = {"part3": [(1515, -16100), (1470, -16270), (1425, -16525), (1405, -16780), (1590, -17400), (2000, -17790), (2670, -18080), (3330, -18420), (4170, -18600), (5125, -19042)]}
 
 RANK = ["trunk", "primary", "secondary", "tertiary", "unclassified", "residential"]
 REACH = 40.0  # further apart than this are two roads, not one

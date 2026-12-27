@@ -36,7 +36,7 @@ func _run() -> void:
 	var way := _way(a, Vector2(-850, 300), a[end].o)
 	var len_ := 0.0
 	for i in way.size() - 1: len_ += way[i].distance_to(way[i + 1])
-	check(len_ > 42000.0 and len_ < 48000.0, "one road all the way, %.1f km" % (len_ / 1000.0))
+	check(len_ > 26000.0 and len_ < 30000.0, "one road all the way, %.1f km" % (len_ / 1000.0))
 	var over := {}
 	for q in way: for k in a: if maxf(absf(q.x - a[k].o.x), absf(q.y - a[k].o.y)) < a[k].half: over[k] = true
 	check(over.size() == a.size(), "it uses every square: %d of %d" % [over.size(), a.size()])
