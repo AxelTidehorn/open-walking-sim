@@ -233,7 +233,7 @@ func tick(dt: float, turned: float, kmh: float, rpm: float, hour: float, rain: f
 	pane.set_shader_parameter("wet", wet)
 	pane.set_shader_parameter("wipe", Vector3(clock, every, WIPE))
 	frame += 1
-	if frame % 2: return  # shortcut: the mirrors move at half the picture's rate; every frame if it shows on a real computer
+	if frame % 3: return  # shortcut: the mirrors move at a third of the picture's rate, for their frames cost a third more; oftener if it shows on a real computer
 	back.global_transform = global_transform * Transform3D(Basis(Vector3.RIGHT, -.03), REAR)
 	var haze = world.post.get_shader_parameter("sky_hor")
 	if haze is Vector3: back.environment.fog_light_color = Color(haze.x, haze.y, haze.z).linear_to_srgb()  # the shaders' numbers, which the engine would have made linear
@@ -1091,7 +1091,7 @@ func _mirrors() -> void:
 	back.fov = 38.0
 	back.near = .1
 	back.far = 260.0
-	back.cull_mask = 0xfffff & ~6  # neither picture's own pass (main.gd, discoveries.gd)
+	back.cull_mask = 0xfffff & ~22  # neither picture's own pass (main.gd, discoveries.gd), and the sun without shadows
 	back.environment = Environment.new()
 	back.environment.fog_enabled = true  # the picture's haze is in post.gdshader, which this one does not have
 	back.environment.fog_mode = Environment.FOG_MODE_DEPTH

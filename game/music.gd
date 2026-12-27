@@ -10,6 +10,9 @@ const MAJOR := [0, 2, 4, 7, 9]
 
 var rng := RandomNumberGenerator.new()
 var cache := {}
+var task := -1  # the place's notes being synthesised on a thread: some 30 ms each, a stutter for every new one on the game's own
+var ready_for = null  # the place (fjall) whose notes have been asked for
+var made := {}  # the thread's until the task is done
 var players: Array[AudioStreamPlayer] = []
 var pi := 0
 var step_t := 0.0
@@ -45,6 +48,7 @@ func tick(dt: float, p: Dictionary) -> void:
 	fjall = p.fjall
 	gain = lerpf(gain, (0.0 if not p.on else (.5 if p.duck else 1.0)), 1.0 - exp(-1.2 * dt))
 	if gain < .01: return
+	_ready_notes()
 	var bpm := _bpm()
 	step_t -= dt
 	if step_t <= 0.0:
@@ -108,16 +112,41 @@ func _next(night: bool) -> void:
 func _bpm() -> float: return 56.0 if fjall else 74.0
 
 
+func _ready_notes() -> void:  # every note _next can ask for here
+	if task >= 0:
+		if not WorkerThreadPool.is_task_completed(task): return
+		_wait()
+	if ready_for == fjall: return
+	ready_for = fjall
+	var base := 57 if fjall else 60
+	var want := {}
+	for i in 10: want[base + 12 * (i / 5) + (MINOR if fjall else MAJOR)[i % 5]] = true
+	for r: int in ROOTS_MINOR if fjall else ROOTS_MAJOR: for k: int in [-12, 0, 7, 15 if fjall else 16]: want[base + r + k] = true
+	var left := want.keys().filter(func(m: int) -> bool: return not cache.has(m))
+	if left: task = WorkerThreadPool.add_task(func() -> void: for m: int in left: made[m] = _note(m))
+
+
+func _wait() -> void:
+	if task < 0: return
+	WorkerThreadPool.wait_for_task_completion(task)
+	task = -1
+	cache.merge(made)
+	made = {}
+
+
+func _exit_tree() -> void: _wait()
+
+
 func _play(midi: int, db: float) -> void:
+	if not cache.has(midi): return  # not ready yet, the first second or so
 	pi = (pi + 1) % players.size()
 	var pl := players[pi]
-	pl.stream = _note(midi)
+	pl.stream = cache[midi]
 	pl.volume_db = db - 14.0 + linear_to_db(maxf(gain, .001))
 	pl.play()
 
 
-func _note(m: int) -> AudioStreamWAV:
-	if cache.has(m): return cache[m]
+static func _note(m: int) -> AudioStreamWAV:
 	var f := 440.0 * pow(2.0, (m - 69) / 12.0)
 	var n := int(R * 2.4)
 	var x := PackedFloat32Array()
@@ -136,5 +165,4 @@ func _note(m: int) -> AudioStreamWAV:
 	s.format = AudioStreamWAV.FORMAT_16_BITS
 	s.mix_rate = R
 	s.data = b
-	cache[m] = s
 	return s
