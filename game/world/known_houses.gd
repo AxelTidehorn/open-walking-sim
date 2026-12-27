@@ -18,7 +18,7 @@
 extends RefCounted
 
 const WHITE := Color("#e4e2dc")
-const BUFF := Color(.62, .47, .33, .5)
+const BUFF := Color(.68, .55, .41)
 const DARK := Color("#2f3032")
 const NIGHT := Color(.13, .14, .15, .5)
 const SUN := Color("#c9a227")
