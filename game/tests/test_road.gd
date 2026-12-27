@@ -1,12 +1,13 @@
 extends SceneTree
-# The road Moheda - Vrigstad (D-037): one unbroken road through all its squares of map, everything that goes over a side goes on at the same point and height; driven
+# The road Moheda - Vrigstad - Jönköping (D-037, D-038): one unbroken road through all its squares of map, everything that goes over a side goes on at the same point and height; driven
 # at 90 km/h over the first sides, each square is built on the thread and in place before one gets there, no frame stalls, and one's own car gets over.
 # godot --headless --script tests/test_road.gd (project imported once). The other end: test_road_vrigstad.gd
 
 const Traffic := preload("res://traffic.gd")
 const Car := preload("res://car.gd")
 const V := 90.0 / 3.6
-const CARS := ["primary", "secondary", "tertiary", "unclassified", "residential"]
+const MAIN := ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary"]
+const CARS := ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "tertiary", "unclassified", "residential"]
 var bad := 0
 var looking := 0.0  # ms the test itself spent in _drawn, not the game's
 var drawn := {}  # each piece's centre -> the corners of its roads at its sides
@@ -33,12 +34,16 @@ func _run() -> void:
 	check(Areas.pieces("jokkmokk").size() == 1 and Areas.pieces("salka").size() == 2, "other places are as they were")
 	for k in a: data[a[k].name] = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % a[k].name))
 	_sides(a)
-	var way := _way(a, Vector2(-850, 300), a[end].o)
-	var len_ := 0.0
-	for i in way.size() - 1: len_ += way[i].distance_to(way[i + 1])
-	check(len_ > 42000.0 and len_ < 48000.0, "one road all the way, %.1f km" % (len_ / 1000.0))
+	var city: Vector2 = a[a.keys().filter(func(k: Vector2i) -> bool: return a[k].name == "jonkoping")[0]].o
+	var g := _net(a)
+	var way := _way(g, Vector2(-850, 300), city)
+	var len_ := func(p: PackedVector2Array) -> float: return WorldGenerator._length(p) / 1000.0
+	check(way.size() > 0 and way[-1].distance_to(city) < 300.0, "one road all the way to Jönköping")
+	print("%.1f km to Vrigstad, %.1f km all the way" % [len_.call(_way(g, Vector2(-850, 300), a[end].o)), len_.call(way)])
+	check(len_.call(way) > 50.0 and len_.call(way) < 62.0, "and as long as it should be")
+	check(absf(len_.call(_way(g, city, Vector2(-850, 300))) - len_.call(way)) < 4.0, "and back, on the other carriageway (%.1f km)" % len_.call(_way(g, city, Vector2(-850, 300))))
 	var over := {}
-	for q in way: for k in a: if maxf(absf(q.x - a[k].o.x), absf(q.y - a[k].o.y)) < a[k].half: over[k] = true
+	for q in way: for k in a: if maxf(absf(q.x - a[k].o.x), absf(q.y - a[k].o.y)) < a[k].half + 50.0: over[k] = true  # or passes its corner, where one would see the world end without it
 	check(over.size() == a.size(), "it uses every square: %d of %d" % [over.size(), a.size()])
 	for n: String in data.keys(): if not n in ["moheda", "mv01", "mv02", "mv03"]: data.erase(n)
 	var stop := 0  # driven this far: well into the second square, before the fourth is called for
@@ -241,21 +246,34 @@ func _car(w: WorldView, way: PackedVector2Array, squares: Array) -> void:  # one
 		check(off < .3, "on the road all the way (%.2f m off it)" % off)
 
 
-func _way(a: Dictionary, from: Vector2, to: Vector2) -> PackedVector2Array:  # roads 126 and 30 over the data's own roads, from one point to another
+func _way(g: AStar2D, from: Vector2, to: Vector2) -> PackedVector2Array: return g.get_point_path(g.get_closest_point(from), g.get_closest_point(to))
+
+
+func _net(a: Dictionary) -> AStar2D:  # roads 126, 30 and the E4, from the data's own roads
 	var g := AStar2D.new()
 	var ids := {}
 	var ends := []
 	for k: Vector2i in a:
 		for r: Array in _roads(data[a[k].name], a[k]):
-			if not r[0][0] in ["primary", "secondary"]: continue
+			if not r[0][0] in MAIN: continue
+			var one := WorldGenerator.one_way(r[0])
+			var whole := WorldGenerator.pts(r[0][1])
 			for p: PackedVector2Array in r[1]:
 				var was := -1
+				if one and _backwards(p, Transform2D(0, a[k].o) * whole): p.reverse()
 				for i in p.size():
 					var key := Vector2i((p[i] * 10.0).round())
 					var side: bool = absf(maxf(absf(p[i].x - a[k].o.x), absf(p[i].y - a[k].o.y)) - a[k].half) < .01
 					if side: for e: Array in ends: if e[0].distance_to(p[i]) < 1.0: key = e[1]
 					if not ids.has(key): ids[key] = ids.size(); g.add_point(ids[key], p[i])
 					if side: ends.append([p[i], key])
-					if was >= 0 and was != ids[key]: g.connect_points(was, ids[key])
+					if was >= 0 and was != ids[key]: g.connect_points(was, ids[key], not one)
 					was = ids[key]
-	return g.get_point_path(g.get_closest_point(from), g.get_closest_point(to))
+	return g
+
+
+func _backwards(part: PackedVector2Array, whole: PackedVector2Array) -> bool:  # Clipper may turn a line round
+	var mid := (part[0] + part[1]) / 2.0
+	for i in whole.size() - 1:
+		if Geometry2D.get_closest_point_to_segment(mid, whole[i], whole[i + 1]).distance_to(mid) < .05: return (part[1] - part[0]).dot(whole[i + 1] - whole[i]) < 0.0
+	return false

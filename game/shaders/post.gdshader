@@ -169,14 +169,14 @@ vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,floa
   vec3 V=normalize(P-cam);
   vec2 fl=flow(P.xz);float ph=fract(t/3.),wa=1.-abs(2.*ph-1.);  // the ripples drift downstream as world.gdshader's patterns do
   vec2 rp=mix(ripple(P.xz-fl*fract(ph+.5)*3.,t),ripple(P.xz-fl*ph*3.,t),wa)/length(vec2(wa,1.-wa));
-  vec3 R=reflect(V,normalize(vec3(rp.x*.07,1.,rp.y*.07)));
+  vec3 R=reflect(V,normalize(vec3(rp.x*.07,1.,rp.y*.07)));R.y=abs(R.y);  // at a grazing angle a ripple would turn the ray down, and the lake mirrored its own brown
   vec3 rc=mix(sky_hor,sky_top,smoothstep(-.02,.5,R.y));
   float s=.3;bool sk=true;
   for(int i=0;i<steps;i++){vec3 q=P+R*s;vec4 h=VP*vec4(q,1.);if(h.w<=0.)break;
     vec2 qu=h.xy/h.w*.5+.5;if(qu.x<0.||qu.x>1.||qu.y<0.||qu.y>1.)break;
     float dq=texture(dep,qu).x;
-    if(!sky(dq)){float ls=length(WPOS(qu,dq)-cam),lq=length(q-cam);if(lq>ls&&lq-ls<s*.4+.3){rc=texture(scr,qu).rgb;sk=false;break;}}
-    s*=24./float(steps)*.3+1.;}  // 24 steps reach ~150 m; fewer steps stride further
+    if(!sky(dq)){vec3 H=WPOS(qu,dq);float ls=length(H-cam),lq=length(q-cam);if(H.y>P.y+.1+lq*.003&&lq>ls&&lq-ls<s*.4+.3){rc=texture(scr,qu).rgb;sk=false;break;}}
+    s*=24./float(steps)*.3+1.;}  // 24 steps reach ~150 m; fewer steps stride further; the water itself (H.y) is no hit: far off a pixel spans half a metre of it
   if(sk&&aurora>0.)rc+=northern(R,t,8,.5);
   if(sk)rc+=sun_col*sun_i*pow(max(dot(R,sun_dir),0.),150.)*4.*(.6+.8*vn(P.xz*2.5+vec2(t*.4,0.)));  // the sun on the ripples: glints that glow
   float F=mix(water_mirror,.98,pow(1.-clamp(-V.y,0.,1.),4.))*(1.-.8*step(.6,g_snow));  // Fresnel: more mirror toward the far bank; frozen and snowed over in deep winter (world.gdshader)
@@ -239,7 +239,7 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
     vec3 P=WPOS(uv,d);dist=length(P-cam);
     c=texture(scr,uv).rgb;
     if(water_rect.z>0.&&dist<300.){vec2 wu=(P.xz-water_rect.xy)*water_rect.zw;
-      if(wu.x>0.&&wu.x<1.&&wu.y>0.&&wu.y<1.&&abs(textureLod(water,wu,0.).r-P.y)<.1)c=mirror(c,P,uv,IP,IV,VP,cam,zk,zo,t,steps);}
+      if(wu.x>0.&&wu.x<1.&&wu.y>0.&&wu.y<1.&&abs(textureLod(water,wu,0.).r-P.y)<.1+dist*.003)c=mirror(c,P,uv,IP,IV,VP,cam,zk,zo,t,steps);}
     bool emis=dot(c,vec3(.3,.59,.11))>.7;  // lit windows (and lamp cores) keep more colour through the haze
     vec2 uu=uv+vec2(0.,UP/res.y);float du=texture(dep,uu).x;  // rim: the top edge of every silhouette catches the sky
     if(sky(du)||length(WPOS(uu,du)-cam)>dist*1.25+2.)c+=mix(sky_hor,sun_col,.5*sun_i)*.3*fx;

@@ -242,7 +242,7 @@ func shape(D: Dictionary) -> void:
 		var p := WorldGenerator.pts(e[1])
 		var d := (p[p.size() - 1] - p[0]).normalized()
 		var walk: bool = e[0] in ["cycleway", "footway", "path"]
-		tunnels.append([p, "walk" if walk else "road", float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (WALK_VERGE if walk else ROAD_VERGE), d, e[7] if e.size() > 7 else []])  # a road has room for sidewalks
+		tunnels.append([p, "walk" if walk else "road", float(WorldGenerator.RW.get(e[0], 3.0)) / 2 + (WALK_VERGE if walk else ROAD_VERGE), d, e[7] if e.size() > 7 and e[7] is Array else []])  # a road has room for sidewalks
 	_rail(D)
 	_roads(D)
 	_bridges(D)

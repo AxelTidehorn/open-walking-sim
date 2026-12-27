@@ -13,7 +13,7 @@ func _initialize() -> void:
 	f[50] = 3.0; w[50] = 1e6
 	var g := Terrain.even(f, w, 3e4)
 	if absf(g[50] - 3.0) > .001 or absf(g[190] - 3.8) > .05 or absf(g[150] - g[151] * 2.0 + g[152]) > .001: bad += 1; print("FAIL the even line ", g[50], " ", g[190])
-	for place: String in (OS.get_cmdline_user_args() if OS.get_cmdline_user_args() else PackedStringArray(["mv07", "mv14"])): _place(place)
+	for place: String in (OS.get_cmdline_user_args() if OS.get_cmdline_user_args() else PackedStringArray(["mv07", "mv10"])): _place(place)
 	print("FAILED" if bad else "PASS")
 	quit(1 if bad else 0)
 

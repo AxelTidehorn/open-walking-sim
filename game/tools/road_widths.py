@@ -13,11 +13,11 @@ import concurrent.futures, http.client, json, math, re, statistics, sys, time, u
 import lantmateriet as lm
 
 WMS = "https://geo-netinfo.trafikverket.se/MapService/wms.axd/NetInfo_1_10"
-CARS = ("trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "service")
-MAIN = CARS[:5]
+CARS = ("motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link", "residential", "living_street", "service")
+MAIN = CARS[:6]
 STEP = 25.0  # a sample along the road every this many metres
 NEAR = 6.0  # NVDB's line and OSM's may lie this far apart
-FLOOR = {"trunk": 5.5, "primary": 5.5, "secondary": 5.0, "tertiary": 5.0, "service": 2.5}  # narrower is a cycle path running beside it
+FLOOR = {"motorway": 6.5, "trunk": 5.5, "primary": 5.5, "secondary": 5.0, "tertiary": 5.0, "service": 2.5}  # narrower is a cycle path running beside it
 
 
 def segments(N, E, layer="Vagbredd", field="Bredd"):
@@ -143,18 +143,14 @@ def ahead(points, p):
 
 
 def place_ll(A):
-    """Local metres -> lat, lon, for a place's data (its "area"). A tile with "to" [lat, lon, x, z] lies between two places: from its south side to
-    its north side the metres go over from its own place's to those of the one there, whose centre stands at x, z (tools/build_world.py ROAD)."""
+    """Local metres -> lat, lon, for a place's data (its "area")."""
     ky, kx = 110540, 111320 * math.cos(math.radians(A["lat"]))
     ox, oz = A.get("origin", [0, 0])
-    if "to" not in A: return lambda x, z: (A["lat"] - (z + oz) / ky, A["lon"] + (x + ox) / kx)
-    lat, lon, tx, tz = A["to"]
-    k2, off = 111320 * math.cos(math.radians(lat)), tz + (lat - A["lat"]) * ky  # how much further off it stands than the first place's metres say
-    def ll(x, z):
-        t = .5 - z / (2 * A["half"])
-        a, b = (1 - t) * kx, t * k2
-        return A["lat"] - (z + oz - t * off) / ky, (x + ox + a * A["lon"] + b * lon - t * tx) / (a + b)
-    return ll
+    return lambda x, z: (A["lat"] - (z + oz) / ky, A["lon"] + (x + ox) / kx)
+
+
+def several(ask, roads):  # {id of the road: what was asked}, four roads at a time: a city has a thousand
+    with concurrent.futures.ThreadPoolExecutor(4) as pool: return dict(zip(map(id, roads), pool.map(ask, roads)))
 
 
 def add_limits(D):
@@ -162,11 +158,12 @@ def add_limits(D):
     ll = place_ll(A)
     D["limits"] = []
     known, unknown = 0, []
+    found = several(lambda r: limits([tuple(map(float, lm.sweref(*ll(x, z)))) for x, z in r[1]]), [r for r in D["r"] if r[0] in CARS[:-1] and r[3] != "tunnel"])
     for r in D["r"]:
-        if r[0] not in CARS[:7] or r[3] == "tunnel": continue
+        if r[0] not in CARS[:-1] or r[3] == "tunnel": continue
         local = [tuple(p) for p in r[1]]
         line = [tuple(map(float, lm.sweref(*ll(x, z)))) for x, z in local]
-        v, changes = limits(line)
+        v, changes = found[id(r)]
         if not v:
             unknown.append(r)
             continue
@@ -204,17 +201,18 @@ def add(D, widths=True):
     ll = place_ll(A)
     done = total = counted = posted = 0
     tunnels = [r[1] for r in D["r"] if r[3] == "tunnel"]
+    def ask(r):
+        line = [tuple(map(float, lm.sweref(*ll(x, z)))) for x, z in r[1]]
+        return width(line, FLOOR.get(r[0], 3.0)) if widths else (r[7:8] or [0])[0], *(traffic(line) if r[0] in MAIN else (0, 0))
+    found = several(ask, [r for r in D["r"] if r[0] in CARS and r[3] != "tunnel"])
     for r in D["r"]:
         if r[0] not in CARS or r[3] == "tunnel": continue
         total += 1
         if by_tunnel(r[1], tunnels):  # the underpass is shaped for the class width (terrain.gd): so are the roads over and into it
-            del r[7:]
+            r[7:] = [0, 0, 0, *r[10:]] if len(r) > 10 else []
             continue
-        line = [tuple(map(float, lm.sweref(*ll(x, z)))) for x, z in r[1]]
-        w = width(line, FLOOR.get(r[0], 3.0)) if widths else (r[7:8] or [0])[0]
-        adt, posts = traffic(line) if r[0] in MAIN else (0, 0)
-        del r[7:]
-        r += [w, adt, posts] if adt else [w] if w else []
+        w, adt, posts = found[id(r)]
+        r[7:] = [w, adt, posts, *r[10:]] if len(r) > 10 else [w, adt, posts] if adt else [w] if w else []  # after them what else is known: the map editor's word, one way
         done += w > 0
         counted += adt > 0
         posted += posts
