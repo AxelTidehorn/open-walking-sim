@@ -531,6 +531,10 @@ func show_pause() -> void:
 	_button("Galleri", func() -> void: back_to = "pause"; show_gallery(), v)
 	_button("Till startsidan", func() -> void: to_start.emit(), v)
 	_status(v)
+	if drive_mode and get_viewport_rect().size.y < 580:
+		v.add_theme_constant_override("separation", 3)
+		for child in v.get_children():
+			if child is Button: child.custom_minimum_size.y = 38
 	_show("pause")
 	resume_button.grab_focus()
 
