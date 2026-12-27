@@ -143,18 +143,10 @@ def ahead(points, p):
 
 
 def place_ll(A):
-    """Local metres -> lat, lon, for a place's data (its "area"). A tile with "to" [lat, lon, x, z] lies between two places: from its south side to
-    its north side the metres go over from its own place's to those of the one there, whose centre stands at x, z (tools/build_world.py ROAD)."""
+    """Local metres -> lat, lon, for a place's data (its "area")."""
     ky, kx = 110540, 111320 * math.cos(math.radians(A["lat"]))
     ox, oz = A.get("origin", [0, 0])
-    if "to" not in A: return lambda x, z: (A["lat"] - (z + oz) / ky, A["lon"] + (x + ox) / kx)
-    lat, lon, tx, tz = A["to"]
-    k2, off = 111320 * math.cos(math.radians(lat)), tz + (lat - A["lat"]) * ky  # how much further off it stands than the first place's metres say
-    def ll(x, z):
-        t = .5 - z / (2 * A["half"])
-        a, b = (1 - t) * kx, t * k2
-        return A["lat"] - (z + oz - t * off) / ky, (x + ox + a * A["lon"] + b * lon - t * tx) / (a + b)
-    return ll
+    return lambda x, z: (A["lat"] - (z + oz) / ky, A["lon"] + (x + ox) / kx)
 
 
 def add_limits(D):

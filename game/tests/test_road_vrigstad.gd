@@ -1,5 +1,5 @@
 extends "res://tests/test_road.gd"
-# The other end of the road (D-037): the last square goes over from Moheda's metres to Vrigstad's own, which must meet as built.
+# The other end of the road (D-037): the last square is laid in Vrigstad's own metres and must meet the town as built.
 # godot --headless --script tests/test_road_vrigstad.gd
 
 

@@ -26,6 +26,7 @@ from shapely.strtree import STRtree
 from skimage.graph import MCP_Geometric
 from skimage.morphology import skeletonize
 import lantmateriet as lm
+from road_seams import VRIGSTAD_AT
 
 # Places in the game, now or later: longitude, latitude. The first is the map's zero
 TOWNS = {"Moheda": (14.57281, 57.00436), "Vrigstad": (14.47413, 57.35462), "Växjö": (14.806, 56.879), "Jönköping": (14.162, 57.782), "Göteborg": (11.967, 57.709),
@@ -46,6 +47,7 @@ FJALL = {"Kungsleden: Abisko–Hemavan": [(17.2, 67.0), (17.45, 66.85), (16.75, 
 GATES = {"Abisko": (18.78, 68.35), "Nikkaluokta": (19.01, 67.85), "Kvikkjokk": (17.72, 66.95), "Saltoluokta": (18.51, 67.40), "Hemavan": (15.09, 65.82), "Ammarnäs": (16.21, 65.96), "Jäkkvik": (16.98, 66.39),
     "Riksgränsen": (18.13, 68.43), "Storlien": (12.10, 63.32), "Storulvån": (12.37, 63.17), "Grövelsjön": (12.31, 62.10)}  # where a road reaches them
 CORE = 2.0  # km round each place left as it is
+BUILT = {"Moheda": (0.0, 0.0), "Vrigstad": tuple(v / 1000 * s for v, s in zip(VRIGSTAD_AT, (1, -1)))}  # km east and north: where a road is built the places stand fast, and the rest of the country gives way
 def reach(d): return np.minimum(d, 8.0 * d ** .3)  # km in the game between two neighbours d km apart: 30 -> 22, 100 -> 32, 250 -> 42
 SHAPE = .02  # how much the land between resists being pressed out of shape
 GRID = 30.0  # km between the free points there
@@ -305,12 +307,12 @@ def lines(folder, ids, key):  # OSM relations -> their ways, in SWEREF km
 # ---------- the country, pressed together ----------
 def press():
     """The net of triangles: src (SWEREF km) and dst (the game's km east and north of Moheda) for the same points."""
-    src, off, body, names = [], [], [], []  # a body moves in one piece: its points' places in it are off
+    src, off, body, names, moved = [], [], [], [], []  # a body moves in one piece: its points' places in it are off
     def add(p, c, b): src.append(p); off.append(true(p, c)); body.append(b)
-    for n, c in TOWNS.items():
-        X, b = plane(*c), len(names)
-        names.append(n); add(X, c, b)
-        for k in range(8): add(X + CORE * np.array([math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)]), c, b)
+    for n, c in TOWNS.items():  # the built ones are one body: first, so that its first point is the map's zero
+        X, b = plane(*c), 0 if n in BUILT else len(names)
+        if b == len(names): names.append(n)
+        for p in [X] + [X + CORE * np.array([math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)]) for k in range(8)]: add(p, c, b); moved.append(BUILT.get(n, (0, 0)))
     areas = []
     for n, q in FJALL.items():
         P, c, b = Polygon(plane(*np.array(q).T)), np.mean(q, 0), len(names)
@@ -332,7 +334,7 @@ def press():
     lon = {n: c[0] for n, c in TOWNS.items()} | {n: np.mean(q, 0)[0] for n, q in FJALL.items()}
     A, B = [], []
     for p in sorted({tuple(sorted((int(body[t[i]]), int(body[t[i - 1]])))) for t in Delaunay(have).simplices for i in range(3) if body[t[i]] != body[t[i - 1]]}):  # every place and its neighbours, from where they are nearest
-        a, b = (np.nonzero(body == i)[0][:None if names[i] in FJALL else 1] for i in p)
+        a, b = (np.nonzero(body == i)[0][::1 if names[i] in FJALL else 9] for i in p)
         i, j = np.unravel_index((d := np.hypot(*(src[a][:, None] - src[b][None]).transpose(2, 0, 1))).argmin(), d.shape)
         A.append(a[i]); B.append(b[j])
     A, B = np.array(A), np.array(B)
@@ -371,20 +373,34 @@ def press():
         np.add.at(g, col, SHAPE * np.einsum("nij,ni->nj", P6, V / D1 - F2[:, None] / (2 * D1 ** 2) * C))
         np.add.at(M, (col[:, :, None], col[:, None, :]), SHAPE * np.einsum("nki,nkl,nlj->nij", P6, h, P6))
         return e, g, M
-    z = np.array([(src[body == i] - off[body == i]).mean(0) for i in range(N)]).ravel()  # Newton's method from the real map
-    for it in range(150):
-        e, g, M = energy(z, True)
-        M[0, 0] += 1; M[1, 1] += 1; M[np.arange(2 * N), np.arange(2 * N)] += 1e-9
-        q, step = np.linalg.solve(M, g), 1.0
-        while (e2 := energy(z - step * q)) > e - 1e-4 * step * (q @ g) and step > 1e-9: step *= .6
-        z = z - step * q
-        if e - e2 < 1e-7 * e: break
+    here, built, it, done, go = off.copy(), body[:len(moved)] == 0, 0, 0.0, .25
+    far = np.array(moved)[built]
+    real = src[:len(moved)][built] - src[0]
+    small = here[:len(moved)][built]  # where in its own circle each of the built places' points is
+    centre = np.where((far != 0).any(1)[:, None], (real - small)[(far != 0).any(1)].mean(0), 0)
+    def stand(t): off[np.nonzero(built)[0]] = small + centre * (1 - t) + far * t  # the built places on their way from their real distance to the one they have in the game
+    stand(0)
+    z = np.array([(src[body == i] - off[body == i]).mean(0) for i in range(N)]).ravel()  # Newton's method from the real map, the built places brought nearer step by step
+    while True:
+        for _ in range(60):
+            e, g, M = energy(z, True)
+            it += 1
+            M[0, 0] += 1; M[1, 1] += 1; M[np.arange(2 * N), np.arange(2 * N)] += 1e-9
+            q, step = np.linalg.solve(M, g), 1.0
+            while (e2 := energy(z - step * q)) > e - 1e-4 * step * (q @ g) and step > 1e-9: step *= .6
+            z = z - step * q
+            if e - e2 < (1e-7 if done == 1 else 1e-3) * e: break
+        if done == 1: break
+        while stand(min(1, done + go)) or energy(z) == np.inf:
+            go /= 2
+            assert go > 1e-3, "the built places do not fit"
+        done = min(1, done + go)
     dst = z.reshape(-1, 2)[body] + off
     dst -= dst[0]
     side = lambda p: np.linalg.det(np.stack([p[T[:, 1]] - p[T[:, 0]], p[T[:, 2]] - p[T[:, 0]]], 1))
     assert (side(src) * side(dst) > 0).all(), "the map folds"
     for i, n in enumerate(names[:fixed]):  # and what is to be 1:1 is
-        a, b = src[body == i], dst[body == i]
+        a, b = src[body == i][:9 if i == 0 else None], dst[body == i][:9 if i == 0 else None]
         assert np.abs(np.hypot(*(a - a[0]).T) - np.hypot(*(b - b[0]).T)).max() < 1e-6, n
     print(f"pressed in {it + 1} steps; no triangle of {len(T)} folds; the 1:1 areas are true to scale")
     return src, dst, T
