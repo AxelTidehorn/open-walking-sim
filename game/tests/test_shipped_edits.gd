@@ -6,7 +6,8 @@ func _initialize() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
 	var bad := 0
-	var places: Array = Areas.ORDER + Areas.BETWEEN.keys()
+	var places: Array = Areas.ORDER.duplicate()
+	for road: Array in Areas.ROADS: for p: Array in road: if not p[0] in places: places.append(p[0])
 	for file in DirAccess.get_files_at(Edits.shipped) if DirAccess.dir_exists_absolute(Edits.shipped) else []:
 		if file.get_extension() == "json" and not file.get_basename() in places: print("%s: no such place" % file); bad += 1
 	for place: String in args.slice(0, 1) if args.size() else places:

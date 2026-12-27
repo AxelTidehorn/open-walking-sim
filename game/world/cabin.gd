@@ -6,7 +6,7 @@ extends Node3D
 const Visor := preload("res://visor.gd")
 const Charms := preload("res://charms.gd")
 const Signs := preload("res://world/signs.gd")
-const EYE := Vector3(.36, 1.18, -.28)  # the driver's, from the middle of the car on the road
+const EYE := Vector3(.36, 1.19, -.14)  # the driver's, from the middle of the car on the road
 const BELT := .955  # the side windows' lower edge
 const SILL := .945
 const HUB := Vector3(.36, .85, .4)  # the steering wheel's middle

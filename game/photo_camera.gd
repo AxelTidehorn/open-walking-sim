@@ -178,12 +178,13 @@ func streak(cam: Camera3D, lamps: Dictionary) -> void:  # each frame, with the l
 	var seg := PackedVector4Array()
 	var lamp := PackedVector2Array()
 	for id in lamps:
-		if cam.is_position_behind(lamps[id]): continue
-		var at := cam.unproject_position(lamps[id]) / size
+		var p: Vector3 = cam.global_position + (lamps[id] - cam.position)  # where it is drawn (main.gd _near_zero)
+		if cam.is_position_behind(p): continue
+		var at := cam.unproject_position(p) / size
 		now[id] = at
 		var from: Vector2 = was.get(id, at)
 		if seg.size() == 24 or not Rect2(-.2, -.2, 1.4, 1.4).has_point(at): continue
-		var r := maxf(LAMP / (H * cam.global_position.distance_to(lamps[id])), .8 / size.y)
+		var r := maxf(LAMP / (H * cam.position.distance_to(lamps[id])), .8 / size.y)
 		var far := ((at - from) * Vector2(size.x / size.y, 1)).length()
 		seg.append(Vector4(from.x, from.y, at.x, at.y))
 		lamp.append(Vector2(r, 1.0 - exp(-burning * minf(1.0, 2.0 * r / maxf(far, .0001)))))  # a fast lamp is a shorter time on each spot

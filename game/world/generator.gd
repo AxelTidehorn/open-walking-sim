@@ -822,7 +822,10 @@ func release_build_buffers() -> void:  # once WorldView has made its meshes and 
 
 func build(D: Dictionary) -> Dictionary:
 	_lap("")
-	for e in D.r: e[0] = CLASS_AS.get(e[0], e[0])
+	D.main = {}  # where the primary roads start: the paper map draws them red (map.gd)
+	for e in D.r:
+		if e[0] in ["primary", "trunk"]: D.main[WorldGenerator.pts(e[1])[0]] = true
+		e[0] = CLASS_AS.get(e[0], e[0])
 	terrain = Terrain.new(D.height)
 	D.r = _round_bends(D.r, float(D.height.get("half", INF)))
 	cover = D.get("cover", {})
@@ -6135,7 +6138,8 @@ func _place_trees(D: Dictionary) -> void:  # where they stand, by place alone: a
 		var r: float = -terrain.x0 - 150 + rnd() * 140
 		var sz := 1.2 + rnd() * 1.1
 		var q := Vector2(cos(a) * r, sin(a) * r)
-		if not felled.any(func(f: Vector2) -> bool: return f.distance_to(q) < FELL) and not in_street(q, 1.0) and not _on_way(q, q, .7 * sz) and not _door_front(q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
+		if D.get("beside", []).any(func(s: Array) -> bool: return q.dot(s[0]) > absf(q.dot(Vector2(s[0].y, s[0].x)))): continue  # there the next square goes on, no horizon
+		if not felled.any(func(f: Vector2) -> bool: return f.distance_to(q) < FELL) and not in_street(q, 1.0) and not _in_sight(q) and not _on_way(q, q, .7 * sz) and not _door_front(q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
 	for sp in out.solids:  # flats, schools and halls (over 300 m²) had no garden trees at all: some along each long wall, by place (_hash, not the stream)
 		var p: PackedVector2Array = sp
 		if area(p) <= 300: continue
@@ -6581,7 +6585,9 @@ func _traffic_signs(D: Dictionary) -> void:
 		return false
 	var place_name := String(D.get("area", {}).get("name", ""))
 	var name_at := func(arm: Array, s: float) -> void:  # the place's name, where one of the state's roads comes into it
-		if _adt(roads[arm[2]]) > 0 and Areas.ALL.has(place_name): put.call("name " + Areas.title(place_name), arm, s, 1.0, 1.0)
+		var on := _along(pts(roads[arm[2]][1]), arm[4], arm[5], s)
+		var of := Areas.by(place_name, on[0]) if on and _adt(roads[arm[2]]) > 0 else ""
+		if of: put.call("name " + of, arm, s, 1.0, 1.0)
 	var edge := -terrain.x0 - 30
 	var rule := {}  # [junction index, arm index] -> stop or give_way
 	for ji in junction_arms.size():
@@ -6664,16 +6670,6 @@ func _traffic_signs(D: Dictionary) -> void:
 			break
 	for g: Array in Areas.SIGNPOSTS.get(place_name, []):  # which way it is to where
 		var q := Vector2(g[1], g[2])
-		if g[0] == "name":
-			for wi in roads.size():
-				var p := pts(roads[wi][1])
-				var s := _arc(p, q)
-				if s.y > 5.0 or not CARS.has(roads[wi][0]): continue
-				var on: Vector2 = _along(p, 0, 1, minf(s.x, _length(p) - .1))[1]
-				if on.dot(Areas.middle(place_name) - q) > 0.0: put.call("name " + g[3], [0.0, Vector2.ZERO, wi, 0.0, 0, 1], s.x, 1.0, 1.0)
-				else: put.call("name " + g[3], [0.0, Vector2.ZERO, wi, 0.0, p.size() - 1, -1], _length(p) - s.x, 1.0, 1.0)
-				break
-			continue
 		var best := [INF, []]
 		for j in junction_arms:
 			if j[1].size() < 3 or j[0].distance_to(q) > 60.0: continue
@@ -6689,7 +6685,7 @@ func _traffic_signs(D: Dictionary) -> void:
 			traffic_signs[kind][-1][2] += PI / 2  # it points along the arm, and is read from the road across
 			break
 	var elks := []
-	for wi in roads.size():  # a moose where the fast road goes into the forest. shortcut: a guess, the real ones are not in the open data we use; one per direction and kilometre
+	for wi in roads.size():  # a moose where the fast road goes into the forest. shortcut: a guess, the real ones are not in the open data we use; one per direction and 2.5 km
 		var e: Array = roads[wi]
 		if _adt(e) == 0 or not _level(e): continue
 		var p := pts(e[1])
@@ -6700,7 +6696,7 @@ func _traffic_signs(D: Dictionary) -> void:
 				s += 25.0
 				if c.is_empty() or _speed_at(e, c[0]) < 80 or absf(c[0].x) > edge or absf(c[0].y) > edge or _house_dist(c[0], 60.0) < 60.0: continue
 				var n := Vector2(-c[1].y, c[1].x) * 25.0
-				if not CONIFER.has(cover_at(c[0].x + n.x, c[0].y + n.y)) or not CONIFER.has(cover_at(c[0].x - n.x, c[0].y - n.y)) or elks.any(func(o: Array) -> bool: return o[1].dot(c[1]) > 0.0 and o[0].distance_to(c[0]) < 1000.0): continue
+				if not CONIFER.has(cover_at(c[0].x + n.x, c[0].y + n.y)) or not CONIFER.has(cover_at(c[0].x - n.x, c[0].y - n.y)) or elks.any(func(o: Array) -> bool: return o[1].dot(c[1]) > 0.0 and o[0].distance_to(c[0]) < 2500.0): continue
 				if put.call("moose", [0.0, Vector2.ZERO, wi, 0.0, 0 if dir > 0 else p.size() - 1, dir], s - 25.0, 1.0, 1.0): elks.append([c[0], c[1]])
 	for z in zebra_at:  # both kerbs of a crossing, just past the stripes on the far side from the junction
 		var cls: String = roads[z[3]][0]

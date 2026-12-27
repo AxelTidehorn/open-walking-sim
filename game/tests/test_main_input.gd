@@ -216,7 +216,10 @@ func _init() -> void:
 	press.call("Karta")
 	_check(m.map.open and m.touch.move == -1 and m.touch.look == -1, "Karta by touch")
 	press.call("Karta")
-	_check(not m.map.open, "Karta did not put the map away")
+	if m.map.open:  # Moheda has a second sheet, the road to Vrigstad, once it is read
+		_check(m.map.wide, "Karta did not turn the map")
+		press.call("Karta")
+	_check(not m.map.open and not m.map.wide, "Karta did not put the map away")
 	# the player's own car: E gets in only beside it, the walking keys drive it, it has to stand still before one gets out, and the save knows where it is
 	var car = m.car
 	m.act(KEY_E)

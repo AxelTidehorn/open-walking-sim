@@ -10,6 +10,8 @@ const SPACING := .36
 const WILD_SPACING := .45
 const R := 36.0  # world.gdshader SWARD_R
 const TIERS := [[11.0, 9, .032], [20.0, 5, .055], [INF, 2, .13]]  # up to so many metres off: stalks in a tuft, half their width
+const FAR := 88.0  # at the wheel, the way one is going: at R it shot up 1.4 s ahead of a car doing 90
+const BATCH := 12  # squares to a turn of the thread: one at a time could not keep up with a car (it takes 50 a second)
 const SPRIG_R := 23.0  # the shrubs are low: gone at .65 R (world.gdshader the same)
 
 var world: WorldView
@@ -18,8 +20,11 @@ var grass := TIERS.map(func(t: Array) -> ArrayMesh: return tuft(t[1], t[2]))
 var shrub := sprig()
 var patch := FastNoiseLite.new()  # seed 0: the same patches every time
 var cells := {}  # Vector2i -> [grass MultiMeshInstance3D or null, shrubs or null]
-var task := -1  # the cell being worked out on another thread: up to 70 ms on a PC, a stutter for every few steps on the walker's own
-var made := []  # what it came to: [cell, world, grass, shrubs], the last two as _grown gives them
+var task := -1  # some squares being worked out on another thread: 5-70 ms each, a stutter for every few steps on the walker's own
+var made := []  # what it came to: [cell, what grows there (_build)]; the thread's until the task is done
+var was := Vector2.ZERO  # the eye's place the frame before
+var going := Vector2.ZERO  # m/s, evened out
+var reach := R  # how far ahead it grows now
 
 
 static func tuft(stalks: int, width: float) -> ArrayMesh:  # 1 m tall, the shader scales it to the plant. UV: x a number per stalk (+1 on an ear), y the height up it
@@ -94,32 +99,30 @@ static func wild(k: int, u: float) -> int:
 func update(w: WorldView, eye: Vector3) -> void:
 	var first := w != world
 	if first:  # another place
+		_wait()
+		made.clear()
 		for m in cells.values(): for mi in m: if mi: mi.queue_free()
 		cells.clear()
 		world = w
 		mats = TIERS.map(func(_t: Array) -> ShaderMaterial: return w.material(WorldGenerator.SWARD, true, false))
 		for i in TIERS.size(): mats[i].render_priority = i - TIERS.size()
 	var p := Vector2(eye.x, eye.z)
-	var n := ceili(R / CELL)
-	var here := Vector2i((p / CELL).floor())
-	var want: Array[Vector2i] = []
-	for j in range(-n, n + 1):
-		for i in range(-n, n + 1):
-			var k := here + Vector2i(i, j)
-			if not cells.has(k) and ((Vector2(k) + Vector2(.5, .5)) * CELL).distance_to(p) < R + CELL and not _tile(k, w).is_empty(): want.append(k)  # a tile not loaded yet: later
-	want.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a - here).length_squared() < Vector2(b - here).length_squared())
-	if first or w.sync: for k in want: _place(k, _build(k, _tile(k, w)))  # before the place is shown; automation, so every run draws the same
-	elif task >= 0:
-		if WorkerThreadPool.is_task_completed(task):
-			_wait()
-			if made[1] == w and not cells.has(made[0]): _place(made[0], made[2])
-	elif not want.is_empty():
-		var k := want[0]
-		var tile := _tile(k, w)  # here, not on the thread: tiles come and go
-		task = WorkerThreadPool.add_task(func() -> void: made = [k, w, _build(k, tile)])
+	var v := (p - was) / maxf(get_process_delta_time(), .001)
+	was = p
+	going = going.lerp(v, .1) if v.length() < 70.0 else Vector2.ZERO  # faster is a jump to another place
+	reach = lerpf(R, FAR, smoothstep(6.0, 14.0, going.length()))
+	for m: ShaderMaterial in mats: m.set_shader_parameter("sward_far", reach)
+	if task >= 0 and WorkerThreadPool.is_task_completed(task): _wait()
+	if first or w.sync: for k in _want(p, w): _place(k, _build(k, _tile(k, w)))  # before the place is shown; automation, so every run draws the same
+	elif task < 0 and made.is_empty():
+		var some := _want(p, w).slice(0, BATCH).map(func(k: Vector2i) -> Array: return [k, _tile(k, w)])  # here, not on the thread: tiles come and go
+		if some: task = WorkerThreadPool.add_task(func() -> void: for q: Array in some: made.append([q[0], _build(q[0], q[1])]))
+	elif task < 0:
+		for q: Array in made.slice(0, 4): _place(q[0], q[1])  # a few a frame
+		made = made.slice(4)
 	for k: Vector2i in cells.keys():
 		var m: Array = cells[k]
-		if absi(k.x - here.x) > n + 1 or absi(k.y - here.y) > n + 1:
+		if not _near(k, p, CELL * 2.5):
 			for mi in m: if mi: mi.queue_free()
 			cells.erase(k)
 			continue
@@ -129,6 +132,24 @@ func update(w: WorldView, eye: Vector3) -> void:
 			if m[0].multimesh.mesh != grass[i]: m[0].multimesh.mesh = grass[i]
 			if m[0].material_override != mats[i]: m[0].material_override = mats[i]
 		if m[1]: m[1].visible = d < SPRIG_R + CELL * .7
+
+
+func _near(k: Vector2i, p: Vector2, more: float) -> bool:  # round you, and at the wheel further off the way you are going
+	var d := (Vector2(k) + Vector2(.5, .5)) * CELL - p
+	var l := d.length()
+	return l < R + more or (l < reach + more and d.dot(going) > l * going.length() * .6 - more)
+
+
+func _want(p: Vector2, w: WorldView) -> Array[Vector2i]:  # the squares still to be sown, the nearest first
+	var n := ceili(reach / CELL)
+	var here := Vector2i((p / CELL).floor())
+	var out: Array[Vector2i] = []
+	for j in range(-n, n + 1):
+		for i in range(-n, n + 1):
+			var k := here + Vector2i(i, j)
+			if not cells.has(k) and _near(k, p, CELL) and not _tile(k, w).is_empty(): out.append(k)  # a tile not loaded yet: later
+	out.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a - here).length_squared() < Vector2(b - here).length_squared())
+	return out
 
 
 func _wait() -> void:

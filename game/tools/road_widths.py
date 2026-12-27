@@ -142,16 +142,30 @@ def ahead(points, p):
     return best[1]
 
 
-def add_limits(D):
-    A = D["area"]
+def place_ll(A):
+    """Local metres -> lat, lon, for a place's data (its "area"). A tile with "to" [lat, lon, x, z] lies between two places: from its south side to
+    its north side the metres go over from its own place's to those of the one there, whose centre stands at x, z (tools/build_world.py ROAD)."""
     ky, kx = 110540, 111320 * math.cos(math.radians(A["lat"]))
     ox, oz = A.get("origin", [0, 0])
+    if "to" not in A: return lambda x, z: (A["lat"] - (z + oz) / ky, A["lon"] + (x + ox) / kx)
+    lat, lon, tx, tz = A["to"]
+    k2, off = 111320 * math.cos(math.radians(lat)), tz + (lat - A["lat"]) * ky  # how much further off it stands than the first place's metres say
+    def ll(x, z):
+        t = .5 - z / (2 * A["half"])
+        a, b = (1 - t) * kx, t * k2
+        return A["lat"] - (z + oz - t * off) / ky, (x + ox + a * A["lon"] + b * lon - t * tx) / (a + b)
+    return ll
+
+
+def add_limits(D):
+    A = D["area"]
+    ll = place_ll(A)
     D["limits"] = []
     known, unknown = 0, []
     for r in D["r"]:
         if r[0] not in CARS[:7] or r[3] == "tunnel": continue
         local = [tuple(p) for p in r[1]]
-        line = [tuple(map(float, lm.sweref(A["lat"] - (z + oz) / ky, A["lon"] + (x + ox) / kx))) for x, z in local]
+        line = [tuple(map(float, lm.sweref(*ll(x, z)))) for x, z in local]
         v, changes = limits(line)
         if not v:
             unknown.append(r)
@@ -187,8 +201,7 @@ def by_tunnel(line, tunnels, reach=15.0):
 def add(D, widths=True):
     """Put the facts on a place's roads, in place (build_world.py, and apply() for data already built)."""
     A = D["area"]
-    ky, kx = 110540, 111320 * math.cos(math.radians(A["lat"]))  # build_world.py's local metres
-    ox, oz = A.get("origin", [0, 0])
+    ll = place_ll(A)
     done = total = counted = posted = 0
     tunnels = [r[1] for r in D["r"] if r[3] == "tunnel"]
     for r in D["r"]:
@@ -197,7 +210,7 @@ def add(D, widths=True):
         if by_tunnel(r[1], tunnels):  # the underpass is shaped for the class width (terrain.gd): so are the roads over and into it
             del r[7:]
             continue
-        line = [tuple(map(float, lm.sweref(A["lat"] - (z + oz) / ky, A["lon"] + (x + ox) / kx))) for x, z in r[1]]
+        line = [tuple(map(float, lm.sweref(*ll(x, z)))) for x, z in r[1]]
         w = width(line, FLOOR.get(r[0], 3.0)) if widths else (r[7:8] or [0])[0]
         adt, posts = traffic(line) if r[0] in MAIN else (0, 0)
         del r[7:]

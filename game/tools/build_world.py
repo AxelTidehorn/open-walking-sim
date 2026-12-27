@@ -1,6 +1,7 @@
 """Build game/data/moheda.json: OpenStreetMap features + a terrain height grid, in local metres (x east, z south).
 
-Usage (from game/): python3 tools/build_world.py [moheda|salka] [cached.osm] > data/<area>.json
+Usage (from game/): python3 tools/build_world.py [moheda|salka|mv01..] [cached.osm] > data/<area>.json
+(--overview: the paper map's backdrop for the whole road, land cover and roads: python3 tools/build_world.py --overview > data/road_map.json)
 (--transit: only the bus stops and lines, into the existing data: python3 tools/build_world.py vrigstad --transit > /tmp/v.json && mv /tmp/v.json data/vrigstad.json)
 A further tile of a place, next to its first (Sälka along Kungsleden): python3 tools/build_world.py salka --tile=0,-1 > data/salka_0_-1.json
 A tile is the same 2 x HALF square in the place's own projection, moved by whole tiles (x east, z south), in its own local metres; it shares the
@@ -12,6 +13,8 @@ Markhöjdmodell grid 1+), the median over each grid cell. The far rings and Säl
 """
 import sys, re, json, math, struct, zlib, urllib.request, xml.etree.ElementTree as ET
 import water_fixes
+from road_widths import place_ll
+from road_seams import ROAD, ROAD_HALF, VRIGSTAD_AT
 
 AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing, source)] or None, source of the near grid)
     "moheda": (57.00436, 14.57281, 1300, 5, None, "lm"),  # as in experiments 02-04
@@ -19,14 +22,12 @@ AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid
     "vrigstad": (57.35462, 14.47413, 1300, 5, None, "lm"),  # Småland village, like Moheda; the first place built with no hand edits (D-008)
     "jokkmokk": (66.60585, 19.83793, 1300, 5, None, "lm"),  # Norrbotten, just inside the Arctic Circle
     "bracke": (62.7515, 15.4200, 1300, 5, None, "lm"),  # Jämtland: hills, a lake, a railway junction and the E14; the first place built only to test the generator on data it was not tuned on
-    # a piece of road 30 with Hjälmseryd's church, between Moheda and Vrigstad (D-037): cut where the road runs straight, 175 m from the nearest side
-    # road, and heads within 2 degrees of the towns' own ends of it, so nothing is turned; then tools/join_road.py moves it in place
-    "hjalmseryd": (57.23852, 14.51075, 1050, 5, None, "lm"),
     # STF Sälka fjällstuga on Kungsleden, 790 m. The tile is 2.4 km at 6 m from Lantmäteriet's 1 m ground model (laser, 2020); so is the first ring
     # (every 30 m, each point the same 6 m median as a tile's, so a further tile meets it exactly); each ring takes the grid step of the one inside it
     # times 5 / 3.3 / 2 and carries the mountains on; every ring's half width is a whole number of the next one's steps and of the tile grid's half steps
     "salka": (67.9462, 18.2820, 1200, 6, [(3600, 30, "lm"), (9000, 100, "terrarium"), (18000, 200, "terrarium")], "lm"),
 }
+for _k in ROAD: AREAS[_k] = AREAS["moheda"][:2] + (ROAD_HALF, 5, None, "lm")
 AREA = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in AREAS else "moheda"
 LAT0, LON0, HALF, STEP, FAR, NEAR_SRC = AREAS[AREA]
 KX, KY = 111320 * math.cos(math.radians(LAT0)), 110540
@@ -34,13 +35,16 @@ TILE = next((tuple(int(v) for v in a[7:].split(",")) for a in sys.argv if a.star
 sys.argv = [a for a in sys.argv if not a.startswith("--tile=")]
 OX, OZ = TILE[0] * 2 * HALF, TILE[1] * 2 * HALF  # the tile's centre in the first tile's metres
 if TILE != (0, 0): FAR = None
-MARGIN = {"salka": 30}.get(AREA, 0)  # height data past the tile's edge: slopes, banks and the ground's colour at the seam see the neighbour's ground
-LL = lambda x, z: (LAT0 - (z + OZ) / KY, LON0 + (x + OX) / KX)  # local metres of this tile -> lat, lon (numpy or float)
+if AREA in ROAD: OX, OZ = ROAD[AREA]
+MARGIN = 30 if AREA in ROAD or AREA in ("salka", "moheda", "vrigstad") else 0  # height data past the tile's edge: slopes, banks and the ground's colour at the seam see the neighbour's ground
+PLACE = {"name": AREA, "lat": LAT0, "lon": LON0, "tile": list(TILE), "origin": [OX, OZ]}
+if AREA == list(ROAD)[-1]: PLACE |= {"half": HALF, "to": list(AREAS["vrigstad"][:2] + VRIGSTAD_AT)}
+LL = place_ll(PLACE)  # local metres of this tile -> lat, lon (numpy or float)
 Z = 14
 
 
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "open-walking-sim-build/0.1"})
+    req = urllib.request.Request(url, headers={"User-Agent": "map-build/0.1"})
     with urllib.request.urlopen(req, timeout=120) as r: return r.read()
 
 
@@ -109,6 +113,17 @@ NMD2018 = {int(v): tuple(int(c[k:k + 2], 16) for k in (0, 2, 4)) for v, c in (e.
 TO2023 = {2: 200, 41: 411, 42: 420}
 
 
+def nmd_classes(layer, pal, e0, n1, w, h, px=10):  # w x h class codes, px metres each, from the north-west corner e0, n1 (SWEREF 99 TM)
+    import numpy as np
+    url = (f"https://geodata.naturvardsverket.se/geoserver/ows?service=WMS&version=1.1.1&request=GetMap&layers=lc-nmd:{layer}"
+           f"&styles=&srs=EPSG:3006&bbox={e0},{n1 - h * px},{e0 + w * px},{n1}&width={w}&height={h}&format=image/png")
+    _, _, rows = png_rgb(fetch(url))
+    img = np.array([list(r) for r in rows], dtype=float).reshape(h, w, 3)
+    codes, cols = np.array(list(pal)), np.array(list(pal.values()), dtype=float)
+    dist = ((img[:, :, None, :] - cols[None, None]) ** 2).sum(-1)
+    return np.where(dist.min(-1) <= 27, codes[dist.argmin(-1)], 0)  # 0: no data, or a colour that is no class (within 3 per channel)
+
+
 def nmd_cover(half, step=10):
     """Naturvårdsverket's national land cover (NMD 2023 v2.1, else 2018; 10 m, CC0) at the local grid points: the class codes, read back from the
     colours of a WMS picture (the server offers no WCS for it; its colours are off the palette by a unit or two, so the nearest wins)."""
@@ -118,14 +133,7 @@ def nmd_cover(half, step=10):
     N, E = lm.sweref(*LL(X, Zl))
     e0, n1 = math.floor(E.min() / 10) * 10 - 20, math.ceil(N.max() / 10) * 10 + 20
     w, h = (math.ceil(E.max() / 10) * 10 + 20 - e0) // 10, (n1 - math.floor(N.min() / 10) * 10 + 20) // 10
-    def classes(layer, pal):
-        url = (f"https://geodata.naturvardsverket.se/geoserver/ows?service=WMS&version=1.1.1&request=GetMap&layers=lc-nmd:{layer}"
-               f"&styles=&srs=EPSG:3006&bbox={e0},{n1 - h * 10},{e0 + w * 10},{n1}&width={w}&height={h}&format=image/png")
-        _, _, rows = png_rgb(fetch(url))
-        img = np.array([list(r) for r in rows], dtype=float).reshape(h, w, 3)
-        codes, cols = np.array(list(pal)), np.array(list(pal.values()), dtype=float)
-        dist = ((img[:, :, None, :] - cols[None, None]) ** 2).sum(-1)
-        return np.where(dist.min(-1) <= 27, codes[dist.argmin(-1)], 0)  # 0: no data, or a colour that is no class (within 3 per channel)
+    classes = lambda layer, pal: nmd_classes(layer, pal, e0, n1, w, h)
     cls = classes("LC.LandCoverRaster.Bas.2023.v2.x", NMD)
     if (cls == 412).mean() > .9:  # an all-white picture is no data, not a glacier
         sys.stderr.write("NMD 2023 has no data here; NMD 2018 instead\n")
@@ -241,10 +249,17 @@ def bus_lines(root, ways, nodes, inside):  # OSM's bus route relations through t
 def osm(path):
     if path: root = ET.parse(path).getroot()
     else:
-        (la0, lo0), (la1, lo1) = LL(-HALF, HALF), LL(HALF, -HALF)
-        bb = f"{lo0:.5f},{la0:.5f},{lo1:.5f},{la1:.5f}"
+        c = [LL(x, z) for x in (-HALF, HALF) for z in (-HALF, HALF)]
+        bb = f"{min(q[1] for q in c):.5f},{min(q[0] for q in c):.5f},{max(q[1] for q in c):.5f},{max(q[0] for q in c):.5f}"
         root = ET.fromstring(fetch(f"https://api.openstreetmap.org/api/0.6/map?bbox={bb}"))
-    xz = lambda n: (round((float(n.get("lon")) - LON0) * KX - OX, 1), round(-(float(n.get("lat")) - LAT0) * KY - OZ, 1))
+    def xz(n):
+        lat, lon = float(n.get("lat")), float(n.get("lon"))
+        x, z = (lon - LON0) * KX - OX, -(lat - LAT0) * KY - OZ
+        if "to" in PLACE:  # place_ll the other way: it is all but a shift, so a few rounds find it
+            for _ in range(4):
+                la, lo = LL(x, z)
+                x, z = x + (lon - lo) * KX, z - (lat - la) * KY
+        return round(x, 1), round(z, 1)
     tags = lambda e: {t.get("k"): t.get("v") for t in e.findall("tag")}
     inside = lambda p, m=0: abs(p[0]) <= HALF + m and abs(p[1]) <= HALF + m
     nodes, points = {}, []
@@ -261,7 +276,7 @@ def osm(path):
         for n, (k, pts) in enumerate(mended):
             ways[wet[n][1] if n < len(wet) else f"fix{n}"] = ({"natural": "water"} if k == "water" else {"waterway": k}, pts)
 
-    out = {"b": [], "r": [], "water": [], "river": [], "stream": [], "rail": [], "platform": [], "forest": [], "areas": [], "signals": [], "towers": [], "poi": [], "ctl": [], "stops": []}
+    out = {"b": [], "r": [], "water": [], "river": [], "stream": [], "rail": [], "platform": [], "forest": [], "areas": [], "signals": [], "towers": [], "poi": [], "ctl": [], "stops": [], "refs": []}
     def add_area(key, pts, kind=None):
         if len(pts) >= 4 and pts[0] == pts[-1] and any(map(inside, pts)): out[key].append([kind, pts] if kind else pts)
     def clip_idx(pts):  # ways keep only the runs near the area, plus one point beyond each end; the ground ends at HALF
@@ -298,6 +313,9 @@ def osm(path):
             v = re.match(r"\d+", t.get("maxspeed", ""))  # km/h, 0 unknown; huvudled: priority_road=designated (signed; yes_unposted is not)
             rule = [int(v.group()) if v else 0, 1 if t.get("priority_road") == "designated" else 0]
             for run in clip(pts): out["r"].append([t["highway"], run, s, kind, t.get("name", "")] + rule)  # the name: local knowledge rules in the generator (Storgatan)
+            if t["highway"] in ("trunk", "primary", "secondary") and t.get("ref"):  # the road's number, for the paper map: one a kilometre
+                for p in pts:
+                    if inside(p, -100) and not any(q[0] == t["ref"].split(";")[0] and math.dist(q[1:], p) < 1000 for q in out["refs"]): out["refs"].append([t["ref"].split(";")[0], *p])
         elif t.get("natural") == "water": add_area("water", pts)
         elif t.get("waterway") in ("river", "stream", "ditch", "canal") and t.get("tunnel") != "yes":
             key = "river" if t["waterway"] in ("river", "canal") else "stream"
@@ -445,10 +463,41 @@ def bridge_untagged(roads, rivers, half=8.0):
 assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", "", ""]], [[[-10, 0], [10, 0]]])] == ["", "bridge", ""]
 
 
-BASE = json.load(open(f"data/{AREA}.json"))["height"]["base_masl"] if TILE != (0, 0) else None  # a further tile shares the first one's zero
+BASE = json.load(open(f"data/{'moheda' if AREA in ROAD else AREA}.json"))["height"]["base_masl"] if TILE != (0, 0) or AREA in ROAD else None  # a further tile shares the first one's zero
 LM_CREDIT = "; building types, and buildings OSM lacks: Byggnader © Lantmäteriet, CC-BY-4.0"
 OSM_ONLY = "--osm-only" in sys.argv  # map data afresh, the ground and land cover kept from data/<area>.json (no Lantmäteriet or NMD calls)
 TRANSIT = "--transit" in sys.argv  # only the bus stops and lines afresh, written into data/<area>.json as it is (the rest of the world unchanged)
+if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country round the road Moheda-Vrigstad, where no square is built: roughly, in Moheda's metres
+    import base64, numpy as np, lantmateriet as lm
+    X0, Z0, STEP_, W, H = -11500, -45000, 50, 400, 980
+    xs, zs = np.meshgrid(X0 + STEP_ * np.arange(W), Z0 + STEP_ * np.arange(H))
+    N, E = lm.sweref(*place_ll({"lat": LAT0, "lon": LON0})(xs, zs))
+    e0, n1 = math.floor(E.min() / 50) * 50 - 50, math.ceil(N.max() / 50) * 50 + 50
+    cls = nmd_classes("LC.LandCoverRaster.Bas.2023.v2.x", NMD, e0, n1, int(E.max() - e0) // 50 + 2, int(n1 - N.min()) // 50 + 2, 50)
+    cls = cls[np.floor((n1 - N) / 50).astype(int), np.floor((E - e0) / 50).astype(int)]
+    cls = np.where(cls > 255, 0, cls).astype(np.uint8)  # heath and bare ground are paper white on a town's map
+    ways = {}
+    x_deg, z_deg = lambda x: LON0 + x / KX, lambda z: LAT0 - z / KY
+    for i in range(math.floor(x_deg(X0) * 20), math.ceil(x_deg(X0 + W * STEP_) * 20)):
+        for j in range(math.floor(z_deg(Z0 + H * STEP_) * 20), math.ceil(z_deg(Z0) * 20)):
+            if not -7500 < (i / 20 + .025 - LON0) * KX - np.interp(-(j / 20 + .025 - LAT0) * KY, [-38720, -33000, -20000, -9500, 0], [-5980, -4500, -1500, 4000, -600]) < 7500: continue  # nearer the road only
+            root = ET.fromstring(fetch(f"https://api.openstreetmap.org/api/0.6/map?bbox={i / 20:.3f},{j / 20:.3f},{(i + 1) / 20:.3f},{(j + 1) / 20:.3f}"))
+            at = {n.get("id"): ((float(n.get("lon")) - LON0) * KX, -(float(n.get("lat")) - LAT0) * KY) for n in root.iter("node")}
+            for w in root.iter("way"):
+                t = {q.get("k"): q.get("v") for q in w.findall("tag")}
+                kind = t.get("highway") if t.get("highway") in ("trunk", "primary", "secondary", "tertiary", "unclassified") else "rail" if t.get("railway") == "rail" and not t.get("service") else None
+                if kind: ways[w.get("id")] = [kind, t.get("ref", "").split(";")[0], [at[q.get("ref")] for q in w.findall("nd")]]
+    def thin(p, tol=8.0):  # Douglas-Peucker
+        if len(p) < 3: return p
+        (ax, az), (bx, bz) = p[0], p[-1]
+        L = math.hypot(bx - ax, bz - az)
+        d = [abs((bx - ax) * (z - az) - (bz - az) * (x - ax)) / L if L else math.dist((x, z), p[0]) for x, z in p[1:-1]]
+        k = max(range(len(d)), key=d.__getitem__) + 1
+        return thin(p[:k + 1], tol)[:-1] + thin(p[k:], tol) if d[k - 1] > tol else [p[0], p[-1]]
+    json.dump({"cover": {"x0": X0, "z0": Z0, "step": STEP_, "n": W, "z": base64.b64encode(zlib.compress(cls.tobytes(), 9)).decode()},
+        "ways": [[k, ref, [[round(x), round(z)] for x, z in thin(p)]] for k, ref, p in ways.values()],
+        "attribution": "Map data © OpenStreetMap contributors, ODbL. Land cover: Nationella marktäckedata © Naturvårdsverket, CC0"}, sys.stdout, separators=(",", ":"), ensure_ascii=False)
+    sys.exit()
 if "--buildings" in sys.argv:  # only what each building is (Lantmäteriet's Byggnader, lm_buildings.py), written into data/<area>.json as it is
     import lm_buildings
     old = json.load(open(f"data/{AREA}.json"))
@@ -475,7 +524,7 @@ if TRANSIT:
     for k in ("stops", "bus_lines", "bus_lines_source", "bus_network"): old[k] = out[k]
     json.dump(old, sys.stdout, separators=(",", ":"))
     sys.exit()
-out["area"] = {"name": AREA, "lat": LAT0, "lon": LON0, "tile": list(TILE), "origin": [OX, OZ]}
+out["area"] = PLACE
 if OSM_ONLY:
     old = json.load(open(f"data/{AREA}.json" if TILE == (0, 0) else f"data/{AREA}_{TILE[0]}_{TILE[1]}.json"))
     for k in ("height", "cover", "far"):

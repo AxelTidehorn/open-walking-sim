@@ -130,8 +130,8 @@ func _init(world_: WorldView) -> void:
 	world.root.add_child(self)
 
 
-func _sides(t: Dictionary) -> Array:  # [z, 1 south or -1 north] of the piece's sides where a road goes on into the next piece (Areas.ROADS)
-	return [1, -1].filter(func(s: int) -> bool: return world.avail.has(t.k + Vector2i(0, s))).map(func(s: int) -> Array: return [s * t.half, s])
+func _sides(t: Dictionary) -> Array:  # [which way out, how far] of the piece's sides where a road goes on into the next piece (Areas.beside)
+	return [] if world.fjall_place else Areas.beside(world.avail, t.k).map(func(s: Array) -> Array: return [s[0], t.half] + s.slice(1))
 
 
 func add_tile(t: Dictionary) -> void:  # a piece of road that came in while driving: its streets are worked out on a thread (a town's take 60-100 ms) and joined on in tick
@@ -160,7 +160,7 @@ static func _streets(g: WorldGenerator, o: Vector2, sides: Array) -> Dictionary:
 				on.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(w[1][i - 1]) < b.distance_to(w[1][i - 1]))
 				p.append_array(PackedVector2Array(on))
 			p.append(w[1][i])
-		for s in sides: p = _cut(p, s[0], s[1])
+		for s in sides: p = _cut(p, s)
 		for i in p.size() - 1:
 			if not p[i].is_finite() or not p[i + 1].is_finite(): continue
 			var a := _key(p[i] + o)
@@ -170,19 +170,25 @@ static func _streets(g: WorldGenerator, o: Vector2, sides: Array) -> Dictionary:
 				if not net.has(k): net[k] = {p = (p[i] if k == a else p[i + 1]) + o, to = []}
 			var v := g._speed_at(w[3], (p[i] + p[i + 1]) / 2) / 3.6  # the limit in m/s, 0 unknown
 			net[a].to.append({k = b, cls = w[0], w = w[2], v = v, adt = g._adt(w[3])})
-			for q in [p[i], p[i + 1]]: if sides.any(func(s: Array) -> bool: return absf(q.y - s[0]) < .001) and not _key(q + o) in cut: cut.append(_key(q + o))
+			for q in [p[i], p[i + 1]]: if sides.any(func(s: Array) -> bool: return absf(q.dot(s[0]) - s[1]) < .001) and not _key(q + o) in cut: cut.append(_key(q + o))
 			net[b].to.append({k = a, cls = w[0], w = w[2], v = v, adt = g._adt(w[3])})
 	var here: Array = g.out.get("stops", []).map(func(st: Array) -> Array: return [st[0] + o.x, st[1] + o.y] + st.slice(2))
 	return {nodes = net, cut = cut, stops = here, lines = _lines(g, o, net, here)}
 
 
-static func _cut(p: PackedVector2Array, z: float, sign_: int) -> PackedVector2Array:  # the part of a way inside z; INF where it is broken off
+static func _cut(p: PackedVector2Array, s: Array) -> PackedVector2Array:  # the part of a way inside a side (_sides) where the next piece lies; INF where it is broken off
 	var out := PackedVector2Array()
+	var u := Vector2(absf(s[0].y), absf(s[0].x))
+	var on := func(q: Vector2) -> bool: return q.dot(u) > s[2] and q.dot(u) < s[3]
 	for i in p.size():
-		if i > 0 and (p[i].y - z) * (p[i - 1].y - z) < 0.0:
-			var at := p[i - 1].lerp(p[i], (z - p[i - 1].y) / (p[i].y - p[i - 1].y))
-			out.append(Vector2(at.x, z))
-		out.append(p[i] if (p[i].y - z) * sign_ <= 0.0 else Vector2.INF)
+		if not p[i].is_finite(): out.append(p[i]); continue
+		if i > 0 and p[i - 1].is_finite():
+			var a: float = p[i - 1].dot(s[0]) - s[1]
+			var b: float = p[i].dot(s[0]) - s[1]
+			if a * b < 0.0:
+				var at := p[i - 1].lerp(p[i], a / (a - b))
+				if on.call(at): out.append(at * u + s[0] * s[1])
+		out.append(Vector2.INF if p[i].dot(s[0]) > s[1] and on.call(p[i]) else p[i])
 	return out
 
 

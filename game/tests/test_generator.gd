@@ -52,7 +52,7 @@ func _init() -> void:
 		if not WorldGenerator.in_poly(c, sp) or edge < 1.0 or (px.r > 0.0 and px.g < .995): held += 1  # an L-shaped footprint's centre can lie outside it or by an edge, which the map rounds to its 1 m texels
 	ok = _check("houses held by the sky-light map", held, W.solids.size()) and ok
 	ok = _check("open ground at the sky-light map's corner", int(aimg.get_pixel(0, 0).r * 100), 0) and ok
-	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 533) and ok  # 2026-12-26: other lamps beside the cabinets (534 before); 2026-12-25: no turning circles in the middle of a street; 2026-12-22 (D-013): the draws start over at every house (539 before); 2026-12-22: Lantmäteriet's missing buildings, roads put right; 2026-12-21: houses stepped back off the road, no plot slivers under .5 m; 2026-12-20 (#51): about two in five free driveways get a car (424 before); 2026-12-19: the bus shelter on the OSM platform
+	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 531) and ok  # 2026-12-26: even roads, two parked cars fewer (533 before); other lamps beside the cabinets (534 before); 2026-12-25: no turning circles in the middle of a street; 2026-12-22 (D-013): the draws start over at every house (539 before); 2026-12-22: Lantmäteriet's missing buildings, roads put right; 2026-12-21: houses stepped back off the road, no plot slivers under .5 m; 2026-12-20 (#51): about two in five free driveways get a car (424 before); 2026-12-19: the bus shelter on the OSM platform
 	# fields (Crops, Experiment): parcels on the arable land, every crop grown here, crop edges and bales built
 	var F: Dictionary = W.get("fields", {})
 	var seeds: PackedVector4Array = F.get("seeds", PackedVector4Array())
@@ -164,7 +164,7 @@ func _init() -> void:
 	ok = _check("turning circles at dead ends", G.turning_circles, 20) and ok  # 22 before 2026-12-25: two lay in the middle of a street, where its points are 20 cm apart
 	var signs := 0
 	for k in G.traffic_signs: signs += G.traffic_signs[k].size()
-	ok = _check("traffic signs (give way, speed limits where they change, zebra crossings)", signs, 94) and ok  # 2026-12-26: place names, a signpost and moose signs (87 before); 2026-12-25: bends rounded off (85 before)
+	ok = _check("traffic signs (give way, speed limits where they change, zebra crossings)", signs, 92) and ok  # 2026-12-26: a moose sign every 2.5 km, not every km (94 before); place names, a signpost and moose signs (87 before); 2026-12-25: bends rounded off (85 before)
 	# where a plot's driveway crosses a sidewalk, the kerb is lowered (2 cm over the carriageway, 6 cm over the ground)
 	var walk_top := {}  # metre cell -> sidewalk vertices there
 	var rv: PackedVector3Array = G.geo[WorldGenerator.ROAD][0]

@@ -184,11 +184,17 @@ static func _revs(v: float, pulling: bool) -> float:  # shortcut: it changes gea
 func sit(dt: float, cam: Camera3D, player: Dictionary, was: float, hour: float, rain: float, shake: Vector3) -> void:  # the driver's eyes, after the car has moved; was: its yaw before
 	var ahead: float = c.yaw + PI
 	player.yaw = ahead + clampf(wrapf(player.yaw + c.yaw - was - ahead, -PI, PI), -LOOK, LOOK)
-	cam.transform = c.node.transform * Transform3D(Basis.from_euler(Vector3(player.pitch, player.yaw - c.yaw, 0) + shake), Cabin.EYE)
+	seat(cam, c.node, cabin, Transform3D(Basis.from_euler(Vector3(player.pitch, player.yaw - c.yaw, 0) + shake), Cabin.EYE))
 	player.x = cam.position.x
 	player.z = cam.position.z
 	var bend: float = feel.bend(c.speed) if feel else DriveFeel.curvature(steer, c.speed)
 	cabin.tick(dt, atan(bend * 2.53) * RATIO, absf(c.speed) * 3.6, c.rpm, hour, rain)
+
+
+static func seat(cam: Camera3D, node: Node3D, inside: Node3D, eye: Transform3D) -> void:  # the camera at eye in the car
+	cam.transform = node.transform * eye
+	var turned := node.basis.inverse()  # both places are rounded, to 4 mm at Vrigstad from Moheda: the inside keeps to the eye, or it shook
+	inside.transform = Transform3D(turned * cam.basis, turned * (cam.position - node.position)) * eye.affine_inverse()
 
 
 func _hits(p: Vector2, yaw: float, foot: float) -> bool:  # would it stand in something there: a house, a fence, a post, another car, water, or off the map

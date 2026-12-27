@@ -24,7 +24,7 @@ void vertex() {
 	p.y += .2 + (.5 + 1.1 * h1(h * 71.)) * (1. - exp(-.7 * t));
 	p.xz += g_wind * t * .07 + (vec2(h1(h * 37.), h1(h * 53.)) - .5) * 1.6 * (1. - exp(-t));
 	float sz = .9 + (2.2 + 1.6 * h1(h * 19.)) * (1. - exp(-.6 * t));
-	fade = INSTANCE_CUSTOM.z * smoothstep(0., .02, age) * pow(1. - age, 1.3) * 1.1 * smoothstep(1.5, 7., distance(p, INV_VIEW_MATRIX[3].xyz));  // not a screen of dots right before the eye
+	fade = INSTANCE_CUSTOM.z * smoothstep(0., .02, age) * pow(1. - age, 1.3) * 1.1 * smoothstep(3.5, 8., distance(p, INV_VIEW_MATRIX[3].xyz));  // not a screen of dots right before the eye
 	toward = pow(max(dot(normalize(p - INV_VIEW_MATRIX[3].xyz), g_sun_dir), 0.), 4.) * (1. - smoothstep(.4, .9, g_cover));
 	vec4 vc = VIEW_MATRIX * vec4(p, 1.);
 	vc.xy += VERTEX.xy * sz * step(.001, INSTANCE_CUSTOM.z);
