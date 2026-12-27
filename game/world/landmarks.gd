@@ -283,9 +283,11 @@ func _text(F: Dictionary, text: String, q: Vector2, n: Vector2, y: float, cap: f
 func _tread(F: Dictionary, x0: float, x1: float, v0: float, v1: float, y: float, col: Color) -> void:  # one step or landing in front of the house, to walk on
 	_bx(F, PLASTER, Color(col, .5), x0, x1, F.low - .6, y, v0, v1)
 	var along := x1 - x0 > v1 - v0
-	var a := Vector2(x0, (v0 + v1) / 2) if along else Vector2((x0 + x1) / 2, v0)
-	var b := Vector2(x1, (v0 + v1) / 2) if along else Vector2((x0 + x1) / 2, v1)
-	g.decks.append([PackedVector2Array([_w(F, a), _w(F, b)]), (v1 - v0 if along else x1 - x0) / 2, WorldGenerator.deck_y.bind({y = F.by + y}, g.terrain)])
+	var w := v1 - v0 if along else x1 - x0
+	var k := ceili(w / .45)  # in narrow strips: a deck's ends are round, and one broad one would reach half its width out over the steps beside it
+	for i in k:
+		var c := (v0 if along else x0) + (i + .5) * w / k
+		g.decks.append([PackedVector2Array([_w(F, Vector2(x0, c) if along else Vector2(c, v0)), _w(F, Vector2(x1, c) if along else Vector2(c, v1))]), w / k / 2, WorldGenerator.deck_y.bind({y = F.by + y}, g.terrain)])
 
 
 # Växjö teater (1849), after three photographs. Our guesses: the long sides beyond the middle, and the back.

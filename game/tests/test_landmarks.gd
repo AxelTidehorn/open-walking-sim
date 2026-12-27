@@ -30,6 +30,7 @@ func _init() -> void:
 				foot = minf(foot, v.y)
 			var h: Array = G.out.solid_h[G.out.solids.size() - 1]
 			var steps := G.decks.map(func(d: Array) -> float: return d[2].call(Vector2.ZERO))  # steps one walks on: no gap in height higher than a stride
+			for d in G.decks: if n != "Kulturhuset Spira" and d[1] > .25: print("FAIL a broad tread reaches out over its neighbour: ", d[1]); fail += 1
 			steps.sort()
 			for k in range(1, steps.size()): if steps[k] - steps[k - 1] > .35: print("FAIL a step from %.2f to %.2f" % [steps[k], steps[k - 1]]); fail += 1
 			print("%s: %.1f to %.1f m, walls to %.1f, %d strays" % [n, foot, top, h[1], stray])
