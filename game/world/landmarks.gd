@@ -1039,7 +1039,7 @@ func _telekonsult(F: Dictionary, poly: PackedVector2Array) -> float:
 	F.worn = 2
 	var red := Color("#6e2622")
 	var white := Color("#cfd2d1")
-	_barrel(F, -32.9, 32.9, -97.7, 0, 9.0, 6.5, white, Color(Color("#9ba1a2"), .5), [3.8, PLASTER, Color(Color("#a39b8d"), .5)])
+	_barrel(F, -32.9, 32.9, -97.7, 0, 9.0, 6.5, white, Color(Color("#9ba1a2"), .5), [3.8, PLASTER, Color("#a39b8d")])
 	for s in [-1, 1]: for i in 17:
 		var v := -.6 - i * 6.03
 		_bx(F, SOLID, red, s * 32.9 - .25, s * 32.9 + .25, 3.8, 9.0, v - .22, v + .22)
@@ -1266,7 +1266,7 @@ func _aula(F: Dictionary, poly: PackedVector2Array) -> float:
 	F.worn = 4
 	F.trim = Color("#d6d6d0")
 	F.sash = Color("#d6d6d0")
-	var concrete := Color(Color("#aeaba1"), .5)
+	var concrete := Color("#aeaba1")
 	var white := Color("#dcdcd6")
 	var glass := Color("#3f4642")
 	var post := Color("#3f5566")
@@ -1341,7 +1341,7 @@ func _aula(F: Dictionary, poly: PackedVector2Array) -> float:
 	# the bell on the yard
 	var bell := _own_floor(F, Vector2(12.5, 34))
 	for x in [12.05, 12.95]:
-		_bx(bell, PLASTER, Color(Color("#8f8a80"), .5), x - .09, x + .09, F.low, 4.7, 33.8, 34.2)
+		_bx(bell, PLASTER, Color("#8f8a80"), x - .09, x + .09, F.low, 4.7, 33.8, 34.2)
 		g.block(_w(F, Vector2(x, 33.8)), _w(F, Vector2(x, 34.2)), .1)
 	_bx(bell, SOLID, Color("#4d6a5c"), 11.9, 13.1, 4.7, 4.78, 33.7, 34.3)
 	_bx(bell, SOLID, Color("#4a4d4a"), 12.1, 12.9, 4.4, 4.5, 33.95, 34.05)
