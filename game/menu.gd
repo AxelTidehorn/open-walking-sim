@@ -37,7 +37,7 @@ const DRIVE_MODES := {
 }
 var drive_mode := ""  # empty where there is no car
 var has_save := false
-const VERSION := "70"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "71"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []
