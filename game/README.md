@@ -4,7 +4,7 @@ Status: Prototype (D-005, Active Prototype Development). Features are built and 
 
 ## What it is
 
-Four places (choose via New walk → place picker): Moheda and Vrigstad in Småland, Jokkmokk in Norrbotten, and Sälka, on the Kungsleden trail in Lapland above the tree line (Experiment; two 2.4 km tiles so far, more along the trail to come, D-007). Moheda generated in Godot from OSM data and a terrain model, drawn in the accepted haze look, walkable on PC and iPad.
+Five places (choose via New walk → place picker): Moheda, Vrigstad and Jönköping (Experiment) in Småland, Jokkmokk in Norrbotten, and Sälka, on the Kungsleden trail in Lapland above the tree line (Experiment; two 2.4 km tiles so far, more along the trail to come, D-007). Moheda generated in Godot from OSM data and a terrain model, drawn in the accepted haze look, walkable on PC and iPad.
 
 ## Current product focus
 
@@ -20,8 +20,9 @@ When changing this prototype, prioritise features that improve being there, disc
 | `data/vrigstad.json`, `data/jokkmokk.json` | Two more towns built by the same `tools/build_world.py` with no hand edits (one `AREAS` line each) to measure how well the generator copes with a place it was not tuned for (Experiment; docs/BASELINE_01_VRIGSTAD_JOKKMOKK.md) |
 | `tools/review_views.py`, `tests/review.sh` | Standard viewpoints of a place picked from its data, rendered in the Mobile renderer: `tests/review.sh godot <area> <dir>`. A camera stands outside every footprint, 2.5 m from walls, and sees the top of its target over the buildings in between (heights from map levels; terrain and trees not checked, #65). `<dir>/views.jsonl` gives per view the pose, the pose the old rule would have used and why it was replaced, or `none`; `tests/test_review_views.py` checks it on made-up places  The poses know only the map: a `--at` that lands in a parked car or a hedge steps out to the nearest free spot (`main.gd`). |
 | `tools/lantmateriet.py` | Reads Lantmäteriet's Markhöjdmodell grid 1+ (1 m, bare ground from laser scanning, RH2000) from its cloud-optimised GeoTIFFs on dl1.lantmateriet.se without GDAL (range requests, deflate, float predictor, SWEREF99 TM); needs numpy and a Geotorget login that has ordered the product (in the cloud environment: network secrets for api.lantmateriet.se and dl1.lantmateriet.se). Retries the odd 403 the server gives |
-| `data/mv01.json` ... `mv10.json` | The 10 squares of road between Moheda and Vrigstad (D-038), 2.58 km each, not in the menu. Heights as measured, except near the four joins |
-| `tools/road_plan.py`, `tools/road_join.py` | Which stretches of a real road to leave out, and how what is left is joined (D-038, Experiment; "The road Moheda-Vrigstad" below) |
+| `data/jonkoping.json` | The first town of a size (D-038, Experiment): 2,069 buildings between Vättern, Munksjön and the hills to the west; "Jönköping" below |
+| `data/mv01.json` ... `mv10.json`, `vj01.json` ... `vj09.json` | The squares of road between Moheda and Vrigstad and on to Jönköping (D-038), 2.58 km each, not in the menu. Heights as measured, except near the joins |
+| `tools/road_plan.py`, `tools/road_join.py` | Which stretches of a real road to leave out, and how what is left is joined (D-038, Experiment; "The road Moheda-Vrigstad" and "The road on to Jönköping" below) |
 | `data/road_map.json` | The country round that road for the paper map: land cover every 50 m and the roads |
 | `tools/sweden_map.py`, `tools/sweden_map.json` | The country as the game is to have it (D-038, Experiment; the built places stand fast in it, `BUILT`): where every place, main road, railway, river and lake lies when the land between the places is shrunk; `Warp(*map["mesh"])` turns any real point into the game's. `python3 tools/sweden_map.py <download folder> [picture.png]`; roads NVDB (CC0), water NMD (CC0), railways and rivers © OpenStreetMap contributors, ODbL |
 | `tools/road_seams.py` | After building the squares: a road that goes over a side is made to cross it at the same point and as wide in both, and a bridge close by is known to both. The bigger road never gives way; the towns' data is not touched |
@@ -75,8 +76,8 @@ When changing this prototype, prioritise features that improve being there, disc
 | `tests/test_edits_roads.gd` | Edited streets: sidewalk, trees and bays on the side asked for and clear of driveways, islands clear of driveways, side streets and the cars' lanes; damaged entries refused; the editor picks, changes, draws, drags and undoes (Vrigstad) |
 | `tests/test_ditches.gd` | Ditches: none across a way or by a house, one surface without steps where the grid gets finer, water in spring and not in a dry summer (Moheda) |
 | `tests/test_car.gd` | One's own car: a free place by a street, goes, turns, reverses and stops, never into a house, saved and back. Another place: `-- vrigstad` |
-| `tests/test_road.gd` | The road between towns: every road over a side meets in the data of all 12 squares, one unbroken road from Moheda to Vrigstad, each square in place before one gets there, road and ground meeting as built, and one's own car driven over three sides |
-| `tests/test_road_vrigstad.gd` | The same at Vrigstad's end, where the projection changes |
+| `tests/test_road.gd` | The road between towns: every road over a side meets in the data of all 22 squares, one unbroken road from Moheda to Jönköping and back on the other carriageway, each square in place before one gets there, road and ground meeting as built, and one's own car driven over three sides |
+| `tests/test_road_vrigstad.gd`, `tests/test_road_jonkoping.gd` | The same at Vrigstad's and Jönköping's ends, where the projection changes; the second also builds Jönköping |
 | `tests/test_grade.gd` | A road has an even line: how far the wheel track leaves a straight line over 10 m. Another place: `-- mv05` |
 | `tests/test_near_zero.gd` | What is drawn stays near zero 39 km from the start, and the car's inside does not shake there |
 | `tests/test_sward.gd` | The grass keeps ahead of a car doing 90 km/h |
@@ -298,12 +299,23 @@ Eleven lenses, chosen from a list sorted by focal length (O or the Objektiv butt
 ```sh
 cd game && python3 tools/build_world.py mv01 > data/mv01.json  # ... mv04, which are as they are
 python3 tools/build_world.py part0 > /tmp/road/part0.json  # ... part4, some minutes each; then
-python3 tools/road_join.py /tmp/road  # writes mv05 and on
+python3 tools/road_join.py vrigstad /tmp/road  # writes mv05 and on
 python3 tools/road_seams.py  # changes data/mvNN.json
 python3 tools/build_world.py --overview > data/road_map.json
 ```
 
 In the container, headless: a square is in place with 600-1100 m left to go to it, worst frame 24 ms. On the first drive the squares are built as one goes and kept on disk (D-036). Not measured on a real computer.
+
+**The road on to Jönköping (D-038, Experiment, 2026-12-27).** 26 km from Vrigstad's middle to Jönköping's (53 in reality, to the edge of town): road 30 past Svenarum and Hok to Stigamo, where it comes out on the E4, and the motorway past Torsvik to the Ljungarum junction and into town. Four stretches, three joins, 9 squares (`vj01`-`vj09`); `LEGS` in `tools/road_seams.py` says what belongs to which leg. New in the joining: a river that crosses a join is evened out like a road, a motorway's two carriageways are moved together and each meets its own, and a town at the far end stands at whatever height the road brings it to. The E4 from Vaggeryd comes from land that is left out, so south of Stigamo it bends off west and out of the square (`OFF`), made up over 900 m. To make it again: `build_world.py north0` ... `north3`, then `road_join.py jonkoping <folder>` and `road_seams.py`.
+
+**Motorways and one-way roads (Experiment, 2026-12-27).** A road's twelfth field is 1 if it is driven only the way it is drawn (OSM `oneway`, roundabouts, motorways). Cars keep to it: nobody turns in from its end, and one that has driven it out at the edge of the map is gone instead of coming back the wrong way (`against` in `traffic.gd`). A motorway's carriageway is 11 m unless NVDB says otherwise, with two lanes, a narrow shoulder on the left and a wide one on the right; the traffic keeps to the slow lane. Ramps are roads of the class they lead to, one lane and at most 6 m where NVDB gives no width. Not there yet: overtaking, guard rails and the wire between the carriageways, motorway signs, and one-way signs in towns. Only Jönköping and the squares `vj` have the field; the older places' data does not say.
+
+**Jönköping (Experiment, 2026-12-27).** Built by the same tool as the small towns. What a larger town needed:
+- *Laid ground in the middle* (`_find_city`, `_city_ground`): where the land cover has little but houses, ways and hard ground 250 m each way (72 % of the land, `CITY`), what lies between the houses is asphalt instead of lawn, but not in parks and churchyards. No other place reaches the limit (Jokkmokk .70, Moheda .59), so they are as they were.
+- *Heights of houses*: OSM knows the storeys of about 200 of 2,069. Blocks of flats, shops and public buildings over 150 m² without them get the middle one of the three nearest known (`build_world.py`), when a place has more than 100 known. A guess; Lantmäteriet's surface model would give each its real height but has to be ordered first.
+- *A lake larger than the map* (Vättern) is fetched whole and cut 200 m outside the square. In the game it goes on from the edge to the horizon (`_open_water`, where no square lies beside) and no trees stand in it.
+- *Water seen far off*: past 40 to 100 m the mirror in `post.gdshader` hit the water itself and showed its raw brown. It now passes over what lies at the water's level, with room for the depth's error; past 290 m `world.gdshader` mirrors the sky alone. This holds for all water in every place.
+- `build_world.py` reads the heights strip by strip (a stretch of road took 8 GB of memory) and `road_widths.py` asks for four roads at a time.
 
 **Far from where one started (Experiment, 2026-12-26).** The place one starts in is zero, and Vrigstad lies 23 km from it (39 when this was made). There 32-bit numbers step by 4 mm: the dials shook some 7 pixels and surfaces near the eye got their normals wrong. So everything drawn hangs under one node (`main.gd ground`) that moves in steps of 1024 m to keep near zero (`_near_zero`), and the shaders get the distance as `g_o` and add it where the place itself counts: patterns, lamps, water. Every script goes on in the world's own metres. **A new shader must add `g_o` to a position it uses as a place, and a script must not compare `global_position` with a place in the world.** The inside of the car is laid out from the eye (`car.gd seat`), so it keeps still. `tests/test_near_zero.gd`.
 
@@ -315,7 +327,7 @@ In the container, headless: a square is in place with 600-1100 m left to go to i
 - A road with 70 km/h or more (`OPEN_ROAD`) has no sidewalk or kerb, houses or not: an edge line and packed gravel instead. Below that nothing has changed. Delineators stand where the sidewalk was in the way before (Hjälmseryd 38 to 67).
 - Street lamps (`_lit`): such a road is lit only where three houses stand within 50 m, at a bus stop and where the state's roads meet; it was lit every 30 m through the forest before. Larger roads (`secondary`) under 70 km/h have lamps too now: Vrigstad's and Jokkmokk's main streets had none. Where the real lamps stand is not in the open data we use, so this is a guess.
 - A power line beside counted country roads over open ground (`_road_line`), 7 m from the edge, a pole every 45 m, never fewer than three. Also a guess.
-- Signs: the place's name where a counted road comes in from 70 km/h or more; signposts and names written down per piece in `Areas.SIGNPOSTS` (the side roads' names are NVDB's, layer `Vagvisning`; along the road itself they say Moheda and Vrigstad, where it goes here); a moose where a road of 80 or more goes through forest, a guess.
+- Signs: the place's name where a counted road comes in from 70 km/h or more; signposts and names written down per piece in `Areas.SIGNPOSTS` (the side roads' names are NVDB's, layer `Vagvisning`; along the road itself they say Moheda, Vrigstad and Jönköping, where it goes here); a moose where a road of 80 or more goes through forest, a guess.
 - A car park, or a yard of gravel drawn by hand, with no house within 60 m is a rest place: P sign, two picnic tables and a bin. A bench stands where a footpath ends by the water, far from houses.
 
 The two places to stop are ordinary edits (`data/edits/mv05.json`, `mv09.json`, D-013), so the map data is untouched and they can be moved in the file: a car park by road 30 with a path to a forest tarn (invented, by real water), and Hjälmseryd church's car park (real, a point in OSM; its shape is ours). A tree of the forest on the horizon can now be felled by an edit like any other. `tests/test_roadside.gd` checks all of it on these squares.

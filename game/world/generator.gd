@@ -334,7 +334,7 @@ func ground_kind(x: float, z: float) -> String:  # what the feet meet, for the s
 	var q := Vector2(x, z)  # the whole carriageway and the sidewalk (s[4]) sound alike
 	for s in seg_grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), []):
 		if seg_dist(q, s[0], s[1]) < maxf(1.5, seg_w(s) / 2) + s[4]: return "road"
-	return "road" if yards.any(func(p: PackedVector2Array) -> bool: return in_poly(q, p)) else "grass"
+	return "road" if in_city(q) or yards.any(func(p: PackedVector2Array) -> bool: return in_poly(q, p)) else "grass"
 
 
 # on a carriageway, a sidewalk (where its road may have one), a path or a junction corner, or within m of the ways' edges:
@@ -450,8 +450,9 @@ static func _round_bends(R: Array, half: float) -> Array:
 # a road's width: the national road database's where build data carries it (tools/road_widths.py, the eighth field), else its class's
 static func width(e: Array) -> float:
 	if e.size() == 4: return e[2]  # a drive_ways entry: [class, polyline, width, road]
+	if motorway(e): return clampf(float(e[7]), 9.0, 12.0) if e[7] > 0 else 11.0
 	if e.size() > 7 and e[3] != "tunnel" and e[7] > 0: return clampf(float(e[7]), 2.5, 9.0)  # 9: a 10 m stretch left a face over its junction (Moheda); a tunnel's eighth field is its crossing (terrain.gd)
-	return float(RW.get(e[0], 3.0))
+	return minf(RW.get(e[0], 3.0), 6.0 if one_way(e) else INF)  # one lane, as a motorway's ramps
 
 
 func seg_w(s: Array) -> float:  # the width of the road a seg_grid entry is a piece of
@@ -639,7 +640,7 @@ func _rough_grass() -> void:
 		for c in _cells(r): lots.get_or_add(c, []).append(pp)
 	var put := func(q: Vector2, much: float) -> void:
 		for pp in lots.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []): if in_poly(q, pp): return
-		if in_street(q, .08) or _door_front(q, .1) or _wet(q.x, q.y) or on_deck(q, .3) or yards.any(func(p: PackedVector2Array) -> bool: return in_poly(q, p)): return
+		if in_street(q, .08) or _door_front(q, .1) or _wet(q.x, q.y) or on_deck(q, .3) or in_city(q) or yards.any(func(p: PackedVector2Array) -> bool: return in_poly(q, p)): return
 		weeds.append([q.x, q.y, (.16 + .4 * much) * (.6 + .8 * _hash(q.x, q.y, 122))])
 	var along := func(a: Vector2, b: Vector2, n: Vector2, off: float, much: float) -> void:  # tufts on the side n of a-b, thick in some places and gone in others
 		var steps := ceili(a.distance_to(b) / .5)
@@ -770,7 +771,7 @@ func _lap(phase: String) -> void:
 
 # OSM road classes Moheda has none of, drawn as the nearest class the rules know (Experiment, D-008): a through road is a secondary, a pedestrian street
 # or steps a footway, a race track a track. Without it every rule that looks a class up (RW, plots, sidewalks) fails on a town with a primary road.
-const CLASS_AS := {primary = "secondary", trunk = "secondary", pedestrian = "footway", steps = "footway", raceway = "track"}
+const CLASS_AS := {primary = "secondary", trunk = "secondary", motorway = "secondary", motorway_link = "secondary", trunk_link = "secondary", primary_link = "secondary", secondary_link = "tertiary", tertiary_link = "tertiary", pedestrian = "footway", steps = "footway", raceway = "track"}
 
 
 # The buildings, plots, fences and ways in around a point, by the same rules as the town itself, for the map editor: a second or less.
@@ -824,11 +825,13 @@ func build(D: Dictionary) -> Dictionary:
 	_lap("")
 	D.main = {}  # where the primary roads start: the paper map draws them red (map.gd)
 	for e in D.r:
-		if e[0] in ["primary", "trunk"]: D.main[WorldGenerator.pts(e[1])[0]] = true
+		if e[0] in ["primary", "trunk", "motorway"]: D.main[WorldGenerator.pts(e[1])[0]] = true
+		if e[0] == "motorway" and one_way(e): e[11] = 2
 		e[0] = CLASS_AS.get(e[0], e[0])
 	terrain = Terrain.new(D.height)
 	D.r = _round_bends(D.r, float(D.height.get("half", INF)))
 	cover = D.get("cover", {})
+	_find_city(D)
 	_parcels(D)
 	if sketch: terrain.only = within.grow(40)
 	terrain.shape(D)
@@ -2868,8 +2871,10 @@ func _roads(D: Dictionary) -> void:
 			continue
 		_drape(poly, q[1], q[2], q[3])
 	_platforms(D.platform)
+	_city_ground()
 	_lap("roads: areas")
 	if geo.has(WATER): _water_colour(lakes_from)
+	_open_water(D)
 	_lap("roads: water colour")
 
 
@@ -3355,6 +3360,107 @@ func _walk_round(A: Array, B: Array, q: Vector2) -> Array:  # round a corner or 
 static func _stones(kind: String, along: Vector2) -> Color: return Color(fposmod(along.angle(), PI) / PI, STONES[kind], 0, .5)
 
 
+# The middle of a city (Experiment, D-038): where the land cover has little but houses, ways and other hard ground (NMD 51-53) for 250 m each way, what is not
+# green there is laid ground between the houses, not lawn. No town smaller than Jönköping reaches CITY: Jokkmokk comes to .70, Moheda to .59.
+const CITY := .72
+const CITY_R := 25  # cells each way
+var city := PackedFloat32Array()  # by the land cover's points, 0-1, laid from .5; empty in a place with none
+
+func _find_city(D: Dictionary) -> void:
+	city = PackedFloat32Array()
+	if cover.is_empty() or sketch: return
+	var n: int = cover.n
+	var hard := PackedInt32Array()  # sums over all points north-west of each, so any square's is four look-ups
+	var dry := PackedInt32Array()
+	hard.resize((n + 1) * (n + 1))
+	dry.resize((n + 1) * (n + 1))
+	for j in n:
+		for i in n:
+			var k: int = cover.c[j * n + i]
+			var at := (j + 1) * (n + 1) + i + 1
+			hard[at] = hard[at - 1] + hard[at - n - 1] - hard[at - n - 2] + int(k >= 51 and k <= 53)
+			dry[at] = dry[at - 1] + dry[at - n - 1] - dry[at - n - 2] + int(k != 61 and k != 62)
+	var sum := func(S: PackedInt32Array, i: int, j: int, r: int) -> float:
+		var a := maxi(i - r, 0)
+		var b := mini(i + r + 1, n)
+		var c := maxi(j - r, 0) * (n + 1)
+		var d := mini(j + r + 1, n) * (n + 1)
+		return S[d + b] - S[d + a] - S[c + b] + S[c + a]
+	var any := false
+	var out_ := PackedFloat32Array()
+	out_.resize(n * n)
+	for j in n:
+		for i in n:
+			if sum.call(hard, i, j, CITY_R) < CITY * maxf(sum.call(dry, i, j, CITY_R), 390.0): continue  # at least a seventh of the square is land
+			out_[j * n + i] = (sum.call(hard, i, j, 1) + 2.0 * sum.call(hard, i, j, 0)) / 11.0
+			any = true
+	if not any: return
+	for e in D.areas:  # a park's paths and trees count as hard here and there
+		if not e[0] in ["park", "grave_yard"]: continue
+		var p := pts(e[1])
+		var box := Rect2(p[0], Vector2.ZERO)
+		for q in p: box = box.expand(q)
+		for j in range(maxi(floori((box.position.y - cover.x0) / cover.step), 0), mini(ceili((box.end.y - cover.x0) / cover.step) + 1, n)):
+			for i in range(maxi(floori((box.position.x - cover.x0) / cover.step), 0), mini(ceili((box.end.x - cover.x0) / cover.step) + 1, n)):
+				if in_poly(Vector2(cover.x0 + i * cover.step, cover.x0 + j * cover.step), p): out_[j * n + i] = 0.0
+	city = out_
+
+
+func in_city(q: Vector2) -> bool:  # on the laid ground of a city's middle
+	if city.is_empty(): return false
+	var u := (q - Vector2(cover.x0, cover.x0)) / float(cover.step)
+	var i := clampi(floori(u.x), 0, cover.n - 2)
+	var j := clampi(floori(u.y), 0, cover.n - 2)
+	var k: int = j * cover.n + i
+	var f := (u - Vector2(i, j)).clampf(0.0, 1.0)
+	return lerpf(lerpf(city[k], city[k + 1], f.x), lerpf(city[k + cover.n], city[k + cover.n + 1], f.x), f.y) > .5
+
+
+const OPEN_WATER := 300.0  # a lake this wide where the map ends goes on to the horizon
+func _open_water(D: Dictionary) -> void:
+	var half: float = D.height.get("half", -terrain.x0)
+	for s: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		var open := func(d: Vector2) -> bool: return not D.get("beside", []).any(func(b: Array) -> bool: return b[0] == d)
+		if not open.call(s): continue
+		var u := Vector2(absf(s.y), absf(s.x))
+		var side := PackedVector2Array([s * (half - .5) - u * half, s * (half - .5) + u * half])
+		for wp in terrain.wpolys:
+			for part in Geometry2D.intersect_polyline_with_polygon(side, wp[0]):
+				if part[0].distance_to(part[-1]) < OPEN_WATER: continue
+				var y: float = terrain.near_water((part[0] + part[-1]) / 2.0)[1]
+				var v := PackedVector3Array()
+				for q: Vector2 in [part[0], part[-1], part[-1], part[0]]:
+					if v.size() >= 2: q += s * 1900.0 + u * (signf(q.dot(u)) * 1900.0 if absf(q.dot(u)) > half - 1.0 and open.call(u * signf(q.dot(u))) else 0.0)  # past what the camera sees; at a corner the other side does its half, or the square there its own
+					v.append(Vector3(q.x, y, q.y))
+				if (part[-1] - part[0]).cross(s) < 0.0: v = PackedVector3Array([v[1], v[0], v[3], v[2]])
+				quad(WATER, water_col, v[0], v[1], v[2], v[3])
+
+
+func _city_ground() -> void:
+	if city.is_empty(): return
+	var n: int = cover.n
+	var lay := func(p: PackedVector2Array) -> void:
+		for i in p.size(): p[i] = Vector2(cover.x0, cover.x0) + p[i] * float(cover.step)
+		_drape(p, ROAD, Color(.5, 0, neglect * .4, .355), .0065)  # under everything else that is laid
+	for j in n - 1:
+		var from := -1  # squares laid all over go together, along the row
+		for i in n:
+			var k := j * n + i
+			var v := [0.0, 0.0, 0.0, 0.0] if i == n - 1 else [city[k], city[k + 1], city[k + n + 1], city[k + n]]
+			if v.min() > .5:
+				if from < 0: from = i
+				continue
+			if from >= 0: lay.call(PackedVector2Array([Vector2(from, j), Vector2(i, j), Vector2(i, j + 1), Vector2(from, j + 1)])); from = -1
+			if v.max() <= .5: continue
+			var p := PackedVector2Array()  # the part of the square where it is over .5
+			for c in 4:
+				var a := Vector2(i + int(c == 1 or c == 2), j + int(c > 1))
+				var b := Vector2(i + int(c == 0 or c == 1), j + int(c == 1 or c == 2))
+				if v[c] > .5: p.append(a)
+				if (v[c] > .5) != (v[(c + 1) % 4] > .5): p.append(a.lerp(b, (.5 - v[c]) / (v[(c + 1) % 4] - v[c])))
+			if p.size() > 2: lay.call(p)
+
+
 static func _long_side(p: PackedVector2Array) -> Vector2:
 	var best := Vector2.ZERO
 	for i in p.size(): if p[i].distance_to(p[i - 1]) > best.length(): best = p[i] - p[i - 1]
@@ -3416,7 +3522,14 @@ func _road_lines(wi: int, p: PackedVector2Array, w: float, deck: Callable) -> vo
 		if qa.distance_to(qb) < l * .5 or _in_mouth(qa, wi) or _in_mouth(qb, wi): return
 		line_m[wi] = line_m.get(wi, Vector2.ZERO) + (Vector2(l, 0) if off == 0.0 else Vector2(0, l))
 		_ribbon(PackedVector2Array([qa, qb]), lw, .05, ROAD, white, deck)
-	if w >= 5.5:
+	if motorway(e):  # two lanes of 3.75 m, a narrow shoulder on the left and a wide one on the right (_streets in traffic.gd drives there)
+		var s := 0.0
+		while s < total:
+			for off: float in [-4.5, 3.0]: dash.call(s, minf(10.0, total - s), off)
+			if fmod(s, 20.0) == 0.0 and s + 3 < total: dash.call(s, 3.0, -.75)
+			s += 10.0
+		return
+	if w >= (7.0 if one_way(e) else 5.5):
 		var s := 2.0
 		while s + 3 < total:
 			dash.call(s, 3.0, 0.0)
@@ -6139,7 +6252,7 @@ func _place_trees(D: Dictionary) -> void:  # where they stand, by place alone: a
 		var sz := 1.2 + rnd() * 1.1
 		var q := Vector2(cos(a) * r, sin(a) * r)
 		if D.get("beside", []).any(func(s: Array) -> bool: return q.dot(s[0]) > absf(q.dot(Vector2(s[0].y, s[0].x)))): continue  # there the next square goes on, no horizon
-		if not felled.any(func(f: Vector2) -> bool: return f.distance_to(q) < FELL) and not in_street(q, 1.0) and not _in_sight(q) and not _on_way(q, q, .7 * sz) and not _door_front(q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
+		if not felled.any(func(f: Vector2) -> bool: return f.distance_to(q) < FELL) and not _wet(q.x, q.y) and not in_street(q, 1.0) and not _in_sight(q) and not _on_way(q, q, .7 * sz) and not _door_front(q, .7 * sz) and _house_dist(q, 3.0 * sz) >= 2.2 * sz: trees[PINE if _pine_stand(q.x, q.y, .4) else SPRUCE].append([q.x, q.y, sz])  # branches clear of a path (Bräcke); stands of pine and of spruce, as in the forests
 	for sp in out.solids:  # flats, schools and halls (over 300 m²) had no garden trees at all: some along each long wall, by place (_hash, not the stream)
 		var p: PackedVector2Array = sp
 		if area(p) <= 300: continue
@@ -6514,6 +6627,8 @@ var ctl_unplaced := 0  # OSM stop / give-way nodes with no junction near them
 var signs_missed := {}  # kind -> signs the rules call for with nowhere free to stand (houses, hedges, driveways)
 
 
+static func one_way(e: Array) -> bool: return e.size() > 11 and int(e[11]) > 0  # driven only the way it is drawn
+static func motorway(e: Array) -> bool: return e.size() > 11 and int(e[11]) == 2  # one of its two carriageways, marked by build() (Experiment)
 static func _speed(e: Array) -> int: return int(e[5]) if e.size() > 5 and SIGNED.has(e[0]) else 0
 
 

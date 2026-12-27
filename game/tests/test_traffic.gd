@@ -305,6 +305,22 @@ func _check_country(w: WorldView) -> int:  # by road 126 (90 km/h): cars drive a
 	return 0
 
 
+func _check_one_way(t) -> int:  # nobody turns into a one-way road from its end, and who has driven it out does not come back along it
+	var was: Dictionary = t.nodes
+	var g := WorldGenerator.new()
+	var row := func(cls: String, p: Array, one: bool) -> Array: return [cls, WorldGenerator.pts(p), 6.0, [cls, p, "", "", "", 50, 0, 0, 0, 0, {}, 1] if one else [cls, p, "", "", "", 50]]
+	g.drive_ways = [row.call("tertiary", [[0, 0], [100, 0]], true), row.call("tertiary", [[100, 0], [200, 0]], false), row.call("tertiary", [[100, 0], [100, 90]], false)]
+	g.out = {pumps = [], stops = []}
+	t.nodes = t._streets(g, Vector2.ZERO, []).nodes
+	var at := func(x: float, z: float) -> Vector2i: return t._key(Vector2(x, z))
+	var bad := 0
+	for i in 50: if t._pick(at.call(100, 0), at.call(200, 0)).k != at.call(100, 90): bad += 1
+	if t._pick(at.call(0, 0), Vector2i(9, 9)).has("against") or not t._edge(at.call(100, 0), at.call(0, 0)).has("against"): bad += 1
+	t.nodes = was
+	print("one way: ", "ok" if bad == 0 else "FAIL %d" % bad)
+	return bad
+
+
 func _check_gravel(w: WorldView) -> int:  # alone on a gravel road a car keeps to the middle, and two that meet pass each other on the right
 	var t = TR.new(w)
 	t.keys = t.nodes.keys().filter(func(k): return t.nodes[k].p.distance_to(Vector2(-1253, 1075)) < 400.0 and w.gen.on_gravel(t.nodes[k].p))
@@ -350,6 +366,7 @@ func _initialize() -> void:
 	if foot.size.z < 5.0 or foot.size.x > 2.5 or TR.CONTACT_UP.S < 0.0: bad += 1; print("FAIL the dark under a car lies across it or in the road ", foot.size)
 	if _check_ride(): bad += 1; print("FAIL suspension response")
 	bad += _check_turns(t)
+	bad += _check_one_way(t)
 	bad += _check_fuel(w)  # first: the others leave their cars standing at the pumps
 	bad += _check_visit(w)
 	bad += _check_buses(w)

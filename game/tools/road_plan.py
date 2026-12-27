@@ -7,25 +7,33 @@ small roads at the line, where the ground lies differently, and where the land c
 exactly so much that whole squares are left comes out of dynamic programming.
 shortcut: the road has to run mostly south to north and cross each line once, and which places to keep is written here; turn the axes for a road east-west (Moheda-Växjö).
 
-Usage (from game/, needs numpy): python3 tools/road_plan.py <folder for downloads> [rows of squares left, 8]       some minutes the first time, then under one
+Usage (from game/, needs numpy): python3 tools/road_plan.py <vrigstad|jonkoping: which leg> <folder for downloads, one for each> [rows of squares left]       some minutes the first time, then under one
 """
 import collections, glob, heapq, math, os, sys, time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import lantmateriet as lm
-folder, ROWS = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 8
-sys.argv = [sys.argv[0], "mv01"]
+# A leg, by where it leads: the town whose metres it is in, the rows of squares left, what a pair may cost at most, from and to (x, z), the first line looked at (z), where the towns' own squares end and begin (z), the line the downloads follow
+# (x, z), and what to keep: z from, to, and what losing it costs
+LEGS = {
+    "vrigstad": ("mv01", 8, 125, (-850, 300), (-5980, -38000), -600, (-1300, -37420), [(-5980, -38720), (-4500, -33000), (-1500, -20000), (4000, -9500), (-600, 0)],
+        # Torpsbruk, where 126 meets 30, the tarn with its stop, Lammhult, Hjälmseryd's church and junctions, the lake at Tödjestorp, Gamla Hjälmseryd, Vrigstad's south side
+        [(-1300, -3700, 1000), (-8900, -10200, 1000), (-13150, -13850, 300), (-17300, -18900, 1000), (-26000, -27300, 1000), (-31000, -31700, 45), (-33000, -33700, 50), (-36700, -37420, 1000)]),
+    "jonkoping": ("vrigstad", 8, 170, (0, -600), (-19000, -45650), -1340, (380, -45620), [(-19000, -46500), (-17300, -30300), (-11700, -17500), (-9000, -10000), (0, 0)],
+        # the road leaves Vrigstad to the west, so the first square lies there. Where 127 turns off, Svenarum, Hok, the lake north of it, where 30 meets the E4, Jönköping's south side
+        [(-1340, -1700, 1000), (-12000, -13300, 600), (-16700, -19000, 1000), (-20500, -21500, 150), (-29000, -31500, 1000), (-42800, -45620, 1000)]),
+}
+BASE, ROWS, LIMIT, FROM, TO, FIRST, EDGE, LINE, KEEP = LEGS[sys.argv[1]]
+folder, ROWS = sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else ROWS
+sys.argv = [sys.argv[0], BASE]
 _bw = open("tools/build_world.py").read()
-exec(compile(_bw[:_bw.index("def nmd_cover")], "build_world.py", "exec"))  # its fetch, LL, NMD and nmd_classes in Moheda's metres, without building anything
+exec(compile(_bw[:_bw.index("def nmd_cover")], "build_world.py", "exec"))  # its fetch, LL, NMD and nmd_classes in the base town's metres, without building anything
 
-REFS, FROM, TO = ("126", "30"), (-850, 300), (-5980, -38000)
-EDGE = (-1300, -37420)  # the towns' own squares end here and begin here
-KEEP = [(-1300, -3700, 1000), (-8900, -10200, 1000), (-13150, -13850, 300), (-17300, -18900, 1000), (-26000, -27300, 1000), (-31000, -31700, 45), (-33000, -33700, 50), (-36700, -37420, 1000)]
-# Torpsbruk, where 126 meets 30, the tarn with its stop, Lammhult, Hjälmseryd's church and junctions, the lake at Tödjestorp, Gamla Hjälmseryd, Vrigstad's south side: z from, to, and what losing it costs
 STEP20, WIDE, ROW = 20, 2700, 129  # m between lines, m looked at each side of the road, lines in a square
 APART = 80  # lines between two seams at least: one to a square
 SEAM = 90  # what a seam costs just by being one
+MAIN = {"motorway": 1, "trunk": 1, "primary": 1, "motorway_link": 1.1, "trunk_link": 1.1, "primary_link": 1.1, "secondary": 1.3}  # what the road may consist of, and how gladly
 THING = dict(road=9, small=5, path=1.5, water=60, stream=7, lake=8)
 
 
@@ -34,9 +42,11 @@ def ways_along():
     def box(i, j):
         p = f"{folder}/{i}_{j}.xml"
         if not os.path.exists(p):
-            d = fetch(f"https://api.openstreetmap.org/api/0.6/map?bbox={i / 20:.3f},{j / 20:.3f},{(i + 1) / 20:.3f},{(j + 1) / 20:.3f}")
-            with open(p, "wb") as f: f.write(d)
-    road = [(np.interp(z, [-38720, -33000, -20000, -9500, 0], [-5980, -4500, -1500, 4000, -600]), z) for z in range(-38500, 1, 500)]
+            for k in range(4):  # in quarters: a town's box holds more than the server gives out at once
+                a, b = i / 20 + k % 2 / 40, j / 20 + k // 2 / 40
+                d = fetch(f"https://api.openstreetmap.org/api/0.6/map?bbox={a:.3f},{b:.3f},{a + .025:.3f},{b + .025:.3f}")
+                with open(p if k == 3 else f"{folder}/{i}_{j}_{k}.xml", "wb") as f: f.write(d)
+    road = [(np.interp(z, *zip(*[(b, a) for a, b in LINE])), z) for z in range(LINE[0][1] + 220, 1, 500)]
     want = {(math.floor((LON0 + (x + dx) / KX) * 20), math.floor((LAT0 - z / KY) * 20)) for x, z in road for dx in (-WIDE - 1000, 0, WIDE + 1000)}
     with ThreadPoolExecutor(2) as pool: list(pool.map(lambda b: box(*b), sorted(want)))
     at, ways = {}, {}
@@ -49,11 +59,15 @@ def ways_along():
     return at, ways
 
 
-def the_road(at, ways):  # the shortest way along the roads with these numbers, a point every 5 m
-    G = collections.defaultdict(list)
+def the_road(at, ways):  # the shortest way along the big roads, a point every 5 m, and what road each is
+    G, kind = collections.defaultdict(list), {}
     for g, n in ways.values():
-        if g.get("highway") in ("primary", "secondary") and g.get("ref", "").split(";")[0] in REFS:
-            for a, b in zip(n, n[1:]): d = math.dist(at[a], at[b]); G[a].append((b, d)); G[b].append((a, d))
+        if g.get("highway") in MAIN:
+            for a, b in zip(n, n[1:]):
+                d = math.dist(at[a], at[b]) * MAIN[g["highway"]]
+                kind[a, b] = kind[b, a] = g["highway"].startswith("motorway")
+                G[a].append((b, d))
+                if g.get("oneway") != "yes" and g["highway"] != "motorway": G[b].append((a, d))
     a, b = (min(G, key=lambda n: math.dist(at[n], q)) for q in (FROM, TO))
     q, best, prev = [(0, a)], {a: 0}, {}
     while q:
@@ -63,19 +77,20 @@ def the_road(at, ways):  # the shortest way along the roads with these numbers, 
             if d + c < best.get(v, 1e18): best[v] = d + c; prev[v] = u; heapq.heappush(q, (d + c, v))
     o = [b]
     while o[-1] != a: o.append(prev[o[-1]])
-    R = np.array([at[i] for i in o[::-1]])
+    o = o[::-1]
+    R = np.array([at[i] for i in o])
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(R, axis=0).T))]
     u = np.arange(0, s[-1], 5)
-    return np.c_[np.interp(u, s, R[:, 0]), np.interp(u, s, R[:, 1])]
+    return np.c_[np.interp(u, s, R[:, 0]), np.interp(u, s, R[:, 1])], np.array([kind[e] for e in zip(o, o[1:])])[np.searchsorted(s, u, "right") - 1], set(zip(o, o[1:]))
 
 
 def main():
     at, ways = ways_along()
-    P = the_road(at, ways)
-    zs = np.arange(-600, TO[1] - 1, -STEP20)
+    P, broad, mine = the_road(at, ways)
+    zs = np.arange(FIRST, TO[1] - 1, -STEP20)
     n = len(zs)
     hit = [np.nonzero((P[:-1, 1] >= z) != (P[1:, 1] >= z))[0] for z in zs]
-    assert all(len(h) == 1 for h in hit), "the road goes back over a line"
+    assert all(len(h) == 1 for h in hit), f"the road goes back over the lines at z {[int(z) for z, h in zip(zs, hit) if len(h) != 1]}"
     hit = np.array([h[0] for h in hit])
     x = P[hit, 0]
     def heading(i): a, b = P[np.maximum(0, i - 30)], P[np.minimum(len(P) - 1, i + 30)]; return np.degrees(np.arctan2(b[:, 0] - a[:, 0], a[:, 1] - b[:, 1]))
@@ -102,13 +117,12 @@ def main():
 
     over = [[] for _ in range(n)]  # what crosses each line: (what, how far from the road, its direction)
     for g, ids in ways.values():
-        if g.get("ref", "").split(";")[0] in REFS and g.get("highway") in ("primary", "secondary"): continue
         hw = g.get("highway")
-        k = ("rail" if g.get("railway") == "rail" and not g.get("service") else "road" if hw in ("trunk", "primary", "secondary", "tertiary", "unclassified", "residential") else "small" if hw in ("service", "track") else "path" if hw
+        k = ("rail" if g.get("railway") == "rail" and not g.get("service") else "road" if hw in ("motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential") else "small" if hw in ("service", "track") else "path" if hw
             else "water" if g.get("waterway") in ("river", "canal") else "stream" if g.get("waterway") in ("stream", "ditch") else "lake" if g.get("natural") == "water" else None)
         if not k: continue
-        q = [at[i] for i in ids if i in at]
-        for a, b in zip(q, q[1:]):
+        q = [i for i in ids if i in at]
+        for a, b in [(at[a], at[b]) for a, b in zip(q, q[1:]) if (a, b) not in mine and (b, a) not in mine]:
             lo, hi = sorted((a[1], b[1]))
             for i in range(max(0, math.ceil((zs[0] - hi) / STEP20)), min(n - 1, math.floor((zs[0] - lo) / STEP20)) + 1):
                 if a[1] == b[1]: continue
@@ -121,12 +135,13 @@ def main():
         near = abs(homes[abs(homes[:, 1] - zs[i]) < 130, 0] - x[i])
         own[i] = (45 * (1 - (kind[i][beside] == 1).mean()) + 12 * (1 - (kind[i] == 1) @ w) + 150 * ((kind[max(0, i - 10):i + 11] == 2).any(0) @ w) + .7 * winds[i] + 3 * max(0, abs(head[i]) - 50)
             + sum(6 if d < 250 else 2 if d < 700 else .5 for d in near if d < 1500))
-        shut[i] = any(k in ("lake", "water") and abs(d) < (900 if k == "lake" else 600) for l in over[max(0, i - 4):i + 5] for k, d, _ in l)
+        shut[i] = any(k in ("lake", "water") and abs(d) < (350 if k == "lake" else 120) for l in over[max(0, i - 4):i + 5] for k, d, _ in l)
     def things(i, j):
         cost = 0.0
         far = lambda d: math.exp(-abs(d) / 500)
         for k in {q[0] for q in over[i] + over[j]}:
             a, b = ([q[1:] for q in over[m] if q[0] == k] for m in (i, j))
+            if k == "water" and len(a) != len(b): cost += 80 * abs(len(a) - len(b)) * far(min(abs(q[0]) for q in a + b))  # a river goes on as a river
             if k == "rail":
                 if not a or not b: cost += 0 if min(abs(q[0]) for q in a + b) > 1700 else 200; continue
                 (d, t), (e, s) = np.mean(a, 0), np.mean(b, 0)
@@ -138,11 +153,10 @@ def main():
                 cost += THING[k] * far(d) * (.4 * m[0] if m[0] < 1.6 else 1.4)
             cost += sum(THING[k] * 1.4 * far(d) for d, _ in b)
         return cost
-    LIMIT = 125
     seams = collections.defaultdict(list)
     good = np.nonzero((own < LIMIT) & ~shut)[0]
     for i in good:
-        j = good[good > i + 40]
+        j = good[(good > i + 40) & (broad[hit[good]] == broad[hit[i]])]  # never from a motorway to another road
         cost = own[i] + own[j] + .4 * abs(head[i] - head[j]) + 1e3 * (abs(head[i] - head[j]) > 50) + 30 * ((kind[j] != kind[i]) * w).sum(1) + 2 * (abs(lie[j] - lie[i]) * w).sum(1) + .15 * abs(level[j] - level[i])
         for jj, k in zip(j[cost < LIMIT], cost[cost < LIMIT]):
             if (k := k + things(i, jj)) < LIMIT: seams[jj].append((i, k))
@@ -155,17 +169,17 @@ def main():
     out = b - a - ROWS * ROW  # lines to take out in all
     best, back = np.full((n, out + 1), 1e9), {}  # the cheapest way to go on from line j with so many taken out already
     pre, came = np.full((n, out + 1), 1e9), np.full((n, out + 1), -1)  # and the best such start at least APART before
-    best[a, 0] = 0
+    best[max(a, 0), 0] = 0
     r = np.arange(out + 1)
-    for j in range(a, b + 1):
+    for j in range(max(a, 0), b + 1):
         for i, k in seams.get(j, []):
             g = j - i
             if i < a + 40 or g > out: continue
             room = (i - a - r[:out + 1 - g]) % ROW
             v = np.where((room >= 18) & (room <= ROW - 18), pre[i, :out + 1 - g] + k + SEAM + lost[j] - lost[i + 1], 1e9)  # no nearer a square's side than 360 m
             for m in np.nonzero(v < best[j, g:])[0]: best[j, g + m] = v[m]; back[(j, g + m)] = (i, m, k)
-        if j > a: pre[j], came[j] = pre[j - 1], came[j - 1]
-        if j - APART >= a:
+        if j > max(a, 0): pre[j], came[j] = pre[j - 1], came[j - 1]
+        if j - APART >= max(a, 0):
             m = best[j - APART] < pre[j]
             pre[j][m], came[j][m] = best[j - APART][m], j - APART
     j = int(best[:b - 24, out].argmin())

@@ -74,6 +74,7 @@ tests=(
   test_powertrain.gd
   test_road.gd
   test_road_vrigstad.gd
+  test_road_jonkoping.gd
   test_grade.gd
   test_sward.gd
   test_near_zero.gd
@@ -84,7 +85,7 @@ tests=(
 shard1="test_generator.gd test_town.gd test_journeys.gd"
 shard2="test_routes.gd test_tile_stream.gd test_car.gd test_road.gd"
 shard3="test_edits.gd test_edits_roads.gd test_release.gd test_traffic.gd test_grids.gd"
-shard4="test_junctions.gd test_gutters.gd test_yule.gd test_moose.gd test_festivals.gd test_signs.gd"
+shard4="test_junctions.gd test_gutters.gd test_yule.gd test_moose.gd test_festivals.gd test_signs.gd test_road_jonkoping.gd"
 shard5="test_road_lines.gd test_churches.gd test_parking.gd test_oddities.gd test_ditches.gd test_road_vrigstad.gd test_grade.gd"
 shard="${SHARD:-}"
 case "$shard" in

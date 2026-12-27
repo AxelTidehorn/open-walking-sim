@@ -812,6 +812,8 @@ void fragment(){
     pud=k*(.16+1.15*pow(1.-clamp(vy,0.,1.),2.5))*(.72+.5*mix(.5,vn(P.xz*vec2(2.6,3.4)+TIME*vec2(.12,.09)),fd(.4,dist*g_pxk)));
     pud=max(pud,.14*(1.-smoothstep(.0,.035,h)));down=clamp(vy*1.5,0.,1.);shine=1.05;}  // the wet edge glistens a little
   float refl=max(m==3?.28+.12*wv:m==2?g_wet:m==11&&col.a<.75?g_wet*.6:0.,pud*.95);
+  if(m==3&&dist>290.){float up=normalize(CAMERA_POSITION_WORLD-wp).y,F=mix(.72,.98,pow(1.-clamp(up,0.,1.),4.))*(1.-.8*step(.6,g_snow));refl=0.;keep=1.-F;  // open water further off than the scene is mirrored (post.gdshader mirror()): only the sky, by the same share
+    ex=ex*keep+mix(g_sky_hor,g_sky_top,smoothstep(-.02,.5,up))*vec3(.9,.87,.8)*F;}
   if(refl>0.){float r=min(max(refl*.45,pud*.7),.95);keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,down)*shine*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;VP[3]-=VP*vec4(g_o,0.);
     if(g_lamp_i>0.)for(int i=0;i<24;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks
