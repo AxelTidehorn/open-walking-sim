@@ -941,7 +941,7 @@ func _icon(F: Dictionary, poly: PackedVector2Array) -> float:
 	return h
 
 
-# Vida Arena (2011), after the user's three photographs by day and one at dusk: white sheet metal over grey, two towers of red lying boards on the long side to
+# Vida Arena (2011), after the user's three photographs by day: white sheet metal over grey, two towers of red lying boards on the long side to
 # the south, a glass front to the east under a balcony on thin posts. Heights are measured in the photograph taken straight on. Our guesses: the west and north sides.
 func _vida(F: Dictionary, poly: PackedVector2Array) -> float:
 	_frame(F, poly, Vector2(0, 1))
@@ -1002,10 +1002,6 @@ func _vida(F: Dictionary, poly: PackedVector2Array) -> float:
 	for i in 28: _bx(F, SOLID, steel, 51.9, 51.94, 8.8, 9.78, -1.52 - i * 1.906, -1.48 - i * 1.906)
 	for i in 8:
 		_bx(F, SOLID, steel, 51.5, 51.72, F.low, 8.4, -3.1 - i * 7.05, -2.88 - i * 7.05)
-	for i in 14:  # NEON's alpha .6: white sheets by day, in the lamps' colours after dark
-		var glow := Color(Color("#5a1a66").lerp(Color("#2a2470"), WorldGenerator._hash(i, 3, 186)), .6)
-		_bx(F, WorldGenerator.NEON, glow, front - .1, front + .1, 13.2, 20.0, -.02 - (i + 1) * 4.04, -.02 - i * 4.04)
-		if i < 3: _bx(F, WorldGenerator.NEON, glow, 50.0, 50.2, 13.25, 16.4, maxf(corner, -(i + 1) * 4.27), -i * 4.27)
 	var sign_red := Color("#a01c2c")
 	_text(F, "FURA ARENA", Vector2(front + .2, -14.2), n, 17.6, 1.4, "arimo", sign_red)  # its real name and emblem are a firm's (D-033)
 	return 13.2
