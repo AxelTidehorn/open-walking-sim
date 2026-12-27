@@ -6865,7 +6865,7 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 	var used := {}  # building index -> walls already carrying a sign
 	var signed := []  # what the log says: the sign, and whose it is on the map
 	for q in D.poi:
-		if q[1] == "" or not q[0] in NAMED: continue  # also: parcel lockers, churches
+		if q[1] == "" or not q[0] in NAMED or Landmarks.DRAWN.has(q[1].to_lower()): continue  # also: parcel lockers, churches; a landmark is drawn with the signs it has
 		if q[0] == "station":
 			_station_boards(q[1])
 			signed.append(q[1] + " (platforms)")
