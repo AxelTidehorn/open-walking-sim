@@ -379,6 +379,8 @@ func _ready() -> void:
 		if car and car.cabin: car.cabin.refresh_print())
 	menu.charm_chosen.connect(func(id: String) -> void:
 		if car and car.cabin: car.cabin.hang(id))
+	menu.cabin_chosen.connect(func(style: String) -> void:
+		if car: car.set_cabin_style(style))
 	menu.drive_chosen.connect(func(mode: String) -> void:
 		drive_mode = mode
 		if car: car.set_drive_mode(mode))
@@ -601,7 +603,9 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 		traffic = Traffic.new(world)
 		world.tile_added.connect(traffic.add_tile)
 		car = Car.new(world, traffic)
-		if car.home: car.set_drive_mode(drive_mode)
+		if car.home:
+			car.set_drive_mode(drive_mode)
+			if menu: car.set_cabin_style(menu.cabin_style)
 		ducks = Ducks.new(world, world.gen.out.ducks)
 		if shot.has("bus"):  # --bus=s: a bus set off just before the stop s seconds ago (8: waiting there)
 			traffic.bus_far = 0.0
@@ -901,7 +905,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if menu and menu.visible:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "pause": menu.close(); play()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["places", "journeys"]: menu.show_start()
-		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["end", "rest", "charms", "drive"]: pause_menu()
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen in ["end", "rest", "charms", "drive", "cabin"]: pause_menu()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "journal": menu._back()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "bingo": menu.show_gallery()
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and menu.screen == "editor": menu.show_places()
