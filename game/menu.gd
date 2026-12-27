@@ -17,6 +17,7 @@ signal revisit(rec: Dictionary, compose: bool)  # back to where a photo was take
 signal lens_chosen(i: int)  # the lens picker: index into PhotoCamera.CAM_LENSES
 signal visor_changed
 signal charm_chosen(id: String)
+signal cabin_chosen(style: String)
 signal drive_chosen(mode: String)
 signal changed  # shown or hidden: main hides its HUD and buttons behind a menu
 
@@ -29,15 +30,21 @@ const Charms := preload("res://charms.gd")
 const Bingo := preload("res://bingo.gd")
 const HOURS := [["Morgon 08:00", 8.0], ["Middag 12:00", 12.0], ["Eftermiddag 16:00", 16.0], ["Kväll 19:00", 19.0], ["Blå timmen", NAN]]  # when a walk can start
 
-var screen := ""  # "", "start", "places", "journeys", "end", "rest", "resting", "editor", "loading", "pause", "gallery", "viewer", "lenses", "journal", "bingo", "charms", "drive"
+var screen := ""  # "", "start", "places", "journeys", "end", "rest", "resting", "editor", "loading", "pause", "gallery", "viewer", "lenses", "journal", "bingo", "charms", "drive", "cabin"
 const DRIVE_MODES := {
 	"original": ["Original", "Direkt gasrespons och kortare bromssträcka."],
 	"weighted": ["Tyngre", "Mjukare gaspådrag. Greppet varierar med underlaget."],
 	"auto": ["Tyngre + automat", "Samma grepp, med fem växlar och motorbroms."],
 }
+const CABINS := {
+	"original": ["Original", "Blårutigt tyg och tre små mätare ovanpå brädan."],
+	"nordic": ["Norr", "Ljus sandfärgad klädsel, träpanel och grönt instrumentljus."],
+	"sport": ["Sport", "Treekrad ratt, förarvänd mittkonsol och bärnstensljus."],
+}
+var cabin_style := "original"
 var drive_mode := ""  # empty where there is no car
 var has_save := false
-const VERSION := "71"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
+const VERSION := "72"  # bumped by hand on every push to main, and told to the user, so they can see which build they run
 
 var status: Label
 var files: PackedStringArray = []
@@ -517,7 +524,9 @@ func show_pause() -> void:
 	_button("Vila", func() -> void: ask_rest.emit(), v)
 	_button("Spara", func() -> void: save.emit(), v)
 	_button("Fältjournal", func() -> void: back_to = "pause"; show_journal(), v)
-	if drive_mode: _button("Körmodell · " + DRIVE_MODES[drive_mode][0], show_drive_modes, v)
+	if drive_mode:
+		_button("Kupé · " + CABINS[cabin_style][0], show_cabins, v)
+		_button("Körmodell · " + DRIVE_MODES[drive_mode][0], show_drive_modes, v)
 	_button("Backspegeln", show_charms, v)
 	_button("Galleri", func() -> void: back_to = "pause"; show_gallery(), v)
 	_button("Till startsidan", func() -> void: to_start.emit(), v)
@@ -526,30 +535,40 @@ func show_pause() -> void:
 	resume_button.grab_focus()
 
 
+func show_cabins() -> void:
+	_car_options("Kupé", "cabin", CABINS, cabin_style, func(id: String) -> void:
+		cabin_style = id
+		cabin_chosen.emit(id))
+
 
 func show_drive_modes() -> void:
+	_car_options("Körmodell", "drive", DRIVE_MODES, drive_mode, func(id: String) -> void:
+		drive_mode = id
+		drive_chosen.emit(id))
+
+
+func _car_options(title: String, page: String, options: Dictionary, selected: String, choose: Callable) -> void:
 	_clear()
 	_shade(.78)
-	var v := _column("Körmodell")
+	var v := _column(title)
 	v.custom_minimum_size.x = minf(480., get_viewport_rect().size.x - 32.)
 	var current: Button
-	for id: String in DRIVE_MODES:
-		var b := _button(DRIVE_MODES[id][0], func() -> void:
-			drive_mode = id
-			drive_chosen.emit(id)
+	for id: String in options:
+		var b := _button(options[id][0], func() -> void:
+			choose.call(id)
 			show_pause(), v)
-		if id == drive_mode:
+		if id == selected:
 			current = b
 			b.text += "  ·  Vald"
 			b.add_theme_color_override("font_color", Color("#e7bd80"))
 		var hint := Label.new()
-		hint.text = DRIVE_MODES[id][1]
+		hint.text = options[id][1]
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(hint)
 	v.add_child(HSeparator.new())
 	_button("Tillbaka", show_pause, v)
-	_show("drive")
+	_show(page)
 	if current: current.grab_focus()
 
 

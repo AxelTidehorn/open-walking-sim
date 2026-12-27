@@ -102,31 +102,38 @@ var solid := [PackedVector3Array(), PackedColorArray()]  # what is being built, 
 var marks := [PackedVector3Array(), PackedColorArray()]
 
 
-func _init(world_: WorldView) -> void:
+# Change only the two batches of fittings. Glass, mirror view, instruments and
+# the driver's things stay live, even when changing style halfway through a turn.
+var fittings := Node3D.new()
+var style := ""
+var nordic := false
+var sport := false
+var speed_at := Vector3.ZERO
+var revs_at := Vector3.ZERO
+var extra := EXTRA
+var dial_light := LIT
+var accent := STRIPE
+var upholstery := CLOTH
+var insert := INSERT
+var dash_top := DARK
+var dash_face := DASH
+
+
+func _init(world_: WorldView, initial := "original") -> void:
 	world = world_
 	mats = [world.material(WorldGenerator.CABIN, false, false), world.material(WorldGenerator.NEON, false, false)]
-	_house()
-	_dash()
-	_middle()
-	_doors()
-	_seats()
-	_wear()
-	_things()
-	_print()
-	_dials()
-	_put(self)
+	add_child(fittings)
 	wheel = _facing(HUB, .45)
-	_wheel()
-	_put(wheel)
-	speed = _hand(DIALS + Vector3(-.108, 0, 0), .04, .004)
-	revs = _hand(DIALS + Vector3(.108, 0, 0), .04, .004)
+	set_style(initial)
+	speed = _hand(speed_at, .04, .004)
+	revs = _hand(revs_at, .04, .004)
 	fuel = _hand(_on(DIALS, Vector2(-.027, .022)), .016, .0025)
 	heat = _hand(_on(DIALS, Vector2(.027, .022)), .016, .0025)
-	hours = _hand(EXTRA, .011, .003)
-	minutes = _hand(EXTRA, .018, .002)
-	oil = _hand(EXTRA + Vector3(.058, 0, 0), .016, .0025)
-	volts = _hand(EXTRA + Vector3(-.058, 0, 0), .016, .0025)
-	counter = _facing(DIALS + Vector3(-.108, 0, 0), LEAN)
+	hours = _hand(extra, .011, .003)
+	minutes = _hand(extra, .018, .002)
+	oil = _hand(extra + Vector3(.058, 0, 0), .016, .0025)
+	volts = _hand(extra + Vector3(-.058, 0, 0), .016, .0025)
+	counter = _facing(speed_at, LEAN)
 	for k: String in LAMPS:
 		var mi := MeshInstance3D.new()
 		mi.mesh = world._mesh(Mesh.PRIMITIVE_TRIANGLES, MeshKit.xf(_lamp(k), Transform3D(_face(LEAN), DIALS)), PackedColorArray())
@@ -142,6 +149,46 @@ func _init(world_: WorldView) -> void:
 	_mirrors()
 	hang(Charms.chosen())
 	_panes()
+
+
+func set_style(id: String) -> void:
+	if style == id: return
+	style = id
+	nordic = id == "nordic"
+	sport = id == "sport"
+	wheel.position = HUB + Vector3.UP * .014 if sport else HUB
+	dial_light = "#6ef6a1" if nordic else "#ff682f" if sport else LIT
+	accent = "#a46238" if nordic else "#abb3bd" if sport else STRIPE
+	upholstery = "#c4a785" if nordic else "#472f2d" if sport else CLOTH
+	insert = "#ead2af" if nordic else "#a55238" if sport else INSERT
+	dash_top = "#504b45" if nordic else "#292b32" if sport else DARK
+	dash_face = "#b69b79" if nordic else "#393b43" if sport else DASH
+	extra = Vector3(.02, .620, .493) if nordic or sport else EXTRA
+	# Keep both large dials inside the smaller rim and the hands in the same plane.
+	var offset := Vector2(.100, -.013) if nordic or sport else Vector2(.108, 0)
+	speed_at = _on(DIALS, offset)
+	revs_at = _on(DIALS, Vector2(-offset.x, offset.y))
+	if hours:
+		speed.position = speed_at
+		counter.position = speed_at
+		revs.position = revs_at
+		hours.position = extra
+		minutes.position = extra
+		oil.position = extra + Vector3(.058, 0, 0)
+		volts.position = extra - Vector3(.058, 0, 0)
+	for batch in [fittings, wheel]:
+		for child in batch.get_children(): child.free()
+	_house()
+	_dash()
+	_middle()
+	_doors()
+	_seats()
+	_wear()
+	_things()
+	_dials()
+	_put(fittings)
+	_wheel()
+	_put(wheel)
 
 
 func body(model: Dictionary, part: String, cls: int, colour: Color) -> void:  # a part of the owner's model without what stands over the doors
@@ -258,7 +305,7 @@ func _add(col: String, tris: PackedVector3Array, a := 1.0, low := true, to := so
 func _at(col: String, tris: PackedVector3Array, t: Transform3D, a := 1.0) -> void: _add(col, MeshKit.xf(tris, t), a)
 
 
-func _mark(tris: PackedVector3Array, t: Transform3D, col := LIT) -> void: _add(col, MeshKit.xf(tris, t), PAINTED, false, marks)
+func _mark(tris: PackedVector3Array, t: Transform3D, col := "") -> void: _add(dial_light if col.is_empty() else col, MeshKit.xf(tris, t), PAINTED, false, marks)
 
 
 func _put(node: Node3D) -> void:  # what has been added since the last time becomes node's meshes
@@ -430,25 +477,28 @@ func _house() -> void:  # roof, posts and floor
 
 
 func _dash() -> void:
-	_add(DARK, _sweep([[1.02, .97], [.86, .955], [.71, .935], [.66, .922], [.638, .91], [.627, .894], [.624, .883], [.624, .872]], -.79, .79))  # its padded top, up to the windscreen
+	_add(dash_top, _sweep([[1.02, .97], [.86, .955], [.71, .935], [.66, .922], [.638, .91], [.627, .894], [.624, .883], [.624, .872]], -.79, .79))  # its padded top, up to the windscreen
 	_add(TRIM, _sweep([[.624, .873], [.625, .869], [.636, .865]], -.79, .79))  # the joint under it
-	_add(DASH, _sweep([[.636, .868], [.634, .8], [.65, .735], [.67, .7]], -.79, .79))
-	_add(DARK, _sweep([[.67, .7], [.7, .6], [.76, .5], [.96, .36], [.99, .3]], -.79, .79))
+	_add(dash_face, _sweep([[.636, .868], [.634, .8], [.65, .735], [.67, .7]], -.79, .79))
+	_add(dash_top, _sweep([[.67, .7], [.7, .6], [.76, .5], [.96, .36], [.99, .3]], -.79, .79))
 	for k in 13: _add(TRIM, MeshKit.cbox(.075, .004, .016, Vector3(-.6 + k * .1, .961, .9)))  # where the warm air comes up against the glass
 	for s: float in [-1.0, 1.0]:  # loudspeakers
 		for k in 6: _add(TRIM, MeshKit.cbox(.1, .003, .006, Vector3(s * .68, .95 - k * .0016, .83 - k * .014)))
 	# the glove box: its lid stands out a little, with a catch and a lock; a shelf over it
 	_add(TRIM, MeshKit.cbox(.47, .115, .01, Vector3(-.47, .755, .648)))
-	_at(DASH, _pad(.455, .1, .012, .005), Transform3D(Basis(Vector3.RIGHT, .12), Vector3(-.47, .755, .641)))
+	_at(dash_face, _pad(.455, .1, .012, .005), Transform3D(Basis(Vector3.RIGHT, .12), Vector3(-.47, .755, .641)))
 	_at(TRIM, _pad(.102, .028, .016, .007), Transform3D(Basis(), Vector3(-.47, .782, .633)))
 	_at(DARK, _pad(.087, .012, .017, .006), Transform3D(Basis(), Vector3(-.47, .787, .63)))
 	_add(CHROME, _knob(Vector3(-.4, .782, .631), .007, .008))
+	if nordic or sport:
+		_fascia()
+		return
 	_add(STRIPE, _sweep([[.632, .824], [.629, .82], [.631, .816]], -.79, -.15))  # a thin line of colour along the dash
 	# the hood over the dials
-	_add(DARK, _sweep([[.78, .95], [.66, .982], [.6, .984], [.575, .977], [.575, .968], [.66, .97]], .185, .535))
+	_add(dash_top, _sweep([[.78, .95], [.66, .982], [.6, .984], [.575, .977], [.575, .968], [.66, .97]], .185, .535))
 	for x: float in [.185, .535]: _add(DARK, MeshKit.quads([Vector3(x, .977, .575), Vector3(x, .982, .66), Vector3(x, .945, .78), Vector3(x, .82, .645), Vector3(x, .83, .585)], [[0, 1, 2, 3], [0, 3, 4, 0]]))
 	_add("#101114", _sweep([[.651, .975], [.61, .815]], .19, .53))
-	_add(DARK, _sweep([[.61, .82], [.585, .825], [.585, .81], [.62, .805]], .185, .535))
+	_add(dash_top, _sweep([[.61, .82], [.585, .825], [.585, .81], [.62, .805]], .185, .535))
 	# the three small dials' own box, in the middle of the dash
 	_at(DARK, MeshKit.prism([.1, -.05, .06, -.032], [.092, -.043, .02, .03]), Transform3D(Basis(Vector3.UP, PI), EXTRA + Vector3(0, 0, .052)))
 	# air vents: one at each end, two in the middle; slats and a little wheel
@@ -464,7 +514,126 @@ func _dash() -> void:
 	_add(TRIM, _knob(Vector3(.665, .77, .632), .02, .02))
 
 
+# The new fascias share the hard points of the windscreen, steering column and glovebox.
+func _fascia() -> void:
+	# A squared brow on the estate, a curved binnacle on the sport trim.
+	var hood := Transform3D(Basis(), Vector3(.36, .874, .709))
+	_at(dash_top, _pad(.383, .128 if sport else .175, .124, .039 if sport else .017), hood)
+	_at("#101114", _pad(.35, .135, .033, .015), Transform3D(_face(LEAN), DIALS + Vector3(0, -.013, .021)))
+	for x: float in [.177, .543]:
+		_at(dash_top, _pad(.022, .14 if sport else .16, .126, .009), Transform3D(Basis(), Vector3(x, .884, .615)))
+	if sport:
+		for i in 16:
+			var a := PI * i / 16.
+			var b := PI * (i + 1) / 16.
+			var u := Vector3(.194 * cos(a), .096 * sin(a), 0)
+			var v := Vector3(.194 * cos(b), .096 * sin(b), 0)
+			var p := Vector3(.36, .9, .555)
+			var q := Vector3(.36, .898, .757)
+			var under := Vector3(.36, .897, .656)
+			_add("#18191e", MeshKit.quads([p + u * .925, p + v * .925, under + v * .93, under + u * .93], [[0, 1, 2, 3]]))
+			_add(dash_top, MeshKit.quads([p + u, p + v, q + v * .73, q + u * .73,
+				p + u * .925, p + v * .925], [[0, 1, 2, 3], [0, 1, 5, 4]]))
+	else:
+		_at(dash_top, _pad(.397, .033, .187, .016), Transform3D(Basis(Vector3.RIGHT, .12), Vector3(.36, .975, .638)))
+		_add("#282421", MeshKit.cbox(.377, .009, .032, Vector3(.36, .966, .562)))
+	_add(dash_top, MeshKit.cbox(.37, .024, .077, Vector3(.36, .807, .601)))
+	# Trim runs from the centre vents to the door. A narrow bright bevel catches the sky.
+	for span: Vector2 in [Vector2(-.741, -.107), Vector2(.538, .741)]:
+		_add(TRIM, _sweep([[.64, .871], [.609, .87], [.609, .808], [.64, .803]], span.x, span.y))
+		_add(accent, _sweep([[.61, .865], [.604, .86], [.604, .825], [.609, .819]], span.x, span.y))
+		_add("#e0c296" if nordic else "#dae0e2", _sweep([[.604, .861], [.603, .857]], span.x, span.y))
+		if nordic:
+			# Short, wandering streaks in the veneer.
+			for k in 8:
+				var x := lerpf(span.x, span.y, .26 * (1. + sin(3. * k)))
+				var y := .825 + k * .004
+				var end := lerpf(x, span.y, .55 + .4 * cos(4. * k))
+				_add("#845032" if k % 2 else "#b57648", MeshKit.bar(Vector3(x, y, .603), Vector3(end, y + .002, .603), .0017))
+	for s: float in [-1., 1.]:
+		_vent(Transform3D(Basis(Vector3.UP, s * .18) * _face(.05), Vector3(s * .676, .842, .595)), .119, .076)
+	_add(TRIM, _knob(Vector3(.655, .765, .619), .032, .046))
+	_add(CHROME, MeshKit.bar(Vector3(.659, .774, .595), Vector3(.667, .787, .595), .004))
+	for k in 3:
+		_add(TRIM, MeshKit.cbox(.022, .038, .046, Vector3(.565 + k * .024, .767, .619)))
+		_mark(MeshKit.cbox(.011, .003, .002, Vector3(.565 + k * .024, .775, .595)), Transform3D())
+
+
+func _vent(t: Transform3D, width: float, height: float) -> void:
+	_at(dash_top, _pad(width, height, .038, .009), t)
+	_at("#101114", MeshKit.cbox(width - .011, height - .011, .006, Vector3(0, 0, .017)), t)
+	if nordic:
+		for k in 8:
+			var x := (width - .023) * (k - 3.5) / 7.
+			_at("#504c45", MeshKit.cbox(.005, height - .013, .012, Vector3(x, 0, .021)), t)
+		_at(dash_top, MeshKit.cbox(width - .012, .006, .011, Vector3(0, 0, .024)), t)
+		_at("#c3b099", MeshKit.cbox(.018, .013, .01, Vector3(-.014, 0, .029)), t)
+		return
+	for k in 5:
+		var y := (height - .021) * (k - 2) / 4.
+		_at("#46454a", MeshKit.cbox(width - .014, .004, .012, Vector3(0, y, .021)), t)
+	for x: float in [-.022, .022]:
+		_at(TRIM, MeshKit.cbox(.004, height - .01, .01, Vector3(x, 0, .021)), t)
+	_at(CHROME, MeshKit.cbox(.022, .007, .01, Vector3(.009, 0, .026)), t)
+
+
+func _stack() -> void:
+	# The sport panel leans in towards the driver. Work in its own plane, x right, y up.
+	var t := Transform3D(Basis(Vector3.UP, -.23 if sport else 0.) * _face(.14), Vector3(.02, .79, .55))
+	_at(dash_top, _pad(.28, .264, .195, .027), t.translated_local(Vector3(0, 0, -.09)))
+	_at(TRIM, _pad(.253, .233, .028, .013), t)
+	for s: float in [-1., 1.]:
+		_vent(t.translated_local(Vector3(.062 * s, .072, .011)), .109, .071)
+		_at(accent, _pad(.011, .22, .018, .005), t.translated_local(Vector3(s * .13, 0, .007)))
+	# Hazard switch between the vents and a cassette deck below them.
+	_at("#a22e1f", MeshKit.cbox(.014, .028, .009, Vector3(0, .072, .019)), t)
+	_mark(Signs.ribbon([Vector2(-.005, .068), Vector2(.005, .068), Vector2(0, .077), Vector2(-.005, .068)], .001, .024), t, "#ffc5a4")
+	_at("#0f1114", MeshKit.cbox(.235, .066, .007, Vector3(0, -.001, .016)), t)
+	_at("#414143", MeshKit.cbox(.131, .009, .003, Vector3(0, .024, .021)), t)
+	_at("#08090b", MeshKit.cbox(.119, .004, .003, Vector3(0, .024, .023)), t)
+	_mark(MeshKit.cbox(.14, .023, .002, Vector3(0, .005, .021)), t, "#234a38" if nordic else "#39160d")
+	_mark(Signs.text("96,4", -.005, .0022, .54, .023, .3), t)
+	for k in 5:  # signal bars
+		var h := .002 + k * .002
+		_mark(MeshKit.cbox(.003, h, .001, Vector3(-.061 + k * .005, .001 + h / 2, .023)), t)
+	for k in 6:
+		var x := -.06 + k * .024
+		_at(dash_top, MeshKit.cbox(.021, .014, .008, Vector3(x, -.02, .023)), t)
+		_mark(MeshKit.cbox(.009, .002, .002, Vector3(x, -.02, .028)), t)
+	for s: float in [-1., 1.]:
+		_dial_knob(t, .094 * s, .003, .016, .34 * s)
+	if nordic:
+		for k in 3:
+			_dial_knob(t, (k - 1) * .074, -.074, .022, -.5 + k * .8)
+			for j in 9:
+				var pos := Vector2.from_angle(PI * (1.14 - .16 * j)) * .031
+				var col := ("#638cd5" if j < 4 else "#df5433") if k == 0 else "#bbb9a9"
+				_mark(MeshKit.cbox(.005, .005, .002, Vector3((k - 1) * .074 + pos.x, -.074 + pos.y, .016)), t, col)
+	else:
+		_mark(MeshKit.cbox(.116, .028, .002, Vector3(0, -.057, .016)), t, "#38190e")
+		_mark(Signs.text("21    21", -.068, .0023, .56, .018, .3), t)
+		for s: float in [-1., 1.]: _dial_knob(t, s * .088, -.074, .021, .6 * s)
+		for k in 4:
+			var x := -.045 + k * .03
+			_at("#424248", MeshKit.cbox(.027, .019, .01, Vector3(x, -.09, .018)), t)
+			_mark(MeshKit.cbox(.014, .003, .002, Vector3(x, -.09, .024)), t)
+	# Keep the original working clock and auxiliary gauges lower down, under the heater.
+	_add(dash_top, MeshKit.xf(MeshKit.prism([.11, .428, .713, .389], [.134, .56, .736, .697]), Transform3D(Basis(), Vector3(.02, 0, 0))))
+	_at("#17171b", _pad(.235, .077, .081, .016), Transform3D(_face(LEAN), extra + Vector3(0, -.011, .042)))
+
+
+func _dial_knob(t: Transform3D, x: float, y: float, r: float, angle: float) -> void:
+	var knob := t * Transform3D(Basis(Vector3.BACK, angle), Vector3(x, y, .022))
+	_at(accent, MeshKit.cylinder(r, r, .014, 16), knob.rotated_local(Vector3.RIGHT, PI / 2))
+	_at("#323238", MeshKit.cylinder(r * .83, r, .009, 16), knob.translated_local(Vector3(0, 0, .011)).rotated_local(Vector3.RIGHT, PI / 2))
+	_mark(MeshKit.cbox(.003, r * .55, .002, Vector3(0, r * .56, .016)), knob)
+
+
 func _middle() -> void:  # radio, heater and the console between the seats
+	if nordic or sport:
+		_stack()
+		_console()
+		return
 	var x := .02
 	# The centre stack flares out at the dash and steps down to the transmission tunnel.
 	_add(DARK, _sweep([[.64, .806], [.61, .8], [.605, .79], [.6, .6], [.52, .49], [.415, .45], [.415, .32]], x - .125, x + .125))
@@ -503,7 +672,7 @@ func _console() -> void:
 	# A shallow cubby under the controls, with a lip to keep things from sliding out.
 	_add("#323437", MeshKit.xf(MeshKit.prism([.092, .429, .53, .453], [.104, .462, .56, .507]), Transform3D(Basis(), Vector3(.02, 0, 0))))
 	_at(TRIM, _pad(.215, .021, .119, .014), Transform3D(Basis(), Vector3(.02, .512, .517)))
-	_add("#111216", MeshKit.cbox(.185, .031, .009, Vector3(.02, .54, .547)))
+	_add("#111216", MeshKit.cbox(.185, .031, .009, Vector3(.02, .54, .483 if nordic or sport else .547)))
 	_add("#606369", MeshKit.cbox(.214, .012, .012, Vector3(.02, .524, .463)))
 	for s: float in [-1., 1.]:
 		_add(DARK, MeshKit.cbox(.016, .058, .097, Vector3(.02 + s * .099, .541, .516)))
@@ -512,10 +681,10 @@ func _console() -> void:
 	for s: float in [-1., 1.]:
 		var rim := Transform3D(Basis(), Vector3(s * .103, .456, .048))
 		_at("#53565d", _pad(.018, .035, .771, .008), rim)
-		_at(STRIPE, _pad(.006, .004, .74, .002), rim.translated(Vector3(0, .018, 0)))
+		_at(accent, _pad(.014 if nordic or sport else .006, .004, .74, .002), rim.translated(Vector3(0, .018, 0)))
 	# Rubber gaiter folding back on itself, with a narrow metal collar and the shift diagram.
 	var gear := Transform3D(Basis(), Vector3(0, .457, .302))
-	_at("#85848a", _pad(.174, .016, .208, .023), gear)
+	_at(accent if nordic or sport else "#85848a", _pad(.174, .016, .208, .023), gear)
 	_at(TRIM, _pad(.164, .017, .199, .022), gear.translated(Vector3(0, .005, 0)))
 	for k in 4:
 		var r := .072 - k * .013
@@ -525,7 +694,7 @@ func _console() -> void:
 	_add("#898786", MeshKit.bar(Vector3(0, .551, .29), Vector3(0, .67, .27), .014))
 	_at(CHROME, MeshKit.cylinder(.019, .021, .008, 12), gear.translated(Vector3(0, .117, -.012)))
 	var knob := Transform3D(Basis(Vector3.RIGHT, -.17), Vector3(0, .678, .269))
-	_at(TRIM, _pad(.061, .069, .057, .028), knob, HIDE)
+	_at(accent if nordic else TRIM, _pad(.061, .069, .057, .028), knob, HIDE)
 	_at("#737576", MeshKit.cylinder(.018, .02, .004, 16), knob.translated_local(Vector3(0, .035, 0)))
 	_at("#191a1d", MeshKit.cylinder(.016, .016, .002, 16), knob.translated_local(Vector3(0, .037, 0)))
 	for x: float in [-.008, 0., .008]:
@@ -558,21 +727,25 @@ func _console() -> void:
 
 func _doors() -> void:
 	for s: float in [-1.0, 1.0]:
-		_add(DARK, _sweep([[.93, SILL], [-2.02, SILL]], s * .8, s * .745))  # the padded top of the doors, and its edge
-		_add(DARK, MeshKit.quads([Vector3(s * .745, SILL, .93), Vector3(s * .745, SILL, -2.02), Vector3(s * .752, .885, -2.02), Vector3(s * .752, .885, .93)], [[0, 1, 2, 3]]))
-		_add(DASH, _side(s, .768, .8, .3, .9, -2.02, .95))
+		_add(dash_top, _sweep([[.93, SILL], [-2.02, SILL]], s * .8, s * .745))  # the padded top of the doors, and its edge
+		_add(dash_top, MeshKit.quads([Vector3(s * .745, SILL, .93), Vector3(s * .745, SILL, -2.02), Vector3(s * .752, .885, -2.02), Vector3(s * .752, .885, .93)], [[0, 1, 2, 3]]))
+		_add(dash_face, _side(s, .768, .8, .3, .9, -2.02, .95))
 		for z: float in [.62, -.52]:  # front and back door
 			var back_ := z - (1.06 if z > 0.0 else .72)
 			var span: float = z - back_
 			var panel := Transform3D(Basis(), Vector3(s * .771, .614, (back_ + z) / 2))
 			_at("#383c43", _pad(.025, .539, span - .022, .012), panel)
-			_at("#696c72", _pad(.025, .506, span - .044, .012), panel.translated(Vector3(-s * .007, 0, 0)))
+			_at(dash_face if nordic or sport else "#696c72", _pad(.025, .506, span - .044, .012), panel.translated(Vector3(-s * .007, 0, 0)))
 			_at("#31343b", _pad(.022, .023, span - .057, .009), panel.translated(Vector3(-s * .013, .063, 0)))
 			var card := Transform3D(Basis(), Vector3(s * .766, .78, (back_ + z) / 2))
 			_at("#444953", _pad(.04, .192, span - .095, .018), card)
-			_at(CLOTH, _pad(.037, .175, span - .11, .015), card.translated_local(Vector3(-s * .009, 0, 0)), CHECK_DOOR)
+			_at(upholstery, _pad(.037, .175, span - .11, .015), card.translated_local(Vector3(-s * .009, 0, 0)), HIDE if sport else FABRIC if nordic else CHECK_DOOR)
 			_add(TRIM, _side(s, .764, .8, .878, .884, back_ + .05, z - .06))
-			_add(STRIPE, _side(s, .751, .767, .887, .895, back_ + .05, z - .06))
+			if nordic or sport:
+				_at(accent, _pad(.024, .031, span - .075, .009), card.translated_local(Vector3(-s * .029, .097, 0)))
+				_add("#e0c296" if nordic else CHROME, _side(s, .724, .73, .884, .887, back_ + .046, z - .046))
+			else:
+				_add(STRIPE, _side(s, .751, .767, .887, .895, back_ + .05, z - .06))
 			var arm := Transform3D(Basis(), Vector3(s * .731, .666, card.origin.z - .05))
 			# A hollow grip, with a raised padded lip around a lower, dark floor.
 			var pull := z - .35
@@ -581,8 +754,8 @@ func _doors() -> void:
 			for edge: float in [-1., 1.]:
 				_at("#52555c", _pad(.026, .046, .181, .012), Transform3D(Basis(), Vector3(s * .73 + edge * .035, .662, pull)))
 			var start: float = back_ + .12
-			_at(DARK, _pad(.098, .049, pull - .068 - start, .019), Transform3D(Basis(), Vector3(s * .73, .6605, (pull - .068 + start) / 2)))
-			_at(DARK, _pad(.098, .049, .072, .018), Transform3D(Basis(), Vector3(s * .73, .6605, pull + .106)))
+			_at("#8a735d" if nordic else DARK, _pad(.098, .049, pull - .068 - start, .019), Transform3D(Basis(), Vector3(s * .73, .6605, (pull - .068 + start) / 2)))
+			_at("#8a735d" if nordic else DARK, _pad(.098, .049, .072, .018), Transform3D(Basis(), Vector3(s * .73, .6605, pull + .106)))
 			_at("#42454a", _pad(.028, .071, .167, .013), Transform3D(Basis(), Vector3(s * .738, .825, z - .17)))
 			_at(TRIM, _pad(.021, .055, .144, .01), Transform3D(Basis(), Vector3(s * .715, .826, z - .17)))
 			_add("#55555a", MeshKit.xcyl(.014, .02, Vector3(s * .705, .821, z - .22), 10))
@@ -590,10 +763,19 @@ func _doors() -> void:
 			_add("#a4402e", _side(s, .701, .712, .82, .837, z - .114, z - .107))
 			var pin := Vector3(s * .762, SILL + .012, back_ + .1)
 			_at(TRIM, MeshKit.cylinder(.006, .007, .03, 8), Transform3D(Basis(), pin))
-			var hub := Vector3(s * .751, .535, z - .32)  # the window's handle
-			_add(TRIM, MeshKit.xcyl(.024, .03, hub, 12))
-			_add(CHROME, MeshKit.bar(hub + Vector3(-s * .014, 0, 0), hub + Vector3(-s * .024, .044, -.074), .014))
-			_add(TRIM, MeshKit.xcyl(.017, .045, hub + Vector3(-s * .039, .044, -.074), 12))
+			if nordic or sport:
+				# Electric window switches in the armrest.
+				for dz: float in [-.015, .015]:
+					var rocker := Vector3(s * .727, .686, pull + .106 + dz)
+					_add(TRIM, MeshKit.cbox(.037, .008, .025, rocker))
+					_add(CHROME, MeshKit.cbox(.015, .002, .003, rocker + Vector3(0, .005, .006)))
+				if sport:
+					_add(TRIM, MeshKit.bar(Vector3(s * .709, .672, pull - .079), Vector3(s * .718, .809, z - .231), .036, .029), HIDE)
+			else:
+				var hub := Vector3(s * .751, .535, z - .32)  # the window's handle
+				_add(TRIM, MeshKit.xcyl(.024, .03, hub, 12))
+				_add(CHROME, MeshKit.bar(hub + Vector3(-s * .014, 0, 0), hub + Vector3(-s * .024, .044, -.074), .014))
+				_add(TRIM, MeshKit.xcyl(.017, .045, hub + Vector3(-s * .039, .044, -.074), 12))
 			# The map pocket stands away from the door, with a folded leaflet in front.
 			var length := .444 if z > 0. else .208  # clear the rear cushion
 			var pocket := Transform3D(Basis(), Vector3(s * .72, .427, z - .094 - length / 2))
@@ -656,10 +838,11 @@ const PAD := [
 # panels stop at the welt, so the side bolsters stay continuous through the seams.
 func _cushion(t: Transform3D, width: float, length: float, depth: float, upright: bool, rear: bool) -> void:
 	var to_bag := _bag_pose().inverse()
-	const SEAMS := [.29, .5, .71]
+	var seams := [.22, .39, .56, .73] if nordic else [.35, .67] if sport else [.29, .5, .71]
 	var lift := (.34 if rear else 1.0) * (1.0 if upright else .78)
+	if not rear: lift *= 1.65 if sport else .78 if nordic else 1.
 	var rows := [0., .023, .06, .105]
-	for seam: float in SEAMS:
+	for seam: float in seams:
 		rows.append_array([seam - .045, seam, seam + .045])
 	rows.append_array([.875, .92, .97, 1.])
 	var prev := PackedVector3Array()
@@ -668,7 +851,7 @@ func _cushion(t: Transform3D, width: float, length: float, depth: float, upright
 		var end := smoothstep(.87, 1., maxf(u, 1. - u))
 		var w := width * (1. - end * .095 - (.13 * smoothstep(.38, 1., u) if upright else 0.))
 		var swell := lift * smoothstep(.025, .24, u) * (1. - smoothstep(.69, .965, u))
-		var pinch := 1. if u in SEAMS else 0.
+		var pinch := 1. if u in seams else 0.
 		var lumbar := .018 * sin(u * TAU) if upright else .006 * cos(u * TAU)
 		var points := PackedVector3Array()
 		var tone := PackedFloat32Array()
@@ -691,17 +874,19 @@ func _cushion(t: Transform3D, width: float, length: float, depth: float, upright
 			var j := (i + 1) % points.size()
 			if u == 0. or u == 1.:
 				var centre := t * Vector3(0, length * u, depth * .32)
-				_add("#59616e", PackedVector3Array([centre, points[i], points[j]]), FABRIC)
+				_add(upholstery if nordic or sport else "#59616e", PackedVector3Array([centre, points[i], points[j]]), FABRIC)
 			if prev.is_empty(): continue
 			var band := absf(i + .5 - (PAD.size() - 1))
-			var plaid := band < 3. and u > .105 and u <= .875
-			var cloth := Color(INSERT if plaid else "#a5a9ae" if band == 8.5 else CLOTH)
-			var kind := CHECK_BACK if upright else CHECK_BASE
+			var middle := band < 3. and u > .105 and u <= .875
+			var cloth := Color(insert if middle else upholstery)
+			if band == 8.5: cloth = Color(insert if nordic or sport else "#a5a9ae")
+			var kind := HIDE if sport else FABRIC
+			if middle and not (sport or nordic): kind = CHECK_BACK if upright else CHECK_BASE
 			for corner: int in [0, 1, 3, 0, 3, 2]:
 				var k := i if corner % 2 == 0 else j
 				var v := points[k] if corner >= 2 else prev[k]
 				var c := cloth * (tone[k] if corner >= 2 else shade[k]) * lerpf(.5, .85, smoothstep(.3, 1., v.y))
-				c.a = kind if plaid else FABRIC
+				c.a = kind
 				solid[0].append(v)
 				solid[1].append(c)
 		prev = points
@@ -724,18 +909,26 @@ func _seats() -> void:
 				_at(TRIM, MeshKit.cylinder(.014, .016, .012, 8), back.translated_local(Vector3(side, h, -.008)))
 				_at(CHROME, MeshKit.cylinder(.006, .006, .078, 8), back.translated_local(Vector3(side, h + .035, -.008)))
 			var head := back.translated_local(Vector3(0, h + .113, 0))
-			_at(CLOTH, _pad(.236, .136, .111, .041), head, FABRIC)
-			_at("#8993a0", _pad(.239, .004, .114, .038), head.translated_local(Vector3(0, -.021, 0)), FABRIC)
+			if nordic:
+				# Open, slatted headrest.
+				for end: float in [-1., 1.]:
+					_at(upholstery, _pad(.254, .049, .106, .024), head.translated_local(Vector3(0, end * .057, 0)), FABRIC)
+					_at(upholstery, _pad(.045, .117, .103, .022), head.translated_local(Vector3(end * .104, 0, 0)), FABRIC)
+				for y: float in [-.014, .014]:
+					_at(dash_face, _pad(.171, .013, .054, .006), head.translated_local(Vector3(0, y, 0)))
+			else:
+				_at(upholstery, _pad(.236, .136, .111, .041), head, HIDE if sport else FABRIC)
+				_at(insert if sport else "#8993a0", _pad(.239, .004, .114, .038), head.translated_local(Vector3(0, -.021, 0)), FABRIC)
 			if rear: continue
 			_at(TRIM, _pad(.34, .27, .025, .011), back.translated_local(Vector3(0, .235, -.071)))
 			_at(TRIM, _pad(.392, .079, .44, .03), Transform3D(Basis(), Vector3(x, .378, -.08)))
 			for dx: float in [-.162, .162]:
 				_add(DARK, MeshKit.cbox(.032, .044, .55, Vector3(x + dx, .345, -.08)))
 		if rear:
-			_at(CLOTH, _pad(1.42, .48, .1, .035), bench.translated_local(Vector3(0, .245, -.022)), FABRIC)
-			_at(CLOTH, _pad(.223, .49, .136, .04), bench.translated_local(Vector3(0, .25, -.008)), FABRIC)
-			_at(CLOTH, _pad(1.42, .112, .541, .044), Transform3D(Basis(), Vector3(0, .441, -1.135)), FABRIC)
-			_at(CLOTH, _pad(.219, .124, .47, .04), Transform3D(Basis(), Vector3(0, .46, -1.09)), FABRIC)
+			_at(upholstery, _pad(1.42, .48, .1, .035), bench.translated_local(Vector3(0, .245, -.022)), FABRIC)
+			_at(upholstery, _pad(.223, .49, .136, .04), bench.translated_local(Vector3(0, .25, -.008)), FABRIC)
+			_at(upholstery, _pad(1.42, .112, .541, .044), Transform3D(Basis(), Vector3(0, .441, -1.135)), FABRIC)
+			_at(upholstery, _pad(.219, .124, .47, .04), Transform3D(Basis(), Vector3(0, .46, -1.09)), FABRIC)
 
 
 # A few flat marks in the existing cabin mesh. Keep their pattern the same on every trip.
@@ -755,7 +948,8 @@ func _wear() -> void:
 	# The driver's elbow has rubbed the grain smooth. Short scratches run out from the door pull.
 	for k in 14:
 		var pos := Vector3(rng.randf_range(.705, .725), .6856, rng.randf_range(-.078, .066))
-		_stain("#616063" if k % 3 else "#565559", pos, .009, rng.randf_range(.01, .04), rng)
+		var worn := ("#977f67" if k % 3 else "#816b57") if nordic else ("#616063" if k % 3 else "#565559")
+		_stain(worn, pos, .009, rng.randf_range(.01, .04), rng)
 	for k in 6:
 		var p := Vector3(rng.randf_range(.704, .738), .6858 + k * .00004, .2 - rng.randf_range(.003, .026))
 		_add("#87827e", MeshKit.bar(p, p + Vector3(.009, 0, rng.randf_range(-.022, -.008)), .0015, .0005))
@@ -847,23 +1041,6 @@ func refresh_print() -> void:
 	var top := _roof(.47, .257) - Vector3.UP * .005
 	print_photo.transform = Transform3D(tilt, top - tilt.y * paper.size.y * .5)
 	add_child(print_photo)
-
-
-# A print taped beside the glove box: last light on the lake, in millimetres.
-func _print() -> void:
-	var t := Transform3D(_face(.05) * Basis(Vector3.BACK, -.08) * .001, Vector3(-.25, .824, .622))
-	_at("#fff3d4", MeshKit.cbox(138, 91, 1), t)
-	_at("#ffab69", MeshKit.box(-63, 63, -32, 40, .5, 1), t)
-	_at("#fff5ac", Signs.ribbon([Vector2(26, 19)], 9, 1.2), t)
-	_at("#647892", Signs._fan([Vector2(-63, 0), Vector2(-63, 16), Vector2(-36, 31), Vector2(9, 0)], 1.4), t)
-	_at("#f6dbbf", Signs._fan([Vector2(-51, 23), Vector2(-36, 31), Vector2(-21, 21), Vector2(-34, 25)], 1.6), t)
-	_at("#35445d", Signs._fan([Vector2(-63, 0), Vector2(63, 14), Vector2(63, 0)], 1.8), t)
-	_at("#6998aa", MeshKit.box(-63, 63, -32, 0, 1, 2), t)
-	for k in 3: _at("#ffd48e", MeshKit.cbox(23 - 5 * k, 3, .4, Vector3(26, -4 - 7 * k, 2.2)), t)
-	_at("#25364a", Signs._fan([Vector2(-63, -7), Vector2(8, -32), Vector2(-63, -32)], 2.7), t)
-	for p: Vector2 in [Vector2(-50, 20), Vector2(-37, 7), Vector2(-22, -4)]:
-		_at("#25364a", Signs._fan([Vector2(p.x - 8, -25), p, Vector2(p.x + 8, -25)], 3), t)
-	_at("#d6be8a", MeshKit.cbox(42, 13, 1, Vector3(3, 45, 1)), t)
 
 
 func hang(id: String) -> void:
@@ -1000,6 +1177,43 @@ func _panes() -> void:
 		wipers.append(w)
 
 
+func _steering_pad() -> void:
+	var horn := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, -.015 if sport else -.011, 0))
+	if sport:
+		for angle: float in [0., PI, -PI / 2]:
+			var spoke := Transform3D(Basis(Vector3.BACK, angle - PI / 2), Vector3.ZERO)
+			_add(TRIM, MeshKit.xf(MeshKit.prism([.039, -.035, .012, .04], [.019, -.014, .009, .172]), spoke), HIDE, false)
+			if angle < 0:
+				_add(accent, MeshKit.xf(MeshKit.prism([.026, .011, .014, .078], [.011, .008, .011, .156]), spoke), 1., false)
+			else:
+				for k in 3:
+					_add("#404044", MeshKit.xf(MeshKit.cbox(.041, .018, .007, Vector3(0, .093 + k * .021, .014)), spoke), 1., false)
+					var button := spoke.translated_local(Vector3(0, .093 + k * .021, .018))
+					if k == 1:
+						for line: float in [-.004, 0., .004]:
+							_add("#ddbba4", MeshKit.xf(MeshKit.cbox(.0015, .012, .002, Vector3(line, 0, 0)), button), 1., false)
+						continue
+					_add("#ddbba4", MeshKit.xf(MeshKit.cbox(.003, .011, .002), button), 1., false)
+					if k == 0: _add("#ddbba4", MeshKit.xf(MeshKit.cbox(.011, .003, .002), button), 1., false)
+		_add("#19191d", MeshKit.xf(MeshKit.cylinder(.079, .082, .048, 32), horn), 1., false)
+		_add("#35353a", MeshKit.xf(MeshKit.cylinder(.067, .078, .019, 32), horn.translated(Vector3(0, 0, .032))), HIDE, false)
+		_add("#414146", MeshKit.xf(MeshKit.cylinder(.061, .067, .004, 32), horn.translated(Vector3(0, 0, .043))), HIDE, false)
+		# A small horn pictogram pressed into the leather.
+		_add("#24242a", Signs.ribbon([Vector2(-.013, -.004), Vector2(-.004, -.004), Vector2(.008, .003), Vector2(.008, -.019), Vector2(-.004, -.012), Vector2(-.013, -.012), Vector2(-.013, -.004)], .0013, .046), 1., false)
+		for y: float in [-.015, -.008, -.001]:
+			_add("#24242a", MeshKit.bar(Vector3(.013, y, .046), Vector3(.019, y + (y + .008) * .5, .046), .002), 1., false)
+	else:
+		for s: float in [-1., 1.]:
+			_add(dash_top, MeshKit.bar(Vector3(.061 * s, -.05, -.018), Vector3(.122 * s, -.136, 0), .039, .033), HIDE, false)
+		_add(TRIM, MeshKit.xf(_pad(.36, .039, .067, .023), horn), HIDE, false)
+		_add(dash_top, MeshKit.xf(_pad(.216, .058, .135, .036), horn), HIDE, false)
+		_add("#383330", MeshKit.xf(_pad(.199, .022, .11, .027), horn.translated(Vector3(0, 0, .026))), HIDE, false)
+		_add(accent, MeshKit.cbox(.148, .009, .004, Vector3(0, -.013, .038)), 1., false)
+		for s: float in [-1., 1.]:
+			for k in 4: _add("#726656", MeshKit.cbox(.003, .032, .003, Vector3((.119 + .007 * k) * s, -.011, .02)), 1., false)
+	_add(TRIM, MeshKit.xf(MeshKit.cylinder(.03, .048, .2, 12), horn.translated(Vector3(0, 0, -.12))), 1., false)
+
+
 func _wheel() -> void:  # in the wheel's own plane: x right, y up, z towards the driver
 	const N := 48
 	const M := 12
@@ -1007,12 +1221,14 @@ func _wheel() -> void:  # in the wheel's own plane: x right, y up, z towards the
 		var a := TAU * i / N
 		var b := TAU * j / M
 		var radius := .0195 + .005 * smoothstep(.91, 1., absf(cos(a)))  # thumb rests
-		return Vector3(cos(a), sin(a), 0) * (RIM + radius * cos(b)) + Vector3(0, 0, radius * sin(b))
+		if sport: radius += .003
+		var rim := .18 if sport else RIM
+		return Vector3(cos(a), sin(a), 0) * (rim + radius * cos(b)) + Vector3(0, 0, radius * sin(b))
 	# The dark finish wears thin on the raised grip under the palms, most on the left.
 	var leather := func(i: int, j: int) -> Color:
 		var pos := 32. * i / N
 		var palm := maxf(0.0, maxf(.74 - absf(pos - 2.6) * .32, 1.0 - absf(pos - 13.1) * .34))
-		var grip := Color(TRIM).lerp(Color("#68554a"), palm * maxf(0.0, sin(TAU * j / M)))
+		var grip := Color("#4b3b31" if nordic else TRIM).lerp(Color("#68554a"), palm * maxf(0.0, sin(TAU * j / M)))
 		var b := TAU * j / M
 		var shade := .94 + .24 * sin(b) + .13 * cos(b) * sin(TAU * i / N)
 		return Color(grip * shade, HIDE)
@@ -1023,6 +1239,9 @@ func _wheel() -> void:  # in the wheel's own plane: x right, y up, z towards the
 				var v := j + corner.y
 				solid[0].append(at.call(u, v))
 				solid[1].append(leather.call(u, v))
+	if sport or nordic:
+		_steering_pad()
+		return
 	# Four padded spokes. The shoulders start behind the horn pad and flare into the grip.
 	for s: float in [-1., 1.]:
 		for angle: float in [.055, -.995]:
@@ -1048,7 +1267,7 @@ func _gauge(at: Vector3, r: float, sweep: float, steps: int, every: int, red: Ve
 	for i in steps + 1:
 		var w := float(i) / steps
 		var long := .17 if i % every == 0 else .1
-		_mark(MeshKit.cbox(.0026 if i % every == 0 else .0016, r * long, .001, Vector3(0, r * (1.0 - long / 2.0), .0015)), t * Transform3D(spin.call(w), Vector3.ZERO), "#ff4a30" if w >= red.x and w <= red.y else LIT)
+		_mark(MeshKit.cbox(.0026 if i % every == 0 else .0016, r * long, .001, Vector3(0, r * (1.0 - long / 2.0), .0015)), t * Transform3D(spin.call(w), Vector3.ZERO), "#ff4a30" if w >= red.x and w <= red.y else dial_light)
 	for w: Array in words:
 		var p: Vector3 = spin.call(w[1]) * Vector3(0, r * .62, 0)
 		_mark(Signs.text(w[0], p.y - 4.0 * px, px, .55, .0015, .3, 0.0, Vector2(p.x, 0)), t)
@@ -1056,13 +1275,13 @@ func _gauge(at: Vector3, r: float, sweep: float, steps: int, every: int, red: Ve
 
 func _dials() -> void:
 	var none := Vector2(2, 2)
-	_gauge(DIALS + Vector3(-.108, 0, 0), DIAL, SWEEP, 18, 5, none, [["50", 50 / TOP_KMH], ["100", 100 / TOP_KMH], ["150", 150 / TOP_KMH]], .0019)
-	_gauge(DIALS + Vector3(.108, 0, 0), DIAL, SWEEP, 14, 2, Vector2(5900 / TOP_RPM, 1), [["1", 1 / 7.0], ["3", 3 / 7.0], ["5", 5 / 7.0]], .0022)
+	_gauge(speed_at, DIAL, SWEEP, 18, 5, none, [["50", 50 / TOP_KMH], ["100", 100 / TOP_KMH], ["150", 150 / TOP_KMH]], .0019)
+	_gauge(revs_at, DIAL, SWEEP, 14, 2, Vector2(5900 / TOP_RPM, 1), [["1", 1 / 7.0], ["3", 3 / 7.0], ["5", 5 / 7.0]], .0022)
 	_gauge(_on(DIALS, Vector2(-.027, .022)), SMALL, ARC, 4, 2, Vector2(0, .1))  # petrol
 	_gauge(_on(DIALS, Vector2(.027, .022)), SMALL, ARC, 4, 2, Vector2(.9, 1))  # the engine's heat
-	_gauge(EXTRA, SMALL, TAU, 12, 3, none)  # the clock
-	_gauge(EXTRA + Vector3(.058, 0, 0), SMALL, ARC, 4, 2, Vector2(0, .1))  # oil
-	_gauge(EXTRA + Vector3(-.058, 0, 0), SMALL, ARC, 4, 2, Vector2(0, .1))  # volts
+	_gauge(extra, SMALL, TAU, 12, 3, none)  # the clock
+	_gauge(extra + Vector3(.058, 0, 0), SMALL, ARC, 4, 2, Vector2(0, .1))  # oil
+	_gauge(extra + Vector3(-.058, 0, 0), SMALL, ARC, 4, 2, Vector2(0, .1))  # volts
 	var plane := Transform3D(_face(LEAN), DIALS)
 	for line: Array in [[-.031, .006, -.031, .014, -.026, .014, -.026, .006, -.032, .006], [-.026, .012, -.0235, .011, -.0235, .007], [.027, .009, .027, .016], [.027, .0075]]:  # a petrol pump and a thermometer
 		var p := PackedVector2Array()

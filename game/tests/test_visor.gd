@@ -41,6 +41,12 @@ func _init() -> void:
 	check(Visor.selected() == first and cabin.print_photo != null, "choose from the gallery")
 	var print_size: Vector2 = cabin.print_photo.mesh.size
 	check(is_equal_approx((print_size.x - .008) / (print_size.y - .019), 16.0 / 9.0), "uncropped")
+	var pinned := cabin.print_photo
+	for style: String in ["sport", "nordic", "original"]:
+		cabin.set_style(style)
+		check(cabin.print_photo == pinned and is_instance_valid(pinned), "lost visor print changing cabin")
+		check(cabin.hours.position == cabin.extra and cabin.minutes.position == cabin.extra, "clock moved away from its hands")
+		check(cabin.counter.position == cabin.speed.position, "odometer moved away from speedometer")
 	press("Ta ner från solskyddet")
 	check(not cabin.print_photo and Visor.selected() == "" and FileAccess.file_exists(first), "remove just the print")
 	press("Fäst vid solskyddet")

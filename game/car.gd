@@ -28,7 +28,8 @@ var gas := 0.0  # the keys, -1..1: forward, and to the left
 var turn := 0.0
 var steer := 0.0
 var box := {}  # the obstacle it is while parked
-var cabin: Node3D
+var cabin: Cabin
+var cabin_style := "original"
 var feel: DriveFeel
 var powertrain: Powertrain
 
@@ -95,11 +96,16 @@ func near(p: Vector2) -> bool: return not home.is_empty() and p.distance_to(c.po
 func driving() -> bool: return not c.parked
 
 
+func set_cabin_style(style: String) -> void:
+	cabin_style = style
+	if cabin: cabin.set_style(style)
+
+
 func get_in() -> void:
 	world.unblock(box)
 	c.parked = false
 	if cabin == null:
-		cabin = Cabin.new(world)
+		cabin = Cabin.new(world, cabin_style)
 		var model := CarModels.model(TYPE, true)
 		for part: Array in [["B", WorldGenerator.CARBODY], ["K", WorldGenerator.SOLID]]: cabin.body(model, part[0], part[1], traffic._colour(part[0], c, false))
 		c.node.add_child(cabin)
