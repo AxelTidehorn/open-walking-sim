@@ -292,6 +292,7 @@ func show_places() -> void:
 		body.vertical = root.size.x < 520
 		scroll.size_flags_stretch_ratio = 1.0
 	root.resized.connect(fit)
+	scroll.resized.connect(func() -> void: if selected_area != "": scroll.ensure_control_visible.call_deferred(place_buttons[selected_area]))  # more places than a low window has room for
 	_show("places")
 	fit.call()
 	if not Areas.ORDER.is_empty():
