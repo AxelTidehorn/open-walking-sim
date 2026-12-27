@@ -16,13 +16,14 @@ import road_widths
 import water_fixes
 from road_widths import place_ll
 from road_join import cut_area
-from road_seams import PARTS, RAIL, ROAD, ROAD_HALF
+from road_seams import PARTS, RAIL, ROAD, ROAD_HALF, SQUARES, WHOLE
 
 AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing, source)] or None, source of the near grid)
     "moheda": (57.00436, 14.57281, 1300, 5, None, "lm"),  # as in experiments 02-04
     # a new town of this kind is one line: the OSM place node's lat, lon (api.openstreetmap.org map call) and the same numbers
     "vrigstad": (57.35462, 14.47413, 1300, 5, None, "lm"),  # Småland village, like Moheda; the first place built with no hand edits (D-008)
     "jonkoping": (57.779, 14.167, 1300, 5, None, "lm"),  # the first town of size: between Munksjön and Vättern
+    "vaxjo": (56.8804, 14.8054, 1300, 5, None, "lm"),  # the square, the station, the cathedral and the north end of Växjösjön
     "jokkmokk": (66.60585, 19.83793, 1300, 5, None, "lm"),  # Norrbotten, just inside the Arctic Circle
     "bracke": (62.7515, 15.4200, 1300, 5, None, "lm"),  # Jämtland: hills, a lake, a railway junction and the E14; the first place built only to test the generator on data it was not tuned on
     # STF Sälka fjällstuga on Kungsleden, 790 m. The tile is 2.4 km at 6 m from Lantmäteriet's 1 m ground model (laser, 2020); so is the first ring
@@ -30,7 +31,7 @@ AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid
     # times 5 / 3.3 / 2 and carries the mountains on; every ring's half width is a whole number of the next one's steps and of the tile grid's half steps
     "salka": (67.9462, 18.2820, 1200, 6, [(3600, 30, "lm"), (9000, 100, "terrarium"), (18000, 200, "terrarium")], "lm"),
 }
-for _k in list(ROAD)[:4]: AREAS[_k] = AREAS["moheda"][:2] + (ROAD_HALF, 5, None, "lm")
+for _k in WHOLE: AREAS[_k] = AREAS["moheda"][:2] + (ROAD_HALF, 5, None, "lm")
 for _k, (_, _, _of, _at) in PARTS.items(): AREAS[_k] = AREAS[_of][:2] + (_at[2], 5, None, "lm")
 AREA = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in AREAS else "moheda"
 LAT0, LON0, HALF, STEP, FAR, NEAR_SRC = AREAS[AREA]
@@ -41,7 +42,7 @@ OX, OZ = TILE[0] * 2 * HALF, TILE[1] * 2 * HALF  # the tile's centre in the firs
 if TILE != (0, 0): FAR = None
 if AREA in ROAD: OX, OZ = ROAD[AREA]
 if AREA in PARTS: OX, OZ = PARTS[AREA][3][:2]
-MARGIN = 30 if AREA in ROAD or AREA in PARTS or AREA in ("salka", "moheda", "vrigstad", "jonkoping") else 0  # height data past the tile's edge: slopes, banks and the ground's colour at the seam see the neighbour's ground
+MARGIN = 30 if AREA in ROAD or AREA in PARTS or AREA in ("salka", "moheda", "vrigstad", "jonkoping", "vaxjo") else 0  # height data past the tile's edge: slopes, banks and the ground's colour at the seam see the neighbour's ground
 PLACE = {"name": AREA, "lat": LAT0, "lon": LON0, "tile": list(TILE), "origin": [OX, OZ]}
 LL = place_ll(PLACE)  # local metres of this tile -> lat, lon (numpy or float)
 Z = 14
@@ -254,9 +255,13 @@ def bus_lines(root, ways, nodes, inside):  # OSM's bus route relations through t
 def osm(path):
     if path: root = ET.parse(path).getroot()
     else:
-        c = [LL(x, z) for x in (-HALF, HALF) for z in (-HALF, HALF)]
-        bb = f"{min(q[1] for q in c):.5f},{min(q[0] for q in c):.5f},{max(q[1] for q in c):.5f},{max(q[0] for q in c):.5f}"
-        root = ET.fromstring(fetch(f"https://api.openstreetmap.org/api/0.6/map?bbox={bb}"))
+        root, had, n = ET.Element("osm"), set(), math.ceil(HALF / 1300)
+        side = [HALF * (2 * k / n - 1) for k in range(n + 1)]
+        for a, b in [(a, b) for a in range(n) for b in range(n)]:  # box by box: a stretch by a city holds more than the API gives at once
+            c = [LL(x, z) for x in side[a:a + 2] for z in side[b:b + 2]]
+            bb = f"{min(q[1] for q in c):.5f},{min(q[0] for q in c):.5f},{max(q[1] for q in c):.5f},{max(q[0] for q in c):.5f}"
+            for e in ET.fromstring(fetch(f"https://api.openstreetmap.org/api/0.6/map?bbox={bb}")):
+                if (k := (e.tag, e.get("id"))) not in had: had.add(k); root.append(e)
     def xz(n):
         lat, lon = float(n.get("lat")), float(n.get("lon"))
         x, z = (lon - LON0) * KX - OX, -(lat - LAT0) * KY - OZ
@@ -479,20 +484,18 @@ BASE = json.load(open(f"data/{'moheda' if AREA in ROAD or AREA in PARTS else ARE
 LM_CREDIT = "; building types, and buildings OSM lacks: Byggnader © Lantmäteriet, CC-BY-4.0"
 OSM_ONLY = "--osm-only" in sys.argv  # map data afresh, the ground and land cover kept from data/<area>.json (no Lantmäteriet or NMD calls)
 TRANSIT = "--transit" in sys.argv  # only the bus stops and lines afresh, written into data/<area>.json as it is (the rest of the world unchanged)
-if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country round the road Moheda-Vrigstad-Jönköping, where no square is built: roughly, in Moheda's metres
+if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country round the roads Växjö-Moheda-Vrigstad-Jönköping, where no square is built: roughly, in Moheda's metres
     import base64, numpy as np, lantmateriet as lm
-    X0, Z0, STEP_, W, H = -16000, -53000, 50, 520, 1130
+    X0, Z0, STEP_, W, H = -16000, -53000, 50, 720, 1400
     # The road is put together of stretches (road_seams.py PARTS): by it the map shows exactly those, cut where they are; further out the country between them is pressed together evenly, so that lakes and roads there stay whole
-    home = {t: ((AREAS[t][1] - LON0) * KX, -(AREAS[t][0] - LAT0) * KY) for t in ("moheda", "vrigstad", "jonkoping")}  # each town's real place in Moheda's metres
+    home = {t: ((AREAS[t][1] - LON0) * KX, -(AREAS[t][0] - LAT0) * KY) for t in ("moheda", "vrigstad", "jonkoping", "vaxjo")}  # each town's real place in Moheda's metres
     by = np.array([(p[1][0] - home[p[2]][0], p[1][1] - home[p[2]][1]) for p in PARTS.values()], float)
     line = np.array([p[0] for p in list(PARTS.values())[1:]], float)
-    knots = np.r_[0, line, -44800][::-1]
+    knots = np.r_[SQUARES["vaxjo"][1], line, SQUARES["jonkoping"][1]][::-1]
     mean = np.vstack([by[0], (by[1:] + by[:-1]) / 2, by[-1]])[::-1]
-    rows = {}
-    for x, z in ROAD.values(): rows.setdefault(z, []).append(x)
-    rows = np.array([(z, sum(x) / len(x)) for z, x in sorted(rows.items())], float)  # where the road goes, about
+    def off(x, z): return np.min([np.maximum(abs(x - X), abs(z - Z)) - ROAD_HALF for X, Z, _ in SQUARES.values()], 0)  # how far outside the squares
     def back(x, z):  # from a point on the map to where it really lies
-        w = np.clip((np.abs(x - np.interp(z, rows[:, 0], rows[:, 1])) - 1400) / 2100, 0, 1)
+        w = np.clip((off(x, z) - 110) / 2100, 0, 1)
         w = w * w * (3 - 2 * w)
         own = by[(z[..., None] < line).sum(-1)]
         return [v - own[..., k] * (1 - w) - np.interp(z, knots, mean[:, k]) * w for k, v in enumerate((x, z))]
@@ -508,7 +511,7 @@ if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country
         there = np.hypot(*(np.array(back(x, z)) - q.T)) < 60
         out, cur = [], []
         for ok, c in zip(there, np.c_[x, z].tolist()):
-            if ok and cur and math.dist(cur[-1], c) > (200 if abs(c[0] - np.interp(c[1], *rows.T)) < 1500 else 1500): out.append(cur); cur = []
+            if ok and cur and math.dist(cur[-1], c) > (200 if off(*c) < 210 else 1500): out.append(cur); cur = []
             if ok: cur.append(c)
         return [c for c in out + [cur] if len(c) > 1]
     xs, zs = np.meshgrid(X0 + STEP_ * np.arange(W), Z0 + STEP_ * np.arange(H))
@@ -518,7 +521,7 @@ if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country
     cls = cls[np.floor((n1 - N) / 50).astype(int), np.floor((E - e0) / 50).astype(int)]
     cls = np.where(cls > 255, 0, cls).astype(np.uint8)  # heath and bare ground are paper white on a town's map
     ways = {}
-    near = np.abs(xs - np.interp(zs, rows[:, 0], rows[:, 1])) < 6500  # nearer the road only
+    near = off(xs, zs) < 5200  # nearer the road only
     rx, rz = (v[near] for v in back(xs, zs))
     for i, j in sorted(set(zip(np.floor((LON0 + rx / KX) * 20).astype(int).tolist(), np.floor((LAT0 - rz / KY) * 20).astype(int).tolist()))):
         boxes = [(i / 20 + a / 40, j / 20 + b / 40) for a in (0, 1) for b in (0, 1)]  # quarters: a whole one in a city has more than the API gives at once

@@ -123,7 +123,7 @@ func material(cls: int, instanced: bool, line: bool, holed := false) -> ShaderMa
 # Tiles while walking (D-007 step 2, Experiment, 2026-12-18): the place's own tile is built at the start, with every other tile within
 # LOAD_AT of where you start. Walking, the nearest tile within LOAD_AT is built on a thread (the generator is plain data work; one
 # thread does not slow the frames, measured 2026-12-18) and then added to the scene a few ms a frame (ADD_MS), and the far ring's piece
-# over its square is hidden once it is all there. A tile past DROP_AT is dropped. The place's own tile stays: it carries the far rings.
+# over its square is hidden once it is all there. At the wheel one looks further (DRIVE_AT), but beyond LOAD_AT only ahead. A tile past DROP_AT is dropped. The place's own tile stays: it carries the far rings.
 # Sides toward a tile of the place are never lifted to the ring (_meet_far), so a tile looks the same whichever neighbours are loaded;
 # toward one not loaded yet it meets the ring's piece unlifted, which is at least LOAD_AT away.
 const LOAD_AT := 800.0
@@ -137,6 +137,8 @@ var fjall_place := false
 var avail := {}  # Vector2i -> {name, half, o, y}: the place's tiles, or the pieces of the road it lies on (Areas.pieces)
 var chunks := {}  # Vector2i -> the far ring's meshes over that square
 var _job: Thread
+var _was := Vector2.INF  # where update_stream last had one, and the way one has gone since
+var _heading := Vector2.ZERO
 var _adding := false  # a built tile is going into the scene
 var _paced := false
 var _due := 0
@@ -358,6 +360,10 @@ func _pace() -> void:  # streamed: past this frame's share, wait for the next fr
 
 func update_stream(me: Vector2, ahead := LOAD_AT) -> void:  # every so often while walking or driving: finish, drop or start a tile
 	if not stream or avail.size() < 2 or _adding or closed: return
+	if not _was.is_finite(): _was = me
+	if me.distance_to(_was) > 1.0:
+		_heading = me - _was
+		_was = me
 	if _job:
 		if _job.is_alive(): return
 		var job: Dictionary = _job.wait_to_finish()
@@ -379,6 +385,7 @@ func update_stream(me: Vector2, ahead := LOAD_AT) -> void:  # every so often whi
 	for k: Vector2i in avail:
 		if tiles.any(func(t: Dictionary) -> bool: return t.k == k): continue
 		var d := _dist(k, me)
+		if d > LOAD_AT and _heading.dot(avail[k].o - me) <= 0.0: continue  # this far off only what lies ahead: one piece takes half a minute, and it is built before the next
 		if d < bd:
 			bd = d
 			best = k

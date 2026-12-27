@@ -490,7 +490,7 @@ Do not rewrite history to make an old decision look inevitable.
 ## D-038 — One map of the country, shrunk between the places; the fjäll and Kungsleden 1:1
 
 - Date: 2026-12-27
-- Status: Accepted by the owner as the track to follow ("jag tycker vi kör på en sådan karta som spår"). The technique and all its numbers are an Experiment. The first roads on it, Moheda–Vrigstad and Vrigstad–Jönköping, are built (below).
+- Status: Accepted by the owner as the track to follow ("jag tycker vi kör på en sådan karta som spår"). The technique and all its numbers are an Experiment. The first roads on it, Moheda–Vrigstad, Vrigstad–Jönköping and Moheda–Växjö, are built (below).
 - Context: the whole real road (D-037) takes 35 minutes from Moheda to Vrigstad, which the owner finds too long, and as many places as possible are to fit. The owner asked for a simplified map of our own, of all of Sweden first, where the roads, rivers and railways hang together, on which the real map data is then laid, without masses of forest and empty land. The first shortened road (D-037's first version) did not go where the real one goes and could not be shown on a map; that must not happen again.
 - Decision: a place keeps the land round it (2 km each way for now) at true scale. The fjäll keeps it over whole areas: all of Kungsleden from Abisko to Hemavan with Sarek and Vindelfjällen, and Jämtlandsfjällen. Between them the distances shrink, long ones more than short ones. The map decides where everything lies; every road, railway, river and lake is bent by the same map, so what is joined in reality is joined in the game.
 - Decision: the main roads are kept (E roads, and the national and county roads that join the places), small ones only where a place in the fjäll has no other.
@@ -510,4 +510,7 @@ Do not rewrite history to make an old decision look inevitable.
   - New rules it needed: motorways with two carriageways, and one-way roads in the traffic. Both are Experiments, and the older places' data does not say which streets are one-way.
   - Made up: the E4 from the south bends off to the west at Stigamo, since the land it comes from is not in the game. On the country map the E4 from Värnamo has to come in there when that road is built.
   - Uncertain: how it runs on a real computer. Jönköping has 2.5 times Moheda's triangles.
-- Next: Växjö-Moheda, the rest of the first part; it needs a new place and runs east-west, which `road_plan.py` cannot search yet. D-011's pause of new places stands for everything else.
+- **To Växjö (2026-12-27, Experiment).** The rest of the first part: Växjö is the second larger town, 24 km from Moheda by county road 738, road 30 and the motorway 25/27. The road goes east and then south. Only road 30 is long enough to leave anything out of, so there is one cut of 2.9 km and the rest is the real road whole. Cutting the lake at Tunatorp too would make it some 2.5 km shorter; it was kept because it is the only water by road 30.
+  - The country map had said 21 km for the stretch and now says 26, since the built road decides.
+  - Uncertain: how Växjö runs on a real computer. It has 5,529 buildings against Jönköping's 2,069, and takes longer to build.
+- Next: not decided. D-011's pause of new places stands for everything D-038 does not name.
