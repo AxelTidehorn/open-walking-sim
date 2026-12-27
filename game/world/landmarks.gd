@@ -984,7 +984,7 @@ func _vida(F: Dictionary, poly: PackedVector2Array) -> float:
 		_win(F, Vector2(x + 2, .8), Vector2(0, 1), [11.6, .9, 1.2, 0.0])
 	# the corner house: red boards, two floors of glass round the corner, white sheets on top
 	_bx(F, SOLID, white, front - 3, 50.1, 13.2, 17.0, corner, .1)
-	_bx(F, wood, red, 45.2, 50.2, F.low, 8.4, corner, .15)
+	_bx(F, wood, red, 45.2, 50.2, F.low, 8.4, corner, -.05)
 	_panes(F, Vector2(50.05, 0), Vector2(1, 0), .3, -corner, 8.9, 13.2, 1.9, dark)
 	for k in 3: _panes(F, Vector2(47.6, .13), Vector2(0, 1), -2.4, 2.1, .2 + k * 4.35, 4.45 + k * 4.35, 1.5, dark)
 	_bx(F, wood, Color(Color("#c49a5c"), 1.0), 49.75, 50.25, 0, 13.2, -.1, .25)
