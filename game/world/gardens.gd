@@ -30,6 +30,7 @@ static func draw(g: WorldGenerator) -> void:
 		g.hedge_row(hedge, false)
 		_flowers(g, G.beds)
 		for f in G.fountains: _fountain(g, Vector2(f[0], f[1]), f[2])
+		for q in lamps(g, G): _lamp(g, q)
 
 
 static func _flowers(g: WorldGenerator, beds: Array) -> void:
@@ -75,3 +76,45 @@ static func _fountain(g: WorldGenerator, c: Vector2, r: float) -> void:
 	for k in 3: turned.call(Vector2.from_angle(k * TAU / 3) * .16, [[.17, 3.2], [.13, 3.5], [.11, 3.75], [.14, 4.0], [.09, 4.15], [.09, 4.4], [.04, 4.5]], 6)  # a figure
 	g.block(c, c, r + .12)
 	g.fountains.append(Vector3(c.x, F.by, c.y))
+
+
+# Where the park's lamps stand (our rule, no map has them): in the grass round the fountain's gravel, as in the photographs, and every 22 m along the paths,
+# clear of ways, trees, hedges and beds, none nearer another than 13 m
+static func lamps(g: WorldGenerator, G: Dictionary) -> Array:
+	var shape := WorldGenerator.pts(G.shape)
+	var round_: Array = G.fountains.map(func(f: Array) -> Vector2: return Vector2(f[0], f[1]))
+	var tries := []
+	for c: Vector2 in round_: for k in 48: tries.append(c + Vector2.from_angle(k * TAU / 48) * 15.4)
+	for e in g.roads:
+		if not e[0] in ["path", "footway"]: continue
+		var p := WorldGenerator.pts(e[1])
+		var next := 6.0
+		for i in p.size() - 1:
+			var l := p[i].distance_to(p[i + 1])
+			var u := (p[i + 1] - p[i]).normalized()
+			while next < l:
+				tries.append(p[i] + u * next + u.orthogonal() * (g.width(e) / 2 + .8))
+				next += 22.0
+			next -= l
+	var res := []
+	for q: Vector2 in tries:
+		if WorldGenerator.in_poly(q, shape) and not g.in_street(q, .4) and g._house_dist(q, 3.0) >= 3.0 and not round_.any(func(c: Vector2) -> bool: return c.distance_to(q) < 15.0) \
+			and not res.any(func(o: Vector2) -> bool: return o.distance_to(q) < 13.0) and not G.trees.any(func(t: Array) -> bool: return Vector2(t[0], t[1]).distance_to(q) < 1.5) \
+			and not (G.hedges + G.beds).any(func(line: Array) -> bool:
+				var p := WorldGenerator.pts(line)
+				return range(p.size() - 1).any(func(i: int) -> bool: return WorldGenerator.seg_dist(q, p[i], p[i + 1]) < 1.0)) and not G.beds.any(func(b: Array) -> bool: return WorldGenerator.in_poly(q, WorldGenerator.pts(b))): res.append(q)
+	return res
+
+
+# An old gas lamp's shape: a square foot, a thin post with a rest for the ladder, and a six-sided glass lantern under a hat; 4 m
+static func _lamp(g: WorldGenerator, q: Vector2) -> void:
+	var F := {o = q, u = Vector2.RIGHT, v = Vector2.DOWN, by = g.height(q.x, q.y)}
+	var col := Color("#4c5254")
+	var turned := func(rings: Array, sides: int, c := col, cls := WorldGenerator.SOLID) -> void: g.landmarks._rings(F, Vector2.ZERO, rings, sides, c, 1.0, cls)
+	turned.call([[.17, -.2], [.17, .1], [.13, .14], [.13, .75], [.16, .8], [.08, .9]], 4)
+	turned.call([[.055, .85], [.04, 2.85], [.08, 2.9], [.08, 2.96], [.04, 3.0], [.04, 3.18], [.12, 3.26]], 6)
+	turned.call([[.11, 3.26], [.19, 3.68]], 6, Color("#ffe2ae"), WorldGenerator.NEON)
+	turned.call([[.19, 3.66], [.27, 3.69], [.24, 3.75], [.1, 3.86], [.1, 3.93], [.03, 3.98], [.03, 4.08], [0.0, 4.1]], 6)
+	g._box(WorldGenerator.SOLID, col, Transform3D(Basis.IDENTITY, Vector3(q.x, F.by, q.y)), [-.36, .36, 3.0, 3.04, -.02, .02])
+	g.block(q, q, .16)
+	g.out.signs.append([Vector3(q.x, F.by + 3.5, q.y), 3.5, Color("#ffcf8a") * 1.6, 15.0, [], Vector3.ZERO])

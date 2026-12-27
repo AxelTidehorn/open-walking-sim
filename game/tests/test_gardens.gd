@@ -9,6 +9,7 @@ func _init() -> void:
 	g.gardens = D.gardens
 	g.landmarks = WorldGenerator.Landmarks.new(g, D)
 	g._index_roads(D.r)
+	g.roads = D.r
 	var G: Dictionary = D.gardens[0]
 	g._place_trees({forest = [], area = D.area})
 	var shape := WorldGenerator.pts(G.shape)
@@ -39,5 +40,8 @@ func _init() -> void:
 		for v: Vector3 in g.geo[WorldGenerator.SOLID][0]: if Vector2(v.x - f.x, v.z - f.z).length() < 3.0: top = maxf(top, v.y - f.y)
 		if absf(top - 5.86) > .05: print("FAIL the fountain is %.2f m" % top); fail += 1
 		if Fountain.sound(f, Vector2(f.x + 5, f.z), 200) < .5 or Fountain.sound(f, Vector2(f.x + 5, f.z), 20) or Fountain.sound(f, Vector2(f.x + 60, f.z), 200) or Fountain.sound(Vector3.INF, Vector2.ZERO, 200): print("FAIL its sound"); fail += 1
+	var lamps := Gardens.lamps(g, G)
+	print(lamps.size(), " lamps")
+	if lamps.size() < 15 or lamps.size() > 45 or g.out.signs.size() != lamps.size() or lamps.any(func(q: Vector2) -> bool: return g.in_street(q, .3)): print("FAIL lamps"); fail += 1
 	print("PASS" if fail == 0 else "FAIL")
 	quit(fail)
