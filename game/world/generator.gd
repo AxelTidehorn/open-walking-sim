@@ -39,6 +39,7 @@ const SEATS := ["#3a3a3e", "#5a4a3a", "#2e3a52", "#6a6a66", "#4a2a2a"]
 const BIRD := 21  # feather colours on the mesh, head pivot, tempo and swimming radius in instance data
 const MESH := 14  # chain-link fence: the shader cuts the wire pattern out of a quad
 const Churches := preload("res://world/churches.gd")
+const Landmarks := preload("res://world/landmarks.gd")
 const Crops := preload("res://world/crops.gd")
 const SWARD := 24  # the standing crop round the walker (sward.gd)
 const CROP := 22  # what grows on a field (_fields): the crop's side at a parcel's edge, its top raised by the crop's height on the day (world.gdshader); wrapped bales (instanced) shown only in their months
@@ -759,6 +760,7 @@ var eaves := []  # where gutters hang (Gutters)
 var halls: Halls
 var graves := []  # churches.gd graves, for the lanterns (town/places.gd)
 var churches: RefCounted  # Churches: what each church looks like, and the churchyard walls
+var landmarks: RefCounted  # Landmarks: the buildings drawn one by one
 var timings := {}  # phase -> ms of the last build(), for the bench (tests/bench.sh) and tests/test_generator.gd
 var _lap_t := 0
 
@@ -857,6 +859,7 @@ func build(D: Dictionary) -> Dictionary:
 	limits = D.get("limits", [])
 	bus_stops = D.get("stops", [])
 	churches = Churches.new(self, D)
+	landmarks = Landmarks.new(self, D)
 	halls = Halls.new(self, D)
 	_buildings(D)
 	_lap("buildings")
@@ -1746,7 +1749,8 @@ func _buildings(D: Dictionary) -> void:
 		if poly.size() < 3: continue
 		var A := area(poly)
 		out.solids.append(poly)
-		if churches.at.has(bi): churches.mark()
+		var own: RefCounted = churches if churches.at.has(bi) else landmarks if landmarks.at.has(bi) else null
+		if own: own.mark()
 		var look: Dictionary = looks[bi] if not poi_of.has(bi) else {}  # what the region and the block's age make of an untyped house (Region)
 		var outhouse: bool = look.get("known", false) and look.kind in ["shed", "barn"]  # it stands on its house's plot: no fence, drive or letter box of its own
 		solid_look.append(look)
@@ -2064,7 +2068,7 @@ func _buildings(D: Dictionary) -> void:
 				var ix := Geometry2D.triangulate_polygon(poly)
 				for k in range(0, ix.size(), 3):
 					tri(ROOF, roof, [Vector3(poly[ix[k]].x, h, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, h, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, h, poly[ix[k + 2]].y)])
-		if churches.at.has(bi): churches.replace(bi, poly, by, fc.low)
+		if own: own.replace(bi, poly, by, fc.low)
 
 
 # The wall a house's door goes on: the one nearest the point chosen by hand, else the one closest to a street (a path counts less), longer ones
@@ -6861,7 +6865,7 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 	var used := {}  # building index -> walls already carrying a sign
 	var signed := []  # what the log says: the sign, and whose it is on the map
 	for q in D.poi:
-		if q[1] == "" or not q[0] in NAMED: continue  # also: parcel lockers, churches
+		if q[1] == "" or not q[0] in NAMED or Landmarks.DRAWN.has(q[1].to_lower()): continue  # also: parcel lockers, churches; a landmark is drawn with the signs it has
 		if q[0] == "station":
 			_station_boards(q[1])
 			signed.append(q[1] + " (platforms)")

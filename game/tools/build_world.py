@@ -402,6 +402,13 @@ def osm(path):
         LOCAL = [((-429, 3), "yes", 1), ((-495, -16), "yes", 1), ((-433, -25), "yes", 1), ((-460, -5), "yes", 1),
                  ((385, -123), "yes", 3), ((378, -193), "yes", 3), ((324, -121), "yes", 2), ((344, -162), "yes", 3)]
         out["poi"].append(["clinic", "Särskilt boende", -387, -248])
+    if AREA == "jonkoping":  # Spira's paved square and the ground under its lake terrace (world/landmarks.gd), after photographs (2026-12); the edges are approximate
+        square = [[218.5, 103], [227, 98], [235, 95], [243, 93], [262, 93], [294, 93.5], [325, 93.5], [337, 99], [334, 104], [332, 109], [324, 111], [318, 115], [257, 115],
+                  [257, 130], [253, 129], [248, 121], [242, 115], [234, 111.5], [226, 110], [217, 109], [218.5, 103]]
+        out["areas"] += [["sett", square], ["sett", [[256, 141], [224, 147.5], [219.5, 150.5], [217, 154.5], [212, 156.5], [214, 163], [218.5, 169.5], [223, 175.5], [230, 185], [236.5, 191.5],
+                                                     [241, 187], [252, 182.5], [257, 176], [256, 141]]]]
+        for r in out["r"]:  # the ways over it have no surface in OSM: they were strips of gravel through the paving
+            if r[0] == "footway" and not r[2] and any(in_poly(q, square) for q in r[1]): r[2] = "sett"
     # bus lines through the place (traffic.gd): [number, where one end leads, its [x, z], where the other leads, its [x, z], the stops between in order
     # (none: through the place's first stop), [1 if each end is where it leaves the map, 0 if it ends in the place], the stops the other way, in its order]
     out["bus_lines"], out["bus_lines_source"] = bus_lines(root, ways, nodes, inside), "osm"

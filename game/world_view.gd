@@ -760,7 +760,7 @@ const AO_CELL := 1.0  # metres per texel of the sky-light map
 
 
 # How much sky the ground sees by the houses and under the trees, for world.gdshader's ambient light (Experiment, 2026-12-19). Per texel (RG8), R: the
-# height above the ground of what stands there (a house to its wall top, a tree's crown), /25.5 m; G: a house's base level mod 25.6 m, 1 for a crown. The shader
+# height above the ground of what stands there (a house to its wall top, a tree's crown), /25.5 m; G: a house's base level mod 51.2 m, 1 for a crown. The shader
 # averages R over growing squares from the mipmaps: the ground by a wall, between houses and under a crown sees less sky. Plain work, on the thread
 static func _ao_image(W: Dictionary, g: WorldGenerator) -> Array:  # [Image or null, rect x0, z0, 1/width, 1/depth in metres (the tile's own)]
 	if W.solid_h.is_empty(): return [null, Vector4.ZERO]
@@ -790,7 +790,7 @@ static func _ao_image(W: Dictionary, g: WorldGenerator) -> Array:  # [Image or n
 			img.fill_rect(Rect2i(Vector2i(((c - lo) / AO_CELL - Vector2(r, r)).round()), Vector2i(ceili(2 * r), ceili(2 * r))), Color((b.end.y - gy) / 25.5, 1.0, 0))
 	for i: int in W.solid_h:  # each footprint filled row by row
 		var p: PackedVector2Array = W.solids[i]
-		var col := Color((W.solid_h[i][1] - W.solid_h[i][0]) / 25.5, fposmod(W.solid_h[i][0], 25.6) / 25.6 * .99, 0)
+		var col := Color((W.solid_h[i][1] - W.solid_h[i][0]) / 25.5, fposmod(W.solid_h[i][0], 51.2) / 51.2 * .99, 0)
 		var z0 := INF
 		var z1 := -INF
 		for q in p:

@@ -59,7 +59,7 @@ uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms canno
 uniform vec3 TL[4];  // lit tail lamps
 uniform vec3 HP[4];  // headlights of moving cars (traffic.gd): where they are, which way they point
 uniform vec3 HD[4];  // twice as long: the car one drives
-uniform sampler2D ao_map : filter_linear_mipmap, repeat_disable;  // this tile's sky-light map (world_view.gd _ao_image): R what stands there over the ground /25.5 m; G a house's base mod 25.6 m (1: a crown)
+uniform sampler2D ao_map : filter_linear_mipmap, repeat_disable;  // this tile's sky-light map (world_view.gd _ao_image): R what stands there over the ground /25.5 m; G a house's base mod 51.2 m (1: a crown)
 uniform vec4 ao_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: none
 uniform int SN=0;  // lit signs and filling stations near the camera (signs.gd): place and height over the ground; colour and reach
 uniform vec4 SG[12];
@@ -495,7 +495,7 @@ float over_base(vec3 P,vec2 n){  // how high up its house's wall P is; under -1:
   vec4 t=texelFetch(ao_map,ivec2((P.xz-n*.3-ao_rect.xy)*sz),0);
   if(t.r<=0.||t.g>.995)t=texelFetch(ao_map,ivec2((P.xz-n*1.2-ao_rect.xy)*sz),0);  // a downpipe or pilaster stands out from its wall
   if(t.r<=0.||t.g>.995)return -9.;
-  return mod(P.y-t.g/.99*25.6+.5,25.6)-.5;}
+  return mod(P.y-t.g/.99*51.2+.5,51.2)-.5;}  // 51.2 m: past the highest walls, or a tower was shaded as if it stood on the ground from 25 m up
 // A house wall nobody has seen to, worn 0..1. Paint flakes off to grey wood, most at the foot and on the sides in the sun; falu red never flakes, it wears thin and
 // darkens. Render and brick run with soot, render comes off in a few pieces low down. Algae climb from the ground and take the north side
 vec3 shabby_wall(vec3 a,int m,vec4 c,vec3 P,vec3 N,float worn,float px){

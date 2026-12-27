@@ -463,9 +463,8 @@ func _disc(F: Dictionary, q: Vector2, n: Vector2, y: float, r: float, off: float
 		g.tri(SOLID, col, [_p(F, q + n * off, y), _p(F, q + n * off + t * a.x, y + a.y * r), _p(F, q + n * off + t * b.x, y + b.y * r)])
 
 
-func _clock(F: Dictionary, q: Vector2, n: Vector2, y: float, r: float) -> void:
-	var gold := Color("#d9b04a")
-	_disc(F, q, n, y, r, .13, Color("#20262e"))
+func _clock(F: Dictionary, q: Vector2, n: Vector2, y: float, r: float, gold := Color("#d9b04a"), dial := Color("#20262e")) -> void:
+	_disc(F, q, n, y, r, .13, dial)
 	for i in 12:
 		var a := Vector2.from_angle(i * TAU / 12) * r * .82
 		_panel(F, q + n.orthogonal() * a.x, n, -r * .06, r * .06, y + a.y - r * .06, y + a.y + r * .06, .16, SOLID, gold)
