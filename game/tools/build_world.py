@@ -36,6 +36,8 @@ sys.argv = [a for a in sys.argv if not a.startswith("--tile=")]
 OX, OZ = TILE[0] * 2 * HALF, TILE[1] * 2 * HALF  # the tile's centre in the first tile's metres
 if TILE != (0, 0): FAR = None
 if AREA in ROAD: OX, OZ = ROAD[AREA]
+AT = next((a[5:].split(",") for a in sys.argv if a.startswith("--at=")), None)  # --at=x,z,half: not the road's own square but that much of the country round there, for road_cut.py
+if AT: OX, OZ, HALF = map(int, AT); sys.argv = [a for a in sys.argv if not a.startswith("--at=")]
 MARGIN = 30 if AREA in ROAD or AREA in ("salka", "moheda", "vrigstad") else 0  # height data past the tile's edge: slopes, banks and the ground's colour at the seam see the neighbour's ground
 PLACE = {"name": AREA, "lat": LAT0, "lon": LON0, "tile": list(TILE), "origin": [OX, OZ]}
 if AREA == list(ROAD)[-1]: PLACE |= {"half": HALF, "to": list(AREAS["vrigstad"][:2] + VRIGSTAD_AT)}

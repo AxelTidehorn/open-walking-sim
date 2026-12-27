@@ -21,29 +21,28 @@ const ROADS := [
 		["mv01", Vector2i(0, -1), 1290.0, -625.0, -2590.0, 0.0],
 		["mv02", Vector2i(0, -2), 1290.0, -650.0, -5170.0, 0.0],
 		["mv03", Vector2i(1, -2), 1290.0, 1930.0, -5170.0, 0.0],
-		["mv04", Vector2i(0, -3), 1290.0, 2520.0, -7750.0, 0.0],
-		["mv05", Vector2i(0, -4), 1290.0, 3685.0, -10330.0, 0.0],
-		["mv06", Vector2i(0, -5), 1290.0, 3275.0, -12910.0, 0.0],
-		["mv07", Vector2i(0, -6), 1290.0, 1995.0, -15490.0, 0.0],
-		["mv08", Vector2i(0, -7), 1290.0, -1075.0, -18070.0, 0.0],
-		["mv09", Vector2i(1, -7), 1290.0, 1505.0, -18070.0, 0.0],
-		["mv10", Vector2i(0, -8), 1290.0, -3240.0, -20650.0, 0.0],
-		["mv11", Vector2i(1, -8), 1290.0, -660.0, -20650.0, 0.0],
-		["mv12", Vector2i(0, -9), 1290.0, -3515.0, -23230.0, 0.0],
-		["mv13", Vector2i(0, -10), 1290.0, -3775.0, -25810.0, 0.0],
-		["mv14", Vector2i(0, -11), 1290.0, -3265.0, -28390.0, 0.0],
-		["mv15", Vector2i(0, -12), 1290.0, -3050.0, -30970.0, 0.0],
-		["mv16", Vector2i(0, -13), 1290.0, -5305.0, -33550.0, 0.0],
-		["mv17", Vector2i(1, -13), 1290.0, -2725.0, -33550.0, 0.0],
-		["mv18", Vector2i(0, -14), 1290.0, -5620.0, -36130.0, 0.0],
-		["vrigstad", Vector2i(0, -15), 1300.0, -5980.0, -38720.0, 40.2]],
+		["mv05", Vector2i(0, -4), 1290.0, 2367.0, -7750.0, 0.0],
+		["mv06", Vector2i(0, -5), 1290.0, 1957.0, -10330.0, 0.0],
+		["mv07", Vector2i(0, -6), 1290.0, 677.0, -12910.0, 0.0],
+		["mv08", Vector2i(0, -7), 1290.0, -2393.0, -15490.0, 0.0],
+		["mv09", Vector2i(1, -7), 1290.0, 187.0, -15490.0, 0.0],
+		["mv10", Vector2i(0, -8), 1290.0, -4558.0, -18070.0, 0.0],
+		["mv11", Vector2i(1, -8), 1290.0, -1978.0, -18070.0, 0.0],
+		["mv12", Vector2i(0, -9), 1290.0, -4833.0, -20650.0, 0.0],
+		["mv13", Vector2i(0, -10), 1290.0, -5093.0, -23230.0, 0.0],
+		["mv14", Vector2i(0, -11), 1290.0, -4583.0, -25810.0, 0.0],
+		["mv15", Vector2i(0, -12), 1290.0, -4368.0, -28390.0, 0.0],
+		["mv16", Vector2i(0, -13), 1290.0, -6623.0, -30970.0, 0.0],
+		["mv17", Vector2i(1, -13), 1290.0, -4043.0, -30970.0, 0.0],
+		["mv18", Vector2i(0, -14), 1290.0, -6938.0, -33550.0, 0.0],
+		["vrigstad", Vector2i(0, -15), 1300.0, -7298.0, -36140.0, 40.2]],
 ]
 
 
 # Places by such a road that one does not start in, from OSM: the name on the map and where, in the first one's metres
-const NAMES := {Torpsbruk = Vector2(-109, -3318), Lidnäs = Vector2(1827, -7210), "Stora Målen" = Vector2(3108, -8360), Slätthult = Vector2(3799, -11932), Lammhult = Vector2(470, -18189),
-	Bodaryd = Vector2(-2659, -21122), Björka = Vector2(-3161, -22514), Föreberg = Vector2(-4014, -25521), Tödjestorp = Vector2(-2863, -31624),
-	"Nya Hjälmseryd" = Vector2(-3568, -26522), "Gamla Hjälmseryd" = Vector2(-3651, -33352), Nässja = Vector2(-4827, -34069)}
+const NAMES := {Torpsbruk = Vector2(-109, -3318), Slätthult = Vector2(2481, -9352), Lammhult = Vector2(-848, -15609),
+	Bodaryd = Vector2(-3977, -18542), Björka = Vector2(-4479, -19934), Föreberg = Vector2(-5332, -22941), Tödjestorp = Vector2(-4181, -29044),
+	"Nya Hjälmseryd" = Vector2(-4886, -23942), "Gamla Hjälmseryd" = Vector2(-4969, -30772), Nässja = Vector2(-6145, -31489)}
 
 
 # Signposts along a road: [kind, x, z a little way out on the arm it points down, text] ("way" blue, "local" white). The names are NVDB's (layer Vagvisning,
