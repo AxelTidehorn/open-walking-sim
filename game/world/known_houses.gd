@@ -111,9 +111,9 @@ const AT := {
 				boxes = [["solid", Color("#c2b7ae"), 19.2, 19.36, 3.3, 13.0, -7.9, -5.6], ["plaster", Color("#4c5357"), 6, 7.2, 12, 14.8, -8, -6.8], ["plaster", Color("#4c5357"), -1, 1.4, 12, 14.4, -5.4, -4.4]],
 				wins = [[3, 0, [4.2, 1.9, 1.9, 0.0], .06], [3, 0, [7.3, 1.9, 1.9, 0.0], .06], [3, 0, [10.4, 1.9, 1.9, 0.0], .06], [3, 4.9, [4.2, 1.5, 1.7, 0.0]]],
 				panes = [[0, -12.0, -4.6, 1.4, 2.9, 1.2, DARK, .08], [0, -1.6, 2.6, 1.4, 2.9, 1.2, DARK, .08], [0, 5.0, 9.6, 1.4, 2.9, 1.2, DARK, .08], [3, -4.6, 6.2, 1.4, 2.9, 1.2, DARK, .08]], doors = [[0, -3.1, [.1, 1.6, 2.7, 0.0], Color("#2b2f30"), .08]],
-				text = [["SMÅLANDSPOSTEN", 0, 7.4, 6.35, .62, Color("#1f3a5c")]]},
+				text = [["ORTSTIDNINGEN", 0, 7.4, 6.35, .62, Color("#1f3a5c")]]},
 			{x = [3, 18.9], v = [-39.5, -13.5], floor = Vector2(18.5, -26), h = 6.3, col = Color("#c9a883"), trim = Color("#b59a7c"), sash = Color("#e2ded4"), sides = [3], step = 3.7, rows = [[4.1, 1.7, 1.3, 0.0]], roof = [Color(.24, .25, .27, .5), 2.4, .4], panes = [[3, -11.5, -8.8, .5, 2.6, 1.35, DARK], [3, -3.2, -.8, .5, 2.6, 1.2, DARK], [3, 2.4, 4.6, .8, 2.4, 1.1, DARK], [3, 6.4, 8.6, .8, 2.4, 1.1, DARK]],
-				doors = [[3, -5.9, [.1, 1.6, 2.9, 0.0], Color("#8b9492"), .1]], text = [["SMÅLANDSPOSTEN", 3, -6, 3.35, .45, Color("#1f3a5c")]], boxes = [["solid", Color("#3f7fc0"), 18.9, 19.7, 5.2, 5.28, -36, -34.2], ["solid", Color("#3f7fc0"), 18.9, 19.7, 5.2, 5.28, -32.3, -30.5], ["solid", Color("#3f7fc0"), 18.9, 19.7, 2.4, 2.48, -36, -33.6], ["solid", Color("#3f7fc0"), 18.9, 19.7, 2.4, 2.48, -32, -29.6]]},
+				doors = [[3, -5.9, [.1, 1.6, 2.9, 0.0], Color("#8b9492"), .1]], text = [["ORTSTIDNINGEN", 3, -6, 3.35, .45, Color("#1f3a5c")]], boxes = [["solid", Color("#3f7fc0"), 18.9, 19.7, 5.2, 5.28, -36, -34.2], ["solid", Color("#3f7fc0"), 18.9, 19.7, 5.2, 5.28, -32.3, -30.5], ["solid", Color("#3f7fc0"), 18.9, 19.7, 2.4, 2.48, -36, -33.6], ["solid", Color("#3f7fc0"), 18.9, 19.7, 2.4, 2.48, -32, -29.6]]},
 			{x = [-19.2, -6.6], v = [-12.5, 0], h = 9.8, col = Color("#d3c49a"), foot = [.8, Color("#8b867c")], trim = Color("#e0d8c2"), sash = Color("#e6e2d6"), eaves = true, sides = [0, 1, 2], step = 2.4, rows = [[1.5, 1.0, 1.8, 0.0], [4.6, 1.0, 1.7, 0.0], [7.4, 1.0, 1.4, 0.0]], bands = [[3.9, 4.05, .06], [9.5, 9.8, .3]], roof = [Color("#46484a"), 3.6, .4], gable = true, ridge = "x"},
 			{x = [-20.5, 3], v = [-39.5, -13], floor = Vector2(-20.5, -26), h = 4.2, col = Color("#b9ab94"), trim = Color("#a59a86"), sides = [1, 2], step = 4.2, rows = [[1.3, 1.6, 1.3, 0.0]], roof = [Color(.3, .31, .33, .5), .4, .2]}]},
 		# Karolinerhuset by the cathedral: red plaster between pale pilasters. Guessed: the back and the ends
@@ -184,7 +184,7 @@ const AT := {
 		{name = "Grand Hotel", worn = 4, at = Vector2(600, -293), out = Vector2(-1, 0), parts = [
 			{x = [-13.0, 12.4], v = [-38.2, 0], h = 15.2, col = BUFF, trim = Color("#7c614c"), sash = Color("#d6cdb8"), sides = [0, 1, 2, 3], step = 3.1, rows = [[.8, 1.8, 2.5, .5], [5.0, 1.2, 2.0, 0.0], [8.5, 1.2, 2.0, 0.0], [12.0, 1.2, 1.8, 0.0]], bands = [[4.1, 4.4, .12], [14.7, 15.2, .35]], mansard = [Color("#3f4347"), 4.2, 2.4]},
 			{x = [3.0, 13.9], v = [-20, .6], floor = Vector2(8, 0), h = 17.0, col = BUFF, trim = Color("#7c614c"), sash = Color("#d6cdb8"), sides = [0], step = 2.4, rows = [[5.0, 1.2, 2.0, 0.0], [8.5, 1.2, 2.0, 0.0], [12.0, 1.2, 1.8, 0.0], [15.0, 1.0, 1.1, 0.0]], roof = [Color("#3f4347"), 2.6, .35], gable = true, verge = true, bands = [[4.1, 4.4, .12], [14.5, 14.8, .15], [16.7, 17.0, .3]], doors = [[0, -2.4, [.1, 2.0, 2.9, .5], Color("#3d2a20")]]},
-			{x = [-13.0, -7.4], v = [-7, .7], floor = Vector2(-10, 0), h = 15.6, col = BUFF, trim = Color("#7c614c"), sash = Color("#d6cdb8"), sides = [0, 1], step = 1.8, rows = [[5.0, 1.0, 2.0, 0.0], [8.5, 1.0, 2.0, 0.0], [12.0, 1.0, 1.8, 0.0]], mansard = [Color("#3f4347"), 4.8, 1.5, .5], bands = [[4.1, 4.4, .12], [15.2, 15.6, .3]], text = [["GRAND HOTEL", 0, 3.4, 7.25, .8, Color("#d9d2c0"), .2]],
+			{x = [-13.0, -7.4], v = [-7, .7], floor = Vector2(-10, 0), h = 15.6, col = BUFF, trim = Color("#7c614c"), sash = Color("#d6cdb8"), sides = [0, 1], step = 1.8, rows = [[5.0, 1.0, 2.0, 0.0], [8.5, 1.0, 2.0, 0.0], [12.0, 1.0, 1.8, 0.0]], mansard = [Color("#3f4347"), 4.8, 1.5, .5], bands = [[4.1, 4.4, .12], [15.2, 15.6, .3]], text = [["STADSHOTELL", 0, 3.4, 7.25, .8, Color("#d9d2c0"), .2]],
 				arcs = [[0, .3, .75, 15.6, 3.6, 1.9, "brick", BUFF]], wins = [[0, .3, [15.75, 1.5, 1.1, 1.0], .75], [0, -1.1, [.8, 1.5, 2.5, .5]], [0, 1.4, [.8, 1.5, 2.5, .5]]], turrets = [[-12.7, .2, 1.1, 4.4, 16.4, 3.2, Color("#5c7a6c")]]}]},
 		# Jönköpings teater, the other end of the same house: its half of the front, the round corner to the street. Guessed: the long side and the back
 		{name = "Jönköpings teater", worn = 4, at = Vector2(595, -271), out = Vector2(-1, 0), parts = [
@@ -227,6 +227,9 @@ const AT := {
 	"vx07": [
 		{name = "ICON", at = Vector2(735, 740), draw = "_icon"},
 		{name = "Vida Arena", at = Vector2(600, 790), draw = "_vida"},
+		{name = "Skärmtaket vid Vida Arena", at = Vector2(659.5, 800), draw = "_gone", into = Vector2(600, 790)},
+		{name = "Skärmtaket vid Telekonsult Arena", at = Vector2(735.4, 505), draw = "_gone", into = Vector2(680, 510)},
+		{name = "Skärmtaket vid Fortnox Arena", at = Vector2(768.6, 474.0), draw = "_gone", into = Vector2(800, 480)},
 		{name = "Telekonsult Arena", at = Vector2(680, 510), draw = "_telekonsult"},
 		{name = "Tipshallen", at = Vector2(715, 620), draw = "_tipshall"},
 		{name = "Fortnox Arena", at = Vector2(800, 480), draw = "_fortnox_arena"},

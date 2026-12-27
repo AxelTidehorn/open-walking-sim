@@ -432,6 +432,7 @@ Do not rewrite history to make an old decision look inevitable.
 - Real names stay in the map data, where they decide the kind of building, and are written only to the log.
 - Neon is as in the municipality's inventory "Neonskyltar i Östersund" (2012): free-standing written letters, mostly red and green; the owner asked for a slanting hand on a curve and the two colours mixed. No sign is copied.
 - The typefaces are free (SIL Open Font License, `game/assets/fonts/CREDITS.md`).
+- Holds for the hand-drawn landmarks too (build 82, 2026-12-27; build 81 broke it): a firm's name on a house, an arena's sponsor included, gets a stand-in and no emblem. FURA ARENA, SIFFRAN, SPRÅNG & KAST ARENA, TOPPEN, ORTSTIDNINGEN and STADSHOTELL are ours. Public houses (town hall, library, museum, concert hall, theatre) and Munksjötornet, the name of a place, keep theirs. The shapes and colours of the houses are still the real ones. `tests/test_landmarks.gd` reads the signs.
 - Not checked: whether any invented name is a registered trademark. They are common words; check before a public release.
 
 ## D-034 — Ditches are cut into the ground, in a finer grid where they run

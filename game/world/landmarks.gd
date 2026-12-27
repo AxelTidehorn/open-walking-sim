@@ -921,7 +921,7 @@ func _icon(F: Dictionary, poly: PackedVector2Array) -> float:
 	for k in 15: _panes(F, Vector2(0, -14.7), Vector2(0, 1), -28.6, -20.7, 5.6 + k * 3.42, 5.6 + k * 3.42 + 1.9, 1.3, Color("#c3d8cd"))
 	_panes(F, Vector2(0, -14.7), Vector2(0, 1), -28.8, -.2, .1, 4.2, 2.0, dark)
 	_bx(F, SOLID, dark, -27.5, -19.5, 3.5, 4.1, -14.7, -11.2)
-	_text(F, "ICON", Vector2(-23.5, -11.15), Vector2(0, 1), 3.55, .45, "arimo", Color("#e8e6e0"))
+	_text(F, "TOPPEN", Vector2(-23.5, -11.15), Vector2(0, 1), 3.55, .45, "arimo", Color("#e8e6e0"))
 	for x in [-14.0, -7.0, -.6]: _bx(F, SOLID, dark, x - .25, x + .25, F.low, 4.4, -14.4, -13.9)
 	_bx(F, PLASTER, Color(Color("#9b978f"), .5), -28.9, 0, F.low, .05, -14.7, 0)
 	_panes(F, Vector2(0, .5), Vector2(0, 1), -85.6, -43.7, .1, 4.1, 2.0, dark)
@@ -954,7 +954,7 @@ func _vida(F: Dictionary, poly: PackedVector2Array) -> float:
 	var dark := Color("#3a3f45")
 	var steel := Color("#aeb3b5")
 	var wood := WorldGenerator.WOOD
-	var front := 47.3  # the wall behind the balcony; the corner house stands out to the outline
+	var front := 48.2  # the wall behind the balcony; the corner house stands out to the outline
 	var corner := -12.8
 	var ring := [Vector2(50.3, -68.5), Vector2(50.3, -56.6), Vector2(front, -56.6), Vector2(front, corner), Vector2(50.0, corner), Vector2(50.0, 0), Vector2(-49.9, 0), Vector2(-49.8, -68.5)]
 	g.out.solids[-1] = _solid(F, ring)  # one walks in under the balcony
@@ -983,7 +983,7 @@ func _vida(F: Dictionary, poly: PackedVector2Array) -> float:
 		_portal(F, Vector2(x + 4.6, .8), Vector2(0, 1), [.05, 1.1, 2.2, 0.0], Color("#7a2a1e"))
 		_win(F, Vector2(x + 2, .8), Vector2(0, 1), [11.6, .9, 1.2, 0.0])
 	# the corner house: red boards, two floors of glass round the corner, white sheets on top
-	_bx(F, SOLID, white, front - 3, 50.1, 13.2, 17.0, corner, .1)
+	_bx(F, SOLID, white, front - 3, 50.1, 13.2, 16.4, corner, .1)
 	_bx(F, wood, red, 45.2, 50.2, F.low, 8.4, corner, -.05)
 	_panes(F, Vector2(50.05, 0), Vector2(1, 0), .3, -corner, 8.9, 13.2, 1.9, dark)
 	for k in 3: _panes(F, Vector2(47.6, .13), Vector2(0, 1), -2.4, 2.1, .2 + k * 4.35, 4.45 + k * 4.35, 1.5, dark)
@@ -1005,14 +1005,18 @@ func _vida(F: Dictionary, poly: PackedVector2Array) -> float:
 	for i in 14:  # NEON's alpha .6: white sheets by day, in the lamps' colours after dark
 		var glow := Color(Color("#5a1a66").lerp(Color("#2a2470"), WorldGenerator._hash(i, 3, 186)), .6)
 		_bx(F, WorldGenerator.NEON, glow, front - .1, front + .1, 13.2, 20.0, -.02 - (i + 1) * 4.04, -.02 - i * 4.04)
-		if i < 3: _bx(F, WorldGenerator.NEON, glow, 50.0, 50.2, 13.25, 17.0, maxf(corner, -(i + 1) * 4.27), -i * 4.27)
+		if i < 3: _bx(F, WorldGenerator.NEON, glow, 50.0, 50.2, 13.25, 16.4, maxf(corner, -(i + 1) * 4.27), -i * 4.27)
 	var sign_red := Color("#a01c2c")
-	_text(F, "VIDA", Vector2(front + .2, -10.0), n, 17.3, 1.4, "arimo", sign_red)
-	_text(F, "ARENA", Vector2(front + .2, -19.6), n, 17.3, 1.4, "arimo", sign_red)
-	_disc(F, Vector2(front, -14.2), n, 18.0, .85, .2, sign_red)
-	_panel(F, Vector2(front, -14.2), n, -.9, .15, 17.92, 18.1, .22, SOLID, white)
-	_panel(F, Vector2(front, -14.2), n, -.15, .9, 17.5, 17.66, .22, SOLID, white)
+	_text(F, "FURA ARENA", Vector2(front + .2, -14.2), n, 17.6, 1.4, "arimo", sign_red)  # its real name and emblem are a firm's (D-033)
 	return 13.2
+
+
+# A canopy the map has as a house of its own, where the landmark beside it has one drawn: nothing here, and its walls moved out of the way, into that house.
+func _gone(F: Dictionary, _poly: PackedVector2Array) -> float:
+	var q: Vector2 = F.s.row.into
+	g.out.solids[-1] = PackedVector2Array([q, q + Vector2(.2, 0), q + Vector2(0, .2)])
+	if g.solid_kind: g.solid_kind[-1] = ""  # no hedge or letter box either
+	return 0.0
 
 
 # a hall under a barrel roof: its ridge runs along v, over a wall `foot` high of another make
@@ -1054,7 +1058,7 @@ func _telekonsult(F: Dictionary, poly: PackedVector2Array) -> float:
 	for i in 7: _bx(F, SOLID, Color("#b9bbba"), -31.2 + i * 6.6 - .1, -31.2 + i * 6.6 + .1, F.low, 3.4, 4.1, 4.3)
 	var side := Vector2(1, 0)
 	_bx(F, SOLID, Color("#d8742a"), 33.05, 33.3, 6.3, 8.6, -4.6, -4.0)
-	for t in [["tele", 8.0], ["konsult", 7.2], ["ARENA", 6.3]]: _text(F, t[0], Vector2(33.35, -6.6), side, t[1], .62, "arimo", Color("#2a2c2f"))
+	for t in [["språng", 8.0], ["& kast", 7.2], ["ARENA", 6.3]]: _text(F, t[0], Vector2(33.35, -6.6), side, t[1], .62, "arimo", Color("#2a2c2f"))
 	return 9.0
 
 
@@ -1098,7 +1102,7 @@ func _fortnox_arena(F: Dictionary, poly: PackedVector2Array) -> float:
 	for y in [3.2, 5.9, 8.6]: _bx(F, SOLID, Color("#c8cac8"), -29.45, 29.45, y, y + .1, -62.5, .15)
 	for x in [-29.4, 29.4]: _bx(F, SOLID, Color("#c8cac8"), x - .1, x + .1, .3, 11.7, .02, .2)
 	for e in [[Vector2(-9, .17), Vector2(0, 1), 2.0], [Vector2(-29.47, -11), Vector2(-1, 0), 1.6]]:
-		_text(F, "FORTNOX", e[0], e[1], 7.6, e[2], "arimo", Color("#1f2122"))
+		_text(F, "SIFFRAN", e[0], e[1], 7.6, e[2], "arimo", Color("#1f2122"))
 		_panel(F, e[0], e[1], -e[2] * 3, e[2] * 3, 7.2, 7.35, .12, SOLID, Color("#1f2122"))
 		_text(F, "ARENA", e[0], e[1], 5.55 if e[2] == 2.0 else 5.7, e[2] * .72, "arimo", Color("#1f2122"))
 	_bx(F, SOLID, grey, 7, 32, 3.3, 4.7, -.1, 4.5)  # the canopy
@@ -1141,8 +1145,8 @@ func _fortnox(F: Dictionary, poly: PackedVector2Array) -> float:
 	for e in [[Vector2(-20.4, -5.9), Vector2(0, 1)], [Vector2(-20.4, -18.9), Vector2(0, -1)]]:
 		for y in [9.9, 14.6]: _panes(F, e[0], e[1], -5.9, 5.9, y, y + 3.4, 1.95, Color("#7a3427"))
 		for i in 5: _panel(F, e[0], e[1], -7.7, 7.7, 7.8 + i * 2.3, 7.84 + i * 2.3, .03, SOLID, red.darkened(.35))
-	_text(F, "Fortnox", Vector2(-17.0, -5.75), Vector2(0, 1), 8.4, .85, "arimo", Color("#e6e6e2"))
-	_text(F, "Fortnox", Vector2(6.5, .1), Vector2(0, 1), 27.6, 1.3, "arimo", Color("#e6e6e2"))
+	_text(F, "Siffran", Vector2(-17.0, -5.75), Vector2(0, 1), 8.4, .85, "arimo", Color("#e6e6e2"))
+	_text(F, "Siffran", Vector2(6.5, .1), Vector2(0, 1), 27.6, 1.3, "arimo", Color("#e6e6e2"))
 	return h
 
 
