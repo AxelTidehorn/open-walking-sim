@@ -1083,20 +1083,20 @@ func swing(dt: float, forward: float, left: float) -> void:
 
 func _mirrors() -> void:
 	rear = SubViewport.new()
-	rear.size = Vector2i(720, 240)
+	rear.size = Vector2i(480, 160)
 	rear.transparent_bg = true
 	rear.positional_shadow_atlas_size = 0
 	rear.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	back = Camera3D.new()
 	back.fov = 38.0
 	back.near = .1
-	back.far = 260.0
+	back.far = 150.0
 	back.cull_mask = 0xfffff & ~22  # neither picture's own pass (main.gd, discoveries.gd), and the sun without shadows
 	back.environment = Environment.new()
 	back.environment.fog_enabled = true  # the picture's haze is in post.gdshader, which this one does not have
 	back.environment.fog_mode = Environment.FOG_MODE_DEPTH
 	back.environment.fog_depth_begin = 30.0
-	back.environment.fog_depth_end = 250.0
+	back.environment.fog_depth_end = back.far - 5.0
 	back.environment.fog_density = 1.0
 	rear.add_child(back)
 	add_child(rear)

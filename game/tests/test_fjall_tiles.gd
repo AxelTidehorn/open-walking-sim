@@ -87,6 +87,12 @@ func _initialize() -> void:
 	ok = _check("a stream fades with distance (1 = yes)", 1 if w.water_sound(on + Vector2(30, 0)) < at_stream * .5 else 0, 1) and ok
 	ok = _check("a lake's middle is silent", w.water_sound(Vector2(-386, -360)), 0.0) and ok
 	ok = _check("silence out on the far ring", w.water_sound(Vector2(5000, 5000)), 0.0) and ok
+	# Compare the sound grid with every stretch on both tiles, crossing cells and the seam in both directions.
+	var misses := 0
+	for i in range(-20, 21):
+		for p in [Vector2(i * Terrain.SOUND_CELL, -1200), Vector2(-540, i * Terrain.SOUND_CELL - .01)]:
+			if not is_equal_approx(w.water_sound(p), _all_water(w, p)): misses += 1
+	ok = _check("water sound differs from a full search", misses, 0) and ok
 	ok = _check("spawn is the first tile's", Vector2(w.spawn.x, w.spawn.y).distance_to(Vector2(w.tiles[0].gen.out.spawn.x, w.tiles[0].gen.out.spawn.y)) < .01, true) and ok
 	# five minutes' walk along the east edge, inside the band where the ground is lifted to the ring: the seam lookup does not grow (#61)
 	var n0: int = w._lifts.size()
@@ -100,3 +106,17 @@ func _check(name: String, got: Variant, want: Variant) -> bool:
 	var good: bool = got == want
 	print("%s  %s: %s%s" % ["ok  " if good else "FAIL", name, str(got), "" if good else " (want %s)" % str(want)])
 	return good
+
+
+func _all_water(w: WorldView, p: Vector2) -> float:
+	var best := 0.0
+	for tile in w.tiles:
+		var local: Vector2 = p - tile.o
+		for line in tile.gen.terrain.water_lines:
+			var points: PackedVector2Array = line[0]
+			var hw: float = line[1]
+			for i in points.size() - 1:
+				var d := local.distance_to(Geometry2D.get_closest_point_to_segment(local, points[i], points[i + 1]))
+				var fade := clampf(1.0 - (d - hw) / (hw * Terrain.SOUND_REACH), 0.0, 1.0)
+				best = maxf(best, sqrt(hw / Terrain.RIVER_HW) * fade * fade)
+	return best

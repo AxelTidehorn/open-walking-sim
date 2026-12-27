@@ -34,18 +34,20 @@ func update(cars: Array, cam: Vector3, wet: float, snow: float, cold: float, hub
 	if not visible: return
 	var m := multimesh.mesh.material as ShaderMaterial
 	m.set_shader_parameter("snowy", 1.0 if snow > .3 else 0.0)
-	for n in CARS:
-		var c: Dictionary = near[n] if n < near.size() else {}
-		for i in PUFFS:
-			var at := n * PUFFS + i
-			if c.is_empty():
-				multimesh.set_instance_custom_data(at, Color(0, 0, 0, 0))
-				continue
+	# Pack only the puffs the shader draws. Keep i local to the vehicle so its exhaust stays the same when the road dries.
+	var at := 0
+	for n in mini(CARS, near.size()):
+		var c: Dictionary = near[n]
+		var speed: float = c.get("speed", 0.0)
+		var spray := maxf(wet, snow) * smoothstep(3.0, 11.0, speed)
+		var basis := Basis(Vector3.UP, c.yaw)
+		var wheels: PackedVector3Array = hubs.get(c.type, PackedVector3Array())
+		var tail := 2.1 if wheels.is_empty() else .8 - wheels[0].z  # the rear axle and its overhang
+		var emitter := Transform3D(basis, Vector3(c.pos.x, c.node.global_position.y, c.pos.y) - basis.z * tail)
+		for i in (PUFFS if spray >= .001 else EXHAUST):  # spray.gdshader collapses the wheels' puffs below .001
 			var exhaust := i < EXHAUST
-			var speed: float = c.get("speed", 0.0)
-			var amount := .25 + .75 * cold if exhaust else maxf(wet, snow) * smoothstep(3.0, 11.0, speed)
-			var basis := Basis(Vector3.UP, c.yaw)
-			var wheels: PackedVector3Array = hubs.get(c.type, PackedVector3Array())
-			var tail := 2.1 if wheels.is_empty() else .8 - wheels[0].z  # the rear axle and its overhang
-			multimesh.set_instance_transform(at, Transform3D(basis, Vector3(c.pos.x, c.node.global_position.y, c.pos.y) - basis.z * tail))
+			var amount := .25 + .75 * cold if exhaust else spray
+			multimesh.set_instance_transform(at, emitter)
 			multimesh.set_instance_custom_data(at, Color((i + .5) / PUFFS, speed / 40.0, amount, 0.0 if exhaust else 1.0))
+			at += 1
+	multimesh.visible_instance_count = at

@@ -12,6 +12,7 @@ const DATA_DROP := .5  # tools/build_world.py's WATER_DROP: the data's levels st
 const MAX_CUT := 1.0  # the water level may undercut the measured ground by at most this (the ~30 m model is noisy)
 const RIVER_HW := 5.5  # half width of the drawn river and stream (generator.gd draws them this wide; 3.8 and 1.3 until 2026-12-18 read as thin ditches)
 const STREAM_HW := 2.0
+const SOUND_CELL := 128.0
 const SOUND_REACH := 40.0  # running water is heard this many of its half widths from its edge (water_sound)
 const TUCK := .9  # the water's mesh reaches this far past its edge, under the bank (generator.gd): the ground draws the shore line
 const BED := .5  # the bed's depth below the surface 2.5 m in from the edge; it rises to just under the waterline at the edge
@@ -50,6 +51,7 @@ var water := {}  # Vector2i lookup cell -> Array of [a, b, half_width, surface_a
 var org := Vector2.ZERO  # the tile's centre in the world: noise that shapes the water is asked at world positions, so tiles agree
 var edge := 0.0  # the tile's half width: water does not bend near it, so neighbouring tiles' clipped copies of a stream meet (meander)
 var joints := {}  # Vector2 -> true: the nodes where a waterway starts or ends, as in the data
+var sound_cells := {}  # cell -> [a, b, half width] of each stretch of running water audible there
 var water_lines := []  # [points, half width, levels] of each river and stream, as bent by meander()
 var wpolys := []  # [polygon, bounds, lookup cell -> 1 inside / 2 the shore crosses it (absent: outside)] water areas
 var rail_segs := {}  # Vector2i lookup cell -> Array of [a, b, formation_a, formation_b]
@@ -820,6 +822,7 @@ func _water(D: Dictionary) -> void:
 			var bridged := bridge_spans.any(func(bs: Array) -> bool:
 				var pq := Geometry2D.get_closest_points_between_segments(p[i], p[i + 1], bs[0], bs[1])
 				return pq[0].distance_to(pq[1]) < 17.0)
+			_add(sound_cells, p[i], p[i + 1], [p[i], p[i + 1], L[1]], L[1] * (1.0 + SOUND_REACH), SOUND_CELL)
 			_add(water, p[i], p[i + 1], [p[i], p[i + 1], L[1], levs[i], levs[i + 1], bridged], L[1] * 1.3 + BANK + 1)
 	for wk in D.water.size():
 		var poly := WorldGenerator.pts(D.water[wk])
@@ -995,14 +998,10 @@ func near_water(p: Vector2) -> Array:
 # near_water would not do: it only knows water within a bank's width
 func water_sound(p: Vector2) -> float:
 	var best := 0.0
-	var c := _gc(p)
-	var k := ceili(RIVER_HW * SOUND_REACH / GCELL)
-	for x in range(c.x - k, c.x + k + 1):
-		for y in range(c.y - k, c.y + k + 1):
-			for s in water.get(Vector2i(x, y), []):
-				if s[2] <= 0: continue  # a lake's shore
-				var d: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, s[0], s[1])) - s[2]
-				best = maxf(best, sqrt(s[2] / RIVER_HW) * pow(clampf(1 - maxf(d, 0) / (s[2] * SOUND_REACH), 0, 1), 2))
+	# Each stretch reaches one half width to its bank and SOUND_REACH more beyond it. Count it once, even on a bend across many shore cells.
+	for s: Array in sound_cells.get(Vector2i((p / SOUND_CELL).floor()), []):
+		var d: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, s[0], s[1])) - s[2]
+		best = maxf(best, sqrt(s[2] / RIVER_HW) * pow(clampf(1 - maxf(d, 0) / (s[2] * SOUND_REACH), 0, 1), 2))
 	return best
 
 
