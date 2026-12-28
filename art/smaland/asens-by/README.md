@@ -23,3 +23,20 @@ Scale inferred from doors. Side and rear openings, foundation heights, garden bo
 ## Rebuild
 
 Run `python -m pip install numpy pillow trimesh` and `python build.py` in this directory to overwrite the four GLBs. Tested with trimesh 5.2.6. Preview rendered after GLB import in Blender 4.3.2.
+
+## Farm buildings and the rectory
+
+![Prästgården, Svinhuset, Teklas loge, museum, Magasinet and Vebóa in row order](farm.jpg)
+
+Run `python farm.py` next to build.py for these six additional studies. Each file has an independent plot 24 m deep. Hide Ground and Boundary nodes for reuse on different terrain. The planted beds and furniture belong to the named detail groups.
+
+| File and visitor map number | Evidence | Interpretation |
+| --- | --- | --- |
+| Prastgarden.glb (6) | [Courtyard view](https://asensby.se/wp-content/uploads/2024/04/FotografEmmaIvarsson_20190924-3-kopia.jpg) shows two storeys, a central white porch and trees flanking the approach | 16 × 8 m, approximate window spacing and hedges |
+| Svinhuset.glb (10) | [Lane view](https://asensby.se/wp-content/uploads/2024/05/svinhuset-asensby.jpg) shows horizontal red timber, low white-trimmed gable opening and gravel along the wall | 14 × 6 m, side entrance inferred |
+| TeklasLoge.glb (1) | [Shop entrance](https://asensby.se/wp-content/uploads/2024/05/handelsbod-entre.jpg) and [venue history](https://asensby.se/fest-konferens/vara-lokaler/) inform the ramp, ochre door and converted barn | 24 × 9 m, simplified single range, doors closed, benches inferred |
+| Museum.glb (16) | [Gable detail](https://asensby.se/wp-content/uploads/2024/05/museum-asens-header.jpg) and [farm museum description](https://asensby.se/besok/saker-att-gora/gardsmuseum-och-utstallningar/) | 18 × 8 m study of Södergårdens ladugård. Sign and lamp moved to the long side, secondary wing omitted |
+| Magasinet.glb (4) | Exhibition building in Tekla's garden per museum guide and map | 6 × 4 m. Raised threshold and planting beds imagined, separate from the mapped kitchen garden |
+| Veboa.glb (12) | Small information stop on the visitor map | 5 × 3 m. Wood stack, blank notice board and picnic table imagined |
+
+These are facade studies. Unseen walls have simplified cladding, with no attempt to reconstruct unseen openings. The stone boundaries, planting, tree species, precise road widths and weathering are illustrative. No source photography is embedded.
