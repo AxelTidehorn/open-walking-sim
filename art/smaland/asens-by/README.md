@@ -40,3 +40,20 @@ Run `python farm.py` next to build.py for these six additional studies. Each fil
 | Veboa.glb (12) | Small information stop on the visitor map | 5 × 3 m. Wood stack, blank notice board and picnic table imagined |
 
 These are facade studies. Unseen walls have simplified cladding, with no attempt to reconstruct unseen openings. The stone boundaries, planting, tree species, precise road widths and weathering are illustrative. No source photography is embedded.
+
+## The village lane and southern meadow
+
+![Tekla's house and Södergården, washhouse and henhouse, north barn and camper meadow](village.jpg)
+
+Run `python village.py` in the same directory as build.py and farm.py to reproduce these six additional GLBs. All are independent studies. The scene origins are local, and the grounds are designed to be removable by node name. Dimensions below describe the models in metres, not surveyed dimensions.
+
+| Model | Evidence and design choices |
+| --- | --- |
+| TeklasHus.glb (3) | [Front photograph](https://asensby.se/wp-content/uploads/2024/05/teklas-framsida.jpg) and [orchard view](https://asensby.se/wp-content/uploads/2024/05/teklashus-asensby.jpg). 12 × 7 body, smaller windows above, glazed porch with crossed bars, three rows of paving, bench and trees. Door shown shut. Roof and unseen elevations inferred. |
+| Sodergarden.glb (14) | [Meadow photograph](https://asensby.se/wp-content/uploads/2026/06/Sodergarden-2.jpg). The house to the left is interpreted as Södergården by comparison with the neighbouring Undantaget. 11 × 7 body, small half-round gable light, sheltered entrance, well sweep and orange flowers. Well moved closer for the standalone plot. |
+| Bykstugan.glb (11) | Small grey-roofed building in the foreground of the same photograph tentatively identified by the visitor map. 7.4 × 4, two small front windows, low end window, raised chimney. Shingle finish and drying laundry are interpretations. |
+| Henhouse.glb (15) | [A hen in the reserve](https://asensby.se/wp-content/uploads/2021/07/Olandshons-scaled.jpg) and the marked poultry area on the visitor map. The 5.2 × 3.7 coop, ramp, wire enclosure and gate are imagined. |
+| Ladugard.glb (5) | Long north barn on the visitor map. 24 × 9 study of the main range only, with inferred timber ramp, loft doors and stacked wood. Side wing and bins omitted. |
+| Stallplats.glb | [Operator's access notes](https://asensby.se/bo/stallplats/) and [roadside view](https://asensby.se/wp-content/uploads/2024/05/stallplats-asensby.jpg). Separate from Parking.glb. Five marked grass pitches by the gravel road before the southern entrance. No electric or waste hook-ups. The 42 × 30 meadow, bay spacing, wheel wear and marker design are approximations. |
+
+The plots use generated textures and simplified vegetation. The garden walls, flower and tree positions, porch depths, unphotographed walls and individual weather marks are artistic estimates. No navigable interiors.
