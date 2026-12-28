@@ -52,7 +52,7 @@ func _init() -> void:
 		if not WorldGenerator.in_poly(c, sp) or edge < 1.0 or (px.r > 0.0 and px.g < .995): held += 1  # an L-shaped footprint's centre can lie outside it or by an edge, which the map rounds to its 1 m texels
 	ok = _check("houses held by the sky-light map", held, W.solids.size()) and ok
 	ok = _check("open ground at the sky-light map's corner", int(aimg.get_pixel(0, 0).r * 100), 0) and ok
-	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 525) and ok  # 2026-12-28: houses put back in their places (529 before); 2026-12-27: no trampoline or garden things at the hembygdsgård (531 before); 2026-12-26: even roads, two parked cars fewer (533 before); other lamps beside the cabinets (534 before); 2026-12-25: no turning circles in the middle of a street; 2026-12-22 (D-013): the draws start over at every house (539 before); 2026-12-22: Lantmäteriet's missing buildings, roads put right; 2026-12-21: houses stepped back off the road, no plot slivers under .5 m; 2026-12-20 (#51): about two in five free driveways get a car (424 before); 2026-12-19: the bus shelter on the OSM platform
+	ok = _check("obstacles (parked cars, benches, bus shelter, garden things, cabinets)", W.obstacles.size(), 523) and ok  # 2026-12-28: the food shop is one building (525 before); 2026-12-28: houses put back in their places (529 before); 2026-12-27: no trampoline or garden things at the hembygdsgård (531 before); 2026-12-26: even roads, two parked cars fewer (533 before); other lamps beside the cabinets (534 before); 2026-12-25: no turning circles in the middle of a street; 2026-12-22 (D-013): the draws start over at every house (539 before); 2026-12-22: Lantmäteriet's missing buildings, roads put right; 2026-12-21: houses stepped back off the road, no plot slivers under .5 m; 2026-12-20 (#51): about two in five free driveways get a car (424 before); 2026-12-19: the bus shelter on the OSM platform
 	# fields (Crops, Experiment): parcels on the arable land, every crop grown here, crop edges and bales built
 	var F: Dictionary = W.get("fields", {})
 	var seeds: PackedVector4Array = F.get("seeds", PackedVector4Array())
@@ -72,18 +72,19 @@ func _init() -> void:
 	ok = _check("wrapped bales on the leys (at least 20)", mini(bales, 20), 20) and ok
 	print("fields: %d parcels, %d crop edge triangles, %d bales, %d ms" % [seeds.size(), edge_v / 3, bales, G.timings.get("walls, fields", -1)])
 	# bridges carry the walker: mid-span the feet are on the deck, not down in the water
+	var bridges: Array = G.decks.filter(_bridge)
 	var sunk := 0.0
-	for b in G.decks:
+	for b in bridges:
 		var m: Vector2 = (b[0][0] + b[0][b[0].size() - 1]) / 2
 		sunk = maxf(sunk, b[2].call(m) - G.walk_height(m.x, m.y))
 	var hung := 0  # plants whose origin is not their foot: the wind (world.gdshader) would hold everything below it still
 	for g in W.inst: if g.cls == WorldGenerator.LEAF or g.cls == WorldGenerator.VEG:
 		for x: Transform3D in g.xforms: hung += int(absf(x.origin.y - G.height(x.origin.x, x.origin.z)) > .01)
 	ok = _check("plants not standing on their foot", hung, 0) and ok
-	ok = _check("bridges", G.decks.size(), 5) and ok
+	ok = _check("bridges", bridges.size(), 5) and ok
 	ok = _check("walker below a bridge deck (cm)", roundi(sunk * 100), 0) and ok
 	var step := 0.0  # the road reaching a deck's end meets it: the ground there is the abutment, at the deck's level (terrain.gd ABUT_IN)
-	for b in G.decks:
+	for b in bridges:
 		for e in [b[0][0], b[0][b[0].size() - 1]]: step = maxf(step, absf(b[2].call(e) - G.height(e.x, e.y)))
 	ok = _check("road ends a step off a bridge deck (cm, 5 allowed)", maxi(0, roundi(step * 100) - 5), 0) and ok
 	# platforms: flat across at PLATFORM_H over the rail head, the edge clear of the train, and the walker on top
@@ -314,12 +315,15 @@ func _jokkmokk() -> bool:
 	return _clean("Jokkmokk", D, G, W) and ok
 
 
+func _bridge(b: Array) -> bool: return b[1] > .3  # a landmark's steps and loading dock are decks too, in strips narrower than this (landmarks.gd _tread)
+
+
 # what every place must keep, with no pins: Moheda's own checks above, run on another place's data (until 2026-12-18 only Moheda had them,
 # and Jokkmokk and Vrigstad had P signs, price pylons and pump islands in the carriageway)
 func _clean(place: String, D: Dictionary, G: WorldGenerator, W: Dictionary) -> bool:
 	var ok := true
 	var step := 0.0
-	for b in G.decks:
+	for b in G.decks.filter(_bridge):
 		for e in [b[0][0], b[0][b[0].size() - 1]]: step = maxf(step, absf(b[2].call(e) - G.height(e.x, e.y)))
 	ok = _check(place + ": road ends a step off a bridge deck (cm, 5 allowed)", maxi(0, roundi(step * 100) - 5), 0) and ok
 	var sp0 := Vector2(W.spawn.x, W.spawn.y)

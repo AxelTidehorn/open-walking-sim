@@ -27,6 +27,17 @@ const TILE := Color("#8a4434")
 const SHEET := Color(.42, .46, .5, .5)  # alpha .5: sheet metal
 
 const AT := {
+	"moheda": [
+		{name = "Mataffären", at = Vector2(135, 145), draw = "_food_hall", lettered = true},
+		{name = "Mataffärens västra del", at = Vector2(118, 142), draw = "_gone", into = Vector2(135, 145)},
+		{name = "Mataffärens entré", at = Vector2(148.2, 140), draw = "_gone", into = Vector2(135, 145)},
+		{name = "Mataffärens norra del", at = Vector2(127, 124), draw = "_gone", into = Vector2(135, 145)},
+		{name = "Mataffärens norra del, öster", at = Vector2(139, 123.7), draw = "_gone", into = Vector2(135, 145)},
+		{name = "Mataffärens lager", at = Vector2(131, 162), draw = "_gone", into = Vector2(135, 145)},
+		{name = "Mataffärens lager, väster", at = Vector2(128, 166), draw = "_gone", into = Vector2(135, 145)},
+		{name = "Mataffärens lager, öster", at = Vector2(137, 165), draw = "_gone", into = Vector2(135, 145)},
+		{name = "Gamla stationshuset", at = Vector2(191.5, 127), draw = "_goods_house"},
+	],
 	"vrigstad": [
 		# Gamla Bankgården on Storgatan: yellow boards, dark red windows. Guessed: the back and the west end
 		{name = "Gamla Bankgården", worn = 3, at = Vector2(13, -116), out = Vector2(0, 1), parts = [

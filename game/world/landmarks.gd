@@ -1347,3 +1347,215 @@ func _aula(F: Dictionary, poly: PackedVector2Array) -> float:
 	_bx(bell, SOLID, Color("#4a4d4a"), 12.1, 12.9, 4.4, 4.5, 33.95, 34.05)
 	_rings(bell, Vector2(12.5, 34), [[.3, 3.75], [.24, 3.85], [.17, 4.15], [.12, 4.33], [0.0, 4.4]], 10, Color("#5b7566"), 1.0, SOLID)
 	return 7.2
+
+
+# ---------- Moheda, by the station: the food shop and the old goods house, after the user's street photographs (2026) ----------
+
+func _tube(F: Dictionary, a: Vector3, b: Vector3, r0: float, r1: float, col: Color) -> void:  # a round limb from a to b, in the house's directions (x, height, out)
+	var d := (b - a).normalized()
+	var s := d.cross(Vector3(0, 0, 1) if absf(d.z) < .8 else Vector3(1, 0, 0)).normalized()
+	var t := d.cross(s)
+	var at := func(c: Vector3, r: float, i: int) -> Vector3:
+		var q := c + (s * cos(TAU * i / 7) + t * sin(TAU * i / 7)) * r
+		return _p(F, Vector2(q.x, q.z), q.y)
+	for i in 7: g.quad(WorldGenerator.WOOD, col, at.call(a, r0, i), at.call(a, r0, i + 1), at.call(b, r1, i + 1), at.call(b, r1, i))
+	for i in 7: g.tri(WorldGenerator.WOOD, col.lightened(.25), [_p(F, Vector2(b.x, b.z), b.y), at.call(b, r1, i), at.call(b, r1, i + 1)])
+
+
+func _kerb(line: Array) -> void:  # granite, along points on the map, following the ground
+	for i in line.size() - 1:
+		var n := ceili(line[i].distance_to(line[i + 1]) / 1.0)
+		for k in n:
+			var a: Vector2 = line[i].lerp(line[i + 1], float(k) / n)
+			var b: Vector2 = line[i].lerp(line[i + 1], (k + .97) / n)
+			var s := (b - a).orthogonal().normalized() * .08
+			var y := func(q: Vector2, up: float) -> Vector3: return Vector3(q.x, g.height(q.x, q.y) + up, q.y)
+			var col := Color("#8d8780").darkened(WorldGenerator._hash(a.x, a.y, 190) * .15)
+			g.quad(SOLID, col, y.call(a - s, .13), y.call(b - s, .13), y.call(b + s, .13), y.call(a + s, .13))
+			for e in [-s, s]: g.quad(SOLID, col.darkened(.12), y.call(a + e, -.05), y.call(b + e, -.05), y.call(b + e, .13), y.call(a + e, .13))
+
+
+# The food shop: a low hall behind a grey sheet-metal fascia on brick piers, the way in under a barrel vault at the corner, the north side's roof folded up and
+# down, a red band set back over it, and the wing for returned bottles, which the map has not. In the photographs: the east and north sides. Guessed: the south and the back.
+func _food_hall(F: Dictionary, poly: PackedVector2Array) -> float:
+	_frame(F, poly, Vector2(1, 0))  # x to the north, y out to the street
+	F = _own_floor(F, Vector2(12, 5))
+	F.worn = 2
+	F.trim = Color("#34373a")
+	F.sash = Color("#d9d8d3")
+	var brick := Color("#8f4632")
+	var panel := Color("#c9c6bc")
+	var grey := Color("#787c85")
+	var red := Color("#cf3527")
+	var n := Vector2(0, 1)
+	g.out.solids[-1] = _solid(F, [Vector2(20.3, -.7), Vector2(20.3, -24.3), Vector2(15.4, -24.3), Vector2(15.4, -34.4), Vector2(-16.5, -34.4), Vector2(-16.5, -24.3), Vector2(-26, -24.3), Vector2(-26, 3.3),
+		Vector2(-15.9, 3.3), Vector2(-15.9, 0), Vector2(-7.3, 0), Vector2(-7.3, 2.1), Vector2(9.5, 2.1), Vector2(9.5, 0), Vector2(15.9, 0), Vector2(15.9, -.7)])  # one walks in under the canopy
+	g.solid_kind[-1] = ""  # no hedge
+	var mass := func(x0: float, x1: float, v0: float, v1: float, h: float) -> void:  # light sheets over brick, and its flat roof
+		_bx(F, PLASTER, panel, x0, x1, F.low, h, v0, v1)
+		_bx(F, WorldGenerator.BRICK, brick, x0 - .05, x1 + .05, F.low, .95, v0 - .05, v1 + .05)
+		_lid(F, PackedVector2Array([Vector2(x0, v0), Vector2(x1, v0), Vector2(x1, v1), Vector2(x0, v1)]), h + .02, Color("#5c5f61"))
+	var fascia := func(x0: float, x1: float, v0: float, v1: float) -> void:
+		_bx(F, SOLID, grey, x0, x1, 2.55, 3.45, v0, v1)
+		_bx(F, SOLID, Color("#c4c6c8"), x0 - .03, x1 + .03, 3.45, 3.5, v0 - .03, v1 + .03)
+		for k in floori(x1 - x0): _panel(F, Vector2(x0 + k + .5, v1), n, -.02, .02, 2.55, 3.45, .02, SOLID, grey.darkened(.22))
+		for k in floori(v1 - v0): for s in [[x0, -1], [x1, 1]]: _panel(F, Vector2(s[0], v0 + k + .5), Vector2(s[1], 0), -.02, .02, 2.55, 3.45, .02, SOLID, grey.darkened(.22))
+	var pier := func(x: float, v0: float, v1: float) -> void: _bx(F, WorldGenerator.BRICK, brick, x - .25, x + .25, F.low, 2.56, v0, v1)
+	mass.call(-19.1, 15.9, -24.3, 0, 4.25)
+	mass.call(-16.5, 15.4, -34.4, -24.3, 3.3)
+	mass.call(-26, -15.9, -7.4, 3.3, 3.3)
+	mass.call(-26, -19.1, -24.3, -7.4, 3.0)
+	mass.call(-7.3, 9.5, -.1, 2.1, 2.6)
+	# the band over it all
+	_bx(F, SOLID, Color("#26282b"), -15.9, 9.6, 3.3, 3.55, 0, .1)
+	_bx(F, SOLID, red, -15.9, 5.0, 3.55, 4.25, 0, .12)
+	_bx(F, SOLID, red, 15.9, 16.02, 3.5, 4.25, -2.8, .12)
+	_bx(F, SOLID, grey, 15.9, 16.0, 3.4, 4.25, -24.3, -2.8)
+	_bx(F, SOLID, Color("#dcdddb"), -19.2, 16.05, 4.25, 4.33, -24.4, .16)
+	_lid(F, PackedVector2Array([Vector2(-19, -24.2), Vector2(15.8, -24.2), Vector2(15.8, 0), Vector2(-19, 0)]), 4.34, Color("#5c5f61"))
+	_bx(F, SOLID, Color("#e9e8e3"), 5.0, 9.7, 3.5, 4.4, 0, .2)
+	_text(F, "Torghallen", Vector2(7.2, .22), n, 3.76, .42, "arimo", red)  # its real name and emblem are a firm's (D-033)
+	_text(F, "alla dagar 8-21", Vector2(1.6, .14), n, 3.74, .3, "arimo", Color("#f0ece6"))
+	for v in [-6.0, -13.0]: for x in [-9.0, 2.0]: _bx(F, SOLID, Color("#8b8f92"), x, x + 1.6, 4.3, 5.0, v, v + 1.2)
+	# the wall with the lettering, between brick piers
+	for k in 6: pier.call(-7.05 + k * 3.26, 2.0, 2.28)
+	fascia.call(-7.6, 9.6, -.1, 2.6)
+	for t in [["Frukt & grönt", 0, .26], ["Alltid nybakat", 2, .26], ["8-21", 3, .5], ["TORGHALLEN", 4, .28]]:
+		_text(F, t[0], Vector2(-5.42 + t[1] * 3.26, 2.14), n, 1.62, t[2], "arimo", red)
+	for k in 4: _panel(F, Vector2(-3.2 + k * .68, 2.1), n, -.28, .28, 1.3, 2.1, .03, SOLID, [Color("#2f7fb5"), Color("#5f9e3a"), Color("#d8d2c0"), red][k])
+	# the high wall set back, with three windows
+	for x in [-14.6, -12.4, -10.2]: _win(F, Vector2(x, 0), n, [1.2, .9, 1.1, 0.0])
+	# the way in: an open corner on piers, glass doors in red frames, flowers for sale
+	for x in [9.75, 15.0, 20.05]: pier.call(x, 3.45, 3.95)
+	for v in [1.5, -.75]: pier.call(20.05, v, v + .5)
+	_bx(F, WorldGenerator.BRICK, brick, 19.9, 20.25, F.low, .95, -.7, 3.6)
+	_bx(F, PLASTER, panel, 15.9, 20.3, F.low, 2.6, -.9, -.7)
+	fascia.call(9.4, 20.6, -.9, 4.25)
+	_lid(F, PackedVector2Array([Vector2(9.4, -.9), Vector2(20.6, -.9), Vector2(20.6, 4.25), Vector2(9.4, 4.25)]), 3.51, Color("#5c5f61"))
+	_panes(F, Vector2(12.4, .06), n, -2.4, 2.4, .02, 2.5, 1.2, red)
+	var arc := func(t: float) -> float: return 3.5 + 1.1 * (1.0 - t * t)
+	for i in 12:
+		var a := -1.0 + i / 6.0
+		var b := a + 1 / 6.0
+		var qa := 12.4 + a * 2.6
+		var qb := 12.4 + b * 2.6
+		g.quad(SOLID, grey.darkened(.12), _p(F, Vector2(qa, 4.2), 3.5), _p(F, Vector2(qb, 4.2), 3.5), _p(F, Vector2(qb, 4.2), arc.call(b)), _p(F, Vector2(qa, 4.2), arc.call(a)))
+		g.quad(ROOF, Color(Color("#565a60"), .5), _p(F, Vector2(qa, 4.3), arc.call(a) + .04), _p(F, Vector2(qb, 4.3), arc.call(b) + .04), _p(F, Vector2(qb, -1.5), arc.call(b) + .04), _p(F, Vector2(qa, -1.5), arc.call(a) + .04))
+	_text(F, "TORG", Vector2(12.4, 4.24), n, 3.68, .52, "arimo", red)
+	for k in 5:  # trolleys of flowers
+		var x: float = [10.6, 15.9, 17.0, 18.1, 19.1][k]
+		for y in [.25, .8, 1.35]:
+			_bx(F, SOLID, Color("#8f9598"), x - .45, x + .45, y, y + .04, 2.7, 3.3)
+			for i in 4: _bx(F, SOLID, Color("#3f7a35").lerp([Color("#d8452f"), Color("#e8c23a"), Color("#e6e2ea"), Color("#b04a8c")][(k + i) % 4], .15 + .6 * WorldGenerator._hash(k, i, 191)), x - .42 + i * .21, x - .25 + i * .21, y + .04, y + .3, 2.76, 3.24)
+		for s in [-.45, .42]: _bx(F, SOLID, Color("#8f9598"), x + s, x + s + .03, 0, 1.75, 2.98, 3.02)
+	_bx(F, SOLID, Color("#e3bb2c"), 20.26, 20.6, 1.05, 1.75, 2.4, 2.9)  # a letter box
+	_rings(F, Vector2(19.2, 4.6), [[.28, 0], [.3, .95], [.02, 1.1]], 10, red, 1.0, SOLID)
+	# the north side: its fascia climbs to a gable and folds up again at the far corner
+	var fold := [Vector2(-.7, 3.45), Vector2(-4.4, 3.45), Vector2(-9.7, 4.3), Vector2(-16.0, 3.5), Vector2(-24.4, 4.2)]  # out, height
+	for i in 4:
+		var a: Vector2 = fold[i]
+		var b: Vector2 = fold[i + 1]
+		g.quad(PLASTER, _aged(F, PLASTER, panel), _p(F, Vector2(20.3, a.x), F.low), _p(F, Vector2(20.3, b.x), F.low), _p(F, Vector2(20.3, b.x), b.y - .7), _p(F, Vector2(20.3, a.x), a.y - .7))
+		g.quad(SOLID, grey, _p(F, Vector2(20.6, a.x), a.y - .85), _p(F, Vector2(20.6, b.x), b.y - .85), _p(F, Vector2(20.6, b.x), b.y), _p(F, Vector2(20.6, a.x), a.y))
+		g.quad(SOLID, grey.darkened(.4), _p(F, Vector2(20.6, a.x), a.y - .85), _p(F, Vector2(20.6, b.x), b.y - .85), _p(F, Vector2(20.3, b.x), b.y - .85), _p(F, Vector2(20.3, a.x), a.y - .85))
+		g.quad(ROOF, Color(Color("#5c5f61"), .5), _p(F, Vector2(20.6, a.x), a.y), _p(F, Vector2(20.6, b.x), b.y), _p(F, Vector2(15.9, b.x), b.y), _p(F, Vector2(15.9, a.x), a.y))
+		for k in floori(a.x - b.x):
+			var q := a.lerp(b, (k + .5) / (a.x - b.x))
+			_panel(F, Vector2(20.6, q.x), Vector2(1, 0), -.02, .02, q.y - .85, q.y, .02, SOLID, grey.darkened(.22))
+			_panel(F, Vector2(20.3, q.x), Vector2(1, 0), -.015, .015, .95, q.y - .8, .015, SOLID, panel.darkened(.14))
+	g.quad(PLASTER, _aged(F, PLASTER, panel), _p(F, Vector2(15.9, -24.3), F.low), _p(F, Vector2(20.3, -24.3), F.low), _p(F, Vector2(20.3, -24.3), 4.2), _p(F, Vector2(15.9, -24.3), 4.2))
+	_bx(F, WorldGenerator.BRICK, brick, 15.9, 20.36, F.low, .95, -24.36, -.7)
+	# the wing for returned bottles
+	for x in [-16.15, -17.55, -20.95, -25.75]: pier.call(x, 3.2, 3.48)
+	_panes(F, Vector2(-19.25, 3.36), n, -1.42, 1.42, .02, 2.15, .72, red)
+	_text(F, "Returstation", Vector2(-23.35, 3.34), n, 1.55, .32, "arimo", red)
+	fascia.call(-26.3, -15.1, -7.5, 3.75)
+	_lid(F, PackedVector2Array([Vector2(-26.3, -7.5), Vector2(-15.1, -7.5), Vector2(-15.1, 3.75), Vector2(-26.3, 3.75)]), 3.51, Color("#5c5f61"))
+	_bx(F, SOLID, grey, -24.5, -17.0, 3.5, 4.4, -6.5, -2.0)
+	_bx(F, WorldGenerator.BRICK, brick, -17.0, -16.6, 3.5, 4.4, -6.5, -2.0)
+	# the bicycle shelter by the north wall
+	var steel := Color("#23262a")
+	for x in [21.3, 23.6, 25.9]: for v in [-5.9, -3.6]: _bx(F, SOLID, steel, x - .06, x + .06, F.low, 2.3, v - .06, v + .06)
+	for i in 6:
+		var a := -1.0 + i / 3.0
+		var b := a + 1 / 3.0
+		g.quad(SOLID, Color("#cfcdb8"), _p(F, Vector2(20.9, -4.75 + a * 1.5), 2.65 - a * a * .35), _p(F, Vector2(26.5, -4.75 + a * 1.5), 2.65 - a * a * .35), _p(F, Vector2(26.5, -4.75 + b * 1.5), 2.65 - b * b * .35), _p(F, Vector2(20.9, -4.75 + b * 1.5), 2.65 - b * b * .35))
+	for k in 4: _panel(F, Vector2(22.0 + k * 1.15, -3.55), n, -.5, .5, .7, 1.6, 0.0, SOLID, Color("#b9bdba"))
+	for k in 2: _panel(F, Vector2(25.95, -5.3 + k * 1.1), Vector2(1, 0), -.48, .48, .7, 1.6, 0.0, SOLID, Color("#b9bdba"))
+	for y in [.6, 1.65]: _bx(F, SOLID, steel, 21.3, 25.95, y, y + .07, -3.62, -3.56)
+	# painted on the asphalt: two bays by the north wall, and an arrow for the way through
+	for l in [[Vector2(147, 115.8), Vector2(147, 120.8)], [Vector2(150.4, 115.4), Vector2(150.4, 120.8)], [Vector2(153.8, 115), Vector2(153.8, 120.8)], [Vector2(158.6, 124), Vector2(158.6, 128)], [Vector2(158, 127.2), Vector2(158.6, 128.3)], [Vector2(159.2, 127.2), Vector2(158.6, 128.3)]]:
+		g._ribbon(PackedVector2Array(l), .12, .05, WorldGenerator.ROAD, Color("#d0d0c8"))
+	# the street's side of the car park: planted beds within granite kerbs
+	for r in [Rect2(166.9, 121, 1.9, 31), Rect2(166.9, 159.5, 1.9, 9)]:
+		var mid: float = r.position.x + .95
+		g._ribbon(PackedVector2Array([Vector2(mid, r.position.y), Vector2(mid, r.end.y)]), 1.8, .05, WorldGenerator.GRAVEL, Color("#8a8478"))
+		g._ribbon(PackedVector2Array([Vector2(170.1, r.position.y - (7.5 if r.position.y < 130 else 0.0)), Vector2(170.4, r.end.y)]), 2.3, .045, WorldGenerator.ROAD, Color("#5c5d5f"))  # the pavement
+		var e := Vector2(r.end.x, r.position.y)
+		_kerb([r.position, e, r.end, Vector2(r.position.x, r.end.y), r.position])
+		for k in floori(r.size.y / 1.9):  # tufts of tall grass
+			var c := Vector2(r.position.x + .95 + (WorldGenerator._hash(k, r.position.y, 192) - .5) * .5, r.position.y + 1.2 + k * 1.9)
+			var y0: float = g.height(c.x, c.y)
+			for i in 34:
+				var d := Vector2.from_angle(i * 2.4) * (.2 + .5 * WorldGenerator._hash(i, k, 193))
+				var s := d.orthogonal().normalized() * .05
+				var h := .45 + .3 * WorldGenerator._hash(i, k, 194)
+				var o := c + d * .45
+				g.tri(SOLID, Color("#5f8a3a").lerp(Color("#8fae55"), WorldGenerator._hash(i, k, 195)), [Vector3(o.x - s.x, y0, o.y - s.y), Vector3(o.x + s.x, y0, o.y + s.y), Vector3(c.x + d.x * 1.25, y0 + h, c.y + d.y * 1.25)])
+	return 3.45
+
+
+# The old goods house by the railway: red brick under a low roof, a loading dock towards the street, a gate up a ramp in the north gable. Guessed: the south gable and the back.
+func _goods_house(F: Dictionary, poly: PackedVector2Array) -> float:
+	_frame(F, poly, Vector2(-1, 0))  # x to the south, y out to the street
+	F = _own_floor(F, Vector2(-8, 3))
+	F.worn = 3
+	F.trim = Color("#22252a")
+	F.sash = Color("#e8e6df")
+	g.solid_kind[-1] = ""
+	var brick := Color("#9a4a34")
+	var stone := Color("#8f9690")
+	var n := Vector2(0, 1)
+	_block(F, -15.45, 15.45, -10.1, 0, {h = 3.9, cls = WorldGenerator.BRICK, col = brick, foot = [.6, stone], roof = [Color("#55504c"), 1.55, .45], gable = true, ridge = "x", eaves = true, verge = true, sides = []})
+	F.trim = Color("#dedcd4")
+	for w in [[-13.1, 1.9, .95, 1.15], [-11.4, 1.9, .95, 1.15], [-1.25, 1.9, .95, 1.15], [2.25, 1.85, .85, 1.2], [4.05, 1.85, .85, 1.2], [5.75, 1.85, .85, 1.2]]: _win(F, Vector2(w[0], 0), n, [w[1], w[2], w[3], 0.0])
+	_bx(F, SOLID, Color("#dfded8"), 7.45, 12.75, .5, 3.65, 0, .12)  # the white bay
+	_panes(F, Vector2(10.1, .12), n, -2.5, 2.5, 1.35, 2.95, .84, Color("#e8e7e2"))
+	# the dock under its roof
+	_panel(F, Vector2(-6.9, 0), n, -2.7, 2.7, .95, 3.2, .03, WorldGenerator.BRICK, brick.darkened(.18))
+	_portal(F, Vector2(-3.7, 0), n, [.95, 1.05, 2.15, 0.0], Color("#3a2320"))
+	for x in [-9.75, -4.4, -2.95]: _bx(F, PLASTER, Color("#9a978b"), x - .13, x + .13, .6, 3.3, 0, .16)
+	_bx(F, SOLID, Color("#2a2c2e"), -10.1, -2.4, 3.3, 3.52, 0, 1.7)
+	_tread(F, -9.9, -.4, .05, 1.6, .95, Color("#8d8f8b"))
+	for i in 4: _tread(F, -.4 + i * .3, -.1 + i * .3, .05, 1.3, .76 - i * .19, Color("#6f716e"))
+	for x in [-9.95, .5]: _bx(F, SOLID, Color("#1d2023"), x - .05, x + .05, F.low, 3.8, .06, .16)
+	_bx(F, SOLID, Color("#c9a62e"), -15.05, -14.05, 2.05, 2.65, 0, .05)  # a firm's board, without its name (D-033)
+	_bx(F, SOLID, Color("#15171a"), -15.0, -14.1, 2.1, 2.6, 0, .07)
+	_text(F, "VERKSTAD", Vector2(-14.55, .08), n, 2.29, .12, "arimo", Color("#d9b63a"))
+	_bx(F, SOLID, Color("#a9aca8"), -15.1, -13.8, 3.1, 3.3, 0, .2)
+	# the gate in the gable, and the ramp up to it
+	var gable := Vector2(-15.45, -5.05)
+	var w := Vector2(-1, 0)
+	_panel(F, gable, w, -1.8, 1.8, 0, 4.7, .04, PLASTER, Color("#8c8a76"))
+	_panel(F, gable, w, -1.35, 1.35, .95, 3.7, .07, WorldGenerator.WOOD, Color("#7c6a5e"))
+	for s in [-1.3, .05]: _panes(F, gable + w * .05, w, s, s + 1.25, 2.2, 3.55, .62, Color("#8d8578"))
+	for i in 14: _tread(F, -15.5 - (i + 1) * .42, -15.5 - i * .42, -7.3, -2.8, .93 - i * .066, Color("#77756f"))
+	# the chimneys on the ridge
+	_bx(F, WorldGenerator.BRICK, brick, 4.0, 5.1, 4.6, 6.9, -5.7, -4.8)
+	_bx(F, SOLID, Color("#2a2c2e"), 3.9, 5.2, 6.9, 7.05, -5.8, -4.7)
+	_bx(F, SOLID, Color("#1d2023"), 1.2, 1.8, 5.0, 6.1, -5.3, -4.8)
+	# two old street trees cut back to their stumps
+	for t in [[Vector2(180.4, 116.3), 1.0, 1.0], [Vector2(179.2, 127.3), .92, -1.0]]:
+		var q := Vector2((t[0] - F.o).dot(F.u), (t[0] - F.o).dot(F.v))
+		var y: float = g.height(t[0].x, t[0].y) - F.by
+		var s: float = t[1]
+		var bark := Color("#6b6350")
+		var top := Vector3(q.x + .1 * t[2], y + 2.7 * s, q.y)
+		_tube(F, Vector3(q.x, y - .1, q.y), Vector3(q.x, y + .5, q.y), .55 * s, .4 * s, bark.lerp(Color("#5f6b3a"), .4))
+		_tube(F, Vector3(q.x, y + .45, q.y), top, .4 * s, .36 * s, bark.lerp(Color("#5f6b3a"), .2))
+		for l in [[.75, 1.9, .1], [-.5, 1.1, -.25], [-.1, 1.5, .35]]:
+			var end := top + Vector3(l[0] * t[2], l[1], l[2]) * s
+			_tube(F, top - Vector3(0, .25, 0), end, .27 * s, .17 * s, bark)
+			_tube(F, end - Vector3(0, .12, 0), end + Vector3(0, .16, 0), .24 * s, .2 * s, bark.darkened(.1))
+		g.block(t[0], t[0], .45 * s)
+	return 3.9

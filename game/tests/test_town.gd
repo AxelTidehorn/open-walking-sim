@@ -80,7 +80,7 @@ func _initialize() -> void:
 			for s in life.places.outhouse_spots(i, where):
 				sides[where][int((s[1] - c).dot(street) > 0)] += 1
 	print("spots [behind, before] the house: ", sides)
-	check(sides.back_lane[0] > 50 * sides.back_lane[1] and sides.on_street[1] > 50 * sides.on_street[0], "outhouse on the wrong side")
+	check(sides.back_lane[0] > 50 * sides.back_lane[1] and sides.on_street[1] > 30 * sides.on_street[0], "outhouse on the wrong side")  # 39 times since 2026-12-28 (50 before): with the houses on their true places 38 of 713 stand so near the street that nothing fits before them
 	check_plan(g)
 	print("placement, what fell through:\n", life.places.report())
 	if failed:
