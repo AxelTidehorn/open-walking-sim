@@ -10,6 +10,7 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 #define NB 8
 #define NP 88
 
+global uniform float g_pigment;
 global uniform vec3 g_o;  // what is drawn lies this far from its place in the world (main.gd _near_zero); here everything is in the world's places
 global uniform float g_cover;
 global uniform vec2 g_wind;
@@ -390,7 +391,9 @@ void fragment(){
   if(rf>0.&&abs(pq.x)<.07&&abs(pq.y)<.05){float dr=texture(dep,uv0).x,Dr=sky(dr)?1e4:length(WPOS(uv0,dr)-cam);  // the second image, shifted by the parallax of a short base
     float shr=clamp((1./Dr-1./max(focus_d,.3))*.25*res.y,-80.,80.);vec2 uvr=(vec2(clamp(p.x+shr,0.,res.x-1.),p.y)+.5)/res;float distr;
     c=mix(c,shade(uvr,texture(dep,uvr).x,IP,IV,VP,cam,UP,res,zk,zo,TIME,8,lit,distr,other)*vec3(1.06,1.,.78),.5)*1.1;}  // the patch's gold mirror
-  vec3 bl=min(max(c-1.15,0.),vec3(1.2));  // what is brighter than 1.15 (the sun, lamps, sun glints, lit windows) glows: it is added over 1 after the palette (the world environment's glow takes it)
+  float srf=sky(d)?0.:g_pigment*min(sun_i,1.);  // --pigment (Experiment, #229): what the sun lights stays under white, so a wall keeps its grain, and the bloom lies round it
+  vec3 bl=min(max(c-mix(1.15,1.7,srf),0.),vec3(1.2));  // what is brighter than 1.15 (the sun, lamps, sun glints, lit windows) glows: it is added over 1 after the palette (the world environment's glow takes it)
+  c=mix(c,.65+.5*(c-.65),step(.65,c)*srf);
   c=mix(c,.85+.15*(1.-exp(-(c-.85)/.15)),step(.85,c));  // tone mapping: a soft shoulder over .85 instead of clipping, so what the sun lights keeps its gradation
   c=clamp(c,0.,1.);
   vec3 smooth_c=c;
@@ -400,7 +403,7 @@ void fragment(){
   if(pal_on>.5){bool two=pal_w>b4(p+vec2(1.,2.))*1.0667+.02;vec3 best=pal[0];float bd=1e9;
     for(int i=0;i<NP;i++){vec3 pc=two?pal2[i]:pal[i],e=c-pc;float l=dot(e,vec3(.32,.5,.18));vec3 k=e-l;float dd=l*l+2.*dot(k*k,vec3(.32,.5,.18));if(dd<bd){bd=dd;best=pc;}}
     const vec3 W=vec3(.3,.59,.11);const float HUE_KEEP=.7;
-    float bl=dot(best,W);vec3 own=floor((c-dot(c,W))*32.+.5)/32.;c=bl+mix(best-bl,own,HUE_KEEP);}
+    float lc=dot(c,W),bl=mix(dot(best,W),floor(lc*48.+.5)/48.,srf*smoothstep(.5,.7,lc));vec3 own=floor((c-dot(c,W))*32.+.5)/32.;c=bl+mix(best-bl,own,HUE_KEEP);}
   c=mix(c,smooth_c,clean);
   ALBEDO=lin(clamp(c,0.,1.))+bl;
 }

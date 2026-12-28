@@ -37,7 +37,7 @@ These rank above generic guidance in this document.
 
 1. **The sun is always a driver.** When it shines you should always know where it is. Facing it at sunset should be close to blinding, with shafts through trees and houses. Rule: *the sun may blind; other lights get stylised halos, not generic bloom.*
 2. **Weather is felt, not only seen.** Rain against the face, cold in the spine. On a screen that means wet surfaces and reflections, drops and frost on the view or the lens, breath, sound and small camera behaviour, not only a colour grade. Sound is probably half of it and has no place in the architecture yet.
-3. **Light artefacts are welcome.** The user is "not afraid to let it clip". Halos, shafts and clipped highlights are part of the look; generic bloom on every bright surface is not.
+3. **Light artefacts are welcome.** The user is "not afraid to let it clip". Halos, shafts and clipped highlights are part of the look; generic bloom on every bright surface is not. *Under trial since 2026-12-28 (#229, `--pigment`, off): the user has asked for more bloom from everything bright; if it is accepted, this rule and the anti-goal below change.*
 
 ## Subject matter
 

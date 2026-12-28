@@ -103,6 +103,7 @@ const Moose := preload("res://moose.gd")
 const Festivals := preload("res://festivals.gd")
 const Oddities := preload("res://oddities.gd")
 const TownLife := preload("res://world/town/life.gd")
+var pigment := 0.0  # set_pigment()
 var stale := false  # the place was changed in the map editor since it was built: set_area builds it again
 const Menu := preload("res://menu.gd")
 
@@ -214,6 +215,7 @@ func _ready() -> void:
 	env.glow_intensity = .55
 	env.glow_strength = 1.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	pigment = float(shot.get("pigment", "0"))  # --pigment=0..1 (Experiment, #229)
 	for l in [1, 2, 3, 4, 5]: env.set_glow_level(l, 1.0)  # wide: the glow spreads over many pixels
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -655,6 +657,18 @@ func dusk(want: float) -> float:  # evening on the season's own day: the first m
 	return 23.9 if is_nan(h) else h
 
 
+func set_pigment(k: float) -> void:  # Experiment (#229): the light changes the surfaces' colour, and everything bright glows, not only what is over 1
+	pigment = k
+	RenderingServer.global_shader_parameter_set("g_pigment", k)
+	var env := vp.find_world_3d().environment
+	var sunny := smoothstep(9.0, 12.0, sky.scene_ev)  # most at dusk and night (lamps, windows are small), least in a low sun, where whole walls glow and would drown the picture
+	var noon := smoothstep(12.0, 15.0, sky.scene_ev)
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN if k > 0.0 else Environment.GLOW_BLEND_MODE_ADDITIVE  # never burns out what it lies over
+	env.glow_hdr_threshold = lerpf(1.0, lerpf(.55, .5, sunny), k)
+	env.glow_hdr_scale = lerpf(2.0, lerpf(.7, .6, sunny), k)
+	env.glow_intensity = lerpf(.55, lerpf(lerpf(.6, .2, sunny), .28, noon), k)
+
+
 func apply_tod() -> void:
 	sky.apply()
 	snow.set_fall(sky.fall, sky.rain, sky.drop)
@@ -666,6 +680,7 @@ func apply_tod() -> void:
 		world.show_yule(Atmosphere.yule(sky.today(), 0.0, true).x > 0.0)
 	if world and world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
+	if pigment > 0.0: set_pigment(pigment)
 	camera.apply(sky.scene_ev)
 	touch_refresh()
 	if playing and info_key() != seen:  # the place, season or weather changed: say so, but a sky wavering between two names at most once a minute

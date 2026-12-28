@@ -17,6 +17,7 @@ global uniform vec3 g_amb;
 global uniform vec3 g_gnd;
 global uniform vec3 g_bounce;  // sunlight bounced off the ground (atmosphere.gd)
 global uniform vec3 g_sun;
+global uniform float g_pigment;  // --pigment (Experiment, #229): how far the sun and the blue sky change a surface's pigment instead of only tinting it; 0 off
 global uniform float g_lamp;
 global uniform vec3 g_grass;
 global uniform vec3 g_leaf_a;
@@ -113,6 +114,11 @@ float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+1.),f.x),f.y),f.z);}
 // each pattern fades out once its period is under ~1.5 pixels
+vec3 pigment(vec3 a,vec3 hue,float k){  // the same lightness in a colour turned toward hue (sRGB numbers, as everywhere here)
+  const vec3 W=vec3(.3,.59,.11);float l=dot(a,W);vec3 c=a-l,h=hue*l/max(dot(hue,W),1e-3)-l;
+  k*=1.-.8*smoothstep(.12,.4,length(c)/max(l,.05))*max(-dot(normalize(c+1e-4),normalize(h+1e-4)),0.);  // a strong colour stands against its opposite: an ochre wall in blue shade stays ochre
+  vec3 d=mix(c,h,k);
+  return max(l+d*clamp(length(c)/max(length(d),1e-4),1.,1.5),0.);}  // turned, not greyed: grass and brick keep most of their strength
 float fd(float per,float px){return smoothstep(per*.75,per*.35,px);}
 // Old utility cuts, anchored in world metres. Keep the seams out of the paint and pavement.
 // One candidate per 10 m cell. Jitter leaves room for the longest cut within its own cell.
@@ -400,6 +406,8 @@ vec2 duck_at(vec2 o,float R,float t,vec2 u,float k){  // a duck's place about it
 
 varying vec2 ditch_w;  // the ground in a ditch: how deep under a wet spring's water it lies, how readily it fills
 varying vec3 car_n;  // a car's paint and glass, and the ground in a ditch (generator.gd _ground): the evened-out normal (tools/car_smooth.py)
+varying float pig;  // g_pigment where the surface takes part, else 0
+varying vec3 cold;  // what the blue shade took from the sky light: light() gives it back where the sun shines
 varying vec3 glint;  // fragment() to light(): sun mirrored in dew and ears, there so that it goes out in shadow
 void vertex(){
   if(cls==21&&instanced){
@@ -601,7 +609,7 @@ void fragment(){
   vec3 P=wp+g_o;float dist=length(wp-CAMERA_POSITION_WORLD);
   vec3 a=col.rgb;
   if(cls==28)a=cabin_surface(a,lp,abs(N*mat3(MODEL_MATRIX)),col.a);
-  glint=vec3(0.);bool tilled=false;
+  glint=vec3(0.);pig=0.;cold=vec3(0.);bool tilled=false;
   float wall=!instanced&&m>5&&m<9?((col.a>.75?1.:.5)-col.a)*25.+.25:0.;  // generator.gd _weathered: whole steps of neglect, and half a step on a façade
   if(!FRONT_FACING&&fract(wall)>.5){m=18;a=vec3(.902,.886,.847);}  // a façade's back face (alpha 2 % down, generator.gd _wall) is the room's wall
 #ifdef CUTOUT  // only the fence's own shader variant (main.gd) carries a discard
@@ -633,6 +641,7 @@ void fragment(){
     a=col.a<g_win&&cur?vec3(.949,.831,.580)*(.55+.45*col.rgb)*fo:cur?col.rgb*fo*.8:vec3(.118,.141,.173);}  // lit share per preset; a lit curtain glows in its own colour
   if(m==17)a=col.a>.5&&g_tail_on>.5?vec3(1.,.98,.9):vec3(.84,.83,.78);  // headlamps
   if(m==13)a=col.a>.5&&g_tail_on>.5?vec3(1.,.416,.314):vec3(.541,.149,.149);  // tail lamps
+  vec3 plain=a;
   a=detail(a,m,P,N,dist*g_pxk,col.a);
   if(m!=18&&wall>=1.&&abs(N.y)<.5)a=shabby_wall(a,m,col,P,N,floor(wall)/5.,dist*g_pxk);
   if(m==2&&col.a<.95)a=road_surface(col,P.xz,dist*g_pxk);
@@ -853,9 +862,16 @@ void fragment(){
     float gp=pow(max(dot(Rg,g_sun_dir),0.),m==2?24.:cls==23?60.:150.)*(m==2?.6+.8*vn(P.xz*1.7):1.);
     ex+=g_sun*gs*gp*cs*(1.-occl(P,N))*3.;}
   if(m==18)keep*=smoothstep(145.,115.,dist);  // past the sun's shadow distance (main.gd) rooms would be sunlit through their walls
-  ALBEDO=emis?vec3(0.):a*keep;  // engine lights (sun, Forward+ lamps) land on ALBEDO; keep scales them like 04's mix()
+  vec3 as=a;  // what the sky light paints with
+  if(g_pigment>0.&&!emis&&m!=1&&m!=3&&m!=15&&m!=18&&cls!=28){
+    pig=g_pigment;
+    vec3 blue=mix(g_amb,g_sky_top,.6);
+    as=pigment(a,blue,pig*.65*(1.-.75*g_snow)*min(dot(g_sun,vec3(.3,.59,.11)),1.));}  // no sun, no blue shade: overcast stays as it is; over snow the shade is blue already
+  float grit=pig>0.&&m>5&&m<9&&abs(N.y)<.5?clamp(pow(max(dot(a,vec3(.3,.59,.11)),.01)/max(dot(plain,vec3(.3,.59,.11)),.01),1.2),.6,1.3):1.;  // a wall's stains and bricks drawn harder in the sun, or its strength washes them out
+  ALBEDO=emis?vec3(0.):a*keep*grit;  // engine lights (sun, Forward+ lamps) land on ALBEDO; keep scales them like 04's mix()
   if(cls==28&&abs(col.a-.98)<.009)ALBEDO=vec3(0.);  // a car's lining: the sun would leak in where it lies close under the roof
-  EMISSION=emis?a:a*li*keep+ex;
+  cold=(a-as)*li*keep;
+  EMISSION=emis?a:as*li*keep+ex;
   if(lmp>1.5){ALBEDO=vec3(0.);EMISSION=a*vec3(1.25,1.05,.8);}else EMISSION+=a*vec3(.62,.48,.32)*lmp;
   NORMAL=normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
   if(m==15){ALBEDO*=csun;NORMAL=normalize((VIEW_MATRIX*vec4(g_sun_dir,0.)).xyz);}  // the cabin is sunlit where the sun comes in through the glass (cabin()), not by the pane's own facing; the engine's shadow at the pane still counts
@@ -868,7 +884,9 @@ void light(){
   float nl=max(dot(NORMAL,LIGHT),0.);
   if(LIGHT_IS_DIRECTIONAL){  // sun colour x intensity from the look; ATTENUATION carries the engine shadow; cloud shadows drift over the ground
     float cs=1.-.8*cloud(wp.xz+g_o.xz+g_sun_dir.xz*(DECK-wp.y)/max(g_sun_dir.y,.08),.12);
-    DIFFUSE_LIGHT+=g_sun*(nl+glint)*ATTENUATION*cs;}
+    vec3 s=g_sun*(nl+glint)*ATTENUATION*cs;
+    if(pig>0.){vec3 a=max(ALBEDO,vec3(1e-3));s=(s*pigment(a,g_sun,pig*.75)+cold*smoothstep(0.,.2,nl)*ATTENUATION*cs)/a;}
+    DIFFUSE_LIGHT+=s;}
   else{vec3 l=LIGHT_COLOR*ATTENUATION*(nl*1.7+.12)*g_lamp;  // lamps and tail lamps: engine spot/omni lights, 04's falloff shape
     if(LIGHT_COLOR.g>.4*LIGHT_COLOR.r){  // sodium street lamp: near-monochrome, so surface colour mostly turns to brightness (red tail lamps keep colour)
       vec3 a=max(ALBEDO,vec3(1e-3));l*=mix(vec3(1.),vec3(dot(a,vec3(.3,.59,.11)))/a,.75);}
