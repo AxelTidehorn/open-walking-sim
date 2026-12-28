@@ -1675,7 +1675,7 @@ func _chain_col(name: String) -> String:
 
 
 const CHAIN_FUEL := "circle k|okq8|preem|shell|st1|qstar|ingo|tanka|oil"
-const CHAIN_FOOD := "ica|coop|hemk|willys|city gross|lidl|netto|maxi|konsum|livs|mataffär|matbutik|supermarket"
+const CHAIN_FOOD := "direkten|ica|coop|hemk|willys|city gross|lidl|netto|maxi|konsum|livs|mataffär|matbutik|supermarket"
 
 
 func _archetype_of(kind: String, name: String) -> String:

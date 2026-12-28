@@ -111,6 +111,23 @@ def covered(p, others):
     return hit / max(n, 1)
 
 
+def lies_off(P, near, shift):
+    """Which of P = [(ring, area, centre)] lie off by the shift. OSM was traced a neighbourhood at a time, so part of a place can be true (Moheda's
+    middle: its houses once went into each other and out in the street with the rest). Each is laid where it is and where the shift puts it, over the true houses; those within 80 m weigh in."""
+    ev = []
+    for r, A, (e, n) in P:
+        at = [covered([(x + a, y + b) for x, y in r], [l[1] for l in near(e + a, n + b)]) for a, b in ((0, 0), shift)]
+        ev.append(at[1] - at[0])
+    out = []
+    for k, (_, _, c) in enumerate(P):
+        side, weight = 0.0, .5
+        for m, (_, _, d) in enumerate(P):
+            w = 1 - math.dist(c, d) / 80
+            if m != k and w > 0: side += w * ev[m]; weight += w
+        out.append(ev[k] + side / weight > 0)
+    return out
+
+
 def tag(out, ll, half):
     """Writes each building's code as its row's fourth value, puts right what OSM drew off its place, and adds the buildings OSM lacks (at the end,
     so the others keep their order). Returns what to say about it. Run again it moves and adds nothing."""
@@ -135,19 +152,23 @@ def tag(out, ll, half):
     off = math.hypot(se, sn) > 5  # less is a hand-drawn map's own error: then nothing moves
     if not off: se = sn = 0.0
     local = flat_fit(ll, half)
-    seen, count, moves = set(), collections.Counter(), []
-    for b, (r, A, (e, n)) in zip(rows, P):
-        e, n = e + se, n + sn
-        r = [(x + se, y + sn) for x, y in r]
-        hits = [l for l in near(e, n) if inside(e, n, l[1]) or inside(*l[3], r)]
+    lies = lies_off(P, near, (se, sn)) if off else [False] * len(P)
+    seen, count, moves, true, doubt = set(), collections.Counter(), [], {}, []  # true: row -> Lantmäteriet's outline instead; doubt: rows it does not know
+    for b, (r, A, (e, n)), yes in zip(rows, P, lies):
+        me, mn = (se, sn) if yes else (0.0, 0.0)
+        e, n = e + me, n + mn
+        r = [(x + me, y + mn) for x, y in r]
+        hits = [l for l in near(e, n) if (inside(e, n, l[1]) or inside(*l[3], r)) and not (off and id(l) in seen)]
         del b[3:]
-        de, dn = se, sn
+        de, dn = me, mn
         if hits:
             l = min(hits, key=lambda l: abs(math.log(max(l[2], 1) / max(A, 1))))
             seen.add(id(l))
             if l[0]: b.append(l[0])
             if l[0] == "industry" and b[0] == "yes" and A >= 250: b[0] = "industrial"  # as build_world.py makes of a big one on industrial land
             if abs(math.log(max(l[2], 1) / max(A, 1))) < .2: de, dn = de + l[3][0] - e, dn + l[3][1] - n  # the same outline: its own place, not the average one
+            elif off: true[len(moves)] = simple([local(*q) for q in l[1]])  # another outline: OSM's is as rough as its place here
+        else: doubt.append(b)
         count[(l[0] or "other") if hits else "unknown"] += 1
         moves.append((de, -dn))
     said = f"{dict(count.most_common())}"
@@ -158,14 +179,20 @@ def tag(out, ll, half):
             for q in out[key]:
                 k = min(range(len(at)), key=lambda k: 0 if inside(q[i], q[i + 1], at[k][1]) else math.dist(q[i:i + 2], at[k][0]))
                 if inside(q[i], q[i + 1], at[k][1]) or math.dist(q[i:i + 2], at[k][0]) < 20: q[i], q[i + 1] = round(q[i] + moves[k][0], 1), round(q[i + 1] + moves[k][1], 1)
-        for b, (dx, dz) in zip(rows, moves): b[1] = [[round(x + dx, 1), round(z + dz, 1)] for x, z in b[1]]
+        for k, (b, (dx, dz)) in enumerate(zip(rows, moves)): b[1] = true.get(k) or [[round(x + dx, 1), round(z + dz, 1)] for x, z in b[1]]
         moved = lm_align.roads(out["r"], (se, -sn), [[local(*p) for p in l[1]] for l in L], out["rail"], ll, half)
-        said += f"; OSM lay {-se:.1f} m east and {-sn:.1f} m north of its place: every building and {len(moved)} of {len(out['r'])} roads moved"
+        said += f"; OSM lay {-se:.1f} m east and {-sn:.1f} m north of its place: {sum(lies)} of {len(rows)} buildings and {len(moved)} of {len(out['r'])} roads moved"
     cells = collections.defaultdict(list)
     def keep(p):
         for i in range(int(min(q[0] for q in p) // 40), int(max(q[0] for q in p) // 40) + 1):
             for j in range(int(min(q[1] for q in p) // 40), int(max(q[1] for q in p) // 40) + 1): cells[i, j].append(p)
-    for b in rows: keep(b[1])
+    beside = lambda c: [o for i in (-1, 0, 1) for j in (-1, 0, 1) for o in cells.get((int(c[0] // 40) + i, int(c[1] // 40) + j), ())]
+    for b in rows:
+        if not (off and any(b is d for d in doubt)): keep(b[1])
+    if off:  # one that Lantmäteriet does not know, standing on one it does, is gone
+        gone = [b for b in doubt if max([covered(b[1], beside(centre(b[1])))] + [covered(o, [b[1]]) for o in beside(centre(b[1]))]) > .15]
+        rows[:] = [b for b in rows if not any(b is g for g in gone)]
+        for b in doubt: keep(b[1])
     street = collections.defaultdict(list)  # 40 m cell -> (x, z, half the carriageway)
     for road in out["r"]:
         if road[0] in lm_align.WIDTH and road[0] not in ("path", "footway", "track", "cycleway") and not road[3]:
@@ -175,7 +202,8 @@ def tag(out, ll, half):
         p = simple([local(*q) for q in l[1]])
         c = centre(p)
         if id(l) in seen or not l[0] or l[2] < 8 or max(abs(v) for q in p for v in q) > half - 5: continue
-        if covered(p, [o for i in (-1, 0, 1) for j in (-1, 0, 1) for o in cells.get((int(c[0] // 40) + i, int(c[1] // 40) + j), ())]) > .15: continue  # OSM drew it as part of another
+        if any(t[0] == "bell_tower" and inside(t[1], t[2], p) for t in out["towers"]): continue  # that is the tower itself
+        if covered(p, beside(c)) > .15: continue  # OSM drew it as part of another
         edge = [q for a, b in zip(p, p[1:]) for q in [(a[0] + (b[0] - a[0]) * k / 8, a[1] + (b[1] - a[1]) * k / 8) for k in range(8)]]
         if any(math.dist(q, (x, z)) < w for q in edge for i in (-1, 0, 1) for j in (-1, 0, 1) for x, z, w in street.get((int(q[0] // 40) + i, int(q[1] // 40) + j), ())):
             count["in a road"] += 1  # the road is a hand-drawn line, but cars drive on it

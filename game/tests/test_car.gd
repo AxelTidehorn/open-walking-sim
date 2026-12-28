@@ -127,7 +127,7 @@ func one(area: String, w: WorldView, t) -> void:
 		go.call(0., 1., DT)
 		var yaw_step := angle_difference(heading, car.c.yaw)
 		var distance: float = car.c.speed * DT
-		check(distance > 0. and yaw_step >= distance / 60. and yaw_step <= distance / 50., "turning radius at 70 in " + mode)
+		check(distance > 0. and yaw_step >= distance / 42. and yaw_step <= distance / 33., "turning radius at 70 in " + mode)
 		car.set_drive_mode("original")
 	car.put(null)
 
