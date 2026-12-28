@@ -19,6 +19,7 @@ const FENCED := .3  # of the one-firm areas, and of the big halls outside those;
 var g: WorldGenerator
 var place := ""
 var cores: Array[Vector2] = []
+var stations: Array[Vector2] = []  # filling stations
 var centres: Array[Vector2] = []  # of the industrial buildings
 var at := {}  # solid -> {kind, col, cls, gable, low, fence}
 
@@ -29,6 +30,7 @@ func _init(gen: WorldGenerator, D: Dictionary) -> void:
 	for e in D.b: if e[0] == "industrial": centres.append(g._centre(WorldGenerator.pts(e[1])))
 	for e in D.b: if e[0] in ["church", "train_station"]: cores.append(g._centre(WorldGenerator.pts(e[1])))
 	for q in D.get("poi", []): if q[0] == "station": cores.append(Vector2(q[2], q[3]))
+	for q in D.get("poi", []): if q[0] == "fuel": stations.append(Vector2(q[2], q[3]))
 
 
 func add(i: int, poly: PackedVector2Array, use: String) -> Dictionary:
@@ -46,10 +48,13 @@ func add(i: int, poly: PackedVector2Array, use: String) -> Dictionary:
 	if kind == "wood" and A > 1200.0: kind = "sheet"
 	var col := int(WorldGenerator._hash(s.x, s.y, 162) * COLS[kind].size())
 	if KNOWN.has(place) and (KNOWN[place][0].distance_to(c) < 30.0 or WorldGenerator.in_poly(KNOWN[place][0], poly)): kind = KNOWN[place][1]; col = KNOWN[place][2]
+	# a filling station's own house: one flat storey of light plaster, shop and workshop, never the two-storey hall the lot may give (guess; the owner, 2026-12-28)
+	var pumps := A < 1000.0 and stations.any(func(q: Vector2) -> bool: return range(poly.size()).any(func(j: int) -> bool: return WorldGenerator.seg_dist(q, poly[j], poly[(j + 1) % poly.size()]) < 25.0))
+	if pumps: kind = "plaster"; col = int(WorldGenerator._hash(c.x, c.y, 162) * 2)
 	var ob := g._obb(poly)
 	at[i] = {kind = kind, col = COLS[kind][col], cls = CLS[kind], core = core,
-		gable = minf(ob[2], ob[3]) < 13.0 and (kind == "wood" or WorldGenerator._hash(s.x, s.y, 163) < .5),
-		low = not use in ["", "industry"],  # Lantmäteriet calls it a store, an office or the like: it only stands on industrial land
+		gable = not pumps and minf(ob[2], ob[3]) < 13.0 and (kind == "wood" or WorldGenerator._hash(s.x, s.y, 163) < .5),
+		low = pumps or not use in ["", "industry"],  # Lantmäteriet calls it a store, an office or the like: it only stands on industrial land
 		fence = not inside and A >= 800.0 and use in ["", "industry"] and WorldGenerator._hash(c.x, c.y, 164) < FENCED}
 	return at[i]
 

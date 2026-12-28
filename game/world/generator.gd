@@ -1675,7 +1675,7 @@ func _chain_col(name: String) -> String:
 
 
 const CHAIN_FUEL := "circle k|okq8|preem|shell|st1|qstar|ingo|tanka|oil"
-const CHAIN_FOOD := "ica|coop|hemk|willys|city gross|lidl|netto|maxi|konsum|livs|mataffär|matbutik|supermarket"
+const CHAIN_FOOD := "direkten|ica|coop|hemk|willys|city gross|lidl|netto|maxi|konsum|livs|mataffär|matbutik|supermarket"
 
 
 func _archetype_of(kind: String, name: String) -> String:
@@ -6579,7 +6579,9 @@ func _fuel_canopies(platforms: Array) -> void:
 				if absf(a.dot(u)) < PAD.x + w[2] and absf(a.dot(v)) < PAD.y + w[2]: clear = false; break
 			if not clear: continue
 			for side: float in [1.0, -1.0]:
-				ways = [_way_in(c, u, v * side, -IN_X, near), _way_in(c, u, v * side, IN_X, near)]
+				ways = [-IN_X, IN_X].map(func(x: float) -> Array:
+					var w := _way_in(c, u, v * side, x, near)
+					return w if w.size() else _way_in(c, u, v * side, x * 1.17, near))  # a little further out, past a lamp post
 				if ways[0].size() and ways[1].size(): break
 				ways = []
 			if ways.size(): spot = c; break
@@ -6610,6 +6612,7 @@ func _fuel_canopies(platforms: Array) -> void:
 		var T := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(spot.x, y, spot.y))
 		var cc := Color(ARCH.fuel[int(_hash(spot.x, spot.y, 40) * ARCH.fuel.size())][3])
 		if _chain_col(q[1]) != "": cc = Color(_chain_col(q[1]))
+		for m in landmarks.at.values(): if m.get("row", {}).has("pumps") and m.row.at.distance_to(at) < 20.0: cc = Color(m.row.pumps)
 		var rect := func(c: Vector2, a: Vector2, b: Vector2) -> PackedVector2Array: return PackedVector2Array([c - a - b, c + a - b, c + a + b, c - a + b])
 		var pad: PackedVector2Array = rect.call(spot, u * 6.5, v * 4.0)
 		if ways.is_empty(): _box(GRAVEL, Color("#8a8a86"), T, [-6.5, 6.5, foot - y - .5, .1, -4.0, 4.0])  # down into the ground where that falls away
@@ -6889,6 +6892,7 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 	var signed := []  # what the log says: the sign, and whose it is on the map
 	for q in D.poi:
 		if q[1] == "" or not q[0] in NAMED or Landmarks.DRAWN.has(q[1].to_lower()): continue  # also: parcel lockers, churches; a landmark is drawn with the signs it has
+		if landmarks.at.values().any(func(m: Dictionary) -> bool: return m.get("row", {}).get("lettered", false) and m.row.at.distance_to(Vector2(q[2], q[3])) < 20.0): continue  # so is one of known_houses.gd that says so
 		if q[0] == "station":
 			_station_boards(q[1])
 			signed.append(q[1] + " (platforms)")

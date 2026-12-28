@@ -162,8 +162,9 @@ func drive(dt: float) -> void:  # one frame, from Traffic.tick
 		else: a -= 4.0 * c.road.basis.z.y  # uphill it is slower
 		var on := v + a * dt
 		v = 0.0 if v * on < 0.0 else on  # it stops before it goes the other way
-		steer = move_toward(steer, turn, (1.6 if turn != 0.0 else 2.6) * dt)
+		steer = move_toward(steer, turn, DriveFeel.steer_rate(v, turn != 0.0) * dt)
 		bend = DriveFeel.curvature(steer, v)
+	v = move_toward(v, 0.0, DriveFeel.scrub(steer, v) * dt)
 	# the rear axle rolls straight on, and the car turns about it
 	var rear: float = traffic.hubs[TYPE][0].z
 	var yaw: float = c.yaw + v * bend * dt

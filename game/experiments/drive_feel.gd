@@ -9,9 +9,10 @@ const FIELD := 5.0
 const LOCK := .19
 # [lateral acceleration, braking acceleration, rolling decel] in m/s².
 # Candidate comfort targets, not measurements of the depicted car.
-const ROAD := Vector3(7.5, 6.0, .5)
-const GRAVEL := Vector3(5.0, 4.4, .75)
-const GRASS := Vector3(3.33, 3.2, 1.15)
+const ROAD := Vector3(10.9, 6.0, .5)
+const GRAVEL := Vector3(7.0, 4.4, .75)
+const GRASS := Vector3(4.6, 3.2, 1.15)
+const SCRUB := 5.0  # m/s² the front tyres take off the speed at full lock
 const RESPONSE := 12.0  # m/s³ at throttle onset, 0 to full pull in ~0.3 s
 const BRAKE_RESPONSE := 24.0
 const RELEASE_RESPONSE := 18.0
@@ -40,7 +41,7 @@ func step(dt: float, speed: float, gas: float, turn: float, grade: float, surfac
 	turn = clampf(turn, -1.0, 1.0)
 	for i in count:
 		limits = limits.lerp(surface, 1.0 - exp(-SURFACE_RESPONSE * h))
-		steer = move_toward(steer, turn, (1.6 if turn != 0.0 else 2.6) * h)
+		steer = move_toward(steer, turn, steer_rate(v, turn != 0.0) * h)
 		var braking := gas * v < 0.0
 		if engine: engine.step(h, v, gas)
 		var goal := 0.0
@@ -89,8 +90,15 @@ func step(dt: float, speed: float, gas: float, turn: float, grade: float, surfac
 # allow tighter bends. Both curves meet at mechanical lock when parking.
 static func curvature(input: float, speed: float, lateral: float = ROAD.x) -> float:
 	var limit := lateral / maxf(speed * speed, .1)
-	var fine := minf(LOCK, .6 * limit)
+	var fine := minf(LOCK, 4.5 / ROAD.x * limit)
 	return input * lerpf(fine, minf(LOCK, limit), smoothstep(.25, 1., absf(input)))
+
+
+static func steer_rate(speed: float, turning := true) -> float: return lerpf(3.2, 2.4 if turning else 2.8, smoothstep(13.0, 25.0, absf(speed)))  # full lock in .3 s in town, .4 on the open road
+
+
+static func scrub(input: float, speed: float) -> float:  # the wheel turned further than the tyres hold slows the car, so the bend tightens
+	return SCRUB * smoothstep(.6, 1.0, absf(input)) if curvature(absf(input), speed) < LOCK * absf(input) * .999 else 0.0
 
 
 func bend(speed: float) -> float:

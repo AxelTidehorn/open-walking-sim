@@ -11,6 +11,8 @@ func _initialize() -> void:
 		g.cover = D.get("cover", {})
 		var L := Region.looks(g, D)
 		ok = _check(a + ": one look per building", L.size() == D.b.size()) and ok
+		var on := _on_each_other(D.b)
+		ok = _check("%s: %d pairs of houses stand on each other" % [a, on], on <= 2) and ok  # 7 in Moheda when its middle was moved 12.5 m by mistake (build 85)
 		if a == "bracke":
 			ok = _check("bracke has no region: the general look", L.all(func(l: Dictionary) -> bool: return l.is_empty())) and ok
 			continue
@@ -63,6 +65,24 @@ func _initialize() -> void:
 	ok = _check("a works street is built alike", range(10).all(func(n: int) -> bool: return Region.storeys(works, Vector2(10 + n * 20, 30)) == Region.storeys(works, Vector2(10, 30)))) and ok
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
+
+
+func _on_each_other(B: Array) -> int:  # pairs that share more than 28 m²
+	var n := 0
+	var rects := []
+	var polys := []
+	for e in B:
+		var p := WorldGenerator.pts(e[1])
+		var r := Rect2(p[0], Vector2.ZERO)
+		for q in p: r = r.expand(q)
+		polys.append(p)
+		rects.append(r)
+	for i in B.size(): for j in i:
+		if not rects[i].intersects(rects[j]) or rects[i].intersection(rects[j]).get_area() < 28.0: continue
+		var shared := 0.0
+		for q in Geometry2D.intersect_polygons(polys[i], polys[j]): shared += WorldGenerator.area(q)
+		if shared > 28.0: n += 1
+	return n
 
 
 func _check(what: String, ok: bool) -> bool:

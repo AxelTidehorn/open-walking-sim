@@ -120,10 +120,12 @@ func _check_fuel(w: WorldView) -> int:  # cars stand at the pumps, clear of post
 	return bad
 
 
-func _check_visit(w: WorldView) -> int:  # while one looks on, cars turn in from the street, stand at a pump, and drive out on the street again; they hit nothing on the way
+func _check_visit(w: WorldView, station: int) -> int:  # station: 0 or 1, both of Moheda's (since 2026-12-28); while one looks on, cars turn in from the street, stand at a pump, and drive out on the street again; they hit nothing on the way
 	var t = TR.new(w)
 	var lanes: Array = t.fuel.filter(func(f): return f.way.size() > 0)
-	if lanes.size() != 2: print("FAIL lanes one can drive in to at Moheda: ", lanes.size()); return 1
+	if lanes.size() != 4: print("FAIL lanes one can drive in to at Moheda: ", lanes.size()); return 1
+	lanes = lanes.slice(station * 2, station * 2 + 2)
+	t.fuel = lanes
 	var here := Vector2(lanes[0].at.x, lanes[0].at.z)
 	var walls: Array = w.gen.out.walls.filter(func(a: Array) -> bool: return WorldGenerator.seg_dist(here, a[0], a[1]) < 18.0)
 	t.near = 20.0
@@ -368,7 +370,7 @@ func _initialize() -> void:
 	bad += _check_turns(t)
 	bad += _check_one_way(t)
 	bad += _check_fuel(w)  # first: the others leave their cars standing at the pumps
-	bad += _check_visit(w)
+	bad += _check_visit(w, 0) + _check_visit(w, 1)
 	bad += _check_buses(w)
 	bad += _check_trucks(w)
 	bad += _check_country(w)

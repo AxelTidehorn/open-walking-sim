@@ -61,9 +61,21 @@ func check_steering() -> void:
 	var v := 70.0 / 3.6
 	# A roughly 60 m bend on the 70 road in Hjälmseryd. Test steady speed
 	# separately from the time it takes a held key to reach full lock.
+	# a street corner at 50 km/h, off the gas and the wheel held over: round within a crossing's room
+	var w := 50. / 3.6
+	var wheel := 0.
+	var yaw := 0.
+	var on := 0.
+	for i in 600:
+		if yaw >= PI / 2: break
+		wheel = move_toward(wheel, 1., Feel.steer_rate(w) * DT)
+		w -= (Feel.scrub(wheel, w) + .5) * DT
+		yaw += w * Feel.curvature(wheel, w) * DT
+		on += w * cos(yaw) * DT
+	check(yaw >= PI / 2 and on < 15., "a street corner at 50 km/h took %.1f m" % on)
 	f.steer = 1.
-	check(f.bend(v) >= 1. / 60., "cannot hold a 60 m radius at 70 km/h")
-	check(f.bend(v) <= 8. / (v * v), "excessive lateral acceleration")
+	check(f.bend(v) >= 1. / 36., "cannot hold a 36 m radius at 70 km/h")
+	check(f.bend(v) <= 11. / (v * v), "excessive lateral acceleration")
 	check(is_equal_approx(f.bend(-3.), Feel.LOCK), "reverse lock changed")
 	for speed: float in [3., 6., 12., v, Feel.TOP]:
 		var last := 0.
