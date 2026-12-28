@@ -40,6 +40,7 @@ func _initialize() -> void:
 		if kinds.size() < 4 or fenced * 3 > G.halls.at.size():
 			print("FAIL " + a + ": industrial buildings too alike or too many fences")
 			ok = false
+		if a == "moheda" and G.halls.at.values().filter(func(h: Dictionary) -> bool: return h.low and h.kind == "plaster" and not h.gable).size() < 2: print("FAIL Moheda's two filling stations have a low house each"); ok = false
 		if a == "moheda" and not G.halls.at.values().any(func(h: Dictionary) -> bool: return h.kind == "sheet" and h.col == "#78a6dc"):
 			print("FAIL the blue hall on Storgatan is gone")
 			ok = false

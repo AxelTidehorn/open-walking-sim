@@ -6612,6 +6612,7 @@ func _fuel_canopies(platforms: Array) -> void:
 		var T := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(spot.x, y, spot.y))
 		var cc := Color(ARCH.fuel[int(_hash(spot.x, spot.y, 40) * ARCH.fuel.size())][3])
 		if _chain_col(q[1]) != "": cc = Color(_chain_col(q[1]))
+		for m in landmarks.at.values(): if m.get("row", {}).has("pumps") and m.row.at.distance_to(at) < 20.0: cc = Color(m.row.pumps)
 		var rect := func(c: Vector2, a: Vector2, b: Vector2) -> PackedVector2Array: return PackedVector2Array([c - a - b, c + a - b, c + a + b, c - a + b])
 		var pad: PackedVector2Array = rect.call(spot, u * 6.5, v * 4.0)
 		if ways.is_empty(): _box(GRAVEL, Color("#8a8a86"), T, [-6.5, 6.5, foot - y - .5, .1, -4.0, 4.0])  # down into the ground where that falls away

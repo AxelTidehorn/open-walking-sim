@@ -223,6 +223,18 @@ func cell_tris(i: int, j: int, coarse := false, r := Rect2()) -> Array:
 var only := Rect2()  # the editor's piece of a town: a road through it is not shaped to its far end
 
 
+const PAVED := ["parking", "asphalt", "sett", "sett_square", "cobble"]
+const PAVED_SIDE := 4.0  # at most so wide is the slope from a yard's edge down to the bank
+var paved := []  # [outline, box]: laid level, so a river's bank begins outside it (the owner, 2026-12-28: the ground yields to what is built)
+func off_paved(p: Vector2) -> float:  # metres to the nearest one, 0 on it, INF beyond PAVED_SIDE
+	var best := INF
+	for e in paved:
+		if not e[1].has_point(p): continue
+		if WorldGenerator.in_poly(p, e[0]): return 0.0
+		for i in e[0].size(): best = minf(best, WorldGenerator.seg_dist(p, e[0][i], e[0][(i + 1) % e[0].size()]))
+	return best
+
+
 func shape(D: Dictionary) -> void:
 	edge = D.height.get("half", -x0)
 	var oa: Array = D.get("area", {}).get("origin", [0, 0])
@@ -238,6 +250,11 @@ func shape(D: Dictionary) -> void:
 		var bp := WorldGenerator.pts(e[1])
 		if bp.size() > 1: bridge_spans.append([bp[0], bp[bp.size() - 1], maxf(.8, (bp[0].distance_to(bp[bp.size() - 1]) / 2 - abut(e)[1] - .5) / 1.3)])
 	_water(D)
+	paved = D.get("areas", []).filter(func(e: Array) -> bool: return e[0] in PAVED).map(func(e: Array) -> Array:
+		var q := WorldGenerator.pts(e[1])
+		var box := Rect2(q[0], Vector2.ZERO)
+		for k in q: box = box.expand(k)
+		return [q, box.grow(PAVED_SIDE)])
 	tunnels = []
 	for e in D.r:
 		if e.size() < 4 or e[3] != "tunnel": continue
@@ -387,6 +404,7 @@ func shaped(p: Vector2, ignore_under := false, side := 0, keep := false, grip :=
 		# ground meets the surface (its bumps and knolls make it irregular), not a drawn line
 		var d: float = w[0]
 		var lv: float = w[1]
+		var laid := g
 		if (rd.size() or r.size()) and d >= 0: g = minf(g, lerpf(lv + .15, g, smoothstep(0, BANK, d)))  # a road or the railway beside the water keeps its level
 		# Through the waterline the ground is one ramp, SHORE_K per metre: the fine grid's points are 1-2.5 m apart, and the shore is where its
 		# triangles cross the surface. With a step there (until 2026-12-19: -4 cm in the water, +12 cm on land) every crossing fell at the same
@@ -398,6 +416,7 @@ func shaped(p: Vector2, ignore_under := false, side := 0, keep := false, grip :=
 			g += knoll(p + org) * smoothstep(.5, 2.0, d) * smoothstep(BANK + 1, BANK * .6, d)
 		if d >= 0: g = maxf(g, lerpf(lv + minf(SHORE_K * d, .25), g, smoothstep(TUCK + 2, BANK + 1, d)))  # the shore clears the mirror's 10 cm (post.gdshader)
 		# within ~0.7 m: with the water at the brim, flat ground beside it mirrored in stripes
+		if d > 0 and laid > g: g = lerpf(laid, g, smoothstep(.3, clampf(laid - g, 1.0, PAVED_SIDE), off_paved(p)))
 	for ab in bridge_ends.get(_gc(p), []):  # the road up to a bridge's end: its level climbs to the deck's
 		var rel: Vector2 = p - ab[0]
 		var along: float = rel.dot(ab[1])

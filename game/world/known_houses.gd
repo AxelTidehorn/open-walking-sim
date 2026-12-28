@@ -36,6 +36,7 @@ const AT := {
 		{name = "Mataffärens lager", at = Vector2(131, 162), draw = "_gone", into = Vector2(135, 145)},
 		{name = "Mataffärens lager, väster", at = Vector2(128, 166), draw = "_gone", into = Vector2(135, 145)},
 		{name = "Mataffärens lager, öster", at = Vector2(137, 165), draw = "_gone", into = Vector2(135, 145)},
+		{name = "Bilverkstaden vid bron", at = Vector2(-35, 357), draw = "_workshop", lettered = true, pumps = "#f07a1e"},
 		{name = "Gamla stationshuset", at = Vector2(191.5, 127), draw = "_goods_house"},
 	],
 	"vrigstad": [

@@ -1559,3 +1559,103 @@ func _goods_house(F: Dictionary, poly: PackedVector2Array) -> float:
 			_tube(F, end - Vector3(0, .12, 0), end + Vector3(0, .16, 0), .24 * s, .2 * s, bark.darkened(.1))
 		g.block(t[0], t[0], .45 * s)
 	return 3.9
+
+
+# The workshop with the filling station by the bridge in Moheda, after the owner's street photographs of 2026: red brick, a flat roof behind a ribbed brown band, the shop's
+# red-framed glass, the workshop's gate to the right, and on the grass in front the gas tank's cage and concrete blocks. Guessed: the back and the gables. The roof over the
+# pumps, their yard and the price pylon are the generator's (_fuel_canopies).
+func _workshop(F: Dictionary, poly: PackedVector2Array) -> float:
+	_frame(F, poly, Vector2(-.6, -.8))  # x to the west, y out to the street
+	F = _own_floor(F, Vector2(0, 2))
+	F.worn = 3
+	F.trim = Color("#3a3634")
+	F.sash = Color("#2b2a2a")
+	g.solid_kind[-1] = ""
+	var n := Vector2(0, 1)
+	var brick := Color("#9c4630")
+	var band := Color("#4c3029")
+	var red := Color("#c22f2a")
+	var L := 12.5
+	var D := -12.25
+	_bx(F, WorldGenerator.BRICK, brick, -L, L, F.low, 3.05, D, 0)
+	_bx(F, SOLID, Color("#5f5a55"), -L - .03, L + .03, F.low, .12, D - .03, .03)
+	for i in 3: _bx(F, SOLID, band.darkened(i * .07), -L - .1 - i * .05, L + .1 + i * .05, 3.0 + i * .29, 3.27 + i * .29, D - .1 - i * .05, .1 + i * .05)
+	_bx(F, SOLID, Color("#2e2522"), -L - .23, L + .23, 3.85, 3.92, D - .23, .23)
+	_lid(F, PackedVector2Array([Vector2(-L, D), Vector2(L, D), Vector2(L, 0), Vector2(-L, 0)]), 3.93, Color("#55524e"))
+	for x in [-6.95, 8.05]: _panel(F, Vector2(x, 0), n, -.02, .02, .12, 3.0, .01, SOLID, brick.darkened(.45))  # joints in the brick
+	for x in [-10.6, -8.3, -5.6, -3.5, 4.3, 6.6]: _win(F, Vector2(x, 0), n, [.95, 1.0, 1.15, 0.0])
+	for x in [-8.0, -4.0, 0.0, 4.0, 8.0]: _win(F, Vector2(x, D), Vector2(0, -1), [1.7, 1.2, .6, 0.0])
+	# the shop: glass in red frames under a dark lintel, a white door with a chequered foot
+	_panel(F, Vector2(.55, 0), n, -2.45, 2.45, 0, 2.55, .02, SOLID, Color("#4a1d1a"))
+	_panes(F, Vector2(-.95, .02), n, -.9, .9, .5, 2.3, .9, red)
+	_panes(F, Vector2(2.2, .02), n, -.75, .75, .5, 2.3, .75, red)
+	_bx(F, SOLID, red.darkened(.15), -1.9, 0.0, .08, .5, 0, .06)
+	_bx(F, SOLID, red.darkened(.15), 1.4, 3.0, .08, .5, 0, .06)
+	_bx(F, SOLID, Color("#e6e4dc"), .15, 1.25, .04, 2.2, 0, .09)
+	_panel(F, Vector2(.7, .09), n, -.4, .4, 1.0, 2.05, .02, 1, Color(Color("#46545e"), .7))
+	for i in 5: for k in 4: _panel(F, Vector2(.7, .09), n, -.4 + i * .16, -.24 + i * .16, .15 + k * .16, .31 + k * .16, .02, SOLID, Color("#1c1c1e") if (i + k) % 2 else Color("#e6e4dc"))
+	for t in [[-1.4, 1.5, Color("#2a48b0")], [2.55, 1.35, Color("#d8d4c4")]]: _panel(F, Vector2(t[0], .1), n, -.3, .3, t[1], t[1] + .45, .04, SOLID, t[2])  # posters
+	# the workshop's gate, dark, with a row of small panes and a door in it
+	_panel(F, Vector2(10.2, 0), n, -1.55, 1.55, 0, 2.85, .02, SOLID, Color("#241f1d"))
+	for i in 4: _bx(F, WorldGenerator.WOOD, Color("#3a3330"), 8.75 + i * .73, 9.45 + i * .73, .03, 2.75, 0, .08)
+	for i in 4: _panel(F, Vector2(9.1 + i * .73, .08), n, -.24, .24, 1.75, 2.25, .02, 1, Color(Color("#46545e"), .4))
+	# the workshop's board, without the firm's name and emblem (D-033)
+	_bx(F, SOLID, Color("#2f7a4a"), -12.6, -11.5, 2.95, 4.05, .2, .32)
+	_text(F, "OLJA", Vector2(-12.05, .33), n, 3.38, .26, "arimo", Color("#f0ece6"))
+	_bx(F, SOLID, Color("#b5403a"), -11.45, -7.4, 2.95, 4.05, .2, .32)
+	_text(F, "BILVERKSTAD", Vector2(-9.42, .33), n, 3.55, .34, "arimo", Color("#efe6d6"))
+	_text(F, "SERVICE  BILDIAGNOS  REPARATIONER", Vector2(-9.42, .33), n, 3.2, .14, "arimo", Color("#efe6d6"))
+	_bx(F, SOLID, red, -10.8, -8.1, 2.45, 2.8, 0, .1)
+	_text(F, "DÄCK OCH BROMSAR", Vector2(-9.45, .11), n, 2.55, .15, "arimo", Color("#f0ece6"))
+	# the yard is one sheet of asphalt: what is left between the drawn yard (data/edits/moheda.json) and the pumps' own, which look for free ground
+	for r: Array in [[-12.6, -10.45, 13.1, 27.3], [-11.25, -10.45, 2.2, 13.2], [-11.25, 15.2, 2.2, 3.0], [14.45, 15.2, 2.9, 27.0]]:
+		var gap := PackedVector2Array([_w(F, Vector2(r[0], r[2])), _w(F, Vector2(r[1], r[2])), _w(F, Vector2(r[1], r[3])), _w(F, Vector2(r[0], r[3]))])
+		g._drape(gap, WorldGenerator.ROAD, g._yard_asphalt(gap[0], F.u), .02)
+		g.yards.append(gap)  # no grass through it
+	# a freight container by the river
+	var y := func(x: float, v: float) -> float:
+		var w := _w(F, Vector2(x, v))
+		return g.height(w.x, w.y) - F.by
+	var grey := Color("#9aa0a2")
+	_bx(F, SOLID, Color("#6d6a64"), -20.0, -14.0, -1.6, y.call(-14.0, 2.0) + .06, .9, 3.3)  # a footing out over the slope
+	var c0: float = y.call(-14.0, 2.0) + .06
+	_bx(F, SOLID, grey, -20.0, -14.0, c0, c0 + 2.55, .9, 3.3)
+	_bx(F, SOLID, Color("#8a4a3a"), -20.05, -13.95, c0 + 2.45, c0 + 2.62, .85, 3.35)
+	for i in 24: for v in [3.3, .9]: _bx(F, SOLID, grey.darkened(.16), -19.93 + i * .25, -19.82 + i * .25, c0 + .12, c0 + 2.42, v - .03, v + .03)
+	for v in [1.35, 1.75, 2.45, 2.85]: _bx(F, SOLID, Color("#d5d7d6"), -14.0, -13.94, c0 + .1, c0 + 2.4, v - .025, v + .025)
+	_bx(F, SOLID, Color("#5c6163"), -14.0, -13.97, c0 + .05, c0 + 2.45, 2.08, 2.12)
+	for v in [.95, 3.25]: g.block(_w(F, Vector2(-20, v)), _w(F, Vector2(-14, v)), .1)
+	for x in [-19.9, -14.1]: g.block(_w(F, Vector2(x, .95)), _w(F, Vector2(x, 3.25)), .1)
+	# the island of grass: the gas tank's cage with its pipes, blocks of concrete, a planter and two flags
+	var steel := Color("#8f9496")
+	var e: float = y.call(4.6, 15.0)
+	_bx(F, PLASTER, Color("#c9c6bc"), 3.2, 3.6, e - .3, e + .95, 14.4, 15.5)
+	_bx(F, SOLID, steel, 3.6, 6.0, e, e + 1.0, 14.5, 15.4)
+	for i in 11: _bx(F, SOLID, steel.darkened(.25), 3.68 + i * .21, 3.72 + i * .21, e + .06, e + .94, 14.48, 15.42)
+	for x in [3.75, 5.85]: _bx(F, SOLID, steel, x - .04, x + .04, e + 1.0, e + 3.2, 14.9, 14.98)
+	_bx(F, SOLID, steel, 3.75, 5.85, e + 3.12, e + 3.2, 14.9, 14.98)
+	for x in [4.3, 4.85]:
+		_bx(F, SOLID, steel, x - .035, x + .035, e + 1.0, e + 6.4, 14.75, 14.82)
+		_bx(F, SOLID, Color("#1d2023"), x - .1, x + .1, e + 6.4, e + 6.55, 14.68, 14.89)
+	g.block(_w(F, Vector2(3.4, 14.95)), _w(F, Vector2(5.8, 14.95)), .5)
+	for b in [[-1.6, 20.4, .5], [.1, 21.6, -.35], [4.4, 18.6, .3], [6.2, 17.2, -.2]]:
+		var q := Vector2(b[0], b[1])
+		var a := Vector2.from_angle(b[2])
+		var o := a.orthogonal()
+		var h: float = y.call(q.x, q.y)
+		var foot := [q - a * .65 - o * .38, q + a * .65 - o * .38, q + a * .65 + o * .38, q - a * .65 + o * .38]
+		var top := [q - a * .5 - o * .1, q + a * .5 - o * .1, q + a * .5 + o * .1, q - a * .5 + o * .1]
+		var cc := Color("#cfccc2").darkened(.08 * WorldGenerator._hash(q.x, q.y, 196))
+		for i in 4: g.quad(PLASTER, _aged(F, PLASTER, cc), _p(F, foot[i], h - .1), _p(F, foot[(i + 1) % 4], h - .1), _p(F, top[(i + 1) % 4], h + .62), _p(F, top[i], h + .62))
+		_lid(F, PackedVector2Array(top), h + .62, cc)
+		g.block(_w(F, q - a * .4), _w(F, q + a * .4), .35)
+	var p: float = y.call(6.4, 21.5)
+	_bx(F, WorldGenerator.WOOD, Color("#6a4a3c"), 5.7, 7.1, p - .05, p + .62, 21.0, 22.0)
+	_bx(F, SOLID, Color("#40352a"), 5.76, 7.04, p + .6, p + .64, 21.06, 21.94)
+	g.block(_w(F, Vector2(6.1, 21.5)), _w(F, Vector2(6.7, 21.5)), .5)
+	for x in [-3.4, 7.8]:
+		var f: float = y.call(x, 21.0)
+		_rings(F, Vector2(x, 21.0), [[.05, f - .1], [.04, f + 7.0], [.02, f + 7.1]], 8, Color("#dcdad2"), 1.0, SOLID)
+		for s in [-.02, .02]: _panel(F, Vector2(x + .5, 21.0 + s), Vector2(0, signf(s)), -.45, .45, f + 5.6, f + 6.9, 0.0, SOLID, Color("#ec7420"))
+		g.block(_w(F, Vector2(x, 21.0)), _w(F, Vector2(x, 21.0)), .1)
+	return 3.9

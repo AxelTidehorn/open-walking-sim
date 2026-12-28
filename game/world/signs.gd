@@ -541,12 +541,14 @@ static func prices(h: float) -> Array:  # kronor a litre, as in the 00s; our gue
 
 # How a station glows: [the band's foot, its top, the strip under it]. After film pictures of filling stations at night
 const GLOWS := [["#ffd428", "#e0560c", "#f02a18"], ["#a8f020", "#3c9a10", "#fff0d8"], ["#ff5a28", "#8a1010", "#ffb02a"], ["#38c8ff", "#0c3a9a", "#b8f0ff"]]
+const STRIPED := ["#ff9a3a", "#f07a1e", "#2f4fe0"]  # orange over a blue stripe: only the station that asks for it (known_houses.gd pumps)
 const TUBES := ["#8cffd0", "#48dcf0", "#ffe6a8", "#b8dcff", "#98ff9c", "#ffb468"]  # the lamps under the roof, no two makes of tube alike: mint, cyan, warm white, cold white, green, tungsten
 
 
 static func glow_of(col: Color, h: float) -> Array:  # the band nearest the station's own colour, and the light under its roof
 	var best: Array = GLOWS[0]
-	for g in GLOWS: if _far(col, Color(g[0]).lerp(Color(g[1]), .5)) < _far(col, Color(best[0]).lerp(Color(best[1]), .5)): best = g
+	if col == Color(STRIPED[1]): best = STRIPED
+	else: for g in GLOWS: if _far(col, Color(g[0]).lerp(Color(g[1]), .5)) < _far(col, Color(best[0]).lerp(Color(best[1]), .5)): best = g
 	return (best + [TUBES[int(h * TUBES.size())]]).map(func(x: String) -> Color: return Color(x))
 
 
