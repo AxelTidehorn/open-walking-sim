@@ -167,6 +167,10 @@ func _init() -> void:
 	_check(m.hud.text.contains("M karta") and m.hud.text.contains("C kamera") and not m.hud.text.contains("fps"), "walking help: %s" % m.hud.text)
 	m.photo.on = true; m.draw_hud()
 	_check(m.hud.text.contains("Tab kamerahus") and m.hud.text.contains("O objektiv") and m.hud.text.contains("M auto/manuell"), "photo help: %s" % m.hud.text)
+	var env: Environment = m.vp.find_world_3d().environment
+	var glow := [env.glow_blend_mode, env.glow_hdr_threshold, env.glow_hdr_scale, env.glow_intensity]
+	m.act(KEY_F2); _check(m.pigment == 1.0 and env.glow_hdr_threshold < .9, "F2 turns the new light on")
+	m.act(KEY_F2); _check(m.pigment == 0.0 and glow == [env.glow_blend_mode, env.glow_hdr_threshold, env.glow_hdr_scale, env.glow_intensity], "F2 again brings the old glow back")
 	m.photo.on = false; m.act(KEY_F1); m.act(KEY_F3)
 	_check(m.hud.text.contains("fps") and m.hud.text.contains("P upplösning") and not m.hud.text.contains("M karta"), "diagnostics: %s" % m.hud.text)
 	m.act(KEY_F3); m.act(KEY_H); m.note = "Kunde inte spara bilden"; m.draw_hud()
@@ -197,7 +201,7 @@ func _init() -> void:
 				for j in i: _check(not r.intersects(bs[j].get_global_rect()), "%s and %s overlap at %s" % [bs[i].text, bs[j].text, s])
 			var names: Array = bs.map(func(b: Button) -> String: return b.text)
 			_check(("Karta" in names) != ph and ("Auto / Man." in names) == (ph and m.more_open) and ("Ta bild" in names) == ph and ("Kamera" in names) != ph, "%s buttons: %s" % ["photo" if ph else "walk", names])
-	for k in [KEY_ESCAPE, KEY_PERIOD, KEY_CTRL, KEY_ALT, KEY_C, KEY_M, KEY_T, KEY_U, KEY_Y, KEY_L, KEY_K, KEY_G, KEY_P, KEY_H, KEY_SPACE, KEY_O, KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_TAB, KEY_F, KEY_N, KEY_J, KEY_R, KEY_V, KEY_F1, KEY_F3]:
+	for k in [KEY_ESCAPE, KEY_PERIOD, KEY_CTRL, KEY_ALT, KEY_C, KEY_M, KEY_T, KEY_U, KEY_Y, KEY_L, KEY_K, KEY_G, KEY_P, KEY_H, KEY_SPACE, KEY_O, KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_TAB, KEY_F, KEY_N, KEY_J, KEY_R, KEY_V, KEY_F1, KEY_F2, KEY_F3]:
 		_check(reach.has(k), "no button presses %s" % OS.get_keycode_string(k))
 	m.diag = false; m.more_open = false; m.touch_refresh()
 	_check(shown.call().all(func(b: Button) -> bool: return b.get_meta("mode", "") != "d"), "look keys shown without the diagnostics")

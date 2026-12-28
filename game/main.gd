@@ -103,6 +103,7 @@ const Moose := preload("res://moose.gd")
 const Festivals := preload("res://festivals.gd")
 const Oddities := preload("res://oddities.gd")
 const TownLife := preload("res://world/town/life.gd")
+var pigment := 0.0  # set_pigment()
 var stale := false  # the place was changed in the map editor since it was built: set_area builds it again
 const Menu := preload("res://menu.gd")
 
@@ -214,6 +215,7 @@ func _ready() -> void:
 	env.glow_intensity = .55
 	env.glow_strength = 1.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	pigment = float(shot.get("pigment", "0"))  # --pigment=0..1 (Experiment, #229)
 	for l in [1, 2, 3, 4, 5]: env.set_glow_level(l, 1.0)  # wide: the glow spreads over many pixels
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -655,6 +657,18 @@ func dusk(want: float) -> float:  # evening on the season's own day: the first m
 	return 23.9 if is_nan(h) else h
 
 
+func set_pigment(k: float) -> void:  # Experiment (#229): the light changes the surfaces' colour, and everything bright glows, not only what is over 1
+	pigment = k
+	RenderingServer.global_shader_parameter_set("g_pigment", k)
+	var env := vp.find_world_3d().environment
+	var sunny := smoothstep(9.0, 12.0, sky.scene_ev)  # most at dusk and night (lamps, windows are small), least in a low sun, where whole walls glow and would drown the picture
+	var noon := smoothstep(12.0, 15.0, sky.scene_ev)
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN if k > 0.0 else Environment.GLOW_BLEND_MODE_ADDITIVE  # never burns out what it lies over
+	env.glow_hdr_threshold = lerpf(1.0, lerpf(.55, .5, sunny), k)
+	env.glow_hdr_scale = lerpf(2.0, lerpf(.7, .6, sunny), k)
+	env.glow_intensity = lerpf(.55, lerpf(lerpf(.6, .2, sunny), .28, noon), k)
+
+
 func apply_tod() -> void:
 	sky.apply()
 	snow.set_fall(sky.fall, sky.rain, sky.drop)
@@ -666,6 +680,7 @@ func apply_tod() -> void:
 		world.show_yule(Atmosphere.yule(sky.today(), 0.0, true).x > 0.0)
 	if world and world.apply_lighting(sky, state.light) and clock_rate == 0.0: frame_n = frame_n - frame_n % 10  # pick the nearest windows again on this frame (not while the clock runs: frame_n paces screenshots)
 	(view.material as ShaderMaterial).set_shader_parameter("grain", GRAIN[state.grain])
+	if pigment > 0.0: set_pigment(pigment)
 	camera.apply(sky.scene_ev)
 	touch_refresh()
 	if playing and info_key() != seen:  # the place, season or weather changed: say so, but a sky wavering between two names at most once a minute
@@ -765,7 +780,7 @@ func draw_hud() -> void:  # quiet by default: what changed for a moment, the hel
 			var info := func(i: int) -> int: return RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, i) + RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, i)
 			lines.append("Bildruta: skript %.1f ms · rita (CPU) %.1f ms · grafik (GPU) %.1f ms · %d ritanrop · %.2f M trianglar" % [script_ms, RenderingServer.viewport_get_measured_render_time_cpu(rid), RenderingServer.viewport_get_measured_render_time_gpu(rid),
 				info.call(RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), info.call(RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6])
-		if diag: lines.append("Godot %s · %s · %d fps · %s\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nT +1 timme · U väder · Y årstid (fritt läge) · P upplösning · K palett · B dither · L ljus · G grain · F3 dölj" % [
+		if diag: lines.append("Godot %s · %s · %d fps · %s\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nT +1 timme · U väder · Y årstid (fritt läge) · P upplösning · K palett · B dither · L ljus · G grain · F2 nytt ljus · F3 dölj" % [
 			Engine.get_version_info().string, RenderingServer.get_current_rendering_method(), Engine.get_frames_per_second(), clock_text(), ROWS[state.rows],
 			"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]])
 	if note: lines.append(note)  # a save message or failure shows even with the HUD hidden
@@ -808,7 +823,7 @@ func build_touch() -> void:  # compact: a few controls at hand, the rest behind 
 	# mode: p photo only, w walking only (the panel has room for five rows over the shutter button), "" both, d walking with the diagnostics on (instant time, weather and season are the developer's, D-009)
 	for b in [["Objektiv", KEY_O, "p"], ["ISO", KEY_I, "p"], ["Auto / Man.", KEY_M, "p"], ["Kamerahus", KEY_TAB, "p"], ["AF / MF", KEY_F, "p"], ["AF-punkt", KEY_N, "p"], ["Sakta tid", KEY_J, "p"], ["Meny", KEY_ESCAPE, "p"],
 			["Huka", KEY_CTRL, ""], ["Ligg", KEY_ALT, ""], ["Musik", KEY_PERIOD, "w"], ["Hjälp", KEY_F1, ""], ["Diagnostik", KEY_F3, "w"], ["Ren bild", KEY_H, ""], ["Stativ", KEY_P, "p"], ["Mörkare", KEY_MINUS, "p"], ["Ljusare", KEY_PLUS, "p"],
-			["+1 h", KEY_T, "d"], ["Väder", KEY_U, "d"], ["Årstid", KEY_Y, "d"], ["Ljus", KEY_L, "d"], ["Palett", KEY_K, "d"], ["Dither", KEY_B, "d"], ["Grain", KEY_G, "d"], ["Upplösn.", KEY_P, "d"]]:
+			["+1 h", KEY_T, "d"], ["Väder", KEY_U, "d"], ["Årstid", KEY_Y, "d"], ["Ljus", KEY_L, "d"], ["Nytt ljus", KEY_F2, "d"], ["Palett", KEY_K, "d"], ["Dither", KEY_B, "d"], ["Grain", KEY_G, "d"], ["Upplösn.", KEY_P, "d"]]:
 		var btn := touch_button(b[0], b[1], Vector2(84, 52))
 		btn.add_theme_font_size_override("font_size", 14)
 		btn.set_meta("mode", b[2])
@@ -987,6 +1002,9 @@ func act(key: int) -> void:
 		KEY_G: state.grain = (state.grain + 1) % GRAIN.size()
 		KEY_H: state.hud = not state.hud
 		KEY_F1: help = not help
+		KEY_F2:  # Experiment (#229)
+			set_pigment(0.0 if pigment > 0.0 else 1.0)
+			flash("Nytt ljus: %s" % ("på" if pigment > 0.0 else "av"))
 		KEY_F3: diag = not diag
 		KEY_M:  # in photo mode M is the camera's A / M
 			if not photo.on: map.turn()
