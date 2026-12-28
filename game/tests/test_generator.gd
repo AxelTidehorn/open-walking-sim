@@ -38,8 +38,9 @@ func _init() -> void:
 	ok = _check("hedge pieces that do not meet the next", ragged, 0) and ok
 	ok = _check("street lamps", W.lamps.size(), 586) and ok  # 2026-12-28: houses put back in their places (585 before); 2026-12-26: country roads lit only by houses and crossings, larger roads in town lit too (664 before); 2026-12-25: bends rounded off (672 before)
 	ok = _check("tail lamps (no lit car since the spawn showcase went)", W.tails.size(), 0) and ok
-	ok = _check("building footprints", W.solids.size(), 1816) and ok
-	ok = _check("footprints with a wall top (sky-light map)", W.solid_h.size(), 1816) and ok
+	ok = _check("pump lanes one drives to from the street", W.pumps.filter(func(q: Array) -> bool: return q[2].size() > 0).size(), 4) and ok  # both stations
+	ok = _check("building footprints", W.solids.size(), 1815) and ok  # 2026-12-28: the filling station by the bridge had its own roof as a house in front of it (1816 before)
+	ok = _check("footprints with a wall top (sky-light map)", W.solid_h.size(), 1815) and ok
 	var ao: Array = WorldView._ao_image(W, G)  # each house stands in the sky-light map at its centre, the open ground beside the map's corner does not
 	var aimg: Image = ao[0]
 	var held := 0

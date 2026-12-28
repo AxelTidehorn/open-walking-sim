@@ -6579,7 +6579,9 @@ func _fuel_canopies(platforms: Array) -> void:
 				if absf(a.dot(u)) < PAD.x + w[2] and absf(a.dot(v)) < PAD.y + w[2]: clear = false; break
 			if not clear: continue
 			for side: float in [1.0, -1.0]:
-				ways = [_way_in(c, u, v * side, -IN_X, near), _way_in(c, u, v * side, IN_X, near)]
+				ways = [-IN_X, IN_X].map(func(x: float) -> Array:
+					var w := _way_in(c, u, v * side, x, near)
+					return w if w.size() else _way_in(c, u, v * side, x * 1.17, near))  # a little further out, past a lamp post
 				if ways[0].size() and ways[1].size(): break
 				ways = []
 			if ways.size(): spot = c; break
