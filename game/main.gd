@@ -780,7 +780,7 @@ func draw_hud() -> void:  # quiet by default: what changed for a moment, the hel
 			var info := func(i: int) -> int: return RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, i) + RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, i)
 			lines.append("Bildruta: skript %.1f ms · rita (CPU) %.1f ms · grafik (GPU) %.1f ms · %d ritanrop · %.2f M trianglar" % [script_ms, RenderingServer.viewport_get_measured_render_time_cpu(rid), RenderingServer.viewport_get_measured_render_time_gpu(rid),
 				info.call(RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), info.call(RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6])
-		if diag: lines.append("Godot %s · %s · %d fps · %s\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nT +1 timme · U väder · Y årstid (fritt läge) · P upplösning · K palett · B dither · L ljus · G grain · F3 dölj" % [
+		if diag: lines.append("Godot %s · %s · %d fps · %s\n%d rader · palett %s · dither %s · ljuseffekter %s · grain %s · %d mm\nT +1 timme · U väder · Y årstid (fritt läge) · P upplösning · K palett · B dither · L ljus · G grain · F2 nytt ljus · F3 dölj" % [
 			Engine.get_version_info().string, RenderingServer.get_current_rendering_method(), Engine.get_frames_per_second(), clock_text(), ROWS[state.rows],
 			"på" if state.pal else "av", "på" if state.dith else "av", "på" if state.light else "av", GRAIN_N[state.grain], LENS[state.lens]])
 	if note: lines.append(note)  # a save message or failure shows even with the HUD hidden
@@ -823,7 +823,7 @@ func build_touch() -> void:  # compact: a few controls at hand, the rest behind 
 	# mode: p photo only, w walking only (the panel has room for five rows over the shutter button), "" both, d walking with the diagnostics on (instant time, weather and season are the developer's, D-009)
 	for b in [["Objektiv", KEY_O, "p"], ["ISO", KEY_I, "p"], ["Auto / Man.", KEY_M, "p"], ["Kamerahus", KEY_TAB, "p"], ["AF / MF", KEY_F, "p"], ["AF-punkt", KEY_N, "p"], ["Sakta tid", KEY_J, "p"], ["Meny", KEY_ESCAPE, "p"],
 			["Huka", KEY_CTRL, ""], ["Ligg", KEY_ALT, ""], ["Musik", KEY_PERIOD, "w"], ["Hjälp", KEY_F1, ""], ["Diagnostik", KEY_F3, "w"], ["Ren bild", KEY_H, ""], ["Stativ", KEY_P, "p"], ["Mörkare", KEY_MINUS, "p"], ["Ljusare", KEY_PLUS, "p"],
-			["+1 h", KEY_T, "d"], ["Väder", KEY_U, "d"], ["Årstid", KEY_Y, "d"], ["Ljus", KEY_L, "d"], ["Palett", KEY_K, "d"], ["Dither", KEY_B, "d"], ["Grain", KEY_G, "d"], ["Upplösn.", KEY_P, "d"]]:
+			["+1 h", KEY_T, "d"], ["Väder", KEY_U, "d"], ["Årstid", KEY_Y, "d"], ["Ljus", KEY_L, "d"], ["Nytt ljus", KEY_F2, "d"], ["Palett", KEY_K, "d"], ["Dither", KEY_B, "d"], ["Grain", KEY_G, "d"], ["Upplösn.", KEY_P, "d"]]:
 		var btn := touch_button(b[0], b[1], Vector2(84, 52))
 		btn.add_theme_font_size_override("font_size", 14)
 		btn.set_meta("mode", b[2])
@@ -1002,6 +1002,9 @@ func act(key: int) -> void:
 		KEY_G: state.grain = (state.grain + 1) % GRAIN.size()
 		KEY_H: state.hud = not state.hud
 		KEY_F1: help = not help
+		KEY_F2:  # Experiment (#229)
+			set_pigment(0.0 if pigment > 0.0 else 1.0)
+			flash("Nytt ljus: %s" % ("på" if pigment > 0.0 else "av"))
 		KEY_F3: diag = not diag
 		KEY_M:  # in photo mode M is the camera's A / M
 			if not photo.on: map.turn()
