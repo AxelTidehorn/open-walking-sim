@@ -38,7 +38,9 @@ var player := {x = 0.0, z = 0.0, yaw = 0.0, pitch = 0.0}
 var foot := INF  # the walker's feet last frame: over or under a deck (walk_height); INF takes the deck
 var traffic  # Traffic: cars on the roads of Moheda (none on the fjäll: no roads)
 var drive_mode := "auto" if "--drive-powertrain=auto" in OS.get_cmdline_user_args() else "weighted" if "--drive-feel=weighted" in OS.get_cmdline_user_args() else "original"
+var moped
 var car  # Car: the player's own (car.gd); null where there are no roads
+var by_moped := false
 var at_car := false  # near enough to get in, or in it
 var train  # Train: the passing train on Moheda's main line (#58)
 var discoveries: Discoveries
@@ -96,6 +98,7 @@ var walk_id := ""  # the walk's own, from its first step and for good; its photo
 var free_mode := false  # free mode: time, weather and season at will, never a journey (D-009)
 var moving := false  # on the way to another place or tile: no saving (place and position do not belong together yet), no second journey
 const Traffic := preload("res://traffic.gd")
+const Moped := preload("res://moped.gd")
 const Car := preload("res://car.gd")
 const Train := preload("res://train.gd")
 const Ducks := preload("res://ducks.gd")
@@ -348,6 +351,7 @@ func _ready() -> void:
 		if not begin(free_): menu.show_start("Den förra promenaden gick inte att spara undan"); return
 		await go_to(a, Vector2.INF)
 		if car: car.put(null)
+		if moped: moped.put(null)
 		state.merge(FRESH, true)
 		state.season = season
 		state.hour = dusk(-4.5) if is_nan(hour) else hour
@@ -453,6 +457,7 @@ func go_to(a: String, p: Vector2) -> void:  # the place a, with the tile that ho
 	moving = true
 	photo.tripod = false
 	if car: car.get_out()
+	if moped: moped.get_out()
 	var other := a != area or world == null or stale
 	if other or (p.is_finite() and world.needs_tile(p)):
 		menu.loading(Areas.ALL[a].name)
@@ -591,6 +596,7 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 		world.root.free()
 	traffic = null
 	car = null
+	moped = null
 	train = null
 	ducks = null
 	town_life = null
@@ -612,6 +618,7 @@ func set_area(a: String, at := Vector2.INF) -> void:  # another place: the old w
 		traffic = Traffic.new(world)
 		world.tile_added.connect(traffic.add_tile)
 		car = Car.new(world, traffic)
+		if a == "moheda": moped = Moped.new(world, traffic)
 		if car.home:
 			car.set_drive_mode(drive_mode)
 			if menu: car.set_cabin_style(menu.cabin_style)
@@ -856,6 +863,7 @@ func touch_refresh() -> void:  # which touch controls show: walking or photo mod
 	touch_ui.visible = not (menu and menu.visible)
 	touch_bar.visible = not photo.on
 	photo_bar.visible = photo.on
+	car_btn.text = "Moppen" if by_moped else "Bilen"
 	car_btn.visible = at_car
 	more.visible = more_open
 	for btn in more.get_children(): btn.visible = btn.get_meta("mode") in ["", "p" if photo.on else "w"] or (diag and not photo.on and btn.get_meta("mode") == "d")
@@ -914,7 +922,7 @@ func resize() -> void:
 func lens_fov() -> void:  # the field of view: the lens's, or the rangefinder's window (wider for long lenses) except while the shutter is open
 	var f: float = PhotoCamera.CAM_LENSES[photo.lens].f
 	if photo.body == 2 and not photo.busy: f = minf(f, PhotoCamera.RF_FINDER_F)
-	cam.fov = rad_to_deg(2 * atan(12.0 / (f if photo.on else LENS[mini(state.lens, 2)] if car and car.driving() else LENS[state.lens])))  # 24 mm high frame; at the wheel 24 mm at most: a longer one is cramped, a wider one stretches the mirror and the posts
+	cam.fov = rad_to_deg(2 * atan(12.0 / (f if photo.on else LENS[mini(state.lens, 2)] if driven() else LENS[state.lens])))  # 24 mm high frame; at the wheel 24 mm at most: a longer one is cramped, a wider one stretches the mirror and the posts
 	RenderingServer.global_shader_parameter_set("g_pxk", 2 * tan(deg_to_rad(cam.fov) / 2) / vp.size.y)  # metres per pixel per metre of distance
 
 
@@ -985,9 +993,10 @@ func act(key: int) -> void:
 	if photo.busy and (key in BUSY_KEYS or (photo.tripod and key in [KEY_CTRL, KEY_ALT])): return  # the shutter is open: one picture, one camera setting
 	if photo.on and key in [KEY_Q, KEY_E, KEY_Z, KEY_X, KEY_I, KEY_M, KEY_O, KEY_TAB, KEY_F, KEY_PLUS, KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT]: audio.click()
 	if key in [KEY_T, KEY_U, KEY_Y] and not free_mode: flash("Tid, väder och årstid ändras bara i fritt läge"); return
-	if car and car.driving():
+	var vehicle = driven()
+	if vehicle:
 		if key in [KEY_CTRL, KEY_ALT]: return
-		if key == KEY_C and not photo.on and absf(car.c.speed) > .5: flash("Stanna bilen först"); return
+		if key == KEY_C and not photo.on and absf(vehicle.c.speed) > .5: flash("Stanna moppen först" if vehicle == moped else "Stanna bilen först"); return
 	match key:
 		KEY_T: state.hour = fposmod(state.hour + 1, 24); announce()
 		KEY_U: sky.set_weather_now(); announce()
@@ -1047,20 +1056,37 @@ func act(key: int) -> void:
 	apply_tod()
 
 
-func use_car() -> void:  # get in, or out beside the driver's door
-	if car == null: return
-	if not car.driving():
-		if not car.near(Vector2(player.x, player.z)): return
+func driven():
+	if moped and moped.driving(): return moped
+	return car if car and car.driving() else null
+
+
+func nearby_vehicle():
+	var p := Vector2(player.x, player.z)
+	if moped and moped.near(p) and (not car.near(p) or p.distance_to(moped.c.pos) < p.distance_to(car.c.pos)): return moped
+	return car if car and car.near(p) else null
+
+
+func use_car() -> void:
+	var vehicle = driven()
+	if not vehicle:
+		vehicle = nearby_vehicle()
+		if not vehicle: return
 		walker.stop()
-		car.get_in()
-		player.yaw = car.c.yaw + PI
-		player.pitch = -.08
-		if state.hud: flash("Vänster halva: gasa, bromsa och styr · Bilen: kliv ur" if touch_ui else "W gas · S broms och back · A/D styr · E kliv ur")
-	elif absf(car.c.speed) > .5: flash("Stanna bilen först")
+		vehicle.get_in()
+		player.yaw = vehicle.c.yaw + PI
+		player.pitch = -.32 if vehicle == moped else -.08
+		if not state.hud: return
+		if vehicle == moped: flash("Vänster halva: kör och styr · Moppen: kliv av" if touch_ui else "W gas · S bromsa och rulla bakåt · A/D styr · E kliv av")
+		else: flash("Vänster halva: gasa, bromsa och styr · Bilen: kliv ur" if touch_ui else "W gas · S broms och back · A/D styr · E kliv ur")
+	elif absf(vehicle.c.speed) > .5: flash("Stanna moppen först" if vehicle == moped else "Stanna bilen först")
 	else:
-		car.get_out()
-		var q := free_spot(car.door())
-		if not q.is_finite(): car.get_in(); flash("Dörren går inte att öppna här"); return
+		vehicle.get_out()
+		var q := free_spot(vehicle.door())
+		if not q.is_finite():
+			vehicle.get_in()
+			flash("Här går det inte att kliva av" if vehicle == moped else "Dörren går inte att öppna här")
+			return
 		player.x = q.x
 		player.z = q.y
 
@@ -1088,7 +1114,7 @@ func save_game() -> bool:  # where you stand, the conditions and the camera, to 
 	if moving or world == null: return false
 	var ph := {}
 	for k in PhotoCamera.SAVED: ph[k] = photo[k]
-	return Journeys.write(save_path, {v = Journeys.V, id = walk_id, free = free_mode, area = area, player = player, state = state, weather = sky.coming(), photo = ph, car = car.where() if car else []})
+	return Journeys.write(save_path, {v = Journeys.V, id = walk_id, free = free_mode, area = area, player = player, state = state, weather = sky.coming(), photo = ph, car = car.where() if car else [], moped = moped.where() if moped else []})
 
 
 func load_game(d: Dictionary) -> String:  # stand where the save says; returns what to tell the player, "" when all is as it was
@@ -1100,6 +1126,7 @@ func load_game(d: Dictionary) -> String:  # stand where the save says; returns w
 	camera.cancel()
 	await go_to(d.area, p)
 	if car: car.put(d.get("car"))
+	if moped: moped.put(d.get("moped"))
 	state.merge(FRESH, true)  # nothing of the walk before
 	for pair in [[player, d.get("player", {}), player.keys()], [state, d.get("state", {}), state.keys()], [photo, d.get("photo", {}), PhotoCamera.SAVED]]:
 		if not pair[1] is Dictionary: continue
@@ -1176,10 +1203,11 @@ func _process(dt: float) -> void:
 		touch.move = -1; touch.look = -1; touch.mx = 0.0; touch.mz = 0.0; touch.far.clear()  # a menu may take a finger's release: never walk on by itself after it
 		if not playing: player.yaw += dt * .04  # start screen: a slow look round
 	if photo.tripod: f = 0.0; s = 0.0
-	var at_wheel: bool = car != null and car.driving()
+	var vehicle = driven()
+	var at_wheel: bool = vehicle != null
 	if at_wheel:
-		car.gas = 0.0 if photo.on else clampf(f, -1.0, 1.0)
-		car.turn = -clampf(s, -1.0, 1.0)
+		vehicle.gas = 0.0 if photo.on else clampf(f, -1.0, 1.0)
+		vehicle.turn = -clampf(s, -1.0, 1.0)
 		f = 0.0; s = 0.0
 	if frame_n == 0 and shot.has("at") and not shot.has("car"):  # --at=x,z,heading_deg (heading 0 looks north, 90 east)
 		var a: PackedStringArray = shot.at.split(",")
@@ -1242,18 +1270,25 @@ func _process(dt: float) -> void:
 	var rt := Vector3(cos(player.yaw), 0, -sin(player.yaw))
 	cam.position = Vector3(player.x, walker.eye + sw.y + foot + float(shot.get("rise", "0")), player.z) + rt * sw.x
 	cam.rotation = Vector3(player.pitch, player.yaw, sw.z) + camera.hand_drift()
-	var was: float = car.c.yaw if at_wheel else 0.0
+	var was: float = vehicle.c.yaw if at_wheel else 0.0
+	if moped: moped.tick(0.0 if held else dt, menu.visible or not playing)
 	if traffic: traffic.tick(0.0 if held else dt, cam.position, sky.lit and state.light, menu.visible or not playing, state.hour)  # dt 0: still mutes the engines
-	if at_wheel: car.sit(dt, cam, player, was, state.hour, sky.rain, camera.hand_drift())  # after the car has moved
+	if at_wheel: vehicle.sit(dt, cam, player, was, state.hour, sky.rain, camera.hand_drift())  # after the car has moved
 	if at_wheel != (cam.near < .2):
 		cam.near = .08 if at_wheel else .3
 		lens_fov()
 	for n in [snow, leaves.fall]: n.multimesh.mesh.material.set_shader_parameter("clear", 1.5 if at_wheel else 0.0)  # nothing falls inside the car
 	motes.visible = not at_wheel
-	if at_car != (at_wheel or (car != null and car.near(Vector2(player.x, player.z)))):
-		at_car = not at_car
+	var close = vehicle if at_wheel else nearby_vehicle()
+	var bike: bool = close != null and close == moped
+	if at_car != (close != null) or by_moped != bike:
+		at_car = close != null
+		by_moped = bike
 		touch_refresh()
-		if at_car and not at_wheel and playing and state.hud: flash("Bilen: kliv in" if touch_ui else "E kliv in i bilen")
+		if at_car and not at_wheel and playing and state.hud:
+			if bike: flash("Moppen: kliv på" if touch_ui else "E kliv på flakmoppen")
+			else: flash("Bilen: kliv in" if touch_ui else "E kliv in i bilen")
+	map.moped = moped.c.pos if moped and moped.home else Vector2.INF
 	map.car = car.c.pos if car and car.home else Vector2.INF
 	if traffic: traffic.muffle = 5.0 * float(S.get("snow", 0.0))  # snow swallows the street
 	camera.streak(cam, traffic.lamps if traffic else {})
@@ -1282,7 +1317,7 @@ func _process(dt: float) -> void:
 		var done := Trails.walk(area, Vector2(player.x, player.z), {area = area, day = sky.today(), hour = state.hour, weather = sky.weather_name(), walk = walk_id})
 		if done: flash("Nytt märke i fältjournalen: " + Trails.TRAILS[done].name)
 	if frame_n % 15 == 0 and map.open: map.ink(Trails.path_walked(area))
-	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z), WorldView.DRIVE_AT if car and car.driving() else WorldView.LOAD_AT)  # the place's tiles come and go as you walk (D-007)
+	if frame_n % 30 == 0: world.update_stream(Vector2(player.x, player.z), WorldView.DRIVE_AT if driven() else WorldView.LOAD_AT)  # the place's tiles come and go as you walk (D-007)
 	if frame_n % 15 == 0: smoke.update(world.chimneys, cam.position)
 	if frame_n % 15 == 0: fountain.update(world.fountain(Vector2(cam.position.x, cam.position.z)), cam.position, sky.today())
 	if frame_n % 2 == 0: steam.update(world, post, player.x, player.z, foot, sky.steam() if state.light else 0.0)

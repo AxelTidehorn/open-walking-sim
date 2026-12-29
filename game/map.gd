@@ -14,6 +14,7 @@ var far := {}  # what is on it, and under the squares on the other: {cover: [tex
 var fjall := false
 var centre := Vector2.ZERO  # the world point at the paper's middle; it moves when you near the edge
 var you := Vector3.ZERO  # x, z, yaw
+var moped := Vector2.INF
 var car := Vector2.INF  # where yours stands (car.gd)
 var bob := 0.0
 var paper: Control
@@ -351,6 +352,10 @@ func _draw_top() -> void:  # the folds, the paper's darker edge and the dot that
 	top.draw_string(ThemeDB.fallback_font, origin - Vector2(0, 5), "2 km" if wide else "250 m", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
 	top.draw_rect(Rect2(origin, Vector2(bar, 4)), ink, false, 1)
 	top.draw_rect(Rect2(origin, Vector2(bar * .5, 4)), ink)
+	if moped.is_finite():
+		var at := (S / 2 + (moped - centre) * k).clamp(Vector2(10, 10), S - Vector2(10, 10))
+		top.draw_circle(at, 6, Color.WHITE)
+		top.draw_circle(at, 4, Color("#267842"))
 	if car.is_finite():  # a square; at the paper's edge towards it when it is off the sheet
 		var at := (S / 2 + (car - centre) * k).clamp(Vector2(10, 10), S - Vector2(10, 10))
 		for r: Array in [[6, Color.WHITE], [4, Color("#1f4e8c")]]: top.draw_rect(Rect2(at - Vector2(r[0], r[0]), Vector2(r[0], r[0]) * 2), r[1])

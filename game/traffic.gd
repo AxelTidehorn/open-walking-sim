@@ -69,6 +69,7 @@ var ends := []  # nodes where a road is cut at a piece's side and the next piece
 var joints := {}  # and those where it is: node -> true
 var bins := PackedVector2Array()  # out for collection (WorldGenerator.bins_out)
 var cars: Array = []
+var moped := {}  # shares the road, drawn separately from the four-wheel traffic
 var groups := {}  # type -> {part -> MultiMesh}
 var hubs := {}  # type -> rear pair then front pair, local +Z forward
 var tail_z := {}  # car type -> z of its tail (CarModels tl): the tail-lamp lights sit 12 cm behind it, as on a parked car
@@ -1205,7 +1206,8 @@ func _drive(c: Dictionary, dt: float) -> void:
 	var want: float = lerpf(c.limit[int(at)], c.limit[int(at) + 1], at - int(at))
 	if c.get("mid", 0.0) < 0.0 and c.w < 4.5: want = minf(want, 8.0)  # there is barely room for two
 	var brake := 3.0  # m/s2, more only when surprised: what stopping in time then takes, 6 at most
-	for o in cars:  # the car in front: on its way, also round a bend, or right before it on our side of the road
+	for i in cars.size() + int(not moped.is_empty()):  # the car in front: on its way, also round a bend, or right before it on our side of the road
+		var o: Dictionary = cars[i] if i < cars.size() else moped
 		if is_same(o, c): continue
 		var rel: Vector2 = o.pos - c.pos
 		var ahead := rel.dot(fwd)

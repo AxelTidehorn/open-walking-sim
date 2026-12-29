@@ -288,6 +288,25 @@ func _init() -> void:
 	_check(not car.driving() and not m.world.blocked(m.player.x, m.player.z), "not out on free ground")
 	await process_frame
 	_check(is_equal_approx(m.cam.near, .3) and is_equal_approx(m.cam.fov, walks_fov), "still the car's lens")
+	var bike = m.moped
+	var parked: Vector2 = bike.c.pos
+	m.player.x = bike.door().x; m.player.z = bike.door().y
+	await process_frame
+	_check(m.car_btn.is_visible_in_tree() and m.car_btn.text == "Moppen", "no button beside the moped")
+	press.call("Moppen")
+	_check(bike.driving() and not car.driving(), "wrong vehicle")
+	m.touch.mz = -1.0
+	until = Time.get_ticks_msec() + 5000
+	while bike.c.pos.distance_to(parked) < .4 and Time.get_ticks_msec() < until: await process_frame
+	m.touch.mz = 0.0
+	_check(bike.c.pos.distance_to(parked) > .3 and Vector2(m.player.x, m.player.z).distance_to(bike.c.pos) < .7, "rider did not follow moped")
+	m.act(KEY_E); m.act(KEY_C)
+	_check(bike.driving() and not m.photo.on, "dismounted or took a photo while moving")
+	bike.c.speed = 0.0
+	m.act(KEY_E)
+	_check(not bike.driving() and not m.world.blocked(m.player.x, m.player.z), "could not dismount")
+	_check(m.save_game() and JSON.parse_string(_on_disk()).moped.size() == 3, "missing moped position")
+	bike.put(null)
 	m.car.put(null)
 	m.to_spawn()
 	await process_frame
