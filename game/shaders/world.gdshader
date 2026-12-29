@@ -407,6 +407,7 @@ vec2 duck_at(vec2 o,float R,float t,vec2 u,float k){  // a duck's place about it
 varying vec2 ditch_w;  // the ground in a ditch: how deep under a wet spring's water it lies, how readily it fills
 varying vec3 car_n;  // a car's paint and glass, and the ground in a ditch (generator.gd _ground): the evened-out normal (tools/car_smooth.py)
 varying float pig;  // g_pigment where the surface takes part, else 0
+varying vec3 thru;  // sunlight that comes out through leaves and grass from behind (Experiment, --pigment), as a share of the sun per colour
 varying vec3 cold;  // what the blue shade took from the sky light: light() gives it back where the sun shines
 varying vec3 glint;  // fragment() to light(): sun mirrored in dew and ears, there so that it goes out in shadow
 void vertex(){
@@ -534,6 +535,16 @@ float occl(vec3 P,vec3 N){
   if(y<-1.)return 0.;  // a wall of no house
   return max(hide(P.xz,n,y,.5),hide(P.xz,n,0.,0.)*(1.-smoothstep(0.,1.5,y)));}
 
+// 0 where a house stands between P and the sun: the shadow map cannot tell that from a crown's own shade, which leaves let light through.
+// shortcut: houses of this tile within 30 m, by their height over their own ground; march the shadow map if a hill is ever missed
+float house_free(vec3 P){
+  vec2 d=g_sun_dir.xz/max(length(g_sun_dir.xz),1e-3);float up=max(g_sun_dir.y,.02)/max(length(g_sun_dir.xz),1e-3);
+  for(int i=0;i<8;i++){float s=1.5+float(i*(i+2))*.45;vec2 u=(P.xz+d*s-ao_rect.xy)*ao_rect.zw;
+    if(ao_rect.z<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;
+    vec4 t=texelFetch(ao_map,ivec2(u*vec2(textureSize(ao_map,0))),0);
+    if(t.r>0.&&t.g<.995){float b=t.g/.99*51.2;b+=51.2*floor((P.y-b)/51.2+.5);if(b+t.r*25.5>P.y+up*s)return 0.;}}
+  return 1.;}
+
 float folds(vec3 P,vec3 N,float dist){  // soft, uneven vertical folds in fabric, faded out where they would shimmer
   vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float x=dot(P.xz,tg);
   return .9+.1*(.6*cos(x*31.+1.7*sin(x*7.3))+.4*cos(x*13.1+1.3))*fd(.2,dist*g_pxk);}
@@ -609,7 +620,7 @@ void fragment(){
   vec3 P=wp+g_o;float dist=length(wp-CAMERA_POSITION_WORLD);
   vec3 a=col.rgb;
   if(cls==28)a=cabin_surface(a,lp,abs(N*mat3(MODEL_MATRIX)),col.a);
-  glint=vec3(0.);pig=0.;cold=vec3(0.);bool tilled=false;
+  glint=vec3(0.);pig=0.;cold=vec3(0.);thru=vec3(0.);bool tilled=false;
   float wall=!instanced&&m>5&&m<9?((col.a>.75?1.:.5)-col.a)*25.+.25:0.;  // generator.gd _weathered: whole steps of neglect, and half a step on a façade
   if(!FRONT_FACING&&fract(wall)>.5){m=18;a=vec3(.902,.886,.847);}  // a façade's back face (alpha 2 % down, generator.gd _wall) is the room's wall
 #ifdef CUTOUT  // only the fence's own shader variant (main.gd) carries a discard
@@ -867,6 +878,11 @@ void fragment(){
     pig=g_pigment;
     vec3 blue=mix(g_amb,g_sky_top,.6);
     as=pigment(a,blue,pig*.65*(1.-.75*g_snow)*min(dot(g_sun,vec3(.3,.59,.11)),1.));}  // no sun, no blue shade: overcast stays as it is; over snow the shade is blue already
+  if(g_pigment>0.&&g_sun_dir.y>0.&&g_sun.r>.01&&(m==12||m==5||m==24)&&!(m==24&&col.g>.5)){  // leaves and grass with the sun behind them
+    vec3 V=normalize(wp-CAMERA_POSITION_WORLD);float toward=max(dot(V,g_sun_dir),0.);
+    float rim=1.-abs(dot(tree?normalize(lp+vec3(0.,.001,0.)):N,V));  // thin at a clump's edge, dense in its middle
+    float k=m==24?col.a*1.6*toward*toward*toward:(.3*max(-dot(N,g_sun_dir),0.)+toward*toward*toward*toward*(.25+.95*rim*rim))*(tree?1.4:m==5?.4:.7);  // a spruce or a hedge is dense
+    if(k>.01)thru=vec3(1.45,1.2,.4)*k*g_pigment*(1.-g_snow)*house_free(P);}
   float grit=pig>0.&&m>5&&m<9&&abs(N.y)<.5?clamp(pow(max(dot(a,vec3(.3,.59,.11)),.01)/max(dot(plain,vec3(.3,.59,.11)),.01),1.2),.6,1.3):1.;  // a wall's stains and bricks drawn harder in the sun, or its strength washes them out
   ALBEDO=emis?vec3(0.):a*keep*grit;  // engine lights (sun, Forward+ lamps) land on ALBEDO; keep scales them like 04's mix()
   if(cls==28&&abs(col.a-.98)<.009)ALBEDO=vec3(0.);  // a car's lining: the sun would leak in where it lies close under the roof
@@ -886,6 +902,7 @@ void light(){
     float cs=1.-.8*cloud(wp.xz+g_o.xz+g_sun_dir.xz*(DECK-wp.y)/max(g_sun_dir.y,.08),.12);
     vec3 s=g_sun*(nl+glint)*ATTENUATION*cs;
     if(pig>0.){vec3 a=max(ALBEDO,vec3(1e-3));s=(s*pigment(a,g_sun,pig*.75)+cold*smoothstep(0.,.2,nl)*ATTENUATION*cs)/a;}
+    s+=g_sun*thru*mix(ATTENUATION,1.,.55)*cs;  // through the crown's own shade
     DIFFUSE_LIGHT+=s;}
   else{vec3 l=LIGHT_COLOR*ATTENUATION*(nl*1.7+.12)*g_lamp;  // lamps and tail lamps: engine spot/omni lights, 04's falloff shape
     if(LIGHT_COLOR.g>.4*LIGHT_COLOR.r){  // sodium street lamp: near-monochrome, so surface colour mostly turns to brightness (red tail lamps keep colour)
