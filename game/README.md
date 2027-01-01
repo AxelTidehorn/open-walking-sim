@@ -27,6 +27,7 @@ When changing this prototype, prioritise features that improve being there, disc
 | `data/road_map.json` | The country round that road for the paper map: land cover every 50 m and the roads |
 | `tools/sweden_map.py`, `tools/sweden_map.json` | The country as the game is to have it (D-038, Experiment; the built places stand fast in it, `BUILT`): where every place, main road, railway, river and lake lies when the land between the places is shrunk; `Warp(*map["mesh"])` turns any real point into the game's. `python3 tools/sweden_map.py <download folder> [picture.png]`; roads NVDB (CC0), water NMD (CC0), railways and rivers © OpenStreetMap contributors, ODbL |
 | `tools/road_seams.py` | After building the squares: a road that goes over a side is made to cross it at the same point and as wide in both, and a bridge close by is known to both. The bigger road never gives way; the towns' data is not touched |
+| `tools/road_nvdb.py` | After building a square (`python3 tools/road_nvdb.py mv01`): the roads OSM drew off their place, or `lm_align.py` moved wrongly, go on Trafikverket's centre line (NVDB). A road is moved if half of it lies over 3 m off or a house stands in it; junctions stay joined, nothing moves at the square's side, and where the line still touches a house wall the road gives way by up to 3 m. Then `build_world.py mv01 --buildings` adds houses that were left out because the road lay on them. Used for mv01 only (2027-01-01) |
 | `tools/build_world.py` | Data step, no dependencies: downloads OSM and terrain tiles, writes `data/<area>.json` (`moheda` or `salka`, the table at the top of the file); `--tile=i,j` writes a further tile of a place, `data/<area>_i_j.json`; `--osm-only` takes the map data afresh and keeps the ground and land cover of the existing file (no Lantmäteriet or NMD calls). A road row is `[class, points, surface, bridge/tunnel, name, maxspeed (0 unknown), huvudled (priority_road=designated)]`; `ctl` holds OSM's stop and give-way nodes. `stops`, `bus_lines`, `bus_lines_source` and `bus_network` are the bus stops and lines (Regional buses, below); `--transit` refreshes only those. The four places got the two road fields and `ctl` on 2026-12-18 from fresh OSM (every other field unchanged) |
 | `world/kept.gd` | Built tiles on disk (Experiment, build 65, D-036): `save`, `read` and the `key` that says when a file is out of date. |
 | `world/areas.gd` | The places you can start in (name, sun latitude/longitude, air clearness, which generator): a table, nothing more |
@@ -304,6 +305,7 @@ Eleven lenses, chosen from a list sorted by focal length (O or the Objektiv butt
 cd game && python3 tools/build_world.py mv01 > data/mv01.json  # ... mv04, which are as they are
 python3 tools/build_world.py part0 > /tmp/road/part0.json  # ... part4, some minutes each; then
 python3 tools/road_join.py vrigstad /tmp/road  # writes mv05 and on
+python3 tools/road_nvdb.py mv01 && python3 tools/build_world.py mv01 --buildings > /tmp/mv01.json && mv /tmp/mv01.json data/mv01.json
 python3 tools/road_seams.py  # changes data/mvNN.json
 python3 tools/build_world.py --overview > data/road_map.json
 ```
