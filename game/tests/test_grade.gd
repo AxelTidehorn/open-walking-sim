@@ -16,7 +16,7 @@ func _initialize() -> void:
 	if absf(g[50] - 3.0) > .001 or absf(g[190] - 3.8) > .05 or absf(g[150] - g[151] * 2.0 + g[152]) > .001: bad += 1; print("FAIL the even line ", g[50], " ", g[190])
 	_town_ground()
 	_bridges_and_tunnels()
-	for place: String in (OS.get_cmdline_user_args() if OS.get_cmdline_user_args() else PackedStringArray(["mv07", "mv10", "vk09"])): _place(place)
+	for place: String in (OS.get_cmdline_user_args() if OS.get_cmdline_user_args() else PackedStringArray(["mv07", "mv10", "vk02", "vk09"])): _place(place)
 	print("FAILED" if bad else "PASS")
 	quit(1 if bad else 0)
 
@@ -43,6 +43,8 @@ func _town_ground() -> void:  # terrain.gd even_town: a car park lies even, a re
 
 
 func _bridges_and_tunnels() -> void:
+	var rail: Array = Terrain.one_track([[[0, 0], [10, 0]], [[30, 1], [20, 0]], [[10, 0], [20, 0]], [[20, 90], [30, 90]], [[30, 90], [30, 99]], [[5, 50], [6, 50]], [[6, 50], [7, 50]], [[6, 50], [7, 51]]])
+	if rail.size() != 6 or rail[0] != PackedVector2Array([Vector2(0, 0), Vector2(10, 0), Vector2(20, 0), Vector2(30, 1)]): bad += 1; print("FAIL a track in pieces is not one, or goes round a corner or through a switch: ", rail)
 	var T := Terrain.new(_flat(false))
 	var way := func(cls: String, line: Array, kind := "") -> Array: return [cls, line, "paved", kind, "", 0, 0]
 	var R := T._over_tunnels({r = [way.call("path", [[0, -20], [0, 20]], "tunnel"), way.call("secondary", [[-90, -10], [90, -10]]), way.call("secondary", [[90, 8], [-90, 8]])]})

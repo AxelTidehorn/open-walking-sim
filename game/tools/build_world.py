@@ -383,6 +383,7 @@ def osm(path):
         if cur: runs.append(cur)
         return [r for r in runs if len(r) > 1]
     clip = lambda pts: [[pts[i] for i in r] for r in clip_idx(pts)]
+    rail_over = []  # the railway's own bridges
     wlines = []  # whole waterways and their levels, for the water areas (Lantmäteriet's ground only)
     if NEAR_SRC == "lm": out["levels"] = {"river": [], "stream": [], "water": []}  # m a.s.l., one per point of out[key]
     KINDS = {"industrial": "industrial", "grave_yard": "grave_yard", "park": "park", "parking": "parking", "residential": "residential"}  # not AREA: that is the place's name
@@ -425,6 +426,7 @@ def osm(path):
                 if L: out["levels"][key].append([L[i] for i in r])
         elif t.get("railway") == "rail" and t.get("tunnel") != "yes":
             for run in clip(pts): out["rail"].append(run)
+            if t.get("bridge") not in (None, "no"): rail_over.append(pts)
         elif t.get("railway") == "platform": out["platform"].append(pts)
         elif t.get("landuse") == "forest" or t.get("natural") == "wood": add_area("forest", pts)
         elif area_kind(t): add_area("areas", pts, area_kind(t))
@@ -557,7 +559,7 @@ def osm(path):
         for b in out["b"]:
             if b[0] == "yes" and len(b[1]) > 3 and polygon_area(b[1]) >= 250 and in_poly([sum(q[0] for q in b[1]) / len(b[1]), sum(q[1] for q in b[1]) / len(b[1])], ia[1]): b[0] = "industrial"
     if NEAR_SRC == "lm": out["levels"]["water"] = [lake_levels(p, wlines) for p in out["water"]]
-    out["r"] = bridge_untagged(out["r"], out["river"])
+    out["r"] = bridge_untagged(bridge_untagged(out["r"], out["river"]), rail_over, 9.0, "tunnel")
     return out
 
 
@@ -570,8 +572,10 @@ def cross(a, b, c, d):  # where segments ab and cd cross, as a fraction along ab
     return t if 0 < t < 1 and 0 < u < 1 else None
 
 
-def bridge_untagged(roads, rivers, half=8.0):
-    """A road crossing a river without a bridge tag is a mapping gap: cut a bridge run of +-half metres out of it."""
+def bridge_untagged(roads, rivers, half=8.0, kind="bridge"):
+    """A road crossing a river without a bridge tag is a mapping gap: cut a bridge run of +-half metres out of it.
+    And where the railway's own bridge goes over a road (kind "tunnel"), the road dips under: as a level crossing it had a step of 2.5 m (Nybro).
+    shortcut: each crossing is cut by itself, so two tracks on a bridge of their own each give runs that overlap. When such a place is built: one run for hits nearer than 2 half"""
     out = []
     for e in roads:
         if e[3]: out.append(e); continue
@@ -586,7 +590,7 @@ def bridge_untagged(roads, rivers, half=8.0):
                 p1 = [round(a[0] + (b[0] - a[0]) * k1, 1), round(a[1] + (b[1] - a[1]) * k1, 1)]
                 cur.append(p0)
                 if len(cur) > 1: out.append([e[0], cur, e[2], ""] + e[4:])
-                out.append([e[0], [p0, p1], e[2], "bridge"] + e[4:])
+                out.append([e[0], [p0, p1], e[2], kind] + e[4:])
                 cur = [p1]
             cur.append(b)
         if len(cur) > 1: out.append([e[0], cur, e[2], ""] + e[4:])
