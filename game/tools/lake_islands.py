@@ -1,12 +1,14 @@
 """The islands in a square's lakes, into data/<area>.json as "islands": [ring, ...]. build_world.py reads only a lake's outer shore, so its islands lay under water with
 their houses standing in the lake (Helgasjön by Växjö). The heights know them: in Lantmäteriet's model a lake is level, and what stands out of it, all round, is an island.
 
+The sea's islands are the coast's own in OSM, which build_world.py has written: islands that are there already stay (Kalmar).
+
 Usage (from game/): python3 tools/lake_islands.py vx07 [...]            (after building a square; needs numpy and scikit-image; run again it changes nothing)
 """
 import json, sys
 import numpy as np
 from skimage.draw import polygon2mask
-from skimage.measure import approximate_polygon, find_contours, label
+from skimage.measure import approximate_polygon, find_contours, label, points_in_poly
 
 OVER = 4  # dm above the lake: reeds and waves in the model are less
 LEAST = 8  # grid points, 5 m apart: 200 m2, or
@@ -44,7 +46,8 @@ def main(name):
     dm = np.array(H["dm"], float).reshape(H["n"], H["n"])
     edge = -H["x0"]
     homes = [b[1][0] for b in D["b"] if max(map(abs, b[1][0])) < edge]
-    found = [r for w in D["water"] for r in islands([p[:2] for p in w], dm, H["x0"], H["step"], homes)]
+    had = lambda w: [r for r in D.get("islands", []) if points_in_poly([r[0]], [p[:2] for p in w])[0]]
+    found = [r for w in D["water"] for r in had(w) or islands([p[:2] for p in w], dm, H["x0"], H["step"], homes)]
     print(name, len(found), "islands in", len(D["water"]), "lakes")
     if found == D.get("islands", []): return
     D["islands"] = found

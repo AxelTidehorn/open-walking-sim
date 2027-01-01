@@ -1033,6 +1033,196 @@ func _gone(F: Dictionary, _poly: PackedVector2Array) -> float:
 	return 0.0
 
 
+# Kalmar slott, after one photograph from the air over the sea on Wikimedia Commons and OSM's outline, towers and ramparts: pink render, dark roofs round a yard, a great
+# square tower and four round ones under green copper, two stepped gables to the sea; outside the grass banks a pale wall and four low round bastions.
+# Our guesses: the heights, the windows and all that looks to the town. shortcut: the yard is shut, until someone wants to walk in there
+const CASTLE_TOWERS := [[-251.5, 513.6, 5.9], [-217.7, 539.9, 6.6], [-181.9, 487.0, 5.9], [-226.8, 451.8, 6.3]]
+const CASTLE_OUT := [Vector2(-251.0, 513.5), Vector2(-218.0, 540.0), Vector2(-194.0, 523.4), Vector2(-180.6, 506.7), Vector2(-178.5, 489.0), Vector2(-202.5, 459.5), Vector2(-226.5, 452.0)]
+const CASTLE_IN := [Vector2(-237.2, 513.9), Vector2(-219.5, 526.6), Vector2(-205.6, 513.7), Vector2(-199.8, 505.8), Vector2(-193.0, 496.7), Vector2(-207.0, 485.1), Vector2(-217.9, 476.1)]
+const CASTLE_WALLS := [[Vector2(-211.8, 578.7), Vector2(-303.6, 558.0)], [Vector2(-142.7, 463.7), Vector2(-230.5, 403.2)], [Vector2(-249.4, 408.1), Vector2(-308.8, 543.6)], [Vector2(-140.2, 476.8), Vector2(-145.4, 486.6), Vector2(-198.7, 572.7)]]
+const VERDIGRIS := Color(.36, .55, .48, .5)
+func _castle(F: Dictionary, poly: PackedVector2Array) -> float:
+	F.worn = 3
+	F.trim = Color("#b9aa94")
+	F.sash = Color("#6b5a48")
+	var wall := Color("#c6a58e")
+	var h := 14.0
+	var ring := poly.duplicate()
+	if Geometry2D.is_polygon_clockwise(ring): ring.reverse()
+	for i in ring.size():
+		var a := ring[i]
+		var b := ring[(i + 1) % ring.size()]
+		var n := (b - a).orthogonal().normalized()
+		g.quad(PLASTER, _aged(F, PLASTER, wall), _p(F, b, F.low), _p(F, a, F.low), _p(F, a, h), _p(F, b, h))
+		var k := floori(a.distance_to(b) / 4.6)
+		for j in k: for w in [[3.4, .8, 1.1, 0.0], [6.6, 1.3, 2.0, 0.0], [10.6, 1.3, 1.9, 0.0]]: _win(F, a.lerp(b, (j + .5) / k), n, w)
+	var m := CASTLE_OUT.size()
+	for i in m:
+		var j := (i + 1) % m
+		var a: Vector2 = CASTLE_IN[i]
+		var b: Vector2 = CASTLE_IN[j]
+		_face(F, a, b, F.low, h, _aged(F, PLASTER, wall.lightened(.08)))
+		for e in [[CASTLE_OUT[j] + (CASTLE_OUT[j] - b).normalized() * .6, CASTLE_OUT[i] + (CASTLE_OUT[i] - a).normalized() * .6], [a, b]]:
+			g.quad(ROOF, SHEET, _p(F, e[0], h - .1), _p(F, e[1], h - .1), _p(F, a.lerp(CASTLE_OUT[i], .5) if e[1] != b else b.lerp(CASTLE_OUT[j], .5), h + 6.0), _p(F, b.lerp(CASTLE_OUT[j], .5) if e[1] != b else a.lerp(CASTLE_OUT[i], .5), h + 6.0))
+	for gable in [[Vector2(-191.5, 525.0), Vector2(.68, .73), 7.6], [Vector2(-176.0, 504.2), Vector2(.93, .37), 7.8]]:  # the two to the sea, in five steps
+		var G := F.duplicate()
+		G.o = gable[0]
+		G.v = gable[1].normalized()
+		G.u = G.v.orthogonal()
+		G.u = -G.u if G.u.orthogonal().dot(G.v) > 0 else G.u
+		for k in 5:
+			var w: float = gable[2] / 2 * (1.0 - k * .19)
+			_bx(G, PLASTER, wall, -w, w, h - .2 + k * 1.7, h + 1.5 + k * 1.7, -1.2, .05)
+			_bx(G, SOLID, F.trim, -w - .1, w + .1, h + 1.5 + k * 1.7, h + 1.68 + k * 1.7, -1.3, .15)
+		for k in 2: _win(G, Vector2(0, .05), Vector2(0, 1), [h + .8 + k * 3.2, 1.1, 1.7, 0.0])
+	for t in CASTLE_TOWERS:
+		var c := Vector2(t[0], t[1])
+		var r: float = t[2]
+		_rings(F, c, [[r, F.low], [r, 18.0]], 16, _aged(F, PLASTER, wall), 1.0, PLASTER)
+		_rings(F, c, [[r + .35, 17.6], [r + .35, 18.1]], 16, F.trim, 1.0, SOLID)
+		for i in 8: for y in [6.6, 10.6, 14.6]: _win(F, c + Vector2.from_angle((i + .5) * TAU / 8) * (r + .02), Vector2.from_angle((i + .5) * TAU / 8), [y, 1.0, 1.5, 0.0])
+		_rings(F, c, [[r + .5, 18.0], [r * .82, 19.6], [r * .46, 22.6], [r * .36, 23.6], [r * .36, 27.2]], 8, VERDIGRIS)
+		_rings(F, c, [[r * .5, 27.1], [r * .42, 28.4], [r * .15, 30.2], [r * .15, 31.6], [r * .21, 31.9], [.08, 33.2], [0.0, 37.0]], 8, VERDIGRIS)
+		for i in 4: _arch(F, c + Vector2.from_angle((i + .5) * TAU / 4) * r * .36, Vector2.from_angle((i + .5) * TAU / 4), r * .1, 24.2, 26.8, .05, DARK)
+	# the great tower
+	var K := F.duplicate()
+	K.o = Vector2(-236.4, 482.9)
+	K.u = Vector2(.945, .328).normalized()
+	K.v = -K.u.orthogonal()
+	K.worn = 4
+	var stone := Color("#b9a48c")
+	_block(K, -7.9, 7.9, -8.3, 8.3, {h = 32.0, col = stone, bands = [[21.0, 21.3, .15], [31.4, 32.0, .45]], step = 4.6, rows = [[7.0, 1.2, 1.9, 0.0], [12.0, 1.2, 1.9, 0.0], [24.0, 1.5, 3.0, .3]]})
+	_rings(K, Vector2.ZERO, [[8.5, 32.0], [6.8, 33.6], [4.9, 36.4], [4.0, 37.2]], 4, VERDIGRIS)
+	_rings(K, Vector2.ZERO, [[3.8, 37.0], [3.8, 41.2]], 8, VERDIGRIS)
+	_rings(K, Vector2.ZERO, [[4.6, 41.0], [4.0, 42.8], [2.3, 44.8], [1.5, 45.4], [1.5, 48.0], [1.9, 48.1], [1.2, 49.6], [.3, 50.4], [0.0, 56.0]], 8, VERDIGRIS)
+	for i in 8: _arch(K, Vector2.from_angle(i * TAU / 8) * 3.8, Vector2.from_angle(i * TAU / 8), .8, 37.7, 40.6, .05, DARK)
+	for d: Vector2 in [Vector2(0, 1), Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0)]: _clock(K, d * (7.9 if d.x else 8.3), d, 29.3, 1.1)
+	# the wall round the banks, and its bastions are houses of their own
+	var ground := func(q: Vector2) -> float: return g.height(q.x, q.y) if g.terrain else F.by  # the test draws without a map
+	for w: Array in CASTLE_WALLS: for i in w.size() - 1:
+		var k := ceili(w[i].distance_to(w[i + 1]) / 6)
+		for j in k:
+			var a: Vector2 = w[i].lerp(w[i + 1], float(j) / k)
+			var b: Vector2 = w[i].lerp(w[i + 1], float(j + 1) / k)
+			var inner := (b - a).orthogonal().normalized()
+			inner = inner if inner.dot(Vector2(-217, 502) - a) > 0 else -inner
+			var top: float = maxf(ground.call(a + inner * 6), ground.call(b + inner * 6)) + .7
+			var A := F.duplicate()
+			A.by = 0.0
+			A.o = (a + b) / 2
+			A.v = -inner
+			A.u = A.v.orthogonal()
+			A.u = -A.u if A.u.orthogonal().dot(A.v) > 0 else A.u
+			var l := a.distance_to(b) / 2 + .02
+			var foot: float = minf(ground.call(a - inner * 4), ground.call(b - inner * 4)) - 1.5
+			_bx(A, PLASTER, Color("#c9bfae"), -l, l, foot, top, -1.0, 3.2)  # the ground model slopes up to the wall some 3 m before it
+			_bx(A, PLASTER, Color("#a79c8b"), -l, l, top, top + .15, -1.1, 3.35)
+	return h
+
+
+func _bastion(F: Dictionary, poly: PackedVector2Array) -> float:  # one of the castle's four, round, of grey limestone under a low copper roof
+	var c := g._centre(poly)
+	var r := 0.0
+	for q in poly: r = maxf(r, q.distance_to(c))
+	F.trim = Color("#a89d8c")
+	F.worn = 4
+	_rings(F, c, [[r + .3, F.low - 1.5], [r, 8.5]], 20, _aged(F, PLASTER, Color("#b5a794")), 1.0, PLASTER)
+	_rings(F, c, [[r + .5, 8.4], [r + .5, 8.7], [0.0, 11.0]], 20, Color(.5, .58, .55, .5))
+	for i in 8: _arch(F, c + Vector2.from_angle((i + .5) * TAU / 8) * (r * .99), Vector2.from_angle((i + .5) * TAU / 8), .5, 3.4, 4.6, .12, DARK)
+	return 8.5
+
+
+# Kalmar domkyrka (Tessin the elder, 1660-1703), after one photograph from the air over the square on Wikimedia Commons: a cross of ochre render and grey stone on rough
+# granite, an apse at each end, four towers in its corners under green copper lanterns. Our guesses: the side away from the square, as the one to it
+func _baroque(F: Dictionary, poly: PackedVector2Array) -> float:
+	_frame(F, poly, Vector2(.469, .883))
+	F.worn = 2
+	F.trim = Color("#a89682")
+	F.sash = Color("#d8d2c2")
+	var ochre := Color("#d39a45")
+	var stone := Color("#a08f7c")
+	var black := Color(.19, .18, .2, .5)
+	var gold := Color("#d8b04a")
+	var mid := -18.58
+	var low := 14.5
+	var high := 24.0
+	var foot := [2.2, Color("#75655b")]
+	var cornice := [[low - .9, low - .5, .25], [low - .5, low, .6]]
+	var tall := [[3.6, 1.7, 5.4, 0.0], [10.6, 1.8, 1.6, 0.0]]
+	# the long arm with its apses, and the short one to the square and away from it
+	_block(F, -25.3, 25.3, mid - 9.7, mid + 9.7, {h = low, col = ochre, foot = foot, bands = cornice, rows = tall, sides = [0, 2], step = 5.6, roof = [black, 12.0, .3], gable = true})
+	_block(F, -11.0, 11.0, mid * 2, 0.0, {h = high, col = ochre, foot = foot, bands = cornice + [[high - .9, high - .5, .2], [high - .5, high, .55]], rows = [], roof = [black, 4.2, .4], gable = true, ridge = "v"})
+	var pillar := func(x: float, v: float, y0: float, y1: float, w: float, d: float) -> void: _bx(F, PLASTER, stone, x - w, x + w, y0, y1, v - d, v + d)
+	var urn := func(c: Vector2, y: float) -> void:
+		_rings(F, c, [[.5, y], [.4, y + 1.6], [.65, y + 1.7], [.2, y + 2.0]], 4, VERDIGRIS)
+		_rings(F, c, [[.15, y + 1.9], [.38, y + 2.5], [.1, y + 3.0], [0.0, y + 3.6]], 8, gold, 1.0, SOLID)
+	for sd: int in [1, -1]:  # towards the square, and away
+		var v := 0.0 if sd == 1 else mid * 2
+		var n := Vector2(0, sd)
+		for x in [-10.3, -6.6, -3.0, 3.0, 6.6, 10.3]:
+			pillar.call(x, v, 2.2, low - .9, .6, .35)
+			if absf(x) < 10: pillar.call(x, v, low + 1.0, high - .9, .55, .3)
+		for x in [-4.8, 4.8]:
+			_win(F, Vector2(x, v), n, tall[0])
+			_win(F, Vector2(x, v), n, tall[1])
+			_win(F, Vector2(x, v), n, [low + 2.2, 1.9, 5.0, 1.0])
+			_disc(F, Vector2(x * 1.78, v), n, low + 2.0, 1.5, .25, stone)  # the scrolls beside the upper storey
+		_win(F, Vector2(0, v), n, [low + 2.0, 2.8, 5.6, .2])
+		_disc(F, Vector2(0, v), n, 11.2, 1.35, .05, F.trim)
+		_disc(F, Vector2(0, v), n, 11.2, 1.05, .07, Color("#3a444a"))
+		for e in [[-1.0, 1.0, -.05, .05], [-.05, .05, -1.0, 1.0]]: _panel(F, Vector2(0, v), n, e[0], e[1], 11.2 + e[2], 11.2 + e[3], .09, SOLID, F.sash)
+		_portal(F, Vector2(0, v), n, [.9, 2.1, 4.6, 0.0], Color("#2f4038"))
+		for x in [-1.75, 1.75]: _bx(F, PLASTER, stone, x - .32, x + .32, .7, 6.2, v - .7, v + .7)
+		_bx(F, SOLID, Color(.36, .55, .48), -2.5, 2.5, 6.2, 6.75, v - .95, v + .95)
+		for k in 4: _tread(F, -3.6 - k * .35, 3.6 + k * .35, v if sd == 1 else v - 2.4 - k * .36, v + 2.4 + k * .36 if sd == 1 else v, .88 - k * .2, Color("#958d84"))
+		for x in [-11.0, 0.0, 11.0]: urn.call(Vector2(x * .98, v - sd * .5), high + (4.0 if x == 0.0 else .1))
+		# the towers
+		for x: float in [-14.4, 14.4]:
+			var w := 3.35
+			var c := Vector2(x, mid + sd * (mid * -1 - 5.55))
+			_block(F, x - w, x + w, c.y - w, c.y + w, {h = 25.0, col = ochre, foot = foot, bands = cornice + [[24.0, 24.4, .2], [24.4, 25.0, .6]], rows = [], sides = []})
+			for d: Vector2 in [Vector2(0, sd), Vector2(signf(x), 0)]:
+				_win(F, c + d * w, d, tall[0])
+				_win(F, c + d * w, d, tall[1])
+				_win(F, c + d * w, d, [16.4, 1.6, 3.4, 0.0])
+				if d.y and x < 0: _clock(F, c + d * w, d, 21.9, .95)
+				else:
+					_disc(F, c + d * w, d, 21.9, .95, .05, F.trim)
+					_disc(F, c + d * w, d, 21.9, .7, .07, Color("#3a444a"))
+			for a: float in [-1.0, 1.0]: for b: float in [-1.0, 1.0]: for y in [[2.2, low - .9], [low + .7, 24.0]]: pillar.call(c.x + a * (w - .45), c.y + b * (w - .45), y[0], y[1], .6, .6)
+			_rings(F, c, [[w + .7, 24.95], [w * .95, 25.8], [w * .74, 26.3]], 4, VERDIGRIS)
+			_rings(F, c, [[w * .78, 25.9], [w * .78, 29.0]], 8, VERDIGRIS)
+			_rings(F, c, [[w * .98, 28.9], [w * .96, 29.5], [w * .8, 31.0], [w * .45, 32.3], [w * .24, 32.7], [w * .24, 34.3], [w * .32, 34.4], [w * .1, 35.2]], 8, VERDIGRIS)
+			_rings(F, c, [[.1, 35.1], [.42, 35.7], [.12, 36.3], [0.0, 37.2]], 8, gold, 1.0, SOLID)
+			for i in 8: _arch(F, c + Vector2.from_angle(i * TAU / 8) * w * .78, Vector2.from_angle(i * TAU / 8), .6, 26.5, 28.5, .05, DARK)
+	for sx: float in [-1.0, 1.0]:  # the ends: an apse, and over it a narrower front with a gable
+		var x := sx * 25.3
+		_bx(F, PLASTER, ochre, minf(x, x - sx * 1.4), maxf(x, x - sx * 1.4), low, high, mid - 5.6, mid + 5.6)
+		_bx(F, SOLID, F.trim, minf(x + sx * .3, x - sx * 1.7), maxf(x + sx * .3, x - sx * 1.7), high - .5, high, mid - 6, mid + 6)
+		var tip := [Vector2(x + sx * .2, mid - 6), Vector2(x + sx * .2, mid + 6), Vector2(x + sx * .2, mid)]
+		g.tri(PLASTER, ochre, [_p(F, tip[0 if sx < 0 else 1], high), _p(F, tip[1 if sx < 0 else 0], high), _p(F, tip[2], high + 3.2)])
+		for v in [-4.9, -1.9, 1.9, 4.9]: pillar.call(x, mid + v, low + .7, high - .5, .35, .5)
+		for v in [-8.6, -5.6, 0.0, 5.6, 8.6]: urn.call(Vector2(x - sx * .4, mid + v), high + 3.0 if v == 0.0 else high if absf(v) < 6 else low)
+		for v in [-9.2, -7.0, 7.0, 9.2]: pillar.call(x, mid + v, 2.2, low - .9, .35, .6)
+		var at := func(a: float, r: float) -> Vector2: return Vector2(x + sx * cos(a) * 4.2 * r, mid + sin(a) * 6.5 * r)
+		for i in 10:
+			var a := PI * (i / 10.0 - .5)
+			var b := PI * ((i + 1) / 10.0 - .5)
+			if sx < 0:
+				var t := a
+				a = b
+				b = t
+			for y in [[F.low, 2.2, 1.02, foot[1]], [2.2, low - .9, 1.0, ochre], [low - .9, low, 1.08, F.trim]]:
+				g.quad(PLASTER, _aged(F, PLASTER, y[3]), _p(F, at.call(b, y[2]), y[0]), _p(F, at.call(a, y[2]), y[0]), _p(F, at.call(a, y[2]), y[1]), _p(F, at.call(b, y[2]), y[1]))
+			for k in 5: g.quad(ROOF, VERDIGRIS, _p(F, at.call(b, 1.1 * cos(k * PI / 10)), low + 6.4 * sin(k * PI / 10)), _p(F, at.call(a, 1.1 * cos(k * PI / 10)), low + 6.4 * sin(k * PI / 10)),
+				_p(F, at.call(a, 1.1 * cos((k + 1) * PI / 10)), low + 6.4 * sin((k + 1) * PI / 10)), _p(F, at.call(b, 1.1 * cos((k + 1) * PI / 10)), low + 6.4 * sin((k + 1) * PI / 10)))
+			if i in [1, 3, 6, 8]: pillar.call(at.call(PI * ((i + .5) / 10.0 - .5), 1.0).x, at.call(PI * ((i + .5) / 10.0 - .5), 1.0).y, 2.2, low - .9, .4, .5)
+		for a in [-.95, 0.0, .95]:
+			var d := Vector2(sx * cos(a) / 4.2, sin(a) / 6.5).normalized()
+			for w in tall: _win(F, at.call(a, 1.0) + d * .05, d, w)
+	return 20.0
+
+
 # a hall under a barrel roof: its ridge runs along v, over a wall `foot` high of another make
 func _barrel(F: Dictionary, x0: float, x1: float, v0: float, v1: float, eaves: float, rise: float, wall: Color, roof: Color, foot: Array) -> void:
 	_bx(F, foot[1], foot[2], x0, x1, F.low, foot[0], v0, v1)

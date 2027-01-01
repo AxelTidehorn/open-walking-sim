@@ -8,6 +8,7 @@ In-game renders from this repository, not external photographs. Each is a 768 ×
 | Vrigstad | docs/baseline-03/vrigstad/main_street.jpg |
 | Jönköping | Smedjegatan, summer 14:00, rendered when the place was made |
 | Växjö | The cathedral and the shore over Växjösjön, summer 14:00, rendered when the place was made |
+| Kalmar | The castle from the sea, summer 14:00, rendered when the place was made |
 | Jokkmokk | docs/baseline-03/jokkmokk/main_street.jpg |
 | Sälka | docs/performance-study/salka.png (cropped to exclude debug text) |
 

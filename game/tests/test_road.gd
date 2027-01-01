@@ -1,5 +1,5 @@
 extends SceneTree
-# The road Växjö - Moheda - Vrigstad - Jönköping (D-037, D-038): one unbroken road through all its squares of map, everything that goes over a side goes on at the same point and height; driven
+# The road Kalmar - Växjö - Moheda - Vrigstad - Jönköping (D-037, D-038): one unbroken road through all its squares of map, everything that goes over a side goes on at the same point and height; driven
 # at 90 km/h over the first sides, each square is built on the thread and in place before one gets there, no frame stalls, and one's own car gets over.
 # godot --headless --script tests/test_road.gd (project imported once). The other end: test_road_vrigstad.gd
 
@@ -46,9 +46,13 @@ func _run() -> void:
 	var south := _way(g, Vector2(-850, 300), town)
 	check(south.size() > 0 and south[-1].distance_to(town) < 300.0, "and one to Växjö")
 	check(len_.call(south) > 17.0 and len_.call(south) < 24.0 and absf(len_.call(_way(g, town, Vector2(-850, 300))) - len_.call(south)) < 2.0, "there and back (%.1f and %.1f km)" % [len_.call(south), len_.call(_way(g, town, Vector2(-850, 300)))])
+	var coast: Vector2 = a[a.keys().filter(func(k: Vector2i) -> bool: return a[k].name == "kalmar")[0]].o
+	var east := _way(g, town, coast)
+	check(east.size() > 0 and east[-1].distance_to(coast) < 300.0, "and one on to Kalmar")
+	check(len_.call(east) > 36.0 and len_.call(east) < 50.0 and absf(len_.call(_way(g, coast, town)) - len_.call(east)) < 3.0, "there and back (%.1f and %.1f km)" % [len_.call(east), len_.call(_way(g, coast, town))])
 	var over := {}
-	for q in way + south: for k in a: if maxf(absf(q.x - a[k].o.x), absf(q.y - a[k].o.y)) < a[k].half + 50.0: over[k] = true  # or passes its corner, where one would see the world end without it
-	check(over.size() == a.size(), "it uses every square: %d of %d" % [over.size(), a.size()])
+	for q in way + south + east: for k in a: if maxf(absf(q.x - a[k].o.x), absf(q.y - a[k].o.y)) < a[k].half + 50.0: over[k] = true  # or passes its corner, where one would see the world end without it
+	check(a.keys().all(func(k: Vector2i) -> bool: return over.has(k) or a[k].name == "vk12"), "it uses every square but the north half of Nybro: %d of %d" % [over.size(), a.size()])
 	for n: String in data.keys(): if not n in ["moheda", "mv01", "mv02", "mv03"]: data.erase(n)
 	var stop := 0  # driven this far: well into the second square, before the fourth is called for
 	while way[stop].y > -4700.0: stop += 1
@@ -258,7 +262,7 @@ func _car(w: WorldView, way: PackedVector2Array, squares: Array) -> void:  # one
 func _way(g: AStar2D, from: Vector2, to: Vector2) -> PackedVector2Array: return g.get_point_path(g.get_closest_point(from), g.get_closest_point(to))
 
 
-func _net(a: Dictionary) -> AStar2D:  # roads 126, 30, 738 and the E4, from the data's own roads
+func _net(a: Dictionary) -> AStar2D:  # roads 126, 30, 738, 25 and the E4, from the data's own roads
 	var g := AStar2D.new()
 	var ids := {}
 	var ends := []

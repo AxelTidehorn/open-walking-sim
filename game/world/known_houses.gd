@@ -260,4 +260,12 @@ const AT := {
 					[0, -9.5, -8.4, 4.9, 6.9, 1.1, SUN], [0, -7.9, -7.2, 4.3, 6.2, .7, SUN], [0, -5.5, -3.0, 4.9, 6.2, .8, SUN], [0, -1.4, 2.0, 4.9, 6.2, .8, SUN], [0, 3.5, 5.8, 4.9, 6.9, .8, SUN], [0, 7.4, 8.1, 4.3, 6.2, .7, SUN], [0, 8.6, 10.4, 4.9, 6.2, .9, SUN]]},
 			{x = [29, 40.9], v = [-15, .5], h = 10.6, col = Color(.6, .63, .65, .5), cls = "roof", sides = [], roof = [Color(.6, .62, .63, .5), .3, .1], panes = [[0, -4, -1.5, 1.2, 2.7, 1.2, Color("#7d868a")], [0, 1, 4, 5.0, 6.6, 1.5, Color("#7d868a")], [3, -5, 5, 5.0, 6.6, 1.5, Color("#7d868a")]]}],
 			shapes = [{h = 7.4, col = Color("#5a5d5c"), floor = [0, -6], glass = [[.9, 3.6, 2, 1.7, 1.5]], open = -300, inset = 1.0}]}],
+	"kalmar": [
+		{name = "Kalmar slott", at = Vector2(-236, 498), draw = "_castle"},
+		{name = "Norra postejen", at = Vector2(-246, 397), draw = "_bastion"},
+		{name = "Västra postejen", at = Vector2(-311, 552), draw = "_bastion"},
+		{name = "Södra postejen", at = Vector2(-202, 582), draw = "_bastion"},
+		{name = "Östra postejen", at = Vector2(-134, 469), draw = "_bastion"},
+		{name = "Kalmar domkyrka", at = Vector2(392, -223), draw = "_baroque"},
+	],
 }

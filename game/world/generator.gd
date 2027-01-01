@@ -876,6 +876,7 @@ func build(D: Dictionary) -> Dictionary:
 	bus_stops = D.get("stops", [])
 	churches = Churches.new(self, D)
 	landmarks = Landmarks.new(self, D)
+	for i in landmarks.at: churches.at.erase(i)  # a church drawn there
 	halls = Halls.new(self, D)
 	_buildings(D)
 	_lap("buildings")
