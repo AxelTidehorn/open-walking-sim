@@ -469,6 +469,7 @@ func seg_w(s: Array) -> float:  # the width of the road a seg_grid entry is a pi
 
 
 func _index_roads(R: Array) -> void:
+	roads = R  # before the houses, which step back by each road's own width
 	for wi in R.size():
 		var e: Array = R[wi]
 		var p := pts(e[1])
@@ -477,6 +478,9 @@ func _index_roads(R: Array) -> void:
 			for c in _cells(Rect2(p[i], Vector2.ZERO).expand(p[i + 1]).grow(5 + walk)):
 				if not seg_grid.has(c): seg_grid[c] = []
 				seg_grid[c].append([p[i], p[i + 1], e[0], wi, walk])
+
+
+func _in_tunnel(s: Array) -> bool: return s[3] < roads.size() and roads[s[3]].size() > 3 and roads[s[3]][3] == "tunnel"  # a seg_grid entry of a way under ground or through a house: it takes nothing of the house above
 
 
 # how far a footprint reaches into the nearest carriageway (plus a 30 cm verge): [depth, the way out], out towards the house's side
@@ -490,7 +494,7 @@ func _road_overlap(poly: PackedVector2Array) -> Array:
 		for i in k:
 			var q := a.lerp(b, float(i) / k)
 			for s in seg_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []):
-				if not CARS.has(s[2]) or s[2] == "service": continue  # a service road runs right up to halls
+				if not CARS.has(s[2]) or s[2] == "service" or _in_tunnel(s): continue  # a service road runs right up to halls
 				var on := Geometry2D.get_closest_point_to_segment(q, s[0], s[1])
 				if on.distance_to(s[0]) < .01 or on.distance_to(s[1]) < .01: continue  # past the end: the next piece has it
 				var n: Vector2 = (s[1] - s[0]).normalized().orthogonal()
@@ -528,7 +532,7 @@ func _clear_of_roads(poly: PackedVector2Array) -> PackedVector2Array:
 	var seen := {}
 	for c in _cells(r):
 		for s in seg_grid.get(c, []):
-			if not CARS.has(s[2]) or seen.has(s): continue
+			if not CARS.has(s[2]) or seen.has(s) or _in_tunnel(s): continue
 			seen[s] = true
 			if Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([s[0], s[1]]), poly).is_empty(): continue
 			var u: Vector2 = (s[1] - s[0]).normalized()
@@ -1757,6 +1761,10 @@ func _buildings(D: Dictionary) -> void:
 		var type: String = e[0]
 		var poly := pts(e[1])
 		if poly.size() > 1 and poly[0] == poly[poly.size() - 1]: poly.remove_at(poly.size() - 1)
+		if type in ["roof", "carport"] and poly.size() > 2 and hand.is_empty():
+			if not D.poi.any(func(q: Array) -> bool: return _archetype_of(q[0], q[1]) == "fuel" and _centre(poly).distance_to(Vector2(q[2], q[3])) < 40.0): _open_roof(poly)  # a filling station gets its own (_fuel_canopies)
+			raw[bi] = PackedVector2Array()
+			continue
 		poly = _clear_of_roads(_off_road(poly, bi, raw))
 		raw[bi] = poly
 		if poly.size() < 3: continue
@@ -2086,6 +2094,28 @@ func _buildings(D: Dictionary) -> void:
 				for k in range(0, ix.size(), 3):
 					tri(ROOF, roof, [Vector3(poly[ix[k]].x, h, poly[ix[k]].y), Vector3(poly[ix[k + 1]].x, h, poly[ix[k + 1]].y), Vector3(poly[ix[k + 2]].x, h, poly[ix[k + 2]].y)])
 		if own: own.replace(bi, poly, by, fc.low)
+
+
+# A roof on posts, open all round: one walks and drives under it. It was built as a shed with four walls
+func _open_roof(poly: PackedVector2Array) -> void:
+	var y := -INF
+	for q in poly: y = maxf(y, height(q.x, q.y))
+	y += 4.6 if area(poly) > 90.0 or in_street(_centre(poly), 1.0, false, false, false) else 2.7
+	var grey := Color("#6c7074")
+	_parapet(poly, y, y + .35, {cls = "plaster", col = Color("#d6d6d2")})
+	var ix := Geometry2D.triangulate_polygon(poly)
+	for h: float in [y + .02, y + .3]:
+		for k in range(0, ix.size(), 3): tri(ROOF, grey, range(3).map(func(j: int) -> Vector3: return Vector3(poly[ix[k + j]].x, h, poly[ix[k + j]].y)))
+	for i in poly.size():
+		var to := poly[(i + 1) % poly.size()]
+		var n := maxi(1, roundi(poly[i].distance_to(to) / 7.0))
+		for k in n:  # one at each corner, and every 7 m or so
+			var q := poly[i].lerp(to, float(k) / n)
+			q = q.move_toward(_centre(poly), .35)
+			if (k == 0 and poly[i].distance_to(poly[i - 1]) < 1.5) or in_street(q, .4, false, false, false): continue
+			var g := height(q.x, q.y)
+			_box(SOLID, grey, Transform3D(Basis.IDENTITY, Vector3(q.x, g, q.y)), [-.08, .08, -.2, y - g + .1, -.08, .08])
+			block(q, q, .12)
 
 
 # The wall a house's door goes on: the one nearest the point chosen by hand, else the one closest to a street (a path counts less), longer ones
@@ -2841,7 +2871,6 @@ func _on_top(o: int, wi: int, along: Vector2, dir: Vector2) -> bool:
 
 
 func _roads(D: Dictionary) -> void:
-	roads = D.r
 	var place := String(D.get("area", {}).get("name", "")).to_lower()
 	asphalt_key = Pick.key(place, "asphalt")
 	asphalt_org = Vector2(D.get("area", {}).get("origin", [0, 0])[0], D.get("area", {}).get("origin", [0, 0])[1])

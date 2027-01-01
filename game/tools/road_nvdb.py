@@ -2,7 +2,8 @@
 A road goes there if half of it lies more than OFF metres from the line, or a house stands in it; one that lies right is left alone, and a road that only meets a moved one follows
 with its end. At the square's side nothing moves, so it still meets the next square. Run again it moves next to nothing.
 
-Usage (from game/): python3 tools/road_nvdb.py mv01            (then build_world.py mv01 --buildings adds the houses that were left out because the road lay on them)
+Usage (from game/): python3 tools/road_nvdb.py mv01            (moheda:Rågvägen,Sångvägen moves only the streets named: a town where much is set out by hand keeps the rest;
+then build_world.py mv01 --buildings adds the houses that were left out because the road lay on them)
 """
 import collections, concurrent.futures, json, math, statistics, sys
 import numpy as np
@@ -39,13 +40,16 @@ def simple(p, tol=.25):
     return simple(p[:k + 1], tol)[:-1] + simple(p[k:], tol) if off[k] > tol else [a, b]
 
 
+def back(p, i): return sum((p[i][j] - p[i - 1][j]) * (p[i + 1][j] - p[i][j]) for j in (0, 1)) <= 0  # a right angle or sharper at point i
+
+
 def forward(p, keep):
     """A line without the points, other than keep, where it turns back on itself, as it would in a sharp bend or where a junction slid past one"""
     p = list(p)
     while True:
-        back = [i for i in range(1, len(p) - 1) if p[i] not in keep and sum((p[i][j] - p[i - 1][j]) * (p[i + 1][j] - p[i][j]) for j in (0, 1)) <= 0]
-        if not back: return p
-        del p[back[0]]
+        gone = [i for i in range(1, len(p) - 1) if p[i] not in keep and back(p, i)]
+        if not gone: return p
+        del p[gone[0]]
 
 
 def half_width(road): return (road[7] if len(road) > 7 and road[7] else lm_align.WIDTH.get(road[0], 3)) / 2
@@ -67,15 +71,15 @@ def aside(p, houses, w):
     return [round(p[j] + (p[j] - best[1][j]) * by, 1) for j in (0, 1)]
 
 
-def align(rows, lines, houses, half):
-    """Moves the roads in place; lines: per road NVDB's lines round it ([] where not asked). Returns the indices of those laid on the line."""
+def align(rows, lines, houses, half, only=None):
+    """Moves the roads in place; lines: per road NVDB's lines round it ([] where not asked); only: the names of the streets that may go there, None for all. Returns the indices of those laid on the line."""
     pieces, off = {}, []  # per road: for each stretch between its points [(point, direction, offset or None)]
     for k, r in enumerate(rows):
         reach = FAR if lines[k] and in_road(r, houses) else REACH
         pieces[k] = [[(p, d, nearest(p, d, lines[k], reach)) for p, d in rw.along([tuple(a), tuple(b)], STEP)] for a, b in zip(r[1], r[1][1:])]
         o = [s[2] for s in sum(pieces[k], [])]
         hit = [math.hypot(*v) for v in o if v]
-        if len(hit) > .7 * len(o) and hit and (statistics.median(hit) > OFF or in_road(r, houses)): off.append(k)
+        if len(hit) > .7 * len(o) and hit and (statistics.median(hit) > OFF or in_road(r, houses)) and (not only or r[4] in only): off.append(k)
     ease = lambda p: max(0.0, min(1.0, (half - max(abs(p[0]), abs(p[1]))) / EASE))
     at = collections.defaultdict(list)  # a point -> the roads through it, and where in them
     for k, r in enumerate(rows):
@@ -96,7 +100,7 @@ def align(rows, lines, houses, half):
     for k, r in enumerate(rows):
         pts = [to.get(tuple(p), p) for p in r[1]]
         if k not in off:
-            if pts != r[1]: r[1] = forward(pts, [q for p, q in zip(r[1], pts) if len(at[tuple(p)]) > 1 or p != q])
+            if pts != r[1]: r[1] = forward(pts, [q for i, (p, q) in enumerate(zip(r[1], pts)) if len(at[tuple(p)]) > 1 or p != q or 0 < i < len(pts) - 1 and back(r[1], i)])
             continue
         for i in (0, -1):
             if len(at[tuple(r[1][i])]) == 1 and ease(r[1][i]) > 0: pts[i] = aside(pts[i], houses, half_width(r) + .6)
@@ -112,12 +116,18 @@ def align(rows, lines, houses, half):
 
 
 def main(name):
+    name, _, only = name.partition(":")
     D = json.load(open(f"data/{name}.json"))
     ll, half = rw.place_ll(D["area"]), D["height"]["half"]
     local = lm_buildings.flat_fit(ll, half)
     def ask(r):
         if r[0] not in rw.CARS or r[3] in ("tunnel", "bridge"): return []
-        found = {tuple(g) for p, _ in rw.along([tuple(map(float, lm.sweref(*ll(x, z)))) for x, z in r[1]], 25) for _, g in rw.segments(*p, layer="Hastighetsgrans", field="")}
+        found = set()
+        for p, d in rw.along([tuple(map(float, lm.sweref(*ll(x, z)))) for x, z in r[1]], 25):
+            for to in (0, 14, -14):  # the service answers with what lies some 10 m from the point: nothing there, then a little to each side
+                new = {tuple(g) for _, g in rw.segments(p[0] - d[1] * to, p[1] + d[0] * to, layer="Hastighetsgrans", field="")}
+                found |= new
+                if new and to == 0: break
         return [[local(e, n) for n, e in g] for g in found]
     with concurrent.futures.ThreadPoolExecutor(12) as pool: lines = list(pool.map(ask, D["r"]))
     houses = collections.defaultdict(list)
@@ -126,7 +136,7 @@ def main(name):
         for i in range(int(min(xs) // 40), int(max(xs) // 40) + 1):
             for j in range(int(min(zs) // 40), int(max(zs) // 40) + 1): houses[i, j].append(b[1])
     before = sum(in_road(r, houses) for r in D["r"])
-    off = align(D["r"], lines, houses, half)
+    off = align(D["r"], lines, houses, half, only and only.split(","))
     json.dump(D, open(f"data/{name}.json", "w"), separators=(",", ":"))
     print(f"{name}: {len(off)} of {len(D['r'])} roads laid on NVDB's line; a house stood in {before} roads, now in {sum(in_road(r, houses) for r in D['r'])}")
     for k in off: print("  ", k, D["r"][k][0], D["r"][k][4])

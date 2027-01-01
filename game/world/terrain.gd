@@ -56,6 +56,7 @@ var edge := 0.0  # the tile's half width: water does not bend near it, so neighb
 var joints := {}  # Vector2 -> true: the nodes where a waterway starts or ends, as in the data
 var sound_cells := {}  # cell -> [a, b, half width] of each stretch of running water audible there
 var water_lines := []  # [points, half width, levels] of each river and stream, as bent by meander()
+var isles := []  # the same for the islands in the lakes (tools/lake_islands.py)
 var wpolys := []  # [polygon, bounds, lookup cell -> 1 inside / 2 the shore crosses it (absent: outside)] water areas
 var rail_segs := {}  # Vector2i lookup cell -> Array of [a, b, formation_a, formation_b]
 var tunnels := []  # [line, kind, half width, direction]: OSM tunnel ways, before they become underpasses
@@ -872,6 +873,14 @@ func _water(D: Dictionary) -> void:
 			var glev := PackedFloat32Array()
 			for v in LV.water[wk]: glev.append(v - base + DATA_DROP - WATER_DROP)
 			_lake(poly, glev, D, wk)
+			for raw: Array in D.get("islands", []):  # an island's shore lies at its lake's level
+				var isle := WorldGenerator.pts(raw)
+				isle.remove_at(isle.size() - 1)
+				if not WorldGenerator.in_poly(isle[0], poly): continue
+				var ilev := PackedFloat32Array()
+				ilev.resize(isle.size())
+				ilev.fill(glev[range(poly.size()).reduce(func(a: int, b: int) -> int: return a if poly[a].distance_squared_to(isle[0]) <= poly[b].distance_squared_to(isle[0]) else b)])
+				_lake(isle, ilev, D, -1)
 			continue
 		var lo := INF
 		for q in poly: lo = minf(lo, h0(q.x, q.y))
@@ -915,7 +924,7 @@ func _join(L: Array) -> void:  # a waterway's last 15 m, at either end, runs to 
 			i = k
 
 
-func _lake(poly: PackedVector2Array, levs: PackedFloat32Array, D: Dictionary, wk: int) -> void:
+func _lake(poly: PackedVector2Array, levs: PackedFloat32Array, D: Dictionary, wk: int) -> void:  # wk: which of D.water, -1 an island
 	for n in 2:  # OSM's corners rounded off, at most 4 m back along each side (not at the tile's edge, where the neighbour's must meet)
 		var rp := PackedVector2Array()
 		var rl := PackedFloat32Array()
@@ -945,7 +954,7 @@ func _lake(poly: PackedVector2Array, levs: PackedFloat32Array, D: Dictionary, wk
 			var c := a.lerp(b, t)
 			bent.append(c + nrm * minf(l * .06, 1.5) * sin(PI * t) * (wobble(c + org, 0) - 1) / .3 * bend_share(c, edge))
 			blev.append(lerpf(levs[i], levs[(i + 1) % poly.size()], t))
-	D.water[wk] = Array(bent).map(func(q: Vector2) -> Array: return [q.x, q.y]) + [[bent[0].x, bent[0].y]]
+	if wk >= 0: D.water[wk] = Array(bent).map(func(q: Vector2) -> Array: return [q.x, q.y]) + [[bent[0].x, bent[0].y]]
 	var r := Rect2(bent[0], Vector2.ZERO)
 	for q in bent: r = r.expand(q)
 	var side := {}  # whole cells inside answer without a polygon test (near_water runs for every shaped point and water vertex)
@@ -957,10 +966,11 @@ func _lake(poly: PackedVector2Array, levs: PackedFloat32Array, D: Dictionary, wk
 		for y in range(floori(r.position.y / GCELL), floori(r.end.y / GCELL) + 1):
 			var c := Vector2i(x, y)
 			if not side.has(c) and WorldGenerator.in_poly((Vector2(c) + Vector2(.5, .5)) * GCELL, bent): side[c] = 1
-	wpolys.append([bent, r, side, {}])
+	(wpolys if wk >= 0 else isles).append([bent, r, side, {}])
 	for i in bent.size():
 		var k := (i + 1) % bent.size()
 		_add(water, bent[i], bent[k], [bent[i], bent[k], 0.0, blev[i], blev[k]], 30.0)  # wide reach: inside a river area the nearest edge may be far
+	if wk < 0: return
 	for x in range(floori(r.position.x / GCELL), floori(r.end.x / GCELL) + 1):  # farther in than that (a wide river area, a lake's middle):
 		for y in range(floori(r.position.y / GCELL), floori(r.end.y / GCELL) + 1):  # the cell's nearest edge. Without, the water there lay on the ground
 			var c := Vector2i(x, y)
@@ -999,6 +1009,7 @@ func water_hw(c: Vector2, hw: float) -> float:
 
 
 func in_water_area(p: Vector2) -> bool:  # inside a lake or a mapped river area (OSM's water polygons)
+	for wp in isles: if _in_wpoly(p, wp): return false
 	for wp in wpolys: if _in_wpoly(p, wp): return true
 	return false
 
@@ -1030,6 +1041,8 @@ func near_water(p: Vector2) -> Array:
 	if best == INF: return []
 	for wp in wpolys:
 		if wp[2].has(cell) and _in_wpoly(p, wp): best = -absf(best)
+	for wp in isles:
+		if wp[2].has(cell) and _in_wpoly(p, wp): best = absf(best)
 	return [best, surf]
 
 

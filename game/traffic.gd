@@ -787,6 +787,9 @@ func _spawn(cam: Vector3, open := false) -> bool:  # open: far off on a country 
 		c.curvature = 0.0
 		c.paint = WorldGenerator.PAINT[c.type][rng.randi() % WorldGenerator.PAINT[c.type].size()]
 		_start(c)
+		var ahead: Vector2 = c.track[maxi(c.first - 1, 0)].direction_to(c.track[c.first])  # on its track from the start, which cuts the corner where the street bends, or it jumps there in the first step
+		c.yaw = atan2(ahead.x, ahead.y)
+		c.pos = (c.track[maxi(c.first - 1, 0)] + c.track[c.first]) / 2.0 - ahead * hubs[c.type][2].z
 		c.speed = c.limit[c.first]  # already on its way, but able to stop for the first junction
 		var stop := _wait(c, nodes[k].p.distance_to(nodes[e.k].p))
 		if stop < INF: c.speed = minf(c.speed, sqrt(2.0 * BRAKE * maxf(stop, 0.0)))
