@@ -215,7 +215,8 @@ func _seam(w: WorldView, P: Dictionary, next: Dictionary) -> void:  # as built: 
 			wide.append(edge)
 		check(absf(wide[0][0] - wide[1][0]) < .2 and absf(wide[0][1] - wide[1][1]) < .2, where + "as wide on both sides (%s)" % [wide])
 	var gen := func(o: Dictionary) -> WorldGenerator: return w.tiles.filter(func(t: Dictionary) -> bool: return t.o == o.o)[0].gen
-	var apart := range(int(maxf(side[1], -P.half)) + 5, int(minf(side[2], P.half)) - 5).filter(func(i: int) -> bool:
+	# not by the corners, where one square ends and sees less of the land than the other (generator.gd _find_city)
+	var apart := range(int(maxf(side[1], -P.half)) + 250, int(minf(side[2], P.half)) - 250).filter(func(i: int) -> bool:
 		var q: Vector2 = P.o + s * P.half + u * i
 		return gen.call(P).in_city(q - P.o) != gen.call(next).in_city(q - next.o))
 	check(apart.size() < 5, where + "a town's laid ground goes on over the side (%d m apart)" % apart.size())
