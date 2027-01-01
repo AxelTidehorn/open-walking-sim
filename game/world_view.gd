@@ -188,7 +188,7 @@ func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of th
 	if had: t.merge(had, true)
 	else: _fit(W, t, g)
 	if key and not had: Kept.save(path, key, g, t)
-	t.foot = _foot_image(W.inst, t.half)
+	t.foot = _foot_image(W, t.half)
 	for i in t.water.size(): t.water[i] += Vector3(t.o.x, t.y, t.o.y)  # after the file: the same one serves whichever place the road is driven from
 	for f in t.flow:
 		f[0] += t.o
@@ -834,33 +834,36 @@ const FOOT_CELL := 4.0
 const FEET := 3
 
 
-# Where the fjäll's loose stones and cairns stand, so that world.gdshader foot() darkens the ground close round them: for each cell the FEET biggest
-# stones that reach it, the biggest in the first of as many maps laid under each other. rg: its middle, from 1.5 cells before the cell's corner to 2.5 after; b: its radius /8 m
-# shortcut: a fourth stone within 4 m goes without; finer cells if that is seen
-static func _foot_image(groups: Array, half: float) -> Array:  # [Image or null, corner x, z, width and depth in cells (the tile's own)]
+# Where the ground is darker close round what stands on it (world.gdshader foot()): the fjäll's loose stones and cairns, elsewhere all that one walks into and
+# that is round: trunks, posts, lamps, signs, bushes (generator.gd block). For each cell the FEET biggest that reach it, the biggest in the first of as many
+# maps laid under each other. rg: its middle, from 1.5 cells before the cell's corner to 2.5 after; b: its radius /8 m
+# shortcut: a fourth within 4 m goes without; finer cells if that is seen. In the fjäll only its stones: add the walls that no stone made if more is wanted there
+static func _foot_image(W: Dictionary, half: float) -> Array:  # [Image or null, corner x, z, width and depth in cells (the tile's own)]
 	var n := ceili(half * 2.0 / FOOT_CELL)
-	var px := PackedByteArray()
-	for g: Dictionary in groups:
+	var feet := PackedVector3Array()  # x, z, radius
+	for g: Dictionary in W.inst:
 		if g.cls != WorldGenerator.SOLID or g.cols.is_empty() or g.cols[0].a < FjallGenerator.ROCK: continue
-		if px.is_empty(): px.resize(n * n * 3 * FEET)
 		var box := AABB(g.verts[0], Vector3.ZERO)
 		for v: Vector3 in g.verts: box = box.expand(v)
-		for x: Transform3D in g.xforms:
-			var r: float = (box.size.x * x.basis.x.length() + box.size.z * x.basis.z.length()) * .25
-			var o := (Vector2(x.origin.x, x.origin.z) + Vector2(half, half)) / FOOT_CELL
-			var reach := r * 2.2 / FOOT_CELL - .5  # the shader looks half a cell to each side by itself
-			var b := clampi(ceili(r / 8.0 * 255.0), 1, 255)
-			for cz in range(floori(o.y - maxf(reach, 0.0)), floori(o.y + maxf(reach, 0.0)) + 1):
-				for cx in range(floori(o.x - maxf(reach, 0.0)), floori(o.x + maxf(reach, 0.0)) + 1):
-					if cx < 0 or cz < 0 or cx >= n or cz >= n: continue
-					var at := [clampi(roundi((o.x - cx + 1.5) / 4.0 * 255.0), 0, 255), clampi(roundi((o.y - cz + 1.5) / 4.0 * 255.0), 0, 255), b]
-					for k in FEET:
-						var i := ((k * n + cz) * n + cx) * 3
-						if px[i + 2] >= at[2]: continue
-						var was := [px[i], px[i + 1], px[i + 2]]  # a smaller one moves down
-						for e in 3: px[i + e] = at[e]
-						at = was
-	if px.is_empty(): return [null, Vector4.ZERO]
+		for x: Transform3D in g.xforms: feet.append(Vector3(x.origin.x, x.origin.z, (box.size.x * x.basis.x.length() + box.size.z * x.basis.z.length()) * .25))
+	if feet.is_empty(): for w: Array in W.walls: if w.size() == 3 and w[0] == w[1]: feet.append(Vector3(w[0].x, w[0].y, w[2] * 1.8 + .08))  # roots, and the earth round a post
+	if feet.is_empty(): return [null, Vector4.ZERO]
+	var px := PackedByteArray()
+	px.resize(n * n * 3 * FEET)
+	for f in feet:
+		var o := (Vector2(f.x, f.y) + Vector2(half, half)) / FOOT_CELL
+		var reach := maxf(f.z * 2.2 / FOOT_CELL - .5, 0.0)  # the shader looks half a cell to each side by itself
+		var b := clampi(ceili(f.z / 8.0 * 255.0), 1, 255)
+		for cz in range(floori(o.y - reach), floori(o.y + reach) + 1):
+			for cx in range(floori(o.x - reach), floori(o.x + reach) + 1):
+				if cx < 0 or cz < 0 or cx >= n or cz >= n: continue
+				var at := [clampi(roundi((o.x - cx + 1.5) / 4.0 * 255.0), 0, 255), clampi(roundi((o.y - cz + 1.5) / 4.0 * 255.0), 0, 255), b]
+				for k in FEET:
+					var i := ((k * n + cz) * n + cx) * 3
+					if px[i + 2] >= at[2]: continue
+					var was := [px[i], px[i + 1], px[i + 2]]  # a smaller one moves down
+					for e in 3: px[i + e] = at[e]
+					at = was
 	return [Image.create_from_data(n, n * FEET, false, Image.FORMAT_RGB8, px), Vector4(-half, -half, n, n)]
 
 

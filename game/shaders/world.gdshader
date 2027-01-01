@@ -64,7 +64,7 @@ uniform vec3 HP[4];  // headlights of moving cars (traffic.gd): where they are, 
 uniform vec3 HD[4];  // twice as long: the car one drives
 uniform sampler2D ao_map : filter_linear_mipmap, repeat_disable;  // this tile's sky-light map (world_view.gd _ao_image): R what stands there over the ground /25.5 m; G a house's base mod 51.2 m (1: a crown)
 uniform vec4 ao_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: none
-uniform sampler2D foot_map : filter_nearest, repeat_disable;  // the fjäll's stones (world_view.gd _foot_image): in each cell of 4 m the three biggest that reach it, middle and radius, one map under the other
+uniform sampler2D foot_map : filter_nearest, repeat_disable;  // the fjäll's stones, elsewhere trees, posts and what else stands on the ground (world_view.gd _foot_image): in each cell of 4 m the three biggest that reach it, middle and radius, one map under the other
 uniform vec4 foot_rect;  // the map's corner x, z, its width and depth in cells; zero: none
 uniform int SN=0;  // lit signs and filling stations near the camera (signs.gd): place and height over the ground; colour and reach
 uniform vec4 SG[12];
@@ -586,7 +586,7 @@ vec3 shabby_wall(vec3 a,int m,vec4 c,vec3 P,vec3 N,float worn,float px){
       a*=1.-.3*smoothstep(.03,.0,abs(f-t-.01))*fd(.04,px);}}  // the edge of the render that is left
   float al=worn*clamp(.9*smoothstep(1.1,.05,y+(vn(vec2(s*3.,P.y*1.5))-.5)*.9)+.55*north*smoothstep(.35,.7,big),0.,1.);
   return mix(a,a*vec3(.60,.70,.46),al*.8);}
-// How dark the ground is close round a stone, 1 in under it to 0. The side away from the sun reaches further for the small ones, whose own shadow the shadow map's soft edge blurs out
+// How dark the ground is close round a stone, a trunk or a post, 1 in under it to 0. The side away from the sun reaches further for the small ones, whose own shadow the shadow map's soft edge blurs out
 float foot(vec2 p,float px){
   vec2 u=(p-foot_rect.xy)/4.;if(foot_rect.z<=0.||u.x<0.||u.y<0.||u.x>=foot_rect.z||u.y>=foot_rect.w)return 0.;
   ivec2 c=ivec2(floor(u-.5)),top=ivec2(foot_rect.zw)-1;float k=0.,ragged=(vn(p*5.)-.5)*.35;
@@ -831,7 +831,7 @@ void fragment(){
     if(m==2)cov*=.8+.15*vn(P.xz*.15);  // packed snow on the road, a little greyer in soft patches; a hard-edged pattern showed the road polygons as lilac planes
     if(m==3)cov=step(.6,g_snow)*.8;
     a=mix(a,vec3(.92,.94,.98)*(.95+.05*h1(floor(P.xz*9.))),cov);}
-  if(!instanced&&m!=3&&N.y>.5)a*=mix(vec3(1.),g_snow>.5?vec3(.62,.70,.82):vec3(.42,.44,.45),foot(P.xz,dist*g_pxk));  // earth and shade close in under the stones
+  if(!instanced&&(m==2||(m>9&&m<13)||m==16)&&N.y>.5)a*=mix(vec3(1.),g_snow>.5?vec3(.62,.70,.82):vec3(.42,.44,.45),foot(P.xz,dist*g_pxk));  // earth and shade close in under what stands there
   if(m==26)a=col.a>.75?col.rgb*(col.a>.9?2.2:1.6):col.rgb*(col.a>.25?.7:1.);  // no snow on them
   bool neon=false;
   if(m==27&&col.a>.1){float late=floor((ceil(col.a*5.-.03)/5.-col.a)/.02+.5);neon=g_lamp_i>.05&&(late<.5||late+g_shut<3.5);  // a lit sign: by day its plastic, and glass tubes gone pale
