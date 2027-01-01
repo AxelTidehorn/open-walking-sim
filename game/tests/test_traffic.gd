@@ -2,6 +2,23 @@ extends SceneTree
 const TR = preload("res://traffic.gd")
 # Moheda's traffic: cars appear, stay on the roads, move, and keep apart. godot --headless --script tests/test_traffic.gd (project imported once)
 
+func _check_fleet() -> int:
+	var count := CarModels.TYPES.size()
+	if CarModels.SHARE.size() != count: return 1
+	var start := 0.0
+	for i in count:
+		var type: String = CarModels.TYPES[i]
+		var share: float = CarModels.SHARE[i]
+		if share <= 0 or CarModels.pick(start + share * .5) != type: return 1
+		if WorldGenerator.PAINT.get(type, []).is_empty(): return 1
+		# The glass shader rounds to a cabin index, then reads the fraction to allow frost.
+		for moving in [false, true]:
+			var tag := CarModels.glass_alpha(type, moving) * (count - 1) + .5
+			if floori(tag) != i or (tag - floorf(tag) >= .4) == moving: return 1
+		start += share
+	return 0 if is_equal_approx(start, 1.0) else 1
+
+
 func _check_wheels() -> int:
 	for type in CarModels.TYPES:
 		var model := CarModels.model(type, true)
@@ -363,6 +380,7 @@ func _initialize() -> void:
 	var cam := w.spawn
 	var bad := _check_wheels()
 	if bad: print("FAIL wheel rig")
+	if _check_fleet(): bad += 1; print("FAIL car selection or glass")
 	var foot := AABB()
 	for q in TR._footprint(2.55, 1.2): foot = foot.expand(q)
 	if foot.size.z < 5.0 or foot.size.x > 2.5 or TR.CONTACT_UP.S < 0.0: bad += 1; print("FAIL the dark under a car lies across it or in the road ", foot.size)
