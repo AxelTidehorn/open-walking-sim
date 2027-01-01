@@ -1,12 +1,19 @@
-# The parked and driving cars: Meshy models split into parts by tools/bake_car.py (docs/MESHY_CARS.md), one assets/<type>.car each.
+# The parked and driving cars: separate body, trim and wheel meshes (docs/MESHY_CARS.md), one assets/<type>.car each.
 # Each model is a dict of triangle lists by part: B body, Gl glass, K black, C chrome, Pl plates, T tail lamps, H headlamps. W and R are one tyre and rim centred on the axle.
 # normals: one per corner of B and Gl, evened out by tools/car_smooth.py; without them every dent in a door shows as triangles.
 class_name CarModels
 
-# Volvo 240-like sedan, Passat-like estate, Golf-like hatch, E46-like coupe, V70-like estate, Mondeo-like sedan, 2000s SUV (shapes only, no badges).
 # The order is the cabin table in world.gdshader (CT), indexed by the glass's instance alpha (WorldGenerator._seat).
-const TYPES := ["sedan240", "estate90", "hatch00", "coupe", "estate00", "sedan90", "suv00"]
-const SHARE := [.2, .15, .2, .07, .16, .1, .12]  # how common each is in the street
+const TYPES := ["sedan240", "estate90", "hatch00", "coupe", "estate00", "sedan90", "suv00",
+	"bruks80", "svep90", "tur00", "hojd10", "vind90", "lill00"]
+# Keep the original seven in their previous proportions within 70% of the fleet.
+const SHARE := [.14, .105, .14, .049, .112, .07, .084,
+	.04, .05, .07, .07, .02, .05]
+
+
+static func glass_alpha(type: String, moving := false) -> float:
+	# A moving car sits a quarter step below its cabin index, so the glass stays frost-free.
+	return (TYPES.find(type) - (.25 if moving else 0.0)) / (TYPES.size() - 1)
 
 
 static func pick(r: float) -> String:  # r in [0, 1)
