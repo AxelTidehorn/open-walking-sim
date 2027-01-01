@@ -4479,7 +4479,7 @@ func _railway() -> void:
 				var nv: Vector2 = Vector2(-sp[2].y, sp[2].x) * sd
 				var q: Vector2 = sp[0] + nv * 3.3
 				var other: Array = terrain.near_rail(q)
-				if (other.size() and other[0] < 3.0) or near_road(q.x, q.y, .6) or terrain.in_underpass(q): continue
+				if (other.size() and other[0] < 3.0) or near_road(q.x, q.y, .6) or in_street(q, 0.0) or terrain.in_underpass(q): continue
 				masts.append([q.x, sp[1], q.y, atan2(nv.y, -nv.x)])
 				block(q, q, .12)
 				break
