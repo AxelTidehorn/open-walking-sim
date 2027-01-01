@@ -28,6 +28,7 @@ tests=(
   test_landmarks.gd
   test_gardens.gd
   test_shore.gd
+  test_foot.gd
   test_gutters.gd
   test_pick.gd
   test_region.gd
