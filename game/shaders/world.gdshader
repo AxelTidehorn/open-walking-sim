@@ -27,6 +27,7 @@ global uniform float g_lm;
 global uniform float g_bare;
 global uniform float g_snow;
 global uniform float g_pxk;
+global uniform float g_fjall;  // 1 above the tree line
 global uniform float g_win;
 global uniform float g_tail_on;
 global uniform vec3 g_sky_hor;
@@ -55,6 +56,7 @@ global uniform float g_ditch;  // how much water stands in the ditches (atmosphe
 global uniform sampler2D g_flow : filter_linear, repeat_disable;  // the rivers' flow / 1.5 m/s around .5 (world_view.gd _flow_image)
 global uniform vec4 g_flow_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no flowing water
 global uniform sampler2D g_shore : filter_linear, repeat_disable;  // the ground's distance from the water / 5 m (world_view.gd _shore_image)
+global uniform sampler2D g_level : filter_nearest, repeat_disable;  // the height of the water nearest to it, on the same grid
 global uniform vec4 g_shore_rect;  // the water grid's corner x, z and 1/width, 1/depth; zero: no water
 uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms cannot be arrays)
 uniform vec3 TL[4];  // lit tail lamps
@@ -165,6 +167,18 @@ float stones(vec2 p,float px){
   for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 o=c+vec2(float(i),float(j));vec2 v=o+.15+.7*vec2(h1(o),h1(o+31.))-q;float d=dot(v,v);
     if(d<d1){d2=d1;d1=d;shade=h1(o+73.);}else d2=min(d2,d);}
   return 1.+k*((shade-.5)*.26-.17*(1.-smoothstep(.05,.22,sqrt(d2)-sqrt(d1))));}
+
+// a stream's stones, round and loose: shingle, fist-sized ones over it, here and there one as big as a head. much: 1 lies thick, towards 0 one here
+// and there. Brightness, how much of the ground they hide, and the way the surface leans (x, z)
+vec4 cobbles(vec2 p,float much,float px){
+  vec4 b=vec4(.72+.3*(vn(p*23.)-.5)*fd(.05,px),smoothstep(.45,.95,much),0.,0.);
+  for(int k=0;k<3;k++){float s=k==0?7.:k==1?3.2:1.3,on=fd(.8/s,px);if(on<=0.)continue;
+    vec2 q=p*s+float(k)*17.,c=floor(q);
+    for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 o=c+vec2(float(i),float(j));float h=h1(o+3.);if(h>(k==2?.4:.8)*much)continue;
+      float an=h*40.;vec2 v=q-o-.2-.6*vec2(h1(o),h1(o+31.)),e=vec2(v.x*cos(an)+v.y*sin(an),(v.y*cos(an)-v.x*sin(an))*1.35);
+      float d=length(e)/(.3+.25*h1(o+57.));
+      if(d<1.)b=mix(b,vec4((.75+.45*h1(o+73.))*(1.-.2*d*d*d),1.,normalize(v+1e-4)*d*d*.9),on);else b.x*=1.-.25*on*smoothstep(1.3,1.,d);}}
+  return b;}
 
 // A gravel road (generator.gd _wear_gravel; s the place across it, -1..1): two tracks packed smooth and pale by the wheels, coarse loose stones between them and
 // along the edges, where the grass comes in
@@ -407,6 +421,7 @@ vec2 duck_at(vec2 o,float R,float t,vec2 u,float k){  // a duck's place about it
 varying vec2 ditch_w;  // the ground in a ditch: how deep under a wet spring's water it lies, how readily it fills
 varying vec3 car_n;  // a car's paint and glass, and the ground in a ditch (generator.gd _ground): the evened-out normal (tools/car_smooth.py)
 varying float pig;  // g_pigment where the surface takes part, else 0
+varying vec3 thru;  // sunlight that comes out through leaves and grass from behind (Experiment, --pigment), as a share of the sun per colour
 varying vec3 cold;  // what the blue shade took from the sky light: light() gives it back where the sun shines
 varying vec3 glint;  // fragment() to light(): sun mirrored in dew and ears, there so that it goes out in shadow
 void vertex(){
@@ -534,6 +549,18 @@ float occl(vec3 P,vec3 N){
   if(y<-1.)return 0.;  // a wall of no house
   return max(hide(P.xz,n,y,.5),hide(P.xz,n,0.,0.)*(1.-smoothstep(0.,1.5,y)));}
 
+// 0 where a house stands between P and the sun: the shadow map cannot tell that from a crown's own shade, which leaves let light through.
+// shortcut: houses of this tile within 30 m, by their height over their own ground; march the shadow map if a hill is ever missed
+float house_free(vec3 P){
+  vec2 d=g_sun_dir.xz/max(length(g_sun_dir.xz),1e-3);float up=max(g_sun_dir.y,.02)/max(length(g_sun_dir.xz),1e-3);
+  for(int i=0;i<8;i++){float s=1.5+float(i*(i+2))*.45;vec2 u=(P.xz+d*s-ao_rect.xy)*ao_rect.zw;
+    if(ao_rect.z<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;
+    vec4 t=texelFetch(ao_map,ivec2(u*vec2(textureSize(ao_map,0))),0);
+    if(t.r>0.&&t.g<.995){float b=t.g/.99*51.2;b+=51.2*floor((P.y-b)/51.2+.5);if(b+t.r*25.5>P.y+up*s)return 0.;}}
+  return 1.;}
+
+#include "res://shaders/dab.gdshaderinc"
+
 float folds(vec3 P,vec3 N,float dist){  // soft, uneven vertical folds in fabric, faded out where they would shimmer
   vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float x=dot(P.xz,tg);
   return .9+.1*(.6*cos(x*31.+1.7*sin(x*7.3))+.4*cos(x*13.1+1.3))*fd(.2,dist*g_pxk);}
@@ -609,7 +636,7 @@ void fragment(){
   vec3 P=wp+g_o;float dist=length(wp-CAMERA_POSITION_WORLD);
   vec3 a=col.rgb;
   if(cls==28)a=cabin_surface(a,lp,abs(N*mat3(MODEL_MATRIX)),col.a);
-  glint=vec3(0.);pig=0.;cold=vec3(0.);bool tilled=false;
+  glint=vec3(0.);pig=0.;cold=vec3(0.);thru=vec3(0.);bool tilled=false;
   float wall=!instanced&&m>5&&m<9?((col.a>.75?1.:.5)-col.a)*25.+.25:0.;  // generator.gd _weathered: whole steps of neglect, and half a step on a façade
   if(!FRONT_FACING&&fract(wall)>.5){m=18;a=vec3(.902,.886,.847);}  // a façade's back face (alpha 2 % down, generator.gd _wall) is the room's wall
 #ifdef CUTOUT  // only the fence's own shader variant (main.gd) carries a discard
@@ -635,7 +662,8 @@ void fragment(){
     float ph=fract(TIME/3.),wa=1.-abs(2.*ph-1.);  // the flow carries the patterns downstream in two phases 1.5 s apart, each restarting while unseen
     vec2 w=mix(wsurf(P.xz-fl*fract(ph+.5)*3.,t),wsurf(P.xz-fl*ph*3.,t),wa);  // still water: both alike, as before
     wv=(w.x-.5)/length(vec2(wa,1.-wa))+.5;float rl=fd(.6,dist*g_pxk)*w.y;
-    a*=.8+.35*wv;a=mix(a,a*1.5+.03,rl*.6);}
+    a*=.8+.35*wv;a=mix(a,a*1.5+.03,rl*.6);
+    if(g_fjall>.5&&length(fl)>.02)a=mix(a,vec3(.40,.47,.47)*cobbles(P.xz+(wv-.5)*.12,1.,dist*g_pxk).x,.55);}  // clear and shallow over its stones, which shift a little as the water moves
   bool cur=m==1&&dot(col.rgb,vec3(1.))>.02;  // glass with curtains drawn behind it (their colour; generator.gd CURTAINS), black: see-through into a room
   if(m==1){float fo=folds(P,N,dist);
     a=col.a<g_win&&cur?vec3(.949,.831,.580)*(.55+.45*col.rgb)*fo:cur?col.rgb*fo*.8:vec3(.118,.141,.173);}  // lit share per preset; a lit curtain glows in its own colour
@@ -689,7 +717,7 @@ void fragment(){
   bool tree=m==12&&col.a>.955&&col.a<.995;  // a broadleaf tree's crown: its leaves fall (vertex()), it does not turn into brown twigs
   if(m==4&&col.a>2.5){int k=int(col.a-1.5);if(k>8)a=bark(k,col.rgb,lp,car_h,dist*g_pxk);else a=col.rgb*(.8+.4*vn3(P*6.));}
   if(m==12&&instanced&&abs(col.a-.8)<.02)a=mix(a,vec3(.6,.51,.32)*(.75+.5*h1(floor(P.xz*7.))),g_bare*.85);  // uncut grass withers to straw
-  else if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);
+  else if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(.62,.46,.7):vec3(1.))*(lu/.3),g_lm*(col.a<.91?.8:1.));
     if(tree){float au=smoothstep(0.,.2,g_leaf_a.r-g_leaf_a.g);  // autumn: maple orange, rowan red with its berries, oak brown, birch and aspen yellow
       a*=mix(vec3(1.),abs(col.a-.97)<.004?vec3(.66,.42,.28):abs(col.a-.96)<.004?vec3(.72,.36,.3):abs(col.a-.99)<.004?vec3(.55,.5,.4):vec3(.7,.78,.42),au);
       if(abs(col.a-.96)<.004)a=mix(a,vec3(.78,.09,.04),smoothstep(0.,.05,au)*step(.91,h3(floor(P*11.)))*fd(.09,dist*g_pxk));}  // dwarf birch (alpha .9) turns red, not yellow; evergreen hedges (alpha .92) stay as they are
@@ -724,11 +752,15 @@ void fragment(){
       vec3 n=normalize(vec3((t1-.5)*.9+.12*wind_k()*sin(TIME*2.1+col.b*40.),1.,(t2-.5)*.9));
       glint=vec3(1.,.9,.7)*col.a*col.a*(col.g>.5?1.:.35)*(1.2*pow(max(dot(-V,g_sun_dir),0.),8.)+9.*pow(max(dot(reflect(-V,n),g_sun_dir),0.),60.));}
     N=normalize(mix(N,vec3(0.,1.,0.),.7));}  // lit like the ground it grows from, not each blade its own facet
+  float bare=0.;
   if(m==10){float sd=shore(P.xz);if(sd<4.5){  // the waterline: wet earth, then sand and bare soil in patches up the bank; grass seldom grows into the water
-    float d=sd+(vn(P.xz*.55)-.5)*1.4+(vn(P.xz*2.1)-.5)*.5;  // a ragged edge
-    vec3 soil=mix(vec3(.42,.29,.18),vec3(.72,.58,.38),smoothstep(.45,.6,vn(P.xz*.13+3.)))*(.94+.12*h1(floor(P.xz*14.))*fd(.07,dist*g_pxk));  // brown earth or warm sand by stretch, finer grained than gravel
-    float bw=mix(.3,1.8,smoothstep(.25,.75,vn(P.xz*.07+9.)));  // a wide bare bank here, the grass down to the water there
-    a=mix(a,soil,1.-smoothstep(bw,bw+1.,d));a*=1.-.3*(1.-smoothstep(.2,1.,d));}}  // darker where it is wet
+    bool fj=g_fjall>.5;float up=P.y-texelFetch(g_level,ivec2((P.xz-g_shore_rect.xy)*g_shore_rect.zw*vec2(textureSize(g_level,0))),0).r;
+    float n=(vn(P.xz*.3)-.5)*.5+(vn(P.xz*2.1)-.5)*.35,w=smoothstep(.25,.75,vn(P.xz*(fj?.07:.03)+9.)),d=max(sd*.7,up*4.)+n;  // how far up the bank: by height, so the strip stays low on a steep one
+    if(fj){vec4 c=cobbles(P.xz,1.-smoothstep(.1+.4*w,.7+.9*w,d),dist*g_pxk);  // washed clean by the spring floods, and fewer stones up into the grass
+      a=mix(a,mix(vec3(.55,.55,.53),vec3(.56,.52,.46),vn(P.xz*.6))*c.x,c.y);N=normalize(N+vec3(c.z,0.,c.w)*c.y);bare=c.y;}
+    else{vec3 soil=mix(vec3(.27,.197,.13),vec3(.5,.4,.27),smoothstep(.45,.6,vn(P.xz*.05+3.)))*(.75+.5*vn(P.xz*5.))*(.9+.2*h1(floor(P.xz*14.))*fd(.07,dist*g_pxk));  // black-brown earth or sand by long stretches
+      bare=.9*(1.-smoothstep(.2+.3*w,.8+.5*w,d));a=mix(a,soil,bare);}
+    a*=1.-.3*(1.-smoothstep(.1,.5,d));}}  // darker where it is wet
   if(m==16)a=col.rgb*(.93+.07*h1(floor(P.xz*7.)));
   if(m==23){  // a car's paint (alpha: this car's dirtiness): a dusty or salty film, thickest low on the doors where the road splashes up, washed off by rain
     float lo=1.-smoothstep(.25,1.,lp.y),n=vn(lp.xz*vec2(2.3,1.1)+lp.y*1.7)*.6+vn(lp.xz*9.)*.4*fd(.1,dist*g_pxk);
@@ -834,39 +866,56 @@ void fragment(){
   float refl=max(m==3?.28+.12*wv:m==2?g_wet:m==11&&col.a<.75?g_wet*.6:0.,pud*.95);
   if(m==3&&dist>290.){float up=normalize(CAMERA_POSITION_WORLD-wp).y,F=mix(.72,.98,pow(1.-clamp(up,0.,1.),4.))*(1.-.8*step(.6,g_snow));refl=0.;keep=1.-F;  // open water further off than the scene is mirrored (post.gdshader mirror()): only the sky, by the same share
     ex=ex*keep+mix(g_sky_hor,g_sky_top,smoothstep(-.02,.5,up))*vec3(.9,.87,.8)*F;}
+  vec4 mk=vec4(0.);  // the mark of paint this pixel is in (dab())
   if(refl>0.){float r=min(max(refl*.45,pud*.7),.95);keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,down)*shine*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;VP[3]-=VP*vec4(g_o,0.);
+    bool dabs=g_pigment>0.;vec2 q=p;float qw=0.;vec3 qb=vec3(0.);  // the spot the lights below are mirrored at: this pixel, or the middle of its mark, so that a mark is one colour
+    if(dabs){mk=dab(P,wp-CAMERA_POSITION_WORLD,m==3?2.:1.);if(m==3)mk.w*=.55+.45*sin(TIME*2.3+h1(mk.xy)*40.);  // on water they come and go
+      if(mk.w>0.){vec4 C=VP*vec4(mk.x,P.y,mk.y,1.);q=(C.xy/max(C.w,.01)*.5+.5)*res;qw=mk.z/(dist*g_pxk)*1.3;float h=h1(mk.xy)-.5;qb=vec3(1.+.3*h,1.,1.-.5*h)*mk.w;q.x+=qw*2.*(fract(h*57.)-.5);}}  // some stray out of the streak
     if(g_lamp_i>0.)for(int i=0;i<24;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks
       vec4 M=VP*vec4(L[i].x,L[i].y-2.*LAMP_H,L[i].z,1.),B=VP*vec4(L[i].x,L[i].y-LAMP_H,L[i].z,1.);if(M.w<.5)continue;
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
-      float w=clamp(80./M.w,1.,7.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
-      ex+=g_lamp_col*g_lamp_i*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*step(.35,h1(vec2(p.y,float(i))))*.9;}
+      float w=max(clamp(80./M.w,1.,7.),qw),s=clamp((ub.y-q.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
+      ex+=g_lamp_col*g_lamp_i*g_fx*refl*exp(-pow((q.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*(dabs?qb:vec3(step(.35,h1(vec2(p.y,float(i))))))*.9;}
     if(g_lamp_i>.05)for(int i=0;i<SN;i++){  // and drawn out in the wet
       vec4 M=VP*vec4(SG[i].x,SG[i].y-2.*SG[i].w,SG[i].z,1.),B=VP*vec4(SG[i].x,SG[i].y-SG[i].w,SG[i].z,1.);if(M.w<.5)continue;
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
-      float w=clamp(SH[i].w*9./M.w,1.,12.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
-      ex+=SH[i].rgb*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*step(.35,h1(vec2(p.y,float(i)+80.)))*.7;}
+      float w=max(clamp(SH[i].w*9./M.w,1.,12.),qw),s=clamp((ub.y-q.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
+      ex+=SH[i].rgb*g_fx*refl*exp(-pow((q.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*(dabs?qb:vec3(step(.35,h1(vec2(p.y,float(i)+80.)))))*.7;}
     for(int i=0;i<4;i++){if(TL[i].y<0.)continue;
       vec4 M=VP*vec4(TL[i].x,TL[i].y-2.*TAIL_H,TL[i].z,1.),B=VP*vec4(TL[i].x,TL[i].y-TAIL_H,TL[i].z,1.);if(M.w<.5)continue;
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
-      float w=clamp(30./M.w,1.,4.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
-      ex+=tail_col*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*step(.3,h1(vec2(p.y,float(i)+40.)))*1.2;}}
+      float w=max(clamp(30./M.w,1.,4.),qw),s=clamp((ub.y-q.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
+      ex+=tail_col*g_fx*refl*exp(-pow((q.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*(dabs?qb:vec3(step(.3,h1(vec2(p.y,float(i)+40.)))))*1.2;}}
   if(m==10&&g_dew>.01&&N.y>.9&&!tilled){  // dew: small round drops on the grass, each a tiny mirror of its own tilt, so they twinkle as you move where the sun lines up
     vec2 dq=P.xz*30.,dc=floor(dq);float dh=h1(dc+7.),dh2=h1(dc+13.);
     float drop=step(.7,dh)*(1.-smoothstep(.2,.4,length(dq-dc-.5+(vec2(dh2,fract(dh*31.))-.5)*.3)));
     vec3 Rd=reflect(-normalize(CAMERA_POSITION_WORLD-wp),normalize(vec3((dh-.85)*2.8,1.,(dh2-.5)*1.4)));
     glint=vec3(1.,.98,.92)*drop*pow(max(dot(Rd,g_sun_dir),0.),50.)*g_dew*3.*fd(.05,dist*g_pxk)/max(a,vec3(.05));}
+  int blade=m==24&&col.g<.5?int(col.r*16.):0;
+  if(g_pigment>0.&&g_sun_dir.y>0.&&g_sun.r>.01&&(m==10&&N.y>.7&&!tilled||blade>7&&blade<12)){  // grass is waxy and shines toward the sun even when dry (Experiment): a muted path over the lawn, faintly in the same marks; each blade near you by itself
+    vec3 V=normalize(wp-CAMERA_POSITION_WORLD);float toward=dot(normalize(V.xz),normalize(g_sun_dir.xz+1e-4));
+    if(toward>.5){float el=-V.y-g_sun_dir.y,b=blade>0?col.a*(.5+fract(col.b*17.3)):.75+.5*dab(P,V*dist,1.).w;
+      float k=pow(toward,18.)*exp(-el*el*5.)*(1.-g_sun_dir.y)*b*2.4;  // as wide as the blades lean, and drawn out from the sun to your feet
+      k*=smoothstep(.84,.93,a.g/max(a.r,.01))*(1.-bare)*(1.-bare)*(1.-g_snow);  // bare earth, sand and stones do not
+      glint+=vec3(1.,.93,.6)*k;}}
   float gs=(m==15||m==1)&&!emis?.9:cls==23?.4:m==2?refl:0.;  // glossy: the sun in glass, car paint and wet road; it glows (post.gdshader's bloom)
   if(gs>.01&&g_sun_dir.y>0.){vec3 Vg=normalize(CAMERA_POSITION_WORLD-wp),Rg=reflect(-Vg,N);
     float cs=1.-.8*cloud(P.xz+g_sun_dir.xz*(DECK-P.y)/max(g_sun_dir.y,.08),.12);
     float gp=pow(max(dot(Rg,g_sun_dir),0.),m==2?24.:cls==23?60.:150.)*(m==2?.6+.8*vn(P.xz*1.7):1.);
-    ex+=g_sun*gs*gp*cs*(1.-occl(P,N))*3.;}
+    if(m==2&&g_pigment>0.)gp=max(gp*.2,pow(max(dot(reflect(normalize(vec3(mk.x,P.y,mk.y)-g_o-CAMERA_POSITION_WORLD),normalize(vec3(h1(mk.xy)-.5,8.,h1(mk.yx)-.5))),g_sun_dir),0.),40.)*mk.w*1.1);  // the sun in the same marks, each with a tilt of its own
+    ex+=(m==2&&g_pigment>0.?g_sun*vec3(1.15,.95,.62):g_sun)*gs*gp*cs*(1.-occl(P,N))*3.;}
   if(m==18)keep*=smoothstep(145.,115.,dist);  // past the sun's shadow distance (main.gd) rooms would be sunlit through their walls
   vec3 as=a;  // what the sky light paints with
   if(g_pigment>0.&&!emis&&m!=1&&m!=3&&m!=15&&m!=18&&cls!=28){
     pig=g_pigment;
     vec3 blue=mix(g_amb,g_sky_top,.6);
     as=pigment(a,blue,pig*.65*(1.-.75*g_snow)*min(dot(g_sun,vec3(.3,.59,.11)),1.));}  // no sun, no blue shade: overcast stays as it is; over snow the shade is blue already
+  if(g_pigment>0.&&g_sun_dir.y>0.&&g_sun.r>.01&&(m==12||m==5||m==24)&&!(m==24&&col.g>.5)){  // leaves and grass with the sun behind them
+    vec3 V=normalize(wp-CAMERA_POSITION_WORLD);float toward=max(dot(V,g_sun_dir),0.);
+    float rim=1.-abs(dot(tree?normalize(lp+vec3(0.,.001,0.)):N,V));  // thin at a clump's edge, dense in its middle
+    float k=m==24?col.a*1.6*toward*toward*toward:(.3*max(-dot(N,g_sun_dir),0.)+toward*toward*toward*toward*(.25+.95*rim*rim))*(tree?1.4:m==5?.4:m==12&&col.a<.91&&col.a>.89?.12:.7);  // a spruce or a hedge is dense, the fjäll's scrub (fjall_generator.gd _scrub) a mat you look down on
+    if(k>.01)thru=vec3(1.45,1.2,.4)*k*g_pigment*(1.-g_snow)*house_free(P);}
   float grit=pig>0.&&m>5&&m<9&&abs(N.y)<.5?clamp(pow(max(dot(a,vec3(.3,.59,.11)),.01)/max(dot(plain,vec3(.3,.59,.11)),.01),1.2),.6,1.3):1.;  // a wall's stains and bricks drawn harder in the sun, or its strength washes them out
   ALBEDO=emis?vec3(0.):a*keep*grit;  // engine lights (sun, Forward+ lamps) land on ALBEDO; keep scales them like 04's mix()
   if(cls==28&&abs(col.a-.98)<.009)ALBEDO=vec3(0.);  // a car's lining: the sun would leak in where it lies close under the roof
@@ -886,6 +935,7 @@ void light(){
     float cs=1.-.8*cloud(wp.xz+g_o.xz+g_sun_dir.xz*(DECK-wp.y)/max(g_sun_dir.y,.08),.12);
     vec3 s=g_sun*(nl+glint)*ATTENUATION*cs;
     if(pig>0.){vec3 a=max(ALBEDO,vec3(1e-3));s=(s*pigment(a,g_sun,pig*.75)+cold*smoothstep(0.,.2,nl)*ATTENUATION*cs)/a;}
+    s+=g_sun*thru*mix(ATTENUATION,1.,.55)*cs;  // through the crown's own shade
     DIFFUSE_LIGHT+=s;}
   else{vec3 l=LIGHT_COLOR*ATTENUATION*(nl*1.7+.12)*g_lamp;  // lamps and tail lamps: engine spot/omni lights, 04's falloff shape
     if(LIGHT_COLOR.g>.4*LIGHT_COLOR.r){  // sodium street lamp: near-monochrome, so surface colour mostly turns to brightness (red tail lamps keep colour)

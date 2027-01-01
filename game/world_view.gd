@@ -701,7 +701,9 @@ func fountain(q: Vector2) -> Vector3:  # the nearest fountain's foot, INF if the
 func _apply_water(r: Array) -> void:  # [Image or null, rect, flow Image or null, its rect] from _water_image
 	RenderingServer.global_shader_parameter_set("g_flow_rect", r[3])
 	RenderingServer.global_shader_parameter_set("g_shore_rect", r[1] if r[0] else Vector4.ZERO)
-	if r[0]: RenderingServer.global_shader_parameter_set("g_shore", ImageTexture.create_from_image(r[4]))
+	if r[0]:
+		RenderingServer.global_shader_parameter_set("g_shore", ImageTexture.create_from_image(r[4][0]))
+		RenderingServer.global_shader_parameter_set("g_level", ImageTexture.create_from_image(r[4][1]))
 	if r[2]: RenderingServer.global_shader_parameter_set("g_flow", ImageTexture.create_from_image(r[2]))
 	if r[0] == null:
 		post.set_shader_parameter("water_rect", Vector4.ZERO)
@@ -822,11 +824,12 @@ static func _ao_image(W: Dictionary, g: WorldGenerator) -> Array:  # [Image or n
 
 
 # how far the ground is from the water, 0 in it to 1 at SHORE_M and beyond, on the water image's grid: world.gdshader draws wet earth and
-# sand along the waterline from it. Only the pixels within SHORE_M of the water's edge pixels are measured, so it stays cheap
-static func _shore_image(water: Image, cell: float) -> Image:
+# sand along the waterline from it. And the height of the water nearest to it, so that the strip stays low on a steep bank. Only the pixels within SHORE_M of the water's edge pixels are measured, so it stays cheap
+static func _shore_image(water: Image, cell: float) -> Array:
 	var w := water.get_width()
 	var h := water.get_height()
 	var hs := water.get_data().to_float32_array()  # FORMAT_RF
+	var level := hs.duplicate()
 	var wet := PackedByteArray()
 	wet.resize(w * h)
 	for i in w * h: wet[i] = 1 if hs[i] > -999.0 else 0
@@ -845,11 +848,13 @@ static func _shore_image(water: Image, cell: float) -> Image:
 					var j := i + dz * w + dx
 					if wet[j]: continue
 					var m := sqrt(float(dx * dx + dz * dz)) * cell
-					if m < d[j]: d[j] = m
+					if m < d[j]:
+						d[j] = m
+						level[j] = hs[i]
 	var px := PackedByteArray()
 	px.resize(w * h)
 	for i in w * h: px[i] = roundi(d[i] / SHORE_M * 255.0)
-	return Image.create_from_data(w, h, false, Image.FORMAT_R8, px)
+	return [Image.create_from_data(w, h, false, Image.FORMAT_R8, px), Image.create_from_data(w, h, false, Image.FORMAT_RF, level.to_byte_array())]
 
 
 # which way and how fast the rivers and streams run, on a grid, so world.gdshader drifts the water's patterns downstream: each pixel takes its

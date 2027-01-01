@@ -40,7 +40,7 @@ const Crops := preload("res://world/crops.gd")
 const SEASONS := [
 	{name = "Sommar", heat = 0, dirt = 0.35, day = 186},
 	{name = "Sensommar", heat = 0, dirt = 0.4, leaf = 0.1, litter = 0.1, day = 232, dn = -17, fgrass = "#a8984a", fgm = .5, grass = "#a09a48", gm = .35, la = "#b4a040", lb = "#6a7a2a", lm = .3, ramps = [["#6a6a2a", "#9a9640", "#c8b85a"]]},
-	{name = "Höst", heat = 0.3, dirt = 0.55, leaf = 1.0, litter = 0.6, day = 274, dn = -22, fgrass = "#b8622c", fgm = .7, grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
+	{name = "Höst", heat = 0.3, dirt = 0.55, leaf = 1.0, litter = 0.6, day = 274, dn = -22, fgrass = "#946a42", fgm = .6, grass = "#ac8a3a", gm = .65, la = "#e0782a", lb = "#d4a634", lm = 1.0, ramps = [["#5a2a16", "#8a4a22", "#b0702c", "#d0702c", "#f0a040", "#f8d070"]]},
 	{name = "Senhöst", heat = 0.6, dirt = 0.7, leaf = 0.5, litter = 1.0, day = 305, dn = -30, fgrass = "#8a6240", fgm = .85, grass = "#7a6a46", gm = .7, la = "#8a5a30", lb = "#6a4a2c", lm = 1.0, bare = .55, ramps = [BROWN]},
 	{name = "Första snön", heat = 0.9, dirt = 0.85, leaf = 0.1, litter = 0.4, day = 329, dn = -36, fsnow = .6, grass = "#6a5e44", gm = .7, la = "#6a4a2c", lb = "#5a4434", lm = 1.0, bare = .9, snow = .4, fall = .35, ramps = [BROWN, SNOWR]},
 	{name = "Vinter", heat = 1.0, dirt = 1.0, day = 20, grass = "#6a5e44", gm = .7, bare = 1.0, snow = 1.0, fall = .5, ramps = [["#9aa0ac", "#c4c8d0", "#eef0f4"]]},
@@ -719,6 +719,7 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("g_dew", (1.0 - S.get("snow", 0.0)) * smoothstep(2.0, 4.5, state.hour) * (1.0 - smoothstep(7.5, 10.0, state.hour)) * (1.0 - smoothstep(.5, .85, state.cover)) * (1.0 - clampf(state.precip * 3.0, 0.0, 1.0)))  # clear, mild mornings, not in snow or rain
 	var hot: float = 0.0 if fjall else S.hot
 	RenderingServer.global_shader_parameter_set("g_hot", hot * smoothstep(10.0, 13.0, state.hour) * (1.0 - smoothstep(16.0, 19.0, state.hour)) * (1.0 - smoothstep(.3, .7, state.cover)) * (1.0 - clampf(state.precip * 3.0, 0.0, 1.0)))
+	RenderingServer.global_shader_parameter_set("g_fjall", float(fjall))  # stones, not earth, by its water and under its streams
 	RenderingServer.global_shader_parameter_set("g_dirt", S.get("dirt", .4))  # cars: dust, mud, road salt
 	RenderingServer.global_shader_parameter_set("g_puddle", moist)  # standing water on roads and gravel (world.gdshader)
 	RenderingServer.global_shader_parameter_set("g_ditch", ditches(S))

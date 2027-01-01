@@ -11,6 +11,7 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 #define NP 88
 
 global uniform float g_pigment;
+global uniform float g_pxk;
 global uniform vec3 g_o;  // what is drawn lies this far from its place in the world (main.gd _near_zero); here everything is in the world's places
 global uniform float g_cover;
 global uniform vec2 g_wind;
@@ -158,6 +159,7 @@ vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)
 // the scene colour of one pixel: sky and clouds, or the lit surface with its rim and haze (dist: its distance)
 // still water mirrors the scene: the view ray bounced off a slightly rippled surface, marched through the depth buffer in growing steps;
 // what it misses (off screen or into the sky) is the sky's gradient. The river's own sky tint and lamp streaks stay in world.gdshader.
+#include "res://shaders/dab.gdshaderinc"
 vec2 flow(vec2 q){  // m/s the river runs at q, as world.gdshader
   vec2 u=(q-g_flow_rect.xy)*g_flow_rect.zw;
   return g_flow_rect.z>0.&&u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.?(textureLod(g_flow,u,0.).rg-.5)*3.*(1.-step(.6,g_snow)):vec2(0.);}
@@ -166,11 +168,32 @@ float drops(vec2 q,float t){  // raindrops ringing out on still water: in each 0
   vec2 c=floor(q*2.);float h=h1(c),ph=fract(t*1.1+h);vec2 o=(c+.2+.6*vec2(h1(c+3.1),h1(c+7.7)))*.5;
   return (1.-smoothstep(0.,.02,abs(length(q-o)-ph*.22)))*(1.-ph)*step(h1(c+1.3),.7);}
 float foam(vec2 q,vec2 fl,float k){vec2 u=q*3.6+vec2(31.,17.);return smoothstep(k,k+.05,max(vn(u),vn(u-fl*1.1)))*smoothstep(.3,.6,vn(q*.23));}  // flecks drawn out along the current, gathered in drifts
+// The slope of the waves at q (Experiment, --pigment): three lengths running with the wind and a little across it, at half a real wave's pace, bent and
+// gathered by noise so that no two crests are alike; far: metres of water a pixel spans there, over which the short ones even out
+vec2 waves(vec2 q,float t,float far){
+  float sp=length(g_wind),a=sp>.1?atan(g_wind.y,g_wind.x):.6;vec2 s=vec2(0.);
+  float w=vn(q*.21+t*.03)*9.+vn(q*.6-t*.05)*4.,lull=.35+1.3*vn(q*.07-g_wind*t*.02);
+  for(int i=0;i<3;i++){float l=i==0?3.4:i==1?1.5:.7,k=6.283/l,b=a+(i==0?.1:i==1?.75:-.6);vec2 d=vec2(cos(b),sin(b));
+    s+=d*cos(dot(q,d)*k-.5*sqrt(9.81*k)*t+w*(1.+float(i)*.6))/(1.+far/l*.6);}
+  return s*.045*lull*clamp(sp/5.,.35,1.5);}
+// the water's height at wu, smooth between the grid's wet cells: by the nearest cell alone the test for water has to be so wide that the low
+// edge of a bank mirrored the sky, in teeth as long as a cell
+float level(vec2 wu){
+  vec2 u=wu*vec2(textureSize(water,0))-.5,f=fract(u);vec2 o=vec2(0.);
+  for(int i=0;i<4;i++){ivec2 d=ivec2(i&1,i>>1);float h=texelFetch(water,ivec2(floor(u))+d,0).r;vec2 w=mix(1.-f,f,vec2(d));if(h>-999.)o+=vec2(h,1.)*(w.x*w.y+1e-4);}
+  return o.x/max(o.y,1e-6);}
 vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,float zo,float t,int steps){
   vec3 V=normalize(P-cam);
   vec2 fl=flow(P.xz);float ph=fract(t/3.),wa=1.-abs(2.*ph-1.);  // the ripples drift downstream as world.gdshader's patterns do
   vec2 rp=mix(ripple(P.xz-fl*fract(ph+.5)*3.,t),ripple(P.xz-fl*ph*3.,t),wa)/length(vec2(wa,1.-wa));
-  vec3 R=reflect(V,normalize(vec3(rp.x*.07,1.,rp.y*.07)));R.y=abs(R.y);  // at a grazing angle a ripple would turn the ray down, and the lake mirrored its own brown
+  vec3 N=normalize(vec3(rp.x*.07,1.,rp.y*.07));vec4 m=vec4(0.);float hm=.5,body=0.,on=0.;  // on: how far this pixel belongs to its stroke, which dissolves into the mirror as it goes
+  if(g_pigment>0.&&g_snow<.6){  // in long flat strokes, each of them mirroring one thing: the water drifts with the wind, a river with its current, where a stroke lasts 3 s
+    bool runs=length(fl)>.02;float life=fract(t/3.+h1(floor(P.xz/1.7)));vec2 of=runs?fl*(life-.5)*3.:g_wind*t*.03;
+    m=dab(vec3(P.x-of.x,P.y,P.z-of.y),P-cam,2.4);hm=h1(m.xy);m.xy+=of;on=m.w>0.?runs?smoothstep(0.,.45,sin(life*3.1416)):1.:0.;m.w*=on;
+    float d=length(P-cam);vec2 q=mix(P.xz,m.xy,on),g=waves(q,t,d*d*g_pxk/max(cam.y-P.y,.5));
+    V=normalize(vec3(q.x,P.y,q.y)-cam);
+    N=normalize(vec3(rp.x*.05-g.x,1.,rp.y*.05-g.y));body=clamp(dot(N.xz,-V.xz)*7.,-1.,1.);}
+  vec3 R=reflect(V,N);R.y=abs(R.y);  // at a grazing angle a ripple would turn the ray down, and the lake mirrored its own brown
   vec3 rc=mix(sky_hor,sky_top,smoothstep(-.02,.5,R.y));
   float s=.3;bool sk=true;
   for(int i=0;i<steps;i++){vec3 q=P+R*s;vec4 h=VP*vec4(q,1.);if(h.w<=0.)break;
@@ -179,8 +202,14 @@ vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,floa
     if(!sky(dq)){vec3 H=WPOS(qu,dq);float ls=length(H-cam),lq=length(q-cam);if(H.y>P.y+.1+lq*.003&&lq>ls&&lq-ls<s*.4+.3){rc=texture(scr,qu).rgb;sk=false;break;}}
     s*=24./float(steps)*.3+1.;}  // 24 steps reach ~150 m; fewer steps stride further; the water itself (H.y) is no hit: far off a pixel spans half a metre of it
   if(sk&&aurora>0.)rc+=northern(R,t,8,.5);
-  if(sk)rc+=sun_col*sun_i*pow(max(dot(R,sun_dir),0.),150.)*4.*(.6+.8*vn(P.xz*2.5+vec2(t*.4,0.)));  // the sun on the ripples: glints that glow
+  if(sk&&sun_i>0.){float g=pow(max(dot(R,sun_dir),0.),150.)*4.*(.6+.8*vn(P.xz*2.5+vec2(t*.4,0.)));  // the sun on the ripples: glints that glow
+    if(g_pigment>0.){float h=hm;  // in marks of paint, each a small mirror with a tilt of its own, that come and go
+      g*=.12;if(m.w>0.)g=max(g,pow(max(dot(reflect(normalize(vec3(m.x,P.y,m.y)-cam),normalize(vec3(h-.5,7.,fract(h*57.)-.5))),sun_dir),0.),150.)*3.*m.w*max(.55+.45*sin(t*2.3+h*40.),0.));}
+    rc+=sun_col*sun_i*g;}
   float F=mix(water_mirror,.98,pow(1.-clamp(-V.y,0.,1.),4.))*(1.-.8*step(.6,g_snow));  // Fresnel: more mirror toward the far bank; frozen and snowed over in deep winter (world.gdshader)
+  if(g_pigment>0.){F*=1.-.38*max(body,0.);c*=mix(vec3(1.),vec3(.8,1.02,1.2),max(body,0.));  // the side of a wave toward you shows the deep water, the far side the sky
+    rc*=(1.+.14*max(-body,0.))*(vec3(1.)+(hm-.5)*vec3(.26,.02,-.22)*on);  // and no two strokes are quite one colour:
+    float ac=on*.27;rc=mix(rc,sky_hor*1.12,ac*step(.84,hm));rc=mix(rc,sky_top*vec3(1.12,.95,1.15),ac*step(hm,.16));}  // some hold the sky's warm edge, some its cool height
   vec3 o=mix(c,rc*vec3(.9,.87,.8),F);  // it browns what it mirrors a little
   float sp=length(fl),k=mix(.86,.74,smoothstep(.3,1.3,sp));  // flecks of foam ride the current, more in fast water: what shows the flow, as the mirror stands still
   float fo=mix(foam(P.xz-fl*fract(ph+.5)*3.,fl,k),foam(P.xz-fl*ph*3.,fl,k),wa)*smoothstep(.08,.3,sp)*smoothstep(70.,25.,length(P-cam));
@@ -240,7 +269,7 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
     vec3 P=WPOS(uv,d);dist=length(P-cam);
     c=texture(scr,uv).rgb;
     if(water_rect.z>0.&&dist<300.){vec2 wu=(P.xz-water_rect.xy)*water_rect.zw;
-      if(wu.x>0.&&wu.x<1.&&wu.y>0.&&wu.y<1.&&abs(textureLod(water,wu,0.).r-P.y)<.1+dist*.003)c=mirror(c,P,uv,IP,IV,VP,cam,zk,zo,t,steps);}
+      if(wu.x>0.&&wu.x<1.&&wu.y>0.&&wu.y<1.&&abs(textureLod(water,wu,0.).r-P.y)<.1+dist*.003&&P.y-level(wu)<.025+dist*.0008)c=mirror(c,P,uv,IP,IV,VP,cam,zk,zo,t,steps);}
     bool emis=dot(c,vec3(.3,.59,.11))>.7;  // lit windows (and lamp cores) keep more colour through the haze
     vec2 uu=uv+vec2(0.,UP/res.y);float du=texture(dep,uu).x;  // rim: the top edge of every silhouette catches the sky
     if(sky(du)||length(WPOS(uu,du)-cam)>dist*1.25+2.)c+=mix(sky_hor,sun_col,.5*sun_i)*.3*fx;
