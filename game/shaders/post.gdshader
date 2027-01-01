@@ -156,6 +156,35 @@ vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)
 // world position of a pixel at a depth (uses IP, IV, zk, zo from the scope it is used in)
 #define WPOS(uv,d) (IV*vec4((IP*vec4((uv)*2.-1.,(d)*zk+zo,1.)).xyz/(IP*vec4((uv)*2.-1.,(d)*zk+zo,1.)).w,1.)).xyz
 
+// puff: how much cloud there is, blended stroke by stroke (read at a way between two strokes, thin clouds became flashes of lightning), and how far it faces the sun
+vec2 puff(vec3 cam,vec3 rd){vec2 w=cam.xz+rd.xz/max(rd.y,.035)*(DECK-cam.y);float n=smoothstep(.15,.55,cloud(w,.09));
+  return vec2(n*smoothstep(0.,.18,rd.y),n>0.?clamp(.6+1.2*(n-smoothstep(.15,.55,cloud(w+normalize(sun_dir.xz+1e-4)*130.,.09))),0.,1.):.5);}
+// The strokes of paint the sky has along rd (Experiment, --pigment): the direction whose colour the pixel takes, which is the middle of the stroke on top,
+// and over its feathered edge a way between that and the one under it, so the sky is still worked out only once for a pixel.
+// They lie on the sky, not on the screen: rows of cells by height, one stroke each, a few cells long and overlapping. They bend round the sun, by night round
+// the moon, so one sees where it stands behind the clouds too; further off and under a grey sky they lie level, more unruly before a shower.
+// tone: the paint's own shade and its bristles; spice: how much of the horizon's warmth, of the height's blue, and how pale by the sun
+vec3 brush(vec3 cam,vec3 rd,float fov,out vec3 tone,out vec3 spice,out vec2 pf){
+  float z=exp2(ceil(log2(fov*.0225)))*1.15,el=asin(clamp(rd.y,-1.,1.)),az=atan(rd.z,rd.x),wild=mix(.5,.2,g_cover)+1.1*bank.z;vec3 src=sun_dir.y>-.12?sun_dir:moon_dir;  // they straighten out at dusk before they turn to the moon
+  float day=smoothstep(-.12,.1,sun_dir.y),len=mix(.95,mix(1.4,1.75,g_cover),day),wid=mix(.4,.5,day);
+  vec3 m[2]=vec3[](rd,rd),k[2]=vec3[](vec3(0.),vec3(0.));float pile[2]=float[](0.,0.);  // 0 the stroke on top, 1 the one under it; k: along and across it, how thick the paint is there
+  for(int j=-2;j<3;j++){float row=floor(el/z)+float(j),n=max(floor(6.28319*cos((row+.5)*z)/z),3.),a0=floor((az/6.28319+.5)*n);
+    for(int i=-2;i<3;i++){vec2 id=vec2(mod(a0+float(i),n),row);float h=h1(id+3.),h2=h1(id+17.),h3=.02+.98*h1(id+41.);if(h3<=pile[1])continue;
+      float ca=((id.x+.5+(h-.5)*.8)/n-.5)*6.28319,ce=(row+.5+(h2-.5)*.8)*z,da=az-ca;da-=6.28319*floor(da/6.28319+.5);
+      vec2 v=vec2(da*cos(el),el-ce)/z;if(dot(v,v)>len*len*1.3)continue;
+      vec3 C=vec3(cos(ce)*cos(ca),sin(ce),cos(ce)*sin(ca)),east=vec3(-sin(ca),0.,cos(ca));
+      vec2 t=vec2(dot(src,east),dot(src,cross(east,C))),u=normalize(vec2(-t.y,t.x)+1e-4);u*=u.x<0.?-1.:1.;
+      u=normalize(mix(vec2(1.,0.),u,smoothstep(.45,.9,dot(C,src)-.35*g_cover*day)*smoothstep(0.,.06,abs(sun_dir.y+.12)))+vec2(0.,(fract(h*29.)-.5)*wild));
+      vec2 q=vec2(dot(v,u),dot(v,vec2(-u.y,u.x)));q.y+=q.x*q.x*.25*(h2-.5);
+      float a=1.-smoothstep(.5,1.,length(q/vec2(len,wid))+(vn(vec2(q.x*2.5,q.y*11.)+id*7.)-.5)*.25);if(a<=0.)continue;
+      if(h3>pile[0]){pile[1]=pile[0];m[1]=m[0];k[1]=k[0];pile[0]=h3;m[0]=C;k[0]=vec3(q,a);}
+      else{pile[1]=h3;m[1]=C;k[1]=vec3(q,a);}}}
+  vec3 mid=rd;tone=vec3(1.);spice=vec3(0.,0.,.5);pf=k[0].z<1.&&k[1].z<1.?puff(cam,rd):vec2(0.);
+  for(int i=1;i>=0;i--){float w=k[i].z,l=pile[i],a=fract(l*37.);if(w<=0.||(i==1&&k[0].z>=1.))continue;mid=mix(mid,m[i],w);pf=mix(pf,puff(cam,m[i]),w);
+    spice=mix(spice,vec3(smoothstep(.2,0.,a),smoothstep(.8,1.,a),fract(l*53.)),w);
+    tone=mix(tone,(1.+.11*(l-.5)+.04*(fract(l*71.)-.5)*vec3(1.,-.6,.4))*(1.+.05*(vn(vec2(k[i].x*1.5,k[i].y*14.)+l*90.)-.5)+.025*clamp(k[i].y*3.,-1.,1.)),w);}
+  return normalize(mid);}
+
 // the scene colour of one pixel: sky and clouds, or the lit surface with its rim and haze (dist: its distance)
 // still water mirrors the scene: the view ray bounced off a slightly rippled surface, marched through the depth buffer in growing steps;
 // what it misses (off screen or into the sky) is the sky's gradient. The river's own sky tint and lamp streaks stay in world.gdshader.
@@ -230,12 +259,16 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
   vec3 rd=normalize(WPOS(uv,.5)-cam);
   float sun_up=max(dot(rd,sun_dir),0.);vec3 c;clean=0.;
   if(sky(d)){
+    vec3 see=rd,tone,spice;vec2 pf;bool oil=g_pigment>0.&&steps>20;if(oil){rd=brush(cam,rd,abs(IP[1][1]),tone,spice,pf);sun_up=max(dot(rd,sun_dir),0.);}  // out of focus (steps 8) the strokes melt together
     float y=rd.y;float k=smoothstep(-.02,.5,y),warm=clamp((sky_hor.r-sky_hor.b)*3.,0.,1.);
     c=mix(sky_hor,sky_top,mix(vec3(k),vec3(k*k,k,sqrt(k)),warm));  // under a warm horizon red leaves last and blue comes first, so the way up goes through rose, not grey
     vec2 cq=rd.xz/max(y,.035);  // flat deck: the sky ray meets it DECK metres up, so clouds stretch into streaks toward the horizon
-    float cl=cloud(cam.xz+cq*(DECK-cam.y),0.)*smoothstep(0.,.18,y);
+    float cl=oil?pf.x:cloud(cam.xz+cq*(DECK-cam.y),0.)*smoothstep(0.,.18,y);
     vec3 cc=mix(sky_hor*1.08,sun_col*.8+sky_hor*.4,pow(sun_up,14.)*sun_i*glare)*(1.-.18*g_cover*cl);  // heavy cover darkens underneath
-    c=mix(c,cc,cl*mix(.55,.9,g_cover));
+    if(oil)cc*=mix(vec3(.82,.87,.97),vec3(1.07,1.04,1.),pf.y);  // warm on the side toward the sun, cool on its back
+    c=mix(c,cc,cl*mix(oil?.75:.55,.9,g_cover));
+    if(oil)c=mix(mix(c,mix(sky_hor*1.06,sun_col*.7+sky_hor*.4,sun_up*sun_up*sun_i*.6),spice.x*.16),sky_top,spice.y*.16)*tone;  // broken colour: a few strokes of the horizon's warmth or the height's blue among the others
+    vec3 mid=rd;rd=see;
     if(stars>0.&&y>0.){  // stars: ~1300 points on the celestial sphere, one cell each, a pixel across, turning with the night; the Milky Way a faint band
       vec3 e=sky_m*rd;float px=2.*abs(IP[1][1])/res.y,S=70.;vec3 q=e*S,ci=floor(q);
       float hs=h1(ci.xz*2.1+ci.y*9.7+31.);
@@ -260,9 +293,10 @@ vec3 shade(vec2 uv,float d,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float UP,vec2 res,fl
         vec3 mcol=(vec3(1.,.96,.86)*alb*lit*1.3+vec3(.5,.6,.8)*.05)*mix(1.,.8,r2);
         c=mix(c,mcol,edge);clean=max(clean,edge);}
       c+=vec3(.8,.86,1.)*pow(max(mc,0.),500.)*.25*full*vis;}}
-    float bk=bank_at(rd);if(bk>0.){c=mix(c,bank_col(rd,sun_up),bk*.94);clean*=1.-bk;}
+    float bk=bank_at(mid);if(bk>0.){c=mix(c,bank_col(mid,sun_up)*(oil?tone:vec3(1.)),bk*.94);clean*=1.-bk;}
     if(bow>0.&&(bk>0.||g_rain>0.))c+=rainbow(rd)*.17*bow*max(bk,min(g_rain*1.2,1.)*.8);
     c+=sun_col*sun_i*glare*(pow(sun_up,80.)*.5+pow(sun_up,16.)*.08)*(1.-cl*mix(.55,.9,g_cover))*(1.-bk);  // the disc behind the deck
+    if(oil)c=mix(c,min(c,mix(vec3(1.05,.94,.66),vec3(1.1,1.05,.86),spice.z)),smoothstep(.85,.97,sun_up));  // round the disc yellow on yellow, not one white hole
     dist=1e4;
     if(mist>0.){float fm=1.-exp(-mist_tau(cam,rd,dist)+mist_tau(cam,rd,40.));c=mix(c,mist_col(cam,rd,dist,sun_up),floor(fm*6.+.5)/6.);}  // the far mist only, so its top lies along the horizon and not as a veil round the walker
   }else{
@@ -312,7 +346,7 @@ void fragment(){
   vec2 uv0=(p+.5)/res,uv=(vec2(clamp(p.x+jx,0.,res.x-1.),p.y)+.5)/res;
   float d0=texture(dep,uv0).x,dj=texture(dep,uv).x;
   bool same;
-  if(sky(d0))same=sky(dj)&&stars<=0.&&dot(normalize(WPOS(uv0,.5)-cam),moon_dir)<.999;  // no strokes on a starry sky or round the moon: they tear small discs
+  if(sky(d0))same=sky(dj)&&g_pigment<=0.&&stars<=0.&&dot(normalize(WPOS(uv0,.5)-cam),moon_dir)<.999;  // no strokes on a starry sky or round the moon: they tear small discs
   else{float l0=length(WPOS(uv0,d0)-cam);vec3 e=abs(texture(scr,uv).rgb-texture(scr,uv0).rgb);same=!sky(dj)&&max(e.r,max(e.g,e.b))<.12&&abs(length(WPOS(uv,dj)-cam)-l0)<.03*l0+.05;}
   if(!same)uv=uv0;
   float d=texture(dep,uv).x;
@@ -334,7 +368,7 @@ void fragment(){
         if(lo<tm)for(int i=int(sqrt(lo/tm)*12.);i<=int(sqrt(min(hi/tm,1.))*11.99);i++)sh[i]=1.;}
       ap=a;lp=l;}
     lit=12.;for(int i=0;i<12;i++)lit-=sh[i];lit=floor(lit/2.+.5)/6.;}  // six clean bands, never dithered
-  float clean,other;
+  float clean,other;bool oil=g_pigment>0.&&sky(d);  // the painted sky
   vec3 c=shade(uv,d,IP,IV,VP,cam,UP,res,zk,zo,TIME,24,lit,dist,clean);
   // photo mode: circle of confusion = f^2/(N(S-f)) |D-S|/D on a 24 mm high frame, gathered over a disc of pixels
   float S=focus_d;
@@ -353,6 +387,7 @@ void fragment(){
       float w=clamp(cs_-r+1.,0.,1.)*mix(1.,.3+1.6*r/cc,bubble);acc+=cs*w;wsum+=w;}
     c=acc/wsum;}
   if(steam>0.&&fx>0.){float sm=steam_at(cam,rd,dist,TIME,b4(p.yx));c=mix(c,mix(fog_col,sky_hor,.5)*.8+sun_col*sun_i*(.14+.45*pow(sun_up,3.)),min(sm,.6));}  // lit like the mist, brightest toward the sun
+  vec3 bare=c;
   if(rays>0.&&sun_i>0.)c+=sun_col*rays*fx*lit*(pow(sun_up,6.)*.5+.08)*(1.-exp(-min(dist,160.)/90.));
   if(sun_i>0.){vec4 sc=VP*vec4(cam+sun_dir*1000.,1.);
     if(sc.w>0.){vec2 su=sc.xy/sc.w*.5+.5;float vis=0.,open=1.-bank_at(sun_dir);  // open: the shower cloud hides the sun, its halo and its shafts
@@ -368,6 +403,7 @@ void fragment(){
       if(cam_on>.5&&flare>0.){vec2 asp=vec2(res.x/res.y,1.);float on2=1.-smoothstep(.45,.9,length(su-.5));  // ghosts mirrored through the centre
         for(int g=0;g<4;g++){vec2 gp=su+(vec2(.5)-su)*GK[g];float gl=length((uv-gp)*asp),gr=GR[g];
           c+=sun_col*GC[g]*flare*vis*on2*sun_i*.45*smoothstep(gr,gr*.8,gl)*(.4+.6*smoothstep(gr*.4,gr,gl));}}}}
+  if(oil)c=mix(bare,c,mix(.35,1.,smoothstep(.9988,.9997,sun_up)));  // the sun is its disc and the rings round it; the whole glare over them was one white hole
   // lamps: dusty cones and round halos (24 nearest)
   if(lamp_i>0.)for(int i=0;i<NL;i++){if(L[i].y<0.)continue;
     vec2 o=cam.xz-L[i].xz,r2=rd.xz;float tc=clamp(-dot(o,r2)/(dot(r2,r2)+1e-5),0.,min(dist,400.));
