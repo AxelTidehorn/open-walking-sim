@@ -12,7 +12,22 @@ const DRAWN := {"kulturhuset spira": "_spira", "växjö teater": "_theatre", "g�
 const PLACE := {"göta hovrätt": Vector2(531, -261),  # the house of 1650, not its annexe or the court of 2023
 	"smålands museum": Vector2(115.5, 535)}
 
+# The owner's models by Munksjön (assets/munksjon): OSM way -> a point in the house on Jönköping's map
+const MODELS := {
+	atollen = {310249113: Vector2(312, -191), 310249114: Vector2(365, -143), 310249115: Vector2(292, -143), 319307947: Vector2(186, -273), 319307948: Vector2(220, -255), 319307949: Vector2(253, -237)},
+	rattscentrum = {137461556: Vector2(-8, -116), 152482274: Vector2(4, -32), 1172653883: Vector2(25, -87), 137461564: Vector2(-65, -111), 840259047: Vector2(-57, -44), 840259049: Vector2(-99, -2)},
+	campus = {23118740: Vector2(-397, 243), 137540886: Vector2(-384, 216), 99189274: Vector2(-330, -24), 99189275: Vector2(-346, 47), 168352973: Vector2(-184, 58), 269011464: Vector2(-259, 16), 269011467: Vector2(-295, 91), 269011472: Vector2(-163, 17),
+		269011475: Vector2(-238, 102), 307173763: Vector2(-335, 180), 577538755: Vector2(-369, -43), 1239941013: Vector2(-395, -10), 1252112083: Vector2(-413, -16), 1252112084: Vector2(-396, -30), 1252112085: Vector2(-401, -38), 1252112086: Vector2(-391, -51)}}
+const MODEL_O := Vector2(-119.25, -111.7)  # their shared origin on that map, within 2.5 m; each is then moved onto its own outline
+# what the models have as pictures of a bay and a storey: [class, colour, window from, to, sill, head (shares of the bay and the storey), bars between its panes, frame]
+const BAYS := {PoliceBrick = [WorldGenerator.BRICK, "#70463a", .34, .66, .29, .73, 1, "#2f3537"], Faculty = [WorldGenerator.PLASTER, "#d3953a", 0.0, 1.0, .36, .73, 3, "#a9aeac"], Pavilion = [WorldGenerator.WOOD, "#a34a22", .07, .93, .22, .89, 3, "#2f3537"],
+	Atrium = [WorldGenerator.PLASTER, "#aca999", .01, .99, .09, .96, 3, "#70777a"], Cladding = [WorldGenerator.PLASTER, "#bcb5a4", .21, .79, .23, .83, 1, "#2f3537"], LightWall = [WorldGenerator.PLASTER, "#d2cdba", .28, .72, .23, .81, 1, "#2f3537"],
+	RustWall = [WorldGenerator.BRICK, "#a05840", .28, .72, .23, .81, 1, "#2f3537"], DarkWall = [WorldGenerator.PLASTER, "#6c6c66", 0.0, 1.0, .36, .73, 3, "#a9aeac"], CampusWhite = [WorldGenerator.PLASTER, "#dad8cb", 0.0, 1.0, .36, .73, 3, "#a9aeac"],
+	BlueWall = [WorldGenerator.PLASTER, "#495868", .21, .79, .23, .83, 1, "#2f3537"]}
+const PAINTS := {ballast = "#645c57", cement = "#a09b91", coal = "#3c4244", tar = "#4a4b4c", zinc = "#919b99", iron = "#36312c", silver = "#a8b2b8", light = "#d3d3c6", oak = "#8a6a45", bronze = "#7b6747", cafe = "#a85127", wood = "#75604a", grass = "#65703a",
+	granite = "#8b8780", violet = "#734989", glassblue = "", office = ""}  # "": glass
 
+var _parts := {}  # file -> {way, or the name of what belongs to none: [[material, corners, uv]]}
 var _more: Array[PackedVector2Array] = []
 
 
@@ -26,6 +41,9 @@ func _init(gen: WorldGenerator, D: Dictionary) -> void:
 	var area := String(D.get("area", {}).get("name", ""))
 	for row in Houses.AT.get(area, []):
 		for i in D.b.size(): if WorldGenerator.in_poly(row.at, WorldGenerator.pts(D.b[i][1])): at[i] = {name = row.name, draw = row.get("draw", "_house"), row = row}
+	if area == "jonkoping":
+		for f: String in MODELS: for way: int in MODELS[f]:
+			for i in D.b.size(): if WorldGenerator.in_poly(MODELS[f][way], WorldGenerator.pts(D.b[i][1])): at[i] = {name = "Way%d" % way, draw = "_model", file = f, way = way, outline = WorldGenerator.pts(D.b[i][1])}
 	if area == "vj08":
 		for i in D.b.size(): if D.b[i][0] == "apartments" and D.b[i][2] == 8 and D.b[i][1].size() == 5: at[i] = {name = "Råslätt", draw = "_slab", levels = 8}
 
@@ -1659,3 +1677,121 @@ func _workshop(F: Dictionary, poly: PackedVector2Array) -> float:
 		for s in [-.02, .02]: _panel(F, Vector2(x + .5, 21.0 + s), Vector2(0, signf(s)), -.45, .45, f + 5.6, f + 6.9, 0.0, SOLID, Color("#ec7420"))
 		g.block(_w(F, Vector2(x, 21.0)), _w(F, Vector2(x, 21.0)), .1)
 	return 3.9
+
+
+# ---------- the owner's models by Munksjön ----------
+func _load_parts(f: String) -> Dictionary:
+	if _parts.has(f): return _parts[f]
+	var res := {}
+	var model: Node = load("res://assets/munksjon/%s.glb" % f).instantiate()
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var n := String(mi.name).split("_")
+		for si in mi.mesh.get_surface_count():
+			var A := mi.mesh.surface_get_arrays(si)
+			var v := PackedVector3Array()
+			var uv := PackedVector2Array()
+			for k: int in A[Mesh.ARRAY_INDEX]:
+				v.append(mi.transform * A[Mesh.ARRAY_VERTEX][k])
+				if BAYS.has(n[1]): uv.append(A[Mesh.ARRAY_TEX_UV][k])
+			res.get_or_add(n[0], []).append([n[1], v, uv])
+	model.free()
+	_parts[f] = res
+	return res
+
+
+func _model(F: Dictionary, poly: PackedVector2Array) -> float:
+	var P := _load_parts(F.s.file)
+	var own: Array = P[F.s.name]
+	var box := AABB(own[0][1][0], Vector3.ZERO)
+	for m: Array in own: if m[0] == "ballast": for q: Vector3 in m[1]: box = box.expand(q)  # the foot: on the outline itself
+	var r := Rect2(poly[0], Vector2.ZERO)
+	for q in poly: r = r.expand(q)
+	var mid := box.get_center()
+	F.move = r.get_center() - Vector2(mid.x, mid.z)
+	var top := 0.0
+	for m: Array in own:
+		if BAYS.has(m[0]): _bay_walls(F, m[1], m[2], BAYS[m[0]])
+		else: _painted(F, m[0], m[1])
+		for q: Vector3 in m[1]: top = maxf(top, q.y)
+	for i in poly.size(): g.quad(SOLID, Color(PAINTS.ballast), _p(F, poly[i], F.low), _p(F, poly[(i + 1) % poly.size()], F.low), _p(F, poly[(i + 1) % poly.size()], .02), _p(F, poly[i], .02))
+	# what stands outside (tables, seats, the link between two houses) goes with the nearest house
+	for what: String in ["OutdoorDining", "JusticePlaza"]:
+		for m: Array in P.get(what, []):
+			if not PAINTS.has(m[0]) or what == "JusticePlaza" and m[0] in ["iron", "grass"]: continue  # its trees: the map has them
+			var mine := PackedVector3Array()
+			for k in range(0, m[1].size(), 3):
+				var c: Vector3 = (m[1][k] + m[1][k + 1] + m[1][k + 2]) / 3
+				if _nearest(Vector2(c.x, c.z) + MODEL_O, F.s.file) == F.s.way: for j in 3: mine.append(m[1][k + j])
+			_painted(F, m[0], mine, true)
+	if F.s.way == 840259047: return top  # the car park
+	var at_ := g._front(poly, {}, false)
+	if at_ < 0: return top
+	var q := (poly[at_] + poly[(at_ + 1) % poly.size()]) / 2
+	var n: Vector2 = g._out(poly, at_)
+	_panel(F, q, n, -1.7, 1.7, 0, 2.75, .24, SOLID, Color("#2f3537"))
+	for x: float in [-1.6, .04]: _panel(F, q, n, x, x + 1.56, .1, 2.6, .27, 1, _lit(F, q, n, x, 1.0))
+	_bx(F.merged({o = q, u = n.orthogonal(), v = n}, true), SOLID, Color("#4a4e50"), -2.2, 2.2, 2.85, 3.0, 0.0, 1.6)
+	return top
+
+
+var _feet := {}  # way -> its outline in the models' own measures
+func _nearest(c: Vector2, f: String) -> int:
+	if _feet.is_empty():
+		for file: String in MODELS: for way: int in MODELS[file]:
+			for i: int in at: if at[i].get("way", 0) == way: _feet[way] = at[i].get("outline", PackedVector2Array())
+	var best := 0
+	var bd := INF
+	for way: int in MODELS[f]:
+		var d := _away(c, _feet[way])
+		if d < bd: bd = d; best = way
+	return best
+
+
+func _painted(F: Dictionary, what: String, v: PackedVector3Array, outside := false) -> void:
+	if not PAINTS.has(what) or v.is_empty(): return
+	var at_ := PackedVector3Array()
+	var hit := {}
+	var move: Vector2 = F.move
+	for q in v:
+		var w := Vector2(q.x, q.z) + move
+		at_.append(Vector3(w.x, q.y + (g.height(w.x, w.y) if outside and q.y < 9.0 and g.terrain else F.by), w.y))
+		if outside and q.y > .3 and q.y < 1.2: hit[Vector2i(w.round())] = true
+	for c: Vector2i in hit: if not g._on_way(Vector2(c), Vector2(c), .45): g.block(Vector2(c), Vector2(c), .45)
+	if PAINTS[what] != "": g._lay(SOLID, Color(PAINTS[what]), at_); return
+	for k in range(0, at_.size(), 6):  # a pane is two triangles
+		g._lay(1, Color(Color("#46545e"), WorldGenerator._hash(at_[k].x, at_[k].z + at_[k].y, 183)), at_.slice(k, k + 6))
+
+
+# A wall the model has as one picture over so many bays and storeys: the wall, and its windows
+func _bay_walls(F: Dictionary, v: PackedVector3Array, uv: PackedVector2Array, B: Array) -> void:
+	var move: Vector2 = F.move
+	for k in range(0, v.size(), 3):
+		var foot := minf(v[k].y, minf(v[k + 1].y, v[k + 2].y))
+		var low := [0, 1, 2].filter(func(j: int) -> bool: return v[k + j].y < foot + .01)
+		if low.size() != 2: continue  # the other half of the same wall
+		var up: int = [0, 1, 2].filter(func(j: int) -> bool: return not low.has(j))[0]
+		if uv[k + low[0]].x > uv[k + low[1]].x: low.reverse()
+		var a := Vector2(v[k + low[0]].x, v[k + low[0]].z) + move
+		var b := Vector2(v[k + low[1]].x, v[k + low[1]].z) + move
+		var bays := maxi(1, roundi(uv[k + low[1]].x - uv[k + low[0]].x))
+		var floors := maxi(1, roundi(absf(uv[k + up].y - uv[k + low[0]].y)))
+		var y1 := v[k + up].y
+		var n := (b - a).normalized().orthogonal()
+		if Geometry2D.is_point_in_polygon((a + b) / 2 + n * .3, g.out.solids[-1]): n = -n
+		var q := (a + b) / 2
+		var t := n.orthogonal()
+		var hl := a.distance_to(b) / 2
+		_panel(F, q, n, -hl, hl, foot, y1, 0.0, B[0], Color(B[1]))
+		var bw := hl * 2 / bays
+		var fh := (y1 - foot) / floors
+		for j in floors:
+			var s0: float = foot + (j + B[4]) * fh
+			var s1: float = foot + (j + B[5]) * fh
+			var whole: bool = B[3] - B[2] > .95  # a band of windows
+			if whole: _panel(F, q, n, -hl + .05, hl - .05, s0, s1, .03, SOLID, Color(B[7]))
+			for i in bays:
+				var x0: float = -hl + (i + B[2]) * bw
+				var x1: float = -hl + (i + B[3]) * bw
+				if not whole: _panel(F, q, n, x0 - .07, x1 + .07, s0 - .07, s1 + .07, .03, SOLID, Color(B[7]))
+				var lit := _lit(F, q + t * x0, n, x0, s0)
+				for p in B[6] + 1: _panel(F, q, n, x0 + (x1 - x0) * p / (B[6] + 1) + .05, x0 + (x1 - x0) * (p + 1) / (B[6] + 1) - .05, s0 + .07, s1 - .07, .06, 1, lit)

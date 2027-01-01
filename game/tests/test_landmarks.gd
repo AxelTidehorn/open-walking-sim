@@ -60,6 +60,7 @@ func _init() -> void:
 			lettered += 1
 			if firm.search(m.get_string(1)) or not preload("res://world/signs.gd").chain_of(m.get_string(1)).is_empty(): print("FAIL a real firm on a sign: ", m.get_string(1)); fail += 1
 	if lettered < 25: print("FAIL only %d signs read" % lettered); fail += 1
+	if seen.keys().filter(func(n: String) -> bool: return n.begins_with("way")).size() != 28: print("FAIL a house by Munksjön is not on the map"); fail += 1
 	for n in L.DRAWN: if seen.get(n, 0) != 1: print("FAIL %s is on %d maps" % [n, seen.get(n, 0)]); fail += 1
 	# a square with one corner cut off: made sharp, rounded again, and its outside on the side the sheets face
 	var r: PackedVector2Array = L._ring(PackedVector2Array([Vector2(0, 0), Vector2(20, 0), Vector2(20, 19), Vector2(19, 20), Vector2(0, 20)]), 3.0, 1.0)
