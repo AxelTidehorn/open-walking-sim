@@ -468,6 +468,8 @@ varying float pig;  // g_pigment where the surface takes part, else 0
 varying vec3 thru;  // sunlight that comes out through leaves and grass from behind (Experiment, --pigment), as a share of the sun per colour
 varying vec3 cold;  // what the blue shade took from the sky light: light() gives it back where the sun shines
 varying vec3 glint;  // fragment() to light(): sun mirrored in dew and ears, there so that it goes out in shadow
+const int CAR_COUNT = 13;  // CarModels.TYPES, in the order of the cabin table below
+
 void vertex(){
   if(cls==21&&instanced){
     float phase=h1(MODEL_MATRIX[3].xz+g_o.xz);
@@ -530,9 +532,11 @@ void vertex(){
   if(cls==15)car_h=h1(MODEL_MATRIX[3].xz+g_o.xz);
   if(cls==4&&instanced&&INSTANCE_CUSTOM.a>29.){lp=mat3(MODEL_MATRIX)*VERTEX;car_h=h1(MODEL_MATRIX[3].xz+g_o.xz);}  // a stone on the fjäll
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
-    const vec4 CT[7]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
-      vec4(-2.13,.837,1.01,.839),vec4(-1.29,1.172,.90,1.266),vec4(-1.73,.944,1.15,1.202));  // tail z, z scale, belt y, y scale: printed by tools/bake_car.py
-    vec4 k=CT[int(INSTANCE_CUSTOM.a*6.+.5)];
+    const vec4 CT[CAR_COUNT]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
+      vec4(-2.13,.837,1.01,.839),vec4(-1.29,1.172,.90,1.266),vec4(-1.73,.944,1.15,1.202),
+      vec4(-2.130,0.781,0.976,1.308),vec4(-1.968,0.807,0.923,1.403),vec4(-2.090,0.760,0.987,1.277),
+      vec4(-1.952,0.767,1.112,1.134),vec4(-1.710,0.899,0.842,1.588),vec4(-1.572,0.932,0.910,1.161));  // tail z, z scale, belt y, y scale: printed by tools/bake_car.py
+    vec4 k=CT[int(INSTANCE_CUSTOM.a*float(CAR_COUNT-1)+.5)];
     lp=VERTEX;lc=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;
     lp=vec3(lp.x,(lp.y-k.z)*k.w+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-k.z)*k.w+.86,-1.45+(lc.z-k.x)*k.y);
     ls=(inverse(MODEL_MATRIX)*vec4(g_sun_dir,0.)).xyz;ls=normalize(vec3(ls.x,ls.y*k.w,ls.z*k.y));}
@@ -767,7 +771,7 @@ void fragment(){
   if(cls==18&&col.a>.755&&col.a<.975){bool sh=col.a>.865;lmp=(col.a-(sh?.87:.76))*10.<g_win?(sh?2.:1.):0.;}
   float cgl=0.,csun=0.;
   if(m==15){a=cabin(lp,normalize(lp-lc),ls,col.rgb,cgl,csun);
-    float fr=g_frost*step(.3,car_h)*step(.4,fract(col.a*6.+.5));  // parked cars only (traffic.gd marks a moving car's alpha), most of them
+    float fr=g_frost*step(.3,car_h)*step(.4,fract(col.a*float(CAR_COUNT-1)+.5));  // parked cars only (traffic.gd marks a moving car's alpha), most of them
     a=mix(a,vec3(.92,.95,.98),clamp(fr*(.8+1.4*vn(lp.zy*5.+lp.x*3.)-.5),0.,.95));}  // frost: patchy, thickest in the corners
   bool tree=m==12&&col.a>.955&&col.a<.995;  // a broadleaf tree's crown: its leaves fall (vertex()), it does not turn into brown twigs
   if(m==4&&col.a>29.)a=rock(N,P,lp,int(col.a-29.5),car_h,dist*g_pxk)*(dot(col.rgb,vec3(.333))/.55);

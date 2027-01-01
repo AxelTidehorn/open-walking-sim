@@ -307,6 +307,7 @@ Do not rewrite history to make an old decision look inevitable.
 - Status: Accepted (by the owner)
 - Decision: only cars the owner builds and puts in are added to the game. Agents do not model cars or choose which car to add. No badges, and no make may be recognisable.
 - Why now: an agent built a vintage car by hand after a real make, unasked, during build 25. It was removed before reaching `main`.
+- Specific exception for build 92. The owner requested and approved all six [car studies](MESHY_CARS.md) for traffic and parking. This approval covers those six existing assets only. The player keeps the estate90.
 
 ## D-020 — The seasons glide into each other (#72)
 
