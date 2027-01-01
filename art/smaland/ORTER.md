@@ -17,7 +17,7 @@ Ortsfil | GLB | Spelkod
 [Huseby](orter/huseby.md) | 1 | 0
 [Huskvarna](orter/huskvarna.md) | 1 | 0
 [Jokkmokk](orter/jokkmokk.md) | 0 | 1
-[Jönköping](orter/jonkoping.md) | 13 | 4
+[Jönköping](orter/jonkoping.md) | 17 | 4
 [Kalmar](orter/kalmar.md) | 2 | 0
 [Lammhult](orter/lammhult.md) | 0 | 2
 [Ljungarum](orter/ljungarum.md) | 0 | 1

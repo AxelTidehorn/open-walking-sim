@@ -1,6 +1,10 @@
 # Jönköping · [alla orter](../ORTER.md)
 
 ## GLB
+- Stadsparken · Fågelmuseet och Tråddrageriet med vattenhjul · [Fagelmuseet](../stadsparken/Fagelmuseet.glb), [Traddrageriet](../stadsparken/Traddrageriet.glb)
+- Stadsparken · Ryggåsstugan och Loftboden · [Ryggasstugan](../stadsparken/Ryggasstugan.glb), [Loftboden](../stadsparken/Loftboden.glb)
+- Stadsparken · Sockenmagasinet och Trossboden · [Sockenmagasinet](../stadsparken/Sockenmagasinet.glb), [Trossboden](../stadsparken/Trossboden.glb)
+- Stadsparken · samlad scen med sex byggnader, gångvägar och bäck · [Stadsparken](../stadsparken/Stadsparken.glb)
 - Gamla rådhuset vid Hovrättstorget · [GamlaRadhuset](../oster/GamlaRadhuset.glb)
 - Göta hovrätts tidigare arkivbyggnad 1868 (Ämbetsbyggnaden) · [Arkivbyggnaden](../oster/Arkivbyggnaden.glb)
 - Jönköpings läns museum med sågtandstak · [Lansmuseet](../oster/Lansmuseet.glb)
