@@ -876,6 +876,7 @@ func build(D: Dictionary) -> Dictionary:
 	bus_stops = D.get("stops", [])
 	churches = Churches.new(self, D)
 	landmarks = Landmarks.new(self, D)
+	for i in landmarks.at: churches.at.erase(i)  # a church drawn there
 	halls = Halls.new(self, D)
 	_buildings(D)
 	_lap("buildings")
@@ -3082,7 +3083,9 @@ func _road(wi: int, p: PackedVector2Array, w: float, cls: int, col: Color, deck:
 			var from: int = geo[cls][0].size() if geo.has(cls) else 0
 			var mid: float = from_start + (cs[s - 1][1] + cs[s][1]) / 2
 			if part == 2 or gone.any(func(g: Array) -> bool: return mid > g[0] and mid < g[1]) or ((q[1] - q[0]).dot(u) < .01 and (q[2] - q[3]).dot(u) < .01): pass
-			elif not deck.is_valid() and (_sags(q[0], q[3]) or _sags(q[1], q[2]) or _bulges(q)): _drape(q, cls, col, y, Callable(), dip)  # the ground would show through a flat quad (as grass)
+			elif not deck.is_valid() and (_sags(q[0], q[3]) or _sags(q[1], q[2]) or _bulges(q)):  # the ground would show through a flat quad (as grass)
+				var lap := u * (.3 if (ma == Vector2.ZERO or ma.dot(u) > .99) and (mb == Vector2.ZERO or mb.dot(u) > .99) else 0.0)  # in over the flat ones beside it, which lie up to 1.5 cm off: the ground shone through the slit, seen from far off
+				_drape(PackedVector2Array([q[0] - lap, q[1] + lap, q[2] + lap, q[3] - lap]), cls, col, y, Callable(), dip)
 			elif deck.is_valid():  # ~1 m pieces, so a deck end follows the bank it rests on
 				var g := ceili(q[0].distance_to(q[3]))
 				var h := ceili(q[0].distance_to(q[1]))
@@ -3441,6 +3444,7 @@ func _find_city(D: Dictionary) -> void:
 		var d := mini(j + r + 1, n) * (n + 1)
 		return S[d + b] - S[d + a] - S[c + b] + S[c + a]
 	# The square next door sees only its own half, so on the side itself both go by the one row of points they share, and further in by more and more of the land round about
+	# shortcut: in the last 250 m of a side, where one of the two ends, it sees less of that row, and grass may meet asphalt there. When someone walks such a corner: give the squares their neighbours' land cover
 	var side := func(S: PackedInt32Array, i: int, j: int, r: int) -> float:  # along the nearest side, r points each way from the one closest
 		var o := n + 1
 		if mini(i, n - 1 - i) <= mini(j, n - 1 - j):
@@ -4475,7 +4479,7 @@ func _railway() -> void:
 				var nv: Vector2 = Vector2(-sp[2].y, sp[2].x) * sd
 				var q: Vector2 = sp[0] + nv * 3.3
 				var other: Array = terrain.near_rail(q)
-				if (other.size() and other[0] < 3.0) or near_road(q.x, q.y, .6) or terrain.in_underpass(q): continue
+				if (other.size() and other[0] < 3.0) or near_road(q.x, q.y, .6) or in_street(q, 0.0) or terrain.in_underpass(q): continue
 				masts.append([q.x, sp[1], q.y, atan2(nv.y, -nv.x)])
 				block(q, q, .12)
 				break

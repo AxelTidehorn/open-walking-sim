@@ -2,7 +2,7 @@ extends SceneTree
 # Do the houses and the roads of every shipped place fit together? What the generator does to a house for a road's sake (_off_road, _clear_of_roads), without building the place:
 # none may be cut up or go, none be moved far, and no house stands in a lake. Mended with tools/map_mend.py and tools/lake_islands.py. bracke is the held-out place, taken as the map has it.
 # godot --headless --path game --script res://tests/test_fit.gd
-const OVER_THE_STREET := {jonkoping = [Vector2(-269, -603), Vector2(-5, -57)]}  # glazed walks between two houses, over a street. shortcut: not built where they cross it, until a house can have a passage under it
+const OVER_THE_STREET := {jonkoping = [Vector2(-269, -603), Vector2(-5, -57)], kalmar = [Vector2(-355.7, -439.7)]}  # glazed walks between two houses, over a street. shortcut: not built where they cross it, until a house can have a passage under it
 const FAR := 2.5
 
 func _initialize() -> void:
@@ -42,7 +42,7 @@ func _initialize() -> void:
 			for q in lake: box = box.expand(q)
 			for b in D.b:
 				var c := g._centre(g.pts(b[1]))
-				if box.has_point(c) and b[3 if b.size() > 3 else 0] == "villa" and g.in_poly(c, lake) and not isles.any(func(r: PackedVector2Array) -> bool: return g.in_poly(c, r)): wet += 1; print(name, ": a villa in the water at ", c)
+				if box.has_point(c) and b[0] != "houseboat" and b[3 if b.size() > 3 else 0] == "villa" and g.in_poly(c, lake) and not isles.any(func(r: PackedVector2Array) -> bool: return g.in_poly(c, r)): wet += 1; print(name, ": a villa in the water at ", c)
 		if wet > 0: bad += 1; print("FAIL ", name, ": ", wet, " villas in the water")
 	print("houses: ", all, ", at odds with a road or a lake: ", bad)
 	print("PASS" if bad == 0 else "FAILED")

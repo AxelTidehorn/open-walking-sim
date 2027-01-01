@@ -413,7 +413,7 @@ func shaped(p: Vector2, ignore_under := false, side := 0, keep := false, grip :=
 			# the bank at a mouth read as shallow, and a grass bank sliced the bank into steep facets either side of the deck
 			var wall := smoothstep(WALL_MIN * .5, WALL_MIN * 1.5, g - lv)  # in between, the wall falls to nothing over half a metre of depth
 			g = lerpf(minf(g, lv + maxf(out, 0) / BANK_SLOPE), g, wall)
-	var culvert: bool = ((rd.size() > 0 and rd[0] <= 0) or (r.size() > 0 and r[0] <= RAIL_HALF)) and not _at_bridge(p)
+	var culvert: bool = ((rd.size() > 0 and rd[0] <= (GRIP if rd[2] < 300000 else 0.0)) or (r.size() > 0 and r[0] <= RAIL_HALF)) and not _at_bridge(p)  # a main road's reaches past its edge, or the water beside it takes the asphalt down
 	var w: Array = [] if culvert else near_water(p)
 	if w.size():  # a channel: the bed rises to just under the waterline at the edge and the bank climbs from it, cutting high ground
 		# and raising low ground so it holds the water. The water's mesh reaches TUCK under the bank, so the shore is wherever the
@@ -720,6 +720,7 @@ func _ditches(D: Dictionary) -> void:
 		var p := WorldGenerator.pts(e[1])
 		var plain: bool = e.size() < 4 or e[3] not in ["bridge", "tunnel"]
 		var hw: float = WorldGenerator.width(e) / 2 + (WorldGenerator.verge(e) if e[0] in DITCH_ROADS else WorldGenerator.shoulder(e) if graded(e) else .3)
+		if e[0] == "secondary": hw = maxf(hw, WorldGenerator.width(e) / 2 + 1.2)  # a main road has a wider shoulder; nearer, the ditched cells (1.25 m) drew its asphalt's edge down with them
 		for i in p.size() - 1: _add(ditch_segs, p[i], p[i + 1], [p[i], p[i + 1], hw, plain and e[0] in DITCH_ROADS and WorldGenerator.reach(e) < 6.0, DITCH_WALK if WorldGenerator.reach(e) > 0.0 else DITCH_HOUSE, maxf(WorldGenerator.CORNER_R.get(e[0], 4.0) - .9, ROAD_SHOULDER)], hw + ROAD_SHOULDER + 2.0, NEAR)
 		for q: Vector2 in [p[0], p[-1]]:
 			var turn: float = WorldGenerator.TURN_R.get(e[0], 0.0)
@@ -1214,6 +1215,7 @@ func _grade(D: Dictionary, run: Array, order: int) -> void:  # one road's own ev
 		var k := clampi(s.bsearch(x), 1, s.size() - 1)
 		return p[k - 1].lerp(p[k], clampf((x - s[k - 1]) / maxf(s[k] - s[k - 1], .001), 0.0, 1.0))
 	var walk: bool = D.r[run[0][0]][0] in ["footway", "path"]
+	var half := WorldGenerator.width(D.r[run[0][0]]) / 2
 	var f := PackedFloat64Array()
 	var w := PackedFloat64Array()  # how much each counts
 	for i in n:
@@ -1228,6 +1230,14 @@ func _grade(D: Dictionary, run: Array, order: int) -> void:  # one road's own ev
 			var dips := tunnels.any(func(t: Array) -> bool: return (t[1] == "road" or walk) and Geometry2D.get_closest_point_to_segment(q, t[0][0], t[0][-1]).distance_to(q) < UNDER_RUN)
 			f.append(blurred(q, 9.0 if dips else ROAD_BLUR))  # with the banks of the real cutting it comes to about where the ramp starts
 			w.append(0.0 if over else 1e4 if dips else 1.0)
+			if walk or over or dips: continue
+			var across: Vector2 = (spot.call(x + 1.0) - spot.call(x - 1.0)).orthogonal().normalized() * half
+			for rim: Vector2 in [q + across, q - across]:  # close beside another road (a road's other carriageway, or a street by a main road): at its level, or one leans over to the other
+				var twin := near_road(rim)
+				if twin.is_empty(): continue
+				var near := 1e4 * (1.0 - smoothstep(0.0, ROAD_SHOULDER + GRIP if twin[2] / 100000 == order / 100000 else GRIP, twin[0]))
+				f[i] = (f[i] * w[i] + twin[1] * near) / (w[i] + near)
+				w[i] += near
 	for i in p.size() - 1:
 		var a := maxf(absf(p[i].x), absf(p[i].y)) - edge
 		var b := maxf(absf(p[i + 1].x), absf(p[i + 1].y)) - edge
@@ -1368,7 +1378,7 @@ func _bridges(D: Dictionary) -> void:
 
 # [distance beyond the road's verge (<= 0 on it), its level there], or [] away from roads. Where roads overlap the biggest one's counts, or a drive would make
 # a bump in it; the smaller one goes over into its level just before it.
-func near_road(p: Vector2) -> Array:
+func near_road(p: Vector2) -> Array:  # [how far outside its edge, its level, its order], or []
 	var on := 1 << 30  # the biggest road p lies on, how far inside its edge, and its level
 	var ond := 0.0
 	var onf := 0.0
@@ -1377,6 +1387,7 @@ func near_road(p: Vector2) -> Array:
 	var byf := 0.0
 	var best := INF  # the nearest
 	var f := 0.0
+	var o := 0
 	for s in road_segs.get(Vector2i((p / NEAR).floor()), []):
 		var c := Geometry2D.get_closest_point_to_segment(p, s[0], s[1])
 		var d: float = p.distance_to(c) - s[4]
@@ -1385,15 +1396,36 @@ func near_road(p: Vector2) -> Array:
 		if d <= 0.0:
 			if s[5] < on or (s[5] == on and d < ond): on = s[5]; ond = d; onf = lv
 		elif s[5] < by or (s[5] == by and d < byd): by = s[5]; byd = d; byf = lv
-		if d < best: best = d; f = lv
-	if on < 1 << 30: return [ond, lerpf(byf, onf, smoothstep(0.0, ROAD_SHOULDER + GRIP, byd)) if by < on else onf]
-	return [best, f] if best < INF else []
+		if d < best: best = d; f = lv; o = s[5]
+	if on < 1 << 30: return [ond, lerpf(byf, onf, smoothstep(0.0, ROAD_SHOULDER + GRIP, byd)) if by < on else onf, on]
+	return [best, f, o] if best < INF else []
 
 
 # ---------- railway ----------
+static func one_track(raw: Array) -> Array:  # the map breaks a track at every bridge: joined end to end, or a 14 m bridge got a level of its own, down in the road's cutting (Nybro)
+	# shortcut: where three ends meet (a switch) they stay apart, each with its own level there. Pair the two that run straight on when a step shows at one
+	var out := raw.map(func(r: Array) -> PackedVector2Array: return WorldGenerator.pts(r))
+	var ends := {}  # point -> how many tracks end there
+	for p: PackedVector2Array in out: for q: Vector2 in [p[0], p[-1]]: ends[q] = ends.get(q, 0) + 1
+	var i := 0
+	while i < out.size():
+		var a: PackedVector2Array = out[i].duplicate()
+		var on := -1
+		for k in range(i + 1, out.size()):
+			var b: PackedVector2Array = out[k]
+			for turn in 4:  # any end to any end: a as it lies with b's start last
+				if turn == 2: a.reverse()
+				b.reverse()
+				if a[-1] == b[0] and ends[b[0]] == 2 and a[-2].direction_to(a[-1]).dot(b[0].direction_to(b[1])) > .7: on = k; break
+			if on > 0: a.append_array(b.slice(1)); break
+		if on < 0: i += 1; continue
+		out[i] = a
+		out.remove_at(on)
+	return out
+
+
 func _rail(D: Dictionary) -> void:
-	for raw in D.rail:
-		var src := WorldGenerator.pts(raw)
+	for src: PackedVector2Array in one_track(D.rail):
 		var p := PackedVector2Array([src[0]])  # resampled every ~4 m
 		for i in src.size() - 1:
 			var k := maxi(1, ceili(src[i].distance_to(src[i + 1]) / 4))

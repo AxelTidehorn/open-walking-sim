@@ -2,10 +2,10 @@ extends SceneTree
 # Landmarks (#120): each is found by its name on one map, and what is drawn for it stands on its outline, in the ground, closed at the top and of the height it says.
 
 func _init() -> void:
-	var fail := 0
+	var fail := 0  # the castle in Kalmar reaches 75 m out, not 40: its wall goes round the banks
 	var L: GDScript = WorldGenerator.Landmarks
 	var seen := {}
-	for a in ["jonkoping", "vaxjo", "vrigstad", "mv08", "vj08", "vj05", "vx07"]:
+	for a in ["jonkoping", "vaxjo", "vrigstad", "mv08", "vj08", "vj05", "vx07", "kalmar"]:
 		var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % a))
 		var G := WorldGenerator.new()
 		var M: RefCounted = L.new(G, D)
@@ -33,7 +33,7 @@ func _init() -> void:
 			var stray := 0
 			for cls in G.geo: for v: Vector3 in G.geo[cls][0]:
 				if not Geometry2D.is_point_in_polygon(Vector2(v.x, v.z), near):
-					if Geometry2D.offset_polygon(poly, 40.0).all(func(p: PackedVector2Array) -> bool: return not Geometry2D.is_point_in_polygon(Vector2(v.x, v.z), p)): stray += 1
+					if Geometry2D.offset_polygon(poly, 75.0 if M.at[i].draw == "_castle" else 40.0).all(func(p: PackedVector2Array) -> bool: return not Geometry2D.is_point_in_polygon(Vector2(v.x, v.z), p)): stray += 1
 					continue
 				top = maxf(top, v.y)
 				foot = minf(foot, v.y)
