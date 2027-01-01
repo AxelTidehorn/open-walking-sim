@@ -518,3 +518,13 @@ Do not rewrite history to make an old decision look inevitable.
   - The country map had said 21 km for the stretch and now says 26, since the built road decides.
   - Uncertain: how Växjö runs on a real computer. It has 5,529 buildings against Jönköping's 2,069. Building it takes about as long (109 and 124 s in the cloud container, first time only).
 - Next: not decided. D-011's pause of new places stands for everything D-038 does not name.
+
+## D-039 — A town's ground is evened out, and the Kungsleden bridge stays in the fjäll
+
+- Date: 2027-01-01
+- Status: the two directions are the owner's ("vi behöver definitivt sänka upplösningen på höjddatan i städer", "plattar till och normaliserar alla vägar och asfalterade ytor"; "i städerna ska de inte få Kungsleden bro, den är bara till för fjällkarta"). The technique and its numbers are an Experiment.
+- Context: Jönköping read as lumpy and full of faults. Car roads had an even line already (D-037), but foot and cycle ways, squares, car parks and a city's laid middle lay straight on the 5 m grid of the 1 m ground model. Every OSM `path` on a bridge got the plank or suspension bridge made for Kungsleden, though in Sweden a `path` in town is mostly a foot and cycle way: Munksjöbron had one on each side.
+- Decision: among houses the heights are evened out to about a 20 m model when a place is built, and laid ground gets the slope it has as a whole. Steps of more than about 1.5 m (quays, retaining walls) stay. The data files are not changed, and the country and the fjäll keep the measured ground.
+- Decision: `_footbridge` is called by `FjallGenerator` only. Elsewhere a walking bridge has the towns' bridge, with a floor of planks and a wooden railing where the map gives no laid surface.
+- Decision: Munksjöbron is the owner's own model (`game/assets/bridges`).
+- Alternative considered: coarser heights in `data/*.json`. Rejected: it would blur quays and walls and mean fetching every town again.

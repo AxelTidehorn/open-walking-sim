@@ -369,6 +369,7 @@ static func with_new(D: Dictionary, houses: Array) -> Array:  # adds the drawn h
 
 static func _houses(D: Dictionary, houses: Array) -> Array:
 	if houses.is_empty(): return []
+	D.b0 = D.b.map(func(b: Array) -> Vector2: return Vector2(b[1][0][0], b[1][0][1]))  # the ground goes by the map's own houses, or a hill would stir when one is taken away (Terrain.even_town)
 	var lost := []
 	var gone := {}
 	var keys := with_new(D, houses)
