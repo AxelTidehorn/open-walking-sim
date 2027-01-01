@@ -188,6 +188,7 @@ func _make(k: Vector2i, water := []) -> Dictionary:  # water: _water_now() of th
 	if had: t.merge(had, true)
 	else: _fit(W, t, g)
 	if key and not had: Kept.save(path, key, g, t)
+	t.foot = _foot_image(W.inst, t.half)
 	for i in t.water.size(): t.water[i] += Vector3(t.o.x, t.y, t.o.y)  # after the file: the same one serves whichever place the road is driven from
 	for f in t.flow:
 		f[0] += t.o
@@ -332,6 +333,12 @@ func _finish(job: Dictionary) -> void:  # a built tile into the scene; streamed,
 			m.set_shader_parameter("ao_map", tex)
 			m.set_shader_parameter("ao_rect", r)
 		t.ao[0] = null
+	if t.foot[0]:
+		var tex := ImageTexture.create_from_image(t.foot[0])
+		for m in t.mats:
+			m.set_shader_parameter("foot_map", tex)
+			m.set_shader_parameter("foot_rect", t.foot[1] + Vector4(t.o.x, t.o.y, 0, 0))
+	t.erase("foot")
 	var F: Dictionary = job.W.get("fields", {})
 	if not F.is_empty():  # its fields' mask and parcels (generator.gd _fields), in world metres
 		var tex := ImageTexture.create_from_image(F.img)
@@ -821,6 +828,40 @@ static func _ao_image(W: Dictionary, g: WorldGenerator) -> Array:  # [Image or n
 				if c1 > c0: img.fill_rect(Rect2i(c0, row, c1 - c0, 1), col)
 	img.generate_mipmaps()
 	return [img, Vector4(lo.x, lo.y, 1.0 / (w * AO_CELL), 1.0 / (h * AO_CELL))]
+
+
+const FOOT_CELL := 4.0
+const FEET := 3
+
+
+# Where the fjäll's loose stones and cairns stand, so that world.gdshader foot() darkens the ground close round them: for each cell the FEET biggest
+# stones that reach it, the biggest in the first of as many maps laid under each other. rg: its middle, from 1.5 cells before the cell's corner to 2.5 after; b: its radius /8 m
+# shortcut: a fourth stone within 4 m goes without; finer cells if that is seen
+static func _foot_image(groups: Array, half: float) -> Array:  # [Image or null, corner x, z, width and depth in cells (the tile's own)]
+	var n := ceili(half * 2.0 / FOOT_CELL)
+	var px := PackedByteArray()
+	for g: Dictionary in groups:
+		if g.cls != WorldGenerator.SOLID or g.cols.is_empty() or g.cols[0].a < FjallGenerator.ROCK: continue
+		if px.is_empty(): px.resize(n * n * 3 * FEET)
+		var box := AABB(g.verts[0], Vector3.ZERO)
+		for v: Vector3 in g.verts: box = box.expand(v)
+		for x: Transform3D in g.xforms:
+			var r: float = (box.size.x * x.basis.x.length() + box.size.z * x.basis.z.length()) * .25
+			var o := (Vector2(x.origin.x, x.origin.z) + Vector2(half, half)) / FOOT_CELL
+			var reach := r * 2.2 / FOOT_CELL - .5  # the shader looks half a cell to each side by itself
+			var b := clampi(ceili(r / 8.0 * 255.0), 1, 255)
+			for cz in range(floori(o.y - maxf(reach, 0.0)), floori(o.y + maxf(reach, 0.0)) + 1):
+				for cx in range(floori(o.x - maxf(reach, 0.0)), floori(o.x + maxf(reach, 0.0)) + 1):
+					if cx < 0 or cz < 0 or cx >= n or cz >= n: continue
+					var at := [clampi(roundi((o.x - cx + 1.5) / 4.0 * 255.0), 0, 255), clampi(roundi((o.y - cz + 1.5) / 4.0 * 255.0), 0, 255), b]
+					for k in FEET:
+						var i := ((k * n + cz) * n + cx) * 3
+						if px[i + 2] >= at[2]: continue
+						var was := [px[i], px[i + 1], px[i + 2]]  # a smaller one moves down
+						for e in 3: px[i + e] = at[e]
+						at = was
+	if px.is_empty(): return [null, Vector4.ZERO]
+	return [Image.create_from_data(n, n * FEET, false, Image.FORMAT_RGB8, px), Vector4(-half, -half, n, n)]
 
 
 # how far the ground is from the water, 0 in it to 1 at SHORE_M and beyond, on the water image's grid: world.gdshader draws wet earth and
