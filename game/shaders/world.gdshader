@@ -27,6 +27,7 @@ global uniform float g_lm;
 global uniform float g_bare;
 global uniform float g_snow;
 global uniform float g_pxk;
+global uniform float g_fjall;  // 1 above the tree line
 global uniform float g_win;
 global uniform float g_tail_on;
 global uniform vec3 g_sky_hor;
@@ -55,6 +56,7 @@ global uniform float g_ditch;  // how much water stands in the ditches (atmosphe
 global uniform sampler2D g_flow : filter_linear, repeat_disable;  // the rivers' flow / 1.5 m/s around .5 (world_view.gd _flow_image)
 global uniform vec4 g_flow_rect;  // its corner x, z and 1/width, 1/depth in metres; zero: no flowing water
 global uniform sampler2D g_shore : filter_linear, repeat_disable;  // the ground's distance from the water / 5 m (world_view.gd _shore_image)
+global uniform sampler2D g_level : filter_nearest, repeat_disable;  // the height of the water nearest to it, on the same grid
 global uniform vec4 g_shore_rect;  // the water grid's corner x, z and 1/width, 1/depth; zero: no water
 uniform vec3 L[24];  // nearest lamp heads, set per frame (global uniforms cannot be arrays)
 uniform vec3 TL[4];  // lit tail lamps
@@ -165,6 +167,18 @@ float stones(vec2 p,float px){
   for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 o=c+vec2(float(i),float(j));vec2 v=o+.15+.7*vec2(h1(o),h1(o+31.))-q;float d=dot(v,v);
     if(d<d1){d2=d1;d1=d;shade=h1(o+73.);}else d2=min(d2,d);}
   return 1.+k*((shade-.5)*.26-.17*(1.-smoothstep(.05,.22,sqrt(d2)-sqrt(d1))));}
+
+// a stream's stones, round and loose: shingle, fist-sized ones over it, here and there one as big as a head. much: 1 lies thick, towards 0 one here
+// and there. Brightness, how much of the ground they hide, and the way the surface leans (x, z)
+vec4 cobbles(vec2 p,float much,float px){
+  vec4 b=vec4(.72+.3*(vn(p*23.)-.5)*fd(.05,px),smoothstep(.45,.95,much),0.,0.);
+  for(int k=0;k<3;k++){float s=k==0?7.:k==1?3.2:1.3,on=fd(.8/s,px);if(on<=0.)continue;
+    vec2 q=p*s+float(k)*17.,c=floor(q);
+    for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 o=c+vec2(float(i),float(j));float h=h1(o+3.);if(h>(k==2?.4:.8)*much)continue;
+      float an=h*40.;vec2 v=q-o-.2-.6*vec2(h1(o),h1(o+31.)),e=vec2(v.x*cos(an)+v.y*sin(an),(v.y*cos(an)-v.x*sin(an))*1.35);
+      float d=length(e)/(.3+.25*h1(o+57.));
+      if(d<1.)b=mix(b,vec4((.75+.45*h1(o+73.))*(1.-.2*d*d*d),1.,normalize(v+1e-4)*d*d*.9),on);else b.x*=1.-.25*on*smoothstep(1.3,1.,d);}}
+  return b;}
 
 // A gravel road (generator.gd _wear_gravel; s the place across it, -1..1): two tracks packed smooth and pale by the wheels, coarse loose stones between them and
 // along the edges, where the grass comes in
@@ -648,7 +662,8 @@ void fragment(){
     float ph=fract(TIME/3.),wa=1.-abs(2.*ph-1.);  // the flow carries the patterns downstream in two phases 1.5 s apart, each restarting while unseen
     vec2 w=mix(wsurf(P.xz-fl*fract(ph+.5)*3.,t),wsurf(P.xz-fl*ph*3.,t),wa);  // still water: both alike, as before
     wv=(w.x-.5)/length(vec2(wa,1.-wa))+.5;float rl=fd(.6,dist*g_pxk)*w.y;
-    a*=.8+.35*wv;a=mix(a,a*1.5+.03,rl*.6);}
+    a*=.8+.35*wv;a=mix(a,a*1.5+.03,rl*.6);
+    if(g_fjall>.5&&length(fl)>.02)a=mix(a,vec3(.40,.47,.47)*cobbles(P.xz+(wv-.5)*.12,1.,dist*g_pxk).x,.55);}  // clear and shallow over its stones, which shift a little as the water moves
   bool cur=m==1&&dot(col.rgb,vec3(1.))>.02;  // glass with curtains drawn behind it (their colour; generator.gd CURTAINS), black: see-through into a room
   if(m==1){float fo=folds(P,N,dist);
     a=col.a<g_win&&cur?vec3(.949,.831,.580)*(.55+.45*col.rgb)*fo:cur?col.rgb*fo*.8:vec3(.118,.141,.173);}  // lit share per preset; a lit curtain glows in its own colour
@@ -702,7 +717,7 @@ void fragment(){
   bool tree=m==12&&col.a>.955&&col.a<.995;  // a broadleaf tree's crown: its leaves fall (vertex()), it does not turn into brown twigs
   if(m==4&&col.a>2.5){int k=int(col.a-1.5);if(k>8)a=bark(k,col.rgb,lp,car_h,dist*g_pxk);else a=col.rgb*(.8+.4*vn3(P*6.));}
   if(m==12&&instanced&&abs(col.a-.8)<.02)a=mix(a,vec3(.6,.51,.32)*(.75+.5*h1(floor(P.xz*7.))),g_bare*.85);  // uncut grass withers to straw
-  else if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(1.,.45,.35):vec3(1.))*(lu/.3),g_lm);
+  else if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(.62,.46,.7):vec3(1.))*(lu/.3),g_lm*(col.a<.91?.8:1.));
     if(tree){float au=smoothstep(0.,.2,g_leaf_a.r-g_leaf_a.g);  // autumn: maple orange, rowan red with its berries, oak brown, birch and aspen yellow
       a*=mix(vec3(1.),abs(col.a-.97)<.004?vec3(.66,.42,.28):abs(col.a-.96)<.004?vec3(.72,.36,.3):abs(col.a-.99)<.004?vec3(.55,.5,.4):vec3(.7,.78,.42),au);
       if(abs(col.a-.96)<.004)a=mix(a,vec3(.78,.09,.04),smoothstep(0.,.05,au)*step(.91,h3(floor(P*11.)))*fd(.09,dist*g_pxk));}  // dwarf birch (alpha .9) turns red, not yellow; evergreen hedges (alpha .92) stay as they are
@@ -737,11 +752,15 @@ void fragment(){
       vec3 n=normalize(vec3((t1-.5)*.9+.12*wind_k()*sin(TIME*2.1+col.b*40.),1.,(t2-.5)*.9));
       glint=vec3(1.,.9,.7)*col.a*col.a*(col.g>.5?1.:.35)*(1.2*pow(max(dot(-V,g_sun_dir),0.),8.)+9.*pow(max(dot(reflect(-V,n),g_sun_dir),0.),60.));}
     N=normalize(mix(N,vec3(0.,1.,0.),.7));}  // lit like the ground it grows from, not each blade its own facet
+  float bare=0.;
   if(m==10){float sd=shore(P.xz);if(sd<4.5){  // the waterline: wet earth, then sand and bare soil in patches up the bank; grass seldom grows into the water
-    float d=sd+(vn(P.xz*.55)-.5)*1.4+(vn(P.xz*2.1)-.5)*.5;  // a ragged edge
-    vec3 soil=mix(vec3(.27,.197,.13),vec3(.72,.58,.38),smoothstep(.45,.6,vn(P.xz*.13+3.)))*(.94+.12*h1(floor(P.xz*14.))*fd(.07,dist*g_pxk));  // black-brown earth or warm sand by stretch, finer grained than gravel
-    float bw=mix(.3,1.8,smoothstep(.25,.75,vn(P.xz*.07+9.)));  // a wide bare bank here, the grass down to the water there
-    a=mix(a,soil,1.-smoothstep(bw,bw+1.,d));a*=1.-.3*(1.-smoothstep(.2,1.,d));}}  // darker where it is wet
+    bool fj=g_fjall>.5;float up=P.y-texelFetch(g_level,ivec2((P.xz-g_shore_rect.xy)*g_shore_rect.zw*vec2(textureSize(g_level,0))),0).r;
+    float n=(vn(P.xz*.3)-.5)*.5+(vn(P.xz*2.1)-.5)*.35,w=smoothstep(.25,.75,vn(P.xz*(fj?.07:.03)+9.)),d=max(sd*.7,up*4.)+n;  // how far up the bank: by height, so the strip stays low on a steep one
+    if(fj){vec4 c=cobbles(P.xz,1.-smoothstep(.1+.4*w,.7+.9*w,d),dist*g_pxk);  // washed clean by the spring floods, and fewer stones up into the grass
+      a=mix(a,mix(vec3(.55,.55,.53),vec3(.56,.52,.46),vn(P.xz*.6))*c.x,c.y);N=normalize(N+vec3(c.z,0.,c.w)*c.y);bare=c.y;}
+    else{vec3 soil=mix(vec3(.27,.197,.13),vec3(.5,.4,.27),smoothstep(.45,.6,vn(P.xz*.05+3.)))*(.75+.5*vn(P.xz*5.))*(.9+.2*h1(floor(P.xz*14.))*fd(.07,dist*g_pxk));  // black-brown earth or sand by long stretches
+      bare=.9*(1.-smoothstep(.2+.3*w,.8+.5*w,d));a=mix(a,soil,bare);}
+    a*=1.-.3*(1.-smoothstep(.1,.5,d));}}  // darker where it is wet
   if(m==16)a=col.rgb*(.93+.07*h1(floor(P.xz*7.)));
   if(m==23){  // a car's paint (alpha: this car's dirtiness): a dusty or salty film, thickest low on the doors where the road splashes up, washed off by rain
     float lo=1.-smoothstep(.25,1.,lp.y),n=vn(lp.xz*vec2(2.3,1.1)+lp.y*1.7)*.6+vn(lp.xz*9.)*.4*fd(.1,dist*g_pxk);
@@ -878,7 +897,7 @@ void fragment(){
     vec3 V=normalize(wp-CAMERA_POSITION_WORLD);float toward=dot(normalize(V.xz),normalize(g_sun_dir.xz+1e-4));
     if(toward>.5){float el=-V.y-g_sun_dir.y,b=blade>0?col.a*(.5+fract(col.b*17.3)):.75+.5*dab(P,V*dist,1.).w;
       float k=pow(toward,18.)*exp(-el*el*5.)*(1.-g_sun_dir.y)*b*2.4;  // as wide as the blades lean, and drawn out from the sun to your feet
-      k*=smoothstep(.84,.93,a.g/max(a.r,.01))*(1.-g_snow);  // bare earth and sand do not
+      k*=smoothstep(.84,.93,a.g/max(a.r,.01))*(1.-bare)*(1.-bare)*(1.-g_snow);  // bare earth, sand and stones do not
       glint+=vec3(1.,.93,.6)*k;}}
   float gs=(m==15||m==1)&&!emis?.9:cls==23?.4:m==2?refl:0.;  // glossy: the sun in glass, car paint and wet road; it glows (post.gdshader's bloom)
   if(gs>.01&&g_sun_dir.y>0.){vec3 Vg=normalize(CAMERA_POSITION_WORLD-wp),Rg=reflect(-Vg,N);
