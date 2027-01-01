@@ -75,6 +75,33 @@ static var _ico := PackedVector3Array()
 static var _ico20 := PackedVector3Array()
 
 
+# a loose stone of one of the fjäll's rocks (fjall_generator.gd ROCKS), in a unit ball: a sphere with slices taken off it, so it has broken
+# faces and edges. 0 dolerite, blocky; 1 gneiss, worn round; 2 mica schist, a slab; 3 quartzite, sharp
+static func boulder(kind: int, coarse := false) -> PackedVector3Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11 + kind
+	var cuts: Array[Plane] = []
+	if kind == 0: for n: Vector3 in [Vector3.UP, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]: cuts.append(Plane((n + Vector3(rng.randf_range(-.25, .25), rng.randf_range(-.15, .15), rng.randf_range(-.25, .25))).normalized(), rng.randf_range(.58, .74)))
+	if kind == 2: cuts = [Plane(Vector3(.1, 1, .06).normalized(), .5), Plane(Vector3(-.06, -1, .1).normalized(), .5)]
+	for i in [3, 4, 5, 9][kind]: cuts.append(Plane(Vector3(rng.randf_range(-1, 1), rng.randf_range(-.3, 1), rng.randf_range(-1, 1)).normalized(), rng.randf_range(.66, .84) + (.08 if kind == 1 else 0.0)))
+	var out := PackedVector3Array()
+	var ball := icosphere(coarse)
+	if coarse: out = ball.duplicate()
+	else: for i in range(0, ball.size(), 3):  # once more in four: 320 faces
+		var m: Array[Vector3] = [(ball[i] + ball[i + 1]).normalized(), (ball[i + 1] + ball[i + 2]).normalized(), (ball[i + 2] + ball[i]).normalized()]
+		out.append_array([ball[i], m[0], m[2], ball[i + 1], m[1], m[0], ball[i + 2], m[2], m[1], m[0], m[1], m[2]])
+	var rough: float = [.1, .05, .07, .1][kind]
+	for i in out.size():
+		var v := out[i]
+		for c in cuts: if c.is_point_over(v): v = c.project(v)
+		if kind == 2: v.y = lerpf(v.y, snappedf(v.y, .2), .7)  # the sheets end in steps
+		var q := out[i] * 2.7 + Vector3.ONE * kind  # lumps and hollows, and a chip off each corner
+		v *= 1.0 + rough * (sin(q.x * 1.3 + q.y * 2.1) + sin(q.y * 1.7 - q.z * 2.3) + sin(q.z * 1.9 + q.x * 2.7)) * .6
+		var h := (out[i] * 64.0).round()
+		out[i] = v * (1.0 - rough * .9 * absf(sin(h.dot(Vector3(12.99, 78.23, 37.72)))))
+	return out
+
+
 static func icosphere(coarse := false) -> PackedVector3Array:  # unit icosahedron subdivided once (80 faces), or plain (20, coarse)
 	if coarse and _ico20.size(): return _ico20
 	if not coarse and _ico.size(): return _ico

@@ -170,15 +170,57 @@ float stones(vec2 p,float px){
 
 // a stream's stones, round and loose: shingle, fist-sized ones over it, here and there one as big as a head. much: 1 lies thick, towards 0 one here
 // and there. Brightness, how much of the ground they hide, and the way the surface leans (x, z)
-vec4 cobbles(vec2 p,float much,float px){
+vec4 cobbles(vec2 p,float much,float px,out vec3 tone){
+  tone=vec3(1.);
   vec4 b=vec4(.72+.3*(vn(p*23.)-.5)*fd(.05,px),smoothstep(.45,.95,much),0.,0.);
   for(int k=0;k<3;k++){float s=k==0?7.:k==1?3.2:1.3,on=fd(.8/s,px);if(on<=0.)continue;
     vec2 q=p*s+float(k)*17.,c=floor(q);
     for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 o=c+vec2(float(i),float(j));float h=h1(o+3.);if(h>(k==2?.4:.8)*much)continue;
       float an=h*40.;vec2 v=q-o-.2-.6*vec2(h1(o),h1(o+31.)),e=vec2(v.x*cos(an)+v.y*sin(an),(v.y*cos(an)-v.x*sin(an))*1.35);
       float d=length(e)/(.3+.25*h1(o+57.));
-      if(d<1.)b=mix(b,vec4((.75+.45*h1(o+73.))*(1.-.2*d*d*d),1.,normalize(v+1e-4)*d*d*.9),on);else b.x*=1.-.25*on*smoothstep(1.3,1.,d);}}
+      if(d<1.){float r=h1(o+91.);tone=mix(tone,r<.3?vec3(.6,.62,.62):r<.7?vec3(1.):r<.87?vec3(1.,.92,.84):vec3(1.25,1.2,1.12),on);b=mix(b,vec4((.75+.45*h1(o+73.))*(1.-.2*d*d*d),1.,normalize(v+1e-4)*d*d*.9),on);}else b.x*=1.-.25*on*smoothstep(1.3,1.,d);}}
   return b;}
+
+// The fjäll's loose stones (fjall_generator.gd _rock_at). One growth of lichen in some of the cells of a grid, whole inside its cell so no neighbour is asked:
+// 0 in its middle, 1 at its rim
+const mat3 TURN=mat3(vec3(.36,.48,-.8),vec3(-.8,.6,0.),vec3(.48,.64,.6));  // noise laid askew, or its cells show on level faces
+float lichen(vec3 p,float size,float share,float px){
+  vec3 q=TURN*p/size,c=floor(q);if(h3(c+7.)>share)return 9.;
+  return length(q-c-.38-.24*vec3(h3(c),h3(c+3.),h3(c+5.)))/(.12+.24*h3(c+11.))+(vn3(p*70.)-.5)*.55*fd(.02,px)+(vn3(p*27.)-.5)*.7+(vn3(p*9.)-.5)*.5;}
+vec3 bed(float id){return normalize(vec3(sin(id*40.)*.5,1.,cos(id*57.)*.5));}  // across the rock's bedding
+float layers(vec3 p,float id){return dot(p,bed(id))+(vn3(TURN*p*1.3+id*9.)-.5)*.3;}
+float sheets(vec3 p,float id){float s=layers(p,id);return s*9.+vn(vec2(s*5.,id*30.))*3.;}  // some thick, some thin
+float crack(vec3 p,float id){  // joints: straight, in two sets across each other, here and there one
+  vec3 b=bed(id),u=normalize(cross(b,vec3(cos(id*91.),.3,sin(id*91.)))),w=normalize(cross(b,u)+b*.35);float r=0.,n=(vn3(p*2.3)-.5)*.16+(vn3(p*9.)-.5)*.03;
+  for(int i=0;i<2;i++){float x=dot(p,i==0?u:w)*(i==0?1.1:.8)+n+id*7.,f=floor(x+.5);float on=step(.45,h1(vec2(f,id+float(i))))*smoothstep(.35,.5,vn3(p*.9+f*3.));
+    r=max(r,on*(1.-smoothstep(.0,.028,abs(x-f-(h1(vec2(f,id+4.))-.5)*.5))));}
+  return r;}
+float relief(vec3 p,int kind,float id){  // the surface's height, in metres or so
+  vec3 q=TURN*p;float h=(vn3(q*2.1)*.16+vn3(q*5.3)*.07+vn3(p*13.)*.028)*(kind==1?.6:1.)-.05*crack(p,id);
+  if(kind==2){float s=sheets(p,id);h+=.05*(h1(vec2(floor(s),id))+smoothstep(.0,.3,fract(s))*smoothstep(.3,.6,vn3(q*1.9+floor(s)*3.)));}  // broken edges of the sheets
+  return h;}
+vec3 rock(inout vec3 N,vec3 P,vec3 c,int kind,float id,float px){  // c: from the stone's middle, metres
+  vec3 q=TURN*P;float k=fd(.09,px),s=layers(P,id),g=vn3(q*1.7+id*5.)*.65+vn3(q*5.1)*.35,fine=(vn3(q*95.)*.6+vn3(q.zxy*41.)*.6-.6)*1.5*fd(.025,px),h=relief(P,kind,id);vec3 a;
+  if(kind==0)a=mix(vec3(.335,.35,.35),vec3(.43,.385,.33),smoothstep(.5,.72,g)*.8)*(1.+.5*fine);  // dolerite, amphibolite: near black, brown where it weathers
+  else if(kind==1)a=mix(vec3(.5,.495,.48),vec3(.34,.345,.35),smoothstep(.42,.62,vn(vec2(s*13.,id*50.))*.7+vn(vec2(s*37.,id*20.))*.3)*(.35+.5*g))*(1.+.45*fine);  // gneiss: light and dark bands that come and go
+  else if(kind==2)a=mix(vec3(.45,.455,.44),vec3(.41,.345,.275),smoothstep(.5,.72,vn(vec2(s*6.,id*50.))*.45+g*.55))*(1.+.6*fine);  // mica schist: silver, rust between the sheets
+  else a=mix(vec3(.6,.585,.55),vec3(.54,.475,.415),smoothstep(.5,.72,g))*(1.+.25*fine);  // quartzite: pale, rust where water has run
+  a*=.55+.75*smoothstep(.05,.24,h/(kind==1?.6:1.));  // dark in the hollows, worn pale on what stands out
+  a*=1.-.6*crack(P,id)*fd(.05,px);
+  float up=N.y,old=fract(id*13.7),dry=smoothstep(.4,1.6,shore(P.xz)),foot=1.-smoothstep(-.1,.25,c.y+(vn3(q*4.)-.5)*.3);
+  if(k>0.){float e=.012;vec3 d=vec3(relief(P+vec3(e,0.,0.),kind,id),relief(P+vec3(0.,e,0.),kind,id),relief(P+vec3(0.,0.,e),kind,id))-h;
+    d/=e;N=normalize(N-(d-N*dot(N,d))*k*min(1.3,1.5/max(length(d),1e-3)));}
+  float air=dry*smoothstep(-.35,.35,up)*k,thick=smoothstep(.3,.68,vn3(q*1.1+id*17.))*(.35+.9*old);  // what grows on it: not under it, not where the stream washes it; in crowds, more on some stones
+  if(air>0.){float t=min(lichen(P,.62,.55*thick,px),lichen(P+3.,.3,.75*thick,px));a=mix(a,vec3(.56,.58,.54)*(.8+.3*smoothstep(.3,1.,t)),air*(1.-smoothstep(.85,1.,t))*.75);  // grey crusts, palest at the rim
+  t=lichen(P+5.,.26,(kind==0?.8:.5)*(1.1-thick)*old,px);a=mix(a,vec3(.095,.09,.082),air*(1.-smoothstep(.8,1.,t))*.85);  // black rock tripe
+  t=min(min(lichen(P+9.,.4,.7*thick,px),lichen(P+13.,.2,.85*thick,px)),lichen(P+15.,.1,.6*thick,px));
+  a=mix(a,mix(vec3(.5,.53,.21)*(.75+.5*vn3(P*33.)),vec3(.13,.13,.08),max(.75*smoothstep(.86,1.,t),.8*smoothstep(.62,.72,vn3(P*80.))*fd(.02,px))),air*(1.-smoothstep(.95,1.05,t)));  // map lichen: yellow-green, black at the rim and in dots
+  if(fract(id*29.3)>.8){t=lichen(P+17.,.2,.8*thick,px);a=mix(a,vec3(.66,.35,.1),air*smoothstep(.2,.7,up)*(1.-smoothstep(.8,1.,t)));}}  // orange, where birds sit
+  float m=vn3(q*1.6+id*3.)*.6+vn3(q*3.9)*.3+vn3(P*12.)*.16-h*.9+.3*up+.32*foot-.12*N.z+.22*fract(id*7.9);  // moss: in hollows on top, at the foot and on the north side
+  m=smoothstep(.8,.9,m)*dry*smoothstep(-.3,.1,up);
+  a=mix(a,mix(vec3(.27,.31,.13),vec3(.46,.48,.29),vn3(q*5.+id))*(.7+.55*mix(.5,vn3(P*38.),fd(.03,px))),m);
+  N=normalize(mix(N,normalize(N+vec3(vn3(P*17.)-.5,.5,vn3(P.zxy*17.)-.5)),m*k));
+  return a*(1.-.45*foot*(1.-m))*mix(.62,1.,dry);}  // earthy at the foot, dark where it is wet
 
 // A gravel road (generator.gd _wear_gravel; s the place across it, -1..1): two tracks packed smooth and pale by the wheels, coarse loose stones between them and
 // along the edges, where the grass comes in
@@ -484,6 +526,7 @@ void vertex(){
   if(cls==28)lp=VERTEX;
   if(cls==23)lp=VERTEX;  // a car's paint: its own space, so the dirt rides with it
   if(cls==15)car_h=h1(MODEL_MATRIX[3].xz+g_o.xz);
+  if(cls==4&&instanced&&INSTANCE_CUSTOM.a>29.){lp=mat3(MODEL_MATRIX)*VERTEX;car_h=h1(MODEL_MATRIX[3].xz+g_o.xz);}  // a stone on the fjäll
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
     const vec4 CT[7]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
       vec4(-2.13,.837,1.01,.839),vec4(-1.29,1.172,.90,1.266),vec4(-1.73,.944,1.15,1.202));  // tail z, z scale, belt y, y scale: printed by tools/bake_car.py
@@ -663,7 +706,7 @@ void fragment(){
     vec2 w=mix(wsurf(P.xz-fl*fract(ph+.5)*3.,t),wsurf(P.xz-fl*ph*3.,t),wa);  // still water: both alike, as before
     wv=(w.x-.5)/length(vec2(wa,1.-wa))+.5;float rl=fd(.6,dist*g_pxk)*w.y;
     a*=.8+.35*wv;a=mix(a,a*1.5+.03,rl*.6);
-    if(g_fjall>.5&&length(fl)>.02)a=mix(a,vec3(.40,.47,.47)*cobbles(P.xz+(wv-.5)*.12,1.,dist*g_pxk).x,.55);}  // clear and shallow over its stones, which shift a little as the water moves
+    if(g_fjall>.5&&length(fl)>.02){vec3 tone;float b=cobbles(P.xz+(wv-.5)*.12,1.,dist*g_pxk,tone).x;a=mix(a,vec3(.40,.47,.47)*tone*b,.55);}}  // clear and shallow over its stones, which shift a little as the water moves
   bool cur=m==1&&dot(col.rgb,vec3(1.))>.02;  // glass with curtains drawn behind it (their colour; generator.gd CURTAINS), black: see-through into a room
   if(m==1){float fo=folds(P,N,dist);
     a=col.a<g_win&&cur?vec3(.949,.831,.580)*(.55+.45*col.rgb)*fo:cur?col.rgb*fo*.8:vec3(.118,.141,.173);}  // lit share per preset; a lit curtain glows in its own colour
@@ -715,7 +758,8 @@ void fragment(){
     float fr=g_frost*step(.3,car_h)*step(.4,fract(col.a*6.+.5));  // parked cars only (traffic.gd marks a moving car's alpha), most of them
     a=mix(a,vec3(.92,.95,.98),clamp(fr*(.8+1.4*vn(lp.zy*5.+lp.x*3.)-.5),0.,.95));}  // frost: patchy, thickest in the corners
   bool tree=m==12&&col.a>.955&&col.a<.995;  // a broadleaf tree's crown: its leaves fall (vertex()), it does not turn into brown twigs
-  if(m==4&&col.a>2.5){int k=int(col.a-1.5);if(k>8)a=bark(k,col.rgb,lp,car_h,dist*g_pxk);else a=col.rgb*(.8+.4*vn3(P*6.));}
+  if(m==4&&col.a>29.)a=rock(N,P,lp,int(col.a-29.5),car_h,dist*g_pxk)*(dot(col.rgb,vec3(.333))/.55);
+  else if(m==4&&col.a>2.5){int k=int(col.a-1.5);if(k>8)a=bark(k,col.rgb,lp,car_h,dist*g_pxk);else a=col.rgb*(.8+.4*vn3(P*6.));}
   if(m==12&&instanced&&abs(col.a-.8)<.02)a=mix(a,vec3(.6,.51,.32)*(.75+.5*h1(floor(P.xz*7.))),g_bare*.85);  // uncut grass withers to straw
   else if(m==12&&abs(col.a-.92)>.005){float lu=dot(a,vec3(.3,.59,.11));a=mix(a,mix(g_leaf_a,g_leaf_b,h3(floor(P*.9)))*(col.a<.91?vec3(.62,.46,.7):vec3(1.))*(lu/.3),g_lm*(col.a<.91?.8:1.));
     if(tree){float au=smoothstep(0.,.2,g_leaf_a.r-g_leaf_a.g);  // autumn: maple orange, rowan red with its berries, oak brown, birch and aspen yellow
@@ -756,8 +800,8 @@ void fragment(){
   if(m==10){float sd=shore(P.xz);if(sd<4.5){  // the waterline: wet earth, then sand and bare soil in patches up the bank; grass seldom grows into the water
     bool fj=g_fjall>.5;float up=P.y-texelFetch(g_level,ivec2((P.xz-g_shore_rect.xy)*g_shore_rect.zw*vec2(textureSize(g_level,0))),0).r;
     float n=(vn(P.xz*.3)-.5)*.5+(vn(P.xz*2.1)-.5)*.35,w=smoothstep(.25,.75,vn(P.xz*(fj?.07:.03)+9.)),d=max(sd*.7,up*4.)+n;  // how far up the bank: by height, so the strip stays low on a steep one
-    if(fj){vec4 c=cobbles(P.xz,1.-smoothstep(.1+.4*w,.7+.9*w,d),dist*g_pxk);  // washed clean by the spring floods, and fewer stones up into the grass
-      a=mix(a,mix(vec3(.55,.55,.53),vec3(.56,.52,.46),vn(P.xz*.6))*c.x,c.y);N=normalize(N+vec3(c.z,0.,c.w)*c.y);bare=c.y;}
+    if(fj){vec3 tone;vec4 c=cobbles(P.xz,1.-smoothstep(.1+.4*w,.7+.9*w,d),dist*g_pxk,tone);  // washed clean by the spring floods, and fewer stones up into the grass
+      a=mix(a,mix(vec3(.55,.55,.53),vec3(.56,.52,.46),vn(P.xz*.6))*tone*c.x,c.y);N=normalize(N+vec3(c.z,0.,c.w)*c.y);bare=c.y;}
     else{vec3 soil=mix(vec3(.27,.197,.13),vec3(.5,.4,.27),smoothstep(.45,.6,vn(P.xz*.05+3.)))*(.75+.5*vn(P.xz*5.))*(.9+.2*h1(floor(P.xz*14.))*fd(.07,dist*g_pxk));  // black-brown earth or sand by long stretches
       bare=.9*(1.-smoothstep(.2+.3*w,.8+.5*w,d));a=mix(a,soil,bare);}
     a*=1.-.3*(1.-smoothstep(.1,.5,d));}}  // darker where it is wet

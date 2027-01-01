@@ -426,10 +426,10 @@ func _trail(R: Array) -> void:
 			_footbridge(p, TIMBER.any(func(q: Vector2) -> bool: return q.distance_to((p[0] + p[-1]) / 2 + origin) < 5.0))
 			for i in p.size() - 1: _mark_planks(p[i], p[i + 1])
 		else: _path(wi, p, Color(0.69, 0.6, 0.41, 0.0) if e[2] == "unpaved" else Color(0.63, 0.55, 0.4, 0.0))
-	inst(MeshKit.icosphere(true), trail_stones, func(it: Array, _i: int) -> Transform3D:
+	inst(MeshKit.boulder(1, true), trail_stones, func(it: Array, _i: int) -> Transform3D:
 		var sc: float = it[2]
-		return Transform3D(Basis(Vector3.UP, _hash(it[0], it[1], 41) * 6.283).scaled(Vector3(sc * 1.3, sc * .55, sc)), Vector3(it[0], .02, it[1])),
-		func(it) -> Color: return _offset_l(Color(["#8c8f92", "#9a9da0", "#7a7d80"][int(_hash(it[0], it[1], 42) * 3)]), (_hash(it[0], it[1], 43) - .5) * .1)).far = 120.0
+		return Transform3D(Basis(Vector3.UP, _hash(it[0], it[1], 41) * 6.283).scaled(Vector3(sc * 1.3, sc * .65, sc)), Vector3(it[0], .02, it[1])),
+		func(it) -> Color: return _rock_colour(_rock_at(it[0], it[1]), int(_hash(it[0], it[1], 42) * 3), _hash(it[0], it[1], 43))).far = 120.0
 
 
 var turf := []  # along each side of the paths, every metre: [the path's edge, unit vector out from it, depth, the path's colour, width of the worn slope, width of the grass slope]; [] between runs
@@ -529,10 +529,15 @@ func _cairns(R: Array) -> void:
 				s += 70.0
 			carry = s - l
 	var parts := []
-	for k in [[0, .16, 0, .55, .32, .5], [.03, .43, -.02, .42, .26, .4], [-.02, .66, .03, .3, .22, .3]]:
-		parts.append([MeshKit.icosphere(true), _m4(k[0], k[1], k[2], k[3], k[4], k[5], k[1] * 7.0)])
+	var n := 0
+	for layer in [[7, .0, .42, .25], [6, .2, .31, .23], [4, .4, .2, .2], [3, .57, .1, .17]]:  # stones in a ring, height, the ring's radius, a stone's size
+		for i in layer[0]:
+			n += 1
+			var a: float = TAU * i / layer[0] + layer[1] * 5.0
+			var sz: float = layer[3] * (.85 + .4 * _hash(n, 0, 60))
+			parts.append([MeshKit.boulder(n % 4, true), _m4(cos(a) * layer[2], layer[1] + .06, sin(a) * layer[2], sz * 1.15, sz * .75, sz, n * 2.4)])
 	var at := func(it: Array, _i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, _hash(it[0], it[1], 5) * 6), Vector3(it[0], 0, it[1]))
-	inst(_merge(parts), stones, at, func(_it) -> Color: return Color("#8c8f92"))
+	inst(_merge(parts), stones, at, func(it) -> Color: return _rock_colour(_rock_at(it[0], it[1]), 0, .5))
 	inst(MeshKit.xf(MeshKit.icosphere(true), Transform3D(Basis().scaled(Vector3(.17, .11, .17)), Vector3(0, .86, 0))), stones, at, func(_it) -> Color: return Color("#a83a2c"))
 
 
@@ -826,14 +831,36 @@ func _boulders() -> void:  # glacial till: boulder fields in patches, a few big 
 				var sz := .15 + pow(prng.randf(), 2.5) * .7
 				(rocks if sz > .45 else stones).append([q.x, q.y, sz])
 	var tilt := func(it: Array) -> Basis: return Basis(Vector3.UP, _hash(it[0], it[1], 9) * 6.283) * Basis(Vector3.RIGHT, (_hash(it[0], it[1], 10) - .5) * .5)
-	inst(MeshKit.icosphere(true), rocks, func(it: Array, _i: int) -> Transform3D:
-		var s: float = it[2]
-		return Transform3D(tilt.call(it) * Basis.from_scale(Vector3(s * (1.0 + _hash(it[0], it[1], 11) * .5), s * .65, s)), Vector3(it[0], -s * .15, it[1])),
-		func(_it) -> Color: return _offset_l(Color(["#8c8f92", "#7a7d80", "#9a9da0"][prng.randi() % 3]), (prng.randf() - .5) * .1)).far = 450.0
-	inst(MeshKit.icosphere(true), stones, func(it: Array, _i: int) -> Transform3D:
-		var s: float = it[2]
-		return Transform3D(tilt.call(it) * Basis.from_scale(Vector3(s * 1.3, s * .6, s)), Vector3(it[0], -s * .1, it[1])),
-		func(_it) -> Color: return _offset_l(Color(["#8c8f92", "#9a9da0", "#7a7d80"][prng.randi() % 3]), (prng.randf() - .5) * .1)).far = 90.0
+	for k in 4:
+		var of_kind := func(it: Array) -> bool: return _rock_at(it[0], it[1]) == k
+		var grey := func(_it) -> Color: return _rock_colour(k, prng.randi() % 3, prng.randf())
+		var big := inst(MeshKit.boulder(k), rocks.filter(of_kind), func(it: Array, _i: int) -> Transform3D:
+			var s: float = it[2]
+			return Transform3D(tilt.call(it) * Basis.from_scale(Vector3(s * (1.0 + _hash(it[0], it[1], 11) * .5), s * .8, s)), Vector3(it[0], s * .1, it[1])), grey)
+		if big:
+			big.far = 450.0
+			big.lod = MeshKit.boulder(k, true)
+			big.lod_near = 90.0
+		var small := inst(MeshKit.boulder(k, true), stones.filter(of_kind), func(it: Array, _i: int) -> Transform3D:
+			var s: float = it[2]
+			return Transform3D(tilt.call(it) * Basis.from_scale(Vector3(s * 1.3, s * .7, s)), Vector3(it[0], 0, it[1])), grey)
+		if small: small.far = 90.0
+
+
+# What a loose stone is made of: MeshKit.boulder's shapes and world.gdshader's rock(). The Kebnekaise massif is sheets of dolerite, with amphibolite, gneiss and
+# schists round it (Frontiers in Earth Science 2024, 1426525; EGU23-13021); here belts of a few hundred metres, and a third carried in from elsewhere by the ice.
+# shortcut: the belts are noise, not SGU's map; read its bedrock if where each rock lies should be true
+const ROCK := 30.0  # colour alpha from here on: one of the rocks
+func _rock_at(x: float, z: float) -> int:
+	if _hash(x, z, 50) < .33: return int(_hash(x, z, 51) * 4)
+	var n := _vn((x + origin.x) / 260, (z + origin.y) / 260, 14)
+	return 1 if n < .38 else 0 if n < .55 else 2 if n < .68 else 3
+
+
+func _rock_colour(kind: int, shade: int, n: float) -> Color:  # rgb: how light the stone is, its own colours are the shader's
+	var c := _offset_l(Color(["#8c8f92", "#7a7d80", "#9a9da0"][shade]), (n - .5) * .1)
+	c.a = ROCK + kind
+	return c
 
 
 # ---------- life: reindeer herds, cottongrass and flowers ----------
