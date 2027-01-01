@@ -1,0 +1,63 @@
+Barnarp	churches.gd	Barnarps kyrka
+Berga	rail/Berga	Berga station (Högsby)
+Emmaboda	waterfront/Emmaboda	Emmaboda station
+Gränna	waterfront/Granna	Gränna fyr och pir
+Haurida	churches/Haurida	Haurida kyrka
+Haurida	asens-by/Brygghuset Bykstugan Henhouse Ladugard Lillstugan Magasinet Museum Prastgarden Sodergarden Svinhuset TeklasHus TeklasLoge Undantaget Veboa	Åsens by · Brygghuset, Bykstugan, hönshus, ladugård, Lillstugan, Magasinet, museum, Prästgården, Södergården, svinhus, Teklas hus, Teklas loge, Undantaget och Veboa
+Haurida	asens-by/Parking Stallplats	Åsens by · parkering och ställplats
+Hjälmseryd	churches.gd	Hjälmseryds kyrka
+Hok	known_houses.gd	Hoks kraftverk
+Hultsfred	rail/Hultsfred	Hultsfreds station
+Huseby	works/Huseby	Huseby bruk · gaveln vid vattnet (Alvesta)
+Huskvarna	schools/Sanda	Sandagymnasiet (Jönköpings kommun)
+Jokkmokk	churches.gd	Gamla och nya kyrkan
+Jönköping	known_houses.gd	Stora Hotellet, Grand Hotel, Jönköpings teater, Munksjötornet, Kurhuset, Idas skola
+Jönköping	landmarks.gd	Göta hovrätt 1650 (Hovrättstorget), Rådhuset 1860 (Rådhusparken), Tändsticksmuseet, Kulturhuset Spira, Råslätts lamellhus
+Jönköping	churches.gd	Kristine kyrka, Sofiakyrkan, Slottskapellet, Österns assyriska kyrka
+Jönköping	gardens.gd	Hovrättstorget med brunn och lindar, Rådhusparken med fontän
+Jönköping	oster/GamlaRadhuset	Gamla rådhuset vid Hovrättstorget
+Jönköping	oster/Arkivbyggnaden	Göta hovrätts tidigare arkivbyggnad 1868 (Ämbetsbyggnaden)
+Jönköping	oster/Lansmuseet	Jönköpings läns museum med sågtandstak
+Jönköping	oster/Stadsbiblioteket	Jönköpings stadsbibliotek vid Dag Hammarskjölds plats
+Jönköping	oster/MarkOster Oster	Öster samlad scen och mark · Museiparken, del av Hovrättsparken och gator
+Jönköping	munksjon/Atollen	Atollen och Bauers brygga · tre kvarter och tre paviljonger
+Jönköping	munksjon/Rattscentrum	Rättscentrum · polishuset, tingsrätten, nya Göta hovrätt och kammarrätten vid Munksjön
+Jönköping	munksjon/Campus	Jönköping University · Tekniska högskolan, HLK, JIBS, Hälsohögskolan, Studenternas hus, högskolebiblioteket, Campus Arena, Science Park Towers m.fl.
+Jönköping	munksjon/Spira	Kulturhuset Spira (även egen spelkod)
+Jönköping	munksjon/Kvarter Mark	Norra Munksjön · 85 enklare konturer, bl.a. Länsstyrelsen, mark och kajer
+Jönköping	bridges/Munksjobron	Munksjöbron
+Jönköping	places/HusqvarnaGarden	Husqvarna Garden
+Jönköping	schools/Idrottshuset	Idrottshuset
+Kalmar	waterfront/Vasterport Vattentorn	Västerport med Ravelinsbron, gamla vattentornet
+Kalmar	bridges/Jutnabben Olandsbron	Ölandsbron vid Jutnabben och högbrodelen i Kalmarsund
+Lammhult	known_houses.gd	Möbler, Röda huset, Banken, Tegelhuset, Butiken
+Lammhult	churches.gd	Lammhults kyrka
+Ljungarum	churches.gd	Ljungarums kyrka (Jönköping)
+Mariannelund	mariannelund/Centrumhuset Engdahls Torghuset Torget Variant	Centrumhuset, Engdahls, Torghuset, hela torget och fiktivt butiksalternativ
+Mariannelund	places/Mathornan	Mathörnan (ingår även i Torget)
+Moheda	known_houses.gd	Mataffären med entré och lager, bilverkstaden vid bron, gamla stationshuset
+Moheda	churches.gd	Moheda kyrka
+Moheda	halls.gd	Svensk Målningsteknik på Storgatan (materialval för industrihall)
+Moheda	bridges/Torpbruksvagen	Torpbruksvägen · brostudie
+Månsarp	schools/Mansarp	Månsarps skola (Jönköpings kommun)
+Oskarshamn	waterfront/Soffan	Långa soffan och terrassen
+Svenarum	churches.gd	Svenarums kyrka
+Sävsjö	rail/Savsjo	Sävsjö station
+Taberg	works/Taberg Gruvbyggnad	Tabergsgruvan · gruvöppning och röd gruvbyggnad
+Vetlanda	works/Kleva	Kleva gruva vid Alseda
+Vireda	churches/Vireda	Vireda kyrka
+Virserum	virserum/Station Goods Virserum	Station, godsmagasin och samlad stationsmiljö med rälsbuss
+Vrigstad	known_houses.gd	Gamla Bankgården, Torget, Blommor, Livs, Gatukök
+Vrigstad	churches.gd	Vrigstad kyrka
+Värnamo	bridges/Lagan	Stenvalv över Lagan
+Värnamo	rail/Varnamo	Vattentornet på bangården (revs 2022)
+Västervik	rail/Vastervik	Västerviks station
+Västervik	waterfront/Sparo	Spårö båk
+Växjö	known_houses.gd	Väderkvarnen, Katedralskolan, Smålandsposten, Karolinerhuset, Utvandrarnas hus, Konserthuset, Konferenshuset med länkar, Residenset, Östrabo med flyglar, Stadsbiblioteket
+Växjö	known_houses.gd	ICON, Vida Arena, Telekonsult Arena, Tipshallen, Fortnox Arena, Fortnox, Visma Arena, Pär Lagerkvistskolan
+Växjö	churches.gd	Växjö domkyrka, Skogslyckans kyrka
+Växjö	landmarks.gd	Växjö teater, stations- och kommunhuset, Smålands museum
+Växjö	bridges/Klosterbron	Klosterbron
+Älmhult	places/IkeaMuseum	IKEA Museum
+Öhr	churches.gd	Öhrs kyrka
+Öjaby	churches.gd	Öjaby kyrka
