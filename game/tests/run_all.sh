@@ -32,6 +32,7 @@ tests=(
   test_gutters.gd
   test_pick.gd
   test_region.gd
+  test_fit.gd
   test_edits.gd
   test_edits_roads.gd
   test_place_check.gd

@@ -26,6 +26,7 @@ var covers := []  # [ImageTexture, Rect2]
 var minor := PackedVector2Array()  # contour segments, pairs of points
 var index := PackedVector2Array()  # every fifth contour, heavier
 var lakes := []  # PackedVector2Array
+var isles := []  # islands in the lakes
 var shores := []
 var streams := []  # [PackedVector2Array, half width]
 var ways := []  # [class, PackedVector2Array]
@@ -69,7 +70,7 @@ func setup(world: WorldView, is_fjall: bool) -> void:
 	fjall = is_fjall
 	avail = world.avail
 	_exit_tree()
-	for a in [covers, lakes, shores, streams, ways, houses, rails, names, refs]: a.clear()
+	for a in [covers, lakes, isles, shores, streams, ways, houses, rails, names, refs]: a.clear()
 	minor = PackedVector2Array()
 	index = PackedVector2Array()
 	drawn.clear()
@@ -130,7 +131,7 @@ func _exit_tree() -> void:
 
 
 func _survey(t: Dictionary) -> Dictionary:  # what of a tile goes on the paper, in the world's metres; also on a thread
-	var G := {lakes = [], shores = [], streams = [], ways = [], houses = [], rails = [], names = [], refs = []}
+	var G := {lakes = [], isles = [], shores = [], streams = [], ways = [], houses = [], rails = [], names = [], refs = []}
 	var o: Vector2 = t.o
 	var g: WorldGenerator = t.gen
 	var T: Terrain = g.terrain
@@ -151,6 +152,9 @@ func _survey(t: Dictionary) -> Dictionary:  # what of a tile goes on the paper, 
 	for wp in T.wpolys:
 		for q in Geometry2D.intersect_polygons(wp[0], edge): G.lakes.append(_moved(q, o))
 		G.shores.append_array(inside.call(wp[0] + PackedVector2Array([wp[0][0]])))
+	for wp in T.isles:
+		G.isles.append(_moved(wp[0], o))
+		G.shores.append(_moved(wp[0] + PackedVector2Array([wp[0][0]]), o))
 	for L in T.water_lines: for q in inside.call(L[0]): G.streams.append([q, L[1]])
 	for e in M.r:
 		var p := WorldGenerator.pts(e[1])
@@ -176,7 +180,7 @@ func _lay(G: Dictionary) -> void:
 	if G.has("cover"): covers.append([ImageTexture.create_from_image(G.cover[0]), G.cover[1]])
 	minor.append_array(G.minor)
 	index.append_array(G.index)
-	for a in [[lakes, G.lakes], [shores, G.shores], [streams, G.streams], [ways, G.ways], [houses, G.houses], [rails, G.rails], [names, G.names], [refs, G.refs]]: a[0].append_array(a[1])
+	for a in [[lakes, G.lakes], [isles, G.isles], [shores, G.shores], [streams, G.streams], [ways, G.ways], [houses, G.houses], [rails, G.rails], [names, G.names], [refs, G.refs]]: a[0].append_array(a[1])
 	sheet.queue_redraw()
 
 
@@ -292,6 +296,7 @@ func _draw_sheet() -> void:  # in world metres; the node's scale makes them pixe
 	if index.size(): sheet.draw_multiline(index, brown.darkened(.15), 1.6 * px)
 	var blue := Color("#2b7cb8")
 	for p in lakes: if Geometry2D.triangulate_polygon(p).size(): sheet.draw_colored_polygon(p, Color("#a8d0e8"))
+	for p in isles: if Geometry2D.triangulate_polygon(p).size(): sheet.draw_colored_polygon(p, PAPER)
 	for p in shores: sheet.draw_polyline(p, blue, 1.0 * px)
 	for s in streams: sheet.draw_polyline(s[0], blue, maxf(s[1] * 2, (2.2 if s[1] > 2 else 1.3) * px), true)
 	for r in rails: _dashed(r, Color("#202020"), 2.0 * px, 0.0)
