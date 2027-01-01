@@ -586,15 +586,15 @@ vec3 shabby_wall(vec3 a,int m,vec4 c,vec3 P,vec3 N,float worn,float px){
       a*=1.-.3*smoothstep(.03,.0,abs(f-t-.01))*fd(.04,px);}}  // the edge of the render that is left
   float al=worn*clamp(.9*smoothstep(1.1,.05,y+(vn(vec2(s*3.,P.y*1.5))-.5)*.9)+.55*north*smoothstep(.35,.7,big),0.,1.);
   return mix(a,a*vec3(.60,.70,.46),al*.8);}
-// How dark the ground is close round a stone, a trunk or a post, 1 in under it to 0. The side away from the sun reaches further for the small ones, whose own shadow the shadow map's soft edge blurs out
+// How dark the ground is close round a stone, a trunk or a post, 1 in under it to 0, and weaker the smaller it is. The side away from the sun reaches further for the small ones, whose own shadow the shadow map's soft edge blurs out
 float foot(vec2 p,float px){
   vec2 u=(p-foot_rect.xy)/4.;if(foot_rect.z<=0.||u.x<0.||u.y<0.||u.x>=foot_rect.z||u.y>=foot_rect.w)return 0.;
   ivec2 c=ivec2(floor(u-.5)),top=ivec2(foot_rect.zw)-1;float k=0.,ragged=(vn(p*5.)-.5)*.35;
   for(int i=0;i<4;i++){ivec2 q=c+ivec2(i&1,i>>1);if(any(lessThan(q,ivec2(0)))||any(greaterThan(q,top)))continue;
     for(int j=0;j<3;j++){vec3 t=texelFetch(foot_map,q+ivec2(0,j*(top.y+1)),0).rgb;if(t.b<=0.)break;
-    float r=t.b*8.;vec2 v=p-foot_rect.xy-(vec2(q)+t.rg*4.-1.5)*4.,s=-g_sun_dir.xz/max(g_sun_dir.y,.3)*r*.5*min(dot(g_sun,vec3(.33)),1.)*smoothstep(1.1,.6,r);
+    float r=t.b*8.;vec2 v=p-foot_rect.xy-(vec2(q)+t.rg*4.-1.5)*4.,s=-g_sun_dir.xz/max(g_sun_dir.y,.3)*r*.3*min(dot(g_sun,vec3(.33)),1.)*smoothstep(1.1,.6,r);
     v-=s*clamp(dot(v,s)/max(dot(s,s),1e-4),0.,1.);
-    k=max(k,(1.-clamp((length(v)-r*.85)/(.12+.5*r)+ragged,0.,1.))*fd(r+.1,px));}}
+    k=max(k,(1.-clamp((length(v)-r*.85)/(.12+.5*r)+ragged,0.,1.))*mix(.5,1.,smoothstep(.1,.5,r))*fd(r+.1,px));}}
   return k;}
 float occl(vec3 P,vec3 N){
   vec2 u=(P.xz-ao_rect.xy)*ao_rect.zw;
