@@ -4,11 +4,9 @@
 class_name CarModels
 
 # The order is the cabin table in world.gdshader (CT), indexed by the glass's instance alpha (WorldGenerator._seat).
-const TYPES := ["sedan240", "estate90", "hatch00", "coupe", "estate00", "sedan90", "suv00",
-	"bruks80", "svep90", "tur00", "hojd10", "vind90", "lill00"]
-# Keep the original seven in their previous proportions within 70% of the fleet.
-const SHARE := [.14, .105, .14, .049, .112, .07, .084,
-	.04, .05, .07, .07, .02, .05]
+const TYPES := ["sedan240", "estate90", "hatch00", "coupe", "estate00", "sedan90", "suv00", "svep90"]
+# Keep the original seven in their previous proportions within 95% of the fleet.
+const SHARE := [.19, .1425, .19, .0665, .152, .095, .114, .05]
 
 
 static func glass_alpha(type: String, moving := false) -> float:

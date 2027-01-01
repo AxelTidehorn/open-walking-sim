@@ -468,7 +468,7 @@ varying float pig;  // g_pigment where the surface takes part, else 0
 varying vec3 thru;  // sunlight that comes out through leaves and grass from behind (Experiment, --pigment), as a share of the sun per colour
 varying vec3 cold;  // what the blue shade took from the sky light: light() gives it back where the sun shines
 varying vec3 glint;  // fragment() to light(): sun mirrored in dew and ears, there so that it goes out in shadow
-const int CAR_COUNT = 13;  // CarModels.TYPES, in the order of the cabin table below
+const int CAR_COUNT = 8;  // CarModels.TYPES, in the order of the cabin table below
 
 void vertex(){
   if(cls==21&&instanced){
@@ -534,8 +534,7 @@ void vertex(){
   if(cls==15){  // each car's greenhouse is stretched onto the reference cabin by a per-type table (CarModels.TYPES order), indexed by the instance alpha (generator.gd)
     const vec4 CT[CAR_COUNT]=vec4[](vec4(-1.45,1.117,1.05,1.191),vec4(-2.07,.819,.93,.915),vec4(-1.44,1.113,.96,1.023),vec4(-1.21,1.284,.89,1.335),
       vec4(-2.13,.837,1.01,.839),vec4(-1.29,1.172,.90,1.266),vec4(-1.73,.944,1.15,1.202),
-      vec4(-2.130,0.781,0.976,1.308),vec4(-1.968,0.807,0.923,1.403),vec4(-2.090,0.760,0.987,1.277),
-      vec4(-1.952,0.767,1.112,1.134),vec4(-1.710,0.899,0.842,1.588),vec4(-1.572,0.932,0.910,1.161));  // tail z, z scale, belt y, y scale: printed by tools/bake_car.py
+      vec4(-1.968,0.807,0.923,1.403));  // tail z, z scale, belt y, y scale: printed by tools/bake_car.py
     vec4 k=CT[int(INSTANCE_CUSTOM.a*float(CAR_COUNT-1)+.5)];
     lp=VERTEX;lc=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;
     lp=vec3(lp.x,(lp.y-k.z)*k.w+.86,-1.45+(lp.z-k.x)*k.y);lc=vec3(lc.x,(lc.y-k.z)*k.w+.86,-1.45+(lc.z-k.x)*k.y);

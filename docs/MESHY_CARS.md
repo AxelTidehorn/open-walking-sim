@@ -1,21 +1,10 @@
 # Traffic and parked cars
 
-Status: Experiment. All thirteen cars use the same nine-part format in `game/assets/<type>.car`. Parked cars, traffic and filling station visitors draw from `CarModels.TYPES` and `SHARE`. The player's car stays `estate90` with its fitted cabin.
+Status: Experiment. All eight cars use the same nine-part format in `game/assets/<type>.car`. Parked cars, traffic and filling station visitors draw from `CarModels.TYPES` and `SHARE`. The player's car stays `estate90` with its fitted cabin.
 
-## Six additional cars (build 93)
+## svep90 (build 93)
 
-The owner selected these six unbadged studies for the fleet. They have new bodies and use wheels scaled from existing models. Together they take 30% of random picks. These weights are design choices. Individual streets and journeys vary.
-
-| Type | Body | Nominal length | Wheel source | Share |
-|---|---|---:|---|---:|
-| bruks80 | 1980s boxy estate | 4.67 m | sedan240 | 4% |
-| svep90 | 1990s liftback | 4.45 m | sedan90 | 5% |
-| tur00 | 2000s estate | 4.69 m | estate00 | 7% |
-| hojd10 | 2010s crossover | 4.55 m | suv00 | 7% |
-| vind90 | 1990s sport coupé | 4.20 m | coupe | 2% |
-| lill00 | 2000s three-door hatchback | 3.73 m | hatch00 | 5% |
-
-![The six additional cars in Godot, with the game's materials](car-studies.jpg)
+An unbadged 1990s liftback, 4.45 m, with a new body and wheels scaled from sedan90. It takes 5% of random picks, a design choice. It came with five more studies (bruks80, tur00, hojd10, vind90, lill00). The owner took those out again on 2027-01-01, as they need more work first. Their models, paints and cabin lines are on the branch `fler-bilar` (PR #244).
 
 ## Original seven Meshy models
 
@@ -61,7 +50,7 @@ The previews use the traffic meshes and Mobile shader with studio lighting. The 
 
 `bake_car.py` calls `car_wheels.finish` on a fresh bake. The seven checked-in cars were converted from their existing seven-part files, as the original GLBs are not in the repository. The finishing pass repairs local material errors, cuts out the fixed wheels, lines the arches and builds one tyre and rim per model. The first seven parts retain their order. Two more triangle lists (W tyre, R rim) are centred on the X axle, followed by four little-endian floats for rear Z, front Z, half-track and radius. Unlisted types retain their fixed wheels.
 
-`CarModels.model` folds four copies into the black and chrome parts for parked cars. Traffic instances the tyre and rim separately at each hub. Signed travel and heading change determine wheel rotation and steering, with a tighter arc for the inside wheels. Check all thirteen rigs and the traffic simulation with `godot --headless --path game --script tests/test_traffic.gd` after importing the project.
+`CarModels.model` folds four copies into the black and chrome parts for parked cars. Traffic instances the tyre and rim separately at each hub. Signed travel and heading change determine wheel rotation and steering, with a tighter arc for the inside wheels. Check all eight rigs and the traffic simulation with `godot --headless --path game --script tests/test_traffic.gd` after importing the project.
 
 ## Body motion
 

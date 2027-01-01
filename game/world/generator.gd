@@ -61,12 +61,7 @@ const PAINT := {sedan240 = ["#2a3a5c", "#c8b48a", "#8a2a24", "#e0ddd2", "#2e4a3a
 	estate00 = ["#a4a8aa", "#22262c", "#24304a", "#4a1c22", "#5a5e58", "#c6bea8"],
 	sedan90 = ["#2e4a3a", "#5a1e22", "#9aa0a4", "#1e2a40", "#d8d4ca"],
 	suv00 = ["#a8adb0", "#1c1e22", "#4a4e52", "#26324a", "#bcb4a0"],
-	bruks80 = ["#964334", "#354f68", "#ddd4b8"],
-	svep90 = ["#34645c", "#5d1e34", "#374555"],
-	tur00 = ["#566f94", "#77746e", "#253249"],
-	hojd10 = ["#c7c4b8", "#445862", "#272829"],
-	vind90 = ["#ba3830", "#e7e1d3", "#444961"],
-	lill00 = ["#bb913d", "#6297a6", "#a44537"]}
+	svep90 = ["#34645c", "#5d1e34", "#374555"]}
 # Storgatan in Moheda is wider (RW.storgata) from the junction with Prästkvarnsvägen down to Växjövägen
 const MAIN_FROM := Vector2(79.5, -172.6)
 const BAY_W := 2.5
