@@ -851,7 +851,7 @@ void fragment(){
   if(refl>0.){float r=min(max(refl*.45,pud*.7),.95);keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,down)*shine*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;VP[3]-=VP*vec4(g_o,0.);
     bool dabs=g_pigment>0.;vec2 q=p;float qw=0.;vec3 qb=vec3(0.);  // the spot the lights below are mirrored at: this pixel, or the middle of its mark, so that a mark is one colour
-    if(dabs){mk=dab(P,wp-CAMERA_POSITION_WORLD);if(m==3)mk.w*=.55+.45*sin(TIME*2.3+h1(mk.xy)*40.);  // on water they come and go
+    if(dabs){mk=dab(P,wp-CAMERA_POSITION_WORLD,m==3?2.:1.);if(m==3)mk.w*=.55+.45*sin(TIME*2.3+h1(mk.xy)*40.);  // on water they come and go
       if(mk.w>0.){vec4 C=VP*vec4(mk.x,P.y,mk.y,1.);q=(C.xy/max(C.w,.01)*.5+.5)*res;qw=mk.z/(dist*g_pxk)*1.3;float h=h1(mk.xy)-.5;qb=vec3(1.+.3*h,1.,1.-.5*h)*mk.w;q.x+=qw*2.*(fract(h*57.)-.5);}}  // some stray out of the streak
     if(g_lamp_i>0.)for(int i=0;i<24;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks
       vec4 M=VP*vec4(L[i].x,L[i].y-2.*LAMP_H,L[i].z,1.),B=VP*vec4(L[i].x,L[i].y-LAMP_H,L[i].z,1.);if(M.w<.5)continue;
@@ -876,7 +876,7 @@ void fragment(){
   int blade=m==24&&col.g<.5?int(col.r*16.):0;
   if(g_pigment>0.&&g_sun_dir.y>0.&&g_sun.r>.01&&(m==10&&N.y>.7&&!tilled||blade>7&&blade<12)){  // grass is waxy and shines toward the sun even when dry (Experiment): a muted path over the lawn, faintly in the same marks; each blade near you by itself
     vec3 V=normalize(wp-CAMERA_POSITION_WORLD);float toward=dot(normalize(V.xz),normalize(g_sun_dir.xz+1e-4));
-    if(toward>.5){float el=-V.y-g_sun_dir.y,b=blade>0?col.a*(.5+fract(col.b*17.3)):.75+.5*dab(P,V*dist).w;
+    if(toward>.5){float el=-V.y-g_sun_dir.y,b=blade>0?col.a*(.5+fract(col.b*17.3)):.75+.5*dab(P,V*dist,1.).w;
       float k=pow(toward,18.)*exp(-el*el*5.)*(1.-g_sun_dir.y)*b*2.4;  // as wide as the blades lean, and drawn out from the sun to your feet
       k*=smoothstep(.84,.93,a.g/max(a.r,.01))*(1.-g_snow);  // bare earth and sand do not
       glint+=vec3(1.,.93,.6)*k;}}
@@ -895,7 +895,7 @@ void fragment(){
   if(g_pigment>0.&&g_sun_dir.y>0.&&g_sun.r>.01&&(m==12||m==5||m==24)&&!(m==24&&col.g>.5)){  // leaves and grass with the sun behind them
     vec3 V=normalize(wp-CAMERA_POSITION_WORLD);float toward=max(dot(V,g_sun_dir),0.);
     float rim=1.-abs(dot(tree?normalize(lp+vec3(0.,.001,0.)):N,V));  // thin at a clump's edge, dense in its middle
-    float k=m==24?col.a*1.6*toward*toward*toward:(.3*max(-dot(N,g_sun_dir),0.)+toward*toward*toward*toward*(.25+.95*rim*rim))*(tree?1.4:m==5?.4:.7);  // a spruce or a hedge is dense
+    float k=m==24?col.a*1.6*toward*toward*toward:(.3*max(-dot(N,g_sun_dir),0.)+toward*toward*toward*toward*(.25+.95*rim*rim))*(tree?1.4:m==5?.4:m==12&&col.a<.91&&col.a>.89?.12:.7);  // a spruce or a hedge is dense, the fjäll's scrub (fjall_generator.gd _scrub) a mat you look down on
     if(k>.01)thru=vec3(1.45,1.2,.4)*k*g_pigment*(1.-g_snow)*house_free(P);}
   float grit=pig>0.&&m>5&&m<9&&abs(N.y)<.5?clamp(pow(max(dot(a,vec3(.3,.59,.11)),.01)/max(dot(plain,vec3(.3,.59,.11)),.01),1.2),.6,1.3):1.;  // a wall's stains and bricks drawn harder in the sun, or its strength washes them out
   ALBEDO=emis?vec3(0.):a*keep*grit;  // engine lights (sun, Forward+ lamps) land on ALBEDO; keep scales them like 04's mix()
