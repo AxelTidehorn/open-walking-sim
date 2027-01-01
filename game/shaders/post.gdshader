@@ -11,6 +11,7 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 #define NP 88
 
 global uniform float g_pigment;
+global uniform float g_pxk;
 global uniform vec3 g_o;  // what is drawn lies this far from its place in the world (main.gd _near_zero); here everything is in the world's places
 global uniform float g_cover;
 global uniform vec2 g_wind;
@@ -158,6 +159,7 @@ vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)
 // the scene colour of one pixel: sky and clouds, or the lit surface with its rim and haze (dist: its distance)
 // still water mirrors the scene: the view ray bounced off a slightly rippled surface, marched through the depth buffer in growing steps;
 // what it misses (off screen or into the sky) is the sky's gradient. The river's own sky tint and lamp streaks stay in world.gdshader.
+#include "res://shaders/dab.gdshaderinc"
 vec2 flow(vec2 q){  // m/s the river runs at q, as world.gdshader
   vec2 u=(q-g_flow_rect.xy)*g_flow_rect.zw;
   return g_flow_rect.z>0.&&u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.?(textureLod(g_flow,u,0.).rg-.5)*3.*(1.-step(.6,g_snow)):vec2(0.);}
@@ -179,7 +181,10 @@ vec3 mirror(vec3 c,vec3 P,vec2 uv,mat4 IP,mat4 IV,mat4 VP,vec3 cam,float zk,floa
     if(!sky(dq)){vec3 H=WPOS(qu,dq);float ls=length(H-cam),lq=length(q-cam);if(H.y>P.y+.1+lq*.003&&lq>ls&&lq-ls<s*.4+.3){rc=texture(scr,qu).rgb;sk=false;break;}}
     s*=24./float(steps)*.3+1.;}  // 24 steps reach ~150 m; fewer steps stride further; the water itself (H.y) is no hit: far off a pixel spans half a metre of it
   if(sk&&aurora>0.)rc+=northern(R,t,8,.5);
-  if(sk)rc+=sun_col*sun_i*pow(max(dot(R,sun_dir),0.),150.)*4.*(.6+.8*vn(P.xz*2.5+vec2(t*.4,0.)));  // the sun on the ripples: glints that glow
+  if(sk&&sun_i>0.){float g=pow(max(dot(R,sun_dir),0.),150.)*4.*(.6+.8*vn(P.xz*2.5+vec2(t*.4,0.)));  // the sun on the ripples: glints that glow
+    if(g_pigment>0.){vec4 m=dab(P,P-cam);float h=h1(m.xy);  // in marks of paint, each a small mirror with a tilt of its own, that come and go
+      g*=.12;if(m.w>0.)g=max(g,pow(max(dot(reflect(normalize(vec3(m.x,P.y,m.y)-cam),normalize(vec3(h-.5,7.,h1(m.yx)-.5))),sun_dir),0.),150.)*3.*m.w*max(.55+.45*sin(t*2.3+h*40.),0.));}
+    rc+=sun_col*sun_i*g;}
   float F=mix(water_mirror,.98,pow(1.-clamp(-V.y,0.,1.),4.))*(1.-.8*step(.6,g_snow));  // Fresnel: more mirror toward the far bank; frozen and snowed over in deep winter (world.gdshader)
   vec3 o=mix(c,rc*vec3(.9,.87,.8),F);  // it browns what it mirrors a little
   float sp=length(fl),k=mix(.86,.74,smoothstep(.3,1.3,sp));  // flecks of foam ride the current, more in fast water: what shows the flow, as the mirror stands still

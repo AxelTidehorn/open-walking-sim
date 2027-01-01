@@ -545,6 +545,8 @@ float house_free(vec3 P){
     if(t.r>0.&&t.g<.995){float b=t.g/.99*51.2;b+=51.2*floor((P.y-b)/51.2+.5);if(b+t.r*25.5>P.y+up*s)return 0.;}}
   return 1.;}
 
+#include "res://shaders/dab.gdshaderinc"
+
 float folds(vec3 P,vec3 N,float dist){  // soft, uneven vertical folds in fabric, faded out where they would shimmer
   vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);float x=dot(P.xz,tg);
   return .9+.1*(.6*cos(x*31.+1.7*sin(x*7.3))+.4*cos(x*13.1+1.3))*fd(.2,dist*g_pxk);}
@@ -737,7 +739,7 @@ void fragment(){
     N=normalize(mix(N,vec3(0.,1.,0.),.7));}  // lit like the ground it grows from, not each blade its own facet
   if(m==10){float sd=shore(P.xz);if(sd<4.5){  // the waterline: wet earth, then sand and bare soil in patches up the bank; grass seldom grows into the water
     float d=sd+(vn(P.xz*.55)-.5)*1.4+(vn(P.xz*2.1)-.5)*.5;  // a ragged edge
-    vec3 soil=mix(vec3(.42,.29,.18),vec3(.72,.58,.38),smoothstep(.45,.6,vn(P.xz*.13+3.)))*(.94+.12*h1(floor(P.xz*14.))*fd(.07,dist*g_pxk));  // brown earth or warm sand by stretch, finer grained than gravel
+    vec3 soil=mix(vec3(.27,.197,.13),vec3(.72,.58,.38),smoothstep(.45,.6,vn(P.xz*.13+3.)))*(.94+.12*h1(floor(P.xz*14.))*fd(.07,dist*g_pxk));  // black-brown earth or warm sand by stretch, finer grained than gravel
     float bw=mix(.3,1.8,smoothstep(.25,.75,vn(P.xz*.07+9.)));  // a wide bare bank here, the grass down to the water there
     a=mix(a,soil,1.-smoothstep(bw,bw+1.,d));a*=1.-.3*(1.-smoothstep(.2,1.,d));}}  // darker where it is wet
   if(m==16)a=col.rgb*(.93+.07*h1(floor(P.xz*7.)));
@@ -845,33 +847,45 @@ void fragment(){
   float refl=max(m==3?.28+.12*wv:m==2?g_wet:m==11&&col.a<.75?g_wet*.6:0.,pud*.95);
   if(m==3&&dist>290.){float up=normalize(CAMERA_POSITION_WORLD-wp).y,F=mix(.72,.98,pow(1.-clamp(up,0.,1.),4.))*(1.-.8*step(.6,g_snow));refl=0.;keep=1.-F;  // open water further off than the scene is mirrored (post.gdshader mirror()): only the sky, by the same share
     ex=ex*keep+mix(g_sky_hor,g_sky_top,smoothstep(-.02,.5,up))*vec3(.9,.87,.8)*F;}
+  vec4 mk=vec4(0.);  // the mark of paint this pixel is in (dab())
   if(refl>0.){float r=min(max(refl*.45,pud*.7),.95);keep=1.-r;ex=ex*keep+mix(g_sky_hor,g_sky_top,down)*shine*r;
     vec2 res=VIEWPORT_SIZE,p=floor(SCREEN_UV*res);mat4 VP=PROJECTION_MATRIX*VIEW_MATRIX;VP[3]-=VP*vec4(g_o,0.);
+    bool dabs=g_pigment>0.;vec2 q=p;float qw=0.;vec3 qb=vec3(0.);  // the spot the lights below are mirrored at: this pixel, or the middle of its mark, so that a mark is one colour
+    if(dabs){mk=dab(P,wp-CAMERA_POSITION_WORLD);if(m==3)mk.w*=.55+.45*sin(TIME*2.3+h1(mk.xy)*40.);  // on water they come and go
+      if(mk.w>0.){vec4 C=VP*vec4(mk.x,P.y,mk.y,1.);q=(C.xy/max(C.w,.01)*.5+.5)*res;qw=mk.z/(dist*g_pxk)*1.3;float h=h1(mk.xy)-.5;qb=vec3(1.+.3*h,1.,1.-.5*h)*mk.w;q.x+=qw*2.*(fract(h*57.)-.5);}}  // some stray out of the streak
     if(g_lamp_i>0.)for(int i=0;i<24;i++){if(L[i].y<0.)continue;  // lamp reflections pulled into broken vertical streaks
       vec4 M=VP*vec4(L[i].x,L[i].y-2.*LAMP_H,L[i].z,1.),B=VP*vec4(L[i].x,L[i].y-LAMP_H,L[i].z,1.);if(M.w<.5)continue;
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
-      float w=clamp(80./M.w,1.,7.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
-      ex+=g_lamp_col*g_lamp_i*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*step(.35,h1(vec2(p.y,float(i))))*.9;}
+      float w=max(clamp(80./M.w,1.,7.),qw),s=clamp((ub.y-q.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
+      ex+=g_lamp_col*g_lamp_i*g_fx*refl*exp(-pow((q.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*(dabs?qb:vec3(step(.35,h1(vec2(p.y,float(i))))))*.9;}
     if(g_lamp_i>.05)for(int i=0;i<SN;i++){  // and drawn out in the wet
       vec4 M=VP*vec4(SG[i].x,SG[i].y-2.*SG[i].w,SG[i].z,1.),B=VP*vec4(SG[i].x,SG[i].y-SG[i].w,SG[i].z,1.);if(M.w<.5)continue;
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
-      float w=clamp(SH[i].w*9./M.w,1.,12.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
-      ex+=SH[i].rgb*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*step(.35,h1(vec2(p.y,float(i)+80.)))*.7;}
+      float w=max(clamp(SH[i].w*9./M.w,1.,12.),qw),s=clamp((ub.y-q.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
+      ex+=SH[i].rgb*g_fx*refl*exp(-pow((q.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(.9,2.4,s))*(dabs?qb:vec3(step(.35,h1(vec2(p.y,float(i)+80.)))))*.7;}
     for(int i=0;i<4;i++){if(TL[i].y<0.)continue;
       vec4 M=VP*vec4(TL[i].x,TL[i].y-2.*TAIL_H,TL[i].z,1.),B=VP*vec4(TL[i].x,TL[i].y-TAIL_H,TL[i].z,1.);if(M.w<.5)continue;
       vec2 um=(M.xy/M.w*.5+.5)*res,ub=(B.xy/B.w*.5+.5)*res;
-      float w=clamp(30./M.w,1.,4.),s=clamp((ub.y-p.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
-      ex+=tail_col*g_fx*refl*exp(-pow((p.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*step(.3,h1(vec2(p.y,float(i)+40.)))*1.2;}}
+      float w=max(clamp(30./M.w,1.,4.),qw),s=clamp((ub.y-q.y)/(ub.y-um.y+(ub.y>um.y?1e-3:-1e-3)),-10.,10.);
+      ex+=tail_col*g_fx*refl*exp(-pow((q.x-um.x)/w,2.))*smoothstep(-.1,.25,s)*(1.-smoothstep(1.5,5.,s))*(dabs?qb:vec3(step(.3,h1(vec2(p.y,float(i)+40.)))))*1.2;}}
   if(m==10&&g_dew>.01&&N.y>.9&&!tilled){  // dew: small round drops on the grass, each a tiny mirror of its own tilt, so they twinkle as you move where the sun lines up
     vec2 dq=P.xz*30.,dc=floor(dq);float dh=h1(dc+7.),dh2=h1(dc+13.);
     float drop=step(.7,dh)*(1.-smoothstep(.2,.4,length(dq-dc-.5+(vec2(dh2,fract(dh*31.))-.5)*.3)));
     vec3 Rd=reflect(-normalize(CAMERA_POSITION_WORLD-wp),normalize(vec3((dh-.85)*2.8,1.,(dh2-.5)*1.4)));
     glint=vec3(1.,.98,.92)*drop*pow(max(dot(Rd,g_sun_dir),0.),50.)*g_dew*3.*fd(.05,dist*g_pxk)/max(a,vec3(.05));}
+  int blade=m==24&&col.g<.5?int(col.r*16.):0;
+  if(g_pigment>0.&&g_sun_dir.y>0.&&g_sun.r>.01&&(m==10&&N.y>.7&&!tilled||blade>7&&blade<12)){  // grass is waxy and shines toward the sun even when dry (Experiment): a muted path over the lawn, faintly in the same marks; each blade near you by itself
+    vec3 V=normalize(wp-CAMERA_POSITION_WORLD);float toward=dot(normalize(V.xz),normalize(g_sun_dir.xz+1e-4));
+    if(toward>.5){float el=-V.y-g_sun_dir.y,b=blade>0?col.a*(.5+fract(col.b*17.3)):.75+.5*dab(P,V*dist).w;
+      float k=pow(toward,18.)*exp(-el*el*5.)*(1.-g_sun_dir.y)*b*2.4;  // as wide as the blades lean, and drawn out from the sun to your feet
+      k*=smoothstep(.84,.93,a.g/max(a.r,.01))*(1.-g_snow);  // bare earth and sand do not
+      glint+=vec3(1.,.93,.6)*k;}}
   float gs=(m==15||m==1)&&!emis?.9:cls==23?.4:m==2?refl:0.;  // glossy: the sun in glass, car paint and wet road; it glows (post.gdshader's bloom)
   if(gs>.01&&g_sun_dir.y>0.){vec3 Vg=normalize(CAMERA_POSITION_WORLD-wp),Rg=reflect(-Vg,N);
     float cs=1.-.8*cloud(P.xz+g_sun_dir.xz*(DECK-P.y)/max(g_sun_dir.y,.08),.12);
     float gp=pow(max(dot(Rg,g_sun_dir),0.),m==2?24.:cls==23?60.:150.)*(m==2?.6+.8*vn(P.xz*1.7):1.);
-    ex+=g_sun*gs*gp*cs*(1.-occl(P,N))*3.;}
+    if(m==2&&g_pigment>0.)gp=max(gp*.2,pow(max(dot(reflect(normalize(vec3(mk.x,P.y,mk.y)-g_o-CAMERA_POSITION_WORLD),normalize(vec3(h1(mk.xy)-.5,8.,h1(mk.yx)-.5))),g_sun_dir),0.),40.)*mk.w*1.1);  // the sun in the same marks, each with a tilt of its own
+    ex+=(m==2&&g_pigment>0.?g_sun*vec3(1.15,.95,.62):g_sun)*gs*gp*cs*(1.-occl(P,N))*3.;}
   if(m==18)keep*=smoothstep(145.,115.,dist);  // past the sun's shadow distance (main.gd) rooms would be sunlit through their walls
   vec3 as=a;  // what the sky light paints with
   if(g_pigment>0.&&!emis&&m!=1&&m!=3&&m!=15&&m!=18&&cls!=28){
