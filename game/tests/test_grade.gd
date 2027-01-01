@@ -13,9 +13,42 @@ func _initialize() -> void:
 	f[50] = 3.0; w[50] = 1e6
 	var g := Terrain.even(f, w, 3e4)
 	if absf(g[50] - 3.0) > .001 or absf(g[190] - 3.8) > .05 or absf(g[150] - g[151] * 2.0 + g[152]) > .001: bad += 1; print("FAIL the even line ", g[50], " ", g[190])
+	_town_ground()
+	_bridges_and_tunnels()
 	for place: String in (OS.get_cmdline_user_args() if OS.get_cmdline_user_args() else PackedStringArray(["mv07", "mv10"])): _place(place)
 	print("FAILED" if bad else "PASS")
 	quit(1 if bad else 0)
+
+
+func _flat(wall: bool) -> Dictionary:  # 400 m of ground falling 3 %, lumpy by up to 30 cm; with a 4 m wall down its middle
+	var dm := []
+	for j in 81: for i in 81: dm.append(roundi(200 + i * 1.5 + (3 if (i * 7 + j * 5) % 4 == 0 else 0) - (40 if wall and i > 40 else 0)))
+	return {x0 = -200, step = 5, n = 81, half = 400, dm = dm}
+
+
+func _town_ground() -> void:  # terrain.gd even_town: a car park lies even, a retaining wall stays one, and what is out in the country is left as measured
+	var houses := []
+	for x in range(-100, 101, 20): for z in range(-100, 101, 20): houses.append(["house", [[x, z], [x + 8, z], [x + 8, z + 8], [x, z]]])
+	for wall in [false, true]:
+		var H := _flat(wall)
+		var T := Terrain.new(H)
+		T.even_town({height = H, b = houses, water = [], areas = [["parking", [[-60, -60], [60, -60], [60, 60], [-60, 60], [-60, -60]]]]}, Callable())
+		var worst := 0.0
+		for x in range(-45, 46, 5): for z in range(-45, 46, 5): if not wall or absf(x) > 15.0: worst = maxf(worst, absf(T.h0(x - 5, z) + T.h0(x + 5, z) - 2.0 * T.h0(x, z)) / 2.0)
+		if worst > .05: bad += 1; print("FAIL a car park with bumps of %.0f cm" % (worst * 100))
+		if absf(T.h0(45, 0) - T.h0(-45, 0) - (2.7 - (4.0 if wall else 0.0))) > .25: bad += 1; print("FAIL a car park lost its slope ", T.h0(45, 0) - T.h0(-45, 0))
+		if wall and T.h0(0, 0) - T.h0(5, 0) < 3.0: bad += 1; print("FAIL a wall smeared out ", T.h0(0, 0) - T.h0(5, 0))
+		if absf(T.h0(-190, -190) - (20.0 + .3 + .3 * int((2 * 7 + 2 * 5) % 4 == 0))) > .001: bad += 1; print("FAIL the country's ground was changed")
+
+
+func _bridges_and_tunnels() -> void:
+	var T := Terrain.new(_flat(false))
+	var way := func(cls: String, line: Array, kind := "") -> Array: return [cls, line, "paved", kind, "", 0, 0]
+	var R := T._over_tunnels({r = [way.call("path", [[0, -20], [0, 20]], "tunnel"), way.call("secondary", [[-90, -10], [90, -10]]), way.call("secondary", [[90, 8], [-90, 8]])]})
+	if R.filter(WorldGenerator._is_bridge).size() != 2: bad += 1; print("FAIL both carriageways over a tunnel get a deck")
+	R = T._meeting_bridges([way.call("path", [[-50, 0], [0, 0], [50, 0]], "bridge"), way.call("footway", [[0, 0], [0, 40]], "bridge")])
+	if R.size() != 3 or T.bridge_mid.keys() != [Vector2.ZERO]: bad += 1; print("FAIL bridges that meet over water are split there ", R.size(), T.bridge_mid)
+	if not Terrain.graded(way.call("path", [])) or Terrain.graded(["path", [], "", "", ""]) or not Terrain.graded(["footway", [], "", "", ""]): bad += 1; print("FAIL which walks get a level of their own")
 
 
 func _place(place: String) -> void:

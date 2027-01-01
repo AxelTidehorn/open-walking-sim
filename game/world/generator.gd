@@ -459,6 +459,7 @@ static func width(e: Array) -> float:
 	if broad(e): return e[7]
 	if motorway(e): return clampf(float(e[7]), 9.0, 12.0) if e[7] > 0 else 11.0
 	if e.size() > 7 and e[3] != "tunnel" and e[7] > 0: return clampf(float(e[7]), 2.5, 9.0)  # 9: a 10 m stretch left a face over its junction (Moheda); a tunnel's eighth field is its crossing (terrain.gd)
+	if e[0] == "path" and e.size() > 3 and (e[2] == "paved" or e[3] == "bridge" and e[2] != "unpaved"): return RW.cycleway  # a path laid with asphalt is a foot and cycle way
 	return minf(RW.get(e[0], 3.0), 6.0 if one_way(e) else INF)  # one lane, as a motorway's ramps
 
 
@@ -676,7 +677,7 @@ func _rough_grass() -> void:
 			for sd in [-1.0, 1.0]: along.call(w[0], w[1], n * sd, w[2], much)
 		elif _built_up(mid) or near_road(mid.x, mid.y, 5.0):  # not every trunk in the wood
 			for k in 2 + int(much * 3): put.call(mid + Vector2.from_angle(k * 2.4 + _hash(mid.x, mid.y, 124) * 6) * (w[2] + .03 + .14 * _hash(mid.x + k, mid.y, 125)), much)
-	weeds = weeds.filter(func(w: Array) -> bool: return not _door_front(Vector2(w[0], w[1]), .1))  # the roadside ones came before anything asked
+	weeds = weeds.filter(func(w: Array) -> bool: return not _door_front(Vector2(w[0], w[1]), .1) and not in_city(Vector2(w[0], w[1])))  # the roadside ones came before anything asked
 	var tuft := PackedVector3Array()
 	for k in 7:
 		var a := k * 2.4
@@ -842,7 +843,9 @@ func build(D: Dictionary) -> Dictionary:
 	_find_city(D)
 	_parcels(D)
 	if sketch: terrain.only = within.grow(40)
+	terrain.even_town(D, in_city if not city.is_empty() else Callable())
 	terrain.shape(D)
+	_city_slopes()
 	_lap("shape terrain")
 	local_draws = true
 	bell_nodes = D.towers
@@ -2842,6 +2845,7 @@ func _roads(D: Dictionary) -> void:
 	asphalt_key = Pick.key(place, "asphalt")
 	asphalt_org = Vector2(D.get("area", {}).get("origin", [0, 0])[0], D.get("area", {}).get("origin", [0, 0])[1])
 	neglect = clampf(1.0 - log(Areas.ALL.get(place, {}).get("people", 2000) / 1000.0) / log(20.0), 0.0, 1.0)
+	munksjo = _find_munksjo(D.r) if place == "jonkoping" else []
 	_lap("")
 	_junctions(D.r)
 	_lap("roads: junctions")
@@ -2850,16 +2854,16 @@ func _roads(D: Dictionary) -> void:
 		var cls: String = e[0]
 		var p := pts(e[1])
 		var w := width(e)
-		if cls == "path" and _is_bridge(e):
-			_footbridge(p)
-			continue
-		var deck := _deck(p, .15 if broad(e) else NAN) if _is_bridge(e) else Callable()
+		if munksjo.find(wi) > 0: continue  # a path on the bridge's own deck
+		var modelled: bool = munksjo.size() and munksjo[0] == wi
+		var deck := _deck(p, 0.0 if modelled else .15 if broad(e) else NAN) if _is_bridge(e) else Callable()
 		var walk: bool = flank(e, 0)[2] + flank(e, 1)[2] > 0.0
 		var later: bool = walk and not deck.is_valid()  # sidewalks wait for the driveways (_walks)
 		var c: Array = [ROAD, _asphalt(_age(wi, p[0]) if CARS.has(cls) else .45)] if _paved(e) else [GRAVEL, _loose(e, Vector2.RIGHT)]
-		_road(wi, p, w, c[0], c[1], deck, walk, 1 if later else 0)
+		if not (deck.is_valid() and planked(e)): _road(wi, p, w, c[0], c[1], deck, walk, 1 if later else 0)
 		if later: walk_later.append([wi, p, w, c[0], c[1]])
-		if deck.is_valid(): _bridge(p, w + (2 * WALK if walk else 0.0), deck)
+		if modelled: _modelled_bridge(p, deck)
+		elif deck.is_valid(): _bridge(p, w + (2 * WALK if walk else 0.0), deck, wi)
 		_road_lines(wi, p, w, deck)
 	_lap("roads: ways")
 	_railway()
@@ -3441,6 +3445,15 @@ func _find_city(D: Dictionary) -> void:
 			for i in range(maxi(floori((box.position.x - cover.x0) / cover.step), 0), mini(ceili((box.end.x - cover.x0) / cover.step) + 1, n)):
 				if in_poly(Vector2(cover.x0 + i * cover.step, cover.x0 + j * cover.step), p): out_[j * n + i] = 0.0
 	city = out_
+
+
+const CITY_SLOPE := .22
+func _city_slopes() -> void:  # nobody lays asphalt on a bank: where the ground is steeper than this it is grass
+	for k in city.size():
+		if city[k] <= 0.0: continue
+		var x: float = cover.x0 + k % int(cover.n) * cover.step
+		var z: float = cover.x0 + k / int(cover.n) * cover.step
+		if Vector2(height(x + 4, z) - height(x - 4, z), height(x, z + 4) - height(x, z - 4)).length() / 8.0 > CITY_SLOPE: city[k] = 0.0
 
 
 func in_city(q: Vector2) -> bool:  # on the laid ground of a city's middle
@@ -4072,9 +4085,12 @@ func _extents(c: Vector2, n: Vector2, w: float, walk: bool, wi: int, bridge: boo
 func _deck(p: PackedVector2Array, camber := NAN) -> Callable:
 	var a := p[0]
 	var b := p[p.size() - 1]
-	var ha := terrain.shaped(a)  # the exact level, not height(): the ground mesh's 2.5 m cells slope down into the valley between the bank and the end
-	var hb := terrain.shaped(b)
-	var rise := clampf(a.distance_to(b) * .04, .2, .8) if is_nan(camber) else camber  # camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
+	var mid: bool = terrain.bridge_mid.has(a) or terrain.bridge_mid.has(b)
+	var ha: float = terrain.bridge_mid[a] if terrain.bridge_mid.has(a) else terrain.shaped(a)  # the exact level, not height(): the ground mesh's 2.5 m cells slope down into the valley between the bank and the end
+	var hb: float = terrain.bridge_mid[b] if terrain.bridge_mid.has(b) else terrain.shaped(b)
+	var rise := clampf(a.distance_to(b) * .04, .2, .8) if is_nan(camber) else camber
+	if mid: rise = 0.0  # a boardwalk, level from one joint to the next
+	# camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
 	return deck_y.bind({a = a, b = b, ha = ha, hb = hb, rise = rise}, terrain)
 
 
@@ -4094,36 +4110,124 @@ static func deck_y(q: Vector2, d: Dictionary, ground: Terrain) -> float:  # a de
 	return y
 
 
-func _bridge(p: PackedVector2Array, w: float, deck: Callable) -> void:  # deck edge, railings with posts
+const MUNKSJO := [Vector2(-30.9, 37.0), Vector2(235.3, 59.6)]
+const MUNKSJO_AT := 6.1  # the roadway's height in the model, whose 0 is the water
+const MUNKSJO_COL := {cement = "#a09b91", salt = "#cac8bd", wet = "#514e42", zinc = "#919b99", coal = "#3c4244", oxide = "#86492b", green = "#1d4e4e", ballast = "#645c57"}
+var munksjo := []  # Munksjöbron's ways: the road, then the paths beside it
+
+func _find_munksjo(R: Array) -> Array:
+	var found := []
+	for wi in R.size():
+		if not _is_bridge(R[wi]): continue
+		var p := pts(R[wi][1])
+		if CARS.has(R[wi][0]) and p[0].distance_to(MUNKSJO[0]) + p[-1].distance_to(MUNKSJO[1]) < 2.0: found.push_front(wi)
+		elif Terrain.WALKS.has(R[wi][0]) and _length(p) > 200.0 and seg_dist((p[0] + p[-1]) / 2, MUNKSJO[0], MUNKSJO[1]) < 9.0: found.append(wi)
+	return found if found.size() and CARS.has(R[found[0]][0]) else []
+
+
+func _modelled_bridge(p: PackedVector2Array, deck: Callable) -> void:  # the owner's model (assets/bridges), cut off at the deck's ends
+	var mid := (p[0] + p[-1]) / 2
+	var u := p[0].direction_to(p[-1])
+	var n := Vector2(-u.y, u.x)
+	var half := p[0].distance_to(p[-1]) / 2
+	var model: Node = load("res://assets/bridges/munksjobron.glb").instantiate()
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var part := String(mi.name).split("_")
+		if part[0] not in ["CarriagewayAndPaths", "Stays"] or not MUNKSJO_COL.has(part[1]): continue
+		for si in mi.mesh.get_surface_count():
+			var A := mi.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = A[Mesh.ARRAY_VERTEX]
+			var at := PackedVector3Array()
+			var ix: PackedInt32Array = A[Mesh.ARRAY_INDEX]
+			for k in range(0, ix.size(), 3):
+				var t := [mi.transform * v[ix[k]], mi.transform * v[ix[k + 1]], mi.transform * v[ix[k + 2]]]
+				if t.all(func(q: Vector3) -> bool: return q.x >= half) or t.all(func(q: Vector3) -> bool: return q.x <= -half): continue
+				for q: Vector3 in t:
+					var w := mid + u * clampf(q.x, -half, half) + n * q.z
+					at.append(Vector3(w.x, deck.call(mid + u * clampf(q.x, -half, half)) + q.y - MUNKSJO_AT, w.y))
+			_lay(SOLID, Color(MUNKSJO_COL[part[1]]), at)
+	model.free()
+	for sd: float in [-1.0, 1.0]:  # its paths, raised beside the road
+		var l := PackedVector2Array([p[0] + n * sd * 5.87, p[-1] + n * sd * 5.87])
+		var d: Dictionary = deck.get_bound_arguments()[0].duplicate()
+		d.merge({a = l[0], b = l[1], ha = d.ha + .12, hb = d.hb + .12}, true)
+		decks.append([l, 1.6, deck_y.bind(d, terrain)])
+		block(p[0] + n * sd * 7.39, p[-1] + n * sd * 7.39, .2, minf(d.ha, d.hb))
+		for x in range(-96, 97, 48): block(mid + u * x + n * sd * 6.86, mid + u * x + n * sd * 6.86, .45, minf(d.ha, d.hb))
+	decks.append([p, 7.4, deck])
+
+
+static func planked(e: Array) -> bool: return e[0] in ["footway", "path"] and (e.size() < 3 or e[2] in ["", "unpaved"])  # a walking bridge the map gives no laid surface
+
+
+func _bridge(p: PackedVector2Array, w: float, deck: Callable, wi: int) -> void:  # deck edge, railings with posts; of wood where its floor is planks
 	decks.append([p, w / 2 + .1, deck])
+	var wood := planked(roads[wi])
 	var col := Color("#8a867c")
+	var rail := Color("#8f8674") if wood else RAIL_PAINT
+	var deep := .35 if wood else .6
+	var at := func(q: Vector2, y: float) -> Vector3: return Vector3(q.x, deck.call(q) + y, q.y)
 	for i in p.size() - 1:
 		var a := p[i]
 		var b := p[i + 1]
+		var l := a.distance_to(b)
+		if l < .01: continue
 		var nv := Vector2(-(b - a).y, (b - a).x).normalized() * (w / 2 + .1)
-		var k := maxi(1, ceili(a.distance_to(b) / 2.0))
+		if wood:
+			var boards := ceili(l / .2)
+			for k in boards:
+				var c0 := a.lerp(b, float(k) / boards)
+				var c1 := a.lerp(b, (k + .9) / boards)
+				quad(SOLID, Color("#a39a86").lerp(Color("#80786a"), Pick.unit(hash(a), k, 0, 0)), at.call(c0 - nv, .03), at.call(c1 - nv, .03), at.call(c1 + nv, .03), at.call(c0 + nv, .03))
+		var k := maxi(1, ceili(l / 2.0))
+		var open := [[], []]  # per side: whether another bridge comes in there
 		for n in k:
 			var p0 := a.lerp(b, float(n) / k)
 			var p1 := a.lerp(b, float(n + 1) / k)
-			var at := func(q: Vector2, y: float) -> Vector3: return Vector3(q.x, deck.call(q) + y, q.y)
-			quad(PLASTER, Color("#6e6a62"), at.call(p0 - nv, -.6), at.call(p0 + nv, -.6), at.call(p1 + nv, -.6), at.call(p1 - nv, -.6))  # underside
-			for sd in [-1.0, 1.0]:
+			quad(PLASTER, Color("#6e6a62"), at.call(p0 - nv, -deep), at.call(p0 + nv, -deep), at.call(p1 + nv, -deep), at.call(p1 - nv, -deep))  # underside
+			for j in 2:
+				var sd := j * 2.0 - 1.0
 				var a2: Vector2 = p0 + nv * sd
 				var b2: Vector2 = p1 + nv * sd
-				quad(PLASTER, col, at.call(a2, -.6), at.call(b2, -.6), at.call(b2, .2), at.call(a2, .2))  # edge beam
-				for y in [.32, 1.15]: tri(SOLID, RAIL_PAINT, Array(MeshKit.bar(at.call(a2, y), at.call(b2, y), .06)))
-				tri(SOLID, RAIL_PAINT, Array(MeshKit.cbox(.09, 1.05, .09, at.call(a2, .65))))  # post
-				var pickets := floori(a2.distance_to(b2) / .2)
+				if wood: quad(SOLID, Color("#6e6455"), at.call(a2, -deep), at.call(b2, -deep), at.call(b2, .03), at.call(a2, .03))
+				else: quad(PLASTER, col, at.call(a2, -.6), at.call(b2, -.6), at.call(b2, .2), at.call(a2, .2))  # edge beam
+				open[j].append(_bridge_joins(a2, b2, wi))
+				if open[j][-1]: continue
+				for y: float in [.55, 1.1] if wood else [.32, 1.15]: tri(SOLID, rail, Array(MeshKit.bar(at.call(a2, y), at.call(b2, y), .09 if wood else .06)))
+				tri(SOLID, rail, Array(MeshKit.cbox(.09, 1.05, .09, at.call(a2, .65))))  # post
+				var pickets := 0 if wood else floori(a2.distance_to(b2) / .2)
 				for s in range(1, pickets):
 					tri(SOLID, RAIL_PAINT, Array(MeshKit.cbox(.025, .83, .025, at.call(a2.lerp(b2, float(s) / pickets), .73))))
-		for sd in [-1.0, 1.0]:
-			block(a + nv * sd, b + nv * sd, .06, minf(deck.call(a + nv * sd), deck.call(b + nv * sd)))
-			tri(SOLID, RAIL_PAINT, Array(MeshKit.cbox(.09, 1.05, .09, Vector3(b.x + nv.x * sd, deck.call(b + nv * sd) + .65, b.y + nv.y * sd))))  # end post
+			if wood and n % 2 == 1:  # posts down to the bed
+				for sd: float in [-.8, .8]:
+					var foot: Vector3 = at.call(p0 + nv * sd, -deep)
+					var bed := height(foot.x, foot.z) - .3
+					if foot.y - bed > .4: tri(SOLID, Color("#6e6455"), Array(MeshKit.cbox(.16, foot.y - bed, .16, Vector3(foot.x, (foot.y + bed) / 2, foot.z))))
+		for j in 2:
+			var side := nv * (j * 2.0 - 1.0)
+			var from := 0
+			for n in k + 1:  # the railing stops the walker all along, but for the openings
+				if n < k and not open[j][n]: continue
+				var a2 := a.lerp(b, float(from) / k) + side
+				var b2 := a.lerp(b, float(n) / k) + side
+				if n > from: block(a2, b2, .06, minf(deck.call(a2), deck.call(b2)))
+				from = n + 1
+			if not open[j][-1]: tri(SOLID, rail, Array(MeshKit.cbox(.09, 1.05, .09, at.call(b + side, .65))))  # end post
+
+
+func _bridge_joins(a: Vector2, b: Vector2, wi: int) -> bool:  # another bridge for walking comes in over the railing a-b
+	for s in seg_grid.get(Vector2i(floori(a.x / CELL), floori(a.y / CELL)), []):
+		var e: Array = roads[s[3]]
+		if s[3] == wi or not _is_bridge(e) or not Terrain.WALKS.has(e[0]): continue
+		if not (terrain.bridge_mid.has(pts(e[1])[0]) or terrain.bridge_mid.has(pts(e[1])[-1])): continue
+		var c := Geometry2D.get_closest_points_between_segments(a, b, s[0], s[1])
+		if c[0].distance_to(c[1]) < width(e) / 2 - .05: return true
+	return false
 
 
 const SUSPENSION := 18.0  # a path's bridge longer than this hangs from cables, a shorter one is planks on logs
 const FOOT_W := 1.2
-# a path's footbridge, as on Kungsleden: planks on two logs with a plain rail, on trestles where it is long; or a suspension bridge with a
+# a path's footbridge, as on Kungsleden, for the fjäll only (fjall_generator.gd): planks on two logs with a plain rail, on trestles where it is long; or a suspension bridge with a
 # floor of expanded metal you see the water through
 const HIGH := 1.1  # how far a high timber bridge's deck lies over its banks, reached by a ramp RAMP_IN long at each end
 const RAMP_IN := 4.5
