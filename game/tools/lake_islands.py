@@ -12,7 +12,8 @@ from skimage.measure import approximate_polygon, find_contours, label, points_in
 
 OVER = 4  # dm above the lake: reeds and waves in the model are less
 LEAST = 8  # grid points, 5 m apart: 200 m2, or
-SKERRY = 3  # where a house stands on it
+SKERRY = 3  # where a house stands on it, and then LOW dm above the lake is enough (Spånen by Alvesta)
+LOW = 1
 
 
 def islands(ring, dm, x0, step, houses=()):
@@ -26,11 +27,11 @@ def islands(ring, dm, x0, step, houses=()):
     for ax in (0, 1):
         for by in (1, -1): near |= np.roll(~inside, by, ax)
     near[:4] = near[-4:] = near[:, :4] = near[:, -4:] = False  # the lakes too are cut there
-    lands = label(over > OVER, connectivity=1)
-    out = []
-    for k in range(1, lands.max() + 1):
-        own = lands == k
-        if own.sum() < (SKERRY if any(own[h] for h in homes if max(h) < len(own)) else LEAST) or (own & near).sum() * 40 > own.sum(): continue  # the shore itself; a whole headland that the lake's line leaves out stays
+    lands, low = (label(over > dm, connectivity=1) for dm in (OVER, LOW))
+    out, done = [], np.zeros(over.shape, bool)
+    for own in [lands == k for k in range(1, lands.max() + 1)] + [low == k for k in sorted({low[h] for h in homes if max(h) < len(low)} - {0})]:
+        if (own & done).any() or own.sum() < (SKERRY if any(own[h] for h in homes if max(h) < len(own)) else LEAST) or (own & near).sum() * 40 > own.sum(): continue  # the shore itself; a whole headland that the lake's line leaves out stays
+        done |= own
         reach = own.copy()  # the island and the point next to it, where the height falls to the lake's
         for ax in (0, 1):
             for by in (1, -1): reach |= np.roll(own, by, ax)
@@ -62,6 +63,8 @@ def check():
     dm[4:12, 40:43] = 30  # a headland
     got = islands([[20, 20], [275, 20], [275, 275], [20, 275], [20, 20]], dm, 0, 5)
     assert len(got) == 2 and got[0] != got[1] and min(p[0] for p in got[0]) < 150 < 165 < max(p[0] for p in got[0]), got
+    dm[30:34, 15:19] = 13; dm[31, 16] = 16  # a skerry, too low to count but for a house on it
+    assert [len(islands([[20, 20], [275, 20], [275, 275], [20, 275], [20, 20]], dm, 0, 5, h)) for h in ((), [(85, 160)])] == [2, 3]
 
 
 if __name__ == "__main__":

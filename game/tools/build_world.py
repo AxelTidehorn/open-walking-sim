@@ -16,7 +16,7 @@ import road_widths
 import water_fixes
 from road_widths import place_ll
 from road_join import cut_area
-from road_seams import EAST, PARTS, RAIL, ROAD, ROAD_HALF, SQUARES, WHOLE
+from road_seams import EAST, PARTS, PRESSED, RAIL, ROAD, ROAD_HALF, SQUARES, WHOLE
 
 AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing, source)] or None, source of the near grid)
     "moheda": (57.00436, 14.57281, 1300, 5, None, "lm"),  # as in experiments 02-04
@@ -46,6 +46,14 @@ if AREA in ROAD: OX, OZ = (a - b for a, b in zip(ROAD[AREA], SQUARES[WHOLE.get(A
 if AREA in PARTS: OX, OZ = PARTS[AREA][3][:2]
 MARGIN = 30 if AREA in ROAD or AREA in PARTS or AREA in ("salka", "moheda", "vrigstad", "jonkoping", "vaxjo", "kalmar", "varnamo") else 0  # height data past the tile's edge: slopes, banks and the ground's colour at the seam see the neighbour's ground
 PLACE = {"name": AREA, "lat": LAT0, "lon": LON0, "tile": list(TILE), "origin": [OX, OZ]}
+LEAN, LIFT = [0, 0], lambda x: 0.0
+if AREA in PRESSED:
+    (_x0, *_by0), (_x1, *_by1), _up = PRESSED[AREA]
+    _per = [(q - p) / (_x1 - _x0) for p, q in zip(_by0, _by1)]
+    _by = [p + k * (ROAD[AREA][0] - _x0) for p, k in zip(_by0, _per)]  # how far the land is moved in the square's middle
+    def LIFT(x): import numpy as np; return np.interp(x + ROAD[AREA][0], *zip(*_up))
+    OX, OZ, LEAN = OX - _by[0], OZ - _by[1], [-_per[0], -_per[1]]
+    PLACE |= {"origin": [OX, OZ], "lean": LEAN}
 LL = place_ll(PLACE)  # local metres of this tile -> lat, lon (numpy or float)
 Z = 14
 
@@ -114,7 +122,7 @@ def lm_heights(half, step, base=None, win=None):
     v = []
     for some in np.array_split(xs, max(1, len(xs) // 150)):  # strip by strip: a whole stretch of road took 8 GB
         X, Zl = np.broadcast_arrays(xs[None, :, None, None] + sub[None, None, None, :], some[:, None, None, None] + sub[None, None, :, None])
-        v.append(np.nanmedian(lm.sample(*lm.sweref(*LL(X, Zl))), axis=(2, 3)))  # median: the model has odd pixels tens of metres too low
+        v.append(np.nanmedian(lm.sample(*lm.sweref(*LL(X, Zl))) + LIFT(X), axis=(2, 3)))  # median: the model has odd pixels tens of metres too low
     v = np.concatenate(v)
     if np.isnan(v).any(): sys.stderr.write(f"Lantmäteriet: {int(np.isnan(v).sum())} grid points without data take the mean\n")
     v = np.where(np.isnan(v), np.nanmean(v), v)
@@ -206,7 +214,7 @@ def ground_at(P):
     P = np.array(P, dtype=float).reshape(-1, 2)
     sub = np.arange(STEP) - (STEP - 1) / 2
     X, Zl = np.broadcast_arrays(P[:, 0, None, None] + sub[None, None, :], P[:, 1, None, None] + sub[None, :, None])
-    g = np.nanmedian(lm.sample(*lm.sweref(*LL(X, Zl))), axis=(1, 2))
+    g = np.nanmedian(lm.sample(*lm.sweref(*LL(X, Zl))) + LIFT(X), axis=(1, 2))
     return np.where(np.isnan(g), np.nanmean(g), g)
 
 
@@ -365,7 +373,8 @@ def osm(path):
                 if (k := (e.tag, e.get("id"))) not in had: had.add(k); root.append(e)
     def xz(n):
         lat, lon = float(n.get("lat")), float(n.get("lon"))
-        x, z = (lon - LON0) * KX - OX, -(lat - LAT0) * KY - OZ
+        x = ((lon - LON0) * KX - OX) / (1 + LEAN[0])
+        z = -(lat - LAT0) * KY - OZ - LEAN[1] * x
         return round(x, 1), round(z, 1)
     tags = lambda e: {t.get("k"): t.get("v") for t in e.findall("tag")}
     inside = lambda p, m=0: abs(p[0]) <= HALF + m and abs(p[1]) <= HALF + m
@@ -639,9 +648,12 @@ if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country
     # And north of Värnamo the E4's stretches, as far as they go, west of half way to road 30
     north = [PARTS[f"stig{i}"][0] for i in range(1, 4)] + [-35090]
     e4 = lambda x, z: (x < -8700) & (z < north[0]) & (z >= north[-1])
-    WESTWARD = [(np.subtract(PARTS[n][1], home[PARTS[n][2]]), there) for n, there in (*((f"stig{i + 1}", lambda x, z, a=a, b=b: e4(x, z) & (z < a) & (z >= b)) for i, (a, b) in enumerate(zip(north, north[1:]))),
+    # And from there to Växjö the country the squares of road_seams.py PRESSED are made of
+    (x0, *by0), (x1, *by1), _ = PRESSED["av01"]
+    press = lambda x, z: (x >= x0) & (x < x1) & (z > 5200)
+    WESTWARD = [(lambda x: [np.interp(x, (x0, x1), q) for q in zip(by0, by1)], press)] + [(lambda x, by=np.subtract(PARTS[n][1], home[PARTS[n][2]]): by, there) for n, there in (*((f"stig{i + 1}", lambda x, z, a=a, b=b: e4(x, z) & (z < a) & (z >= b)) for i, (a, b) in enumerate(zip(north, north[1:]))),
         ("west0", lambda x, z: (x < -PARTS["west1"][0]) & (z > -19000) & ~e4(x, z)),
-        ("alve0", lambda x, z: (x >= -PARTS["west1"][0]) & (x < 3800) & (z > PARTS["alve1"][0])))]
+        ("alve0", lambda x, z: (x >= -PARTS["west1"][0]) & (x < 3800) & (z > PARTS["alve1"][0]) & ~press(x, z)))]  # [how far it is moved, at the game's x; where]
     def pressed(x, z):  # from a point on the map to where it really lies
         w, e = np.clip((off(x, z) - 110) / 2100, 0, 1), np.clip((x - BEYOND) / 3000, 0, 1)  # over before the first join
         w = w * w * (3 - 2 * w) * (1 - e * e * (3 - 2 * e))
@@ -649,12 +661,15 @@ if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country
         return [v - own[..., k] * (1 - w) - np.interp(z, knots, mean[:, k]) * w for k, v in enumerate((x, z))]
     def back(x, z):
         out = pressed(x, z)
-        for far, there in WESTWARD: out = [np.where(there(x, z), v - far[k], o) for k, (v, o) in enumerate(zip((x, z), out))]
+        for far, there in WESTWARD: out = [np.where(there(x, z), v - far(x)[k], o) for k, (v, o) in enumerate(zip((x, z), out))]
         return out
     def onto(p, k):  # and the other way: a way, in the parts of it that are left; k: which way the country is cut there, 1 by z and 0, past Växjö, by x; or a part of WESTWARD
         n = [max(1, math.ceil(math.dist(a, b) / 40)) for a, b in zip(p, p[1:])]
         q = np.array([[u + (v - u) * k / m for u, v in zip(a, b)] for a, b, m in zip(p, p[1:], n) for k in range(m)] + [p[-1]])
-        if not isinstance(k, int): return pieces((q + k[0]).T, k[1](*(q + k[0]).T))
+        if not isinstance(k, int):
+            at = q
+            for _ in range(5): at = q + np.broadcast_to(np.transpose(k[0](at[:, 0])), q.shape)
+            return pieces(at.T, k[1](*at.T))
         lo, hi, at = np.full(len(q), -60000.0), np.full(len(q), 60000.0), q.T.copy()
         for _ in range(40):
             at[k] = (lo + hi) / 2

@@ -52,6 +52,10 @@ const ROADS := [
 		["vx06", Vector2i(2, 4), 1290.0, 9280.0, 9640.0, 0.0],
 		["vx07", Vector2i(3, 4), 1290.0, 11860.0, 10230.0, 0.0],
 		["vaxjo", Vector2i(4, 4), 1300.0, 14450.0, 10940.0, 4.7],
+		["av01", Vector2i(0, 2), 1290.0, 1950.0, 6560.0, 0.0],  # and from Alvesta straight on to Växjö
+		["av02", Vector2i(1, 2), 1290.0, 4530.0, 6810.0, 0.0],
+		["av03", Vector2i(1, 3), 1290.0, 6700.0, 9390.0, 0.0],
+		["av04", Vector2i(0, 3), 1290.0, 1950.0, 9140.0, 0.0],
 		["vk01", Vector2i(5, 4), 1290.0, 17040.0, 10710.0, 0.0],  # and on east, to Kalmar
 		["vk02", Vector2i(6, 4), 1290.0, 19620.0, 11510.0, 0.0],
 		["vk03", Vector2i(7, 5), 1290.0, 22200.0, 12740.0, 0.0],
@@ -121,7 +125,7 @@ const SIGNPOSTS := {
 	vj09 = [["way", -218, -470, "Vrigstad"], ["way", -225, -555, "Jönköping"]],  # Ljungarum, where the motorway meets the town
 	jonkoping = [["way", -672, 870, "Vrigstad"], ["way", -414, 165, "Vrigstad"]],
 	vx03 = [["way", -765, -708, "Moheda"], ["way", -725, -713, "Växjö"]],  # Ör, where county road 738 meets road 30
-	vx06 = [["way", 615, -339, "Växjö"], ["way", 815, -419, "Moheda"]],  # Räppe, where road 30 meets the motorway 25/27
+	vx06 = [["way", 615, -339, "Växjö"], ["way", 815, -419, "Moheda"], ["way", 590, -650, "Värnamo"]],  # Räppe, where road 30 meets the motorway 25/27
 	vx07 = [["way", 116, 770, "Moheda"], ["way", 187, 810, "Växjö"]],  # and where that lets one off into town
 	vaxjo = [["way", -1025, 180, "Moheda"], ["way", -399, 148, "Moheda"], ["way", 1112, -8, "Kalmar"]],
 	vk01 = [["way", -888, 226, "Kalmar"], ["way", -827, 78, "Växjö"], ["way", -950, 122, "Växjö"], ["way", -965, 221, "Växjö"]],  # the roundabouts where road 25 passes the town
