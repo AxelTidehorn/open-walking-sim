@@ -11,7 +11,7 @@ Heights: Moheda reads Lantmäteriet's 1 m ground model (tools/lantmateriet.py, n
 Markhöjdmodell grid 1+), the median over each grid cell. The far rings and Sälka's calibration use Mapzen/Tilezen Terrarium tiles on AWS
 (zoom 14, ~5 m pixels over a ~30 m surface model).
 """
-import functools, sys, re, json, math, struct, zlib, urllib.error, urllib.request, xml.etree.ElementTree as ET
+import functools, itertools, sys, re, json, math, struct, zlib, urllib.error, urllib.request, xml.etree.ElementTree as ET
 import road_widths
 import water_fixes
 from road_widths import place_ll
@@ -636,7 +636,11 @@ if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country
     BEYOND = SQUARES["vaxjo"][0] + 1300
     def off(x, z): return functools.reduce(np.minimum, (np.maximum(abs(x - X), abs(z - Z)) - ROAD_HALF for X, Z, _ in SQUARES.values()))  # how far outside the squares
     # Nor west of Moheda, where the road turns twice: Alvesta south of the cut in road 126, and all past the one in road 27, each as it is
-    WESTWARD = [(np.subtract(PARTS[n][1], home[PARTS[n][2]]), there) for n, there in (("west0", lambda x, z: (x < -PARTS["west1"][0]) & (z > -19000)),
+    # And north of Värnamo the E4's stretches, as far as they go, west of half way to road 30
+    north = [PARTS[f"stig{i}"][0] for i in range(1, 4)] + [-35090]
+    e4 = lambda x, z: (x < -8700) & (z < north[0]) & (z >= north[-1])
+    WESTWARD = [(np.subtract(PARTS[n][1], home[PARTS[n][2]]), there) for n, there in (*((f"stig{i + 1}", lambda x, z, a=a, b=b: e4(x, z) & (z < a) & (z >= b)) for i, (a, b) in enumerate(zip(north, north[1:]))),
+        ("west0", lambda x, z: (x < -PARTS["west1"][0]) & (z > -19000) & ~e4(x, z)),
         ("alve0", lambda x, z: (x >= -PARTS["west1"][0]) & (x < 3800) & (z > PARTS["alve1"][0])))]
     def pressed(x, z):  # from a point on the map to where it really lies
         w, e = np.clip((off(x, z) - 110) / 2100, 0, 1), np.clip((x - BEYOND) / 3000, 0, 1)  # over before the first join
@@ -686,6 +690,12 @@ if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country
     import contextlib, rail_links
     from road_join import rounded
     laid = [(k, ref, q) for k, ref, p in ways.values() for axis in (0, 1, *WESTWARD) for q in onto(p, axis)]
+    import road_loop  # north of Vaggeryd the real E4 goes, and the one made up comes
+    gone = lambda x, z: z < road_loop.FROM and x < -8700 or max(abs(x - SQUARES["vj06"][0]), abs(z - SQUARES["vj06"][1])) < ROAD_HALF
+    laid = [(k, ref, q) for k, ref, p in laid for q in ([list(g) for out, g in itertools.groupby(p, lambda c: gone(*c)) if not out] if k == "motorway" else [p])]
+    for n in ("ve10", "ve11", "ve12", "vj06"):
+        (x, z, _), R = SQUARES[n], json.load(open(f"data/{n}.json"))["r"]
+        laid += [("motorway", "E 4", q) for r in R if r[0] == "motorway" for q in [[(a + x, b + z) for a, b in r[1] if b + z < road_loop.FROM + 50]] if len(q) > 1]
     for part, p in RAIL.items():
         if part in EAST: continue  # rail_links.py takes it from the squares
         # the railway where it was drawn by hand: from its end at the line to where the real one goes on

@@ -1,5 +1,5 @@
 extends SceneTree
-# The roads Kalmar - Växjö - Moheda - Vrigstad - Jönköping and Moheda - Värnamo (D-037, D-038): one unbroken road through all its squares of map, everything that goes over a side goes on at the same point and height; driven
+# The roads Kalmar - Växjö - Moheda - Vrigstad - Jönköping and Moheda - Värnamo - Jönköping (D-037, D-038): one unbroken road through all its squares of map, everything that goes over a side goes on at the same point and height; driven
 # at 90 km/h over the first sides, each square is built on the thread and in place before one gets there, no frame stalls, and one's own car gets over.
 # godot --headless --script tests/test_road.gd (project imported once). The other end: test_road_vrigstad.gd
 
@@ -55,9 +55,12 @@ func _run() -> void:
 	var west := _way(g, Vector2(-850, 300), lagan)
 	check(west.size() > 0 and west[-1].distance_to(lagan) < 300.0, "and one to Värnamo")
 	check(len_.call(west) > 34.0 and len_.call(west) < 46.0 and absf(len_.call(_way(g, lagan, Vector2(-850, 300))) - len_.call(west)) < 3.0, "there and back (%.1f and %.1f km)" % [len_.call(west), len_.call(_way(g, lagan, Vector2(-850, 300)))])
+	var north := _way(g, lagan, city)
+	check(north.size() > 0 and north[-1].distance_to(city) < 300.0, "and one from Värnamo to Jönköping")
+	check(len_.call(north) > 32.0 and len_.call(north) < 50.0 and absf(len_.call(_way(g, city, lagan)) - len_.call(north)) < 4.0, "up the E4, there and back, not round by Moheda (%.1f and %.1f km)" % [len_.call(north), len_.call(_way(g, city, lagan))])
 	var over := {}
-	for q in way + south + east + west: for k in a: if maxf(absf(q.x - a[k].o.x), absf(q.y - a[k].o.y)) < a[k].half + 50.0: over[k] = true  # or passes its corner, where one would see the world end without it
-	check(a.keys().all(func(k: Vector2i) -> bool: return over.has(k) or a[k].name in ["vk12", "vn03", "vn04"]), "it uses every square but the north half of Nybro and the two Alvesta lies in: %d of %d" % [over.size(), a.size()])
+	for q in way + south + east + west + north: for k in a: if maxf(absf(q.x - a[k].o.x), absf(q.y - a[k].o.y)) < a[k].half + 50.0: over[k] = true  # or passes its corner, where one would see the world end without it
+	check(a.keys().all(func(k: Vector2i) -> bool: return over.has(k) or a[k].name in ["vk12", "vn03", "vn04", "ve09"]), "it uses every square but the north half of Nybro, the two Alvesta lies in and Vaggeryd's: %d of %d" % [over.size(), a.size()])
 	for n: String in data.keys(): if not n in ["moheda", "mv01", "mv02", "mv03"]: data.erase(n)
 	var stop := 0  # driven this far: well into the second square, before the fourth is called for
 	while way[stop].y > -4700.0: stop += 1

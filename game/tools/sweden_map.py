@@ -38,7 +38,7 @@ TOWNS = {"Moheda": (14.57281, 57.00436), "Vrigstad": (14.47413, 57.35462), "Väx
     "Luleå": (22.157, 65.584), "Storuman": (17.12, 65.095), "Arvidsjaur": (19.17, 65.59), "Jokkmokk": (19.83793, 66.60585), "Kiruna": (20.225, 67.856),
     "Gällivare": (20.659, 67.133), "Pajala": (23.367, 67.213), "Haparanda": (24.137, 65.836), "Karesuando": (22.48, 68.44), "Lycksele": (18.674, 64.595),
     "Strömsund": (15.55, 63.85), "Åre": (13.08, 63.399), "Idre": (12.72, 61.86), "Malung": (13.72, 60.68), "Filipstad": (14.17, 59.71), "Arvika": (12.59, 59.655),
-    "Strömstad": (11.17, 58.94), "Skövde": (13.845, 58.39), "Västervik": (16.64, 57.758), "Varberg": (12.25, 57.106), "Värnamo": (14.046, 57.186),
+    "Strömstad": (11.17, 58.94), "Skövde": (13.845, 58.39), "Västervik": (16.64, 57.758), "Varberg": (12.25, 57.106), "Värnamo": (14.046, 57.186), "Skillingaryd": (14.0920, 57.4289), "Vaggeryd": (14.1485, 57.4981),
     "Ystad": (13.82, 55.43), "Norrtälje": (18.70, 59.758), "Nyköping": (17.008, 58.753), "Hudiksvall": (17.107, 61.728), "Sollefteå": (17.27, 63.167), "Eskilstuna": (16.51, 59.371)}
 # The fjäll at true scale (D-007): whole areas, as outlines
 FJALL = {"Kungsleden: Abisko–Hemavan": [(17.2, 67.0), (17.45, 66.85), (16.75, 66.5), (16.3, 66.3), (15.7, 66.15), (15.1, 66.0), (15.0, 65.77), (15.9, 65.78), (16.4, 65.88),
@@ -48,7 +48,7 @@ GATES = {"Abisko": (18.78, 68.35), "Nikkaluokta": (19.01, 67.85), "Kvikkjokk": (
     "Riksgränsen": (18.13, 68.43), "Storlien": (12.10, 63.32), "Storulvån": (12.37, 63.17), "Grövelsjön": (12.31, 62.10)}  # where a road reaches them
 CORE = 2.0  # km round each place left as it is
 BUILT = {"Moheda": (0.0, 0.0), "Vrigstad": tuple(v / 1000 * s for v, s in zip(VRIGSTAD_AT, (1, -1))), "Jönköping": tuple(v / 1000 * s for v, s in zip(JONKOPING_AT, (1, -1))),
-    "Växjö": tuple(v / 1000 * s for v, s in zip(VAXJO_AT, (1, -1))), "Kalmar": tuple(v / 1000 * s for v, s in zip(KALMAR_AT, (1, -1))), "Värnamo": tuple(v / 1000 * s for v, s in zip(VARNAMO_AT, (1, -1)))}  # km east and north: where a road is built the places stand fast, and the rest of the country gives way
+    "Växjö": tuple(v / 1000 * s for v, s in zip(VAXJO_AT, (1, -1))), "Kalmar": tuple(v / 1000 * s for v, s in zip(KALMAR_AT, (1, -1))), "Värnamo": tuple(v / 1000 * s for v, s in zip(VARNAMO_AT, (1, -1))), "Skillingaryd": (-15.244, 23.621), "Vaggeryd": (-11.836, 31.260)}  # km east and north: where a road is built the places stand fast, and the rest of the country gives way
 def reach(d): return np.minimum(d, 8.0 * d ** .3)  # km in the game between two neighbours d km apart: 30 -> 22, 100 -> 32, 250 -> 42
 SHAPE = .02  # how much the land between resists being pressed out of shape
 GRID = 30.0  # km between the free points there

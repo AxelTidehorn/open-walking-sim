@@ -1197,19 +1197,22 @@ func _roads(D: Dictionary) -> void:
 
 
 const UNDER_RUN := 60.0  # this near an underpass a road keeps to the ground, which the ramp is dug from
+const UNDER_BY := 1.5  # this far below a bridge's banks a road passes under it; less, and they meet
 const LEVELS := 3.0  # metres between a road's levels
 const SEAM_RUN := 27.0  # at a square's side a road's level and slope are the ground's over this far each way: the next square knows that much too, and comes to the same
 
 func _grade(D: Dictionary, run: Array, order: int) -> void:  # one road's own even line: as near the ground as it comes without following its bumps
 	var p := PackedVector2Array()
 	var s := PackedFloat32Array()
-	var bridges := []  # [from, to] along it
+	var bridges := []  # [from, to] along it, and the lower of the two banks it stands on
 	for w: Array in run:
 		var from := s[-1] if s else 0.0
 		for q: Vector2 in w[1]:
 			s.append(s[-1] + p[-1].distance_to(q) if p else 0.0)
 			p.append(q)
-		if D.r[w[0]].size() > 3 and D.r[w[0]][3] == "bridge": bridges.append([from - 6.0, s[-1] + 6.0])
+		if D.r[w[0]].size() > 3 and D.r[w[0]][3] == "bridge":
+			var q: PackedVector2Array = w[1]
+			bridges.append([from - 6.0, s[-1] + 6.0, minf(blurred(q[0] + q[1].direction_to(q[0]) * 12.0, 2.0), blurred(q[-1] + q[-2].direction_to(q[-1]) * 12.0, 2.0))])
 	var n := maxi(3, ceili(s[-1] / LEVELS) + 1)
 	var h := s[-1] / (n - 1)
 	var spot := func(x: float) -> Vector2:
@@ -1225,7 +1228,8 @@ func _grade(D: Dictionary, run: Array, order: int) -> void:  # one road's own ev
 		var big := near_road(q)
 		var rail := near_rail(q)
 		var over: bool = bridges.any(func(b: Array) -> bool: return x > b[0] and x < b[1])
-		if big and big[0] <= 0.0: f.append(big[1]); w.append(1e6)  # on a bigger road, or one already laid
+		var above: bool = big and bridges.any(func(b: Array) -> bool: return x > b[0] and x < b[1] and big[1] < b[2] - UNDER_BY)  # or the bridge's ends were pulled down to the road it goes over, by up to 5 m
+		if big and big[0] <= 0.0 and not above: f.append(big[1]); w.append(1e6)  # on a bigger road, or one already laid
 		elif rail and rail[0] <= RAIL_HALF and not over: f.append(rail[1]); w.append(1e6)  # a level crossing
 		else:
 			var dips := tunnels.any(func(t: Array) -> bool: return (t[1] == "road" or walk) and Geometry2D.get_closest_point_to_segment(q, t[0][0], t[0][-1]).distance_to(q) < UNDER_RUN)

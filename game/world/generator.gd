@@ -900,7 +900,7 @@ func build(D: Dictionary) -> Dictionary:
 	_nudge_lamps()
 	for t in lamp_groups[0].get("xforms", []): block(Vector2(t.origin.x, t.origin.z), Vector2(t.origin.x, t.origin.z), .1)
 	_industrial_fences()
-	_rail_fences()
+	_rail_fences(D.b.filter(func(b: Array) -> bool: return b[0] == "train_station").map(func(b: Array) -> Vector2: return _centre(pts(b[1]))))
 	_facade_doors(D)  # before the plants, which keep out of the doors' fronts
 	if sketch:
 		_place_trees(D)
@@ -2681,7 +2681,7 @@ var rail_fence_m := {barrier = 0.0, fence = 0.0}
 var mail_rows := []  # boxes per shared letter-box row on country roads (_props), for tests
 var bins_out := PackedVector2Array()  # bins out at the gate for today's collection (_props): where the refuse truck stops (traffic.gd)
 
-func _rail_fences() -> void:
+func _rail_fences(stations: Array) -> void:  # none between a station's house and its tracks
 	for r in terrain.rails:
 		var p: PackedVector2Array = r.p
 		for sd: float in [-1.0, 1.0]:
@@ -2691,7 +2691,7 @@ func _rail_fences() -> void:
 				var m := (p[k] + p[k + 1]) / 2 + nv * RAIL_FENCE
 				var rl := terrain.near_rail(m)
 				var open: bool = absf(m.x) > -terrain.x0 - 5 or absf(m.y) > -terrain.x0 - 5 or (rl.size() and rl[0] < RAIL_FENCE - .5) \
-					or in_street(m, 1.0) or _on_way(p[k] + nv * RAIL_FENCE, p[k + 1] + nv * RAIL_FENCE, .3) or not terrain.under_at(m, Terrain.SIDE).is_empty() or _wet(m.x, m.y) or on_deck(m, 2.0) or near_building(m.x, m.y, .6) or _near_platform(m, 8.0)
+					or in_street(m, 1.0) or _on_way(p[k] + nv * RAIL_FENCE, p[k + 1] + nv * RAIL_FENCE, .3) or not terrain.under_at(m, Terrain.SIDE).is_empty() or _wet(m.x, m.y) or on_deck(m, 2.0) or near_building(m.x, m.y, .6) or _near_platform(m, 8.0) or stations.any(func(s: Vector2) -> bool: return s.distance_to(m) < 30.0)
 				var house := 999.0 if open else _house_dist(m, 50.0)
 				kind.append("" if open or house >= 50.0 else ("barrier" if house < 30.0 else "fence"))
 			for k in kind.size():  # a short stretch of one kind between two of the other takes their kind

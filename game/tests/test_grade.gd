@@ -51,6 +51,14 @@ func _bridges_and_tunnels() -> void:
 	if R.filter(WorldGenerator._is_bridge).size() != 2: bad += 1; print("FAIL both carriageways over a tunnel get a deck")
 	R = T._meeting_bridges([way.call("path", [[-50, 0], [0, 0], [50, 0]], "bridge"), way.call("footway", [[0, 0], [0, 40]], "bridge")])
 	if R.size() != 3 or T.bridge_mid.keys() != [Vector2.ZERO]: bad += 1; print("FAIL bridges that meet over water are split there ", R.size(), T.bridge_mid)
+	var H := _flat(false)  # a bridge over a bigger road in a cutting 6 m deep: its ends stay up on the banks
+	for i in H.dm.size(): if absi(i / 81 - 40) < 4: H.dm[i] -= 60
+	T = Terrain.new(H)
+	var D := {height = H}
+	for k in ["water", "river", "stream", "rail", "areas", "b", "platform"]: D[k] = []
+	D.r = [way.call("secondary", [[-190, 0], [190, 0]]), way.call("tertiary", [[0, -190], [0, -35]]), way.call("tertiary", [[0, -35], [0, 35]], "bridge"), way.call("tertiary", [[0, 35], [0, 190]])]
+	T.shape(D)
+	for z: float in [-45.0, 45.0]: if absf(T.height(0.0, z) - T.h0(0, z)) > .6: bad += 1; print("FAIL a bridge's end sunk to the road under it: %.1f m" % (T.h0(0, z) - T.height(0.0, z)))
 	if not Terrain.graded(way.call("path", [])) or Terrain.graded(["path", [], "", "", ""]) or not Terrain.graded(["footway", [], "", "", ""]): bad += 1; print("FAIL which walks get a level of their own")
 
 

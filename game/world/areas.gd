@@ -85,7 +85,19 @@ const ROADS := [
 		["vn14", Vector2i(-7, -3), 1290.0, -14950.0, -8000.0, -49.8],
 		["vn15", Vector2i(-7, -4), 1290.0, -14950.0, -10580.0, -49.8],
 		["vn16", Vector2i(-8, -4), 1290.0, -17530.0, -10580.0, -49.8],
-		["varnamo", Vector2i(-8, -5), 1300.0, -17730.0, -13170.0, -56.4]],
+		["varnamo", Vector2i(-8, -5), 1300.0, -17730.0, -13170.0, -56.4],
+		["ve01", Vector2i(-7, -5), 1290.0, -15140.0, -13160.0, -49.8],  # and on north from there, the E4 to Stigamo: Skillingaryd and Vaggeryd
+		["ve02", Vector2i(-7, -6), 1290.0, -15140.0, -15740.0, 0.0],
+		["ve03", Vector2i(-7, -7), 1290.0, -15080.0, -18320.0, 0.0],
+		["ve04", Vector2i(-7, -8), 1290.0, -14830.0, -20900.0, 0.0],
+		["ve05", Vector2i(-7, -9), 1290.0, -15130.0, -23480.0, 0.0],
+		["ve06", Vector2i(-7, -10), 1290.0, -15030.0, -26060.0, 0.0],
+		["ve07", Vector2i(-7, -11), 1290.0, -14530.0, -28640.0, 0.0],
+		["ve08", Vector2i(-7, -12), 1290.0, -14140.0, -31220.0, 0.0],
+		["ve09", Vector2i(-6, -12), 1290.0, -11560.0, -31220.0, 0.0],
+		["ve10", Vector2i(-6, -13), 1290.0, -15160.0, -33800.0, 0.0],
+		["ve11", Vector2i(-5, -13), 1290.0, -12580.0, -33800.0, 0.0],
+		["ve12", Vector2i(-4, -13), 1290.0, -10000.0, -33800.0, 0.0]],
 ]
 
 
@@ -94,7 +106,8 @@ const NAMES := {Torpsbruk = Vector2(-109, -3318), Lidnäs = Vector2(1827, -7210)
 	Svenarum = Vector2(-4448, -27470), Hok = Vector2(-7032, -32740), Odensjö = Vector2(-6668, -36855), Råslätt = Vector2(-8048, -40398), Ljungarum = Vector2(-6418, -42211),
 	Sunnanåkra = Vector2(5210, 1774), Ör = Vector2(5989, 1153), Öjaby = Vector2(10380, 8400), Räppe = Vector2(10190, 9995), Bergsnäs = Vector2(11270, 10480),
 	Hovmantorp = Vector2(20610, 12708), Lessebo = Vector2(25238, 16226), "Boda glasbruk" = Vector2(27664, 17106), Örsjö = Vector2(31929, 20204), Nybro = Vector2(37928, 17022), Smedby = Vector2(43082, 18399),
-	Alvesta = Vector2(-421, 8643), Horda = Vector2(-4626, 3149), Bor = Vector2(-10162, -5171)}
+	Alvesta = Vector2(-421, 8643), Horda = Vector2(-4626, 3149), Bor = Vector2(-10162, -5171),
+	Nederby = Vector2(-14130, -15495), Högabråten = Vector2(-15614, -21011), Skillingaryd = Vector2(-15244, -23621), Vaggeryd = Vector2(-11836, -31260)}
 
 
 # Signposts along a road: [kind, x, z a little way out on the arm it points down, text] ("way" blue, "local" white). The names are NVDB's (layer Vagvisning,
@@ -104,7 +117,7 @@ const SIGNPOSTS := {
 	mv05 = [["way", 604, 795, "Vrigstad"], ["way", 575, 833, "Moheda"]],  # where road 126 comes out on road 30
 	mv09 = [["way", -123, 234, "Rörvik"], ["way", -141, 248, "Moheda"], ["way", -139, 222, "Vrigstad"], ["way", -458, 1058, "Sandvik"], ["way", -438, 1071, "Moheda"], ["way", -439, 1036, "Vrigstad"], ["local", -129, 158, "Hjälmseryds kyrka"], ["local", -176, -12, "Rastplats"]],
 	vrigstad = [["way", 97, -50, "Moheda"], ["way", 45, -106, "Jönköping"]],
-	vj06 = [["way", -520, -72, "Jönköping"], ["way", -722, -355, "Vrigstad"]],  # Stigamo, where road 30 meets the E4
+	vj06 = [["way", -520, -72, "Jönköping"], ["way", -722, -355, "Vrigstad"], ["way", -750, -441, "Värnamo"]],  # Stigamo, where road 30 meets the E4
 	vj09 = [["way", -218, -470, "Vrigstad"], ["way", -225, -555, "Jönköping"]],  # Ljungarum, where the motorway meets the town
 	jonkoping = [["way", -672, 870, "Vrigstad"], ["way", -414, 165, "Vrigstad"]],
 	vx03 = [["way", -765, -708, "Moheda"], ["way", -725, -713, "Växjö"]],  # Ör, where county road 738 meets road 30
@@ -119,8 +132,12 @@ const SIGNPOSTS := {
 	vn02 = [["way", 474, 838, "Moheda"], ["way", 416, 842, "Värnamo"], ["way", 360, 1122, "Alvesta"], ["way", 392, 1079, "Växjö"]],  # where road 126 meets 25 and 27
 	vn05 = [["way", -679, 790, "Värnamo"], ["way", -572, 836, "Alvesta"]],
 	vn11 = [["way", -299, 203, "Värnamo"], ["way", -281, 255, "Växjö"], ["local", -260, 226, "Gällaryd"]],  # Bor
-	vn15 = [["way", -586, -171, "Växjö"], ["way", -636, -203, "Värnamo"]],
+	vn15 = [["way", -586, -171, "Växjö"], ["way", -636, -203, "Värnamo"], ["way", -775, -101, "Jönköping"]],
 	vn16 = [["way", 1205, -665, "Värnamo"], ["way", 1080, -842, "Värnamo"], ["way", 1147, -582, "Växjö"]],  # where one turns off road 27 into the town
+	ve02 = [["way", -62, 1018, "Jönköping"], ["way", -290, 1055, "Växjö"], ["way", -318, 1100, "Värnamo"]],  # the E4's ways on and off, and so in the next three
+	ve05 = [["way", 554, 1316, "Jönköping"], ["way", 379, 1331, "Värnamo"], ["local", 341, 1256, "Skillingaryd"]],
+	ve06 = [["way", 251, -312, "Jönköping"], ["way", 78, -193, "Värnamo"], ["local", 38, -214, "Skillingaryd"], ["local", 224, -249, "Skillingaryd"]],
+	ve08 = [["way", -220, 447, "Jönköping"], ["way", -401, 495, "Värnamo"], ["local", -173, 483, "Vaggeryd"], ["local", -383, 477, "Vaggeryd"]],
 }
 
 
