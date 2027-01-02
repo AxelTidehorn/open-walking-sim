@@ -48,8 +48,9 @@ var heads: Array[Vector3] = []
 var tails: Array[Vector3] = []
 var chimneys: Array[Vector3] = []  # the houses' chimney tops (smoke.gd)
 var posts: Array[Vector3] = []  # the tops of the picket fences' posts
-var signs := []  # what lit signs and filling stations throw [place, height over the ground, colour, reach, a station's lamps, under its roof, when it goes out] (Signs)
-var shut := 0  # how many of the signs' closing hours have gone (Signs.shut)
+var signs := []  # what lit signs and filling stations throw [place, height over the ground, colour, reach, a station's lamps, under its roof] (Signs)
+var shop_windows: Array[Vector4] = []  # centre and outward angle, kept separate from residential windows
+var shop_key := false
 var glows := []  # Christmas lights that shine on the snow round them [place, the house's own number, 10 warm or 11 cold] (Yule)
 var yule_key := Vector2.ZERO  # Atmosphere.yule as last applied
 var windows := []  # ground-floor windows [centre, outward angle, lit value]; lit ones throw light on the ground
@@ -432,6 +433,7 @@ func _drop(t: Dictionary) -> void:  # a tile left behind: its nodes, collision a
 	posts.assign(posts.filter(func(q: Vector3) -> bool: return not mine.call(q)))
 	signs = signs.filter(func(q: Array) -> bool: return not mine.call(q[0]))
 	glows = glows.filter(func(q: Array) -> bool: return not mine.call(q[0]))
+	shop_windows = shop_windows.filter(func(w: Vector4) -> bool: return not mine.call(Vector3(w.x, w.y, w.z)))
 	windows = windows.filter(func(w: Array) -> bool: return not mine.call(w[0]))
 	obstacles = obstacles.filter(func(b: Dictionary) -> bool: return not mine.call(Vector3(float(b.x), 0, float(b.z))))
 	lamp_lights.assign(lamp_lights.filter(func(l: SpotLight3D) -> bool: return not node.is_ancestor_of(l)))
@@ -552,7 +554,10 @@ func _add(W: Dictionary, t: Dictionary) -> void:  # one tile's data, centred at 
 	for p in W.chimneys: chimneys.append(p + o3)
 	for p in W.get("posts", []): posts.append(p + o3)
 	for q in W.get("glows", []): glows.append([q[0] + o3, q[1], q[2]])
-	for q in W.get("signs", []): signs.append([q[0] + o3, q[1], q[2], q[3], q[4].map(func(l: Vector3) -> Vector3: return l + o3), q[5] + o3, q[6] if q.size() > 6 else 0])
+	for q in W.get("signs", []): signs.append([q[0] + o3, q[1], q[2], q[3], q[4].map(func(l: Vector3) -> Vector3: return l + o3), q[5] + o3])
+	for w in W.get("shop_windows", []):
+		var centre: Vector3 = w[0] + o3
+		shop_windows.append(Vector4(centre.x, centre.y, centre.z, w[1]))
 	for w in W.windows: windows.append([w[0] + o3] + w.slice(1))
 	for p in W.tails:
 		tails.append(p + o3)
@@ -1269,18 +1274,18 @@ func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights an
 	for s in lamp_lights:
 		s.visible = atm.lit and fx
 		s.light_energy = atm.lamp_i
-	if atm.signs_shut != shut:
-		shut = atm.signs_shut
-		lamps_sent = []  # what still burns goes to the shaders next frame
 	tails_lit = atm.lit
 	tails_sent = []  # sent afresh by the next update_near
 	var refiltered := false
 	var wk: float = roundf(atm.win * 50) / 50 if atm.lit else -1.0
 	var yk := atm.yule_now if atm.lit else Vector2.ZERO
-	if wk != win_key or yk != yule_key:  # windows light up as it gets dark: refilter only when the share has moved
+	var shops := atm.lit and atm.shops_lit()
+	if wk != win_key or yk != yule_key or shops != shop_key:
+		shop_key = shops
 		win_key = wk
 		yule_key = yk
 		lit_windows.clear()
+		if shops: lit_windows.append_array(shop_windows)
 		lit_cells.clear()
 		for w in windows: if w[2] < atm.win and atm.lit: lit_windows.append(Vector4(w[0].x, w[0].y, w[0].z, w[1]))
 		for q in glows: if q[1] < yk.x and fposmod(q[1] * 7.13 + .31, 1.0) < yk.y: lit_windows.append(Vector4(q[0].x, q[0].y, q[0].z, q[2]))  # the same rule as world.gdshader's bulbs
@@ -1291,7 +1296,7 @@ func apply_lighting(atm: Atmosphere, fx: bool) -> bool:  # lamps, tail lights an
 
 
 func _near_signs(me: Vector3) -> void:  # shortcut: sorts all of a place's signs, some hundred, six times a second; bin them like the windows when a place has thousands
-	var near := signs.filter(func(q: Array) -> bool: return Signs.burns(q[6], shut) and q[0].distance_squared_to(me) < 14400.0)
+	var near := signs.filter(func(q: Array) -> bool: return q[0].distance_squared_to(me) < 14400.0)
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0].distance_squared_to(me) / a[3] < b[0].distance_squared_to(me) / b[3])
 	var at: Array[Vector4] = []
 	var how: Array[Vector4] = []

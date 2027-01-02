@@ -427,6 +427,7 @@ Do not rewrite history to make an old decision look inevitable.
 - Not included: closing times (until build 53, below), and shadows from the signs' light, which passes through walls.
 - Added 2026-12-25 (Experiment, build 53, the owner's yes): the game's own car models stand at the pumps now and then, and some shops' signs go out late in the evening while the filling stations burn on.
 - Added 2026-12-25 (Experiment, build 54, the owner's yes): filling stations get an asphalt yard with two ways in from the street where there is room, and cars in the traffic drive in, fill up and drive out.
+- Build 98 (Experiment, owner request) supersedes the sign timers from build 53. Shop signs stay lit day and night. The lights inside shops go out at 22.00. We assume they come back on at 06.00.
 
 ## D-033 — No real shops or chains on the signs
 

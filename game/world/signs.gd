@@ -2,28 +2,15 @@ class_name Signs
 # Lit shop signs (build 50, new lettering and names in build 51, Experiment). Most are what hung over a Swedish small town's shops: a flat box lit from inside with
 # vinyl letters on its face. A few are neon, a few free-standing lit letters. No real shop or chain is named: `name_of` gives a chain its stand-in, always the
 # same, and any other shop a name after what it sells (D-033), which is how the 1960s signed
-# their shops too: "Konditori", "Frisör". After pictures of Swedish towns, among them an inventory of the neon in Östersund (2012). Everything here is class NEON: painted plastic by day, lit when the street lamps are
-# (world.gdshader); the vertex alpha says how it burns.
-const TUBE := 1.0
-const BOX := .8  # plexiglass lit from behind
+# their shops too: "Konditori", "Frisör". After pictures of Swedish towns, among them an inventory of the neon in Östersund (2012). The sign faces shine day and night.
+# The vertex alpha says how they burn (world.gdshader).
+const LAMP := 1.0  # like the garden lights, on at dusk. The car's dial marks use .8 and follow dusk too.
+const TUBE := .9
+const BOX := .7  # plexiglass lit from behind
 const CEILING := .6  # a painted ceiling, white by day, that takes the colour of the lamps in it
 const FAULTY := .4  # a tube that flickers
 const CHASE := .2  # bulbs that run round a cinema's board
 const DULL := 0.0  # not lit at all
-# A shop's sign may go out late in the evening. Its hour, 0 (never) to 3 (the first), is taken off the vertex alpha in steps of SHUT_STEP (world.gdshader)
-const SHUT_STEP := .02
-const SHUTS := [22.5, 23.5, 25.0]  # when the first, the second and the third of them go
-const OPENS := 6.0
-
-
-static func shut(hour: float) -> int:  # how many of the hours have gone
-	return SHUTS.filter(func(h: float) -> bool: return (hour if hour >= OPENS else hour + 24.0) >= h).size()
-
-
-static func burns(late: int, shut_now: int) -> bool: return late + shut_now <= 3 or late == 0
-
-
-static func late_of(h: float) -> int: return 0 if h < .4 else 1 + mini(int((h - .4) / .2), 2)
 
 
 # The figures on pumps and price boards. Points on a grid, two characters each: x, then y in hexadecimal; the baseline is y 2, small letters reach 6, capitals 8. "!" keeps the corners sharp.
@@ -218,8 +205,8 @@ static func type(s: String, face: String, cap: float, y0: float, z: float, at_x 
 	if face in ["lobster", "kaushan-script"]: s = s.left(1) + s.substr(1).to_lower()  # a written hand has no capitals but the first
 	var m := TextMesh.new()
 	m.font = _fonts[face]
-	m.font_size = 32
-	m.pixel_size = 1.0 / 32.0
+	m.font_size = 33 if face == "abril-fatface" and s.contains("å") else 32  # at 32 px Godot 4.7.2 drops the å from this face
+	m.pixel_size = 1.0 / m.font_size
 	m.depth = 0.0
 	m.curve_step = 2.5
 	m.text = s
@@ -584,7 +571,7 @@ static func canopy(name: String, col: Color, h: float) -> Array:
 			add.call(dark, DULL, MeshKit.xf(MeshKit.box(at - w / 2, at + w / 2, 4.6, 5.9, z - .1, z + .08), T))
 			add.call(Color("#fff4dc"), TUBE, MeshKit.xf(t, T))
 			add.call(glow[0], TUBE, plate.call(at - w / 2 + .12, at + w / 2 - .12, 4.8, 4.85, z + .1))
-	for l: Vector2 in LAMPS: add.call(Color("#f4fff8"), TUBE, MeshKit.box(l.x - .3, l.x + .3, 4.57, 4.62, l.y - .18, l.y + .18))
+	for l: Vector2 in LAMPS: add.call(Color("#f4fff8"), LAMP, MeshKit.box(l.x - .3, l.x + .3, 4.57, 4.62, l.y - .18, l.y + .18))
 	var number := 0
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:

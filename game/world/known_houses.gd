@@ -9,7 +9,7 @@
 #   over: how far out the windows sit, where a box lies on the wall; verge, eaves: white boards along the roof's edges; ridge = "x": along the front though the block is deeper
 #   posts: [side, about how far apart, y0, y1, width, how far out, colour], from corner to corner; treads: steps to walk on [x0, x1, v0, v1, y]
 #   mansard: [colour, rise, how far in, rise above that]
-#   text: [words, side, metres right, y, height, colour]
+#   text: [words, side, metres right, y, height, colour]. lit_text: an illuminated shop sign
 # (a further number on a window, door, pane or text: how far out from the wall). shapes: blocks of any outline, ring (else the house's own; "round": a circle at floor), h, col, cls,
 # glass: panes round it [first y, floor height, floors, height, pane width], where v > open
 # arcs: a round gable [side, right, out, y, width, height, class, colour]; turrets: a round corner [x, v, radius, y0, y1, its cap's rise, the cap's colour]
@@ -73,8 +73,9 @@ const AT := {
 			{x = [.2, 16.6], v = [-61.3, -12.0], floor = Vector2(-4, 0), h = 3.4, col = Color("#874034"), cls = "brick", trim = WHITE, sash = WHITE, sides = [1, 3], step = 5.5, rows = [[1.2, 1.6, 1.2, 0.0]], roof = [Color("#3f3a37"), 3.4, .5], gable = true},
 			{x = [-16.8, .2], v = [-17.6, -11.5], floor = Vector2(-4, 0), h = 3.2, col = Color("#874034"), cls = "brick", trim = WHITE, sides = [], bands = [[3.0, 3.2, .1]]}]},
 		# the food shop: cream plaster over the shop's sign band. Guessed: all but the front
-		{name = "Livs", at = Vector2(140, -45), out = Vector2(-1, 0), parts = [
-			{x = [-14.6, 14.6], v = [-13.0, 0], h = 5.9, col = Color("#d9cfa6"), trim = WHITE, sash = Color("#6a4a3a"), eaves = true, sides = [0, 1, 3], step = 3.6, rows = [[3.7, 1.4, 1.2, 0.0]], roof = [Color("#84503f"), 3.0, .5],
+		{name = "Livs", at = Vector2(140, -45), lettered = true, out = Vector2(-1, 0), parts = [
+			{grocery = true, x = [-14.6, 14.6], v = [-13.0, 0], h = 5.9, col = Color("#d9cfa6"), trim = WHITE, sash = Color("#6a4a3a"), eaves = true, sides = [0, 1, 3], step = 3.6, rows = [[3.7, 1.4, 1.2, 0.0]], roof = [Color("#84503f"), 3.0, .5],
+				lit_text = true, text = [["NÄRBODEN", 0, -1.25, 2.85, .34, WHITE, .21]],
 				boxes = [["solid", Color("#b3322c"), -14.0, 14.0, 2.75, 3.3, 0, .14], ["solid", Color("#2b4a8a"), -5.5, 3.0, 2.75, 3.3, 0, .18]], panes = [[0, -13.0, -1.6, .5, 2.5, 1.9, WHITE], [0, 1.6, 13.0, .5, 2.5, 1.9, WHITE]], doors = [[0, 0, [.1, 2.2, 2.4, 0.0], Color("#8a8f94")]]},
 			{x = [-14.7, 14.7], v = [-38.8, -13.0], floor = Vector2(0, 0), h = 4.0, col = Color("#cdc4a0"), trim = WHITE, sides = [], bands = [[3.7, 4.0, .08]]},
 			{x = [-.6, 9.5], v = [-45.9, -38.8], floor = Vector2(0, 0), h = 3.4, col = Color("#cdc4a0"), trim = WHITE, sides = []}]},
@@ -88,7 +89,7 @@ const AT := {
 			{x = [-1.0, 22.8], v = [-10.2, -2.6], floor = Vector2(8, 0), h = 5.2, col = Color("#3a3c3e"), sides = [], panes = [[0, -11.8, 11.8, .1, 3.0, 2.4, DARK]], bands = [[5.0, 5.2, .02]],
 				boxes = [["wood", Color("#dfe1df"), -1.0, 22.9, 3.0, 5.3, -2.7, 0.0], ["solid", Color("#8f9290"), -.9, 22.8, 2.9, 3.0, -2.6, -.05], ["solid", DARK, 4.9, 5.05, -3, 3.0, -.4, -.25], ["solid", DARK, 10.9, 11.05, -3, 3.0, -.4, -.25], ["solid", DARK, 16.9, 17.05, -3, 3.0, -.4, -.25], ["solid", DARK, 22.5, 22.65, -3, 3.0, -.4, -.25],
 					["plaster", Color("#77756f"), -1.0, 22.8, -3, .1, -2.7, -.1]],
-				text = [["MÖBLER", 0, 0.0, 3.5, 1.15, Color("#b5342b"), 2.7]]},
+				lit_text = true, text = [["MÖBLER", 0, 0.0, 3.5, 1.15, Color("#b5342b"), 2.7]]},
 			{x = [-22.9, -1.0], v = [-10.2, 0], h = 6.9, col = Color("#dfe1df"), cls = "wood", trim = Color("#8f9290"), sash = DARK, sides = [], bands = [[6.75, 6.95, .06]], foot = [.3, Color("#77756f")],
 				wins = [[0, -3.0, [4.1, 1.3, 1.6, 0.0]], [0, .2, [4.1, 1.3, 1.6, 0.0]], [0, 3.4, [4.1, 1.3, 1.6, 0.0]], [0, 6.6, [4.1, 1.3, 1.6, 0.0]]],
 				boxes = [["plaster", Color("#8a7a66"), -22.8, -1.0, 0, 3.0, 0, .05], ["solid", Color("#8d9296"), -15.7, -14.2, 5.0, 5.75, 0, .7], ["solid", Color("#8d9296"), -12.5, -11.0, 5.0, 5.75, 0, .7], ["solid", Color("#8d9296"), -9.3, -7.8, 5.0, 5.75, 0, .7], ["solid", Color("#8d9296"), -6.1, -4.6, 5.0, 5.75, 0, .7]],

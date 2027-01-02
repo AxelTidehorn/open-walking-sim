@@ -34,7 +34,7 @@ global uniform vec3 g_sky_hor;
 global uniform vec3 g_sky_top;
 global uniform vec3 g_lamp_col;
 global uniform float g_lamp_i;
-global uniform float g_shut;  // how many of the closing hours have gone (signs.gd SHUTS)
+global uniform float g_shops_lit;  // shop interiors only (Atmosphere.shops_lit)
 global uniform float g_wet;
 global uniform float g_fx;
 global uniform float g_shader_lamps;
@@ -734,37 +734,67 @@ void fragment(){
   vec3 flat_n=N;
   if(m==11&&col.a<.75)a=laid(col,P,normalize(CAMERA_POSITION_WORLD-wp),dist*g_pxk,N)*(1.-.35*g_wet);
   if(m==2)a*=1.-.4*g_wet;  // wet asphalt is darker, and mirrors the sky (refl, below)
-  if(m==19){  // shop glass (generator.gd SHOPGLASS): a lit room behind the pane by interior mapping, mirrored by the sky; col.r = the kind of room /16, col.a = the floor's height mod 8 m, /8
+  if(m==19){  // shop glass (generator.gd SHOPGLASS): a lit room behind the pane by interior mapping, mirrored by the sky; col.r = the kind of room /16, col.g = .5 at the door, col.b = retail, col.a = the floor's height mod 8 m, /8
     vec3 V=normalize(CAMERA_POSITION_WORLD-wp),dd=-V;
-    int kind=int(col.r*16.+.5);  // 0 general shop, 1 pizzeria, 2 pharmacy, 3 grocery, 4 kiosk, 6 library
-    vec2 tg=normalize(vec2(-N.z,N.x)+1e-4);
-    float dn=max(dot(dd,-N),.05),ds=dot(dd.xz,tg),s0=dot(P.xz,tg),y0=P.y;
-    float fy=y0-mod(y0-8.*col.a,8.),cy=fy+3.5;  // floor and ceiling
+    int kind=int(col.r*16.+.5);  // 0 general shop, 1 pizzeria, 2 pharmacy, 3 grocery, 4 kiosk, 5 florist, 6 library
+    bool closed=col.b>.5&&g_shops_lit<.5;
+    vec2 tg=normalize(vec2(N.z,-N.x)+1e-4);
+    float dn=max(dot(dd,-N),.05),ds=dot(dd.xz,tg),s0=(col.g-.5)*32.,y0=P.y;
+    float fy=y0-mod(y0-8.*col.a+.04,8.)+.04,cy=fy+3.15;  // floor and ceiling
     float tb=6./dn,tc=dd.y>.001?(cy-y0)/dd.y:1e5,tf=dd.y<-.001?(fy-y0)/dd.y:1e5;
     float tcn=kind==1||kind==4||kind==2?2.2/dn:1e5,tgd=kind==3?3./dn:1e5;  // a counter (pizzeria, kiosk, pharmacy), or a row of gondolas with aisles between (grocery)
     float t=min(tb,min(tc,tf)),hcn=fy+(kind==2?1.0:1.05);
     bool hitc=false,hitg=false;
-    if(tcn<t&&y0+dd.y*tcn<hcn&&y0+dd.y*tcn>fy){t=tcn;hitc=true;}
-    if(tgd<t&&y0+dd.y*tgd<fy+1.7&&y0+dd.y*tgd>fy+.1&&fract((s0+ds*tgd)/6.)>.2){t=tgd;hitg=true;}
+    if(tcn<t&&abs(s0+ds*tcn)>1.05&&y0+dd.y*tcn<hcn&&y0+dd.y*tcn>fy){t=tcn;hitc=true;}
+    float aisle=abs(s0+ds*tgd);
+    if(tgd<t&&y0+dd.y*tgd<fy+1.72&&y0+dd.y*tgd>fy&&aisle>1.45&&mod(aisle-1.45,4.6)<3.45){t=tgd;hitg=true;}
     float sh=s0+ds*t,yh=y0+dd.y*t,dep=dn*t;
     vec3 ic;
     if(hitc){ic=kind==1?vec3(.55,.33,.2):vec3(.82,.8,.76);ic*=.8+.2*step(.5,fract(sh*1.7));}  // counter front: wood, or pale laminate
-    else if(hitg){float r=floor((yh-fy)*3.),c=floor(sh*2.5);ic=mix(vec3(.7,.3,.2),vec3(.25,.45,.7),h1(vec2(c,r)));ic=mix(ic,vec3(.9,.8,.3),step(.72,h1(vec2(c+3.,r))))*(.6+.4*h1(vec2(c,r+9.)));}
+    else if(hitg){  // four shelves, groups of cartons and pale price rails
+      float level=(yh-fy)*2.34,row=floor(level),unit=sh*5.,pack=floor(unit);
+      vec2 group=vec2(floor(unit*.25),row);
+      vec3 goods=mix(vec3(.64,.22,.12),vec3(.21,.41,.42),step(.5,h1(group)));
+      goods=mix(goods,vec3(.86,.67,.29),step(.66,h1(group+6.)));
+      float v=fract(level);
+      ic=goods*(.72+.28*h1(vec2(pack,row)))*(.68+.32*step(.08,fract(unit)));
+      if(v>.72+.2*h1(group+3.))ic=vec3(.16,.18,.17);
+      if(v<.13)ic=mix(vec3(.47,.45,.38),vec3(.97,.87,.61),step(.68,fract(sh*1.6)));
+      if(yh-fy<.12)ic=vec3(.15,.16,.15);}
     else if(t==tb){  // back wall
       float r=(yh-fy)*(kind==6?5.:2.6),row=floor(r),cell=floor(sh*(kind==6?7.:2.2));
       float shelf=step(.3,yh-fy)*step(yh-fy,kind==6?2.8:2.1)*smoothstep(.0,.1,fract(r))*(1.-smoothstep(.8,.95,fract(r)));
       vec3 g=mix(vec3(.75,.25,.2),vec3(.25,.4,.65),h1(vec2(cell,row)));g=mix(g,vec3(.9,.78,.3),step(.7,h1(vec2(cell+7.,row))));
+      if(kind==5)g=mix(vec3(.23,.36,.19),vec3(.48,.58,.35),h1(vec2(cell,row)));
       if(kind==6)g=mix(vec3(.4,.22,.14),mix(vec3(.2,.3,.45),vec3(.55,.2,.2),h1(vec2(cell,row))),step(.4,h1(vec2(cell+2.,row))));  // book spines
       if(kind==2)g=mix(vec3(.9,.9,.88),mix(vec3(.2,.55,.4),vec3(.9,.3,.3),h1(vec2(cell,row))),step(.5,h1(vec2(cell+5.,row))));  // medicine boxes
       if(kind==1){shelf=step(1.4,yh-fy)*step(yh-fy,2.5)*step(.18,abs(fract(sh*.5)-.5));g=mix(vec3(.12,.1,.09),vec3(.9,.85,.7),step(.82,h1(vec2(floor(sh*9.),floor((yh-fy)*7.)))));}  // menu boards: dark with rows of light text
       ic=mix(kind==1?vec3(.62,.5,.38):vec3(.72,.7,.64),g*(.55+.45*h1(vec2(cell*3.,row))),shelf);}
     else if(t==tf)ic=(kind==1?vec3(.5,.34,.24):vec3(.6,.6,.56))*(.88+.12*abs(step(.5,fract(sh/.6))-step(.5,fract(dep/.6))));  // floor tiles
-    else{float fx=fract(sh/2.4);bool lamp=fx>.25&&fx<.75&&(abs(dep-2.)<.3||abs(dep-4.5)<.3);ic=lamp?(kind==1?vec3(1.,.82,.55):vec3(1.,.98,.9))*1.5:vec3(.78,.78,.74);}  // ceiling with light panels
-    ic*=(.5+.5*clamp(g_lamp_i,0.,1.))*exp(-dep*.1);
+    else{float fx=fract(sh/2.4);bool lamp=!closed&&fx>.25&&fx<.75&&(abs(dep-2.)<.3||abs(dep-4.5)<.3);ic=lamp?(kind==1?vec3(1.,.82,.55):vec3(1.,.98,.9))*1.5:vec3(.78,.78,.74);}  // ceiling with light panels
+    if(kind==5||kind==0){  // low display close to the glass, leaving the doorway free
+      float x=s0+ds*.78/dn,y=y0+dd.y*.78/dn-fy;
+      if(abs(x)>1.14&&y>0.&&dep>.78){
+        float id=floor(x*1.9),u=fract(x*1.9)-.5,h=.35+.26*h1(vec2(id,3.));
+        if(y<h)ic=vec3(.39,.27,.19)*(.84+.16*step(.1,fract(x*5.)));
+        if(kind==5){
+          float v=y-h;
+          if(v>0.&&v<.32&&abs(u)<.23+.35*v)ic=vec3(.54,.28,.18);
+          float tall=h1(vec2(id,6.));
+          vec2 pos=vec2(u,(v-.48-.14*tall)*(1.55-.42*tall));
+          vec2 petals=fract(pos*3.2+vec2(id*.3,0.))-.5;
+          if(length(pos)<.38+.12*abs(petals.x))ic=vec3(.18,.37,.19);
+          if(tall<.78&&length(pos)<.39&&length(petals)<.41)ic=mix(vec3(.98,.77,.41),vec3(.94,.26,.33),step(.5,h1(vec2(id,2.))));
+        }else if(y>h&&y<h+.37&&abs(u)<.35)ic=mix(vec3(.68,.55,.31),vec3(.29,.44,.49),h1(vec2(id,8.)));
+      }}
+    float night=clamp(g_lamp_i,0.,1.);
+    ic*=(.66+.34*night)*exp(-dep*.095);
+    if(closed)ic*=mix(vec3(.55,.6,.65),vec3(.035,.05,.075),night)*exp(-dep*.18);  // only borrowed daylight and the sky reflection remain
+    else if(col.b>.5)ic*=mix(vec3(1.),vec3(1.23,1.14,1.02),night);
     vec3 R=reflect(-V,N);
     vec3 sk=R.y>0.?mix(g_sky_hor,g_sky_top,clamp(R.y*1.5,0.,1.)):mix(g_sky_hor,g_gnd*1.5,clamp(-R.y*2.,0.,1.));
-    sk*=.85+.35*smoothstep(.45,.55,fract(s0*.6-y0*1.1));  // diagonal streaks of the reflection
-    a=mix(ic,sk,clamp(.22+.7*pow(1.-abs(dot(N,V)),3.),0.,1.));}
+    float glow=.16+.55*pow(1.-clamp(abs(dot(N,V)),0.,1.),3.);
+    a=mix(ic,sk,glow*(closed?1.:1.-.52*night));}
   if(cls==18&&col.a<.75)a*=folds(P,N,dist);  // curtain folds (alpha .5, generator.gd)
   float lmp=0.;  // a room's lamps (generator.gd _lamp): on with its window's lit share; 1 lights the room, 2 a glowing shade
   if(cls==18&&col.a>.755&&col.a<.975){bool sh=col.a>.865;lmp=(col.a-(sh?.87:.76))*10.<g_win?(sh?2.:1.):0.;}
@@ -837,11 +867,12 @@ void fragment(){
   if(!instanced&&(m==2||(m>9&&m<13)||m==16)&&N.y>.5)a*=mix(vec3(1.),g_snow>.5?vec3(.62,.70,.82):vec3(.42,.44,.45),foot(P.xz,dist*g_pxk));  // earth and shade close in under what stands there
   if(m==26)a=col.a>.75?col.rgb*(col.a>.9?2.2:1.6):col.rgb*(col.a>.25?.7:1.);  // no snow on them
   bool neon=false;
-  if(m==27&&col.a>.1){float late=floor((ceil(col.a*5.-.03)/5.-col.a)/.02+.5);neon=g_lamp_i>.05&&(late<.5||late+g_shut<3.5);  // a lit sign: by day its plastic, and glass tubes gone pale
-    float k=col.a,t=TIME;bool tube=k>.9||k<.5;
-    if(k>.3&&k<.5&&(fract(t*.13)<.12?h1(vec2(floor(t*17.),3.))<.55:h1(vec2(floor(t*3.),5.))<.06))neon=false;  // one that will not quite start
-    if(k<.3&&fract((P.x+P.z)*1.1+floor(t*6.)/3.)<.34)neon=false;  // bulbs that run
-    a=neon?(tube?col.rgb*1.8+.1:col.rgb*1.25):k<.7&&k>.5?vec3(.86):tube?mix(col.rgb,vec3(.62),.5)*.8:col.rgb*.92;}
+  if(m==27&&col.a>.1){  // signs.gd: signs shine day and night. Ceiling (.6), dial marks (.8) and lamps (1) follow dusk.
+    float k=col.a,t=TIME,power=1.;bool tube=k>.85||k<.5;
+    neon=k<.5||abs(k-.7)<.04||abs(k-.9)<.04||g_lamp_i>.05;
+    if(k>.3&&k<.5&&(fract(t*.13)<.12?h1(vec2(floor(t*17.),3.))<.55:h1(vec2(floor(t*3.),5.))<.06))power=.28;  // a flickering tube
+    if(k<.3&&fract((P.x+P.z)*1.1+floor(t*6.)/3.)<.34)power=.18;  // bulbs that run
+    a=neon?(tube?col.rgb*1.8+.1:col.rgb*1.25)*power:k<.65?vec3(.86):tube?mix(col.rgb,vec3(.62),.5)*.8:col.rgb*.92;}
   bool emis=m==27?neon:m==26?col.a>.75:m==1?col.a<g_win&&cur:m==19||((m==13||m==17)&&dot(a,vec3(.3,.59,.11))>.45);
   vec3 nb=cls==28?N*.6:N;float up=cls==28?.45+.4*N.y:N.y;  // no lawn lights a car's roof from below
   vec3 li=g_amb*(.62+.38*up)+g_gnd*(.5-.5*up);  // sky/ground ambient, as in 04

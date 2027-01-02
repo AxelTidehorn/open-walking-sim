@@ -341,11 +341,12 @@ func _gutters(F: Dictionary, x0: float, x1: float, back: float, front: float, h:
 
 
 
-func _text(F: Dictionary, text: String, q: Vector2, n: Vector2, y: float, cap: float, face: String, col: Color) -> void:  # its middle at q, facing n
+func _text(F: Dictionary, text: String, q: Vector2, n: Vector2, y: float, cap: float, face: String, col: Color, lit := false) -> void:  # its middle at q, facing n
 	var right: Vector2 = F.u * n.orthogonal().x + F.v * n.orthogonal().y
 	var out: Vector2 = F.u * n.x + F.v * n.y
 	var o := _w(F, q)
-	g.tri(SOLID, col, Array(MeshKit.xf(Signs.type(text, face, cap, y, 0.0), Transform3D(Basis(Vector3(right.x, 0, right.y), Vector3.UP, Vector3(out.x, 0, out.y)), Vector3(o.x, F.by, o.y)))))
+	var t := Transform3D(Basis(Vector3(right.x, 0, right.y), Vector3.UP, Vector3(out.x, 0, out.y)), Vector3(o.x, F.by, o.y))
+	g.tri(WorldGenerator.NEON if lit else SOLID, Color(col, Signs.BOX) if lit else col, Array(MeshKit.xf(Signs.type(text, face, cap, y, 0.0), t)))
 
 
 func _tread(F: Dictionary, x0: float, x1: float, v0: float, v1: float, y: float, col: Color) -> void:  # one step or landing in front of the house, to walk on
@@ -581,10 +582,16 @@ func _own_floor(F: Dictionary, q: Vector2) -> Dictionary:  # the same directions
 	return H
 
 
-func _panes(F: Dictionary, q: Vector2, n: Vector2, x0: float, x1: float, y0: float, y1: float, w: float, frame: Color) -> void:  # a row of panes in a frame
+func _panes(F: Dictionary, q: Vector2, n: Vector2, x0: float, x1: float, y0: float, y1: float, w: float, frame: Color, grocery := false) -> void:  # a row of panes in a frame
 	_panel(F, q, n, x0, x1, y0, y1, .05, SOLID, frame)
 	var k := maxi(1, roundi((x1 - x0) / w))
-	for i in k: _panel(F, q, n, x0 + (x1 - x0) * i / k + .06, x0 + (x1 - x0) * (i + 1) / k - .06, y0 + .07, y1 - .07, .08, 1, Color(Color("#46545e"), WorldGenerator._hash(q.x + F.o.x + x0 + i, q.y + F.o.y + y0, 176)))
+	for i in k:
+		var l := x0 + (x1 - x0) * i / k + .06
+		var r := x0 + (x1 - x0) * (i + 1) / k - .06
+		if grocery:
+			var start := q + n * .08
+			g.shop_glass(_p(F, start + n.orthogonal() * l, y0 + .07), _p(F, start + n.orthogonal() * r, y0 + .07), y1 - y0 - .14, l, r, F.by, 3)
+		else: _panel(F, q, n, l, r, y0 + .07, y1 - .07, .08, 1, Color(Color("#46545e"), WorldGenerator._hash(q.x + F.o.x + x0 + i, q.y + F.o.y + y0, 176)))
 
 
 func _house(F: Dictionary, poly: PackedVector2Array) -> float:
@@ -627,13 +634,20 @@ func _house(F: Dictionary, poly: PackedVector2Array) -> float:
 			_win(H, q[0], q[1], w[2])
 		for d in P.get("doors", []):
 			var q: Array = side.call(d[0], d[1], d[4] if d.size() > 4 else 0.0)
-			_portal(H, q[0], q[1], d[2], d[3])
+			if P.get("grocery", false):
+				var r: Array = d[2]
+				_panes(H, q[0], q[1], -r[1] / 2, r[1] / 2, r[0], r[0] + r[2], r[1] / 2, d[3], true)
+			else: _portal(H, q[0], q[1], d[2], d[3])
 		for p in P.get("panes", []):
 			var q: Array = side.call(p[0], 0.0, p[7] if p.size() > 7 else 0.0)
-			_panes(H, q[0], q[1], p[1], p[2], p[3], p[4], p[5], p[6])
+			_panes(H, q[0], q[1], p[1], p[2], p[3], p[4], p[5], p[6], P.get("grocery", false))
 		for t in P.get("text", []):
 			var q: Array = side.call(t[1], t[2], t[6] if t.size() > 6 else .1)
-			_text(H, t[0], q[0], q[1], t[3], t[4], "arimo", t[5])
+			var lit: bool = P.get("lit_text", false)
+			_text(H, t[0], q[0], q[1], t[3], t[4], "arimo", t[5], lit)
+			if lit:
+				var y: float = t[3] + t[4] * .5
+				g.out.signs.append([_p(H, q[0] + q[1], y), y, t[5] * 1.4, 10.0, [], Vector3.ZERO])
 		for a in P.get("arcs", []):
 			var q: Array = side.call(a[0], a[1], a[2])
 			_hole(H, q[0], q[1], a[4], a[3], a[5], 1.0, 0.0, cls[a[6]], _aged(H, cls[a[6]], a[7]))
@@ -717,7 +731,7 @@ func _museum(F: Dictionary, _poly: PackedVector2Array) -> float:
 	var glass := Color("#46545e")
 	var granite := Color("#55575a")
 	var sheet := Color(Color("#87928f"), .5)
-	var pane := func(H: Dictionary, q: Vector2, m: Vector2, x0: float, x1: float, y0: float, y1: float, w: float, frame: Color) -> void:  # a row of panes in a frame
+	var pane := func(H: Dictionary, q: Vector2, m: Vector2, x0: float, x1: float, y0: float, y1: float, w: float, frame: Color, grocery := false) -> void:  # a row of panes in a frame
 		_panel(H, q, m, x0, x1, y0, y1, .05, SOLID, frame)
 		var k := maxi(1, roundi((x1 - x0) / w))
 		for i in k: _panel(H, q, m, x0 + (x1 - x0) * i / k + .06, x0 + (x1 - x0) * (i + 1) / k - .06, y0 + .07, y1 - .07, .08, 1, Color(glass, WorldGenerator._hash(q.x + i, q.y + y0, 176)))
@@ -1622,14 +1636,14 @@ func _food_hall(F: Dictionary, poly: PackedVector2Array) -> float:
 	_bx(F, SOLID, Color("#dcdddb"), -19.2, 16.05, 4.25, 4.33, -24.4, .16)
 	_lid(F, PackedVector2Array([Vector2(-19, -24.2), Vector2(15.8, -24.2), Vector2(15.8, 0), Vector2(-19, 0)]), 4.34, Color("#5c5f61"))
 	_bx(F, SOLID, Color("#e9e8e3"), 5.0, 9.7, 3.5, 4.4, 0, .2)
-	_text(F, "Torghallen", Vector2(7.2, .22), n, 3.76, .42, "arimo", red)  # its real name and emblem are a firm's (D-033)
-	_text(F, "alla dagar 8-21", Vector2(1.6, .14), n, 3.74, .3, "arimo", Color("#f0ece6"))
+	_text(F, "Torghallen", Vector2(7.2, .22), n, 3.76, .42, "arimo", red, true)  # its real name and emblem are a firm's (D-033)
+	_text(F, "alla dagar 8-21", Vector2(1.6, .14), n, 3.74, .3, "arimo", Color("#f0ece6"), true)
 	for v in [-6.0, -13.0]: for x in [-9.0, 2.0]: _bx(F, SOLID, Color("#8b8f92"), x, x + 1.6, 4.3, 5.0, v, v + 1.2)
 	# the wall with the lettering, between brick piers
 	for k in 6: pier.call(-7.05 + k * 3.26, 2.0, 2.28)
 	fascia.call(-7.6, 9.6, -.1, 2.6)
 	for t in [["Frukt & grönt", 0, .26], ["Alltid nybakat", 2, .26], ["8-21", 3, .5], ["TORGHALLEN", 4, .28]]:
-		_text(F, t[0], Vector2(-5.42 + t[1] * 3.26, 2.14), n, 1.62, t[2], "arimo", red)
+		_text(F, t[0], Vector2(-5.42 + t[1] * 3.26, 2.14), n, 1.62, t[2], "arimo", red, true)
 	for k in 4: _panel(F, Vector2(-3.2 + k * .68, 2.1), n, -.28, .28, 1.3, 2.1, .03, SOLID, [Color("#2f7fb5"), Color("#5f9e3a"), Color("#d8d2c0"), red][k])
 	# the high wall set back, with three windows
 	for x in [-14.6, -12.4, -10.2]: _win(F, Vector2(x, 0), n, [1.2, .9, 1.1, 0.0])
@@ -1640,7 +1654,7 @@ func _food_hall(F: Dictionary, poly: PackedVector2Array) -> float:
 	_bx(F, PLASTER, panel, 15.9, 20.3, F.low, 2.6, -.9, -.7)
 	fascia.call(9.4, 20.6, -.9, 4.25)
 	_lid(F, PackedVector2Array([Vector2(9.4, -.9), Vector2(20.6, -.9), Vector2(20.6, 4.25), Vector2(9.4, 4.25)]), 3.51, Color("#5c5f61"))
-	_panes(F, Vector2(12.4, .06), n, -2.4, 2.4, .02, 2.5, 1.2, red)
+	_panes(F, Vector2(12.4, .06), n, -2.4, 2.4, .02, 2.5, 1.2, red, true)
 	var arc := func(t: float) -> float: return 3.5 + 1.1 * (1.0 - t * t)
 	for i in 12:
 		var a := -1.0 + i / 6.0
@@ -1649,7 +1663,9 @@ func _food_hall(F: Dictionary, poly: PackedVector2Array) -> float:
 		var qb := 12.4 + b * 2.6
 		g.quad(SOLID, grey.darkened(.12), _p(F, Vector2(qa, 4.2), 3.5), _p(F, Vector2(qb, 4.2), 3.5), _p(F, Vector2(qb, 4.2), arc.call(b)), _p(F, Vector2(qa, 4.2), arc.call(a)))
 		g.quad(ROOF, Color(Color("#565a60"), .5), _p(F, Vector2(qa, 4.3), arc.call(a) + .04), _p(F, Vector2(qb, 4.3), arc.call(b) + .04), _p(F, Vector2(qb, -1.5), arc.call(b) + .04), _p(F, Vector2(qa, -1.5), arc.call(a) + .04))
-	_text(F, "TORG", Vector2(12.4, 4.24), n, 3.68, .52, "arimo", red)
+	_text(F, "TORG", Vector2(12.4, 4.24), n, 3.68, .52, "arimo", red, true)
+	for q in [Vector2(7.2, 1.0), Vector2(12.4, 5.0)]:
+		g.out.signs.append([_p(F, q, 3.9), 3.9, red * 1.4, 10.0, [], Vector3.ZERO])
 	for k in 5:  # trolleys of flowers
 		var x: float = [10.6, 15.9, 17.0, 18.1, 19.1][k]
 		for y in [.25, .8, 1.35]:
@@ -1676,7 +1692,7 @@ func _food_hall(F: Dictionary, poly: PackedVector2Array) -> float:
 	# the wing for returned bottles
 	for x in [-16.15, -17.55, -20.95, -25.75]: pier.call(x, 3.2, 3.48)
 	_panes(F, Vector2(-19.25, 3.36), n, -1.42, 1.42, .02, 2.15, .72, red)
-	_text(F, "Returstation", Vector2(-23.35, 3.34), n, 1.55, .32, "arimo", red)
+	_text(F, "Returstation", Vector2(-23.35, 3.34), n, 1.55, .32, "arimo", red, true)
 	fascia.call(-26.3, -15.1, -7.5, 3.75)
 	_lid(F, PackedVector2Array([Vector2(-26.3, -7.5), Vector2(-15.1, -7.5), Vector2(-15.1, 3.75), Vector2(-26.3, 3.75)]), 3.51, Color("#5c5f61"))
 	_bx(F, SOLID, grey, -24.5, -17.0, 3.5, 4.4, -6.5, -2.0)
