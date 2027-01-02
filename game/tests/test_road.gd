@@ -195,6 +195,13 @@ func _drawn(t: Dictionary) -> void:
 	var t0 := Time.get_ticks_usec()
 	drawn[t.o] = PackedVector3Array()
 	for m in t.gen.out.meshes: if m.cls == WorldGenerator.ROAD: for v: Vector3 in m.verts: if absf(maxf(absf(v.x), absf(v.z)) - t.half) < .05: drawn[t.o].append(v + Vector3(t.o.x, t.y, t.o.y))
+	var hit := []  # the railway's wires go in under a bridge over the track, not through it
+	for b in t.gen.decks: for j in b[0].size() - 1:
+		var near := Rect2(b[0][j], Vector2.ZERO).expand(b[0][j + 1]).grow(b[1])
+		for l in t.gen.out.lines: for v: Vector3 in l.verts:
+			var at := Vector2(v.x, v.z)
+			if near.has_point(at) and WorldGenerator.seg_dist(at, b[0][j], b[0][j + 1]) <= b[1] and absf(v.y - b[2].call(at) - .3) < .9: hit.append(at)
+	if t.gen.terrain.rails.size(): check(hit.is_empty(), "no wire goes through a bridge %s" % [hit.slice(0, 4)])
 	t.gen.release_build_buffers()
 	looking += (Time.get_ticks_usec() - t0) / 1000.0
 
