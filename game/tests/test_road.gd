@@ -115,6 +115,7 @@ func _run() -> void:
 			gone -= way[i].distance_to(way[i + 1])
 			i += 1
 	print("worst frame %.1f ms of %d (headless: script time only, no drawing), %d MB" % [worst, frames, OS.get_static_memory_usage() / 1048576])
+	check(not map.far.is_empty() and map.far.cover[0].get_width() > 1000, "the paper map's road sheet has its woods and lakes")
 	check(waits == 0, "no waiting for the next piece (%d frames)" % waits)
 	check(worst < 100.0, "no frame stalls")  # 28 ms alone, 58 with two other tests running
 	var by := {}
