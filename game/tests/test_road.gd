@@ -32,6 +32,7 @@ func _run() -> void:
 	var end: Vector2i = a.keys().filter(func(k: Vector2i) -> bool: return a[k].name == "vrigstad")[0]
 	check(b[-end].name == "moheda" and b[-end].o == -a[end].o and is_equal_approx(b[-end].y, -a[end].y), "the road is the same from either end")
 	check(Areas.pieces("jokkmokk").size() == 1 and Areas.pieces("salka").size() == 2, "other places are as they were")
+	_paper_rails(a)
 	for k in a: data[a[k].name] = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % a[k].name))
 	_sides(a)
 	var city: Vector2 = a[a.keys().filter(func(k: Vector2i) -> bool: return a[k].name == "jonkoping")[0]].o
@@ -194,6 +195,13 @@ func _drawn(t: Dictionary) -> void:
 	var t0 := Time.get_ticks_usec()
 	drawn[t.o] = PackedVector3Array()
 	for m in t.gen.out.meshes: if m.cls == WorldGenerator.ROAD: for v: Vector3 in m.verts: if absf(maxf(absf(v.x), absf(v.z)) - t.half) < .05: drawn[t.o].append(v + Vector3(t.o.x, t.y, t.o.y))
+	var hit := []  # the railway's wires go in under a bridge over the track, not through it
+	for b in t.gen.decks: for j in b[0].size() - 1:
+		var near := Rect2(b[0][j], Vector2.ZERO).expand(b[0][j + 1]).grow(b[1])
+		for l in t.gen.out.lines: for v: Vector3 in l.verts:
+			var at := Vector2(v.x, v.z)
+			if near.has_point(at) and WorldGenerator.seg_dist(at, b[0][j], b[0][j + 1]) <= b[1] and absf(v.y - b[2].call(at) - .3) < .9: hit.append(at)
+	if t.gen.terrain.rails.size(): check(hit.is_empty(), "no wire goes through a bridge %s" % [hit.slice(0, 4)])
 	t.gen.release_build_buffers()
 	looking += (Time.get_ticks_usec() - t0) / 1000.0
 
@@ -266,6 +274,17 @@ func _car(w: WorldView, way: PackedVector2Array, squares: Array) -> void:  # one
 
 
 func _way(g: AStar2D, from: Vector2, to: Vector2) -> PackedVector2Array: return g.get_point_path(g.get_closest_point(from), g.get_closest_point(to))
+
+
+func _paper_rails(a: Dictionary) -> void:  # on the paper map a railway ends well inside a square, at the sheet's edge or on another one (tools/rail_links.py)
+	var M: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/road_map.json"))
+	var lines := M.ways.filter(func(w: Array) -> bool: return w[0] == "rail").map(func(w: Array) -> PackedVector2Array: return WorldGenerator.pts(w[2])) as Array
+	var sheet := Rect2(M.cover.x0, M.cover.z0, M.cover.n * M.cover.step, 1700 * M.cover.step).grow(-150.0)
+	var loose := []
+	for p: PackedVector2Array in lines: for q: Vector2 in [p[0], p[-1]]:
+		if not sheet.has_point(q) or a.values().any(func(s: Dictionary) -> bool: return maxf(absf(q.x - s.o.x), absf(q.y - s.o.y)) < s.half - 45.0): continue
+		if not lines.any(func(o: PackedVector2Array) -> bool: return o != p and q in o): loose.append(q)
+	check(lines.size() > 50 and loose.is_empty(), "no railway on the paper map ends nowhere %s" % [loose])
 
 
 func _net(a: Dictionary) -> AStar2D:  # roads 126, 30, 738, 25, 27 and the E4, from the data's own roads

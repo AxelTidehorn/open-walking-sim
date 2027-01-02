@@ -4116,6 +4116,7 @@ func _extents(c: Vector2, n: Vector2, w: float, walk: bool, wi: int, bridge: boo
 	return x
 
 
+const TRAIN_ROOM := 6.0  # from the rail's top to a bridge's deck
 # a bridge deck runs straight between its two ends, which are at the level of the roads that reach them (terrain.gd _bridges), and is never under the ground
 func _deck(p: PackedVector2Array, camber := NAN) -> Callable:
 	var a := p[0]
@@ -4125,6 +4126,13 @@ func _deck(p: PackedVector2Array, camber := NAN) -> Callable:
 	var hb: float = terrain.bridge_mid[b] if terrain.bridge_mid.has(b) else terrain.shaped(b)
 	var rise := clampf(a.distance_to(b) * .04, .2, .8) if is_nan(camber) else camber
 	if mid: rise = 0.0  # a boardwalk, level from one joint to the next
+	else:  # over a railway it arches up until a train and its wires go under, where it is long enough for 8 % to do
+		for r in terrain.rails: for i in r.p.size() - 1:
+			var x: Variant = Geometry2D.segment_intersects_segment(a, b, r.p[i], r.p[i + 1])
+			if x == null: continue
+			var t := a.distance_to(x) / a.distance_to(b)
+			var want: float = lerpf(r.f[i], r.f[i + 1], r.p[i].distance_to(x) / r.p[i].distance_to(r.p[i + 1])) + .5 + TRAIN_ROOM - lerpf(ha, hb, t)
+			if want / (4 * t * (1 - t)) < a.distance_to(b) * .02: rise = maxf(rise, want / (4 * t * (1 - t)))
 	# camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
 	return deck_y.bind({a = a, b = b, ha = ha, hb = hb, rise = rise}, terrain)
 
@@ -4521,6 +4529,10 @@ func _railway() -> void:
 	# overhead line: a mast with a cantilever every ~55 m on one side, messenger wire sagging between masts, contact wire, droppers
 	var masts := []
 	var wire := PackedVector3Array()
+	var over := []  # the road bridges over a track: [from, to, half width, the deck's height]
+	for b in decks:
+		for i in b[0].size() - 1:
+			if range(0, 11).any(func(k: int) -> bool: return terrain.near_rail(b[0][i].lerp(b[0][i + 1], k / 10.0)).size() > 0): over.append([b[0][i], b[0][i + 1], b[1], b[2]])
 	for r in terrain.rails:
 		var p: PackedVector2Array = r.p
 		var f: PackedFloat32Array = r.f
@@ -4536,6 +4548,11 @@ func _railway() -> void:
 			var t := float(k % 11) / 11.0
 			var mw := Vector3(sp[0].x, sp[1] + 6.9 - 4 * .7 * t * (1 - t), sp[0].y)
 			var cw := Vector3(sp[0].x, sp[1] + 5.6, sp[0].y)
+			for b in over:  # the wires go in under the deck
+				var low: float = b[3].call(sp[0]) - .75 if seg_dist(sp[0], b[0], b[1]) < b[2] + 5.0 else INF
+				if low < sp[1] + 4.0: continue  # that is the bridge the track itself lies on, or a path beside it
+				mw.y = minf(mw.y, low)
+				cw.y = minf(cw.y, low - .15)
 			if prev.size(): wire.append_array([prev[0], mw, prev[1], cw])
 			wire.append_array([mw, cw])
 			prev = [mw, cw]
@@ -4920,6 +4937,11 @@ func _street_furniture(R: Array) -> Array:
 	for sp2 in spans:
 		var p: Array = sp2[0]
 		var q: Array = sp2[1]
+		if decks.any(func(b: Array) -> bool:  # a bridge in the way: the line goes in the ground there
+			for j in b[0].size() - 1:
+				var x: Variant = Geometry2D.segment_intersects_segment(Vector2(p[0], p[1]), Vector2(q[0], q[1]), b[0][j], b[0][j + 1])
+				if x != null and absf(b[2].call(x) - height(x.x, x.y) - 5.0) < 4.0: return true
+			return false): continue
 		for sx in [-.7, .7]:
 			var pa := Vector2(p[0] + cos(p[2]) * sx, p[1] - sin(p[2]) * sx)
 			var qa := Vector2(q[0] + cos(q[2]) * sx, q[1] - sin(q[2]) * sx)
@@ -6012,7 +6034,7 @@ func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
 			for t in tree_grid.get(g + Vector2i(dx, dz), []): size = minf(size, (2.0 * q.distance_to(t[0]) - t[1]) / ru)
 	if size < MIN_TREE: return
 	if kind == SPRUCE and _on_way(q, q, .7 * size): return  # its low branches over a path would be walked through (_clear_ways takes the wall off)
-	if _door_front(q, .7 * size) or terrain.ditch(q) > .1: size = 0.0  # not before a door (#70) nor in a ditch: kept at size 0, undrawn and no wall, so its turn and colour are still drawn and the random stream is as before
+	if _door_front(q, .7 * size) or terrain.ditch(q) > .1 or (terrain.near_rail(q) + [INF])[0] < 5.0: size = 0.0  # not before a door (#70), in a ditch nor on a railway (one laid by hand goes through the land cover's forest): kept at size 0, undrawn and no wall, so its turn and colour are still drawn and the random stream is as before
 	if felled.any(func(f: Vector2) -> bool: return f.distance_to(q) < FELL): trees[kind].append([x, z, 0.0])  # its room is kept, or the next in line would grow there instead
 	else: trees[kind].append([x, z, size])
 	if not tree_grid.has(g): tree_grid[g] = []
