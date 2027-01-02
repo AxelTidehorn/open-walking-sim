@@ -86,6 +86,7 @@ var graveyards := []  # grave_yard polygons for the town lanterns
 var industrial := []  # [polygon, bounds] of landuse=industrial
 var open_wins := []
 var facades := []  # #70: the halls, shops and large untyped blocks, {i = solid, kind, area, walls = [[a, u, outward, length, floor y, wall height, ground-floor window centres, windows above]]}
+var shop_fronts := {}  # solid -> [tall fascia, name of shop], for the sign over fronts[solid]
 var facade_on := false  # _wall records its wall in facades[-1]
 var doors := []  # [solid, sill middle on the wall, outward normal, depth kept clear, half width, kind]: _facade_doors, for the tests
 var gates := {}  # solid -> the gate in a hall's yard fence (_plots)
@@ -1041,6 +1042,83 @@ func _box(cls: int, col: Color, t: Transform3D, b: Array) -> void:  # b: x0, x1,
 	tri(cls, col, Array(MeshKit.xf(MeshKit.box(b[0], b[1], b[2], b[3], b[4], b[5]), t)))
 
 
+# Green interpolates the distance along the facade from the door. The aisle stays behind the entrance as one walks past.
+func shop_glass(a: Vector3, b: Vector3, height_m: float, left: float, right: float, floor_y: float, kind: int) -> void:
+	var up := Vector3.UP * height_m
+	var l := Color(kind / 16.0, .5 + left / 32.0, 0, fposmod(floor_y / 8.0, 1.0))
+	var r := Color(l.r, .5 + right / 32.0, 0, l.a)
+	if not geo.has(SHOPGLASS): geo[SHOPGLASS] = [PackedVector3Array(), PackedColorArray()]
+	geo[SHOPGLASS][0].append_array(PackedVector3Array([a, b, b + up, a, b + up, a + up]))
+	geo[SHOPGLASS][1].append_array(PackedColorArray([l, r, r, l, r, l]))
+
+
+# The frame stands proud of the glass. The door gets a clear aisle in the room drawn by world.gdshader.
+func _shopfront(at: Vector2, n: Vector2, length: float, fc: Dictionary) -> void:
+	var t := Transform3D(Basis(Vector3(n.y, 0, -n.x), Vector3.UP, Vector3(n.x, 0, n.y)), Vector3(at.x, fc.y, at.y))
+	var food: bool = fc.gk == 3 and length >= 7.0
+	var large: bool = food and fc.get("hall", false)
+	var frame := Color("#343c41") if food else Color("#344d46") if fc.gk == 5 else Color("#433e39")
+	var rail := Color("#c7c7b9")
+	var span := minf(length / 2 - .35, 10.5 if large else 8.5)
+	var door := 1.8 if food else .97
+	var head := 2.64 if large else 2.28
+	var panel := func(cls: int, col: Color, l: float, r: float, bottom: float, top: float, z: float) -> void:
+		quad(cls, col, t * Vector3(l, bottom, z), t * Vector3(r, bottom, z), t * Vector3(r, top, z), t * Vector3(l, top, z))
+	var sill := .32 if food else .53
+	var count := maxi(1, roundi((span - door) / 4.8))
+	for s: float in [-1.0, 1.0]:
+		for i in count:
+			var width := (span - door) / count
+			var x := s * (door + (i + .5) * width)
+			var half := width * .5 - (.19 if food else .13)
+			if half < .38: continue
+			var l := x - half
+			var r := x + half
+			shop_glass(t * Vector3(l, sill, .055), t * Vector3(r, sill, .055), head - sill, l, r, fc.y, fc.gk)
+			for edge in [l, r]: _box(SOLID, frame, t, [edge - .05, edge + .05, sill - .09, head + .06, 0, .13])
+			_box(SOLID, frame, t, [l - .06, r + .06, sill - .1, sill + .025, 0, .18])
+			_box(SOLID, frame, t, [l, r, head - .045, head + .06, 0, .13])
+			var panes := maxi(1, roundi(half * 2.0 / 1.85))
+			for j in range(1, panes):
+				var bar := l + (r - l) * j / panes
+				_box(SOLID, frame, t, [bar - .035, bar + .035, sill, head, .05, .115])
+			if not food: panel.call(SOLID, frame, l, r, head - .38, head - .32, .09)
+	# Automatic sliding doors have fixed side lights, a sensor and two rows of safety markings.
+	_box(SOLID, frame, t, [-door - .07, door + .07, 0, head + .06, 0, .08])
+	shop_glass(t * Vector3(-door, .06, .09), t * Vector3(door, .06, .09), 2.08, -door, door, fc.y, fc.gk)
+	var leaf := door / 2 if food else door
+	for x in [-leaf, 0, leaf]: _box(SOLID, frame, t, [x - .035, x + .035, .04, 2.17, .08, .14])
+	for s: float in [-1.0, 1.0]:
+		if food:
+			for y in [.91, 1.48]:
+				for i in 7:
+					var x := s * (.12 + i * .24)
+					panel.call(SOLID, rail, x - .064, x + .064, y, y + .055, .105)
+		else: _box(SOLID, rail, t, [s * .14 - .022, s * .14 + .022, .82, 1.37, .1, .2])
+	_box(SOLID, frame, t, [-door - .09, door + .09, 2.14, 2.29, .08, .2])
+	if food: _box(SOLID, Color("#1e2428"), t, [-.14, .14, 2.17, 2.25, .2, .28])
+	if large:
+		var band: Color = fc.band
+		_box(SOLID, frame, t, [-span - .2, span + .2, 2.72, 4.0, 0, .18])
+		for x in [-door - .1, door + .1]: _box(SOLID, band, t, [x - .11, x + .11, 0, 2.72, 0, .25])
+		_box(SOLID, frame, t, [-door - .5, door + .5, 2.46, 2.67, .06, 1.5])
+		_box(SOLID, band, t, [-door - .51, door + .51, 2.6, 2.73, 1.49, 1.53])
+		for s: float in [-1.0, 1.0]:
+			var x := s * (span + length / 2) * .5
+			var w := (length / 2 - span) * .5 - .14
+			if w > .4:
+				panel.call(WOOD, Color("#95694a"), x - w, x + w, .54, 4.0, .04)
+				for i in range(1, ceili(w * 2 / .32)):
+					var bar := x - w + i * .32
+					panel.call(SOLID, Color("#684937"), bar - .018, bar + .018, .54, 4.0, .065)
+	var si: int = out.solids.size() - 1
+	fronts[si] = [at, n]
+	shop_fronts[si] = [large, fc.shop_name]
+	var clear := Rect2(at, Vector2.ZERO).expand(at + n * 2.4).grow(door + .5)
+	for cx in range(floori(clear.position.x / 8), floori(clear.end.x / 8) + 1):
+		for cz in range(floori(clear.position.y / 8), floori(clear.end.y / 8) + 1): door_grid.get_or_add(Vector2i(cx, cz), []).append([si, at, n, 2.4, door, "shop"])
+
+
 func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: float, cz: float, door := false, shop := false, one := false, bigdoors := false) -> void:
 	var d := b - a
 	var len := d.length()
@@ -1103,6 +1181,13 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 	if facade_on and not (shop and len >= 4.0) and not (bigdoors and len >= 6.0):  # #70: a wall a door may go on, and where its ground-floor windows are
 		facades[-1].walls.append([a, u, nrm, len, by, up * FH, holes.filter(func(h: Array) -> bool: return h[0] == 0).map(func(h: Array) -> float: return h[1]), holes.any(func(h: Array) -> bool: return h[0] > 0)])
 	if not win: return
+	var town: bool = up >= 2 and (fc.has("hotel") or fc.has("rental"))
+	if town:
+		var pale := Color("#ded7c6")
+		rect.call(SOLID, pale, 0, len, FH - .14, FH + .02, .073)
+		rect.call(SOLID, pale, 0, len, up * FH - .47, up * FH - .33, .07)
+		if fc.has("hotel") and len > 4.0:
+			for x in [.2, len - .2]: panel.call(SOLID, pale, x, .16, .15, up * FH - .36, .08)
 	var trim: Color = fc.get("frame", fc.trim)  # the windows and door may have their own colour
 	if bigdoors and len >= 6.0:  # big doors in a row: slatted, in the building's door colour, in a dark frame
 		var nd := clampi(int(len / 5.0), 1, 4)
@@ -1112,29 +1197,9 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			panel.call(SOLID, Color("#3a3e44"), sd, 1.85, 0, 3.6, .03)
 			panel.call(SOLID, dc, sd, 1.7, 0, 3.45, .05)
 			for j in 8: rect.call(SOLID, dc * Color(.8, .8, .8), sd - 1.7, sd + 1.7, .42 + j * .42, .46 + j * .42, .06)
-	if shop and len >= 4.0:  # shop front: a long glass band with mullions, and a glazed double door in the middle
-		var mid := len / 2
-		var bays := []  # glass bays about 5 m wide with a .9 m pier of the facade between them
-		for part in [[.5, mid - 1.0], [mid + 1.0, len - .5]]:
-			var nb := maxi(1, roundi((part[1] - part[0]) / 5.5))
-			for k in nb:
-				var b0: float = part[0] + (part[1] - part[0]) * k / nb + (.45 if k > 0 else 0.0)
-				var b1: float = part[0] + (part[1] - part[0]) * (k + 1) / nb - (.45 if k < nb - 1 else 0.0)
-				if b1 - b0 >= .8: bays.append([b0, b1])
-		for part in bays:
-			panel.call(SHOPGLASS, Color(float(fc.get("gk", 0)) / 16.0, .36, .4, fposmod(by / 8.0, 1.0)), (part[0] + part[1]) / 2, (part[1] - part[0]) / 2, .35, 2.7, .05)  # shop glass (shader): a WIN quad only shows the wall behind it where there is no hole
-			var fr := Color("#3a3e44")  # dark aluminium frame: sill, head and jambs stand .04 proud of the glass, which sits .05 out
-			rect.call(SOLID, fr, part[0] - .05, part[1] + .05, .2, .38, .09)
-			rect.call(SOLID, fr, part[0] - .05, part[1] + .05, 2.68, 2.85, .09)
-			rect.call(SOLID, fr, part[0] - .05, part[0] + .08, .2, 2.85, .09)
-			rect.call(SOLID, fr, part[1] - .08, part[1] + .05, .2, 2.85, .09)
-			for m in range(1, int((part[1] - part[0]) / 2.6) + 1): rect.call(SOLID, fr, part[0] + (part[1] - part[0]) * m / (int((part[1] - part[0]) / 2.6) + 1) - .05, part[0] + (part[1] - part[0]) * m / (int((part[1] - part[0]) / 2.6) + 1) + .05, .3, 2.75, .09)
-		panel.call(SOLID, Color("#3a3e44"), mid, 1.05, 0, 2.5, .03)  # the door's frame
-		panel.call(SHOPGLASS, Color(float(fc.get("gk", 0)) / 16.0, .36, .4, fposmod(by / 8.0, 1.0)), mid, .95, 0, 2.4, .06)
-		rect.call(SOLID, Color("#3a3e44"), mid - .05, mid + .05, 0, 2.4, .09)
-		rect.call(SOLID, Color("#3a3e44"), mid - .95, mid + .95, 2.3, 2.42, .09)
-		for hx in [-.95, .9]: rect.call(SOLID, Color("#9aa0a4"), mid + hx - .02, mid + hx + .02, .9, 1.2, .1)  # handles
-	elif door_bay >= 0 and not bigdoors:
+	if shop and len >= 4.0:
+		_shopfront((a + b) / 2, nrm, len, fc)
+	elif door_bay >= 0 and not bigdoors and not (fc.has("hotel") or fc.has("rental")):
 		var s := (door_bay + .5) * len / n
 		panel.call(SOLID, trim, s, .6, 0, 2.3, .03)
 		panel.call(SOLID, fc.door, s, .48, 0, 2.15, .05)
@@ -1193,6 +1258,14 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			for dy in [.41, .83]: panel.call(SOLID, trim, s, .5, y0 + dy - .02, y0 + dy + .02, .07)
 		elif villa == HouseRoof.GABLE: panel.call(SOLID, trim, s, .5, y0 + .72, y0 + .78, .07)
 		quad(SOLID, trim, at.call(s - .62, .03, y0 - .08), at.call(s + .62, .03, y0 - .08), at.call(s + .62, .16, y0 - .12), at.call(s - .62, .16, y0 - .12))  # sill
+		if town and h[0] > 0 and n >= 4 and absf(s - len * .5) > len * .28:
+			# French balconies on the end bays. The sill stays behind the ironwork.
+			var iron := Color("#373d3c")
+			panel.call(SOLID, trim, s, .6, y0 - .78, y0 - .07, .035)
+			panel.call(WIN, Color("#515d62", lit), s, .5, y0 - .68, y0 - .1, .05)
+			for dy in [-.7, .22]: panel.call(SOLID, iron, s, .71, y0 + dy, y0 + dy + .065, .24)
+			for j in range(-4, 5): panel.call(SOLID, iron, s + j * .168, .018, y0 - .66, y0 + .22, .24)
+			for dx in [-.68, .68]: quad(SOLID, iron, at.call(s + dx, 0, y0 + .22), at.call(s + dx, .25, y0 + .22), at.call(s + dx, .25, y0 + .29), at.call(s + dx, 0, y0 + .29))
 		if fc.get("mexi", false): panel.call(WOOD, trim.lightened(.05), s, .6, y0 - .62, y0 - .13, .03)  # the brown panel under the window
 
 
@@ -1668,6 +1741,7 @@ func _fit(t: Transform3D, w: float, d: float, kind: String, k: float, tall: bool
 # a small-town pharmacy or corner shop is brick, a school brick or yellow plaster. Only facade, roof colour and a parapet band: the shape stays the
 # footprint's own. [facade colour, facade class, roof colour, parapet band colour (flat roofs)]
 const ARCH := {
+	store = [["#c9b894", "plaster", "#55433b", "#e7dfca"], ["#914e39", "brick", "#473733", "#e2daca"]],
 	grocery_big = [["#b9b7ae", "plaster", "#55585c", "#c8202a"], ["#8e969c", "wood", "#4a4e52", "#2a5aa0"], ["#a8a498", "plaster", "#5a5c5e", "#2e7a44"]],
 	grocery = [["#8c4a3a", "brick", "#3a3a40", "#e8e4da"], ["#9a6048", "brick", "#4a2e2c", "#e8e4da"], ["#7a4034", "brick", "#2e3236", "#d8c070"]],
 	pharmacy = [["#8c4a3a", "brick", "#3a3a40", "#2e5a3e"], ["#a06a4c", "brick", "#56443a", "#2e5a3e"]],
@@ -1685,8 +1759,8 @@ const ARCH := {
 }
 const GLASS_KIND := {food = 1, pharmacy = 2, grocery = 3, grocery_big = 3, fuel = 4, library = 6}  # the shop glass shader's interior (world.gdshader); 0 is a general shop
 const ONE_STOREY := ["fuel", "grocery_big", "grocery", "food", "carwash", "sports"]
-const SHOPFRONT := ["fuel", "grocery_big", "grocery", "food", "pharmacy", "library"]
-const SHOPS := ["fuel", "grocery_big", "grocery", "food", "pharmacy"]  # what counts as a shop for doors, plinth and roof edge (#70)
+const SHOPFRONT := ["store", "fuel", "grocery_big", "grocery", "food", "pharmacy", "library"]
+const SHOPS := ["store", "fuel", "grocery_big", "grocery", "food", "pharmacy"]  # what counts as a shop for doors, plinth and roof edge (#70)
 # a chain's colour (the parapet, blade sign and canopy)
 func _chain_col(name: String) -> String:
 	var c := Signs.chain_of(name)
@@ -1694,7 +1768,7 @@ func _chain_col(name: String) -> String:
 
 
 const CHAIN_FUEL := "circle k|okq8|preem|shell|st1|qstar|ingo|tanka|oil"
-const CHAIN_FOOD := "direkten|ica|coop|hemk|willys|city gross|lidl|netto|maxi|konsum|livs|mataffär|matbutik|supermarket"
+const CHAIN_FOOD := "direkten| ica | coop | hemk| willys|city gross|lidl|netto|maxi|konsum|livs|mataffär|matbutik|supermarket"
 
 
 func _archetype_of(kind: String, name: String) -> String:
@@ -1710,9 +1784,10 @@ func _archetype_of(kind: String, name: String) -> String:
 	if kind == "hotel" or kind == "hostel" or kind == "guest_house": return "hotel"
 	if kind == "car_wash": return "carwash"
 	if kind != "shop" and _has_word(n, "simhall|idrottshall|sporthall|badhus|sportcentrum"): return "sports"
-	if kind == "shop" and _has_word(n, "systembolaget|pressbyr|posten|sportringen|intersport"): return "grocery"
+	if kind == "shop" and _has_word(n, "systembolaget|pressbyr|posten|sportringen|intersport"): return "store"
 	if kind == "fast_food" or kind == "restaurant" or kind == "cafe" or n.contains("pizz"): return "food"
-	if kind == "shop" and _has_word(n, CHAIN_FOOD): return "grocery"
+	if kind == "shop" and _has_word(" " + n + " ", CHAIN_FOOD): return "grocery"
+	if kind == "shop" and not n.is_empty(): return "store"
 	return ""
 
 
@@ -1740,7 +1815,7 @@ func _match_pois(B: Array) -> Dictionary:
 			for j in poly.size():
 				var d := seg_dist(at, poly[j], poly[(j + 1) % poly.size()])
 				if d < bd: bd = d; best = i
-		if best >= 0 and not res.has(best): res[best] = [k, q[1]]
+		if best >= 0 and (not res.has(best) or (res[best][0] == "store" and k != "store")): res[best] = [k, q[1], q[0]]
 	return res
 
 
@@ -1783,7 +1858,9 @@ func _buildings(D: Dictionary) -> void:
 		out.solids.append(poly)
 		var own: RefCounted = churches if churches.at.has(bi) else landmarks if landmarks.at.has(bi) else null
 		if own: own.mark()
-		var look: Dictionary = looks[bi] if not poi_of.has(bi) else {}  # what the region and the block's age make of an untyped house (Region)
+		var pm: Array = poi_of.get(bi, ["", "", ""])
+		if pm[0] == "store" and (A < 30 or type in ["shed", "garage"] or looks[bi].get("kind", "") in ["shed", "barn"]): pm = ["", "", ""]
+		var look: Dictionary = looks[bi] if pm[0] == "" else {}  # what the region and the block's age make of an untyped house (Region)
 		var outhouse: bool = look.get("known", false) and (look.kind in ["shed", "barn"] or look.has("museum"))  # it stands on its house's plot: no fence, drive or letter box of its own
 		solid_look.append(look)
 		solid_edit.append(hand)
@@ -1844,8 +1921,8 @@ func _buildings(D: Dictionary) -> void:
 				hz += q.y / was.size()
 		fc.x = hx
 		fc.z = hz
-		var pm: Array = poi_of.get(bi, ["", ""])
 		var arche: String = pm[0] if not church and not works else ""
+		if type == "supermarket" and arche in ["", "store"]: arche = "grocery"
 		if arche == "grocery" and A > 700: arche = "grocery_big"
 		if arche != "":
 			var av: Array = ARCH[arche][int(_hash(hx, hz, 40) * ARCH[arche].size())]
@@ -1855,6 +1932,9 @@ func _buildings(D: Dictionary) -> void:
 			if chain != "" and arche in ["fuel", "grocery", "grocery_big", "pharmacy", "food"]: bandc = Color(chain)
 			fc.found = fc.col * Color(.7, .7, .7); fc.trim = bandc if A > 380 else Color("#e8e4da"); fc.band = bandc; fc.mexi = false
 			fc.gk = GLASS_KIND.get(arche, 0)
+			fc.shop_name = pm[1]
+			if arche == "store" and Signs.trade_of(pm[1]) == "flower": fc.gk = 5
+			if arche == "hotel" and pm[2] == "hotel" and not own and A >= 60: fc.hotel = true
 			fc.doorc = Color(av[4]) if av.size() > 4 else Color("#b8261f")
 			roof = Color(av[2])
 			if painted: fc.col = Color(fh[0]); fc.cls = fh[1]; fc.found = fc.col * Color(.7, .7, .7)
@@ -1866,6 +1946,9 @@ func _buildings(D: Dictionary) -> void:
 			roof = _offset_l(roof, (_hash(hx, hz, 31) - .5) * .08)
 			if metal: roof.a = .5  # world.gdshader: sheet metal
 			if look.age == Region.MID and plain: fc.plinth = .75  # a raised basement
+		var display: bool = arche in SHOPFRONT and own == null and A >= 30
+		var shop_wall := _front(poly, hand, false, true) if display else -1
+		if flats and look.age != Region.LATE and not own and A >= 60 and levels != 1: fc.rental = true
 		if poly.size() == 4 and not big:  # gabled house on the footprint's long axis
 			var p0 := poly[0]
 			var p1 := poly[1]
@@ -1880,7 +1963,7 @@ func _buildings(D: Dictionary) -> void:
 			var u := ev.normalized()
 			var v := Vector2(-u.y, u.x)
 			# the door goes on the -v side: turn the house so that is the long wall by the street, or the wall chosen by hand (which may be a gable)
-			var fi := -1 if church else _front(poly, hand, true)
+			var fi := -1 if church else shop_wall if shop_wall >= 0 else _front(poly, hand, true)
 			var gable := 0.0  # -1 or 1: the door is in the gable at that end
 			if fi >= 0:
 				var nf := _out(poly, fi)
@@ -1938,7 +2021,7 @@ func _buildings(D: Dictionary) -> void:
 			# the older wooden house, by place: horizontal boards on some (rarely on the red ones), window frames in green, blue or
 			# brown on some, its roof red tile, black tile or sheet metal, and on some a gabled porch roof (farstukvist) over the door
 			var trad: bool = arche == "" and not mexi and not box70 and not radhus and not church and fh[1] == "wood" and fh[0] != "#78a6dc"
-			var kvist: bool = trad and plain and villa != HouseRoof.HIP and _hash(hx, hz, 26) < (.45 if look.is_empty() else Region.PORCH[look.age])
+			var kvist: bool = trad and plain and not fc.has("hotel") and villa != HouseRoof.HIP and _hash(hx, hz, 26) < (.45 if look.is_empty() else Region.PORCH[look.age])
 			if trad:
 				if _hash(hx, hz, 27) < (.1 if fh[0] == "#8a3a30" else .45): fc.col.a = .5  # world.gdshader: horizontal boards
 				if fh[0] != "#8a3a30" and _hash(hx, hz, 28) < .35: fc.frame = Color(["#3e5a46", "#3a4e66", "#6a3a2a"][int(_hash(hx, hz, 29) * 3)])
@@ -1959,16 +2042,15 @@ func _buildings(D: Dictionary) -> void:
 			var hl := L / 2
 			var hw := W / 2
 			var win := A >= 30
-			var shopfront := arche in SHOPFRONT  # a shop's street-facing long walls get a shop front
+			var shopfront := shop_wall >= 0 and (W if gable != 0.0 else L) >= 4.0
 			var bd := arche in ["fire", "carwash"]  # big doors on the street-facing long walls
-			var sf0 := shopfront and (arche == "fuel" or in_street(G2.call(0, -hw) - v * 6.0, 14.0))
+			var sf0 := shopfront and gable == 0.0
 			var bd0 := bd and in_street(G2.call(0, -hw) - v * 6.0, 14.0)
 			var bd1 := bd and in_street(G2.call(0, hw) + v * 6.0, 14.0)
-			var sf1 := shopfront and (arche == "fuel" or in_street(G2.call(0, hw) + v * 6.0, 14.0))
 			_wall(G2.call(-hl, -hw), G2.call(hl, -hw), drawnf, fc, win, cx, cz, win and gable == 0.0, sf0, shop1g, bd0)  # the door bay draws no window and no random number, so a terrace keeps it and covers it below
-			_wall(G2.call(hl, hw), G2.call(-hl, hw), drawnf, fc, win, cx, cz, false, sf1, shop1g, bd1)
-			_wall(G2.call(hl, -hw), G2.call(hl, hw), drawnf, fc, win and (W > 5 or gable > 0), cx, cz, gable > 0, false, shop1g)
-			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), drawnf, fc, win and (W > 5 or gable < 0), cx, cz, gable < 0, false, shop1g)
+			_wall(G2.call(hl, hw), G2.call(-hl, hw), drawnf, fc, win, cx, cz, false, false, shop1g, bd1)
+			_wall(G2.call(hl, -hw), G2.call(hl, hw), drawnf, fc, win and (W > 5 or gable > 0), cx, cz, gable > 0, shopfront and gable > 0, shop1g)
+			_wall(G2.call(-hl, hw), G2.call(-hl, -hw), drawnf, fc, win and (W > 5 or gable < 0), cx, cz, gable < 0, shopfront and gable < 0, shop1g)
 			if win and not fc.bare: _rooms([G2.call(-hl, -hw), G2.call(hl, -hw), G2.call(hl, hw), G2.call(-hl, hw)], by, cx, cz)
 			if box70:  # the gable ends of a mono-pitch roof are right triangles
 				for s in [-hl, hl]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, hw, h + rise)])
@@ -2048,6 +2130,7 @@ func _buildings(D: Dictionary) -> void:
 			if gable != 0.0 and win:  # _wall's middle bay, counted from its own first corner
 				var nw := maxi(1, roundi(W / 3))
 				doors = [gable * (-hw + (nw / 2 + .5) * W / nw)]
+			if shopfront: doors.clear()
 			for s0 in doors:
 				var dt := _porch(G2.call(s0, -hw) if gable == 0.0 else G2.call(gable * hl, s0), -v if gable == 0.0 else u * gable, by, fc)
 				if kvist:  # its own little gable roof on the canopy, the ridge out from the wall, running into the main roof's eave
@@ -2058,7 +2141,7 @@ func _buildings(D: Dictionary) -> void:
 				if radhus:
 					_box(SOLID, fc.trim, dt, [-.55, .55, 0, 2.2, 0, .09])
 					_box(SOLID, fc.door, dt, [-.45, .45, 0, 2.1, .09, .12])
-			if win and not church:
+			if win and not church and not shopfront and arche != "hotel" and not fc.has("rental"):
 				if _hash(hx, hz, 3) < (.7 if mexi else .2):
 					var sg := -1.0 if _hash(hx, hz, 4) < .5 else 1.0
 					if gable != 0.0: sg = -gable
@@ -2080,7 +2163,10 @@ func _buildings(D: Dictionary) -> void:
 			var shop1: bool = arche in ONE_STOREY and levels == 0  # a shop is one storey; _wall still makes the draws of the floors above
 			if shed or (hall.get("low", false) and levels == 0): shop1 = true
 			if shop1: floors = 1
-			var h := floors * FH + by
+			if arche == "grocery_big" and floors == 1 and shop_wall >= 0:
+				fc.hall = true
+				fc.knee = 1.35  # clear storey above the sliding doors
+			var h: float = floors * FH + by + fc.get("knee", 0.0)
 			# #70: a hall, a shop or a large untyped block reads as a building by a few working parts: a plinth in another tone, a door
 			# (loading doors on a hall and a big shop) and an unbroken roof edge. The doors wait for the fences (_facade_doors).
 			# a house or barn gets gable roofs by its parts (HouseRoof); where the place has no region, by OSM's type
@@ -2094,18 +2180,18 @@ func _buildings(D: Dictionary) -> void:
 				if not works: fc.found = fc.col.lerp(Color("#5e5c58"), .9 if barn else .6)  # concrete; a hall's sheet metal already stands on a dark band
 			# a house of any other shape has a door too, on the wall by the street; halls, shops and large blocks get theirs in _facade_doors
 			if not church and arche == "": fc.col = _weathered(fc.col, _shabby(hx, hz))
-			var fw := -1 if church or works or barn or shed or fk != "" or arche in SHOPFRONT or A < 30 else _front(poly, hand, false)
+			var fw := -1 if church or works or barn or shed or fk != "" or arche in SHOPFRONT or A < 30 else _front(poly, hand, false, fc.has("hotel") or fc.has("rental"))
 			for i in poly.size():  # sheet-metal halls: blank walls; a shop's street-facing walls get a shop front, a fire station's and car wash's big doors
 				var mid := poly[i].lerp(poly[(i + 1) % poly.size()], .5)
 				var street_side := in_street(mid + _out(poly, i) * 6.0, 14.0)
 				var inside := mid - _out(poly, i)  # not the footprint's middle: from a wall in an L's notch that lies on the outside
-				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), inside.x, inside.y, i == fw, arche in SHOPFRONT and street_side, shop1, arche in ["fire", "carwash"] and street_side)
+				_wall(poly[i], poly[(i + 1) % poly.size()], drawn, fc, not (big and works), inside.x, inside.y, i == fw, i == shop_wall, shop1, arche in ["fire", "carwash"] and street_side)
 				if i == fw:
 					var a := poly[i]
 					var b := poly[(i + 1) % poly.size()]
 					var nw := maxi(1, roundi(a.distance_to(b) / 3))
 					_porch(a.lerp(b, (nw / 2 + .5) / nw), _out(poly, i), by, fc)
-				if facade_on and arche in SHOPFRONT and street_side: facades[-1].front = true  # its glazed door is the way in
+				if facade_on and i == shop_wall: facades[-1].front = true  # its glazed door is the way in
 			facade_on = false
 			if not (big and works) and not barn and not shed: _rooms(poly, by, cx, cz)
 			roof.a -= .2 * _shabby(hx, hz)
@@ -2144,7 +2230,7 @@ func _open_roof(poly: PackedVector2Array) -> void:
 
 # The wall a house's door goes on: the one nearest the point chosen by hand, else the one closest to a street (a path counts less), longer ones
 # first, and never one with another wall right in front of it. long_only: of a plain rectangle, one of the long sides
-func _front(poly: PackedVector2Array, hand: Dictionary, long_only: bool) -> int:
+func _front(poly: PackedVector2Array, hand: Dictionary, long_only: bool, shop := false) -> int:
 	var best := -1
 	var cost := INF
 	var longest := 0.0
@@ -2156,6 +2242,7 @@ func _front(poly: PackedVector2Array, hand: Dictionary, long_only: bool) -> int:
 		var a := poly[i]
 		var b := poly[(i + 1) % poly.size()]
 		var l := a.distance_to(b)
+		if shop and l < 4.0: continue
 		var d := 60.0
 		if hand.has("front"):
 			if l < 1.6: continue
@@ -2167,16 +2254,42 @@ func _front(poly: PackedVector2Array, hand: Dictionary, long_only: bool) -> int:
 			d -= minf(l, 9.0) * .7
 			for o: float in [.6, 1.6]:
 				var q := (a + b) / 2 + n * o
-				if foot_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []).any(func(p: PackedVector2Array) -> bool: return in_poly(q, p)): d += 100.0
+				if foot_grid.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), []).any(func(p: PackedVector2Array) -> bool: return in_poly(q, p)):
+					d += INF if shop else 100.0
 		if d < cost: cost = d; best = i
 	return best
+
+
+# The existing doorstep and its clear approach stay in place. The entrance to a block or a small hotel has a shared glazed door.
+func _town_entry(dt: Transform3D, hotel: bool) -> void:
+	var surround := Color("#d6cdb9")
+	var sash := Color("#24403e") if hotel else Color("#654331")
+	var metal := Color("#c3a367") if hotel else Color("#a49b88")
+	_box(SOLID, surround, dt, [-1.03, 1.03, 0, 2.48, 0, .08])
+	_box(SOLID, sash, dt, [-.88, .88, .1, 2.36, .08, .11])
+	for s in [-1.0, 1.0]:
+		var x: float = s * .404
+		_box(WIN, Color("#536265", .54), dt, [x - .35, x + .35, .58, 2.02, .11, .13])
+		_box(SOLID, metal, dt, [s * .13 - .02, s * .13 + .02, .92, 1.35, .13, .2])
+	_box(WIN, Color("#536265", .54), dt, [-.76, .76, 2.11, 2.28, .11, .13])
+	_box(SOLID, sash, dt, [-1.14, 1.14, 2.46, 2.56, 0, 1.14])
+	if hotel:
+		_box(SOLID, sash, dt, [-1.6, 1.6, 2.42, 2.89, 1.11, 1.22])
+		_box(SOLID, metal, dt, [-1.63, 1.63, 2.88, 2.93, 1.09, 1.23])
+		_box(SOLID, sash, dt, [-1.6, 1.6, 2.5, 2.6, 0, 1.13])
+		var facing := Transform3D(Basis(-dt.basis.x, Vector3.UP, dt.basis.z), dt.origin)
+		tri(NEON, Color("#f1d599", .8), Array(MeshKit.xf(Signs.type("HOTELL", "arimo", .3, 2.51, 1.24), facing)))
+	else:
+		_box(SOLID, metal, dt, [-1.16, 1.16, 2.56, 2.6, -.02, 1.16])
 
 
 # A canopy on two posts and two steps at a house's door; returns its frame: x along the wall, z out. Plants and garden things keep out of its front
 func _porch(at: Vector2, n: Vector2, by: float, fc: Dictionary) -> Transform3D:
 	var dt := Transform3D(Basis(Vector3(-n.y, 0, n.x), Vector3.UP, Vector3(n.x, 0, n.y)), Vector3(at.x, by, at.y))
-	_box(SOLID, fc.trim, dt, [-.95, .95, 2.5, 2.6, 0, 1.2])
-	for px in [-.88, .88]: _box(SOLID, fc.trim, dt, [px - .04, px + .04, 0, 2.5, 1.12, 1.2])
+	if fc.has("hotel") or fc.has("rental"): _town_entry(dt, fc.has("hotel"))
+	else:
+		_box(SOLID, fc.trim, dt, [-.95, .95, 2.5, 2.6, 0, 1.2])
+		for px in [-.88, .88]: _box(SOLID, fc.trim, dt, [px - .04, px + .04, 0, 2.5, 1.12, 1.2])
 	_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .16, 0, .45])
 	_box(SOLID, Color("#8a8680"), dt, [-.8, .8, -.6, .08, .45, .85])
 	var si: int = out.solids.size() - 1
@@ -7136,6 +7249,8 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 		var poly: PackedVector2Array = out.solids[bi]
 		var best := -1
 		var score := INF
+		var shop: Array = shop_fronts.get(bi, [])
+		var display: Array = fronts[bi] if not shop.is_empty() and shop[1] == q[1] else []
 		for k in poly.size():
 			var a := poly[k]
 			var b := poly[(k + 1) % poly.size()]
@@ -7148,6 +7263,7 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 					for sg in seg_grid.get(g + Vector2i(dx, dz), []):
 						if street.search(sg[2]): d = minf(d, seg_dist(m, sg[0], sg[1]))
 			var s := d - a.distance_to(b) * .05  # the nearest street; a longer front wins a close call
+			if not display.is_empty() and _out(poly, k).dot(display[1]) > .95 and m.distance_to(display[0] + display[1] * 2.0) < 1.0: s -= 100.0
 			if s < score: score = s; best = k
 		if best < 0: continue
 		if not used.has(bi): used[bi] = []
@@ -7158,7 +7274,9 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 		var floor_y := -INF  # as _buildings: the floor sits at the highest ground under the house
 		for p in poly: floor_y = maxf(floor_y, height(p.x, p.y))
 		var m := (a + b) / 2
-		var t := Transform3D(Basis(Vector3((b - a).normalized().x, 0, (b - a).normalized().y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(m.x, floor_y + SIGN_Y, m.y) + Vector3(nrm.x, 0, nrm.y) * .03)
+		var over_shop: bool = not display.is_empty() and m.distance_to(display[0]) < 1.0
+		var sign_y := 2.88 if over_shop and shop[0] else SIGN_Y
+		var t := Transform3D(Basis(Vector3((b - a).normalized().x, 0, (b - a).normalized().y), Vector3.UP, Vector3(nrm.x, 0, nrm.y)), Vector3(m.x, floor_y + sign_y, m.y) + Vector3(nrm.x, 0, nrm.y) * (.2 if over_shop and shop[0] else .03))
 		if t.basis.determinant() < 0: t.basis.x = -t.basis.x  # keep the text reading left to right from the street
 		var chain := _chain_col(q[1])
 		var S := Signs.shop(q[1], q[0], a.distance_to(b) - .6, _hash(q[2], q[3], 122))
@@ -7168,7 +7286,7 @@ func _name_signs(D: Dictionary) -> void:  # no random numbers: nothing else move
 		_sign(S.parts, t, late)
 		for k in maxi(1, roundi(S.w / 5.0)):  # what it throws on the pavement: a light for every five metres of it
 			var lp: Vector3 = t * Vector3(((k + .5) / maxi(1, roundi(S.w / 5.0)) - .5) * S.w, S.h / 2, 1.1)
-			out.signs.append([lp, SIGN_Y + S.h / 2, S.light * 2.6, 14.0, [], Vector3.ZERO, late])
+			out.signs.append([lp, sign_y + S.h / 2, S.light * 2.6, 14.0, [], Vector3.ZERO, late])
 		var ak := _archetype_of(q[0], q[1])
 		if ak != "" and a.distance_to(b) > 5.0:  # a projecting blade sign over the entrance's corner, and a board on the wall's other end: what a shop front has beside its name
 			var bc := Color(ARCH[ak if ak != "grocery" or area(poly) <= 700 else "grocery_big"][0][3])

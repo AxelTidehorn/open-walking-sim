@@ -581,10 +581,16 @@ func _own_floor(F: Dictionary, q: Vector2) -> Dictionary:  # the same directions
 	return H
 
 
-func _panes(F: Dictionary, q: Vector2, n: Vector2, x0: float, x1: float, y0: float, y1: float, w: float, frame: Color) -> void:  # a row of panes in a frame
+func _panes(F: Dictionary, q: Vector2, n: Vector2, x0: float, x1: float, y0: float, y1: float, w: float, frame: Color, grocery := false) -> void:  # a row of panes in a frame
 	_panel(F, q, n, x0, x1, y0, y1, .05, SOLID, frame)
 	var k := maxi(1, roundi((x1 - x0) / w))
-	for i in k: _panel(F, q, n, x0 + (x1 - x0) * i / k + .06, x0 + (x1 - x0) * (i + 1) / k - .06, y0 + .07, y1 - .07, .08, 1, Color(Color("#46545e"), WorldGenerator._hash(q.x + F.o.x + x0 + i, q.y + F.o.y + y0, 176)))
+	for i in k:
+		var l := x0 + (x1 - x0) * i / k + .06
+		var r := x0 + (x1 - x0) * (i + 1) / k - .06
+		if grocery:
+			var start := q + n * .08
+			g.shop_glass(_p(F, start + n.orthogonal() * l, y0 + .07), _p(F, start + n.orthogonal() * r, y0 + .07), y1 - y0 - .14, l, r, F.by, 3)
+		else: _panel(F, q, n, l, r, y0 + .07, y1 - .07, .08, 1, Color(Color("#46545e"), WorldGenerator._hash(q.x + F.o.x + x0 + i, q.y + F.o.y + y0, 176)))
 
 
 func _house(F: Dictionary, poly: PackedVector2Array) -> float:
@@ -627,10 +633,13 @@ func _house(F: Dictionary, poly: PackedVector2Array) -> float:
 			_win(H, q[0], q[1], w[2])
 		for d in P.get("doors", []):
 			var q: Array = side.call(d[0], d[1], d[4] if d.size() > 4 else 0.0)
-			_portal(H, q[0], q[1], d[2], d[3])
+			if P.get("grocery", false):
+				var r: Array = d[2]
+				_panes(H, q[0], q[1], -r[1] / 2, r[1] / 2, r[0], r[0] + r[2], r[1] / 2, d[3], true)
+			else: _portal(H, q[0], q[1], d[2], d[3])
 		for p in P.get("panes", []):
 			var q: Array = side.call(p[0], 0.0, p[7] if p.size() > 7 else 0.0)
-			_panes(H, q[0], q[1], p[1], p[2], p[3], p[4], p[5], p[6])
+			_panes(H, q[0], q[1], p[1], p[2], p[3], p[4], p[5], p[6], P.get("grocery", false))
 		for t in P.get("text", []):
 			var q: Array = side.call(t[1], t[2], t[6] if t.size() > 6 else .1)
 			_text(H, t[0], q[0], q[1], t[3], t[4], "arimo", t[5])
@@ -717,7 +726,7 @@ func _museum(F: Dictionary, _poly: PackedVector2Array) -> float:
 	var glass := Color("#46545e")
 	var granite := Color("#55575a")
 	var sheet := Color(Color("#87928f"), .5)
-	var pane := func(H: Dictionary, q: Vector2, m: Vector2, x0: float, x1: float, y0: float, y1: float, w: float, frame: Color) -> void:  # a row of panes in a frame
+	var pane := func(H: Dictionary, q: Vector2, m: Vector2, x0: float, x1: float, y0: float, y1: float, w: float, frame: Color, grocery := false) -> void:  # a row of panes in a frame
 		_panel(H, q, m, x0, x1, y0, y1, .05, SOLID, frame)
 		var k := maxi(1, roundi((x1 - x0) / w))
 		for i in k: _panel(H, q, m, x0 + (x1 - x0) * i / k + .06, x0 + (x1 - x0) * (i + 1) / k - .06, y0 + .07, y1 - .07, .08, 1, Color(glass, WorldGenerator._hash(q.x + i, q.y + y0, 176)))
@@ -1640,7 +1649,7 @@ func _food_hall(F: Dictionary, poly: PackedVector2Array) -> float:
 	_bx(F, PLASTER, panel, 15.9, 20.3, F.low, 2.6, -.9, -.7)
 	fascia.call(9.4, 20.6, -.9, 4.25)
 	_lid(F, PackedVector2Array([Vector2(9.4, -.9), Vector2(20.6, -.9), Vector2(20.6, 4.25), Vector2(9.4, 4.25)]), 3.51, Color("#5c5f61"))
-	_panes(F, Vector2(12.4, .06), n, -2.4, 2.4, .02, 2.5, 1.2, red)
+	_panes(F, Vector2(12.4, .06), n, -2.4, 2.4, .02, 2.5, 1.2, red, true)
 	var arc := func(t: float) -> float: return 3.5 + 1.1 * (1.0 - t * t)
 	for i in 12:
 		var a := -1.0 + i / 6.0

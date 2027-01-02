@@ -218,8 +218,8 @@ static func type(s: String, face: String, cap: float, y0: float, z: float, at_x 
 	if face in ["lobster", "kaushan-script"]: s = s.left(1) + s.substr(1).to_lower()  # a written hand has no capitals but the first
 	var m := TextMesh.new()
 	m.font = _fonts[face]
-	m.font_size = 32
-	m.pixel_size = 1.0 / 32.0
+	m.font_size = 33 if face == "abril-fatface" and s.contains("å") else 32  # at 32 px Godot 4.7.2 drops the å from this face
+	m.pixel_size = 1.0 / m.font_size
 	m.depth = 0.0
 	m.curve_step = 2.5
 	m.text = s

@@ -74,7 +74,7 @@ const AT := {
 			{x = [-16.8, .2], v = [-17.6, -11.5], floor = Vector2(-4, 0), h = 3.2, col = Color("#874034"), cls = "brick", trim = WHITE, sides = [], bands = [[3.0, 3.2, .1]]}]},
 		# the food shop: cream plaster over the shop's sign band. Guessed: all but the front
 		{name = "Livs", at = Vector2(140, -45), out = Vector2(-1, 0), parts = [
-			{x = [-14.6, 14.6], v = [-13.0, 0], h = 5.9, col = Color("#d9cfa6"), trim = WHITE, sash = Color("#6a4a3a"), eaves = true, sides = [0, 1, 3], step = 3.6, rows = [[3.7, 1.4, 1.2, 0.0]], roof = [Color("#84503f"), 3.0, .5],
+			{grocery = true, x = [-14.6, 14.6], v = [-13.0, 0], h = 5.9, col = Color("#d9cfa6"), trim = WHITE, sash = Color("#6a4a3a"), eaves = true, sides = [0, 1, 3], step = 3.6, rows = [[3.7, 1.4, 1.2, 0.0]], roof = [Color("#84503f"), 3.0, .5],
 				boxes = [["solid", Color("#b3322c"), -14.0, 14.0, 2.75, 3.3, 0, .14], ["solid", Color("#2b4a8a"), -5.5, 3.0, 2.75, 3.3, 0, .18]], panes = [[0, -13.0, -1.6, .5, 2.5, 1.9, WHITE], [0, 1.6, 13.0, .5, 2.5, 1.9, WHITE]], doors = [[0, 0, [.1, 2.2, 2.4, 0.0], Color("#8a8f94")]]},
 			{x = [-14.7, 14.7], v = [-38.8, -13.0], floor = Vector2(0, 0), h = 4.0, col = Color("#cdc4a0"), trim = WHITE, sides = [], bands = [[3.7, 4.0, .08]]},
 			{x = [-.6, 9.5], v = [-45.9, -38.8], floor = Vector2(0, 0), h = 3.4, col = Color("#cdc4a0"), trim = WHITE, sides = []}]},
