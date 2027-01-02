@@ -552,6 +552,7 @@ func _over_tunnels(D: Dictionary) -> Array:
 			if not ROAD_CLASSES.has(e[0]) or (e.size() > 3 and e[3] in ["bridge", "tunnel"]): continue
 			var q := WorldGenerator.pts(e[1])
 			if WALKS.has(e[0]) and (q.has(p[0]) or q.has(p[-1])): continue  # the way that leads through it
+			if not walk and (q[0] in [p[0], p[-1]] or q[-1] in [p[0], p[-1]]): continue  # the street itself, going on past the mouth in a bend: it counted as one over it, and each of four side by side was dug deeper than the last (Värnamo)
 			var arc := 0.0
 			var hit = null
 			for i in q.size() - 1:

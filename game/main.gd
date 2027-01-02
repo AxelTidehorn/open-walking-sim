@@ -763,7 +763,7 @@ func announce() -> void:  # place, time and weather on the HUD for a few seconds
 func here() -> String:  # the place one is in: on a road between places, the town or village one is by, else the start's name with the road's
 	var along := Areas.names(area)
 	for n: String in along: if along[n].distance_to(Vector2(player.x, player.z)) < (700.0 if Areas.NAMES.has(n) else 1300.0): return n
-	return Areas.ALL[area].name if along.is_empty() else "Jönköping–Kalmar"
+	return Areas.ALL[area].name if along.is_empty() else "Småland"
 
 
 func draw_hud() -> void:  # quiet by default: what changed for a moment, the help (F1) and the diagnostics (F3) on demand, save messages always

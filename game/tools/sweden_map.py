@@ -26,7 +26,7 @@ from shapely.strtree import STRtree
 from skimage.graph import MCP_Geometric
 from skimage.morphology import skeletonize
 import lantmateriet as lm
-from road_seams import JONKOPING_AT, KALMAR_AT, VAXJO_AT, VRIGSTAD_AT
+from road_seams import JONKOPING_AT, KALMAR_AT, VARNAMO_AT, VAXJO_AT, VRIGSTAD_AT
 
 # Places in the game, now or later: longitude, latitude. The first is the map's zero
 TOWNS = {"Moheda": (14.57281, 57.00436), "Vrigstad": (14.47413, 57.35462), "Växjö": (14.806, 56.879), "Jönköping": (14.162, 57.782), "Göteborg": (11.967, 57.709),
@@ -48,7 +48,7 @@ GATES = {"Abisko": (18.78, 68.35), "Nikkaluokta": (19.01, 67.85), "Kvikkjokk": (
     "Riksgränsen": (18.13, 68.43), "Storlien": (12.10, 63.32), "Storulvån": (12.37, 63.17), "Grövelsjön": (12.31, 62.10)}  # where a road reaches them
 CORE = 2.0  # km round each place left as it is
 BUILT = {"Moheda": (0.0, 0.0), "Vrigstad": tuple(v / 1000 * s for v, s in zip(VRIGSTAD_AT, (1, -1))), "Jönköping": tuple(v / 1000 * s for v, s in zip(JONKOPING_AT, (1, -1))),
-    "Växjö": tuple(v / 1000 * s for v, s in zip(VAXJO_AT, (1, -1))), "Kalmar": tuple(v / 1000 * s for v, s in zip(KALMAR_AT, (1, -1)))}  # km east and north: where a road is built the places stand fast, and the rest of the country gives way
+    "Växjö": tuple(v / 1000 * s for v, s in zip(VAXJO_AT, (1, -1))), "Kalmar": tuple(v / 1000 * s for v, s in zip(KALMAR_AT, (1, -1))), "Värnamo": tuple(v / 1000 * s for v, s in zip(VARNAMO_AT, (1, -1)))}  # km east and north: where a road is built the places stand fast, and the rest of the country gives way
 def reach(d): return np.minimum(d, 8.0 * d ** .3)  # km in the game between two neighbours d km apart: 30 -> 22, 100 -> 32, 250 -> 42
 SHAPE = .02  # how much the land between resists being pressed out of shape
 GRID = 30.0  # km between the free points there

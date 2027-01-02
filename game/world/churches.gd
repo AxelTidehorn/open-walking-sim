@@ -45,6 +45,10 @@ const KNOWN := {
 	"sofiakyrkan": {style = "brick", wall = "#a04c3a", eaves = 10.0, steep = 1.1, roof = Color("#4c4644"), tower = 32.0, half = 4.4, cap = "needle", point = 24.0, pins = true, capped = Color("#3f3734"), win = [1.7, 5.4, 6.0], frame = "#e9e4d8", buttress = true},
 	"skogslyckans kyrka": {style = "stone", wall = "#ece5d3", eaves = 7.5, steep = .2, roof = Color(.2, .25, .24, .5), tower = 11.5, half = 4.0, west = Vector2(0, 1), cap = "lantern", foot = .4, point = 1.0, drum = Color("#8a5a44"), bells = 0, win = [1.2, 2.6, 5.0]},
 	"österns assyriska kyrka": {style = "stone", wall = "#e2dfd4", eaves = 6.5, steep = 1.0, roof = Color("#6a6a6a"), tower = 15.0, half = 3.0, cap = "needle", point = 13.0, pins = true, capped = Color("#8b8880"), win = [1.2, 3.8, 4.0]},
+	"värnamo kyrka": {style = "stone", wall = "#eeece6", eaves = 8.0, steep = .8, roof = Color(.38, .45, .42, .5), tower = 24.0, half = 4.1, cap = "needle", point = 17.0, gables = true, clock = true, capped = COPPER, win = [1.3, 3.6, 4.6]},
+	"alvesta kyrka": {style = "medieval", tower = 0.0, eaves = 5.0, steep = 1.25, roof = Color("#6d655b"), win = [1.2, 2.0, 5.2]},
+	"skogskyrkan": {style = "medieval", wall = "#eceae4", tower = 0.0, eaves = 3.2, steep = 1.9, roof = Color("#2e3033"), win = [.7, 1.4, 5.0]},
+	"sankt johannes kyrka": {style = "free", wall = "#c39a5c", cls = "brick", eaves = 4.0, steep = .4, roof = Color("#7a4a3a")},
 	"jokkmokks nya kyrka": {style = "wood", wall = "#d6d1b8", steep = 1.05, roof = COPPER, hip = true, tower = 15.5, cap = "needle", point = 17.0, pins = true, bells = 3, tower_at = Vector2(167.4, 85.7)},  # the outline's own corner tower
 	"jokkmokks gamla kyrka": {style = "logs"},
 }

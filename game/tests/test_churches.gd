@@ -41,7 +41,8 @@ func _initialize() -> void:
 		ok = _check(a + ": gates on top of each other", close, 0) and ok
 	# the churches drawn from photographs: each is found by its name on its own map and drawn there alone, on flat ground. Heights are the drawn ones, spire and cross in; only the cathedral's is known (63 m)
 	var known := {vaxjo = {"växjö domkyrka": 64, "skogslyckans kyrka": 17}, jonkoping = {"sofiakyrkan": 57, "kristine kyrka": 34, "slottskapellet": 17, "österns assyriska kyrka": 30},
-		mv08 = {"lammhults kyrka": 15}, mv09 = {"hjälmseryds kyrka": 32}, vj03 = {"svenarums kyrka": 25}, vj07 = {"barnarps kyrka": 13}, vj09 = {"ljungarums kyrka": 13}, vx03 = {"öhrs kyrka": 24}, vx05 = {"öjaby kyrka": 14}}
+		mv08 = {"lammhults kyrka": 15}, mv09 = {"hjälmseryds kyrka": 32}, vj03 = {"svenarums kyrka": 25}, vj07 = {"barnarps kyrka": 13}, vj09 = {"ljungarums kyrka": 13}, vx03 = {"öhrs kyrka": 24}, vx05 = {"öjaby kyrka": 14},
+		varnamo = {"värnamo kyrka": 42, "sankt johannes kyrka": 6}, vn03 = {"alvesta kyrka": 13, "skogskyrkan": 11}}
 	var seen := ["moheda kyrka", "vrigstad kyrka", "jokkmokks nya kyrka", "jokkmokks gamla kyrka"]  # built above
 	for a in known:
 		var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % a))

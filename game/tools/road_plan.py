@@ -7,7 +7,7 @@ small roads at the line, where the ground lies differently, and where the land c
 exactly so much that whole squares are left comes out of dynamic programming; a leg with one end free (moheda) just gets the best single cuts listed.
 shortcut: the road has to run mostly south to north and cross each line once, and which places to keep is written here; turn the axes for a cut in a road east-west (of Moheda-Växjö only road 30, north-south, is looked at).
 
-Usage (from game/, needs numpy): python3 tools/road_plan.py <vrigstad|jonkoping|kalmar|moheda: which leg> <folder for downloads, one for each> [rows of squares left]       some minutes the first time, then under one
+Usage (from game/, needs numpy): python3 tools/road_plan.py <a leg in LEGS> <folder for downloads, one for each> [rows of squares left]       some minutes the first time, then under one
 """
 import collections, heapq, math, os, sys
 import xml.etree.ElementTree as ET
@@ -28,8 +28,12 @@ LEGS = {
         # Växjö's east side, Furuby, Hovmantorp, Lessebo, Eriksmåla, Boda glasbruk, Nybro, Trekanten, Smedby and the E22
         [(-1340, -2500, 1000), (-13000, -14500, 60), (-19000, -21400, 1000), (-27300, -29400, 1000), (-40000, -41400, 60), (-52200, -53900, 800), (-65800, -69600, 1000), (-79000, -80400, 60), (-86200, -87900, 500), (-90500, -93265, 1000)]),
     "moheda": ("moheda", 0, 200, (9525, 11700), (8398, 3300), 11600, None, [(0, 0), (14324, 14600)], []),  # from Växjö, road 30 between Öjaby and Ör; the rest of the way stays whole
+    # to Värnamo, one cut in each: road 126 north of Alvesta, and road 27 from west of the town to past Rydaholm (turned). Together they are to move Värnamo some 15 km east, or the E4 could not be built on to Stigamo.
+    # Chosen from the list by hand, for that, for the railway by 126 and to keep the two cuts out of each other's squares
+    "alvesta": ("moheda", 0, 200, (-1041, 11221), (-318, 2531), 8900, None, [(-600, 1400), (-800, 11300)], []),
+    "rydaholm": ("moheda", 0, 200, (-3276, 19635), (9119, 334), 18500, None, [(9119, 300), (9060, 1700), (9952, 5186), (11022, 7367), (8243, 10420), (4875, 13855), (2933, 16035), (554, 17760), (-2400, 19176)], []),
 }
-TURN = sys.argv[1] == "kalmar"
+TURN = sys.argv[1] in ("kalmar", "rydaholm")
 def real(x, z): return (-z, x) if TURN else (x, z)
 BASE, ROWS, LIMIT, FROM, TO, FIRST, EDGE, LINE, KEEP = LEGS[sys.argv[1]]
 folder, ROWS = sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else ROWS
@@ -87,7 +91,7 @@ def the_road(at, ways):  # the shortest way along the big roads, a point every 5
 def main():
     at, ways = ways_along()
     P, broad, mine = the_road(at, ways)
-    zs = np.arange(FIRST, TO[1] - 1, -STEP20)
+    zs = np.arange(FIRST, max(TO[1] - 1, P[-1, 1]), -STEP20)
     n = len(zs)
     hit = [np.nonzero((P[:-1, 1] >= z) != (P[1:, 1] >= z))[0] for z in zs]
     over_again = np.array([len(h) != 1 for h in hit])  # the road goes back over these lines: no join there

@@ -114,7 +114,7 @@ func turn() -> void:  # M: take it out, turn to the road's sheet if there is one
 func _country(o: Vector2) -> Dictionary:  # the country round the road, whose metres have their zero at o; on a thread
 	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/road_map.json"))
 	var raw := Marshalls.base64_to_raw(D.cover.z)
-	D.cover.c = raw.decompress_dynamic(1 << 20, FileAccess.COMPRESSION_DEFLATE)
+	D.cover.c = raw.decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE)  # however large: with a limit of 1 MB the sheet had no woods or lakes from build 95, when it outgrew that
 	var G := {cover = _cover(D.cover, o), ways = [], refs = []}
 	for w in D.ways:
 		var p := _moved(WorldGenerator.pts(w[2]), o)

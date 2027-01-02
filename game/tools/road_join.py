@@ -11,7 +11,7 @@ Usage (from game/, needs numpy): python3 tools/build_world.py part0 > <folder>/p
 """
 import json, math, sys
 import numpy as np
-from road_seams import EAST, LEGS, OFF, PARTS, RAIL, ROAD, ROAD_HALF, SQUARES
+from road_seams import LEGS, OFF, PARTS, RAIL, ROAD, ROAD_HALF, SQUARES, TOWNS, TURNED
 
 BLEND = 300.0
 RADIUS = 620.0  # m, the tightest bend the main road gets
@@ -128,7 +128,7 @@ assert bend(_c.new) > 400 and np.hypot(*np.diff(_c.new, axis=0).T).max() < 6
 
 
 def turned(D, back=False):
-    """A leg that runs east (road_seams.py EAST) is joined with the map turned a quarter, so that it too runs "north": x is then the game's z, and z its -x. back: and home again."""
+    """A leg that runs east (road_seams.py TURNED) is joined with the map turned a quarter, so that it too runs "north": x is then the game's z, and z its -x. back: and home again."""
     q = (lambda e, i=0: e.__setitem__(slice(i, i + 2), [-e[i + 1], e[i]])) if back else (lambda e, i=0: e.__setitem__(slice(i, i + 2), [e[i + 1], -e[i]]))
     for p in [p for k in ("rail", "platform", "forest", "river", "stream", "water") for p in D[k]] + [e[1] for k in ("b", "r", "areas") for e in D[k]]:
         for i, e in enumerate(p): p[i] = e = list(e); q(e)
@@ -157,8 +157,8 @@ def load(folder, name):  # a stretch in the game's metres
         g = D[k]
         a = np.array(g[v], float if k == "height" else int).reshape(g["n"], g["n"])
         a = a / 10 + g["base_masl"] if k == "height" else a
-        D[k + "_"] = (g["x0"] + oz, -(g["x0"] + ox + (g["n"] - 1) * step), step, a.T[::-1]) if name in EAST else (g["x0"] + ox, g["x0"] + oz, step, a)
-    if name in EAST: turned(D)
+        D[k + "_"] = (g["x0"] + oz, -(g["x0"] + ox + (g["n"] - 1) * step), step, a.T[::-1]) if name in TURNED else (g["x0"] + ox, g["x0"] + oz, step, a)
+    if name in TURNED: turned(D)
     return D
 
 
@@ -422,8 +422,10 @@ def bank(H, axes, tracks):  # a railway drawn by hand gets what a real one has: 
 
 
 def main():
+    global MAIN
     town, folder = sys.argv[1:3]
     names, squares, (x0, x1, z0, z1), start = LEGS[town]
+    if town == "alvesta": MAIN = (*MAIN, "secondary")  # road 126 is a county road, and the largest that goes over the line there
     masl = lambda t: json.load(open(f"data/{t}.json"))["height"]["base_masl"]
     base = masl("moheda")
     xs, zs = axes = np.arange(x0, x1 + 1, 5), np.arange(z0, z1 + 1, 5)  # the leg's own raster of heights (5 m) and land cover (10 m)
@@ -469,15 +471,16 @@ def main():
         for k in leg: leg[k] += D[k]
         D = B
     for k in leg: leg[k] += D[k]
-    tx, tz = SQUARES[town][:2]
-    if names[0] in EAST: tx, tz = tz, -tx
-    by = np.array([tx + 50.0]), np.array([tz + 1340.0])  # just outside the town, where the road comes in
-    lift = float(sample((xs[0], zs[0], 5, H), *by)[0] - sample(D["height_"], *by)[0])
-    if names[0] in EAST:
+    if town in TOWNS:
+        tx, tz = SQUARES[town][:2]
+        if names[0] in TURNED: tx, tz = tz, -tx
+        by = np.array([tx + 50.0]), np.array([tz + 1340.0])  # just outside the town, where the road comes in
+        lift = float(sample((xs[0], zs[0], 5, H), *by)[0] - sample(D["height_"], *by)[0])
+    if names[0] in TURNED:
         turned(leg, True)
         H, C, axes = H[::-1].T, C[::-1].T, (-zs[::-1], xs)
     for name in squares: square(leg, H, C, axes, name, *ROAD[name], base, D["attribution"])
-    if town != "moheda": print(f"{town} stands {masl(town) - base + lift:.1f} m over Moheda's zero (areas.gd ROADS)")
+    if town in TOWNS[1:]: print(f"{town} stands {masl(town) - base + lift:.1f} m over Moheda's zero (areas.gd ROADS)")
 
 
 def square(W, H, C, axes, name, ox, oz, base, attribution):  # one of the game's squares out of it, as build_world.py writes them
