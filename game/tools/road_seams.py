@@ -28,7 +28,13 @@ ROAD |= {f"vn{i + 1:02}": at for i, at in enumerate([(-630, 2590), (-630, 5170),
 # And from Värnamo on north to Stigamo, the E4 (D-038): ve01 beside the town, then Skillingaryd (ve05) and Vaggeryd (ve08, ve09), and east to Hok's square. Centres in Värnamo's metres
 ROAD |= {f"ve{i + 1:02}": (VARNAMO_AT[0] + x, VARNAMO_AT[1] + z) for i, (x, z) in enumerate([(2590, 10), (2590, -2570), (2650, -5150), (2900, -7730), (2600, -10310), (2700, -12890), (3200, -15470),
     (3590, -18050), (6170, -18050), (2570, -20630), (5150, -20630), (7730, -20630)])}
-WHOLE = {k: "moheda" for k in ("mv01", "mv02", "mv03", "mv04", "vx01", "vx02", "vx03")} | {f"vn{i:02}": "varnamo" for i in range(6, 17)} | {"ve01": "varnamo"}  # these are the country as it is, built one by one (build_world.py), in this town's metres
+# And from Alvesta straight on to Växjö, road 25/27 (D-038): av01 and av02, av03 to Räppe, and av04, Alvesta's east side, under av01
+ROAD |= {"av01": (1950, 6560), "av02": (4530, 6810), "av03": (6700, 9390), "av04": (1950, 9140)}
+# These lie between two towns that stand a little nearer each other than in reality, and no cut is needed: the country between is pressed together evenly, 5 %, so that every road meets its
+# own on both sides. [[game's x where it begins, how far the land there is moved (x, z), from Moheda's metres], the same where it ends, and how much it is lifted over Moheda's zero, from
+# x to x: it only rises or falls where there is no lake, since a lake must lie level]
+PRESSED = {k: ((660, 680, -2920), (7990, 328.5, -2762.5), ((660, 18.9), (3720, 18.9), (5400, 8.2), (5720, 8.2), (7060, -.3), (7290, -.3), (7870, -4.0))) for k in ("av01", "av02", "av03", "av04")}
+WHOLE = {k: "moheda" for k in ("mv01", "mv02", "mv03", "mv04", "vx01", "vx02", "vx03", *PRESSED)} | {f"vn{i:02}": "varnamo" for i in range(6, 17)} | {"ve01": "varnamo"}  # these are the country as it is, built one by one (build_world.py), in this town's metres
 # The stretches of real country the road is put together of, south to north, chosen by road_plan.py; the squares in WHOLE are not made of them. Each moves in one piece by
 # "by" from its real place, never turned. [from where in the game (z) it goes on, by (x, z), whose metres its real place is in, the country to fetch: centre there and half width]
 PARTS = {"south0": (11600, VAXJO_AT, "vaxjo", (-3850, -1990, 2690)), "south1": (6500, (0, 0), "moheda", (8750, 4900, 2010)),

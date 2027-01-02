@@ -146,7 +146,8 @@ def place_ll(A):
     """Local metres -> lat, lon, for a place's data (its "area")."""
     ky, kx = 110540, 111320 * math.cos(math.radians(A["lat"]))
     ox, oz = A.get("origin", [0, 0])
-    return lambda x, z: (A["lat"] - (z + oz) / ky, A["lon"] + (x + ox) / kx)
+    a, b = A.get("lean", [0, 0])  # road_seams.py PRESSED: how much further, and further south, the real country goes for each metre east
+    return lambda x, z: (A["lat"] - (z + b * x + oz) / ky, A["lon"] + (x + a * x + ox) / kx)
 
 
 def several(ask, roads):  # {id of the road: what was asked}, four roads at a time: a city has a thousand

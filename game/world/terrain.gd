@@ -399,7 +399,8 @@ func shaped(p: Vector2, ignore_under := false, side := 0, keep := false, grip :=
 	var r := near_rail(p)
 	if r.size():
 		var span := clampf(absf(r[1] - g) * 1.5, 3, RAIL_REACH - RAIL_HALF)
-		g = lerpf(r[1], g, smoothstep(RAIL_HALF, RAIL_HALF + span, r[0]))
+		var bank := lerpf(r[1], g, smoothstep(RAIL_HALF, RAIL_HALF + span, r[0]))
+		g = bank if r[0] <= RAIL_HALF or rd.is_empty() or rd[2] >= 800000 else lerpf(bank, g, smoothstep(.5, 1.0, absf(r[1] - rd[1])) * (1.0 - smoothstep(0.0, GRIP, rd[0])))  # its slope stops at a street's asphalt, but for a level crossing: it took a metre and a half off a street's edge (Växjö)
 	var u := [] if ignore_under else under_at(p, SIDE)
 	if u.size():  # the road's dip: the natural ground lowered by the ramp's depth under the centre line (keeping its cross slope)
 		var q: Vector2 = u[3]

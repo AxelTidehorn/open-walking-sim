@@ -68,6 +68,14 @@ func _bridges_and_tunnels() -> void:
 	for z: float in [-29.0, -27.0, -25.0]:
 		var hump := T.height(0.0, z) - (T.height(-25.0, z) + T.height(25.0, z)) / 2.0
 		if absf(hump) > .15: bad += 1; print("FAIL a hump under a bridge's end: %.1f m" % hump)
+	H = _flat(false)  # a street by a railway in a cutting 6 m deep: the cutting's slope stops at the asphalt
+	for i in H.dm.size(): if absi(i / 81 - 40) < 2: H.dm[i] -= 60
+	T = Terrain.new(H)
+	D.height = H
+	D.rail = [[[-190, 0], [190, 0]]]
+	D.r = [way.call("secondary", [[-190, 10], [190, 10]])]
+	T.shape(D)
+	if absf(T.height(0, 7.5) - T.height(0, 12)) > .15 or T.height(0, 10) - T.height(0, 0) < 4.0: bad += 1; print("FAIL a railway's cutting takes the street's edge: %.1f m" % (T.height(0, 12) - T.height(0, 7.5)))
 	if not Terrain.graded(way.call("path", [])) or Terrain.graded(["path", [], "", "", ""]) or not Terrain.graded(["footway", [], "", "", ""]): bad += 1; print("FAIL which walks get a level of their own")
 
 
