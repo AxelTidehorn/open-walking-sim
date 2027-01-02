@@ -6012,7 +6012,7 @@ func _plant(trees: Array, x: float, z: float, size: float, kind: int) -> void:
 			for t in tree_grid.get(g + Vector2i(dx, dz), []): size = minf(size, (2.0 * q.distance_to(t[0]) - t[1]) / ru)
 	if size < MIN_TREE: return
 	if kind == SPRUCE and _on_way(q, q, .7 * size): return  # its low branches over a path would be walked through (_clear_ways takes the wall off)
-	if _door_front(q, .7 * size) or terrain.ditch(q) > .1: size = 0.0  # not before a door (#70) nor in a ditch: kept at size 0, undrawn and no wall, so its turn and colour are still drawn and the random stream is as before
+	if _door_front(q, .7 * size) or terrain.ditch(q) > .1 or (terrain.near_rail(q) + [INF])[0] < 5.0: size = 0.0  # not before a door (#70), in a ditch nor on a railway (one laid by hand goes through the land cover's forest): kept at size 0, undrawn and no wall, so its turn and colour are still drawn and the random stream is as before
 	if felled.any(func(f: Vector2) -> bool: return f.distance_to(q) < FELL): trees[kind].append([x, z, 0.0])  # its room is kept, or the next in line would grow there instead
 	else: trees[kind].append([x, z, size])
 	if not tree_grid.has(g): tree_grid[g] = []

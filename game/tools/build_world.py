@@ -683,26 +683,22 @@ if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country
             t = {q.get("k"): q.get("v") for q in w.findall("tag")}
             kind = t.get("highway") if t.get("highway") in ("motorway", "trunk", "primary", "secondary", "tertiary", "unclassified") else "rail" if t.get("railway") == "rail" and not t.get("service") else None
             if kind: ways[w.get("id")] = [kind, t.get("ref", "").split(";")[0], [at[q.get("ref")] for q in w.findall("nd")]]
-    def thin(p, tol=8.0):  # Douglas-Peucker
-        if len(p) < 3: return p
-        (ax, az), (bx, bz) = p[0], p[-1]
-        L = math.hypot(bx - ax, bz - az)
-        d = [abs((bx - ax) * (z - az) - (bz - az) * (x - ax)) / L if L else math.dist((x, z), p[0]) for x, z in p[1:-1]]
-        k = max(range(len(d)), key=d.__getitem__) + 1
-        return thin(p[:k + 1], tol)[:-1] + thin(p[k:], tol) if d[k - 1] > tol else [p[0], p[-1]]
+    import contextlib, rail_links
     from road_join import rounded
     laid = [(k, ref, q) for k, ref, p in ways.values() for axis in (0, 1, *WESTWARD) for q in onto(p, axis)]
     for part, p in RAIL.items():
-        if part in EAST: continue  # shortcut: two loose ends by Hovmantorp on the paper map, until someone misses them
+        if part in EAST: continue  # rail_links.py takes it from the squares
         # the railway where it was drawn by hand: from its end at the line to where the real one goes on
         z = PARTS[part][0]
         x = min((q[i] for k, _, q in laid if k == "rail" for i in (0, -1)), key=lambda e: abs(e[1] - z) + abs(e[0] - p[0][0]))
         laid = [(k, ref, q) for k, ref, r in laid for q in ([[e for e in r if not p[-1][1] < e[1] < z - 10]] if k == "rail" else [r])]
         laid.append(("rail", "", rounded([x] + p).tolist()))
     laid = [w for w in laid if len(w[2]) > 1]
-    json.dump({"cover": {"x0": X0, "z0": Z0, "step": STEP_, "n": W, "z": base64.b64encode(zlib.compress(cls.tobytes(), 9)).decode()},
-        "ways": [[k, ref, [[round(x), round(z)] for x, z in thin(q)]] for k, ref, q in laid],
-        "attribution": "Map data © OpenStreetMap contributors, ODbL. Land cover: Nationella marktäckedata © Naturvårdsverket, CC0"}, sys.stdout, separators=(",", ":"), ensure_ascii=False)
+    M = {"cover": {"x0": X0, "z0": Z0, "step": STEP_, "n": W, "z": base64.b64encode(zlib.compress(cls.tobytes(), 9)).decode()},
+        "ways": [[k, ref, [[round(x), round(z)] for x, z in rail_links.thin(q)]] for k, ref, q in laid],
+        "attribution": "Map data © OpenStreetMap contributors, ODbL. Land cover: Nationella marktäckedata © Naturvårdsverket, CC0"}
+    with contextlib.redirect_stdout(sys.stderr): rail_links.on_paper(M, {k: json.load(open(f"data/{k}.json")) for k in SQUARES})
+    json.dump(M, sys.stdout, separators=(",", ":"), ensure_ascii=False)
     sys.exit()
 if "--buildings" in sys.argv:  # only what each building is (Lantmäteriet's Byggnader, lm_buildings.py), written into data/<area>.json as it is
     import lm_buildings
