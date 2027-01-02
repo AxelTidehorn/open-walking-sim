@@ -4116,6 +4116,7 @@ func _extents(c: Vector2, n: Vector2, w: float, walk: bool, wi: int, bridge: boo
 	return x
 
 
+const TRAIN_ROOM := 6.0  # from the rail's top to a bridge's deck
 # a bridge deck runs straight between its two ends, which are at the level of the roads that reach them (terrain.gd _bridges), and is never under the ground
 func _deck(p: PackedVector2Array, camber := NAN) -> Callable:
 	var a := p[0]
@@ -4125,6 +4126,13 @@ func _deck(p: PackedVector2Array, camber := NAN) -> Callable:
 	var hb: float = terrain.bridge_mid[b] if terrain.bridge_mid.has(b) else terrain.shaped(b)
 	var rise := clampf(a.distance_to(b) * .04, .2, .8) if is_nan(camber) else camber
 	if mid: rise = 0.0  # a boardwalk, level from one joint to the next
+	else:  # over a railway it arches up until a train and its wires go under, where it is long enough for 8 % to do
+		for r in terrain.rails: for i in r.p.size() - 1:
+			var x: Variant = Geometry2D.segment_intersects_segment(a, b, r.p[i], r.p[i + 1])
+			if x == null: continue
+			var t := a.distance_to(x) / a.distance_to(b)
+			var want: float = lerpf(r.f[i], r.f[i + 1], r.p[i].distance_to(x) / r.p[i].distance_to(r.p[i + 1])) + .5 + TRAIN_ROOM - lerpf(ha, hb, t)
+			if want / (4 * t * (1 - t)) < a.distance_to(b) * .02: rise = maxf(rise, want / (4 * t * (1 - t)))
 	# camber: the middle stands higher than the straight line between the ends (a parabola, 0.2-0.8 m)
 	return deck_y.bind({a = a, b = b, ha = ha, hb = hb, rise = rise}, terrain)
 
@@ -4929,6 +4937,11 @@ func _street_furniture(R: Array) -> Array:
 	for sp2 in spans:
 		var p: Array = sp2[0]
 		var q: Array = sp2[1]
+		if decks.any(func(b: Array) -> bool:  # a bridge in the way: the line goes in the ground there
+			for j in b[0].size() - 1:
+				var x: Variant = Geometry2D.segment_intersects_segment(Vector2(p[0], p[1]), Vector2(q[0], q[1]), b[0][j], b[0][j + 1])
+				if x != null and absf(b[2].call(x) - height(x.x, x.y) - 5.0) < 4.0: return true
+			return false): continue
 		for sx in [-.7, .7]:
 			var pa := Vector2(p[0] + cos(p[2]) * sx, p[1] - sin(p[2]) * sx)
 			var qa := Vector2(q[0] + cos(q[2]) * sx, q[1] - sin(q[2]) * sx)
