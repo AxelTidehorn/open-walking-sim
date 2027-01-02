@@ -692,10 +692,10 @@ if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country
     laid = [(k, ref, q) for k, ref, p in ways.values() for axis in (0, 1, *WESTWARD) for q in onto(p, axis)]
     import road_loop  # north of Vaggeryd the real E4 goes, and the one made up comes
     gone = lambda x, z: z < road_loop.FROM and x < -8700 or max(abs(x - SQUARES["vj06"][0]), abs(z - SQUARES["vj06"][1])) < ROAD_HALF
-    laid = [(k, ref, q) for k, ref, p in laid for q in ([list(g) for out, g in itertools.groupby(p, lambda c: gone(*c)) if not out] if k == "motorway" else [p])]
+    laid = [(k, ref, q) for k, ref, p in laid for q in ([list(g) for out, g in itertools.groupby(rail_links.evenly(p, 20.0).tolist(), lambda c: gone(*c)) if not out] if k == "motorway" and len(p) > 1 else [p])]
     for n in ("ve10", "ve11", "ve12", "vj06"):
         (x, z, _), R = SQUARES[n], json.load(open(f"data/{n}.json"))["r"]
-        laid += [("motorway", "E 4", q) for r in R if r[0] == "motorway" for q in [[(a + x, b + z) for a, b in r[1] if b + z < road_loop.FROM + 50]] if len(q) > 1]
+        laid += [("motorway", "E 4", q) for r in R if r[0] == "motorway" for q in [[(a + x, b + z) for a, b in rail_links.evenly(r[1], 20.0).tolist() if b + z < road_loop.FROM + 50]] if len(q) > 1]
     for part, p in RAIL.items():
         if part in EAST: continue  # rail_links.py takes it from the squares
         # the railway where it was drawn by hand: from its end at the line to where the real one goes on
