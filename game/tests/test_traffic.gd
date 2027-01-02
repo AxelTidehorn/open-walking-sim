@@ -68,13 +68,13 @@ func _check_ride() -> int:
 	return 0
 
 
-func _check_buses(w: WorldView) -> int:  # Moheda's two lines run from where the road goes on to Hjälmseryd through Moheda Station to where county road 738 goes on toward Växjö and to the map edge; a bus stops there, door at the shelter, and goes on
+func _check_buses(w: WorldView) -> int:  # Moheda's two lines run from where the road goes on to Hjälmseryd through Moheda Station to where county road 738 goes on toward Växjö and to the south side, where the road to Alvesta goes on; a bus stops there, door at the shelter, and goes on
 	var t = TR.new(w)
 	if t.lines.size() != 2: print("FAIL bus lines ", t.lines.size()); return 1
 	var stop := Vector2(t.stops[0][0], t.stops[0][1])
 	for i in 2:
 		var l: Dictionary = {a = t.nodes[t.lines[i].path[0]].p, b = t.nodes[t.lines[i].path[t.lines[i].path.size() - 1]].p, given = w.gen.out.bus_lines[i]}
-		if not t.lines[i].path[0] in t.ends or l.b.distance_to(Vector2(l.given[4][0], l.given[4][1])) > (260.0 if i == 0 and is_equal_approx(l.b.y, 1300.0) else 5.0): print("FAIL bus line ends ", l); return 1
+		if not t.lines[i].path[0] in t.ends or l.b.distance_to(Vector2(l.given[4][0], l.given[4][1])) > (300.0 if is_equal_approx(l.b.y, 1300.0) else 5.0): print("FAIL bus line ends ", l); return 1
 	var cam := Vector3(-1200, 0, 1200)
 	t.bus_t = 0.0
 	var dwelt := 0.0

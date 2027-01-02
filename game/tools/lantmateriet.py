@@ -58,7 +58,8 @@ class Tif:
             return list(struct.unpack("<%d%s" % (n, fmt), head[a:a + n * size] if a + n * size <= len(head) else get(url, a, a + n * size - 1)))
         one = lambda t: arr(t, "H" if tags[t][0] == 3 else "I", 2 if tags[t][0] == 3 else 4)[0]
         self.w, self.h, self.tw, self.th = one(256), one(257), one(322), one(323)
-        assert one(259) == 8 and one(317) == 3 and one(258) == 32, "expected deflate, the floating-point predictor and float32"
+        self.plain = one(317) == 1  # a few files (627_49 to 627_54) have the numbers as they are
+        assert one(259) == 8 and one(317) in (1, 3) and one(258) == 32, "expected deflate, the floating-point predictor or none, and float32"
         self.offs, self.cnts = arr(324, "I", 4), arr(325, "I", 4)
         sc, tie = arr(33550, "d", 8), arr(33922, "d", 8)
         assert sc[0] == 1.0 and sc[1] == 1.0
@@ -68,6 +69,7 @@ class Tif:
         if (ti, tj) in self.cache: return self.cache[(ti, tj)]
         k = tj * ((self.w + self.tw - 1) // self.tw) + ti
         raw = zlib.decompress(get(self.url, self.offs[k], self.offs[k] + self.cnts[k] - 1))
+        if self.plain: return self.cache.setdefault((ti, tj), np.frombuffer(raw, "<f4").reshape(self.th, self.tw))
         rows = np.frombuffer(raw, dtype=np.uint8).reshape(self.th, self.tw * 4).astype(np.uint32)
         rows = (np.cumsum(rows, axis=1) & 255).astype(np.uint8)  # undo the byte differencing
         planes = rows.reshape(self.th, 4, self.tw)  # most significant byte plane first

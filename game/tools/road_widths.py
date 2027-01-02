@@ -6,8 +6,8 @@ The last two are left out when both are 0. Only through roads (MAIN) are asked f
   sixth field    the speed limit most of the road has (Hastighetsgrans), in place of OSM's, which is years old in places; 0 where NVDB has none; service roads are not asked for
 and, at the top level, "limits": [x, z, before, after] where the limit changes along a road, before and after in the road's own direction.
 
-Usage (from game/): python3 tools/road_widths.py [--traffic | --limits] vrigstad [moheda bracke ...]   (needs numpy). --traffic keeps the widths and
-reads only the last two, --limits reads only the limits. build_world.py runs it all for every new build.
+Usage (from game/): python3 tools/road_widths.py [--traffic | --limits | --fill] vrigstad [moheda bracke ...]   (needs numpy). --traffic keeps the widths and
+reads only the last two, --limits reads only the limits, --fill reads nothing and only fills the gaps in the widths. build_world.py runs it all for every new build.
 """
 import concurrent.futures, http.client, json, math, re, statistics, sys, time, urllib.parse, urllib.request
 import lantmateriet as lm
@@ -218,13 +218,42 @@ def add(D, widths=True):
         posted += posts
     if "NVDB" not in D["attribution"]: D["attribution"] += "; road widths and traffic: NVDB, Trafikverket"
     sys.stderr.write(f"{A['name']}: {done} of {total} car roads have an NVDB width, {counted} a traffic count, {posted} posts\n")
-    if widths: add_limits(D)
+    if widths:
+        fill(D)
+        add_limits(D)
+
+
+def fill(D):
+    """A stretch of main road without an NVDB width takes that of the stretch it goes on from, and between two that differ it narrows bit by bit; else the class width makes the road jump wider and narrower. Returns how many did."""
+    main = [r for r in D["r"] if r[0] in MAIN[:4] and r[3] != "tunnel"]
+    tunnels = [r[1] for r in D["r"] if r[3] == "tunnel"]
+    ends, n = {}, 0
+    for r in D["r"]:
+        if r[0] in CARS:
+            for p in (r[1][0], r[1][-1]): ends.setdefault(tuple(p), []).append(r)
+    one = lambda r: len(r) > 11 and r[11] > 0
+    todo, more = [r for r in main if not (len(r) > 7 and r[7]) and not by_tunnel(r[1], tunnels)], True  # those by a tunnel go by the class width, see add()
+    while more:
+        now = []
+        for r in todo:
+            on = [next((o[7] for o in ends[tuple(p)] if len(ends[tuple(p)]) == 2 and o is not r and o[0] == r[0] and one(o) == one(r) and len(o) > 7 and o[7]), 0) for p in (r[1][0], r[1][-1])]
+            if any(on): now.append((r, on[0] or on[1], on[1] or on[0]))
+        for r, a, b in now:
+            P, k = r[1], min(len(r[1]) - 1, math.ceil(abs(a - b) / .3) or 1)  # in steps of 15 cm a side, which no one sees
+            at = [round(i * (len(P) - 1) / k) for i in range(k + 1)]
+            bits = [[r[0], P[i:j + 1], *r[2:7], round(a + (b - a) * (m + .5) / k, 1), *r[8:]] for m, (i, j) in enumerate(zip(at, at[1:]))]
+            D["r"] += bits[1:]
+            r[:] = bits[0]
+            ends[tuple(P[-1])] = [bits[-1] if o is r else o for o in ends[tuple(P[-1])]]
+        todo, n, more = [r for r in todo if not (len(r) > 7 and r[7])], n + len(now), now
+    return n
 
 
 def apply(area, mode):
     path = f"data/{area}.json"
     D = json.load(open(path))
     if mode == "--limits": add_limits(D)
+    elif mode == "--fill": sys.stderr.write(f"{area}: {fill(D)} main roads took the width of the one they go on from\n")
     else: add(D, mode != "--traffic")
     json.dump(D, open(path, "w"), separators=(",", ":"))
 
@@ -234,6 +263,13 @@ if __name__ == "__main__":
     assert match((50, 2), (1, 0), road, 6.0) is None and match((50, 2), (1, 0), road) == 5.0 and match((50, 30), (1, 0), road) is None
     assert runs([40, 40, 0, 40, 70, 70]) == [[40, 0, 3], [70, 4, 5]] and runs([90, 90, 60, 90]) == [[90, 0, 3]] and runs([40, 70]) == [[40, 0, 0], [70, 1, 1]]
     assert ahead([(0, 0), (10, 0), (10, 10)], (11, 4)) == 14.0
+    end = lambda x, *w: ["trunk", [[x, 0], [x + 100, 0]], "paved", "", "", 90, 0, *w]
+    D = {"r": [end(200), end(100), end(0, 8.2), ["service", [[300, 0], [300, 50]], "", "", "", 0, 0], end(300)]}
+    assert fill(D) == 2 and [r[7:] for r in D["r"]] == [[8.2], [8.2], [8.2], [], []], D  # not past the side road
+    D = {"r": [end(0, 6.0), ["trunk", [[x, 0] for x in range(100, 201, 20)], "paved", "", "", 90, 0], end(200, 7.2)]}
+    assert fill(D) == 1
+    R = sorted(D["r"], key=lambda r: r[1][0][0])
+    assert all(a[1][-1] == b[1][0] and 0 <= b[7] - a[7] < .35 for a, b in zip(R, R[1:])) and [R[0][7], R[-1][7]] == [6.0, 7.2], R
     mode = next((a for a in sys.argv[1:] if a.startswith("--")), "")
     for area in sys.argv[1:]:
         if not area.startswith("--"): apply(area, mode)

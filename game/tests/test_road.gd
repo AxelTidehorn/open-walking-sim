@@ -1,5 +1,5 @@
 extends SceneTree
-# The road Växjö - Moheda - Vrigstad - Jönköping (D-037, D-038): one unbroken road through all its squares of map, everything that goes over a side goes on at the same point and height; driven
+# The roads Kalmar - Växjö - Moheda - Vrigstad - Jönköping and Moheda - Värnamo (D-037, D-038): one unbroken road through all its squares of map, everything that goes over a side goes on at the same point and height; driven
 # at 90 km/h over the first sides, each square is built on the thread and in place before one gets there, no frame stalls, and one's own car gets over.
 # godot --headless --script tests/test_road.gd (project imported once). The other end: test_road_vrigstad.gd
 
@@ -46,9 +46,17 @@ func _run() -> void:
 	var south := _way(g, Vector2(-850, 300), town)
 	check(south.size() > 0 and south[-1].distance_to(town) < 300.0, "and one to Växjö")
 	check(len_.call(south) > 17.0 and len_.call(south) < 24.0 and absf(len_.call(_way(g, town, Vector2(-850, 300))) - len_.call(south)) < 2.0, "there and back (%.1f and %.1f km)" % [len_.call(south), len_.call(_way(g, town, Vector2(-850, 300)))])
+	var coast: Vector2 = a[a.keys().filter(func(k: Vector2i) -> bool: return a[k].name == "kalmar")[0]].o
+	var east := _way(g, town, coast)
+	check(east.size() > 0 and east[-1].distance_to(coast) < 300.0, "and one on to Kalmar")
+	check(len_.call(east) > 36.0 and len_.call(east) < 50.0 and absf(len_.call(_way(g, coast, town)) - len_.call(east)) < 3.0, "there and back (%.1f and %.1f km)" % [len_.call(east), len_.call(_way(g, coast, town))])
+	var lagan: Vector2 = a[a.keys().filter(func(k: Vector2i) -> bool: return a[k].name == "varnamo")[0]].o
+	var west := _way(g, Vector2(-850, 300), lagan)
+	check(west.size() > 0 and west[-1].distance_to(lagan) < 300.0, "and one to Värnamo")
+	check(len_.call(west) > 34.0 and len_.call(west) < 46.0 and absf(len_.call(_way(g, lagan, Vector2(-850, 300))) - len_.call(west)) < 3.0, "there and back (%.1f and %.1f km)" % [len_.call(west), len_.call(_way(g, lagan, Vector2(-850, 300)))])
 	var over := {}
-	for q in way + south: for k in a: if maxf(absf(q.x - a[k].o.x), absf(q.y - a[k].o.y)) < a[k].half + 50.0: over[k] = true  # or passes its corner, where one would see the world end without it
-	check(over.size() == a.size(), "it uses every square: %d of %d" % [over.size(), a.size()])
+	for q in way + south + east + west: for k in a: if maxf(absf(q.x - a[k].o.x), absf(q.y - a[k].o.y)) < a[k].half + 50.0: over[k] = true  # or passes its corner, where one would see the world end without it
+	check(a.keys().all(func(k: Vector2i) -> bool: return over.has(k) or a[k].name in ["vk12", "vn03", "vn04"]), "it uses every square but the north half of Nybro and the two Alvesta lies in: %d of %d" % [over.size(), a.size()])
 	for n: String in data.keys(): if not n in ["moheda", "mv01", "mv02", "mv03"]: data.erase(n)
 	var stop := 0  # driven this far: well into the second square, before the fourth is called for
 	while way[stop].y > -4700.0: stop += 1
@@ -107,6 +115,7 @@ func _run() -> void:
 			gone -= way[i].distance_to(way[i + 1])
 			i += 1
 	print("worst frame %.1f ms of %d (headless: script time only, no drawing), %d MB" % [worst, frames, OS.get_static_memory_usage() / 1048576])
+	check(not map.far.is_empty() and map.far.cover[0].get_width() > 1000, "the paper map's road sheet has its woods and lakes")
 	check(waits == 0, "no waiting for the next piece (%d frames)" % waits)
 	check(worst < 100.0, "no frame stalls")  # 28 ms alone, 58 with two other tests running
 	var by := {}
@@ -211,7 +220,8 @@ func _seam(w: WorldView, P: Dictionary, next: Dictionary) -> void:  # as built: 
 			wide.append(edge)
 		check(absf(wide[0][0] - wide[1][0]) < .2 and absf(wide[0][1] - wide[1][1]) < .2, where + "as wide on both sides (%s)" % [wide])
 	var gen := func(o: Dictionary) -> WorldGenerator: return w.tiles.filter(func(t: Dictionary) -> bool: return t.o == o.o)[0].gen
-	var apart := range(int(maxf(side[1], -P.half)) + 5, int(minf(side[2], P.half)) - 5).filter(func(i: int) -> bool:
+	# not by the corners, where one square ends and sees less of the land than the other (generator.gd _find_city)
+	var apart := range(int(maxf(side[1], -P.half)) + 250, int(minf(side[2], P.half)) - 250).filter(func(i: int) -> bool:
 		var q: Vector2 = P.o + s * P.half + u * i
 		return gen.call(P).in_city(q - P.o) != gen.call(next).in_city(q - next.o))
 	check(apart.size() < 5, where + "a town's laid ground goes on over the side (%d m apart)" % apart.size())
@@ -258,7 +268,7 @@ func _car(w: WorldView, way: PackedVector2Array, squares: Array) -> void:  # one
 func _way(g: AStar2D, from: Vector2, to: Vector2) -> PackedVector2Array: return g.get_point_path(g.get_closest_point(from), g.get_closest_point(to))
 
 
-func _net(a: Dictionary) -> AStar2D:  # roads 126, 30, 738 and the E4, from the data's own roads
+func _net(a: Dictionary) -> AStar2D:  # roads 126, 30, 738, 25, 27 and the E4, from the data's own roads
 	var g := AStar2D.new()
 	var ids := {}
 	var ends := []

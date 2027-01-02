@@ -1,7 +1,7 @@
 """Build game/data/moheda.json: OpenStreetMap features + a terrain height grid, in local metres (x east, z south).
 
 Usage (from game/): python3 tools/build_world.py [moheda|salka|mv01..|part0..] [cached.osm] > data/<area>.json
-(--overview: the paper map's backdrop for the whole road, land cover and roads: python3 tools/build_world.py --overview > data/road_map.json)
+(--overview: the paper map's backdrop for the whole road, land cover and roads: python3 tools/build_world.py --overview <folder for downloads> > data/road_map.json)
 (--transit: only the bus stops and lines, into the existing data: python3 tools/build_world.py vrigstad --transit > /tmp/v.json && mv /tmp/v.json data/vrigstad.json)
 A further tile of a place, next to its first (Sälka along Kungsleden): python3 tools/build_world.py salka --tile=0,-1 > data/salka_0_-1.json
 A tile is the same 2 x HALF square in the place's own projection, moved by whole tiles (x east, z south), in its own local metres; it shares the
@@ -11,12 +11,12 @@ Heights: Moheda reads Lantmäteriet's 1 m ground model (tools/lantmateriet.py, n
 Markhöjdmodell grid 1+), the median over each grid cell. The far rings and Sälka's calibration use Mapzen/Tilezen Terrarium tiles on AWS
 (zoom 14, ~5 m pixels over a ~30 m surface model).
 """
-import sys, re, json, math, struct, zlib, urllib.request, xml.etree.ElementTree as ET
+import functools, sys, re, json, math, struct, zlib, urllib.error, urllib.request, xml.etree.ElementTree as ET
 import road_widths
 import water_fixes
 from road_widths import place_ll
 from road_join import cut_area
-from road_seams import PARTS, RAIL, ROAD, ROAD_HALF, SQUARES, WHOLE
+from road_seams import EAST, PARTS, RAIL, ROAD, ROAD_HALF, SQUARES, WHOLE
 
 AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid spacing, far rings: [(half width, spacing, source)] or None, source of the near grid)
     "moheda": (57.00436, 14.57281, 1300, 5, None, "lm"),  # as in experiments 02-04
@@ -24,6 +24,8 @@ AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid
     "vrigstad": (57.35462, 14.47413, 1300, 5, None, "lm"),  # Småland village, like Moheda; the first place built with no hand edits (D-008)
     "jonkoping": (57.779, 14.167, 1300, 5, None, "lm"),  # the first town of size: between Munksjön and Vättern
     "vaxjo": (56.8804, 14.8054, 1300, 5, None, "lm"),  # the square, the station, the cathedral and the north end of Växjösjön
+    "kalmar": (56.6625, 16.3590, 1300, 5, None, "lm"),  # Kvarnholmen with the square and the cathedral, the station, and the castle by the sound
+    "varnamo": (57.1850, 14.0410, 1300, 5, None, "lm"),  # by the river Lagan: the square, the station and the church
     "jokkmokk": (66.60585, 19.83793, 1300, 5, None, "lm"),  # Norrbotten, just inside the Arctic Circle
     "bracke": (62.7515, 15.4200, 1300, 5, None, "lm"),  # Jämtland: hills, a lake, a railway junction and the E14; the first place built only to test the generator on data it was not tuned on
     # STF Sälka fjällstuga on Kungsleden, 790 m. The tile is 2.4 km at 6 m from Lantmäteriet's 1 m ground model (laser, 2020); so is the first ring
@@ -31,7 +33,7 @@ AREAS = {  # name: (lat, lon of the centre, metres of data each way, height grid
     # times 5 / 3.3 / 2 and carries the mountains on; every ring's half width is a whole number of the next one's steps and of the tile grid's half steps
     "salka": (67.9462, 18.2820, 1200, 6, [(3600, 30, "lm"), (9000, 100, "terrarium"), (18000, 200, "terrarium")], "lm"),
 }
-for _k in WHOLE: AREAS[_k] = AREAS["moheda"][:2] + (ROAD_HALF, 5, None, "lm")
+for _k, _of in WHOLE.items(): AREAS[_k] = AREAS[_of][:2] + (ROAD_HALF, 5, None, "lm")
 for _k, (_, _, _of, _at) in PARTS.items(): AREAS[_k] = AREAS[_of][:2] + (_at[2], 5, None, "lm")
 AREA = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in AREAS else "moheda"
 LAT0, LON0, HALF, STEP, FAR, NEAR_SRC = AREAS[AREA]
@@ -40,9 +42,9 @@ TILE = next((tuple(int(v) for v in a[7:].split(",")) for a in sys.argv if a.star
 sys.argv = [a for a in sys.argv if not a.startswith("--tile=")]
 OX, OZ = TILE[0] * 2 * HALF, TILE[1] * 2 * HALF  # the tile's centre in the first tile's metres
 if TILE != (0, 0): FAR = None
-if AREA in ROAD: OX, OZ = ROAD[AREA]
+if AREA in ROAD: OX, OZ = (a - b for a, b in zip(ROAD[AREA], SQUARES[WHOLE.get(AREA, "moheda")]))
 if AREA in PARTS: OX, OZ = PARTS[AREA][3][:2]
-MARGIN = 30 if AREA in ROAD or AREA in PARTS or AREA in ("salka", "moheda", "vrigstad", "jonkoping", "vaxjo") else 0  # height data past the tile's edge: slopes, banks and the ground's colour at the seam see the neighbour's ground
+MARGIN = 30 if AREA in ROAD or AREA in PARTS or AREA in ("salka", "moheda", "vrigstad", "jonkoping", "vaxjo", "kalmar", "varnamo") else 0  # height data past the tile's edge: slopes, banks and the ground's colour at the seam see the neighbour's ground
 PLACE = {"name": AREA, "lat": LAT0, "lon": LON0, "tile": list(TILE), "origin": [OX, OZ]}
 LL = place_ll(PLACE)  # local metres of this tile -> lat, lon (numpy or float)
 Z = 14
@@ -51,6 +53,21 @@ Z = 14
 def fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "map-build/0.1"})
     with urllib.request.urlopen(req, timeout=120) as r: return r.read()
+
+
+def osm_box(folder, i, j):
+    """OSM's map of the box i/20, j/20 degrees (lon, lat), kept in folder, as four parsed quarters: a town's whole box holds more than the server gives out at once."""
+    import os, time
+    for k in range(4):
+        p, a, b = f"{folder}/{i}_{j}_{k}.xml", i / 20 + k % 2 / 40, j / 20 + k // 2 / 40
+        while not os.path.exists(p):
+            try: d = fetch(f"https://api.openstreetmap.org/api/0.6/map?bbox={a:.3f},{b:.3f},{a + .025:.3f},{b + .025:.3f}")
+            except urllib.error.HTTPError as e:
+                if e.code != 429: raise
+                time.sleep(int(e.headers.get("Retry-After") or 60)); continue  # it has given out enough for now, and says when there is more
+            with open(p + ".part", "wb") as f: f.write(d)
+            os.replace(p + ".part", p)
+        yield ET.parse(p).getroot()
 
 
 def png_rgb(data):
@@ -124,10 +141,11 @@ def nmd_classes(layer, pal, e0, n1, w, h, px=10):  # w x h class codes, px metre
     url = (f"https://geodata.naturvardsverket.se/geoserver/ows?service=WMS&version=1.1.1&request=GetMap&layers=lc-nmd:{layer}"
            f"&styles=&srs=EPSG:3006&bbox={e0},{n1 - h * px},{e0 + w * px},{n1}&width={w}&height={h}&format=image/png")
     _, _, rows = png_rgb(fetch(url))
-    img = np.array([list(r) for r in rows], dtype=float).reshape(h, w, 3)
+    img, at = np.unique(np.array([np.frombuffer(bytes(r), np.uint8) for r in rows]).reshape(-1, 3) @ [65536, 256, 1], return_inverse=True)  # each colour once: the whole country round the roads took 5 GB
+    img = np.stack([img >> 16, img >> 8 & 255, img & 255], 1).astype(float)
     codes, cols = np.array(list(pal)), np.array(list(pal.values()), dtype=float)
-    dist = ((img[:, :, None, :] - cols[None, None]) ** 2).sum(-1)
-    return np.where(dist.min(-1) <= 27, codes[dist.argmin(-1)], 0)  # 0: no data, or a colour that is no class (within 3 per channel)
+    dist = ((img[:, None] - cols) ** 2).sum(-1)
+    return np.where(dist.min(-1) <= 27, codes[dist.argmin(-1)], 0)[at].reshape(h, w)  # 0: no data, or a colour that is no class (within 3 per channel)
 
 
 def nmd_cover(half, step=10):
@@ -284,6 +302,57 @@ def broad_bridges(R, outlines):
         R[:] = [r for r in R if r not in on] + [["pedestrian", [a, b], "paved", "bridge", name, 5, 0, round(max(across) - min(across), 1)]]
 
 
+def trimmed(p, h):
+    """A lake's shore cut 200 m outside the square, as the sea's is, where it goes on far past it: Vidöstern is 18 km long, and the game stood still over it in the squares it only touches."""
+    if max(max(abs(q[0]), abs(q[1])) for q in p) < h + 600: return [p]
+    from shapely.geometry import Polygon, box
+    left = Polygon([q[:2] for q in p]).buffer(0) & box(-h - 200, -h - 200, h + 200, h + 200)
+    return [[[round(c, 1) for c in q] for q in g.exterior.coords] for g in getattr(left, "geoms", [left]) if g.geom_type == "Polygon" and not g.is_empty]
+
+
+assert [len(q) for q in trimmed([[0, 0], [5000, 0], [5000, 50], [0, 50], [0, 0]], 1000)] == [5] and max(q[0] for q in trimmed([[0, 0], [5000, 0], [5000, 50], [0, 50], [0, 0]], 1000)[0]) == 1200
+
+
+def sea(coast, h):
+    """OSM's coast within h of the middle (ways with the sea on their right) -> the sea there as closed rings, with the square's sides put 200 m further out, so that no shore is drawn along them."""
+    def runs(p):  # the parts of a line inside the square, from side to side
+        k = next((i for i, q in enumerate(p) if p[0] == p[-1] and max(map(abs, q)) >= h), 0)
+        p = p[k:] + p[1:k + 1]  # an island that goes on past the side is read from outside it
+        out, cur = [], [p[0]] if max(map(abs, p[0])) < h else []
+        for a, b in zip(p, p[1:]):
+            d = [v - u for u, v in zip(a, b)]
+            ts = sorted(t for k in (0, 1) if d[k] for s in (h, -h) if 0 < (t := (s - a[k]) / d[k]) < 1 and abs(a[1 - k] + d[1 - k] * t) <= h)
+            for t in ts:
+                q = [a[k] + d[k] * t for k in (0, 1)]
+                if cur: out.append(cur + [q]); cur = []
+                else: cur = [q]
+            if max(map(abs, b)) < h: cur.append(b)
+        return [q for q in out if all(abs(max(map(abs, e)) - h) < .01 for e in (q[0], q[-1]))]
+    def along(q):  # how far round the square a point on its side lies, clockwise on the map from the north-west corner
+        x, z = q
+        return x + h if abs(z + h) < .01 else 3 * h + z if abs(x - h) < .01 else 5 * h - x if abs(z - h) < .01 else 7 * h - z
+    left = sorted([r for p in coast for r in runs(p)], key=lambda r: along(r[0]))
+    out = []
+    while left:
+        ring = list(left.pop(0))
+        while True:
+            at = along(ring[-1])
+            far = lambda q: (along(q) - at) % (8 * h)
+            n = min(left + [ring], key=lambda r: far(r[0]) if r is not ring or len(ring) > 1 else 9e9)
+            ring += [c for c in sorted([(h, -h), (h, h), (-h, h), (-h, -h)], key=far) if 0 < far(c) < far(n[0])]
+            if n is ring: break
+            left.remove(n); ring += n
+        o = [[round(math.copysign(h + 200, v), 1) if abs(abs(v) - h) < .01 else round(v, 1) for v in q] for q in ring]
+        out.append(o + [o[0][:]])
+    return out
+
+
+# the sea east of a coast that runs south, and a square with a coast on each side of a strait
+assert sea([[(0, 20), (0, -20)]], 10) == [[[0, 210], [0, -210], [210, -210], [210, 210], [0, 210]]], sea([[(0, 20), (0, -20)]], 10)
+assert len(sea([[(-5, 20), (-5, -20)], [(5, -20), (5, 20)]], 10)) == 1 and len(sea([[(-5, -20), (-5, 20)], [(5, 20), (5, -20)]], 10)) == 2
+assert [0, 5] in sea([[(-9, 20), (-9, -20)], [(0, 5), (5, 0), (5, -20), (-5, -20), (-5, 0), (0, 5)]], 10)[0], "an island at the side"
+
+
 def osm(path):
     if path: root = ET.parse(path).getroot()
     else:
@@ -326,6 +395,7 @@ def osm(path):
         if cur: runs.append(cur)
         return [r for r in runs if len(r) > 1]
     clip = lambda pts: [[pts[i] for i in r] for r in clip_idx(pts)]
+    rail_over, rail_under = [], []  # the railway's own bridges, and its short tunnels: a road's bridge, drawn from below (the E4 at Värnamo)
     wlines = []  # whole waterways and their levels, for the water areas (Lantmäteriet's ground only)
     if NEAR_SRC == "lm": out["levels"] = {"river": [], "stream": [], "water": []}  # m a.s.l., one per point of out[key]
     KINDS = {"industrial": "industrial", "grave_yard": "grave_yard", "park": "park", "parking": "parking", "residential": "residential"}  # not AREA: that is the place's name
@@ -366,8 +436,10 @@ def osm(path):
             for r in clip_idx(pts):
                 out[key].append([pts[i] for i in r])
                 if L: out["levels"][key].append([L[i] for i in r])
-        elif t.get("railway") == "rail" and t.get("tunnel") != "yes":
+        elif t.get("railway") == "rail" and (t.get("tunnel") != "yes" or math.dist(pts[0], pts[-1]) < 100):
             for run in clip(pts): out["rail"].append(run)
+            if t.get("bridge") not in (None, "no"): rail_over.append(pts)
+            if t.get("tunnel") == "yes": rail_under.append(pts)
         elif t.get("railway") == "platform": out["platform"].append(pts)
         elif t.get("landuse") == "forest" or t.get("natural") == "wood": add_area("forest", pts)
         elif area_kind(t): add_area("areas", pts, area_kind(t))
@@ -394,7 +466,8 @@ def osm(path):
         t = tags(r)
         if t.get("type") != "multipolygon": continue
         key = "water" if t.get("natural") == "water" else "forest" if t.get("landuse") == "forest" or t.get("natural") == "wood" else "areas" if area_kind(t) else None
-        if not key: continue
+        house = t.get("building", "roof") != "roof" and not key  # one round a yard: OSM draws it as a relation (Kalmar slott was missing)
+        if not key and not house: continue
         refs = [m.get("ref") for m in r.findall("member") if m.get("type") == "way" and m.get("role") == "outer"]
         outer = [ways[i][1] for i in refs if i in ways]
         if key == "water" and any(i not in ways for i in refs) and any(inside(p) for q in outer for p in q):  # a lake that goes on past the map (Vättern): all of its shore, cut a little outside the square
@@ -405,8 +478,23 @@ def osm(path):
             for side in (1, -1):
                 outer = [q for p in outer if (q := cut_area(p, -side * (HALF + 200), side))]
                 outer = [[(x, z) for z, x in q] for p in outer if (q := cut_area([(z, x) for x, z in p], -side * (HALF + 200), side))]
+        if house:
+            lv = t.get("building:levels", "")
+            out["b"] += [[t["building"], [list(p) for p in ring], int(lv) if lv.isdigit() else 0] for ring in rings(outer) if all(map(inside, ring)) and not any(ring[0] == b[1][0] for b in out["b"])]
+            continue
         for ring in rings(outer): add_area(key, ring, area_kind(t) if key == "areas" else None)
 
+    chains = [list(p) for t, p in ways.values() if t.get("natural") == "coastline" and len(p) > 1]
+    joined = True
+    while joined:  # way to way, head to tail: the sea stays on the right
+        joined = False
+        for a in chains:
+            n = next((b for b in chains if b is not a and a[0] != a[-1] and b[0] == a[-1]), None)
+            if n: a += n[1:]; chains = [c for c in chains if c is not n]; joined = True; break
+    isle = lambda c: c[0] == c[-1] and all(map(inside, c))
+    out["water"] = [q for p in out["water"] for q in trimmed(p, HALF)]
+    out["water"] += sea([c for c in chains if not isle(c)], HALF)
+    if isles := [[list(q) for q in c] for c in chains if isle(c)]: out["islands"] = isles  # the sea's; a lake's come from the ground's heights (lake_islands.py)
     polygon_area = lambda p: abs(sum(p[i][0] * p[i + 1][1] - p[i + 1][0] * p[i][1] for i in range(len(p) - 1))) / 2
     poi_kind = lambda t: t.get("shop") and "shop" or t.get("amenity") or t.get("tourism") or t.get("railway") == "station" and "station"
     for t, p in points:
@@ -485,7 +573,8 @@ def osm(path):
         for b in out["b"]:
             if b[0] == "yes" and len(b[1]) > 3 and polygon_area(b[1]) >= 250 and in_poly([sum(q[0] for q in b[1]) / len(b[1]), sum(q[1] for q in b[1]) / len(b[1])], ia[1]): b[0] = "industrial"
     if NEAR_SRC == "lm": out["levels"]["water"] = [lake_levels(p, wlines) for p in out["water"]]
-    out["r"] = bridge_untagged(out["r"], out["river"])
+    out["r"] = bridge_untagged(bridge_untagged(out["r"], out["river"]), rail_over, 9.0, "tunnel")
+    out["r"] = bridge_untagged(out["r"], rail_under, 14.0)
     return out
 
 
@@ -498,8 +587,10 @@ def cross(a, b, c, d):  # where segments ab and cd cross, as a fraction along ab
     return t if 0 < t < 1 and 0 < u < 1 else None
 
 
-def bridge_untagged(roads, rivers, half=8.0):
-    """A road crossing a river without a bridge tag is a mapping gap: cut a bridge run of +-half metres out of it."""
+def bridge_untagged(roads, rivers, half=8.0, kind="bridge"):
+    """A road crossing a river without a bridge tag is a mapping gap: cut a bridge run of +-half metres out of it.
+    And where the railway's own bridge goes over a road (kind "tunnel"), the road dips under: as a level crossing it had a step of 2.5 m (Nybro).
+    shortcut: each crossing is cut by itself, so two tracks on a bridge of their own each give runs that overlap. When such a place is built: one run for hits nearer than 2 half"""
     out = []
     for e in roads:
         if e[3]: out.append(e); continue
@@ -513,46 +604,63 @@ def bridge_untagged(roads, rivers, half=8.0):
                 p0 = [round(a[0] + (b[0] - a[0]) * k0, 1), round(a[1] + (b[1] - a[1]) * k0, 1)]
                 p1 = [round(a[0] + (b[0] - a[0]) * k1, 1), round(a[1] + (b[1] - a[1]) * k1, 1)]
                 cur.append(p0)
-                if len(cur) > 1: out.append([e[0], cur, e[2], ""] + e[4:])
-                out.append([e[0], [p0, p1], e[2], "bridge"] + e[4:])
+                if any(q != cur[0] for q in cur): out.append([e[0], cur, e[2], ""] + e[4:])
+                out.append([e[0], [p0, p1], e[2], kind] + e[4:])
                 cur = [p1]
             cur.append(b)
-        if len(cur) > 1: out.append([e[0], cur, e[2], ""] + e[4:])
+        if any(q != cur[0] for q in cur): out.append([e[0], cur, e[2], ""] + e[4:])
     return out
 
 
 assert [r[3] for r in bridge_untagged([["residential", [[0, -20], [0, 20]], "", "", ""]], [[[-10, 0], [10, 0]]])] == ["", "bridge", ""]
+assert [r[3] for r in bridge_untagged([["residential", [[0, 0], [0, 20]], "", "", ""]], [[[-10, 1], [10, 1]]])] == ["bridge", ""], "a stump of no length made the road beside it lie at no height at all (Värnamo)"
 
 
 BASE = json.load(open(f"data/{'moheda' if AREA in ROAD or AREA in PARTS else AREA}.json"))["height"]["base_masl"] if TILE != (0, 0) or AREA in ROAD or AREA in PARTS else None  # a further tile shares the first one's zero
 LM_CREDIT = "; building types, and buildings OSM lacks: Byggnader © Lantmäteriet, CC-BY-4.0"
 OSM_ONLY = "--osm-only" in sys.argv  # map data afresh, the ground and land cover kept from data/<area>.json (no Lantmäteriet or NMD calls)
 TRANSIT = "--transit" in sys.argv  # only the bus stops and lines afresh, written into data/<area>.json as it is (the rest of the world unchanged)
-if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country round the roads Växjö-Moheda-Vrigstad-Jönköping, where no square is built: roughly, in Moheda's metres
+if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country round the roads between Kalmar, Växjö, Moheda, Värnamo, Vrigstad and Jönköping, where no square is built: roughly, in Moheda's metres
     import base64, numpy as np, lantmateriet as lm
-    X0, Z0, STEP_, W, H = -16000, -53000, 50, 720, 1400
-    # The road is put together of stretches (road_seams.py PARTS): by it the map shows exactly those, cut where they are; further out the country between them is pressed together evenly, so that lakes and roads there stay whole
-    home = {t: ((AREAS[t][1] - LON0) * KX, -(AREAS[t][0] - LAT0) * KY) for t in ("moheda", "vrigstad", "jonkoping", "vaxjo")}  # each town's real place in Moheda's metres
-    by = np.array([(p[1][0] - home[p[2]][0], p[1][1] - home[p[2]][1]) for p in PARTS.values()], float)
-    line = np.array([p[0] for p in list(PARTS.values())[1:]], float)
-    knots = np.r_[SQUARES["vaxjo"][1], line, SQUARES["jonkoping"][1]][::-1]
-    mean = np.vstack([by[0], (by[1:] + by[:-1]) / 2, by[-1]])[::-1]
-    def off(x, z): return np.min([np.maximum(abs(x - X), abs(z - Z)) - ROAD_HALF for X, Z, _ in SQUARES.values()], 0)  # how far outside the squares
-    def back(x, z):  # from a point on the map to where it really lies
-        w = np.clip((off(x, z) - 110) / 2100, 0, 1)
-        w = w * w * (3 - 2 * w)
-        own = by[(z[..., None] < line).sum(-1)]
+    X0, Z0, STEP_, W, H = -21000, -53000, 50, 1500, 1700
+    FOLDER = sys.argv[-1]
+    # The road is put together of stretches (road_seams.py PARTS): by it the map shows exactly those, cut where they are; further out the country between them is pressed together evenly, so that lakes and roads there stay whole.
+    # Not past Växjö: the stretches there are moved so differently (up to 22 km) that the country would fold over itself. There it lies as it is, cut from side to side
+    home = {t: ((AREAS[t][1] - LON0) * KX, -(AREAS[t][0] - LAT0) * KY) for t in ("moheda", "vrigstad", "jonkoping", "vaxjo", "kalmar", "varnamo")}  # each town's real place in Moheda's metres
+    def chain(names, a, b):  # the stretches of a road one after the other from a to b: how far each is moved, where one goes over into the next, and the same evened out
+        by = np.array([(p[1][0] - home[p[2]][0], p[1][1] - home[p[2]][1]) for p in (PARTS[n] for n in names)], float)
+        line = np.array([PARTS[n][0] for n in names[1:]], float)
+        return by, line, np.r_[a, line, b][::-1], np.vstack([by[0], (by[1:] + by[:-1]) / 2, by[-1]])[::-1]
+    by, line, knots, mean = chain([n for n in PARTS if n[:4] in ("sout", "part", "nort")], SQUARES["vaxjo"][1], SQUARES["jonkoping"][1])  # by z
+    by_e, line_e, _, _ = chain(EAST, -SQUARES["vaxjo"][0], -SQUARES["kalmar"][0])  # and past Växjö by -x
+    BEYOND = SQUARES["vaxjo"][0] + 1300
+    def off(x, z): return functools.reduce(np.minimum, (np.maximum(abs(x - X), abs(z - Z)) - ROAD_HALF for X, Z, _ in SQUARES.values()))  # how far outside the squares
+    # Nor west of Moheda, where the road turns twice: Alvesta south of the cut in road 126, and all past the one in road 27, each as it is
+    WESTWARD = [(np.subtract(PARTS[n][1], home[PARTS[n][2]]), there) for n, there in (("west0", lambda x, z: (x < -PARTS["west1"][0]) & (z > -19000)),
+        ("alve0", lambda x, z: (x >= -PARTS["west1"][0]) & (x < 3800) & (z > PARTS["alve1"][0])))]
+    def pressed(x, z):  # from a point on the map to where it really lies
+        w, e = np.clip((off(x, z) - 110) / 2100, 0, 1), np.clip((x - BEYOND) / 3000, 0, 1)  # over before the first join
+        w = w * w * (3 - 2 * w) * (1 - e * e * (3 - 2 * e))
+        own = np.where((x > BEYOND)[..., None], by_e[(-x[..., None] < line_e).sum(-1)], by[(z[..., None] < line).sum(-1)])
         return [v - own[..., k] * (1 - w) - np.interp(z, knots, mean[:, k]) * w for k, v in enumerate((x, z))]
-    def onto(p):  # and the other way: a way, in the parts of it that are left
+    def back(x, z):
+        out = pressed(x, z)
+        for far, there in WESTWARD: out = [np.where(there(x, z), v - far[k], o) for k, (v, o) in enumerate(zip((x, z), out))]
+        return out
+    def onto(p, k):  # and the other way: a way, in the parts of it that are left; k: which way the country is cut there, 1 by z and 0, past Växjö, by x; or a part of WESTWARD
         n = [max(1, math.ceil(math.dist(a, b) / 40)) for a, b in zip(p, p[1:])]
         q = np.array([[u + (v - u) * k / m for u, v in zip(a, b)] for a, b, m in zip(p, p[1:], n) for k in range(m)] + [p[-1]])
-        lo, hi, x = np.full(len(q), -60000.0), np.full(len(q), 20000.0), q[:, 0].copy()
+        if not isinstance(k, int): return pieces((q + k[0]).T, k[1](*(q + k[0]).T))
+        lo, hi, at = np.full(len(q), -60000.0), np.full(len(q), 60000.0), q.T.copy()
         for _ in range(40):
-            z = (lo + hi) / 2
-            for _ in range(3): x = x + q[:, 0] - back(x, z)[0]
-            up = back(x, z)[1] > q[:, 1]
-            lo, hi = np.where(up, lo, z), np.where(up, z, hi)
-        there = np.hypot(*(np.array(back(x, z)) - q.T)) < 60
+            at[k] = (lo + hi) / 2
+            for _ in range(3): at[1 - k] += q[:, 1 - k] - pressed(*at)[1 - k]
+            up = pressed(*at)[k] > q[:, k]
+            lo, hi = np.where(up, lo, at[k]), np.where(up, at[k], hi)
+        x, z = at
+        return pieces(at, (np.hypot(*(np.array(pressed(x, z)) - q.T)) < 60) & ((x > BEYOND - 60) if k == 0 else (x < BEYOND + 60)) & ~np.any([there(x, z) for _, there in WESTWARD], 0))
+    def pieces(at, there):
+        x, z = at
         out, cur = [], []
         for ok, c in zip(there, np.c_[x, z].tolist()):
             if ok and cur and math.dist(cur[-1], c) > (200 if off(*c) < 210 else 1500): out.append(cur); cur = []
@@ -568,8 +676,7 @@ if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country
     near = off(xs, zs) < 5200  # nearer the road only
     rx, rz = (v[near] for v in back(xs, zs))
     for i, j in sorted(set(zip(np.floor((LON0 + rx / KX) * 20).astype(int).tolist(), np.floor((LAT0 - rz / KY) * 20).astype(int).tolist()))):
-        boxes = [(i / 20 + a / 40, j / 20 + b / 40) for a in (0, 1) for b in (0, 1)]  # quarters: a whole one in a city has more than the API gives at once
-        root = [e for lon, lat in boxes for e in ET.fromstring(fetch(f"https://api.openstreetmap.org/api/0.6/map?bbox={lon:.3f},{lat:.3f},{lon + .025:.3f},{lat + .025:.3f}"))]
+        root = [e for q in osm_box(FOLDER, i, j) for e in q]
         at = {n.get("id"): ((float(n.get("lon")) - LON0) * KX, -(float(n.get("lat")) - LAT0) * KY) for n in root if n.tag == "node"}
         for w in root:
             if w.tag != "way": continue
@@ -584,8 +691,10 @@ if "--overview" in sys.argv:  # what the paper map (map.gd) shows of the country
         k = max(range(len(d)), key=d.__getitem__) + 1
         return thin(p[:k + 1], tol)[:-1] + thin(p[k:], tol) if d[k - 1] > tol else [p[0], p[-1]]
     from road_join import rounded
-    laid = [(k, ref, q) for k, ref, p in ways.values() for q in onto(p)]
-    for part, p in RAIL.items():  # the railway where it was drawn by hand: from its end at the line to where the real one goes on
+    laid = [(k, ref, q) for k, ref, p in ways.values() for axis in (0, 1, *WESTWARD) for q in onto(p, axis)]
+    for part, p in RAIL.items():
+        if part in EAST: continue  # shortcut: two loose ends by Hovmantorp on the paper map, until someone misses them
+        # the railway where it was drawn by hand: from its end at the line to where the real one goes on
         z = PARTS[part][0]
         x = min((q[i] for k, _, q in laid if k == "rail" for i in (0, -1)), key=lambda e: abs(e[1] - z) + abs(e[0] - p[0][0]))
         laid = [(k, ref, q) for k, ref, r in laid for q in ([[e for e in r if not p[-1][1] < e[1] < z - 10]] if k == "rail" else [r])]

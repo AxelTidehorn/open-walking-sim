@@ -26,7 +26,7 @@ from shapely.strtree import STRtree
 from skimage.graph import MCP_Geometric
 from skimage.morphology import skeletonize
 import lantmateriet as lm
-from road_seams import JONKOPING_AT, VAXJO_AT, VRIGSTAD_AT
+from road_seams import JONKOPING_AT, KALMAR_AT, VARNAMO_AT, VAXJO_AT, VRIGSTAD_AT
 
 # Places in the game, now or later: longitude, latitude. The first is the map's zero
 TOWNS = {"Moheda": (14.57281, 57.00436), "Vrigstad": (14.47413, 57.35462), "Växjö": (14.806, 56.879), "Jönköping": (14.162, 57.782), "Göteborg": (11.967, 57.709),
@@ -48,7 +48,7 @@ GATES = {"Abisko": (18.78, 68.35), "Nikkaluokta": (19.01, 67.85), "Kvikkjokk": (
     "Riksgränsen": (18.13, 68.43), "Storlien": (12.10, 63.32), "Storulvån": (12.37, 63.17), "Grövelsjön": (12.31, 62.10)}  # where a road reaches them
 CORE = 2.0  # km round each place left as it is
 BUILT = {"Moheda": (0.0, 0.0), "Vrigstad": tuple(v / 1000 * s for v, s in zip(VRIGSTAD_AT, (1, -1))), "Jönköping": tuple(v / 1000 * s for v, s in zip(JONKOPING_AT, (1, -1))),
-    "Växjö": tuple(v / 1000 * s for v, s in zip(VAXJO_AT, (1, -1)))}  # km east and north: where a road is built the places stand fast, and the rest of the country gives way
+    "Växjö": tuple(v / 1000 * s for v, s in zip(VAXJO_AT, (1, -1))), "Kalmar": tuple(v / 1000 * s for v, s in zip(KALMAR_AT, (1, -1))), "Värnamo": tuple(v / 1000 * s for v, s in zip(VARNAMO_AT, (1, -1)))}  # km east and north: where a road is built the places stand fast, and the rest of the country gives way
 def reach(d): return np.minimum(d, 8.0 * d ** .3)  # km in the game between two neighbours d km apart: 30 -> 22, 100 -> 32, 250 -> 42
 SHAPE = .02  # how much the land between resists being pressed out of shape
 GRID = 30.0  # km between the free points there
@@ -305,6 +305,31 @@ def lines(folder, ids, key):  # OSM relations -> their ways, in SWEREF km
     return [np.array(LineString(l).simplify(.02).coords) for l in out.values()]
 
 
+def whole(ls, ends=(0, -1), shut=lambda p: False):
+    """OSM's relations leave a way out here and there: a loose end of a part that hangs by itself goes straight on to the nearest other part within 5 km.
+    ends: which of a way's ends may (a river's lower one only: its upper one is a spring); shut(p): one that is where it should be, in a lake or the sea."""
+    L = [LineString(l) for l in ls]
+    T, par = STRtree(L), list(range(len(L)))
+    def root(a):
+        while par[a] != a: par[a] = a = par[par[a]]
+        return a
+    for a, b in T.query(L, "dwithin", .03).T: par[root(a)] = root(b)
+    part, size = [root(i) for i in range(len(L))], collections.Counter()
+    for i, k in enumerate(part): size[k] += L[i].length
+    main, loose, new = size.most_common(1)[0][0] if len(ends) > 1 else None, [], []
+    for i, z in [(i, z) for i in range(len(L)) if part[i] != main for z in ends]:
+        p = Point(L[i].coords[z])
+        if shut(p) or any(j != i for j in T.query(p, "dwithin", .03)): continue
+        loose += sorted((L[j].distance(p), p.coords[0], j) for j in T.query(p, "dwithin", 5) if part[j] != part[i])[:1]
+    for d, p, j in sorted(loose):
+        if all(q.distance(Point(p)) > d for q in new): new.append(LineString([p, L[j].interpolate(L[j].project(Point(p)))]))  # not where one could as well go by a gap already closed
+    print(f"gaps closed: {len(new)}, {sum(q.length for q in new):.1f} km")
+    return ls + [np.array(q.coords) for q in new]
+
+
+assert len(whole([np.array(l, float) for l in ([[0, 0], [20, 0]], [[21, 0], [24, 0]], [[40, 0], [41, 0]])])) == 4  # one gap is closed, the far piece is left
+
+
 # ---------- the country, pressed together ----------
 def press():
     """The net of triangles: src (SWEREF km) and dst (the game's km east and north of Moheda) for the same points."""
@@ -461,6 +486,10 @@ def pick(net, X):
         if None in r or min(sum(length(net[j][2]) for j in q) for q in r) > 40: print(f"left out: {length(l):.1f} km of E road that joins nothing"); continue
         for j in {i, *r[0], *(r[1] if length(l) > 5 else [])}: take(j)
     assert len({root(net[i][1][0]) for i in keep}) == 1 and all(root("P" + n) == root("PMoheda") for n in N), "the roads do not all join"
+    while ends := collections.Counter(n for i in keep for n in net[i][1]):  # a few hundred metres to nowhere, left of an interchange
+        stub = {i for i in keep if length(net[i][2]) < 1 and any(ends[n] == 1 and n[0] != "P" for n in net[i][1])}
+        if not stub: break
+        keep -= stub
     return keep, way
 
 
@@ -490,15 +519,18 @@ def main():
     keep, way = pick(net, X)
     lakes, land = water(folder)
     line = lambda ls: [q for l in ls if len(q := f.line(l)) > 1]
-    rail, river = line(lines(folder, RAILWAYS, "railway")), line(lines(folder, RIVERS, "waterway"))
+    wet = STRtree([Polygon(l).buffer(0) for l in lakes] + [Polygon(l).exterior for l in land])
+    rail, river = line(whole(lines(folder, RAILWAYS, "railway"))), line(whole(lines(folder, RIVERS, "waterway"), (-1,), lambda p: len(wet.query(p, "dwithin", .3)) > 0))
     trees = [STRtree([LineString(l) for l in ls]) for ls in (rail, river)]
     roads, weaker = {}, 0
-    for i in sorted(keep):  # as soft as its class wants, but over the same railways and rivers
+    lake = STRtree([Polygon(q).buffer(0) for l in lakes if len(q := f.line(np.vstack([l, l[:1]]))) > 3])
+    def in_lake(p): return sum(LineString(p).intersection(lake.geometries[j]).length for j in lake.query(LineString(p), "intersects"))  # a bank or a bridge, mostly
+    for i in sorted(keep):  # as soft as its class wants, but over the same railways and rivers, and no further out in a lake
         p, k = f.line(net[i][2]), net[i][0]
-        was = crossings(p, *trees)
+        was, water_was = crossings(p, *trees), in_lake(p)
         for share in (1, .6, .35, .2, .1, 0):
             roads[i] = ease(p, BEND[k] * share)
-            if crossings(roads[i], *trees) == was: break
+            if crossings(roads[i], *trees) == was and in_lake(roads[i]) < water_was + .1: break
         weaker += share < 1
     ends = collections.defaultdict(list)
     for i, r in roads.items(): ends[net[i][1][0]].append(r[0]); ends[net[i][1][1]].append(r[-1])

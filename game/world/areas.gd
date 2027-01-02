@@ -4,12 +4,14 @@
 class_name Areas
 extends RefCounted
 
-const ORDER := ["moheda", "vrigstad", "jonkoping", "vaxjo", "jokkmokk", "salka"]
+const ORDER := ["moheda", "vrigstad", "jonkoping", "vaxjo", "kalmar", "varnamo", "jokkmokk", "salka"]
 const ALL := {
 	moheda = {name = "Moheda", sub = "Småland · småstad", lat = 57.00436, lon = 14.57281, people = 2000, haze = 1.0, fjall = false},
 	vrigstad = {name = "Vrigstad", sub = "Småland · by", lat = 57.35462, lon = 14.47413, people = 1500, haze = 1.0, fjall = false},
 	jonkoping = {name = "Jönköping", sub = "Småland · stad vid Vättern", lat = 57.779, lon = 14.167, people = 100000, haze = 1.0, fjall = false},
 	vaxjo = {name = "Växjö", sub = "Småland · stad vid Växjösjön", lat = 56.8804, lon = 14.8054, people = 72000, haze = 1.0, fjall = false},
+	kalmar = {name = "Kalmar", sub = "Småland · stad vid Kalmarsund", lat = 56.6625, lon = 16.3590, people = 41000, haze = 1.0, fjall = false},
+	varnamo = {name = "Värnamo", sub = "Småland · stad vid Lagan", lat = 57.1850, lon = 14.0410, people = 20000, haze = 1.0, fjall = false},
 	jokkmokk = {name = "Jokkmokk", sub = "Norrbotten · småstad", lat = 66.60585, lon = 19.83793, people = 2700, haze = 1.0, fjall = false},
 	bracke = {name = "Bräcke", sub = "Jämtland · småort", lat = 62.7515, lon = 15.4200, people = 1400, haze = 1.0, fjall = false},  # held out: built only to test the generator on data it was never tuned on; not in ORDER (the menu)
 	salka = {name = "Sälka", sub = "Kungsleden · fjället", lat = 67.9462, lon = 18.2820, haze = 12.0, fjall = true, tiles = [[0, 0], [0, -1]]},  # tiles: data/salka.json, then salka_0_-1.json (2.4 km north, towards Tjäktjapasset)
@@ -49,18 +51,54 @@ const ROADS := [
 		["vx05", Vector2i(2, 3), 1290.0, 9310.0, 7060.0, 0.0],
 		["vx06", Vector2i(2, 4), 1290.0, 9280.0, 9640.0, 0.0],
 		["vx07", Vector2i(3, 4), 1290.0, 11860.0, 10230.0, 0.0],
-		["vaxjo", Vector2i(4, 4), 1300.0, 14450.0, 10940.0, 4.7]],
+		["vaxjo", Vector2i(4, 4), 1300.0, 14450.0, 10940.0, 4.7],
+		["vk01", Vector2i(5, 4), 1290.0, 17040.0, 10710.0, 0.0],  # and on east, to Kalmar
+		["vk02", Vector2i(6, 4), 1290.0, 19620.0, 11510.0, 0.0],
+		["vk03", Vector2i(7, 5), 1290.0, 22200.0, 12740.0, 0.0],
+		["vk04", Vector2i(8, 5), 1290.0, 24780.0, 12920.0, 0.0],
+		["vk05", Vector2i(8, 6), 1290.0, 24780.0, 15500.0, 0.0],
+		["vk06", Vector2i(8, 7), 1290.0, 24780.0, 18080.0, 0.0],
+		["vk07", Vector2i(9, 7), 1290.0, 27360.0, 18160.0, 0.0],
+		["vk08", Vector2i(10, 8), 1290.0, 29940.0, 18940.0, 0.0],
+		["vk09", Vector2i(11, 8), 1290.0, 32520.0, 19340.0, 0.0],
+		["vk10", Vector2i(12, 8), 1290.0, 35100.0, 18490.0, 0.0],
+		["vk11", Vector2i(13, 8), 1290.0, 37680.0, 18140.0, 0.0],
+		["vk12", Vector2i(13, 7), 1290.0, 37680.0, 15560.0, 0.0],
+		["vk13", Vector2i(14, 8), 1290.0, 40260.0, 18570.0, 0.0],
+		["vk14", Vector2i(15, 8), 1290.0, 42840.0, 19240.0, 0.0],
+		["vk15", Vector2i(16, 8), 1290.0, 45420.0, 19870.0, 0.0],
+		["vk16", Vector2i(17, 8), 1290.0, 48000.0, 19350.0, 0.0],
+		["kalmar", Vector2i(18, 8), 1300.0, 50590.0, 20290.0, -5.4],
+		["vn01", Vector2i(-1, 1), 1290.0, -630.0, 2590.0, 0.0],  # and west, to Värnamo: Alvesta first
+		["vn02", Vector2i(-1, 2), 1290.0, -630.0, 5170.0, 0.0],
+		["vn03", Vector2i(-1, 3), 1290.0, -630.0, 7750.0, 0.0],
+		["vn04", Vector2i(-1, 4), 1290.0, -630.0, 10330.0, 0.0],
+		["vn05", Vector2i(-2, 2), 1290.0, -3210.0, 6100.0, 0.0],
+		["vn06", Vector2i(-3, 2), 1290.0, -5790.0, 4900.0, -49.8],
+		["vn07", Vector2i(-3, 1), 1290.0, -5160.0, 2320.0, -49.8],
+		["vn08", Vector2i(-4, 1), 1290.0, -7740.0, 2320.0, -49.8],
+		["vn09", Vector2i(-4, 0), 1290.0, -8700.0, -260.0, -49.8],
+		["vn10", Vector2i(-5, -1), 1290.0, -9800.0, -2840.0, -49.8],
+		["vn11", Vector2i(-5, -2), 1290.0, -9790.0, -5420.0, -49.8],
+		["vn12", Vector2i(-6, -2), 1290.0, -12370.0, -5420.0, -49.8],
+		["vn13", Vector2i(-6, -3), 1290.0, -12370.0, -8000.0, -49.8],
+		["vn14", Vector2i(-7, -3), 1290.0, -14950.0, -8000.0, -49.8],
+		["vn15", Vector2i(-7, -4), 1290.0, -14950.0, -10580.0, -49.8],
+		["vn16", Vector2i(-8, -4), 1290.0, -17530.0, -10580.0, -49.8],
+		["varnamo", Vector2i(-8, -5), 1300.0, -17730.0, -13170.0, -56.4]],
 ]
 
 
 # Places by such a road that one does not start in, from OSM: the name on the map and where, in the first one's metres
 const NAMES := {Torpsbruk = Vector2(-109, -3318), Lidnäs = Vector2(1827, -7210), "Stora Målen" = Vector2(3108, -8360), Lammhult = Vector2(1330, -14389), Föreberg = Vector2(-754, -16881), "Nya Hjälmseryd" = Vector2(-308, -17882),
 	Svenarum = Vector2(-4448, -27470), Hok = Vector2(-7032, -32740), Odensjö = Vector2(-6668, -36855), Råslätt = Vector2(-8048, -40398), Ljungarum = Vector2(-6418, -42211),
-	Sunnanåkra = Vector2(5210, 1774), Ör = Vector2(5989, 1153), Öjaby = Vector2(10380, 8400), Räppe = Vector2(10190, 9995), Bergsnäs = Vector2(11270, 10480)}
+	Sunnanåkra = Vector2(5210, 1774), Ör = Vector2(5989, 1153), Öjaby = Vector2(10380, 8400), Räppe = Vector2(10190, 9995), Bergsnäs = Vector2(11270, 10480),
+	Hovmantorp = Vector2(20610, 12708), Lessebo = Vector2(25238, 16226), "Boda glasbruk" = Vector2(27664, 17106), Örsjö = Vector2(31929, 20204), Nybro = Vector2(37928, 17022), Smedby = Vector2(43082, 18399),
+	Alvesta = Vector2(-421, 8643), Horda = Vector2(-4626, 3149), Bor = Vector2(-10162, -5171)}
 
 
 # Signposts along a road: [kind, x, z a little way out on the arm it points down, text] ("way" blue, "local" white). The names are NVDB's (layer Vagvisning,
-# 2026-12-26) for the side roads; along the road itself they say Växjö, Moheda, Vrigstad and Jönköping, not Alvesta, which one cannot get to.
+# 2026-12-26) for the side roads; along the road itself they say Kalmar, Växjö, Moheda, Alvesta, Värnamo, Vrigstad and Jönköping.
 const SIGNPOSTS := {
 	moheda = [["way", -14, 254, "Vrigstad"], ["way", 24, 276, "Växjö"]],
 	mv05 = [["way", 604, 795, "Vrigstad"], ["way", 575, 833, "Moheda"]],  # where road 126 comes out on road 30
@@ -72,7 +110,17 @@ const SIGNPOSTS := {
 	vx03 = [["way", -765, -708, "Moheda"], ["way", -725, -713, "Växjö"]],  # Ör, where county road 738 meets road 30
 	vx06 = [["way", 615, -339, "Växjö"], ["way", 815, -419, "Moheda"]],  # Räppe, where road 30 meets the motorway 25/27
 	vx07 = [["way", 116, 770, "Moheda"], ["way", 187, 810, "Växjö"]],  # and where that lets one off into town
-	vaxjo = [["way", -1025, 180, "Moheda"], ["way", -399, 148, "Moheda"]],
+	vaxjo = [["way", -1025, 180, "Moheda"], ["way", -399, 148, "Moheda"], ["way", 1112, -8, "Kalmar"]],
+	vk01 = [["way", -888, 226, "Kalmar"], ["way", -827, 78, "Växjö"], ["way", -950, 122, "Växjö"], ["way", -965, 221, "Växjö"]],  # the roundabouts where road 25 passes the town
+	vk02 = [["way", 8, 370, "Kalmar"], ["way", -36, 330, "Växjö"], ["local", -36, 363, "Hovmantorp"]],
+	vk05 = [["way", 448, 780, "Kalmar"], ["way", 441, 732, "Växjö"]],  # Lessebo, where the road turns south
+	vk11 = [["local", -1196, 627, "Nybro"]],
+	kalmar = [["way", -1212, -119, "Växjö"]],
+	vn02 = [["way", 474, 838, "Moheda"], ["way", 416, 842, "Värnamo"], ["way", 360, 1122, "Alvesta"], ["way", 392, 1079, "Växjö"]],  # where road 126 meets 25 and 27
+	vn05 = [["way", -679, 790, "Värnamo"], ["way", -572, 836, "Alvesta"]],
+	vn11 = [["way", -299, 203, "Värnamo"], ["way", -281, 255, "Växjö"], ["local", -260, 226, "Gällaryd"]],  # Bor
+	vn15 = [["way", -586, -171, "Växjö"], ["way", -636, -203, "Värnamo"]],
+	vn16 = [["way", 1205, -665, "Värnamo"], ["way", 1080, -842, "Värnamo"], ["way", 1147, -582, "Växjö"]],  # where one turns off road 27 into the town
 }
 
 

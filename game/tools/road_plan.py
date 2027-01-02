@@ -7,9 +7,9 @@ small roads at the line, where the ground lies differently, and where the land c
 exactly so much that whole squares are left comes out of dynamic programming; a leg with one end free (moheda) just gets the best single cuts listed.
 shortcut: the road has to run mostly south to north and cross each line once, and which places to keep is written here; turn the axes for a cut in a road east-west (of Moheda-Växjö only road 30, north-south, is looked at).
 
-Usage (from game/, needs numpy): python3 tools/road_plan.py <vrigstad|jonkoping|moheda: which leg> <folder for downloads, one for each> [rows of squares left]       some minutes the first time, then under one
+Usage (from game/, needs numpy): python3 tools/road_plan.py <a leg in LEGS> <folder for downloads, one for each> [rows of squares left]       some minutes the first time, then under one
 """
-import collections, glob, heapq, math, os, sys, time
+import collections, heapq, math, os, sys
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -23,8 +23,18 @@ LEGS = {
     "jonkoping": ("vrigstad", 8, 170, (0, -600), (-19000, -45650), -1340, (380, -45620), [(-19000, -46500), (-17300, -30300), (-11700, -17500), (-9000, -10000), (0, 0)],
         # the road leaves Vrigstad to the west, so the first square lies there. Where 127 turns off, Svenarum, Hok, the lake north of it, where 30 meets the E4, Jönköping's south side
         [(-1340, -1700, 1000), (-12000, -13300, 600), (-16700, -19000, 1000), (-20500, -21500, 150), (-29000, -31500, 1000), (-42800, -45620, 1000)]),
+    # road 25 runs east, so this leg is looked at with the map turned a quarter (TURN): x is the real z, z the real -x
+    "kalmar": ("vaxjo", 13, 170, (0, 0), (23080, -93500), -1340, (-1300, -93265), [(22900, -94500), (23764, -89402), (20235, -78934), (16519, -68401), (18990, -57904), (15843, -42865), (16627, -31128), (11121, -26741), (9483, -19226), (1141, -11363), (576, -7488), (155, 0)],
+        # Växjö's east side, Furuby, Hovmantorp, Lessebo, Eriksmåla, Boda glasbruk, Nybro, Trekanten, Smedby and the E22
+        [(-1340, -2500, 1000), (-13000, -14500, 60), (-19000, -21400, 1000), (-27300, -29400, 1000), (-40000, -41400, 60), (-52200, -53900, 800), (-65800, -69600, 1000), (-79000, -80400, 60), (-86200, -87900, 500), (-90500, -93265, 1000)]),
     "moheda": ("moheda", 0, 200, (9525, 11700), (8398, 3300), 11600, None, [(0, 0), (14324, 14600)], []),  # from Växjö, road 30 between Öjaby and Ör; the rest of the way stays whole
+    # to Värnamo, one cut in each: road 126 north of Alvesta, and road 27 from west of the town to past Rydaholm (turned). Together they are to move Värnamo some 15 km east, or the E4 could not be built on to Stigamo.
+    # Chosen from the list by hand, for that, for the railway by 126 and to keep the two cuts out of each other's squares
+    "alvesta": ("moheda", 0, 200, (-1041, 11221), (-318, 2531), 8900, None, [(-600, 1400), (-800, 11300)], []),
+    "rydaholm": ("moheda", 0, 200, (-3276, 19635), (9119, 334), 18500, None, [(9119, 300), (9060, 1700), (9952, 5186), (11022, 7367), (8243, 10420), (4875, 13855), (2933, 16035), (554, 17760), (-2400, 19176)], []),
 }
+TURN = sys.argv[1] in ("kalmar", "rydaholm")
+def real(x, z): return (-z, x) if TURN else (x, z)
 BASE, ROWS, LIMIT, FROM, TO, FIRST, EDGE, LINE, KEEP = LEGS[sys.argv[1]]
 folder, ROWS = sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else ROWS
 sys.argv = [sys.argv[0], BASE]
@@ -40,20 +50,13 @@ THING = dict(road=9, small=5, path=1.5, water=60, stream=7, lake=8)
 
 def ways_along():
     os.makedirs(folder, exist_ok=True)
-    def box(i, j):
-        p = f"{folder}/{i}_{j}.xml"
-        if not os.path.exists(p):
-            for k in range(4):  # in quarters: a town's box holds more than the server gives out at once
-                a, b = i / 20 + k % 2 / 40, j / 20 + k // 2 / 40
-                d = fetch(f"https://api.openstreetmap.org/api/0.6/map?bbox={a:.3f},{b:.3f},{a + .025:.3f},{b + .025:.3f}")
-                with open(p if k == 3 else f"{folder}/{i}_{j}_{k}.xml", "wb") as f: f.write(d)
     road = [(np.interp(z, *zip(*[(b, a) for a, b in LINE])), z) for z in range(LINE[0][1] + 220, LINE[-1][1] + 1, 500)]
-    want = {(math.floor((LON0 + (x + dx) / KX) * 20), math.floor((LAT0 - z / KY) * 20)) for x, z in road for dx in (-WIDE - 1000, 0, WIDE + 1000)}
-    with ThreadPoolExecutor(2) as pool: list(pool.map(lambda b: box(*b), sorted(want)))
+    want = {(math.floor((LON0 + a / KX) * 20), math.floor((LAT0 - b / KY) * 20)) for x, z in road for dx in (-WIDE - 1000, 0, WIDE + 1000) for a, b in [real(x + dx, z)]}
     at, ways = {}, {}
-    for p in glob.glob(f"{folder}/*.xml"):
-        t = ET.parse(p).getroot()
-        for n in t.iter("node"): at[n.get("id")] = ((float(n.get("lon")) - LON0) * KX, -(float(n.get("lat")) - LAT0) * KY)
+    for t in (t for b in sorted(want) for t in osm_box(folder, *b)):
+        for n in t.iter("node"):
+            e, s = (float(n.get("lon")) - LON0) * KX, -(float(n.get("lat")) - LAT0) * KY
+            at[n.get("id")] = (s, -e) if TURN else (e, s)
         for w in t.iter("way"):
             g = {q.get("k"): q.get("v") for q in w.findall("tag")}
             if g.keys() & {"highway", "railway", "waterway", "natural", "building"}: ways[w.get("id")] = (g, [q.get("ref") for q in w.findall("nd")])
@@ -88,17 +91,18 @@ def the_road(at, ways):  # the shortest way along the big roads, a point every 5
 def main():
     at, ways = ways_along()
     P, broad, mine = the_road(at, ways)
-    zs = np.arange(FIRST, TO[1] - 1, -STEP20)
+    zs = np.arange(FIRST, max(TO[1] - 1, P[-1, 1]), -STEP20)
     n = len(zs)
     hit = [np.nonzero((P[:-1, 1] >= z) != (P[1:, 1] >= z))[0] for z in zs]
-    assert all(len(h) == 1 for h in hit), f"the road goes back over the lines at z {[int(z) for z, h in zip(zs, hit) if len(h) != 1]}"
+    over_again = np.array([len(h) != 1 for h in hit])  # the road goes back over these lines: no join there
+    assert all(map(len, hit)) and over_again.mean() < .05, "the road does not run that way"
     hit = np.array([h[0] for h in hit])
     x = P[hit, 0]
     def heading(i): a, b = P[np.maximum(0, i - 30)], P[np.minimum(len(P) - 1, i + 30)]; return np.degrees(np.arctan2(b[:, 0] - a[:, 0], a[:, 1] - b[:, 1]))
     head = heading(hit)
     winds = abs(heading(np.maximum(hit - 60, 0)) - head) + abs(heading(np.minimum(hit + 60, len(P) - 1)) - head)
     u = np.arange(-1500, 1501, 20)
-    N, E = lm.sweref(*LL(x[:, None] + u - OX, np.repeat(zs[:, None].astype(float), len(u), 1) - OZ))
+    N, E = lm.sweref(*LL(*real(x[:, None] + u - OX, np.repeat(zs[:, None].astype(float), len(u), 1) - OZ)))
     if not os.path.exists(f"{folder}/ground.npy"):
         with ThreadPoolExecutor(4) as pool: h = np.vstack(list(pool.map(lambda a: lm.sample(N[a:a + 120], E[a:a + 120]), range(0, n, 120))))
         c = np.zeros(N.shape, int)
@@ -136,7 +140,7 @@ def main():
         near = abs(homes[abs(homes[:, 1] - zs[i]) < 130, 0] - x[i])
         own[i] = (45 * (1 - (kind[i][beside] == 1).mean()) + 12 * (1 - (kind[i] == 1) @ w) + 150 * ((kind[max(0, i - 10):i + 11] == 2).any(0) @ w) + .7 * winds[i] + 3 * max(0, abs(head[i]) - 50)
             + sum(6 if d < 250 else 2 if d < 700 else .5 for d in near if d < 1500))
-        shut[i] = any(k in ("lake", "water") and abs(d) < (350 if k == "lake" else 120) for l in over[max(0, i - 4):i + 5] for k, d, _ in l)
+        shut[i] = over_again[max(0, i - 15):i + 16].any() or any(k in ("lake", "water") and abs(d) < (350 if k == "lake" else 120) for l in over[max(0, i - 4):i + 5] for k, d, _ in l)
     def things(i, j):
         cost = 0.0
         far = lambda d: math.exp(-abs(d) / 500)
