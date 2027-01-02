@@ -4,6 +4,23 @@ extends SceneTree
 
 func _initialize() -> void:
 	var ok := true
+	# A square hip comes to a point. Every roof covers the rectangle up to its gutters exactly once in plan.
+	for row in [[Region.OLD, 12, 8, 1, HouseRoof.BROKEN], [Region.MID, 10, 10, 2, HouseRoof.HIP], [Region.MID, 12, 9, 2, HouseRoof.HIP], [Region.LATE, 15, 8, 1, HouseRoof.LOW]]:
+		var kind := HouseRoof.villa(row[0], row[1], row[2], row[3], true, .1)
+		var g := WorldGenerator.new()
+		var P := func(x: float, z: float, h: float) -> Vector3: return Vector3(x, h, z)
+		var fc := {x = 0.0, z = 0.0, plinth = .45, trim = Color.WHITE, col = Color.RED}
+		var y := HouseRoof.villa_roof(g, kind, P, row[1] * .5, row[2] * .5, 3.0, 2.0, fc, Color.BLACK)
+		var v: PackedVector3Array = g.geo[g.ROOF][0]
+		var area := 0.0
+		var sound: bool = kind == row[4] and y < 3.0
+		for i in range(0, v.size(), 3):
+			var a := absf((v[i + 1] - v[i]).cross(v[i + 2] - v[i]).y) * .5
+			area += a
+			if a <= 0 or minf(v[i].y, minf(v[i + 1].y, v[i + 2].y)) < y - .001: sound = false
+		if not sound or not is_equal_approx(area, (row[1] + 2 * HouseRoof.EAVE) * (row[2] + 2 * HouseRoof.EAVE)):
+			print("FAIL villa roof ", row, " area ", area)
+			ok = false
 	# the roofs of an L, a T and a U: as many parts as they have wings, nothing over the open ground, one over a shallow step
 	for c in [[2, [0, 0, 12, 0, 12, 6, 6, 6, 6, 14, 0, 14]], [2, [0, 0, 14, 0, 14, 6, 10, 6, 10, 12, 4, 12, 4, 6, 0, 6]], [3, [0, 0, 16, 0, 16, 12, 11, 12, 11, 5, 5, 5, 5, 12, 0, 12]], [1, [0, 0, 9, 0, 9, 7, 5, 7, 5, 6.8, 0, 6.8]], [1, [0, 0, 12, 0, 12, 7, 10, 7, 10, 7.5, 0, 7.5]]]:
 		var p := PackedVector2Array()

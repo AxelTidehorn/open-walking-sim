@@ -1063,6 +1063,7 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 	var holes := []  # [floor, s, y0, y1, lit]
 	var n := maxi(1, roundi(len / 3))
 	var door_bay := n / 2 if door else -1
+	var villa: int = fc.get("villa", HouseRoof.GABLE)
 	if win:
 		for f in maxi(floors, up):
 			for i in n:
@@ -1137,6 +1138,13 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 		var s := (door_bay + .5) * len / n
 		panel.call(SOLID, trim, s, .6, 0, 2.3, .03)
 		panel.call(SOLID, fc.door, s, .48, 0, 2.15, .05)
+		if villa == HouseRoof.BROKEN:
+			for dx in [-.17, .17]: panel.call(WIN, Color("#cdc8bd", .55), s + dx, .14, 1.17, 1.93, .07)
+		elif villa == HouseRoof.HIP:
+			panel.call(WIN, Color("#cbd0d1", .55), s, .36, 1.54, 1.97, .07)
+		elif villa == HouseRoof.LOW:
+			panel.call(WIN, Color("#cbd0d1", .55), s + .28, .09, .47, 1.94, .07)
+		if villa != HouseRoof.GABLE: panel.call(SOLID, Color("#bbb9ad"), s - .32, .08, .99, 1.04, .09)
 	for h in holes:
 		var s: float = h[1]
 		var y0: float = h[2]
@@ -1180,8 +1188,10 @@ func _wall(a: Vector2, b: Vector2, floors: int, fc: Dictionary, win: bool, cx: f
 			open_wins.append(Vector3(at.call(s, 0, 0).x, at.call(s, 0, 0).z, lit))  # where, and its lit share: the room's lamps go on with it
 		if not h[5] or hk >= .6: panes.append([at.call(s, 0, y0), nrm, h[5], h[0], si])
 		if h[0] == 0: out.windows.append([at.call(s, 0, y0 + .6), atan2(nrm.y, nrm.x), roundf(lit * 255) / 255, h[5] and hk >= .6])  # and whether you see in over an empty sill (_sill). Ground floor: lit ones light the ground (world.gdshader); 8-bit like the glass alpha
-		panel.call(SOLID, trim, s, .035, y0, y1, .07)  # cross bars
-		panel.call(SOLID, trim, s, .5, y0 + .72, y0 + .78, .07)
+		panel.call(SOLID, trim, s + (.26 if villa == HouseRoof.LOW else 0.0), .035, y0, y1, .07)
+		if villa == HouseRoof.BROKEN:  # six panes in an older sash, two leaves on the post-war houses
+			for dy in [.41, .83]: panel.call(SOLID, trim, s, .5, y0 + dy - .02, y0 + dy + .02, .07)
+		elif villa == HouseRoof.GABLE: panel.call(SOLID, trim, s, .5, y0 + .72, y0 + .78, .07)
 		quad(SOLID, trim, at.call(s - .62, .03, y0 - .08), at.call(s + .62, .03, y0 - .08), at.call(s + .62, .16, y0 - .12), at.call(s - .62, .16, y0 - .12))  # sill
 		if fc.get("mexi", false): panel.call(WOOD, trim.lightened(.05), s, .6, y0 - .62, y0 - .13, .03)  # the brown panel under the window
 
@@ -1909,6 +1919,14 @@ func _buildings(D: Dictionary) -> void:
 			if radhus: gable = 0.0
 			var box70: bool = not painted and arche == "" and not mexi and not radhus and not church and floors == 1 and A >= 60 and A <= 170 and plain and _hash(hx, hz, 5) < (.25 if look.is_empty() else look.region.box[look.age])
 			var fronte: bool = arche == "" and not mexi and not radhus and not box70 and not church and floors == 1 and W >= 6.5 and plain and _hash(hx, hz, 6) < (.2 if look.is_empty() else Region.DORMER[look.age])
+			var villa := HouseRoof.GABLE
+			if e.size() > 3 and e[3] == "villa" and look.get("kind", "") == "house" and not (mexi or box70 or fronte or radhus or church) and own == null:
+				villa = HouseRoof.villa(look.age, L, W, floors, fc.cls == "wood", _hash(hx, hz, 162))
+				fc.villa = villa
+				if villa == HouseRoof.HIP: rise = W * .17
+				if villa == HouseRoof.LOW:
+					rise = W * .14
+					if not painted: fc.frame = Color("#593e2c")
 			if box70:
 				rise = 1.3
 				fc.col = Color("#6a4a34").lerp(Color("#7e5c40"), _hash(hx, hz, 2))
@@ -1920,7 +1938,7 @@ func _buildings(D: Dictionary) -> void:
 			# the older wooden house, by place: horizontal boards on some (rarely on the red ones), window frames in green, blue or
 			# brown on some, its roof red tile, black tile or sheet metal, and on some a gabled porch roof (farstukvist) over the door
 			var trad: bool = arche == "" and not mexi and not box70 and not radhus and not church and fh[1] == "wood" and fh[0] != "#78a6dc"
-			var kvist: bool = trad and plain and _hash(hx, hz, 26) < (.45 if look.is_empty() else Region.PORCH[look.age])
+			var kvist: bool = trad and plain and villa != HouseRoof.HIP and _hash(hx, hz, 26) < (.45 if look.is_empty() else Region.PORCH[look.age])
 			if trad:
 				if _hash(hx, hz, 27) < (.1 if fh[0] == "#8a3a30" else .45): fc.col.a = .5  # world.gdshader: horizontal boards
 				if fh[0] != "#8a3a30" and _hash(hx, hz, 28) < .35: fc.frame = Color(["#3e5a46", "#3a4e66", "#6a3a2a"][int(_hash(hx, hz, 29) * 3)])
@@ -1935,7 +1953,7 @@ func _buildings(D: Dictionary) -> void:
 			if not church:
 				roof.a -= .2 * _shabby(hx, hz)  # world.gdshader reads it off: tile 1 .. .8, sheet metal .5 .. .3
 				if arche == "": fc.col = _weathered(fc.col, _shabby(hx, hz))  # a chain keeps its shop painted
-			var o := .45
+			var o := HouseRoof.EAVE
 			var P := func(s: float, t: float, y: float) -> Vector3: return Vector3(cx + u.x * s + v.x * t, y + by, cz + u.y * s + v.y * t)
 			var G2 := func(s: float, t: float) -> Vector2: return Vector2(cx + u.x * s + v.x * t, cz + u.y * s + v.y * t)
 			var hl := L / 2
@@ -1955,18 +1973,21 @@ func _buildings(D: Dictionary) -> void:
 			if box70:  # the gable ends of a mono-pitch roof are right triangles
 				for s in [-hl, hl]: tri(CLS[fc.cls], fc.col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, hw, h + rise)])
 				quad(CLS[fc.cls], fc.col, P.call(-hl, hw, h), P.call(hl, hw, h), P.call(hl, hw, h + rise), P.call(-hl, hw, h + rise))
-			elif not mexi:
+			elif not mexi and villa == HouseRoof.GABLE:
 				for s in [-hl, hl]: tri(CLS[fh[1]], fc.col, [P.call(s, -hw, h), P.call(s, hw, h), P.call(s, 0, h + rise)])
 			if win:  # chimney
 				var cs := (rnd() - .5) * L * .5
 				var c0 := .32
-				var y0 := h + rise * .5
+				var y0 := h if villa == HouseRoof.HIP else h + rise * .5
 				var y1 := h + rise + .9
 				var br := vary("#7a4a3a")
 				if not fc.bare: out.chimneys.append(P.call(cs, 0, y1))  # smoke.gd
 				if not fc.bare: for pr in [[[-c0, -c0], [c0, -c0]], [[c0, -c0], [c0, c0]], [[c0, c0], [-c0, c0]], [[-c0, c0], [-c0, -c0]]]:
 					quad(BRICK, br, P.call(cs + pr[0][0], pr[0][1], y0), P.call(cs + pr[1][0], pr[1][1], y0), P.call(cs + pr[1][0], pr[1][1], y1), P.call(cs + pr[0][0], pr[0][1], y1))
-			if mexi:  # a flat roof slab with a deep brown fascia
+			var edge := h - (.05 if box70 else o * .7)
+			if villa != HouseRoof.GABLE:
+				edge = HouseRoof.villa_roof(self, villa, P, hl, hw, h, rise, fc, roof)
+			elif mexi:  # a flat roof slab with a deep brown fascia
 				var ov := .55
 				var ra := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(cx, by, cz))
 				_box(SOLID, fc.trim, ra, [-hl - ov, hl + ov, h, h + .3, -hw - ov, hw + ov])
@@ -1983,14 +2004,16 @@ func _buildings(D: Dictionary) -> void:
 						var r0: Vector3 = P.call(s, sd * (hw + o), h - o * .7)
 						var r1: Vector3 = P.call(s, 0, h + rise)
 						quad(SOLID, fc.trim if fh[1] != "wood" else Color("#e8e4da"), r0, r1, r1 - Vector3(0, .16, 0), r0 - Vector3(0, .16, 0))
-			if fc.has("knee"):  # the half storey's window in each gable
+			if fc.has("knee") and villa != HouseRoof.BROKEN:  # the half storey's window in each gable
 				for sg in [-1.0, 1.0]:
 					var x: float = sg * hl
 					quad(SOLID, fc.get("frame", fc.trim), P.call(x + sg * .03, -.6, h - .1), P.call(x + sg * .03, .6, h - .1), P.call(x + sg * .03, .6, h + 1.0), P.call(x + sg * .03, -.6, h + 1.0))
 					quad(WIN, Color(CURTAINS[int(_hash(hx, hz, 37) * CURTAINS.size())], _hash(hx + sg, hz, 8)), P.call(x + sg * .05, -.5, h - .02), P.call(x + sg * .05, .5, h - .02), P.call(x + sg * .05, .5, h + .92), P.call(x + sg * .05, -.5, h + .92))
 			if A >= 15 and not mexi and not church and not churches.at.has(bi):
+				var over := o if villa != HouseRoof.GABLE else .4 if box70 else .3
 				for sd in [-1.0] if box70 else [-1.0, 1.0]:
-					Gutters.add(self, P.call(0, sd * hw, h - (.05 if box70 else o * .7)), u, v * sd, .5 if box70 else o, hl + (.4 if box70 else .3), [-hl, hl], fc, look)
+					Gutters.add(self, P.call(0, sd * hw, edge), u, v * sd, .5 if box70 else o, hl + over, [-hl, hl], fc, look)
+					if villa == HouseRoof.HIP: Gutters.add(self, P.call(sd * hl, 0, edge), v, u * sd, o, hw + o, [], fc, look)
 			if fronte and win:  # a gable dormer on the door side, flush with the wall
 				var s0 := (_hash(hx, hz, 7) - .5) * L * .3
 				var fw := 1.25

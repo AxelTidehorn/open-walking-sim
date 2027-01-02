@@ -1,11 +1,97 @@
 class_name HouseRoof
-# Gable roofs for houses whose footprint is not four corners (Experiment, D-008). The footprint is cut into rectangles: the largest carries the main
+# Roofs for detached villas, and gable roofs on irregular footprints (Experiment, D-008). An irregular footprint is cut into rectangles: the largest carries the main
 # roof along its length, every other a lower or equal one at right angles, running into the roof it is built against, as on a real L-shaped house. A part
 # over twice as wide as it is deep has the slope it leans on drawn out over it instead.
 const OUT := .5  # the eaves' overhang
 const DROP := .3  # how far the eave lies under the wall's top
 const END := .4  # the overhang at a gable
 const THIN := 1.25
+
+
+# Rectangular detached houses. The map gives the footprint and use, the age and these proportions are guesses.
+enum {GABLE, BROKEN, HIP, LOW}
+const EAVE := .45
+
+
+static func villa(age: int, length: float, width: float, floors: int, wood: bool, roll: float) -> int:
+	if width < 7 or width > 12 or length > 19: return GABLE
+	if age == Region.OLD and wood and floors == 1 and roll < .35: return BROKEN
+	if age == Region.MID and floors == 2 and length < 1.5 * width and roll < .4: return HIP
+	if age == Region.LATE and floors == 1 and length >= 1.25 * width and roll < .6: return LOW
+	return GABLE
+
+
+# P runs along the ridge, across it, then up from the house floor. Return the eave level for the gutters.
+static func villa_roof(g: WorldGenerator, kind: int, P: Callable, hl: float, hw: float, h: float, rise: float, fc: Dictionary, roof: Color) -> float:
+	var edge := h - EAVE * rise / hw
+	var top := h + rise
+	var end := hl + EAVE
+	var w := hw + EAVE
+	if kind == HIP:  # four equal pitches, meeting at a point on a square house
+		var ridge := hl - hw
+		for s: float in [-1.0, 1.0]:
+			var a: Vector3 = P.call(-end, s * w, edge)
+			var b: Vector3 = P.call(end, s * w, edge)
+			var peak: Vector3 = P.call(s * ridge, 0, top)
+			if ridge < .001: g.tri(g.ROOF, roof, [a, b, peak])
+			else: g.quad(g.ROOF, roof, a, b, P.call(ridge, 0, top), P.call(-ridge, 0, top))
+			var c: Vector3 = P.call(s * end, -w, edge)
+			var d: Vector3 = P.call(s * end, w, edge)
+			g.tri(g.ROOF, roof, [c, d, peak])
+			_board(g, fc.trim, a, b)
+			_board(g, fc.trim, c, d)
+		return edge
+
+	var broken := kind == BROKEN
+	var trim := Color("#ede6d7") if broken else Color("#513d32")
+	var profile := [Vector2(w, edge)]
+	if broken:  # a flared foot below the steep lower pitch
+		profile.append(Vector2(hw, h))
+		profile.append(Vector2(hw * .64, h + rise * .7))
+	profile.append(Vector2(0, top))
+	for s: float in [-1.0, 1.0]:
+		var x := s * hl
+		for i in profile.size() - 1:
+			var a: Vector2 = profile[i]
+			var b: Vector2 = profile[i + 1]
+			var p: Vector3 = P.call(-end, s * a.x, a.y)
+			var q: Vector3 = P.call(end, s * a.x, a.y)
+			g.quad(g.ROOF, roof, p, q, P.call(end, s * b.x, b.y), P.call(-end, s * b.x, b.y))
+			if i == 0: _board(g, trim, p, q)
+			for e: float in [-end, end]:
+				_board(g, trim, P.call(e, s * a.x, a.y), P.call(e, s * b.x, b.y))
+		if broken:
+			# White boards on both faces of each corner, just below the eave.
+			for side: float in [-1.0, 1.0]:
+				_panel(g, P, x + s * .025, side * (hw - .06), .085, fc.plinth, h - .03, trim)
+				var z := side * (hw + .025)
+				var x0 := x - s * .145
+				var x1 := x + s * .025
+				g.quad(g.SOLID, trim, P.call(x0, z, fc.plinth), P.call(x1, z, fc.plinth), P.call(x1, z, h - .03), P.call(x0, z, h - .03))
+			var bend: Vector2 = profile[2]
+			g.quad(g.WOOD, fc.col, P.call(x, -hw, h), P.call(x, hw, h), P.call(x, bend.x, bend.y), P.call(x, -bend.x, bend.y))
+			g.tri(g.WOOD, fc.col, [P.call(x, -bend.x, bend.y), P.call(x, bend.x, bend.y), P.call(x, 0, top)])
+			for off: float in [-hw * .32, hw * .32]:
+				var lit := WorldGenerator._hash(fc.x + s, fc.z + off, 8)
+				_panel(g, P, x + s * .03, off, .59, h + .14, h + 1.49, fc.get("frame", trim))
+				_panel(g, P, x + s * .05, off, .49, h + .24, h + 1.39, Color("#dfd9cf", lit), g.WIN)
+				_panel(g, P, x + s * .07, off, .035, h + .24, h + 1.39, trim)
+				_panel(g, P, x + s * .07, off, .49, h + .91, h + .97, trim)
+		else:  # dark timber above the masonry, with a louvred attic vent
+			g.tri(g.WOOD, trim, [P.call(x, -hw, h), P.call(x, hw, h), P.call(x, 0, top)])
+			_panel(g, P, x + s * .02, 0, hw, h - .18, h, trim)
+			for i in 3:
+				var y := h + .21 + i * .11
+				_panel(g, P, x + s * .03, 0, .48, y, y + .065, Color("#211f20"))
+	return edge
+
+
+static func _board(g: WorldGenerator, col: Color, a: Vector3, b: Vector3) -> void:
+	g.quad(g.SOLID, col, a, b, b - Vector3.UP * .17, a - Vector3.UP * .17)
+
+
+static func _panel(g: WorldGenerator, P: Callable, x: float, z: float, w: float, low: float, high: float, col: Color, cls := WorldGenerator.SOLID) -> void:
+	g.quad(cls, col, P.call(x, z - w, low), P.call(x, z + w, low), P.call(x, z + w, high), P.call(x, z - w, high))
 
 
 static func draw(g: WorldGenerator, poly: PackedVector2Array, h: float, fc: Dictionary, look: Dictionary, roof: Color, steep: float) -> void:
