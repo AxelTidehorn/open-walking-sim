@@ -67,8 +67,8 @@ def at_walls(D):
         for p in inside: line = line.difference(p.buffer(1, join_style="mitre"))
         for l in getattr(line, "geoms", [line]):
             if l.length > 6: out.append([r[0], [[round(x, 1), round(z, 1)] for x, z in l.coords]] + r[2:])
-    D["r"] = out
-    return n
+    D["r"] = [r for r in out if any(q != r[1][0] for q in r[1])]  # where two tunnels meet, one of no length was left
+    return n + len(out) - len(D["r"])
 
 
 def deep(r, p):  # how far the generator would have to move this house from this street
@@ -179,4 +179,4 @@ if __name__ == "__main__":
         gone, turned, cut, moved, joined = mend(D)
         while len(moved) < 60 and (more := mend(D)[3]): moved += more  # a street that gave way can have come near the next house
         if gone or turned or cut or moved or joined: json.dump(D, open(f"data/{name}.json", "w"), separators=(",", ":"))
-        print(f"{name}: {gone} houses inside another, {turned} points to and fro, {cut} roads stopped at a wall, {joined} ends joined, {len(moved)} gave way", *moved)
+        print(f"{name}: {gone} houses inside another, {turned} points to and fro, {cut} roads stopped at a wall or of no length, {joined} ends joined, {len(moved)} gave way", *moved)

@@ -111,12 +111,19 @@ def close(leg, H, C, axes):
     left = step - rise; slow = even(left, 10)
     d = np.clip((side - X) / WIDE, 0, 1)
     F = rise[:, None] + slow[:, None] * (1 - d) ** 2 * (1 + 2 * d) + (left - slow)[:, None] * np.clip(1 - (side - X) / 60, 0, 1)
-    G = F.copy()
-    for p in leg["water"]:  # a lake stays level, and the land round it goes with it
-        q = np.array([e[:2] for e in p]); v = float(sample(F, axes, q.mean(0)))
-        a, b = (slice(*(int(np.clip((u - axes[k][0]) / 5, 0, len(axes[k]))) for u in (q[:, k].min() - 160, q[:, k].max() + 165))) for k in (0, 1))
-        if G[b, a].size: t = np.clip(outside(X[b, a], Z[b, a], q.tolist()) / 150, 0, 1); G[b, a] = v + (G[b, a] - v) * t * t * (3 - 2 * t)
-        for e in p: e[2] += v
+    lakes = []  # those within 60 m of each other rise alike, or a dam grows between them
+    for p in leg["water"]:
+        q = np.array([e[:2] for e in p]); b = evenly(np.vstack([q, q[:1]]), 20.0); near = [l for l in lakes if np.hypot(*(l[0][:, None] - b[None]).transpose(2, 0, 1)).min() < 60]
+        lakes = [l for l in lakes if not any(l is o for o in near)] + [(np.vstack([b, *(l[0] for l in near)]), [p, *(o for l in near for o in l[1])])]
+    G, W = F.copy(), np.ones(F.shape)
+    for shore, group in lakes:  # a lake stays level, and the land round it goes with it
+        v = float(sample(F, axes, shore.mean(0))); print(f"    {len(group)} lakes at {shore.mean(0).round().tolist()} rise by {v:.1f} m, their levels {sorted({round(e[2], 1) for p in group for e in p})[:6]}")
+        for p in group:
+            q = np.array([e[:2] for e in p])
+            a, b = (slice(*(int(np.clip((u - axes[k][0]) / 5, 0, len(axes[k]))) for u in (q[:, k].min() - 160, q[:, k].max() + 165))) for k in (0, 1))
+            if G[b, a].size: t = np.clip(outside(X[b, a], Z[b, a], q.tolist()) / 150, 0, 1); t = np.maximum(t * t * (3 - 2 * t), 1e-6); G[b, a] += (1 / t - 1) * v; W[b, a] += 1 / t - 1
+            for e in p: e[2] += v
+    G /= W
     for w in leg["river"] + leg["stream"]:
         for e in w: e[2] += float(sample(G, axes, np.array(e[:2])))
         for q, e in zip(w, w[1:]): e[2] = min(q[2], e[2])

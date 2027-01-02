@@ -439,7 +439,10 @@ func shaped(p: Vector2, ignore_under := false, side := 0, keep := false, grip :=
 		var along: float = rel.dot(ab[1])
 		var lat: float = absf(rel.cross(ab[1]))
 		if along < -ab[5][1] or along > ab[5][0]: continue
-		var top: float = rd[1] if rd and rd[0] <= 0.0 else lerpf(ab[2], ab[4], smoothstep(0.0, 1.0, maxf(along, 0.0) / ab[5][0]))
+		var top: float = lerpf(ab[2], ab[4], smoothstep(0.0, 1.0, maxf(along, 0.0) / ab[5][0]))
+		var low := near_road(p, top - UNDER_BY)
+		if low and low[0] < GRIP: continue  # a road that passes under, close by the bridge's end: the bank stops short of it
+		if rd and rd[0] <= 0.0: top = rd[1]
 		var slope := maxf(.8, absf(top - g) * BANK_SLOPE)
 		if lat > ab[3] + slope: continue
 		g = lerpf(g, top, 1.0 - smoothstep(ab[3] - .4, ab[3] + slope, lat))
@@ -1198,6 +1201,7 @@ func _roads(D: Dictionary) -> void:
 
 const UNDER_RUN := 60.0  # this near an underpass a road keeps to the ground, which the ramp is dug from
 const UNDER_BY := 1.5  # this far below a bridge's banks a road passes under it; less, and they meet
+static func _apart(a: float, b: float) -> float: return smoothstep(UNDER_BY, 2.0 * UNDER_BY, absf(a - b))  # 1: one road goes over the other
 const LEVELS := 3.0  # metres between a road's levels
 const SEAM_RUN := 27.0  # at a square's side a road's level and slope are the ground's over this far each way: the next square knows that much too, and comes to the same
 
@@ -1240,7 +1244,7 @@ func _grade(D: Dictionary, run: Array, order: int) -> void:  # one road's own ev
 			for rim: Vector2 in [q + across, q - across]:  # close beside another road (a road's other carriageway, or a street by a main road): at its level, or one leans over to the other
 				var twin := near_road(rim)
 				if twin.is_empty(): continue
-				var near := 1e4 * (1.0 - smoothstep(0.0, ROAD_SHOULDER + GRIP if twin[2] / 100000 == order / 100000 else GRIP, twin[0]))
+				var near := 1e4 * (1.0 - smoothstep(0.0, ROAD_SHOULDER + GRIP if twin[2] / 100000 == order / 100000 else GRIP, twin[0])) * (1.0 - _apart(twin[1], f[i]))  # or a ramp under a bridge climbs up to the road on it
 				f[i] = (f[i] * w[i] + twin[1] * near) / (w[i] + near)
 				w[i] += near
 	for i in p.size() - 1:
@@ -1265,7 +1269,8 @@ func _grade(D: Dictionary, run: Array, order: int) -> void:  # one road's own ev
 	if w.count(0.0) > n - 2: w.fill(1.0)
 	var g := even(f, w, pow(ROAD_CLASSES[D.r[run[0][0]][0]] / (TAU * h), 4))
 	var along := 0.0
-	for one: Array in run:
+	for o in run.size():
+		var one: Array = run[o]
 		var e: Array = D.r[one[0]]
 		var hw: float = WorldGenerator.width(e) / 2 + WorldGenerator.shoulder(e)
 		for i in one[1].size() - 1:
@@ -1281,7 +1286,12 @@ func _grade(D: Dictionary, run: Array, order: int) -> void:  # one road's own ev
 					lv.append(lerpf(g[t], g[t + 1], x - t))
 				var c := a.lerp(b, float(k) / parts)
 				var d := a.lerp(b, float(k + 1) / parts)
-				_add(road_segs, c, d, [c, d, lv[0], lv[1], hw, order], hw + ROAD_SHOULDER + GRIP, NEAR)
+				var seg := [c, d, lv[0], lv[1], hw, order]
+				for j: int in [o - 1, o + 1]:  # up to a bridge it ends straight across: round, it lay over a road that passes under close by
+					if j < 0 or j == run.size() or D.r[run[j][0]].size() < 4 or D.r[run[j][0]][3] != "bridge": continue
+					if j < o and one[1][0].distance_to(c) < hw: seg.append([one[1][0], one[1][1].direction_to(one[1][0])])
+					if j > o and one[1][-1].distance_to(d) < hw: seg.append([one[1][-1], one[1][-2].direction_to(one[1][-1])])
+				_add(road_segs, c, d, seg, hw + ROAD_SHOULDER + GRIP, NEAR)
 			along += l
 
 
@@ -1383,7 +1393,7 @@ func _bridges(D: Dictionary) -> void:
 
 # [distance beyond the road's verge (<= 0 on it), its level there], or [] away from roads. Where roads overlap the biggest one's counts, or a drive would make
 # a bump in it; the smaller one goes over into its level just before it.
-func near_road(p: Vector2) -> Array:  # [how far outside its edge, its level, its order], or []
+func near_road(p: Vector2, below := INF) -> Array:  # [how far outside its edge, its level, its order], or []; below: only roads lower than that
 	var on := 1 << 30  # the biggest road p lies on, how far inside its edge, and its level
 	var ond := 0.0
 	var onf := 0.0
@@ -1397,12 +1407,14 @@ func near_road(p: Vector2) -> Array:  # [how far outside its edge, its level, it
 		var c := Geometry2D.get_closest_point_to_segment(p, s[0], s[1])
 		var d: float = p.distance_to(c) - s[4]
 		if d > ROAD_SHOULDER + GRIP or (d > 0.0 and d >= best and s[5] > by): continue
+		if s.size() > 6 and range(6, s.size()).any(func(i: int) -> bool: return (p - s[i][0]).dot(s[i][1]) > .01): continue
 		var lv := lerpf(s[2], s[3], c.distance_to(s[0]) / maxf(s[0].distance_to(s[1]), .01))
+		if lv > below: continue
 		if d <= 0.0:
 			if s[5] < on or (s[5] == on and d < ond): on = s[5]; ond = d; onf = lv
 		elif s[5] < by or (s[5] == by and d < byd): by = s[5]; byd = d; byf = lv
 		if d < best: best = d; f = lv; o = s[5]
-	if on < 1 << 30: return [ond, lerpf(byf, onf, smoothstep(0.0, ROAD_SHOULDER + GRIP, byd)) if by < on else onf, on]
+	if on < 1 << 30: return [ond, lerpf(byf, onf, maxf(smoothstep(0.0, ROAD_SHOULDER + GRIP, byd), _apart(byf, onf))) if by < on else onf, on]
 	return [best, f, o] if best < INF else []
 
 
