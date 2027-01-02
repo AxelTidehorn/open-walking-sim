@@ -4521,6 +4521,10 @@ func _railway() -> void:
 	# overhead line: a mast with a cantilever every ~55 m on one side, messenger wire sagging between masts, contact wire, droppers
 	var masts := []
 	var wire := PackedVector3Array()
+	var over := []  # the road bridges over a track: [from, to, half width, the deck's height]
+	for b in decks:
+		for i in b[0].size() - 1:
+			if range(0, 11).any(func(k: int) -> bool: return terrain.near_rail(b[0][i].lerp(b[0][i + 1], k / 10.0)).size() > 0): over.append([b[0][i], b[0][i + 1], b[1], b[2]])
 	for r in terrain.rails:
 		var p: PackedVector2Array = r.p
 		var f: PackedFloat32Array = r.f
@@ -4536,6 +4540,11 @@ func _railway() -> void:
 			var t := float(k % 11) / 11.0
 			var mw := Vector3(sp[0].x, sp[1] + 6.9 - 4 * .7 * t * (1 - t), sp[0].y)
 			var cw := Vector3(sp[0].x, sp[1] + 5.6, sp[0].y)
+			for b in over:  # the wires go in under the deck
+				var low: float = b[3].call(sp[0]) - .75 if seg_dist(sp[0], b[0], b[1]) < b[2] + 5.0 else INF
+				if low < sp[1] + 4.0: continue  # that is the bridge the track itself lies on, or a path beside it
+				mw.y = minf(mw.y, low)
+				cw.y = minf(cw.y, low - .15)
 			if prev.size(): wire.append_array([prev[0], mw, prev[1], cw])
 			wire.append_array([mw, cw])
 			prev = [mw, cw]
