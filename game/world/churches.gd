@@ -49,6 +49,8 @@ const KNOWN := {
 	"alvesta kyrka": {style = "medieval", tower = 0.0, eaves = 5.0, steep = 1.25, roof = Color("#6d655b"), win = [1.2, 2.0, 5.2]},
 	"skogskyrkan": {style = "medieval", wall = "#eceae4", tower = 0.0, eaves = 3.2, steep = 1.9, roof = Color("#2e3033"), win = [.7, 1.4, 5.0]},
 	"sankt johannes kyrka": {style = "free", wall = "#c39a5c", cls = "brick", eaves = 4.0, steep = .4, roof = Color("#7a4a3a")},
+	"skillingaryds kyrka": {style = "stone", wall = "#efece5", eaves = 6.2, steep = .55, roof = TILE, tower = 0.0, win = [1.1, 3.4, 4.6]},
+	"vaggeryds kyrka": {style = "stone", wall = "#827f7a", eaves = 7.5, steep = .16, roof = Color(.2, .17, .16, .5), tower = 11.5, half = 2.8, cap = "box", bells = 0, win = [.7, 4.6, 7.0]},  # concrete faced with sea pebbles
 	"jokkmokks nya kyrka": {style = "wood", wall = "#d6d1b8", steep = 1.05, roof = COPPER, hip = true, tower = 15.5, cap = "needle", point = 17.0, pins = true, bells = 3, tower_at = Vector2(167.4, 85.7)},  # the outline's own corner tower
 	"jokkmokks gamla kyrka": {style = "logs"},
 }
@@ -85,6 +87,7 @@ func _init(gen: WorldGenerator, D: Dictionary) -> void:
 		var style: String = "free" if free else known.get("style", "wood" if north else "medieval" if k < .45 else "stone" if k < .75 else "brick")
 		var s: Dictionary = STYLES[style].duplicate()
 		s.merge(known, true)
+		if known.is_empty() and D.b[i][0] == "chapel" and g._obb(poly)[2] * g._obb(poly)[3] * 4.0 < 300.0: s.tower = 0.0; s.eaves = minf(s.eaves, 4.2)  # a cemetery's: small, and no tower 25 m high
 		s.style = style
 		s.name = name
 		s.free = free
@@ -438,6 +441,10 @@ func _tower(F: Dictionary, c: Vector2, w: float, h: float) -> void:
 				_rings(F, o, [[w * .62, h + .5], [w * .42, h + 3.6], [w * .33, h + 6.5]], 8, cap)
 				_rings(F, o, [[w * .3, h + 6.4], [w * .29, h + 13.2]], 8, COPPER.darkened(.25))
 				_rings(F, o, [[w * .36, h + 12.4], [w * .27, h + 14.6], [0.0, tip]], 8, cap)
+		"box":  # a belfry of sheet as wide as the tower, flat on top
+			tip = h + w * 1.3
+			_rings(F, c, [[w + .08, h - .1], [w + .08, tip], [0.0, tip + .15]], 4, cap)
+			for q: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]: for e in [-.45, .45]: _panel(F, c + q * (w + .08), q, w * (e - .28), w * (e + .28), h + w * .35, tip - w * .2, .04, SOLID, DARK)
 		"lantern":
 			var low: float = h + s.get("foot", w * .75)
 			var up: float = low + w * .85

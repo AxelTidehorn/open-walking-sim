@@ -32,6 +32,10 @@ LEGS = {
     # Chosen from the list by hand, for that, for the railway by 126 and to keep the two cuts out of each other's squares
     "alvesta": ("moheda", 0, 200, (-1041, 11221), (-318, 2531), 8900, None, [(-600, 1400), (-800, 11300)], []),
     "rydaholm": ("moheda", 0, 200, (-3276, 19635), (9119, 334), 18500, None, [(9119, 300), (9060, 1700), (9952, 5186), (11022, 7367), (8243, 10420), (4875, 13855), (2933, 16035), (554, 17760), (-2400, 19176)], []),
+    # the E4 north from Värnamo past Skillingaryd and Vaggeryd. Just so much is taken out that the road and the railway from Vaggeryd to Hok meet the ones in Hok's square
+    "stigamo": ("varnamo", 7, 170, (2038, 1486), (4311, -36716), -1280, (-1280, -35880), [(4300, -36900), (3800, -27000), (3900, -19000), (2500, -8000), (2400, 1500)],
+        # Klevshult, Skillingaryd, Vaggeryd
+        [(-17900, -19300, 500), (-25500, -28600, 1000), (-33000, -35880, 1000)]),
 }
 TURN = sys.argv[1] in ("kalmar", "rydaholm")
 def real(x, z): return (-z, x) if TURN else (x, z)
@@ -51,7 +55,7 @@ THING = dict(road=9, small=5, path=1.5, water=60, stream=7, lake=8)
 def ways_along():
     os.makedirs(folder, exist_ok=True)
     road = [(np.interp(z, *zip(*[(b, a) for a, b in LINE])), z) for z in range(LINE[0][1] + 220, LINE[-1][1] + 1, 500)]
-    want = {(math.floor((LON0 + a / KX) * 20), math.floor((LAT0 - b / KY) * 20)) for x, z in road for dx in (-WIDE - 1000, 0, WIDE + 1000) for a, b in [real(x + dx, z)]}
+    want = {(math.floor((LON0 + a / KX) * 20), math.floor((LAT0 - b / KY) * 20)) for x, z in road for dx in range(-WIDE - 1000, WIDE + 1001, (WIDE + 1000) // 2) for a, b in [real(x + dx, z)]}
     at, ways = {}, {}
     for t in (t for b in sorted(want) for t in osm_box(folder, *b)):
         for n in t.iter("node"):

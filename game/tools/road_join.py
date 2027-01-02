@@ -11,6 +11,7 @@ Usage (from game/, needs numpy): python3 tools/build_world.py part0 > <folder>/p
 """
 import json, math, sys
 import numpy as np
+import road_loop
 from road_seams import LEGS, OFF, PARTS, RAIL, ROAD, ROAD_HALF, SQUARES, TOWNS, TURNED
 
 BLEND = 300.0
@@ -294,7 +295,7 @@ def join(A, B, z, room, by_hand=()):  # A south of the line and B north of it: w
         da.add(m); db.add(n)
         k = kind(a[m][0])
         c = Curve(onward(A, *a[m]), onward(B, *b[n]), room if k in ("main", "rail") else 700.0 if k == "river" else 250.0, {"main": RADIUS, "rail": 1000.0}.get(k, 60.0))
-        c.main = k == "main"
+        c.main = k in ("main", "rail")  # a railway by the road had only what the road left it, on one side less than on the other: a jog of 46 m south of Skillingaryd
         if k == "river": print(f"  a river goes on {c.side:.0f} m aside, at {a[m][1][a[m][2]][2]:.1f} and {b[n][1][b[n][2]][2]:.1f} m")
         curves.insert(0 if k == "main" else len(curves), c)
         if k in ("main", "rail"): print(f"  {k}: turns {c.turn:.0f} degrees, {c.side:.0f} m aside, evened out over {c.width * 7:.0f} m: radius {bend(c.new[abs(c.x) < 2 * c.width]):.0f} m")
@@ -324,7 +325,7 @@ def join(A, B, z, room, by_hand=()):  # A south of the line and B north of it: w
 def mover(curves, side):
     def by(p):
         p = np.asarray(p, float).reshape(-1, 2)
-        twins = [c.by(p, side) for c in curves if c.main]  # a motorway's two carriageways: each its own, and what lies between them between
+        twins = [c.by(p, side) for c in curves if c.main]  # a motorway's two carriageways, and the railway: each its own, and what lies between them between
         w = [1 / (o * o + .01) for _, _, o in twins]
         total = sum(d * (v / sum(w))[:, None] for v, (d, _, _) in zip(w, twins))
         share = np.max([n for _, n, _ in twins], 0)
@@ -479,6 +480,7 @@ def main():
     if names[0] in TURNED:
         turned(leg, True)
         H, C, axes = H[::-1].T, C[::-1].T, (-zs[::-1], xs)
+    if town == "stigamo": road_loop.close(leg, H, C, axes)
     for name in squares: square(leg, H, C, axes, name, *ROAD[name], base, D["attribution"])
     if town in TOWNS[1:]: print(f"{town} stands {masl(town) - base + lift:.1f} m over Moheda's zero (areas.gd ROADS)")
 

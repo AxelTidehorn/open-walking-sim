@@ -25,7 +25,10 @@ KALMAR_AT = (50590, 20290)
 VARNAMO_AT = (-17730, -13170)
 ROAD |= {f"vn{i + 1:02}": at for i, at in enumerate([(-630, 2590), (-630, 5170), (-630, 7750), (-630, 10330), (-3210, 6100), (-5790, 4900), (-5160, 2320), (-7740, 2320), (-8700, -260), (-9800, -2840),
     (-9790, -5420), (-12370, -5420), (-12370, -8000), (-14950, -8000), (-14950, -10580), (-17530, -10580)])}
-WHOLE = {k: "moheda" for k in ("mv01", "mv02", "mv03", "mv04", "vx01", "vx02", "vx03")} | {f"vn{i:02}": "varnamo" for i in range(6, 17)}  # these are the country as it is, built one by one (build_world.py), in this town's metres
+# And from Värnamo on north to Stigamo, the E4 (D-038): ve01 beside the town, then Skillingaryd (ve05) and Vaggeryd (ve08, ve09), and east to Hok's square. Centres in Värnamo's metres
+ROAD |= {f"ve{i + 1:02}": (VARNAMO_AT[0] + x, VARNAMO_AT[1] + z) for i, (x, z) in enumerate([(2590, 10), (2590, -2570), (2650, -5150), (2900, -7730), (2600, -10310), (2700, -12890), (3200, -15470),
+    (3590, -18050), (6170, -18050), (2570, -20630), (5150, -20630), (7730, -20630)])}
+WHOLE = {k: "moheda" for k in ("mv01", "mv02", "mv03", "mv04", "vx01", "vx02", "vx03")} | {f"vn{i:02}": "varnamo" for i in range(6, 17)} | {"ve01": "varnamo"}  # these are the country as it is, built one by one (build_world.py), in this town's metres
 # The stretches of real country the road is put together of, south to north, chosen by road_plan.py; the squares in WHOLE are not made of them. Each moves in one piece by
 # "by" from its real place, never turned. [from where in the game (z) it goes on, by (x, z), whose metres its real place is in, the country to fetch: centre there and half width]
 PARTS = {"south0": (11600, VAXJO_AT, "vaxjo", (-3850, -1990, 2690)), "south1": (6500, (0, 0), "moheda", (8750, 4900, 2010)),
@@ -36,6 +39,8 @@ PARTS = {"south0": (11600, VAXJO_AT, "vaxjo", (-3850, -1990, 2690)), "south1": (
     "east0": (-15750, VAXJO_AT, "vaxjo", (2870, 170, 2570)), "east1": (-18890, (470, 2470), "vaxjo", (20500, 9660, 3080)), "east2": (-23050, (-3110, 1860), "vaxjo", (27870, 13590, 4060)),
     "east3": (-26470, (-25410, 350), "vaxjo", (55080, 18400, 4200)), "east4": (-32870, (-29030, 2080), "vaxjo", (65980, 15370, 5080)), "east5": (-41030, KALMAR_AT, "kalmar", (-5430, -1070, 5130)),
     "alve0": (11600, (680, -2920), "moheda", (-1310, 10500, 4130)), "alve1": (4200, (0, 0), "moheda", (-630, 3000, 1900)),  # road 126, south of the cut and north of it
+    "stig0": (-14450, VARNAMO_AT, "varnamo", (2600, -2500, 2200)), "stig1": (-16570, (-17653, -7350), "varnamo", (2600, -10080, 2200)),
+    "stig2": (-18290, (-18380, -4270), "varnamo", (3450, -14860, 2200)), "stig3": (-19970, (-18320, 3345), "varnamo", (5740, -30840, 7700)),
     "west0": (6000, VARNAMO_AT, "varnamo", (13430, 19270, 1900)), "west1": (3885, (680, -2920), "moheda", (-3890, 9020, 1500))}  # road 27, west of the cut and east of it: Alvesta's land again
 EAST = tuple(p for p in PARTS if p[:4] == "east")  # these go on eastwards: "from where" is then the game's -x
 TURNED = EAST + ("west0", "west1")  # and so is it here, where the road comes from the west
@@ -45,6 +50,7 @@ LEGS = {"vrigstad": ([p for p in PARTS if p[:4] == "part"], list(ROAD)[4:10], (-
     "kalmar": (list(EAST), [k for k in ROAD if k[:2] == "vk"], (9300, 21200, -49400, -15600), ("vaxjo", 4.7)),
     "moheda": (["south0", "south1"], [k for k in ROAD if k[:2] == "vx"][3:], (6800, 13250, 3100, 11600), ("vaxjo", 4.7)),
     "alvesta": (["alve0", "alve1"], ["vn01", "vn02", "vn03", "vn04"], (-1960, 700, 1260, 11660), ("moheda", 18.9)),
+    "stigamo": (["stig0", "stig1", "stig2", "stig3"], [f"ve{i:02}" for i in range(2, 13)], (-16480, -8680, -35120, -14420), ("varnamo", -56.4)),
     "rydaholm": (["west0", "west1"], ["vn05"], (4770, 7430, 1880, 4540), ("moheda", -49.8))}  # so high that the last stretch, Moheda's own land, is not lifted
 # Where the railway has no partner anywhere near across the line (the main line leaves the road for Nässja there): drawn by hand between the lakes, from the line to where it is on its real
 # way again. road_join.py lays it in the squares, build_world.py --overview on the paper map

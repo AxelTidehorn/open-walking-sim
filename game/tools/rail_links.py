@@ -17,13 +17,13 @@ LINKS = [THROUGH["vn05"],
     [(25650, 19600), (26900, 22900), (29000, 23300), (30000, 22450)],  # on to Emmaboda
     [(29200, 23600), (28000, 27600)],  # Emmaboda-Karlskrona
     [(46300, 7600), (47330, 4600)],  # north of Kalmar
-    [(-3300, 14900), (-7700, 18500)],  # the main line south of Alvesta
+    [(-3300, 14900), (-8400, 17700)],  # the main line south of Alvesta
     [(4600, -18700), (4800, -20700), (4300, -23000)],  # and north of Lammhult, to Nässjö
-    [(-18688, -15745), (-19700, -17700)], [(-18109, -15754), (-17000, -17600)],  # north of Värnamo
-    [(-13500, -26700), (-14600, -29400)],  # Vaggeryd, from Värnamo
-    [(1800, -33100), (4100, -34900)], [(500, -42300), (0, -40000), (1500, -37900), (4400, -35800)]]  # to Nässjö from Vaggeryd and from Jönköping
+    [(-18688, -15745), (-20800, -17300)], [(-18109, -15754), (-17000, -17600)],  # north of Värnamo
+    [(-12190, -35200), (-12000, -37250)],  # Vaggeryd-Jönköping, north of the squares
+    [(2650, -32990), (4500, -34200), (5340, -34500)], [(500, -42300), (0, -40000), (1500, -37900), (4400, -35800)]]  # to Nässjö from Vaggeryd and from Jönköping
 LEFT = (5200, -27000, 16000, -18800)  # the real main line on from the cut there, which LINKS leads to Nässjö instead
-NEAR, SHEET = 3000.0, (-21000, -53000, 54000, 32000)
+NEAR, SHEET = 2600.0, (-21000, -53000, 54000, 32000)
 
 
 def evenly(p, step):

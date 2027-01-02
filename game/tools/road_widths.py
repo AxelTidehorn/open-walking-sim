@@ -169,9 +169,9 @@ def add_limits(D):
             continue
         known += 1
         r[5] = v
-        whole = ahead(line, line[-1])
+        whole, here = (sum(map(math.dist, q, q[1:])) for q in (line, local))  # not ahead() to the last point: a road that closes on itself has it at its start
         for p, before, after in changes:  # back to local metres by its share of the road's length
-            left = ahead(line, p) / whole * ahead(local, local[-1])
+            left = ahead(line, p) / whole * here
             for a, b in zip(local, local[1:]):
                 l = math.dist(a, b)
                 if left <= l: break
