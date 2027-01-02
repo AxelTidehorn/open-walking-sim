@@ -24,6 +24,7 @@ const NIGHT := Color(.13, .14, .15, .5)
 const SUN := Color("#c9a227")
 const BOARDS := Color("#45413c")
 const TILE := Color("#8a4434")
+const RED := Color("#a04a34")
 const SHEET := Color(.42, .46, .5, .5)  # alpha .5: sheet metal
 
 const AT := {
@@ -267,5 +268,40 @@ const AT := {
 		{name = "Södra postejen", at = Vector2(-202, 582), draw = "_bastion"},
 		{name = "Östra postejen", at = Vector2(-134, 469), draw = "_bastion"},
 		{name = "Kalmar domkyrka", at = Vector2(392, -223), draw = "_baroque"},
+	],
+	"varnamo": [
+		# The station of 1899, after a photograph over the tracks: brown brick with pale arches and bands, a tower at either end and low wings. Guessed: the heights and the side to the town
+		{name = "Värnamo stationshus", worn = 3, at = Vector2(-277.4, -150.0), out = Vector2(-1, 0), parts = [
+			{x = [-11.95, .55], v = [-11.3, -.4], h = 7.6, col = Color("#8c5646"), cls = "brick", trim = Color("#e2d9c2"), sash = Color("#e6e3da"), foot = [.5, Color("#8d877c")], sides = [0, 2], step = 2.0, rows = [[.95, 1.15, 2.1, 1.0], [4.9, 1.05, 1.9, 1.0]], bands = [[3.75, 3.95, .03], [6.95, 7.2, .03], [7.4, 7.6, .15]], roof = [RED, 2.5, .4], over = .02,
+				boxes = [["wood", Color("#c9c6ba"), -11.0, -3.6, 3.0, 3.15, -.4, 1.2], ["solid", Color("#a8aaa6"), -2.6, .5, 0, 2.5, -.4, 1.9], ["brick", Color("#8c5646"), -1.9, -1.1, 9, 11.0, -6.2, -5.4]], text = [["VÄRNAMO", 0, 1.0, 4.15, .32, Color("#26282a"), .16]]},
+			{x = [-17.75, -11.95], v = [-11.3, 0], h = 9.0, col = Color("#8c5646"), cls = "brick", trim = Color("#e2d9c2"), sash = Color("#e6e3da"), foot = [.5, Color("#8d877c")], sides = [], bands = [[3.75, 3.95, .03], [7.9, 8.25, .03], [8.8, 9.0, .18]], roof = [RED, 2.1, .4],
+				wins = [[0, -1.15, [5.0, .8, 1.9, 1.0]], [0, 0, [5.0, .8, 1.9, 1.0]], [0, 1.15, [5.0, .8, 1.9, 1.0]], [2, -1.15, [5.0, .8, 1.9, 1.0]], [2, 0, [5.0, .8, 1.9, 1.0]], [2, 1.15, [5.0, .8, 1.9, 1.0]], [0, 0.1, [.95, 1.15, 2.1, 1.0]], [0, 1.9, [.95, 1.15, 2.1, 1.0]], [2, -1.6, [.95, 1.15, 2.1, 1.0]], [2, 1.6, [.95, 1.15, 2.1, 1.0]]], doors = [[0, -1.7, [.1, 1.4, 2.9, 1.0], Color("#4a5a4a")]]},
+			{x = [0.55, 6.35], v = [-11.3, 0], h = 9.0, col = Color("#8c5646"), cls = "brick", trim = Color("#e2d9c2"), sash = Color("#e6e3da"), foot = [.5, Color("#8d877c")], sides = [], bands = [[3.75, 3.95, .03], [7.9, 8.25, .03], [8.8, 9.0, .18]], roof = [RED, 2.1, .4],
+				wins = [[0, -1.15, [5.0, .8, 1.9, 1.0]], [0, 0, [5.0, .8, 1.9, 1.0]], [0, 1.15, [5.0, .8, 1.9, 1.0]], [2, -1.15, [5.0, .8, 1.9, 1.0]], [2, 0, [5.0, .8, 1.9, 1.0]], [2, 1.15, [5.0, .8, 1.9, 1.0]], [0, -1.9, [.95, 1.15, 2.1, 1.0]], [0, -0.1, [.95, 1.15, 2.1, 1.0]], [0, 1.7, [.95, 1.15, 2.1, 1.0]], [2, -1.6, [.95, 1.15, 2.1, 1.0]], [2, 1.6, [.95, 1.15, 2.1, 1.0]]]},
+			{x = [-23.95, -17.75], v = [-10.1, -.5], h = 4.3, col = Color("#8c5646"), cls = "brick", trim = Color("#e2d9c2"), sash = Color("#e6e3da"), foot = [.5, Color("#8d877c")], sides = [0, 1, 2], step = 2.0, rows = [[.95, 1.15, 2.1, 1.0]], bands = [[2.35, 2.5, .03], [4.1, 4.3, .12]], roof = [Color(.24, .26, .27, .5), .7, .25]},
+			{x = [6.35, 12.55], v = [-10.1, -.5], h = 4.3, col = Color("#8c5646"), cls = "brick", trim = Color("#e2d9c2"), sash = Color("#e6e3da"), foot = [.5, Color("#8d877c")], sides = [0, 2, 3], step = 2.0, rows = [[.95, 1.15, 2.1, 1.0]], bands = [[2.35, 2.5, .03], [4.1, 4.3, .12]], roof = [Color(.24, .26, .27, .5), .7, .25]}]},
+	],
+	"vn03": [  # Alvesta
+		# Alvesta station (1909, Folke Zettervall), after a photograph from the level crossing: red brick below, cream render above, large arches in brick, a gable over the hall. Guessed: the heights, the long south wing and the side to the town
+		{name = "Alvesta järnvägsstation", worn = 2, at = Vector2(344.1, 964.6), out = Vector2(.886, .463), parts = [
+			{x = [9.1, 20.7], v = [-8.7, 0], h = 9.2, col = Color("#e4d9bc"), cls = "plaster", trim = Color("#b0603f"), sash = WHITE, over = .07, foot = [.6, Color("#9a8a7c")], sides = [0, 2, 3], step = 3.6, rows = [[1.2, 1.3, 2.0, 0.0], [5.2, 2.5, 3.0, 1.0]], bands = [[4.3, 4.5, .1], [8.95, 9.2, .3]], roof = [RED, 3.9, .6],
+				boxes = [["brick", Color("#a85a42"), 9.05, 20.75, -.3, 4.3, -8.75, 0.05], ["plaster", Color("#4a584c"), 12.6, 16.2, .6, 3.5, 0, 1.3], ["brick", Color("#a24a36"), 14.4, 15.6, 11, 14.4, -5.0, -3.8]], text = [["ALVESTA", 3, 0, 4.75, .42, Color("#26282a"), .12]]},
+			{x = [-2.0, 9.1], v = [-16.4, .3], h = 9.2, col = Color("#e4d9bc"), cls = "plaster", trim = Color("#b0603f"), sash = WHITE, over = .07, foot = [.6, Color("#9a8a7c")], sides = [], bands = [[4.3, 4.5, .1]], roof = [RED, 6.2, .7], gable = true, verge = true, ridge = "v",
+				wins = [[0, -2.4, [4.7, 2.7, 5.2, 1.0], .07], [0, 2.4, [4.7, 2.7, 5.2, 1.0], .07], [0, -3.6, [1.2, 1.3, 2.0, 0.0], .07], [0, 3.6, [1.2, 1.3, 2.0, 0.0], .07], [2, -2.4, [4.7, 2.7, 5.2, 1.0], .07], [2, 2.4, [4.7, 2.7, 5.2, 1.0], .07]], doors = [[0, 0, [.1, 1.8, 2.9, 1.0], Color("#4a3a30"), .07], [2, 0, [.1, 1.8, 2.9, 1.0], Color("#4a3a30"), .07]],
+				boxes = [["brick", Color("#a85a42"), -2.05, 9.15, -.3, 4.3, -16.45, 0.35]], text = [["ALVESTA", 0, 0, 10.6, .55, Color("#4a4038"), .1]]},
+			{x = [-32.7, -2.0], v = [-16.4, 0], h = 8.4, col = Color("#e4d9bc"), cls = "plaster", trim = Color("#b0603f"), sash = WHITE, over = .07, foot = [.6, Color("#9a8a7c")], sides = [0, 1, 2], step = 3.4, rows = [[1.2, 1.3, 2.0, 0.0], [5.0, 1.9, 2.3, 1.0]], bands = [[4.3, 4.5, .1], [8.2, 8.4, .25]], roof = [RED, 3.6, .6],
+				boxes = [["brick", Color("#a85a42"), -32.75, -1.95, -.3, 4.3, -16.45, 0.05], ["plaster", Color("#e4d9bc"), -26, -24, 8.6, 10.2, -5, -1.8], ["plaster", Color("#e4d9bc"), -18, -16, 8.6, 10.2, -5, -1.8], ["plaster", Color("#e4d9bc"), -10, -8, 8.6, 10.2, -5, -1.8]]}]},
+	],
+	"vn16": [
+		# Vandalorum (2011 and 2017, after Renzo Piano's sketch), after one photograph: red boarded halls like the drying barns of the place, blue-grey sheet roofs with a raised light along the ridge, and low glazed links. Guessed: the heights, and which part of the outline is which
+		{name = "Vandalorum", worn = 1, at = Vector2(1192.4, -436.6), out = Vector2(0, 1), parts = [
+			{x = [-44.65, -5.55], v = [-78.6, -65.7], h = 5.2, col = Color("#7c2a22"), cls = "wood", trim = Color("#6f8591"), sash = Color("#3a4248"), sides = [], ridge = "x", roof = [Color(.33, .43, .5, .5), 6.4, .35], gable = true, verge = true, eaves = true, boxes = [["wood", Color("#7c2a22"), -38.65, -8.55, 11.0, 12.6, -73.6, -72.0], ["roof", Color(.33, .43, .5, .5), -39.05, -8.15, 12.6, 12.75, -74.0, -70.8]]},
+			{x = [-56.45, -21.25], v = [-57.0, -44.0], h = 5.2, col = Color("#7c2a22"), cls = "wood", trim = Color("#6f8591"), sash = Color("#3a4248"), sides = [], ridge = "x", roof = [Color(.33, .43, .5, .5), 6.4, .35], gable = true, verge = true, eaves = true, boxes = [["wood", Color("#7c2a22"), -50.45, -24.25, 11.0, 12.6, -51.9, -50.3], ["roof", Color(.33, .43, .5, .5), -50.85, -23.85, 12.6, 12.75, -52.3, -49.1]]},
+			{x = [-66.05, -26.05], v = [-36.4, -23.1], h = 5.2, col = Color("#7c2a22"), cls = "wood", trim = Color("#6f8591"), sash = Color("#3a4248"), sides = [], ridge = "x", roof = [Color(.33, .43, .5, .5), 6.4, .35], gable = true, verge = true, eaves = true, boxes = [["wood", Color("#7c2a22"), -60.05, -29.05, 11.0, 12.6, -31.1, -29.6], ["roof", Color(.33, .43, .5, .5), -60.449999999999996, -28.650000000000002, 12.6, 12.75, -31.6, -28.4]]},
+			{x = [-42.45, -8.05], v = [-16.0, 0], h = 5.2, col = Color("#7c2a22"), cls = "wood", trim = Color("#6f8591"), sash = Color("#3a4248"), sides = [], ridge = "x", roof = [Color(.33, .43, .5, .5), 6.4, .35], gable = true, verge = true, eaves = true, boxes = [["wood", Color("#7c2a22"), -36.45, -11.05, 11.0, 12.6, -9.4, -7.8], ["roof", Color(.33, .43, .5, .5), -36.85, -10.65, 12.6, 12.75, -9.8, -6.6]]},
+			{x = [-35.65, -29.65], v = [-65.7, -57.0], h = 3.5, col = Color("#7c2a22"), cls = "wood", trim = Color("#6f8591"), sash = Color("#3a4248"), sides = [], roof = [Color(.3, .34, .36, .5), .3, .3], panes = [[1, -3.8, 3.8, .2, 3.1, 1.9, DARK], [3, -3.8, 3.8, .2, 3.1, 1.9, DARK]]},
+			{x = [-41.45, -36.55], v = [-44.0, -36.4], h = 3.5, col = Color("#7c2a22"), cls = "wood", trim = Color("#6f8591"), sash = Color("#3a4248"), sides = [], roof = [Color(.3, .34, .36, .5), .3, .3], panes = [[1, -3.3, 3.3, .2, 3.1, 1.9, DARK], [3, -3.3, 3.3, .2, 3.1, 1.9, DARK]]},
+			{x = [-61.05, -8.05], v = [-23.1, -12.4], h = 3.5, col = Color("#7c2a22"), cls = "wood", trim = Color("#6f8591"), sash = Color("#3a4248"), sides = [], roof = [Color(.3, .34, .36, .5), .3, .3], panes = [[0, -24, -10, .2, 3.1, 2.0, DARK], [3, -4.6, 4.6, .2, 3.1, 2.0, DARK]]},
+			{x = [-8.05, 17.15], v = [-17.7, 0], h = 3.5, col = Color("#7c2a22"), cls = "wood", trim = Color("#6f8591"), sash = Color("#3a4248"), sides = [], roof = [Color(.3, .34, .36, .5), .3, .3], panes = [[0, -11.5, 11.5, .2, 3.1, 2.0, DARK], [2, -11.5, 11.5, .2, 3.1, 2.0, DARK]]}]},
 	],
 }

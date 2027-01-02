@@ -14,6 +14,7 @@ func _initialize() -> void:
 		var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/" + file))
 		var g := WorldGenerator.new()
 		for e in D.r:
+			if e[1].all(func(q: Array) -> bool: return q == e[1][0]): bad += 1; print("FAIL ", name, ": a road of no length at ", e[1][0])  # its height is no number, and the roads beside it take it over
 			if e[0] == "motorway" and g.one_way(e): e[11] = 2
 			e[0] = g.CLASS_AS.get(e[0], e[0])
 		g.terrain = Terrain.new(D.height)
